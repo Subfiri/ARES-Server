@@ -218,6 +218,7 @@ public sealed partial class RaidWorld
         CarryableBunches = new CarryableBunches(replication, State, Carryables);
         Mines = new WorldMines(Collision, GameData.Mines, MineVisitors, AreFriends, (from, to) => sight.Clearness(from, to, 0) > 0, Burst);
         MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines);
+        Throwables = new WorldThrowables(Collision, Detonate);
         Gas = new WorldGasClouds(Dose);
         EmperorBeaconExports beaconExports = new(GameData.Data.Items.EmperorBeacons);
         BeaconBunches = new BeaconBunches(replication, beaconExports, Beacons);
@@ -678,6 +679,7 @@ public sealed partial class RaidWorld
         Arcs.Advance(now);
         Rounds.Advance(now);
         Mines.Advance(world);
+        Throwables.Advance(world);
         Gas.Advance(world);
         AdvancePlayers(now);
         Flares.Advance(now);
