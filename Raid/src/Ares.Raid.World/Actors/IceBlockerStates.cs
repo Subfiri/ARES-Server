@@ -264,7 +264,8 @@ public sealed class IceBlockerStates
     {
         _states[index] = IceBlockerState.Intact;
         _health[index] = Rules.MaxHealth;
-        if (_placements[index].Placement is >= 0 and int placement)
+        int placement = _placements[index].Placement;
+        if (placement >= 0)
         {
             _gonePlacements.RemoveAll(gone => gone == placement);
         }
@@ -321,7 +322,8 @@ public sealed class IceBlockerStates
         }
 
         _states[index] = clearedState;
-        if (_placements[index].Placement is >= 0 and int placement)
+        int placement = _placements[index].Placement;
+        if (placement >= 0)
         {
             _gonePlacements.Add(placement);
         }

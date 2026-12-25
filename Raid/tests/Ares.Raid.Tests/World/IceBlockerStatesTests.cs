@@ -55,7 +55,7 @@ public sealed class IceBlockerStatesTests
     [InlineData(IceBlockerDamageKind.Explosive)]
     public void Non_fire_damage_transitions_intact_to_damaged_to_broken(IceBlockerDamageKind kind)
     {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], new IceBlockerRules(100, 2, 25));
+        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], new IceBlockerRules(100, meltPerSecond: 25));
 
         IceBlockerHitOutcome first = states.ApplyDamage(0, 40, kind);
         Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Intact, IceBlockerState.Damaged, 60, false), first);
@@ -89,7 +89,7 @@ public sealed class IceBlockerStatesTests
     [Fact]
     public void Continuous_melting_clears_a_wall_over_time()
     {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 2)], new IceBlockerRules(100, 2, 25));
+        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 2)], new IceBlockerRules(100, meltPerSecond: 25));
 
         IceBlockerHitOutcome first = states.Melt(0, 1.5);
         Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Intact, IceBlockerState.Damaged, 62.5, false), first);
@@ -102,7 +102,7 @@ public sealed class IceBlockerStatesTests
     [Fact]
     public void Repeated_hits_and_melts_after_clearing_are_ignored()
     {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], new IceBlockerRules(50, 2, 25));
+        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], new IceBlockerRules(50, meltPerSecond: 25));
 
         Assert.True(states.ApplyDamage(0, 50).JustCleared);
         Assert.Equal([0], states.TakeGone());
@@ -121,7 +121,7 @@ public sealed class IceBlockerStatesTests
     [Fact]
     public void Non_positive_and_non_finite_inputs_do_not_change_state()
     {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0")], new IceBlockerRules(100, 2, 25));
+        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0")], new IceBlockerRules(100, meltPerSecond: 25));
 
         Assert.False(states.ApplyDamage(0, 0).Applied);
         Assert.False(states.ApplyDamage(0, -10).Applied);
@@ -152,7 +152,7 @@ public sealed class IceBlockerStatesTests
                 new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0),
                 new IceBlockerPlacement("ice-1", Cell, "IceBlockerActor_1", 1),
             ],
-            new IceBlockerRules(100, 2, 25));
+            new IceBlockerRules(100, meltPerSecond: 25));
 
         states.ApplyDamage(0, 25);
         states.ApplyDamage(1, 100);
@@ -186,7 +186,7 @@ public sealed class IceBlockerStatesTests
         builder.AddPlacement(wall, cell, At(0, 2000, 0), PlacementFlags.BlocksPawn);
         MapCollision map = builder.Build();
 
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], new IceBlockerRules(100, 2, 25));
+        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], new IceBlockerRules(100, meltPerSecond: 25));
         CollisionWorld world = new(map)
         {
             IceBlockers = new IceBlockerCollision(map, states),

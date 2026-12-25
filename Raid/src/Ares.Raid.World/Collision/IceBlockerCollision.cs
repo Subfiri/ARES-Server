@@ -27,7 +27,7 @@ public sealed class IceBlockerCollision
     /// <summary>Links ice blocker states to a placement array of known length.</summary>
     /// <param name="placementCount">Number of placements in the map's collision.</param>
     /// <param name="states">The raid's ice blocker states.</param>
-    public IceBlockerCollision(int placementCount, IceBlockerStates states)
+    private IceBlockerCollision(int placementCount, IceBlockerStates states)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(placementCount);
         _states = states ?? throw new ArgumentNullException(nameof(states));
