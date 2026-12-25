@@ -171,7 +171,7 @@ public sealed class IceBlockerStates
     }
 
     /// <summary>Health and melt tuning.</summary>
-    public IceBlockerRules Rules { get; }
+    private IceBlockerRules Rules { get; }
 
     /// <summary>Total number of tracked ice blockers.</summary>
     public int Count => _placements.Length;
