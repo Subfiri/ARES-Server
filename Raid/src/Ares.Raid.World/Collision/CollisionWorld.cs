@@ -106,6 +106,12 @@ public sealed partial class CollisionWorld
     /// </summary>
     public DoorCollision? Doors { get; init; }
 
+    /// <summary>
+    /// Which ice blocker walls are still standing: no query of this world hits broken or melted ones. Null when the raid
+    /// tracks no ice blockers.
+    /// </summary>
+    public IceBlockerCollision? IceBlockers { get; init; }
+
     /// <summary>The map the world was built from.</summary>
     private MapCollision Map => _trees.Map;
 
