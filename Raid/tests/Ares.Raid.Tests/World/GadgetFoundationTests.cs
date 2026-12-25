@@ -66,8 +66,8 @@ public sealed class GadgetFoundationTests
     [Fact]
     public void Photoelectric_cloak_activates_drains_durability_suppresses_sight_and_deactivates_on_depletion()
     {
-        double startDurability = GadgetCatalog.DefaultCloakDrainPerSecond * PawnBlackboard.TickSeconds * 3.5;
-        (RaidInventory inventory, Guid cloakId) = CreateWithBeltItem(GadgetCatalog.PhotoelectricCloakTechnicalName, durability: startDurability);
+        const double StartDurability = GadgetCatalog.DefaultCloakDrainPerSecond * PawnBlackboard.TickSeconds * 3.5;
+        (RaidInventory inventory, Guid cloakId) = CreateWithBeltItem(GadgetCatalog.PhotoelectricCloakTechnicalName, durability: StartDurability);
         RaidWeapons weapons = new(inventory, TestGameData.Data);
         Dictionary<Guid, ulong> objects = new() { [cloakId] = GadgetHandle };
 
@@ -80,14 +80,14 @@ public sealed class GadgetFoundationTests
         weapons.Apply(Primary(frame, fireDown: true, firePressed: true), objects);
         Assert.True(weapons.Cloaked);
         Assert.Equal(GadgetKind.PhotoelectricCloak, weapons.ActiveGadget?.Kind);
-        Assert.Equal(startDurability, BeltItem(inventory, cloakId).Durability, precision: 6);
+        Assert.Equal(StartDurability, BeltItem(inventory, cloakId).Durability, precision: 6);
 
         // Next held frame drains durability.
         frame++;
         weapons.Apply(Primary(frame, fireDown: true, firePressed: false), objects);
         Assert.True(weapons.Cloaked);
         double afterDrainTick = BeltItem(inventory, cloakId).Durability;
-        Assert.True(afterDrainTick < startDurability);
+        Assert.True(afterDrainTick < StartDurability);
         Assert.True(afterDrainTick > 0);
 
         // Hold across remaining ticks until durability drains to zero and cloak auto-deactivates.
@@ -205,7 +205,7 @@ public sealed class GadgetFoundationTests
     private static (RaidInventory Inventory, Guid ItemId) CreateWithBeltItem(string technicalName, double durability)
     {
         ItemDefinition item = TestGameData.Data.Items.ByTechnicalName[technicalName];
-        PlayerLoadout baseLoadout = InventoryTests.StandardLoadout(null);
+        PlayerLoadout baseLoadout = InventoryTests.StandardLoadout();
         InventoryItem branch = baseLoadout.Items.Single(entry => TestGameData.Items.Definitions.StandardBranch(entry.GameAssetId) == TestGameData.Loadout.Branches.QuickUse);
         InventoryItem container = baseLoadout.Items.Single(entry => entry.InstanceId == branch.Slots[0]);
         string target = container.Slots[0];
