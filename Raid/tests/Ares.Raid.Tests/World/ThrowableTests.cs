@@ -1,5 +1,8 @@
 using System.Numerics;
+using System.Text.Json;
+using Ares.Common.GameData;
 using Ares.Common.Maps;
+using Ares.Common.Testing;
 using Ares.Raid.Tests.World.Collision;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
@@ -13,6 +16,7 @@ namespace Ares.Raid.Tests.World;
 public sealed class ThrowableTests
 {
     private static readonly RoundShooter s_owner = new(42, 1, 0, new Vector3D(0, 0, 100), false);
+    private static readonly Lazy<Dictionary<string, (long AssetId, ItemCategory Category)>> s_usableItems = new(LoadUsableItems, LazyThreadSafetyMode.ExecutionAndPublication);
 
     [Theory]
     [InlineData("DA_Item_BasicStickyGrenade", 753263571L)]
@@ -25,7 +29,8 @@ public sealed class ThrowableTests
     [InlineData("DA_Item_Throwable_StaminaDoTGrenade", 866643291L)]
     public void Real_grenade_items_load_as_throwables(string name, long assetId)
     {
-        Assert.True(TestGameData.Data.Items.ByTechnicalName.TryGetValue(name, out ItemDefinition? item));
+        Assert.SkipUnless(RealGameData.IsConfigured, RealGameData.SkipReason);
+        Assert.True(s_usableItems.Value.TryGetValue(name, out (long AssetId, ItemCategory Category) item));
         Assert.Equal(assetId, item.AssetId);
         Assert.Equal(ItemCategory.Throwable, item.Category);
     }
@@ -138,6 +143,24 @@ public sealed class ThrowableTests
         RaidThrowable blast = Assert.Single(detonated);
         Assert.Equal(thrown.Index, blast.Index);
         Assert.Equal(session.Member.Id, blast.Owner.Id);
+    }
+
+    private static Dictionary<string, (long AssetId, ItemCategory Category)> LoadUsableItems()
+    {
+        // Read usable-items.json directly so this check does not load unrelated menu/augment tables.
+        string path = Path.Combine(RealGameData.Directory!, GameTables.UsableItems);
+        using FileStream stream = File.OpenRead(path);
+        using JsonDocument document = JsonDocument.Parse(stream);
+        Dictionary<string, (long AssetId, ItemCategory Category)> items = new(StringComparer.Ordinal);
+        foreach (JsonElement entry in document.RootElement.EnumerateArray())
+        {
+            string name = entry.GetProperty("technicalName").GetString()!;
+            long assetId = entry.GetProperty("assetId").GetInt64();
+            ItemCategory category = (ItemCategory)entry.GetProperty("category").GetInt32();
+            items[name] = (assetId, category);
+        }
+
+        return items;
     }
 
     private static CollisionWorld FlatFloor(double z)
