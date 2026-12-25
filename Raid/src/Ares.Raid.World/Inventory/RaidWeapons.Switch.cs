@@ -395,5 +395,13 @@ public sealed partial class RaidWeapons
         _ => Stats(Gun(item)).EquipSeconds(GunItem(item).ReEquipFromItemSeconds),
     };
 
-    private QuickUseTimes QuickUse(int asset) => _items.Traits.Of(asset).QuickUse ?? throw new InvalidOperationException("Not a quick-use item");
+    private QuickUseTimes QuickUse(int asset) => QuickUseOf(asset) ?? throw new InvalidOperationException("Not a quick-use item");
+
+    private QuickUseTimes? QuickUseOf(int asset) =>
+        _items.Traits.Of(asset).QuickUse
+        ?? (asset is >= 0 and <= ushort.MaxValue
+            && _items.Gadgets.ContainsKey((ushort)asset)
+            && _items.Carried.TryGetValue((ushort)asset, out ItemDefinition? item)
+                ? new QuickUseTimes(item.UnequipSeconds, item.EquipSeconds)
+                : null);
 }

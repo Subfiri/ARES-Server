@@ -47,6 +47,11 @@ public sealed class ItemTraitsTests
             expected[checked((ushort)TestGameData.Data.Items.ByTechnicalName[beacon.TechnicalName].UsableIndex)] = beacon.ItemClass;
         }
 
+        foreach (ushort index in TestGameData.Items.Gadgets.Keys)
+        {
+            expected[index] = TestGameData.Items.Carried[index].ItemClass;
+        }
+
         Assert.NotEmpty(TestGameData.Items.HealingItems);
         Assert.NotEmpty(TestGameData.Items.Mines);
         Assert.Equal(expected.OrderBy(entry => entry.Key), TestGameData.Items.HeldItemClasses.OrderBy(entry => entry.Key));
