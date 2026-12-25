@@ -6,9 +6,9 @@
 >   - [PR #6](https://github.com/NobodyByName/ARES-Server/pull/6) ([`pr/augment-tiers`](https://github.com/Subfiri/ARES-Server/tree/pr/augment-tiers)) — equip every augment tier
 >   - [PR #7](https://github.com/NobodyByName/ARES-Server/pull/7) ([`pr/throwables`](https://github.com/Subfiri/ARES-Server/tree/pr/throwables)) — server-side throwables flight, fuse, and detonation state
 >   - [PR #8](https://github.com/NobodyByName/ARES-Server/pull/8) ([`pr/map-conditions`](https://github.com/Subfiri/ARES-Server/tree/pr/map-conditions)) — enforce `Ceasefire` and enable it in the map condition rotation (marked `almost`; 4 others missing world actors; real-data tests wait on PR #6)
+>   - [PR #9](https://github.com/NobodyByName/ARES-Server/pull/9) ([`pr/xbox-auth`](https://github.com/Subfiri/ARES-Server/tree/pr/xbox-auth)) — optional Microsoft Store / Xbox B2B license verifier, off by default, requires Partner Center credentials; 88/89 tests passed (1 pre-existing Windows path separator fail)
 > - **Published branches (not yet submitted as upstream PRs):**
 >   - [`pr/augment-skills`](https://github.com/Subfiri/ARES-Server/tree/pr/augment-skills) — Health Regen & Health Regen++ raid skills tested 14/14; 7 switched skills missing extracted data
->   - [`pr/xbox-auth`](https://github.com/Subfiri/ARES-Server/tree/pr/xbox-auth) — optional Microsoft Store / Xbox B2B license verifier, off by default, requires Partner Center credentials; 88/89 tests passed (1 pre-existing Windows path separator fail)
 > - **Related launcher fork:** [Subfiri/ARES-Launcher](https://github.com/Subfiri/ARES-Launcher) ([upstream PR #1](https://github.com/NobodyByName/ARES-Launcher/pull/1) — WinGDK / Xbox App detection and `GameLaunchHelper` launch support; currently untested live due to no AVX2 on the FX-8300 test machine).
 > - Earlier PRs ([#2](https://github.com/NobodyByName/ARES-Server/pull/2) PvP damage, [#3](https://github.com/NobodyByName/ARES-Server/pull/3) weapon mods, [#4](https://github.com/NobodyByName/ARES-Server/pull/4) mod equipping) are closed.
 >
