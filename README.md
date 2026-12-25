@@ -1,3 +1,18 @@
+> [!NOTE]
+> **Fork of [NobodyByName/ARES-Server](https://github.com/NobodyByName/ARES-Server)** (all core architecture, protocol work, and original documentation belong to upstream).
+> This fork tracks feature branches and PRs on top of upstream `main` (`fa3a2bc1`):
+>
+> - **Open upstream PRs (pushed to this fork):**
+>   - [PR #6](https://github.com/NobodyByName/ARES-Server/pull/6) (`pr/augment-tiers`) — equip every augment tier
+>   - [PR #7](https://github.com/NobodyByName/ARES-Server/pull/7) (`pr/throwables`) — server-side throwables flight, fuse, and detonation state
+> - **Local / not yet submitted branches:**
+>   - `pr/augment-skills` — Health Regen and Health Regen++ augment raid skills
+>   - `pr/map-conditions` — `Ceasefire` map condition rules and tests
+>   - `pr/xbox-auth` — optional Microsoft Store / Xbox B2B license verification
+> - **Related launcher fork:** [Subfiri/ARES-Launcher](https://github.com/Subfiri/ARES-Launcher) ([upstream PR #1](https://github.com/NobodyByName/ARES-Launcher/pull/1) — WinGDK / Xbox App detection and `GameLaunchHelper` launch support; currently untested live due to no AVX2 on the FX-8300 test machine).
+> - Earlier PRs ([#2](https://github.com/NobodyByName/ARES-Server/pull/2) PvP damage, [#3](https://github.com/NobodyByName/ARES-Server/pull/3) weapon mods, [#4](https://github.com/NobodyByName/ARES-Server/pull/4) mod equipping) are closed.
+>
+> The original upstream README follows unchanged below.
 <div align="center">
 
 <img src="docs/ares-logo.svg" alt="ARES logo" width="96">
