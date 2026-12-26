@@ -120,19 +120,26 @@ internal sealed class PlayerExtractionPoints : ITimedFamily
         // is focused and usable in its pawn frames); no frame may reset it until its ending has played.
         // A press on a descend switch of a ready one starts its hold, which the client runs the same way
         // (lining up, then holding); the server ends it.
+        double at = raid.WorldSeconds(now);
         if ((request.Request & PendulumInput.PressRequest) != 0 && Callable(player, request.Target) is { } called
-            && raid.ExtractionStates.Call(called.Point.Index, called.Button, player.Member.Id, raid.WorldSeconds(now)) is { } call)
+            && raid.ExtractionStates.Call(called.Point.Index, called.Button, player.Member.Id, at) is { } call)
         {
             Calls++;
+            double started = call.PressedAt + called.Point.Model.Buttons[called.Button].AlignmentSeconds;
+            player.ShowInteraction(new PawnInteraction(request.Target, LastInteractionEvent.AlignmentStarted, call.PressedAt, call.PressedAt, started, 0,
+                Animation: called.Point.Animations[called.Button]), call.EndsAt(called.Point.Model));
             player.ExtendFrameHold(now + (call.EndsAt(called.Point.Model) - call.PressedAt) + PlayerChannels.BreachEndingSeconds);
         }
         else if ((request.Request & PendulumInput.PressRequest) != 0 && _descent is null && Descendable(player, request.Target) is { } descend
-            && raid.ExtractionStates.Descend(descend.Point.Index, descend.Button, player.Member.Id, raid.WorldSeconds(now)))
+            && raid.ExtractionStates.Descend(descend.Point.Index, descend.Button, player.Member.Id, at))
         {
             Descents++;
-            _descent = (descend.Point, descend.Button, request.Frame, raid.WorldSeconds(now));
+            _descent = (descend.Point, descend.Button, request.Frame, at);
             // The descend hold immobilizes the character, which blocks reloading; the call button's press does not.
             player.Member.Weapons.InteractionBlocksReload(request.Frame);
+            double started = at + descend.Point.Model.Buttons[descend.Button].AlignmentSeconds;
+            player.ShowInteraction(new PawnInteraction(request.Target, LastInteractionEvent.AlignmentStarted, at, at, started, 0,
+                Animation: descend.Point.Animations[descend.Button], Immobilizes: true), null);
         }
 
         return true;
@@ -149,7 +156,8 @@ internal sealed class PlayerExtractionPoints : ITimedFamily
         player.Raid.Extraction.ByButton(target) is { } found && DownedInteractable.Allows(found.Point.ActorClass, found.Button.Component);
 
     /// <inheritdoc />
-    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) => false;
+    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) =>
+        player.Raid.Extraction.ByButton(target) is { } found && Open(found.Point);
 
     /// <inheritdoc />
     public bool HoldsFrames(IPlayerChannelsContext player) => _descent is not null;
@@ -165,6 +173,7 @@ internal sealed class PlayerExtractionPoints : ITimedFamily
 
         CancelledDescents++;
         _descent = null;
+        player.ShownInteractionEvent(LastInteractionEvent.Failed);
     }
 
     /// <summary>The player left with an extraction point: their descend hold ends with it.</summary>
@@ -181,6 +190,7 @@ internal sealed class PlayerExtractionPoints : ITimedFamily
 
         player.Raid.ExtractionStates.CancelDescent(descent.Point.Index, player.Member.Id);
         _descent = null;
+        player.ShownInteractionEvent(LastInteractionEvent.Failed);
     }
 
     /// <inheritdoc />
@@ -311,7 +321,12 @@ internal sealed class PlayerExtractionPoints : ITimedFamily
                 player.NextInteractionSequence(), Animation: point.Animations[pressed]));
             sender.Queue(Bunches.Actor(ChannelLayout.Pawn, raid.State.InteractorCall(player.Player, FunctionNames.ClientEndInteractionSuccessfullyImplementation, button,
                 point.Model.Buttons[pressed].Class).Write));
+            player.ShownInteractionEvent(LastInteractionEvent.Succeeded);
             CompletedDescents++;
+        }
+        else
+        {
+            player.ShownInteractionEvent(LastInteractionEvent.Failed);
         }
 
         _descent = null;

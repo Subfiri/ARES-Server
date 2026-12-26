@@ -153,8 +153,10 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
     /// <param name="pellets">What the client says the shot of its energy shotgun hit; null on a frame that says nothing.</param>
     /// <param name="bashAim">Which way a bash of the gun in hand goes, a unit vector; null while the client says none.</param>
     /// <param name="placing">Where a mine in hand can be put down; null while the client says no camera.</param>
+    /// <param name="allowItemUseWhenBlocked">Whether item use may start and continue despite a client fire block (sliding).</param>
     public void Apply(WeaponInput input, IReadOnlyDictionary<Guid, ulong>? itemObjects = null, bool equipBlocked = false, bool reloadBlocked = false,
-        MoodInput mood = default, WeaponAim? aim = null, PelletHits? pellets = null, Vector3D? bashAim = null, MinePlacing? placing = null)
+        MoodInput mood = default, WeaponAim? aim = null, PelletHits? pellets = null, Vector3D? bashAim = null, MinePlacing? placing = null,
+        bool allowItemUseWhenBlocked = false)
     {
         if (input.Frame <= _frame)
         {
@@ -189,12 +191,12 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
         _zoomed = false;
         FireBuffer buffer = _buffer;
         BufferFire(input, frame);
-        if (_hookPower.Update(input, frame, hand.Current.Node is not null, HookInHand(hand)))
+        if (_hookPower.Update(input, frame, hand.Current.Node?.Asset == _items.SnapHookIndex, HookInHand(hand)))
         {
             Version++;
         }
 
-        UseItem(input, frame, hand, placing);
+        UseItem(input, frame, hand, placing, allowItemUseWhenBlocked);
         UpdateSwing(input, frame, hand, mood);
         TakeBufferedFireForHandItem(input, frame, hand);
         UpdateFirearm(input, hand, reloadBlocked, mood, aim, pellets, bashAim);

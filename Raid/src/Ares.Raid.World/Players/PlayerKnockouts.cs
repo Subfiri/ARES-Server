@@ -234,7 +234,10 @@ internal sealed class PlayerKnockouts : ITimedFamily
             }
 
             _hold = (victimId, interactions.Revive, true, frame, player.Member.Hits.End);
-            player.ShowInteraction(new PawnInteraction(interactions.Revive, LastInteractionEvent.AlignmentStarted, started, started, started, 0, Immobilizes: true), null);
+            PawnMotion? lying = victim.Motion?.Motion;
+            InteractNodeSource? node = InteractNodeSource.Of(raid.GameData.Data, raid.GameData.Data.Names.KnockoutAnimation.Path, lying?.Position, lying?.Yaw ?? 0, 0,
+                duration, restages: false);
+            player.ShowInteraction(new PawnInteraction(interactions.Revive, LastInteractionEvent.AlignmentStarted, started, started, started, 0, Immobilizes: true), null, node);
             return;
         }
 
@@ -245,10 +248,7 @@ internal sealed class PlayerKnockouts : ITimedFamily
         }
 
         _hold = (victimId, interactions.Knockout, false, frame, player.Member.Hits.End);
-        PawnMotion? lying = victim.Motion?.Motion;
-        InteractNodeSource? node = InteractNodeSource.Of(raid.GameData.Data, raid.GameData.Data.Names.KnockoutAnimation.Path, lying?.Position, lying?.Yaw ?? 0, 0,
-            PlayerDownedDefaults.KnockoutHoldDuration, restages: false);
-        player.ShowInteraction(new PawnInteraction(interactions.Knockout, LastInteractionEvent.AlignmentStarted, started, started, started, 0, Immobilizes: true), null, node);
+        player.ShowInteraction(new PawnInteraction(interactions.Knockout, LastInteractionEvent.AlignmentStarted, started, started, started, 0, Immobilizes: true), null);
     }
 
     // The hold stops before completing: the downed character stays downed and its interaction is idle again; when the server

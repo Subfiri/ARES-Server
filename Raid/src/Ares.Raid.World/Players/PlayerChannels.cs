@@ -85,6 +85,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
     private IReadOnlyDictionary<string, ulong> _healingEffectDefaults = new Dictionary<string, ulong>();
     private Dictionary<int, int> _healingEffects = [];
     private Guid? _cancelledUse;
+    private long? _defibTargetId;
     private double _worldTimeDueAt;
 
     private List<InteractionRequest> _requests = [];
@@ -441,10 +442,13 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
             }
 
             _member.Healing.Advance(latest - 1);
+            UpdateDefibTarget();
             FollowReportedMoves(now);
+            FeedFalls();
         }
         else
         {
+            ClearDefibTarget();
             _weaponRequests.Clear();
             // A push ends for a character whose client does not play it yet, rather than waiting for it to.
             _member.TakePush();
@@ -798,6 +802,38 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         }
 
         return nearest;
+    }
+
+    private void UpdateDefibTarget()
+    {
+        if (_member.Weapons.UseState is { BeingUsed: true, Item: var itemId }
+            && _member.Inventory.Carried.SelectMany(container => container.Items).OfType<ContainerItem>().FirstOrDefault(item => item.Id == itemId) is { } held
+            && _member.Inventory.Items.HealingItems.TryGetValue(held.AssetIndex, out HealingItemDefinition? healing)
+            && healing.Kind == HealingEffectKind.Revive
+            && DefibTarget(healing) is { } target)
+        {
+            if (_defibTargetId != target.Id)
+            {
+                ClearDefibTarget();
+                _defibTargetId = target.Id;
+                target.Vitals.SetDefibInProgress(true);
+            }
+
+            return;
+        }
+
+        ClearDefibTarget();
+    }
+
+    private void ClearDefibTarget()
+    {
+        if (_defibTargetId is not { } previous)
+        {
+            return;
+        }
+
+        _defibTargetId = null;
+        _raid.Player(previous)?.Vitals.SetDefibInProgress(false);
     }
 
     // The class defaults of the Raider's abilities, of the spawn-in effect, of the healing items' effects that last

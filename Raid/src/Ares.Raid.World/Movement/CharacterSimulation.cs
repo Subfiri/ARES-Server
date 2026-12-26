@@ -395,7 +395,7 @@ public sealed partial class CharacterSimulation
             unsettled = unsettled || moved.Airborne || moved.Landing || moved.JumpRequestedAt is not null;
         }
 
-        unsettled = unsettled || landing is not null || BlendsOutOfKnockback(input.Frame);
+        unsettled = unsettled || heavyLanding > 0 || BlendsOutOfKnockback(input.Frame);
         NodeLayout nodes = State.Nodes.Next(input.Frame, slideState, exitTicks, rollNode, rollNode == RollNodeStep.None ? null : roll,
             landing: HeavyLandingNodeStep.Of(_data, State, heavyLanding > 0 ? landing : null), death: DeathNodeStep.Of(State), rammed: rush.Ram);
         double? sprintedFor = nodes.GroundAdded ? SprintedFor(movement, runScale) : null;

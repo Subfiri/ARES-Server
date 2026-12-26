@@ -733,7 +733,7 @@ internal sealed partial class PlayerPawnFrames
         member.Grabs.Moves(EscapesOf(character), world);
         PawnInteraction? shown = _shown is { } interaction ? OnCharacterClock(interaction.At(world)) : null;
         (_observedNodes, character) = _observedNodes.Apply(character, tick, shown, _shown?.Node, _shown is { } lining && world >= lining.Interaction.AlignedAt);
-        PawnMotion motion = Motion(character, position, before, yaw, input.ActionRotation(tick)) with
+        PawnMotion motion = Motion(character, position, before, yaw, null) with
         {
             Cold = member.Cold?.Levels,
             Grabbed = member.Grabs.Sides,

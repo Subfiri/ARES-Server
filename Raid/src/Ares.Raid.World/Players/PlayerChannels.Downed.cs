@@ -29,8 +29,9 @@ internal readonly record struct DownedEffectIds(int? Bleed, int? MovementBleed, 
 /// </summary>
 public sealed partial class PlayerChannels
 {
-    // The vitals' life state change the character's simulation was given last.
+    // The vitals' life state change and immobilization flag the character's simulation was given last.
     private int _vitalsFed;
+    private bool _immobilizedFed;
 
     // What the client was shown: the player state's life state, the downed effects, the knockout, revive and loot interactions' states, whether the
     // interactor's interactions are off, and whether the character lies on its crouched capsule.
@@ -63,11 +64,12 @@ public sealed partial class PlayerChannels
     }
 
     // Gives the character's simulation the vitals' life state when it changed (from its next tick on, or from a given tick:
-    // a fatal fall's landing), with whether a fall caused it.
+    // a fatal fall's landing), with whether a fall caused it and whether a knockout/revive/defib immobilizes it.
     private void FeedVitals(uint? from = null)
     {
         PlayerVitals vitals = _member.Vitals;
-        if (_frames.Movement is not { } movement || vitals.StatusVersion == _vitalsFed)
+        bool immobilized = vitals.Knockout is not null || vitals.Reviving is not null || vitals.DefibInProgress;
+        if (_frames.Movement is not { } movement || (vitals.StatusVersion == _vitalsFed && immobilized == _immobilizedFed))
         {
             return;
         }
@@ -78,8 +80,9 @@ public sealed partial class PlayerChannels
             PlayerStateStatus.Dead => VitalStatus.Dead,
             _ => VitalStatus.Alive,
         };
-        movement.SetVitals(from ?? movement.Frame + 1, new VitalInput(status, vitals.LatestDamage, vitals.StatusVersion == _fallStatusVersion));
+        movement.SetVitals(from ?? movement.Frame + 1, new VitalInput(status, vitals.LatestDamage, vitals.StatusVersion == _fallStatusVersion, immobilized));
         _vitalsFed = vitals.StatusVersion;
+        _immobilizedFed = immobilized;
     }
 
     // A downed character crawls while its downed node moves it.

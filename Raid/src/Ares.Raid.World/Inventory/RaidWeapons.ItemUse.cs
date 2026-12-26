@@ -156,14 +156,16 @@ public sealed partial class RaidWeapons
     }
 
     /// <summary>Ends, completes or starts the use of the item in hand for one input frame.</summary>
-    private void UseItem(WeaponInput input, uint frame, HandState hand, MinePlacing? placing)
+    private void UseItem(WeaponInput input, uint frame, HandState hand, MinePlacing? placing, bool allowWhenBlocked = false)
     {
         Guid? cancelled = _cancelRequested;
         _cancelRequested = null;
+        bool itemBlocked = input.FireBlocked && !allowWhenBlocked;
+        bool itemAllowed = (input.AllowPrimary || allowWhenBlocked) && !itemBlocked;
         if (_using is { } node && node.Uses[^1] is { End: null } running)
         {
             if (cancelled == node.Item || hand.Current.Node != node || hand.Phase == WeaponProtocol.EquipPhaseUnequipping || Belt(node.Item) is null
-                || input.FireBlocked)
+                || itemBlocked)
             {
                 End(node, running, frame, ItemEndUseReason.Cancelled, timed: false);
             }
@@ -179,7 +181,7 @@ public sealed partial class RaidWeapons
         }
 
         if (_using is not null || !_buffer.Buffered || hand.Current.Node is not { } held || UseOf(held) is not { } item
-            || !ItemUpdates(frame, hand) || input is not { AllowPrimary: true, FireBlocked: false }
+            || !ItemUpdates(frame, hand) || !itemAllowed
             || Belt(held.Item) is not { Amount: > 0 } || !MayUse(item, held.Item, frame))
         {
             return;
