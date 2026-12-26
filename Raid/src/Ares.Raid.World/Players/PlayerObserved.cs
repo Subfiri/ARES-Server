@@ -398,7 +398,7 @@ internal sealed class PlayerObserved : IPlayerFamily
             return observed;
         }
 
-        GrantedAbility[] abilities = [new GrantedAbility(1, 1, observed.NamedGadgetAbilityGuid)];
+        GrantedAbility[] abilities = [new(1, 1, observed.NamedGadgetAbilityGuid)];
         sender.Queue(Bunches.Actor(channel, raid.State.AbilityGrants(other, abilities).Write));
         return observed with { GadgetAbility = abilityPath };
     }

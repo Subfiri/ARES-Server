@@ -77,8 +77,8 @@ public sealed class GadgetFoundationTests
     [RealDataFact]
     public void Photoelectric_cloak_charges_activation_cost_exposes_ability_drains_and_deactivates_on_depletion()
     {
-        double startDurability = CloakActivationFraction + (CloakDrainPerSecond * PawnBlackboard.TickSeconds * 3.5);
-        (RaidInventory inventory, Guid cloakId) = CreateWithCloak(durability: startDurability);
+        const double StartDurability = CloakActivationFraction + (CloakDrainPerSecond * PawnBlackboard.TickSeconds * 3.5);
+        (RaidInventory inventory, Guid cloakId) = CreateWithCloak(durability: StartDurability);
         RaidWeapons weapons = new(inventory, TestGameData.Data);
         Dictionary<Guid, ulong> objects = new() { [cloakId] = GadgetHandle };
 
@@ -93,7 +93,7 @@ public sealed class GadgetFoundationTests
         Assert.Equal(GadgetKind.PhotoelectricCloak, weapons.ActiveGadget?.Kind);
         Assert.Equal(CloakAbilityClass, weapons.ActiveGadget?.GrantedAbility);
         double afterActivation = BeltItem(inventory, cloakId).Durability;
-        Assert.Equal(startDurability - CloakActivationFraction, afterActivation, precision: 6);
+        Assert.Equal(StartDurability - CloakActivationFraction, afterActivation, precision: 6);
 
         // Next held frame drains ContinuousCost (5 / 100 = 0.05 per second).
         frame++;
