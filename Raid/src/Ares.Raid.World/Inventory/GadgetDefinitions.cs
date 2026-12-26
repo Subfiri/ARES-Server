@@ -1,24 +1,26 @@
 namespace Ares.Raid.World.Inventory;
 
-/// <summary>Supported server-side gadgets with verified definitions in <c>usable-items.json</c>.</summary>
+/// <summary>Supported server-side gadgets with extracted definitions in <c>gadget-items.json</c>.</summary>
 public enum GadgetKind
 {
-    /// <summary>Photoelectric Cloak (<c>DA_Item_ARCFriendifierGadgetV2</c>): suppresses ARC visual sight while active and drains durability.</summary>
+    /// <summary>Photoelectric Cloak (<c>DA_Item_ARCFriendifierGadgetV2</c>): suppresses ARC visual sight while active, grants its ability, and consumes activation and continuous energy.</summary>
     PhotoelectricCloak,
-
-    /// <summary>Binoculars (<c>DA_Item_CommonBinoculars</c>): hold/active state only; zoom overlay is client-visual.</summary>
-    Binoculars,
-
-    /// <summary>Integrated Binoculars (<c>DA_Item_IntegratedBinoculars</c>): hold/active state only; zoom overlay is client-visual.</summary>
-    IntegratedBinoculars,
 }
 
-/// <summary>Server-side behavior definition for a supported gadget.</summary>
+/// <summary>Server-side behavior definition for a supported gadget, derived from extracted game data.</summary>
 /// <param name="TechnicalName">Verified technical name from <c>usable-items.json</c>.</param>
 /// <param name="Kind">Which gadget behavior to apply.</param>
+/// <param name="ActivationCost">Durability fraction charged when the gadget switches on.</param>
 /// <param name="DrainPerSecond">Durability fraction consumed per active second (0 for non-draining gadgets).</param>
 /// <param name="SuppressesArcSight">Whether holding the gadget active suppresses ARC visual sight perception.</param>
-public sealed record GadgetDefinition(string TechnicalName, GadgetKind Kind, double DrainPerSecond, bool SuppressesArcSight);
+/// <param name="GrantedAbility">Class path of the ability granted while active (<c>GrantedAbility</c>), or null when unset.</param>
+public sealed record GadgetDefinition(
+    string TechnicalName,
+    GadgetKind Kind,
+    double ActivationCost,
+    double DrainPerSecond,
+    bool SuppressesArcSight,
+    string? GrantedAbility = null);
 
 /// <summary>Server-tracked activation state of the currently active gadget.</summary>
 /// <param name="Item">Inventory identity of the gadget in the quick-use belt.</param>
@@ -26,45 +28,32 @@ public sealed record GadgetDefinition(string TechnicalName, GadgetKind Kind, dou
 /// <param name="Kind">Gadget behavior kind.</param>
 /// <param name="StartedAtFrame">Input frame on which activation started.</param>
 /// <param name="Active">Whether the gadget is currently active.</param>
-public readonly record struct ActiveGadgetState(Guid Item, ushort Asset, GadgetKind Kind, uint StartedAtFrame, bool Active);
+/// <param name="GrantedAbility">Class path of the ability granted while active, or null when unset.</param>
+public readonly record struct ActiveGadgetState(
+    Guid Item,
+    ushort Asset,
+    GadgetKind Kind,
+    uint StartedAtFrame,
+    bool Active,
+    string? GrantedAbility = null);
 
 /// <summary>
 /// Registry of gadgets with clean server-side hooks that require no uncaptured client RPCs.
-/// <para>
-/// Explicitly deferred:
-/// <list type="bullet">
-/// <item><description><c>Noisemaker</c>: already covered as a deployable in PR #18 (<c>pr/deployables-traps</c>).</description></item>
-/// <item><description>Instruments (<c>AcousticGuitar</c>, <c>Banjo</c>, <c>Flute</c>/Recorder, <c>Harmonica</c>, <c>Shaker</c>): purely client-visual/audio.</description></item>
-/// <item><description>Cameras (<c>BasicCamera</c>, <c>Camera</c>): purely client-visual capture tools.</description></item>
-/// <item><description>Detectors (<c>MetalDetector_01</c>, <c>MetalDetector_02</c>): no extracted range/detection parameters or feedback RPCs.</description></item>
-/// <item><description>Traversal (<c>GrapplingHook</c>, <c>PoweredDescender</c>, <c>TetherGun</c>): uncaptured movement/cable RPCs (<c>SnapHook</c> already works).</description></item>
-/// <item><description><c>Flame Spray</c> (<c>DA_Item_SprayCan_Fire</c>): no extracted cone/damage/duration parameters in <c>gamedata-fresh</c>.</description></item>
-/// </list>
-/// </para>
+/// Energy costs (<c>ActivationCost</c> and <c>ContinuousCost</c>) and <c>GrantedAbility</c> come from
+/// extracted game data (<c>gadget-items.json</c>) rather than hardcoded defaults.
 /// </summary>
 public static class GadgetCatalog
 {
     /// <summary>Technical name of the Photoelectric Cloak in <c>usable-items.json</c>.</summary>
     public const string PhotoelectricCloakTechnicalName = "DA_Item_ARCFriendifierGadgetV2";
 
-    /// <summary>Technical name of the Binoculars in <c>usable-items.json</c>.</summary>
-    public const string BinocularsTechnicalName = "DA_Item_CommonBinoculars";
+    /// <summary>Maximum gadget energy on the blueprint's scale (used to convert costs to durability fractions).</summary>
+    public const double MaxEnergy = 100.0;
 
-    /// <summary>Technical name of the Integrated Binoculars in <c>usable-items.json</c>.</summary>
-    public const string IntegratedBinocularsTechnicalName = "DA_Item_IntegratedBinoculars";
-
-    /// <summary>
-    /// Default durability drain per second for the Photoelectric Cloak (full bar in 20 seconds).
-    /// No gadget-specific JSON table exists in <c>gamedata-fresh</c>, so this is a documented server default.
-    /// </summary>
-    public const double DefaultCloakDrainPerSecond = 0.05;
-
-    /// <summary>Supported gadget definitions keyed by verified technical name.</summary>
-    public static IReadOnlyDictionary<string, GadgetDefinition> ByTechnicalName { get; } =
-        new Dictionary<string, GadgetDefinition>(StringComparer.Ordinal)
+    /// <summary>Supported gadget kinds keyed by verified technical name.</summary>
+    public static IReadOnlyDictionary<string, GadgetKind> KindsByTechnicalName { get; } =
+        new Dictionary<string, GadgetKind>(StringComparer.Ordinal)
         {
-            [PhotoelectricCloakTechnicalName] = new(PhotoelectricCloakTechnicalName, GadgetKind.PhotoelectricCloak, DefaultCloakDrainPerSecond, SuppressesArcSight: true),
-            [BinocularsTechnicalName] = new(BinocularsTechnicalName, GadgetKind.Binoculars, DrainPerSecond: 0, SuppressesArcSight: false),
-            [IntegratedBinocularsTechnicalName] = new(IntegratedBinocularsTechnicalName, GadgetKind.IntegratedBinoculars, DrainPerSecond: 0, SuppressesArcSight: false),
+            [PhotoelectricCloakTechnicalName] = GadgetKind.PhotoelectricCloak,
         };
 }

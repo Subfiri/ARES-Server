@@ -1,4 +1,5 @@
 using Ares.Common.Game.Inventory;
+using Ares.Common.Testing;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
@@ -11,38 +12,48 @@ using Ares.Structs.Game.Movement;
 
 namespace Ares.Raid.Tests.World;
 
-/// <summary>Covers the server-side gadget foundation: Photoelectric Cloak, Binoculars, Integrated Binoculars, belt wear and ARC sight suppression.</summary>
+/// <summary>Covers the server-side gadget foundation: Photoelectric Cloak costs from game data, GrantedAbility exposure, belt wear and ARC sight suppression.</summary>
 public sealed class GadgetFoundationTests
 {
     private const ulong PlayerTarget = 7;
     private const ulong GadgetHandle = 36;
     private const ulong Allowed = 1UL << WeaponProtocol.AllowPrimaryBit;
+    private const double CloakActivationCost = 10;
+    private const double CloakContinuousCost = 5;
+    private const double CloakActivationFraction = CloakActivationCost / GadgetCatalog.MaxEnergy;
+    private const double CloakDrainPerSecond = CloakContinuousCost / GadgetCatalog.MaxEnergy;
+    private const string CloakAbilityClass = "/Game/Pioneer/Items/Gadgets/ARCFriendifierV2/GA_Gadget_ARCFriendifierV2.GA_Gadget_ARCFriendifierV2_C";
 
     [Fact]
-    public void Supported_gadgets_are_registered_without_duplicating_noisemaker()
+    public void Supported_gadgets_include_only_photoelectric_cloak()
     {
-        Assert.Equal(
-            [
-                GadgetCatalog.PhotoelectricCloakTechnicalName,
-                GadgetCatalog.BinocularsTechnicalName,
-                GadgetCatalog.IntegratedBinocularsTechnicalName,
-            ],
-            GadgetCatalog.ByTechnicalName.Keys);
-        Assert.DoesNotContain(GadgetCatalog.ByTechnicalName.Keys, name => name.Contains("Noise", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal([GadgetCatalog.PhotoelectricCloakTechnicalName], GadgetCatalog.KindsByTechnicalName.Keys);
+        Assert.DoesNotContain(GadgetCatalog.KindsByTechnicalName.Keys, name => name.Contains("Binocular", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(GadgetCatalog.KindsByTechnicalName.Keys, name => name.Contains("Noise", StringComparison.OrdinalIgnoreCase));
+    }
 
-        foreach (string technicalName in GadgetCatalog.ByTechnicalName.Keys)
+    [RealDataFact]
+    public void Cloak_item_exists_in_game_data_and_is_not_registered_without_gadget_table_row()
+    {
+        Assert.True(TestGameData.Data.Items.ByTechnicalName.TryGetValue(GadgetCatalog.PhotoelectricCloakTechnicalName, out ItemDefinition? item));
+        ushort index = checked((ushort)item.UsableIndex);
+        if (TestGameData.Data.Items.GadgetItemsByTechnicalName.TryGetValue(GadgetCatalog.PhotoelectricCloakTechnicalName, out GadgetItemDefinition? extracted))
         {
-            Assert.True(TestGameData.Data.Items.ByTechnicalName.TryGetValue(technicalName, out ItemDefinition? item), $"Missing {technicalName} in game data");
-            ushort index = checked((ushort)item.UsableIndex);
-            Assert.True(TestGameData.Items.Gadgets.ContainsKey(index), $"Gadget {technicalName} not registered in RaidItems.Gadgets");
-            Assert.Equal(item.ItemClass, TestGameData.Items.HeldItemClasses[index]);
+            GadgetDefinition cloak = Assert.Contains(index, TestGameData.Items.Gadgets);
+            Assert.Equal(extracted.ActivationCost / GadgetCatalog.MaxEnergy, cloak.ActivationCost, precision: 6);
+            Assert.Equal(extracted.ContinuousCost / GadgetCatalog.MaxEnergy, cloak.DrainPerSecond, precision: 6);
+            Assert.Equal(extracted.GrantedAbility, cloak.GrantedAbility);
+        }
+        else
+        {
+            Assert.DoesNotContain(index, TestGameData.Items.Gadgets.Keys);
         }
     }
 
-    [Fact]
+    [RealDataFact]
     public void Wear_belt_item_clamps_to_zero_updates_version_and_validates_arguments()
     {
-        (RaidInventory inventory, Guid cloakId) = CreateWithBeltItem(GadgetCatalog.PhotoelectricCloakTechnicalName, durability: 0.4);
+        (RaidInventory inventory, Guid cloakId) = CreateWithCloak(durability: 0.4);
         uint initialVersion = inventory.Version;
 
         Assert.Throws<ArgumentOutOfRangeException>(() => inventory.WearBeltItem(cloakId, -0.1));
@@ -63,11 +74,11 @@ public sealed class GadgetFoundationTests
         Assert.Equal(initialVersion + 2, inventory.Version);
     }
 
-    [Fact]
-    public void Photoelectric_cloak_activates_drains_durability_suppresses_sight_and_deactivates_on_depletion()
+    [RealDataFact]
+    public void Photoelectric_cloak_charges_activation_cost_exposes_ability_drains_and_deactivates_on_depletion()
     {
-        const double StartDurability = GadgetCatalog.DefaultCloakDrainPerSecond * PawnBlackboard.TickSeconds * 3.5;
-        (RaidInventory inventory, Guid cloakId) = CreateWithBeltItem(GadgetCatalog.PhotoelectricCloakTechnicalName, durability: StartDurability);
+        double startDurability = CloakActivationFraction + (CloakDrainPerSecond * PawnBlackboard.TickSeconds * 3.5);
+        (RaidInventory inventory, Guid cloakId) = CreateWithCloak(durability: startDurability);
         RaidWeapons weapons = new(inventory, TestGameData.Data);
         Dictionary<Guid, ulong> objects = new() { [cloakId] = GadgetHandle };
 
@@ -75,20 +86,21 @@ public sealed class GadgetFoundationTests
         Assert.False(weapons.Cloaked);
         Assert.Null(weapons.ActiveGadget);
 
-        // Press primary fire to activate cloak (no drain on the activation frame itself).
+        // Activation frame charges ActivationCost (10 / 100 = 0.10) and exposes GrantedAbility.
         frame++;
         weapons.Apply(Primary(frame, fireDown: true, firePressed: true), objects);
         Assert.True(weapons.Cloaked);
         Assert.Equal(GadgetKind.PhotoelectricCloak, weapons.ActiveGadget?.Kind);
-        Assert.Equal(StartDurability, BeltItem(inventory, cloakId).Durability, precision: 6);
+        Assert.Equal(CloakAbilityClass, weapons.ActiveGadget?.GrantedAbility);
+        double afterActivation = BeltItem(inventory, cloakId).Durability;
+        Assert.Equal(startDurability - CloakActivationFraction, afterActivation, precision: 6);
 
-        // Next held frame drains durability.
+        // Next held frame drains ContinuousCost (5 / 100 = 0.05 per second).
         frame++;
         weapons.Apply(Primary(frame, fireDown: true, firePressed: false), objects);
         Assert.True(weapons.Cloaked);
         double afterDrainTick = BeltItem(inventory, cloakId).Durability;
-        Assert.True(afterDrainTick < StartDurability);
-        Assert.True(afterDrainTick > 0);
+        Assert.Equal(afterActivation - (CloakDrainPerSecond * PawnBlackboard.TickSeconds), afterDrainTick, precision: 6);
 
         // Hold across remaining ticks until durability drains to zero and cloak auto-deactivates.
         for (int step = 0; step < 6; step++)
@@ -108,10 +120,26 @@ public sealed class GadgetFoundationTests
         Assert.Null(weapons.ActiveGadget);
     }
 
-    [Fact]
+    [RealDataFact]
+    public void Photoelectric_cloak_refuses_activation_when_durability_is_below_activation_cost()
+    {
+        (RaidInventory inventory, Guid cloakId) = CreateWithCloak(durability: CloakActivationFraction - 0.01);
+        RaidWeapons weapons = new(inventory, TestGameData.Data);
+        Dictionary<Guid, ulong> objects = new() { [cloakId] = GadgetHandle };
+
+        uint frame = DrawItem(weapons, objects, 1);
+        frame++;
+        weapons.Apply(Primary(frame, fireDown: true, firePressed: true), objects);
+
+        Assert.False(weapons.Cloaked);
+        Assert.Null(weapons.ActiveGadget);
+        Assert.Equal(CloakActivationFraction - 0.01, BeltItem(inventory, cloakId).Durability, precision: 6);
+    }
+
+    [RealDataFact]
     public void Photoelectric_cloak_deactivates_on_release_cancel_or_fire_block()
     {
-        (RaidInventory inventory, Guid cloakId) = CreateWithBeltItem(GadgetCatalog.PhotoelectricCloakTechnicalName, durability: 1.0);
+        (RaidInventory inventory, Guid cloakId) = CreateWithCloak(durability: 1.0);
         RaidWeapons weapons = new(inventory, TestGameData.Data);
         Dictionary<Guid, ulong> objects = new() { [cloakId] = GadgetHandle };
 
@@ -141,35 +169,6 @@ public sealed class GadgetFoundationTests
         frame++;
         weapons.Apply(Primary(frame, fireDown: true, firePressed: false), objects);
         Assert.False(weapons.Cloaked);
-    }
-
-    [Theory]
-    [InlineData(GadgetCatalog.BinocularsTechnicalName, GadgetKind.Binoculars)]
-    [InlineData(GadgetCatalog.IntegratedBinocularsTechnicalName, GadgetKind.IntegratedBinoculars)]
-    public void Binoculars_activate_and_deactivate_without_draining_or_cloaking(string technicalName, GadgetKind expectedKind)
-    {
-        (RaidInventory inventory, Guid itemId) = CreateWithBeltItem(technicalName, durability: 1.0);
-        RaidWeapons weapons = new(inventory, TestGameData.Data);
-        Dictionary<Guid, ulong> objects = new() { [itemId] = GadgetHandle };
-
-        uint frame = DrawItem(weapons, objects, 1);
-        frame++;
-        weapons.Apply(Primary(frame, fireDown: true, firePressed: true), objects);
-        Assert.Equal(expectedKind, weapons.ActiveGadget?.Kind);
-        Assert.False(weapons.Cloaked);
-
-        for (int step = 0; step < 10; step++)
-        {
-            frame++;
-            weapons.Apply(Primary(frame, fireDown: true, firePressed: false), objects);
-        }
-
-        Assert.Equal(1.0, BeltItem(inventory, itemId).Durability, precision: 6);
-        Assert.Equal(expectedKind, weapons.ActiveGadget?.Kind);
-
-        frame++;
-        weapons.Apply(Primary(frame, fireDown: false, firePressed: false), objects);
-        Assert.Null(weapons.ActiveGadget);
     }
 
     [Fact]
@@ -202,11 +201,20 @@ public sealed class GadgetFoundationTests
         Assert.Equal(PlayerTarget, wasp.Target);
     }
 
-    private static (RaidInventory Inventory, Guid ItemId) CreateWithBeltItem(string technicalName, double durability)
+    private static (RaidInventory Inventory, Guid ItemId) CreateWithCloak(double durability)
     {
-        ItemDefinition item = TestGameData.Data.Items.ByTechnicalName[technicalName];
+        ItemDefinition item = TestGameData.Data.Items.ByTechnicalName[GadgetCatalog.PhotoelectricCloakTechnicalName];
+        ushort index = checked((ushort)item.UsableIndex);
+        GadgetDefinition cloak = new(
+            GadgetCatalog.PhotoelectricCloakTechnicalName,
+            GadgetKind.PhotoelectricCloak,
+            CloakActivationFraction,
+            CloakDrainPerSecond,
+            SuppressesArcSight: true,
+            CloakAbilityClass);
+        RaidItems items = TestGameData.Items.WithGadgets(new Dictionary<ushort, GadgetDefinition> { [index] = cloak });
         PlayerLoadout baseLoadout = InventoryTests.StandardLoadout();
-        InventoryItem branch = baseLoadout.Items.Single(entry => TestGameData.Items.Definitions.StandardBranch(entry.GameAssetId) == TestGameData.Loadout.Branches.QuickUse);
+        InventoryItem branch = baseLoadout.Items.Single(entry => items.Definitions.StandardBranch(entry.GameAssetId) == TestGameData.Loadout.Branches.QuickUse);
         InventoryItem container = baseLoadout.Items.Single(entry => entry.InstanceId == branch.Slots[0]);
         string target = container.Slots[0];
         Guid id = Guid.NewGuid();
@@ -215,7 +223,7 @@ public sealed class GadgetFoundationTests
         {
             Items = [.. baseLoadout.Items.Select(entry => entry.InstanceId == target ? entry with { Slots = [gadget.InstanceId] } : entry), gadget],
         };
-        return (new RaidInventory(TestGameData.Items, loadout), id);
+        return (new RaidInventory(items, loadout), id);
     }
 
     private static ContainerItem BeltItem(RaidInventory inventory, Guid id) =>

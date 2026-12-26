@@ -5,6 +5,7 @@ using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Pendulum;
+using Ares.Structs.Game.Replication;
 using Ares.Structs.Net.Replication;
 
 namespace Ares.Raid.World.Players;
@@ -26,6 +27,9 @@ internal sealed class PlayerObserved : IPlayerFamily
 
     // Most hit reactions in one bunch, which keeps them well inside a packet.
     private const int ReactionsPerBunch = 16;
+
+    // Static object export guids for gadget abilities shown on observed characters.
+    private const ulong FirstObservedGadgetAbilityGuid = 0x180001;
 
     private Dictionary<long, ObservedPlayer> _observed = [];
 
@@ -154,6 +158,7 @@ internal sealed class PlayerObserved : IPlayerFamily
                 observed = ShowHits(player, sender, other, member.Hits, pawnChannel, observed);
                 observed = ShowEmote(raid, sender, other, member.Emote, pawnChannel, observed);
                 observed = ShowFieldWork(raid, sender, other, member.FieldWork, pawnChannel, observed);
+                observed = ShowGadgetAbility(raid, sender, other, member.Weapons.ActiveGadget?.GrantedAbility, pawnChannel, observed);
                 observed = observed with { Life = ObservedLife.Show(raid, sender, other, member, pawnChannel, observed.Life, raid.WorldSeconds(now)) };
                 observed = observed with { Hands = observed.Hands.Show(raid, sender, other, member.Id, pawnChannel) };
                 observed = ShowCrouched(raid, sender, motion, pawnChannel, observed);
@@ -345,6 +350,59 @@ internal sealed class PlayerObserved : IPlayerFamily
         return observed with { FieldWork = state };
     }
 
+    // Grants or clears an active gadget's GrantedAbility on the observed character's ability system so other players see
+    // when a gadget such as the Photoelectric Cloak is turned on or off.
+    private static ObservedPlayer ShowGadgetAbility(RaidWorld raid, ReliableSender sender, WorldPlayer other, string? abilityPath, int channel, ObservedPlayer observed)
+    {
+        if (abilityPath == observed.GadgetAbility)
+        {
+            return observed;
+        }
+
+        if (abilityPath is null)
+        {
+            sender.Queue(Bunches.Actor(channel, raid.State.AbilityGrants(other, []).Write));
+            return observed with { GadgetAbility = null };
+        }
+
+        if (observed.NamedGadgetAbility != abilityPath)
+        {
+            AbilityGrant grant = WorldState.EffectClass(abilityPath);
+            IReadOnlyCollection<ObjectExport> existing = raid.Imports.Exports.Records.Values as IReadOnlyCollection<ObjectExport>
+                ?? [.. raid.Imports.Exports.Records.Values];
+            StaticObjectExport? package = existing.OfType<StaticObjectExport>()
+                .FirstOrDefault(record => record.OuterGuid == 0 && record.Path == grant.Package);
+            List<StaticObjectExport> records = [];
+            ulong nextGuid = FirstObservedGadgetAbilityGuid;
+            if (package is null)
+            {
+                uint packageChecksum = raid.State.Replication.Catalog.Class(ClassPaths.Package).Checksum;
+                package = new StaticObjectExport(nextGuid, 0, grant.Package, packageChecksum, false);
+                nextGuid += 2;
+            }
+
+            records.Add(package);
+            StaticObjectExport classDefault = new(nextGuid, package.Guid, $"Default__{grant.ClassName}", grant.ExportChecksum, false);
+            records.Add(classDefault);
+            ReliableKey naming = sender.Queue(Bunches.Exports(new ObjectExports(records), [classDefault.Guid]));
+            return observed with
+            {
+                GadgetAbilityNaming = naming,
+                NamedGadgetAbility = abilityPath,
+                NamedGadgetAbilityGuid = classDefault.Guid,
+            };
+        }
+
+        if (observed.GadgetAbilityNaming is { } pending && sender.Pending(pending))
+        {
+            return observed;
+        }
+
+        GrantedAbility[] abilities = [new GrantedAbility(1, 1, observed.NamedGadgetAbilityGuid)];
+        sender.Queue(Bunches.Actor(channel, raid.State.AbilityGrants(other, abilities).Write));
+        return observed with { GadgetAbility = abilityPath };
+    }
+
     // A look Host replaced after the character opened goes out as a new skin selection. The character's channel delivers
     // it in order; movement frames do not wait for it.
     private static ObservedPlayer SendLook(RaidWorld raid, ReliableSender sender, WorldPlayer other, int channel, ObservedPlayer observed, PlayerAppearance? look)
@@ -464,6 +522,14 @@ internal sealed class PlayerObserved : IPlayerFamily
         public PlayerEmote? Emote { get; init; }
 
         public FieldWorkState FieldWork { get; init; } = FieldWorkState.None;
+
+        public string? GadgetAbility { get; init; }
+
+        public ReliableKey? GadgetAbilityNaming { get; init; }
+
+        public string? NamedGadgetAbility { get; init; }
+
+        public ulong NamedGadgetAbilityGuid { get; init; }
     }
 
     // An unreliable movement frame sent to this client.

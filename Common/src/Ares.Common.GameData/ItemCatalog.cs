@@ -39,6 +39,8 @@ public sealed class ItemCatalog
         ShieldsByClass = GameDataIndex.Unique(Shields.Select(shield => (shield.ItemClass, shield)), "shield class", StringComparer.Ordinal);
         HealingItems = content.HealingItems;
         HealingItemsByTechnicalName = GameDataIndex.Unique(HealingItems.Select(item => (item.TechnicalName, item)), "healing item", StringComparer.Ordinal);
+        GadgetItems = content.GadgetItems;
+        GadgetItemsByTechnicalName = GameDataIndex.Unique(GadgetItems.Select(item => (item.TechnicalName, item)), "gadget item", StringComparer.Ordinal);
         JumpMines = content.JumpMines;
         JumpMinesByTechnicalName = GameDataIndex.Unique(JumpMines.Select(mine => (mine.TechnicalName, mine)), "mine", StringComparer.Ordinal);
         EmperorBeacons = content.EmperorBeacons;
@@ -107,6 +109,12 @@ public sealed class ItemCatalog
 
     /// <summary>Healing items by technical name (<see cref="ItemDefinition.TechnicalName"/>).</summary>
     public IReadOnlyDictionary<string, HealingItemDefinition> HealingItemsByTechnicalName { get; }
+
+    /// <summary>Every gadget item, ordered by technical name; empty for data without them.</summary>
+    public ImmutableArray<GadgetItemDefinition> GadgetItems { get; }
+
+    /// <summary>Gadget items by technical name (<see cref="ItemDefinition.TechnicalName"/>).</summary>
+    public IReadOnlyDictionary<string, GadgetItemDefinition> GadgetItemsByTechnicalName { get; }
 
     /// <summary>The mines that jump at who comes near, ordered by technical name.</summary>
     public ImmutableArray<JumpMineDefinition> JumpMines { get; }

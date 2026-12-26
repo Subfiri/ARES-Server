@@ -8,7 +8,7 @@ public sealed partial class RaidWeapons
 
     /// <summary>The currently active held gadget, or null when none is active.</summary>
     public ActiveGadgetState? ActiveGadget => _activeGadget is { } active
-        ? new ActiveGadgetState(active.Item, active.Asset, active.Definition.Kind, active.StartedAtFrame, Active: true)
+        ? new ActiveGadgetState(active.Item, active.Asset, active.Definition.Kind, active.StartedAtFrame, Active: true, active.Definition.GrantedAbility)
         : null;
 
     /// <summary>Whether the player currently has a sight-suppressing gadget (such as Photoelectric Cloak) active.</summary>
@@ -63,9 +63,24 @@ public sealed partial class RaidWeapons
             return;
         }
 
-        if (Belt(node.Item) is not { Amount: > 0 } beltItem || (gadget.DrainPerSecond > 0 && beltItem.Durability <= 0))
+        bool needsEnergy = gadget.ActivationCost > 0 || gadget.DrainPerSecond > 0;
+        if (Belt(node.Item) is not { Amount: > 0 } beltItem)
         {
             return;
+        }
+
+        if (needsEnergy && (beltItem.Durability <= 0 || beltItem.Durability < gadget.ActivationCost))
+        {
+            return;
+        }
+
+        if (gadget.ActivationCost > 0)
+        {
+            inventory.WearBeltItem(node.Item, gadget.ActivationCost);
+            if (gadget.DrainPerSecond > 0 && Belt(node.Item) is not { Durability: > 0 })
+            {
+                return;
+            }
         }
 
         _activeGadget = (node.Item, asset, gadget, frame);

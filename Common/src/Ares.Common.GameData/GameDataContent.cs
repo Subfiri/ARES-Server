@@ -58,6 +58,9 @@ public sealed record GameDataContent
     /// <summary><see cref="GameTables.HealingItems"/>.</summary>
     public ImmutableArray<HealingItemDefinition> HealingItems { get; init; } = [];
 
+    /// <summary><see cref="GameTables.GadgetItems"/>, empty when the table is missing.</summary>
+    public ImmutableArray<GadgetItemDefinition> GadgetItems { get; init; } = [];
+
     /// <summary><see cref="GameTables.JumpMines"/>, empty when the table is missing: no mine can be put down then.</summary>
     public ImmutableArray<JumpMineDefinition> JumpMines { get; init; } = [];
 
