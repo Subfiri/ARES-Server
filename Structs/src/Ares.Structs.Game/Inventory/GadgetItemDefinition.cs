@@ -23,7 +23,7 @@ public sealed record GadgetItemDefinition(
     string? GrantedAbility,
     bool UseDynamicActivationCost = false,
     bool UseActivationDelay = false,
-    double ActivationDelay = 0,
+    double ActivationDelay = 0.35,
     bool ShouldAutomaticallyConsumeActivationCost = true,
-    bool CancelAbilityOnStopUse = true,
+    bool CancelAbilityOnStopUse = false,
     bool StopUsingItemWhenAbilityEnds = true);

@@ -95,7 +95,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-4-4-0"></a>Photoelectric Cloak | Present | Server-side cloak logic reads costs, delay/cancel flags, and GrantedAbility from gadget-items.json, drains belt durability, and suppresses ARC visual sight. In-raid hold vs. toggle and client sync check are still pending. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-0"></a>Photoelectric Cloak | Present | Server-side cloak logic reads costs, delay/cancel flags, and GrantedAbility from gadget-items.json, drains shared SnapHookPower gadget power (pausing recharge while active), and suppresses ARC visual sight. In-raid check and client hand-state sync are still pending. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-1"></a>Basic Camera | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-2"></a>Advanced Camera | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-3"></a>Binoculars | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |

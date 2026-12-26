@@ -21,7 +21,7 @@ public sealed partial class RaidWeapons
     /// <summary>Whether the player currently has a sight-suppressing gadget (such as Photoelectric Cloak) active.</summary>
     public bool Cloaked => _activeGadget is { Definition.SuppressesArcSight: true };
 
-    /// <summary>Starts, ticks activation delay or durability drain for, or ends a supported gadget in hand for one input frame.</summary>
+    /// <summary>Starts, ticks activation delay or gadget power drain for, or ends a supported gadget in hand for one input frame.</summary>
     private void UpdateGadget(WeaponInput input, uint frame, HandState hand, double elapsedSeconds)
     {
         Guid? cancelled = _cancelRequested;
@@ -30,7 +30,7 @@ public sealed partial class RaidWeapons
             bool stillHeld = hand.Current.Node is { } heldNode && heldNode.Item == active.Item
                 && hand.Phase != WeaponProtocol.EquipPhaseUnequipping;
             ContainerItem? carried = Belt(active.Item);
-            bool stillUsable = stillHeld && carried is { Amount: > 0 } && (active.Definition.DrainPerSecond <= 0 || carried.Durability > 0);
+            bool stillUsable = stillHeld && carried is { Amount: > 0 } && (active.Definition.DrainPerSecond <= 0 || _hookPower.Power > 0);
             bool stopRequested = input.FireBlocked
                 || cancelled == active.Item
                 || (active.Definition.CancelAbilityOnStopUse && !input.FireDown);
@@ -40,8 +40,12 @@ public sealed partial class RaidWeapons
             }
             else if (active.Definition.DrainPerSecond > 0 && elapsedSeconds > 0)
             {
-                inventory.WearBeltItem(active.Item, active.Definition.DrainPerSecond * elapsedSeconds);
-                if (Belt(active.Item) is not { Durability: > 0 })
+                if (_hookPower.Consume(active.Definition.DrainPerSecond * elapsedSeconds, frame))
+                {
+                    Version++;
+                }
+
+                if (_hookPower.Power <= 0)
                 {
                     EndActiveGadget(active.Definition, endedByAbility: true);
                 }
@@ -114,19 +118,20 @@ public sealed partial class RaidWeapons
 
     private bool CanStartGadget(Guid item, GadgetDefinition gadget)
     {
-        if (Belt(item) is not { Amount: > 0 } beltItem)
+        if (Belt(item) is not { Amount: > 0 })
         {
             return false;
         }
 
         bool needsEnergy = gadget.ActivationCost > 0 || gadget.DrainPerSecond > 0;
-        if (needsEnergy && beltItem.Durability <= 0)
+        if (needsEnergy && _hookPower.Power <= 0)
         {
             return false;
         }
 
-        bool consumesStaticActivationCost = gadget is { UseDynamicActivationCost: false, ShouldAutomaticallyConsumeActivationCost: true, ActivationCost: > 0 };
-        return !consumesStaticActivationCost || beltItem.Durability >= gadget.ActivationCost;
+        // bUseDynamicActivationCost means the item computes its own cost; it does not make activation free.
+        bool consumesActivationCost = gadget is { ShouldAutomaticallyConsumeActivationCost: true, ActivationCost: > 0 };
+        return !consumesActivationCost || _hookPower.Power >= gadget.ActivationCost;
     }
 
     private void TryActivateGadget(Guid item, ushort asset, GadgetDefinition gadget, uint frame)
@@ -136,11 +141,11 @@ public sealed partial class RaidWeapons
             return;
         }
 
-        bool consumesStaticActivationCost = gadget is { UseDynamicActivationCost: false, ShouldAutomaticallyConsumeActivationCost: true, ActivationCost: > 0 };
-        if (consumesStaticActivationCost)
+        bool consumesActivationCost = gadget is { ShouldAutomaticallyConsumeActivationCost: true, ActivationCost: > 0 };
+        if (consumesActivationCost)
         {
-            inventory.WearBeltItem(item, gadget.ActivationCost);
-            if (gadget.DrainPerSecond > 0 && Belt(item) is not { Durability: > 0 })
+            _hookPower.Consume(gadget.ActivationCost, frame);
+            if (gadget.DrainPerSecond > 0 && _hookPower.Power <= 0)
             {
                 return;
             }

@@ -22,6 +22,9 @@ internal static class GadgetItemReader
     private const string AutoConsumeActivationCostMember = "bShouldAutomaticallyConsumeActivationCost";
     private const string CancelAbilityOnStopUseMember = "bCancelAbilityOnStopUse";
     private const string StopUsingItemWhenAbilityEndsMember = "bStopUsingItemWhenAbilityEnds";
+    private const double DefaultActivationCost = 50;
+    private const double DefaultContinuousCost = 10;
+    private const double DefaultActivationDelay = 0.35;
 
     /// <summary>Every gadget item of the catalogue, ordered by technical name (ordinal).</summary>
     /// <exception cref="InvalidDataException">A class default object or its granted ability class cannot be read.</exception>
@@ -38,14 +41,14 @@ internal static class GadgetItemReader
                 return new GadgetItemDefinition(
                     item.Row.TechnicalName,
                     item.Class.Path,
-                    sources.Number(values, script, ActivationCostMember, 0),
-                    sources.Number(values, script, ContinuousCostMember, 0),
+                    sources.Number(values, script, ActivationCostMember, DefaultActivationCost),
+                    sources.Number(values, script, ContinuousCostMember, DefaultContinuousCost),
                     GrantedAbility(sources, item.Class),
                     sources.Flag(values, script, UseDynamicActivationCostMember, false),
                     useActivationDelay,
-                    useActivationDelay ? sources.Number(values, script, ActivationDelayMember, 0) : 0,
+                    useActivationDelay ? sources.Number(values, script, ActivationDelayMember, DefaultActivationDelay) : 0,
                     sources.Flag(values, script, AutoConsumeActivationCostMember, true),
-                    sources.Flag(values, script, CancelAbilityOnStopUseMember, true),
+                    sources.Flag(values, script, CancelAbilityOnStopUseMember, false),
                     sources.Flag(values, script, StopUsingItemWhenAbilityEndsMember, true));
             })];
     }

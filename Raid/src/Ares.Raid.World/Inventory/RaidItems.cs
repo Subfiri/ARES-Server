@@ -57,8 +57,8 @@ public sealed class RaidItems
                 return new GadgetDefinition(
                     item.TechnicalName,
                     kind,
-                    extracted.ActivationCost / GadgetCatalog.MaxEnergy,
-                    extracted.ContinuousCost / GadgetCatalog.MaxEnergy,
+                    extracted.ActivationCost,
+                    extracted.ContinuousCost,
                     SuppressesArcSight: kind == GadgetKind.PhotoelectricCloak,
                     extracted.GrantedAbility,
                     extracted.UseDynamicActivationCost,

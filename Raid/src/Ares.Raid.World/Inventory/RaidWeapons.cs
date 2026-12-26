@@ -152,7 +152,7 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
         uint first = Math.Max(previous + 1, frame - Math.Min(frame, MostSkippedFrames));
         for (uint skipped = first; previous != 0 && skipped < frame; skipped++)
         {
-            _hookPower.Recharge(skipped);
+            _hookPower.Recharge(skipped, pauseRecharge: _activeGadget is not null);
             AdvanceMood(skipped, mood);
         }
 
@@ -174,7 +174,7 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
         _zoomed = false;
         FireBuffer buffer = _buffer;
         BufferFire(input, frame);
-        if (_hookPower.Update(input, frame, hand.Current.Node is not null, HookInHand(hand)))
+        if (_hookPower.Update(input, frame, hand.Current.Node is not null, HookInHand(hand), pauseRecharge: _activeGadget is not null))
         {
             Version++;
         }

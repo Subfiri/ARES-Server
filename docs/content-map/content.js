@@ -3553,7 +3553,7 @@ globalThis.AresContent = {
               "name": "Photoelectric Cloak",
               "technical": "DA_Item_ARCFriendifierGadgetV2",
               "status": "present",
-              "note": "Server-side cloak logic reads costs, delay/cancel flags, and GrantedAbility from gadget-items.json, drains belt durability, and suppresses ARC visual sight. In-raid hold vs. toggle and client sync check are still pending.",
+              "note": "Server-side cloak logic reads costs, delay/cancel flags, and GrantedAbility from gadget-items.json, drains shared SnapHookPower gadget power (pausing recharge while active), and suppresses ARC visual sight. In-raid check and client hand-state sync are still pending.",
               "waitingOn": [
                 "gadgets"
               ]

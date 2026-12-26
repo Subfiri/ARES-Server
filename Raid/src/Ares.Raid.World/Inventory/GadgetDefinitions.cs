@@ -10,11 +10,11 @@ public enum GadgetKind
 /// <summary>Server-side behavior definition for a supported gadget, derived from extracted game data.</summary>
 /// <param name="TechnicalName">Verified technical name from <c>usable-items.json</c>.</param>
 /// <param name="Kind">Which gadget behavior to apply.</param>
-/// <param name="ActivationCost">Durability fraction charged when the gadget switches on.</param>
-/// <param name="DrainPerSecond">Durability fraction consumed per active second (0 for non-draining gadgets).</param>
+/// <param name="ActivationCost">Gadget power charged when the gadget switches on, on the 0–100 <see cref="Ares.Structs.Game.Movement.SnapHookParameters.PowerMaximum"/> scale.</param>
+/// <param name="DrainPerSecond">Gadget power consumed per active second on the 0–100 <see cref="Ares.Structs.Game.Movement.SnapHookParameters.PowerMaximum"/> scale (0 for non-draining gadgets).</param>
 /// <param name="SuppressesArcSight">Whether holding the gadget active suppresses ARC visual sight perception.</param>
 /// <param name="GrantedAbility">Class path of the ability granted while active (<c>GrantedAbility</c>), or null when unset.</param>
-/// <param name="UseDynamicActivationCost">Whether activation cost is determined dynamically (<c>bUseDynamicActivationCost</c>).</param>
+/// <param name="UseDynamicActivationCost">Whether activation cost is computed dynamically by the item (<c>bUseDynamicActivationCost</c>). Does not make activation free.</param>
 /// <param name="UseActivationDelay">Whether activation waits for <paramref name="ActivationDelaySeconds"/> (<c>bUseActivationDelay</c>).</param>
 /// <param name="ActivationDelaySeconds">Delay in seconds before activation completes when <paramref name="UseActivationDelay"/> is true (<c>ActivationDelay</c>).</param>
 /// <param name="ShouldAutomaticallyConsumeActivationCost">Whether starting the gadget automatically charges <paramref name="ActivationCost"/> (<c>bShouldAutomaticallyConsumeActivationCost</c>).</param>
@@ -29,9 +29,9 @@ public sealed record GadgetDefinition(
     string? GrantedAbility = null,
     bool UseDynamicActivationCost = false,
     bool UseActivationDelay = false,
-    double ActivationDelaySeconds = 0,
+    double ActivationDelaySeconds = 0.35,
     bool ShouldAutomaticallyConsumeActivationCost = true,
-    bool CancelAbilityOnStopUse = true,
+    bool CancelAbilityOnStopUse = false,
     bool StopUsingItemWhenAbilityEnds = true);
 
 /// <summary>Server-tracked activation state of the currently active gadget.</summary>
@@ -58,9 +58,6 @@ public static class GadgetCatalog
 {
     /// <summary>Technical name of the Photoelectric Cloak in <c>usable-items.json</c>.</summary>
     public const string PhotoelectricCloakTechnicalName = "DA_Item_ARCFriendifierGadgetV2";
-
-    /// <summary>Maximum gadget energy on the blueprint's scale (used to convert costs to durability fractions).</summary>
-    public const double MaxEnergy = 100.0;
 
     /// <summary>Supported gadget kinds keyed by verified technical name.</summary>
     public static IReadOnlyDictionary<string, GadgetKind> KindsByTechnicalName { get; } =
