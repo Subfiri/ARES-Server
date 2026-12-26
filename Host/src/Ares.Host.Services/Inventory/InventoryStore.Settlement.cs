@@ -109,6 +109,38 @@ public sealed partial class InventoryStore
                 candidate = InventoryAreas.WithItems(candidate, area, items);
             }
 
+            if (placed.TryGetValue(InventoryArea.SafePockets, out List<OwnedItem>? safeItems))
+            {
+                int safeCap = Catalog.Capacity(candidate, InventoryArea.SafePockets);
+                List<OwnedItem> ordered = safeItems.OrderBy(item => item.Slot ?? int.MaxValue).ToList();
+                List<OwnedItem> keptSafe = [];
+                List<OwnedItem> overflowToStash = [];
+                for (int i = 0; i < ordered.Count; i++)
+                {
+                    if (i < safeCap)
+                    {
+                        keptSafe.Add(ordered[i] with { Slot = i });
+                    }
+                    else
+                    {
+                        overflowToStash.Add(ordered[i] with { Slot = null });
+                    }
+                }
+
+                candidate = InventoryAreas.WithItems(candidate, InventoryArea.SafePockets, keptSafe);
+                if (overflowToStash.Count > 0)
+                {
+                    int remainingStash = Math.Max(0, Catalog.Capacity(candidate, InventoryArea.Stash) - candidate.Stash.Items.Count);
+                    if (remainingStash > 0)
+                    {
+                        candidate = candidate with
+                        {
+                            Stash = candidate.Stash with { Items = [.. candidate.Stash.Items, .. overflowToStash.Take(remainingStash)] },
+                        };
+                    }
+                }
+            }
+
             Save(candidate);
             return lost ? RaidSettlement.SavedAsLost : RaidSettlement.Saved;
 

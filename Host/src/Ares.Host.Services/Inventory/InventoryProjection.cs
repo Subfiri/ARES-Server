@@ -338,7 +338,7 @@ internal sealed class InventoryProjection
                     || !InventoryAreas.UsesSlots(area) && item.Slot is not null
                     || InventoryAreas.UsesSlots(area) && (item.Slot is not { } slot || slot < 0 || slot >= InventorySnapshots.MaximumItems || !allowOverflow && slot >= capacity || !slots.Add(slot)))
                 {
-                    throw new InvalidDataException("Invalid owned item or position");
+                    throw new InvalidDataException($"Invalid owned item or position (area={area}, slot={item.Slot}, capacity={capacity}, item={item.InstanceId})");
                 }
 
                 ItemDescription definition = catalog.ByAsset[catalog.AssetId(item.Type)];
