@@ -67,6 +67,7 @@ public sealed class RaidGameData
         content.CheckCarrying(data);
         Carrying = content.Carrying;
         Mines = content.Mines;
+        Throwables = content.Throwables;
         StormSenses = content.StormSenses;
         BullRush = content.BullRush;
         AugmentSkills = content.AugmentSkills;
@@ -202,6 +203,9 @@ public sealed class RaidGameData
 
     /// <summary>The rules of the mines raiders put down (operator content).</summary>
     public MineRules Mines { get; }
+
+    /// <summary>The fallback physics and live limit of throwables (<c>throwables.json</c>).</summary>
+    public ThrowableRules Throwables { get; }
 
     /// <summary>What the strong wind of a storm leaves ARCs of their senses (operator content).</summary>
     public StormSenses StormSenses { get; }

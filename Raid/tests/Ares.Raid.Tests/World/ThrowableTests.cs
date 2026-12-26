@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using Ares.Common.Game.Players;
 using Ares.Common.GameData;
 using Ares.Common.Maps;
 using Ares.Common.Testing;
@@ -12,10 +13,11 @@ using Ares.Structs.Game.Inventory;
 
 namespace Ares.Raid.Tests.World;
 
-/// <summary>Server-side throw, ballistic flight, fuse countdown, impact detonation, and cleanup for throwables.</summary>
+/// <summary>Server-side throw, ballistic flight, trigger modes (fuse, impact, sticky, remote), and cleanup for throwables.</summary>
 public sealed class ThrowableTests
 {
     private static readonly RoundShooter s_owner = new(42, 1, 0, new Vector3D(0, 0, 100), false);
+    private static readonly ThrowableRules s_rules = new(MaxLive: 64, Radius: 10, Bounciness: 0.4, Friction: 0.3);
     private static readonly Lazy<Dictionary<string, (long AssetId, ItemCategory Category)>> s_usableItems = new(LoadUsableItems, LazyThreadSafetyMode.ExecutionAndPublication);
 
     [Theory]
@@ -39,8 +41,8 @@ public sealed class ThrowableTests
     public void Fuse_grenade_falls_under_gravity_and_detonates_once_at_fuse_time()
     {
         List<RaidThrowable> detonated = [];
-        WorldThrowables throwables = new(collision: null, detonated.Add);
-        ThrowableSpec spec = new("DA_Item_HEGrenade", 787027311L, FuseSeconds: 2.0, DetonateOnImpact: false);
+        WorldThrowables throwables = new(collision: null, s_rules, detonated.Add);
+        ThrowableSpec spec = new("DA_Item_HEGrenade", 787027311L, ThrowableTrigger.Fuse, FuseSeconds: 2.0, BlastRadius: 750, Damage: 80);
 
         RaidThrowable thrown = throwables.Throw(s_owner, spec, new Vector3D(0, 0, 500), new Vector3D(600, 0, 300), world: 10.0);
         Assert.Equal(ThrowablePhase.Flying, thrown.Phase);
@@ -59,6 +61,8 @@ public sealed class ThrowableTests
         RaidThrowable blast = Assert.Single(detonated);
         Assert.Equal(ThrowablePhase.Detonated, blast.Phase);
         Assert.Equal(12.0, blast.Since, 6);
+        Assert.Equal(750, blast.Spec.BlastRadius);
+        Assert.Equal(80, blast.Spec.Damage);
         Assert.Empty(throwables.Live);
 
         // Advancing further does not detonate it again.
@@ -71,8 +75,8 @@ public sealed class ThrowableTests
     {
         List<RaidThrowable> detonated = [];
         CollisionWorld floor = FlatFloor(z: 0);
-        WorldThrowables throwables = new(floor, detonated.Add);
-        ThrowableSpec spec = new("DA_Item_Throwable_ImpactGrenade_Small", 877778759L, FuseSeconds: 10.0, DetonateOnImpact: true, Radius: 10);
+        WorldThrowables throwables = new(floor, s_rules, detonated.Add);
+        ThrowableSpec spec = new("DA_Item_Throwable_ImpactGrenade_Small", 877778759L, ThrowableTrigger.Impact, FuseSeconds: 10.0, Radius: 10);
 
         RaidThrowable thrown = throwables.Throw(s_owner, spec, new Vector3D(0, 0, 200), new Vector3D(0, 0, 0), world: 5.0);
         throwables.Advance(6.0);
@@ -80,26 +84,66 @@ public sealed class ThrowableTests
         RaidThrowable blast = Assert.Single(detonated);
         Assert.Equal(thrown.Index, blast.Index);
         Assert.True(blast.Impacted);
+        Assert.NotNull(blast.ImpactedAt);
         Assert.Equal(ThrowablePhase.Detonated, blast.Phase);
         Assert.InRange(blast.Location.Z, 0, 20);
         Assert.Empty(throwables.Live);
     }
 
     [Fact]
-    public void Manual_detonation_fires_once_and_ignores_unknown_or_already_gone_indices()
+    public void Sticky_grenade_attaches_on_impact_and_detonates_after_delay()
     {
         List<RaidThrowable> detonated = [];
-        WorldThrowables throwables = new(collision: null, detonated.Add);
-        ThrowableSpec spec = new("DA_Item_StickyRemoteGrenade", -853193179L, FuseSeconds: null, DetonateOnImpact: false);
+        CollisionWorld floor = FlatFloor(z: 0);
+        WorldThrowables throwables = new(floor, s_rules, detonated.Add);
+        ThrowableSpec spec = new("DA_Item_BasicStickyGrenade", 753263571L, ThrowableTrigger.Sticky, FuseSeconds: null, DetonationDelaySeconds: 1.5);
 
-        RaidThrowable thrown = throwables.Throw(s_owner, spec, new Vector3D(10, 20, 30), new Vector3D(0, 0, 0), world: 1.0);
-        Assert.False(throwables.Detonate(-1, 2.0));
-        Assert.False(throwables.Detonate(99, 2.0));
-        Assert.True(throwables.Detonate(thrown.Index, 2.5));
-        Assert.False(throwables.Detonate(thrown.Index, 3.0));
+        RaidThrowable thrown = throwables.Throw(s_owner, spec, new Vector3D(0, 0, 200), new Vector3D(0, 0, 0), world: 10.0);
+        throwables.Advance(11.0);
+
+        Assert.Empty(detonated);
+        RaidThrowable stuck = throwables.All[thrown.Index];
+        Assert.Equal(ThrowablePhase.Attached, stuck.Phase);
+        Assert.True(stuck.Impacted);
+        Assert.True(stuck.Attached);
+        Assert.NotNull(stuck.ImpactedAt);
+        Assert.Equal(default, stuck.Velocity);
+
+        throwables.Advance(stuck.ImpactedAt.Value + 1.49);
+        Assert.Empty(detonated);
+
+        throwables.Advance(stuck.ImpactedAt.Value + 1.51);
+        RaidThrowable blast = Assert.Single(detonated);
+        Assert.Equal(thrown.Index, blast.Index);
+        Assert.True(blast.Attached);
+        Assert.Equal(stuck.ImpactedAt.Value + 1.5, blast.Since, 6);
+        Assert.Empty(throwables.Live);
+    }
+
+    [Fact]
+    public void Remote_grenade_attaches_arms_and_waits_for_player_detonation()
+    {
+        List<RaidThrowable> detonated = [];
+        CollisionWorld floor = FlatFloor(z: 0);
+        WorldThrowables throwables = new(floor, s_rules, detonated.Add);
+        ThrowableSpec spec = new("DA_Item_StickyRemoteGrenade", -853193179L, ThrowableTrigger.Remote, FuseSeconds: 1.0);
+
+        RaidThrowable thrown = throwables.Throw(s_owner, spec, new Vector3D(0, 0, 200), new Vector3D(0, 0, 0), world: 1.0);
+        throwables.Advance(10.0);
+
+        Assert.Empty(detonated);
+        RaidThrowable armed = throwables.All[thrown.Index];
+        Assert.Equal(ThrowablePhase.Attached, armed.Phase);
+        Assert.True(armed.Attached);
+        Assert.True(armed.Armed);
+
+        Assert.False(throwables.Detonate(-1, 10.5));
+        Assert.False(throwables.Detonate(99, 10.5));
+        Assert.True(throwables.Detonate(thrown.Index, 10.5));
+        Assert.False(throwables.Detonate(thrown.Index, 11.0));
 
         RaidThrowable blast = Assert.Single(detonated);
-        Assert.Equal(2.5, blast.Since, 6);
+        Assert.Equal(10.5, blast.Since, 6);
         Assert.Empty(throwables.Live);
     }
 
@@ -107,8 +151,8 @@ public sealed class ThrowableTests
     public void Evicts_oldest_when_max_live_is_reached_and_removes_expired_items()
     {
         List<RaidThrowable> detonated = [];
-        WorldThrowables throwables = new(collision: null, detonated.Add, maxLive: 2);
-        ThrowableSpec glow = new("DA_Item_Throwable_Glowstick_Blue", -1411069838L, FuseSeconds: null, DetonateOnImpact: false, MaxLifetimeSeconds: 5.0);
+        WorldThrowables throwables = new(collision: null, s_rules with { MaxLive = 2 }, detonated.Add);
+        ThrowableSpec glow = new("DA_Item_Throwable_Glowstick_Blue", -1411069838L, ThrowableTrigger.Fuse, FuseSeconds: null, MaxLifetimeSeconds: 5.0);
 
         RaidThrowable first = throwables.Throw(s_owner, glow, default, default, world: 0);
         RaidThrowable second = throwables.Throw(s_owner, glow, default, default, world: 1);
@@ -132,7 +176,7 @@ public sealed class ThrowableTests
         List<RaidThrowable> detonated = [];
         session.Raid.ThrowableDetonated += detonated.Add;
 
-        ThrowableSpec spec = new("DA_Item_HEGrenade", 787027311L, FuseSeconds: 1.5, DetonateOnImpact: false);
+        ThrowableSpec spec = new("DA_Item_HEGrenade", 787027311L, ThrowableTrigger.Fuse, FuseSeconds: 1.5, BlastRadius: 750, Damage: 80);
         session.Raid.Tick(at);
         RaidThrowable thrown = session.Raid.ThrowItem(session.Member, spec, new Vector3D(0, 0, 200), new Vector3D(300, 0, 100), at);
 

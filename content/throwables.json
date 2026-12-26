@@ -1,0 +1,6 @@
+{
+  "maxLive": 64,
+  "radius": 10,
+  "bounciness": 0.4,
+  "friction": 0.3
+}

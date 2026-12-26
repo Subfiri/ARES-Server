@@ -1,8 +1,25 @@
+using Ares.Common.Game.Players;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 
 namespace Ares.Raid.World.Actors;
+
+/// <summary>What triggers a thrown item to detonate.</summary>
+public enum ThrowableTrigger
+{
+    /// <summary>Counts its fuse from when it was thrown.</summary>
+    Fuse,
+
+    /// <summary>Detonates on first surface contact (or at <see cref="ThrowableSpec.FuseSeconds"/> if it never hits).</summary>
+    Impact,
+
+    /// <summary>Attaches on first surface contact and counts <see cref="ThrowableSpec.DetonationDelaySeconds"/> from impact.</summary>
+    Sticky,
+
+    /// <summary>Attaches on first surface contact, arms itself, and waits for manual detonation.</summary>
+    Remote,
+}
 
 /// <summary>What a thrown item does now.</summary>
 public enum ThrowablePhase
@@ -10,8 +27,11 @@ public enum ThrowablePhase
     /// <summary>It flies or bounces through the level.</summary>
     Flying,
 
-    /// <summary>It stopped against a surface and waits for its fuse, a manual trigger, or its lifetime.</summary>
+    /// <summary>It stopped bouncing against a surface and waits for its fuse or lifetime.</summary>
     Resting,
+
+    /// <summary>It attached to a surface and waits for its post-impact delay, a manual trigger, or its lifetime.</summary>
+    Attached,
 
     /// <summary>It detonated.</summary>
     Detonated,
@@ -20,23 +40,29 @@ public enum ThrowablePhase
     Removed,
 }
 
-/// <summary>Parameters of a throwable's flight, fuse, and detonation.</summary>
+/// <summary>Parameters of a throwable's flight, trigger mode, blast, and detonation.</summary>
 /// <param name="TechnicalName">The item's technical name (e.g. <c>DA_Item_HEGrenade</c>).</param>
 /// <param name="AssetId">The item's asset id.</param>
-/// <param name="FuseSeconds">Seconds after throw until it detonates; null if it has no timed fuse.</param>
-/// <param name="DetonateOnImpact">Whether the first surface contact detonates it immediately.</param>
-/// <param name="Radius">Sphere collision radius, in centimetres.</param>
-/// <param name="Bounciness">Share of normal speed reflected on bounce (0..1).</param>
-/// <param name="Friction">Tangential friction applied on bounce.</param>
+/// <param name="Trigger">How the throwable detonates.</param>
+/// <param name="FuseSeconds">Seconds after throw until it detonates (or safety fuse for impact/sticky); null if none.</param>
+/// <param name="DetonationDelaySeconds">Seconds after impact/attach until a <see cref="ThrowableTrigger.Sticky"/> item detonates.</param>
+/// <param name="BlastRadius">Blast radius in centimetres (0 if it has no blast).</param>
+/// <param name="Damage">Blast damage (0 if it deals no direct damage).</param>
+/// <param name="Radius">Sphere collision radius in centimetres; null uses <c>throwables.json</c>.</param>
+/// <param name="Bounciness">Share of normal speed reflected on bounce (0..1); null uses <c>throwables.json</c>.</param>
+/// <param name="Friction">Tangential friction applied on bounce; null uses <c>throwables.json</c>.</param>
 /// <param name="MaxLifetimeSeconds">Optional seconds after throw before a non-detonating item is removed.</param>
 public sealed record ThrowableSpec(
     string TechnicalName,
     long AssetId,
+    ThrowableTrigger Trigger,
     double? FuseSeconds,
-    bool DetonateOnImpact,
-    double Radius = 10,
-    double Bounciness = 0.4,
-    double Friction = 0.3,
+    double? DetonationDelaySeconds = null,
+    double BlastRadius = 0,
+    double Damage = 0,
+    double? Radius = null,
+    double? Bounciness = null,
+    double? Friction = null,
     double? MaxLifetimeSeconds = null);
 
 /// <summary>A throwable item thrown into a raid.</summary>
@@ -57,21 +83,32 @@ public sealed record RaidThrowable(int Index, ThrowableSpec Spec, RoundShooter O
     /// <summary>Whether it has hit at least one surface.</summary>
     public bool Impacted { get; init; }
 
+    /// <summary>Raid world time of its first surface contact, if it has hit one.</summary>
+    public double? ImpactedAt { get; init; }
+
+    /// <summary>Whether it attached to the surface it hit.</summary>
+    public bool Attached { get; init; }
+
+    /// <summary>Whether a <see cref="ThrowableTrigger.Remote"/> item is armed and waiting for the player to trigger it.</summary>
+    public bool Armed { get; init; }
+
     /// <summary>Whether it is gone.</summary>
     public bool Gone => Phase is ThrowablePhase.Detonated or ThrowablePhase.Removed;
 }
 
 /// <summary>
 /// Tracks thrown items (grenades and other throwables) through fixed-step ballistic flight, bouncing, fuse countdown,
-/// impact detonation, manual detonation, and lifetime expiry. Used on the game loop only.
+/// impact detonation, sticky attachment with post-impact delay, remote arming and manual detonation, and lifetime expiry.
+/// Used on the game loop only.
 /// </summary>
 /// <param name="collision">The raid's collision; without, throwables hit nothing in flight.</param>
+/// <param name="rules">Fallback physics and live limit loaded from <c>throwables.json</c>.</param>
 /// <param name="detonated">Called once when a throwable detonates.</param>
-/// <param name="maxLive">Maximum number of live throwables before the oldest is evicted.</param>
-public sealed class WorldThrowables(CollisionWorld? collision, Action<RaidThrowable> detonated, int maxLive = 64)
+public sealed class WorldThrowables(CollisionWorld? collision, ThrowableRules rules, Action<RaidThrowable> detonated)
 {
     private const double RestSpeed = 25;
 
+    private readonly ThrowableRules _rules = rules ?? throw new ArgumentNullException(nameof(rules));
     private readonly Action<RaidThrowable> _detonated = detonated ?? throw new ArgumentNullException(nameof(detonated));
     private readonly List<RaidThrowable> _items = [];
     private readonly List<int> _live = [];
@@ -94,16 +131,17 @@ public sealed class WorldThrowables(CollisionWorld? collision, Action<RaidThrowa
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(spec);
-        if (_live.Count >= maxLive)
+        if (_live.Count >= _rules.MaxLive)
         {
             End(_live[0], ThrowablePhase.Removed, world);
         }
 
+        double radius = spec.Radius ?? _rules.Radius;
         int index = _items.Count;
         RaidThrowable item = new(index, spec, owner, location, velocity, world);
         _items.Add(item);
         _live.Add(index);
-        _entries[index] = new Entry(new BouncingBall(location, velocity, spec.Radius, collision), world);
+        _entries[index] = new Entry(new BouncingBall(location, velocity, radius, collision), world);
         return item;
     }
 
@@ -142,43 +180,74 @@ public sealed class WorldThrowables(CollisionWorld? collision, Action<RaidThrowa
     private void AdvanceOne(int index, double world)
     {
         RaidThrowable item = _items[index];
+        ThrowableSpec spec = item.Spec;
         if (item.Phase == ThrowablePhase.Flying && _entries.TryGetValue(index, out Entry? entry))
         {
-            ThrowableSpec spec = item.Spec;
-            double stepLimit = spec.FuseSeconds is { } fuse ? Math.Min(world, item.ThrownAt + fuse) : world;
+            double bounciness = spec.Bounciness ?? _rules.Bounciness;
+            double friction = spec.Friction ?? _rules.Friction;
+            double stepLimit = spec.FuseSeconds is { } fuse && spec.Trigger != ThrowableTrigger.Remote
+                ? Math.Min(world, item.ThrownAt + fuse)
+                : world;
             int steps = BouncingBall.Steps(Math.Max(0, stepLimit - entry.SteppedAt));
             bool impacted = item.Impacted;
+            double? impactedAt = item.ImpactedAt;
+            bool attached = item.Attached;
+            bool armed = item.Armed;
             bool detonateNow = false;
-            bool rested = false;
+            bool stopped = false;
             for (int step = 0; step < steps; step++)
             {
                 entry.SteppedAt += BouncingBall.StepSeconds;
-                rested = entry.Ball.Step(normal =>
+                stopped = entry.Ball.Step(normal =>
                 {
-                    impacted = true;
-                    if (spec.DetonateOnImpact)
+                    if (!impacted)
+                    {
+                        impacted = true;
+                        impactedAt = entry.SteppedAt;
+                    }
+
+                    if (spec.Trigger == ThrowableTrigger.Impact)
                     {
                         detonateNow = true;
                         return null;
                     }
 
-                    Vector3D bounced = BouncingBall.Bounced(entry.Ball.Velocity, normal, spec.Bounciness, spec.Friction);
+                    if (spec.Trigger == ThrowableTrigger.Sticky)
+                    {
+                        attached = true;
+                        return null;
+                    }
+
+                    if (spec.Trigger == ThrowableTrigger.Remote)
+                    {
+                        attached = true;
+                        armed = true;
+                        return null;
+                    }
+
+                    Vector3D bounced = BouncingBall.Bounced(entry.Ball.Velocity, normal, bounciness, friction);
                     return ArcRoutes.Distance(bounced, default) < RestSpeed ? null : bounced;
                 });
 
-                if (detonateNow || rested)
+                if (detonateNow || stopped)
                 {
                     break;
                 }
             }
 
+            ThrowablePhase nextPhase = stopped
+                ? (attached ? ThrowablePhase.Attached : ThrowablePhase.Resting)
+                : item.Phase;
             item = item with
             {
                 Location = entry.Ball.Location,
-                Velocity = rested ? default : entry.Ball.Velocity,
+                Velocity = stopped ? default : entry.Ball.Velocity,
                 Impacted = impacted,
-                Phase = rested ? ThrowablePhase.Resting : item.Phase,
-                Since = rested ? entry.SteppedAt : item.Since,
+                ImpactedAt = impactedAt,
+                Attached = attached,
+                Armed = armed,
+                Phase = nextPhase,
+                Since = stopped ? entry.SteppedAt : item.Since,
             };
             _items[index] = item;
 
@@ -189,13 +258,24 @@ public sealed class WorldThrowables(CollisionWorld? collision, Action<RaidThrowa
             }
         }
 
-        if (item.Spec.FuseSeconds is { } fuseSeconds && world >= item.ThrownAt + fuseSeconds)
+        if (spec.Trigger == ThrowableTrigger.Sticky
+            && item.ImpactedAt is { } stuckAt
+            && spec.DetonationDelaySeconds is { } delay
+            && world >= stuckAt + delay)
+        {
+            End(index, ThrowablePhase.Detonated, stuckAt + delay);
+            return;
+        }
+
+        if (spec.Trigger != ThrowableTrigger.Remote
+            && spec.FuseSeconds is { } fuseSeconds
+            && world >= item.ThrownAt + fuseSeconds)
         {
             End(index, ThrowablePhase.Detonated, item.ThrownAt + fuseSeconds);
             return;
         }
 
-        if (item.Spec.MaxLifetimeSeconds is { } maxLife && world >= item.ThrownAt + maxLife)
+        if (spec.MaxLifetimeSeconds is { } maxLife && world >= item.ThrownAt + maxLife)
         {
             End(index, ThrowablePhase.Removed, item.ThrownAt + maxLife);
         }
