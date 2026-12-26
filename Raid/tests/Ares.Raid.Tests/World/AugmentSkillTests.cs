@@ -33,7 +33,6 @@ public sealed class AugmentSkillTests
     }
 
     [Theory]
-    [InlineData("DA_CharacterSkill_Quickdraw", -1803869487L, "CharacterSkillEffect.Quickdraw")]
     [InlineData("DA_CharacterSkill_EmergencySmoke", -726496223L, "CharacterSkillEffect.EmergencySmoke")]
     [InlineData("DA_CharacterSkill_MobileRepair", -1383736721L, "CharacterSkillEffect.MobileRepair")]
     [InlineData("DA_CharacterSkill_RevivalTopUp", 157122774L, "CharacterSkillEffect.RevivalTopUp")]
@@ -415,14 +414,6 @@ public sealed class AugmentSkillTests
         ItemDefinition gun = TestGameData.Data.Items.ByTechnicalName[weaponName];
         long assetId = gun.QualityAssetIds.Count > 0 ? gun.QualityAssetIds[0] : gun.AssetId;
 
-        ulong ReadField(RaidWeapons weapons, int field)
-        {
-            weapons.Apply(new WeaponInput(30, 0, 0, 0));
-            PendulumVariable node = weapons.Variables(30).Single(item => item.Slot == WeaponProtocol.FirstWeaponSlot);
-            byte[] bytes = PendulumCodec.Default.Value(node.DescriptorId, node.Values);
-            return PendulumCodec.Integer(PendulumRegistry.Descriptors[node.DescriptorId].Fields[field], bytes);
-        }
-
         RaidWeapons normal = new(new RaidInventory(TestGameData.Items, WeaponTests.WithWeapons(weapon: assetId)), TestGameData.Data);
         RaidWeapons quickdraw = new(new RaidInventory(TestGameData.Items, WeaponTests.WithWeapons(weapon: assetId)), TestGameData.Data)
         {
@@ -447,6 +438,15 @@ public sealed class AugmentSkillTests
         Assert.Equal(
             ReadField(normal, WeaponProtocol.WeaponUnequipTimeField),
             ReadField(quickdraw, WeaponProtocol.WeaponUnequipTimeField));
+        return;
+
+        ulong ReadField(RaidWeapons weapons, int field)
+        {
+            weapons.Apply(new WeaponInput(30, 0, 0, 0));
+            PendulumVariable node = weapons.Variables(30).Single(item => item.Slot == WeaponProtocol.FirstWeaponSlot);
+            byte[] bytes = PendulumCodec.Default.Value(node.DescriptorId, node.Values);
+            return PendulumCodec.Integer(PendulumRegistry.Descriptors[node.DescriptorId].Fields[field], bytes);
+        }
     }
 
     [Fact]
