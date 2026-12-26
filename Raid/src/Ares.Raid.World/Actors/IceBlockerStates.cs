@@ -5,24 +5,30 @@ namespace Ares.Raid.World.Actors;
 /// <summary>Lifecycle state of a Pendola Pass ice blocker wall.</summary>
 public enum IceBlockerState
 {
-    /// <summary>Full health; blocks movement, ARCs, and bullets.</summary>
+    /// <summary>Above the damaged health threshold; blocks fully.</summary>
     Intact,
 
-    /// <summary>Partially damaged or melted; still blocks until health reaches zero.</summary>
+    /// <summary>At or below the damaged health threshold (50% by default); only blocks half.</summary>
     Damaged,
 
-    /// <summary>Destroyed by non-fire damage; no longer blocks.</summary>
+    /// <summary>Destroyed by non-fire damage; no longer blocks until it refreezes.</summary>
     Broken,
 
-    /// <summary>Cleared by fire damage or continuous melting; no longer blocks.</summary>
+    /// <summary>Cleared by fire damage or continuous melting; no longer blocks until it refreezes.</summary>
     Melted,
 }
 
 /// <summary>Kind of damage or heat applied to an ice blocker.</summary>
 public enum IceBlockerDamageKind
 {
-    /// <summary>Bullets, melee, or other standard physical hits.</summary>
+    /// <summary>Bullets or other standard physical hits.</summary>
     Physical,
+
+    /// <summary>Blunt impacts; scaled by <see cref="IceBlockerRules.BluntDamageMultiplier"/>.</summary>
+    Blunt,
+
+    /// <summary>Melee strikes; scaled by <see cref="IceBlockerRules.MeleeDamageMultiplier"/>.</summary>
+    Melee,
 
     /// <summary>Fire or thermal hits; scaled by <see cref="IceBlockerRules.FireDamageMultiplier"/> and clears as <see cref="IceBlockerState.Melted"/>.</summary>
     Fire,
@@ -38,20 +44,38 @@ public enum IceBlockerDamageKind
 /// <param name="Placement">Optional index in <c>MapCollision.Placements</c>; <c>-1</c> when no collision body is linked.</param>
 public sealed record IceBlockerPlacement(string Id, string Cell, string Actor, int Placement = -1);
 
-/// <summary>Server-side tuning for ice blocker health and melting.</summary>
+/// <summary>Server-side tuning for ice blocker health, damage scaling, melting, and refreezing.</summary>
 /// <remarks>
-/// These values are server-side defaults because <c>IceBlockerActor</c> assets and tuning tables are not yet
-/// extracted in <c>gamedata-fresh/maps/FrozenTrail_01_P</c>. Client replication property names, RPCs, and
-/// actor export paths are likewise not yet known.
+/// The structural rules (damaged stage from 50% health, blunt/melee resistance, fire weakness, and a 7-minute
+/// default refreeze delay) match the review notes from the game files. Exact asset health, multipliers, and melt
+/// rate remain defaults until a <c>GameDataExtract</c> reader extracts the wall placements and tuning directly
+/// from <c>FrozenTrail_01_P</c>.
 /// </remarks>
 public sealed record IceBlockerRules
 {
+    /// <summary>Default refreeze delay in seconds (7 minutes).</summary>
+    public const double DefaultRefreezeDelaySeconds = 420.0;
+
+    /// <summary>Default fraction of max health at or below which a wall enters <see cref="IceBlockerState.Damaged"/>.</summary>
+    public const double DefaultDamagedThresholdFraction = 0.5;
+
     /// <summary>Creates validated ice blocker rules.</summary>
     /// <param name="maxHealth">Starting health of each intact wall; must be finite and positive.</param>
     /// <param name="fireDamageMultiplier">Multiplier applied to <see cref="IceBlockerDamageKind.Fire"/> hits; must be finite and non-negative.</param>
     /// <param name="meltPerSecond">Health removed per second during continuous melting; must be finite and non-negative.</param>
+    /// <param name="bluntDamageMultiplier">Multiplier applied to <see cref="IceBlockerDamageKind.Blunt"/> hits; must be finite and non-negative.</param>
+    /// <param name="meleeDamageMultiplier">Multiplier applied to <see cref="IceBlockerDamageKind.Melee"/> hits; must be finite and non-negative.</param>
+    /// <param name="damagedThresholdFraction">Fraction of max health at or below which the wall becomes half-blocking; must be in <c>(0, 1]</c>.</param>
+    /// <param name="refreezeDelaySeconds">Seconds before a cleared wall refreezes; must be finite and non-negative (<c>0</c> disables auto-refreeze).</param>
     /// <exception cref="ArgumentOutOfRangeException">A value is not finite or violates its range.</exception>
-    public IceBlockerRules(double maxHealth = 100.0, double fireDamageMultiplier = 2.0, double meltPerSecond = 25.0)
+    public IceBlockerRules(
+        double maxHealth = 100.0,
+        double fireDamageMultiplier = 2.0,
+        double meltPerSecond = 25.0,
+        double bluntDamageMultiplier = 0.5,
+        double meleeDamageMultiplier = 0.5,
+        double damagedThresholdFraction = DefaultDamagedThresholdFraction,
+        double refreezeDelaySeconds = DefaultRefreezeDelaySeconds)
     {
         if (!double.IsFinite(maxHealth) || maxHealth <= 0)
         {
@@ -68,9 +92,33 @@ public sealed record IceBlockerRules
             throw new ArgumentOutOfRangeException(nameof(meltPerSecond), meltPerSecond, "Melt per second must be finite and non-negative.");
         }
 
+        if (!double.IsFinite(bluntDamageMultiplier) || bluntDamageMultiplier < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(bluntDamageMultiplier), bluntDamageMultiplier, "Blunt damage multiplier must be finite and non-negative.");
+        }
+
+        if (!double.IsFinite(meleeDamageMultiplier) || meleeDamageMultiplier < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(meleeDamageMultiplier), meleeDamageMultiplier, "Melee damage multiplier must be finite and non-negative.");
+        }
+
+        if (!double.IsFinite(damagedThresholdFraction) || damagedThresholdFraction <= 0 || damagedThresholdFraction > 1.0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(damagedThresholdFraction), damagedThresholdFraction, "Damaged threshold fraction must be finite and in (0, 1].");
+        }
+
+        if (!double.IsFinite(refreezeDelaySeconds) || refreezeDelaySeconds < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(refreezeDelaySeconds), refreezeDelaySeconds, "Refreeze delay must be finite and non-negative.");
+        }
+
         MaxHealth = maxHealth;
         FireDamageMultiplier = fireDamageMultiplier;
         MeltPerSecond = meltPerSecond;
+        BluntDamageMultiplier = bluntDamageMultiplier;
+        MeleeDamageMultiplier = meleeDamageMultiplier;
+        DamagedThresholdFraction = damagedThresholdFraction;
+        RefreezeDelaySeconds = refreezeDelaySeconds;
     }
 
     /// <summary>Starting health of each intact wall.</summary>
@@ -81,6 +129,18 @@ public sealed record IceBlockerRules
 
     /// <summary>Health removed per second when melting continuously.</summary>
     public double MeltPerSecond { get; }
+
+    /// <summary>Multiplier applied to <see cref="IceBlockerDamageKind.Blunt"/> damage.</summary>
+    public double BluntDamageMultiplier { get; }
+
+    /// <summary>Multiplier applied to <see cref="IceBlockerDamageKind.Melee"/> damage.</summary>
+    public double MeleeDamageMultiplier { get; }
+
+    /// <summary>Fraction of max health at or below which a wall enters <see cref="IceBlockerState.Damaged"/>.</summary>
+    public double DamagedThresholdFraction { get; }
+
+    /// <summary>Seconds before a broken or melted wall refreezes back to <see cref="IceBlockerState.Intact"/>.</summary>
+    public double RefreezeDelaySeconds { get; }
 
     /// <summary>Default server-side rules for ice blockers.</summary>
     public static IceBlockerRules Default { get; } = new();
@@ -109,6 +169,8 @@ public readonly record struct IceBlockerHitOutcome(
 /// <param name="MaxHealth">Starting health.</param>
 /// <param name="IsBlocking">Whether the wall currently blocks movement, ARCs, and bullets.</param>
 /// <param name="DamageFraction">Fraction of health lost, clamped to <c>[0, 1]</c>.</param>
+/// <param name="BlockFraction">Blocking fraction for the current state (<c>1.0</c> intact, <c>0.5</c> damaged, <c>0.0</c> cleared).</param>
+/// <param name="RefreezeRemainingSeconds">Seconds until a cleared wall refreezes; <c>0</c> when standing or disabled.</param>
 public sealed record IceBlockerSnapshot(
     int Index,
     string Id,
@@ -118,17 +180,19 @@ public sealed record IceBlockerSnapshot(
     double Health,
     double MaxHealth,
     bool IsBlocking,
-    double DamageFraction);
+    double DamageFraction,
+    double BlockFraction,
+    double RefreezeRemainingSeconds);
 
 /// <summary>
 /// Server-side state of a map's breakable/meltable ice blockers (such as the 14 walls on Pendola Pass
 /// noted in <c>docs/content-map/categories/maps.md</c>).
 /// </summary>
 /// <remarks>
-/// This class tracks intact/damaged/broken/melted transitions, fire-scaled damage, continuous melting,
-/// reset hooks, diagnostics, and pending cleared placement indices for <c>CollisionWorld</c>.
-/// Client replication is intentionally omitted until <c>IceBlockerActor</c> exports and properties are
-/// extracted from game data.
+/// Tracks intact/damaged (50% half-blocking)/broken/melted transitions, blunt/melee resistance, fire-scaled
+/// damage, continuous melting, 7-minute default refreezing, reset hooks, diagnostics, and pending cleared
+/// placement indices for <c>CollisionWorld</c>. Client replication and raid spawning wait on a
+/// <c>GameDataExtract</c> reader for <c>FrozenTrail_01_P</c>.
 /// </remarks>
 public sealed class IceBlockerStates
 {
@@ -138,13 +202,14 @@ public sealed class IceBlockerStates
     private readonly IceBlockerPlacement[] _placements;
     private readonly IceBlockerState[] _states;
     private readonly double[] _health;
+    private readonly double[] _refreezeRemaining;
     private readonly FrozenDictionary<string, int> _byId;
     private readonly FrozenDictionary<(string Cell, string Actor), int> _byActor;
     private readonly List<int> _gonePlacements = [];
 
     /// <summary>Creates ice blocker state for the given placements.</summary>
     /// <param name="placements">The ice blockers to track.</param>
-    /// <param name="rules">Health and melt tuning; defaults to <see cref="IceBlockerRules.Default"/>.</param>
+    /// <param name="rules">Health, damage, melt, and refreeze tuning; defaults to <see cref="IceBlockerRules.Default"/>.</param>
     public IceBlockerStates(IReadOnlyList<IceBlockerPlacement> placements, IceBlockerRules? rules = null)
     {
         ArgumentNullException.ThrowIfNull(placements);
@@ -152,6 +217,7 @@ public sealed class IceBlockerStates
         _placements = [.. placements];
         _states = new IceBlockerState[_placements.Length];
         _health = new double[_placements.Length];
+        _refreezeRemaining = new double[_placements.Length];
         Array.Fill(_health, Rules.MaxHealth);
 
         Dictionary<string, int> byId = new(StringComparer.Ordinal);
@@ -170,7 +236,7 @@ public sealed class IceBlockerStates
         _byActor = byActor.ToFrozenDictionary();
     }
 
-    /// <summary>Health and melt tuning.</summary>
+    /// <summary>Health, damage, melt, and refreeze tuning.</summary>
     private IceBlockerRules Rules { get; }
 
     /// <summary>Total number of tracked ice blockers.</summary>
@@ -204,6 +270,14 @@ public sealed class IceBlockerStates
     /// <param name="index">Zero-based blocker index.</param>
     public double HealthOf(int index) => _health[index];
 
+    /// <summary>Seconds remaining until a cleared blocker refreezes, or <c>0</c> if standing or disabled.</summary>
+    /// <param name="index">Zero-based blocker index.</param>
+    public double RefreezeRemainingOf(int index) => _refreezeRemaining[index];
+
+    /// <summary>Blocking fraction for a blocker's current state (<c>1.0</c> intact, <c>0.5</c> damaged, <c>0.0</c> cleared).</summary>
+    /// <param name="index">Zero-based blocker index.</param>
+    public double BlockFractionOf(int index) => BlockFractionFor(_states[index]);
+
     /// <summary>Whether a blocker currently blocks movement, ARCs, and bullets.</summary>
     /// <param name="index">Zero-based blocker index.</param>
     public bool IsBlocking(int index) => IsBlockingState(_states[index]);
@@ -211,7 +285,7 @@ public sealed class IceBlockerStates
     /// <summary>Applies damage to a blocker.</summary>
     /// <param name="index">Zero-based blocker index.</param>
     /// <param name="amount">Raw damage amount; non-positive or non-finite values are ignored.</param>
-    /// <param name="kind">Damage kind; fire scales damage and clears the wall as <see cref="IceBlockerState.Melted"/>.</param>
+    /// <param name="kind">Damage kind; blunt/melee resist, fire scales up and clears as <see cref="IceBlockerState.Melted"/>.</param>
     /// <returns>Outcome describing whether the hit applied and whether it cleared the wall.</returns>
     public IceBlockerHitOutcome ApplyDamage(int index, double amount, IceBlockerDamageKind kind = IceBlockerDamageKind.Physical)
     {
@@ -221,7 +295,14 @@ public sealed class IceBlockerStates
             return new IceBlockerHitOutcome(false, current, current, _health[index], false);
         }
 
-        double scaled = kind == IceBlockerDamageKind.Fire ? amount * Rules.FireDamageMultiplier : amount;
+        double multiplier = kind switch
+        {
+            IceBlockerDamageKind.Blunt => Rules.BluntDamageMultiplier,
+            IceBlockerDamageKind.Melee => Rules.MeleeDamageMultiplier,
+            IceBlockerDamageKind.Fire => Rules.FireDamageMultiplier,
+            _ => 1.0,
+        };
+        double scaled = amount * multiplier;
         IceBlockerState cleared = kind == IceBlockerDamageKind.Fire ? IceBlockerState.Melted : IceBlockerState.Broken;
         return ApplyHealthLoss(index, scaled, cleared);
     }
@@ -240,6 +321,35 @@ public sealed class IceBlockerStates
 
         double rawMelt = seconds * Rules.MeltPerSecond;
         return ApplyHealthLoss(index, rawMelt, IceBlockerState.Melted);
+    }
+
+    /// <summary>Advances refreeze timers on cleared walls and restores any wall whose timer elapses.</summary>
+    /// <param name="seconds">Elapsed time in seconds; non-positive or non-finite values are ignored.</param>
+    /// <returns>Indices of walls that refroze back to <see cref="IceBlockerState.Intact"/> on this call.</returns>
+    public IReadOnlyList<int> Advance(double seconds)
+    {
+        if (!double.IsFinite(seconds) || seconds <= 0 || Rules.RefreezeDelaySeconds <= 0)
+        {
+            return [];
+        }
+
+        List<int>? refrozen = null;
+        for (int index = 0; index < _states.Length; index++)
+        {
+            if (IsBlockingState(_states[index]) || _refreezeRemaining[index] <= 0)
+            {
+                continue;
+            }
+
+            _refreezeRemaining[index] -= seconds;
+            if (_refreezeRemaining[index] <= 0)
+            {
+                Reset(index);
+                (refrozen ??= []).Add(index);
+            }
+        }
+
+        return refrozen is null ? [] : refrozen;
     }
 
     /// <summary>
@@ -264,6 +374,7 @@ public sealed class IceBlockerStates
     {
         _states[index] = IceBlockerState.Intact;
         _health[index] = Rules.MaxHealth;
+        _refreezeRemaining[index] = 0.0;
         int placement = _placements[index].Placement;
         if (placement >= 0)
         {
@@ -276,6 +387,7 @@ public sealed class IceBlockerStates
     {
         Array.Fill(_states, IceBlockerState.Intact);
         Array.Fill(_health, Rules.MaxHealth);
+        Array.Fill(_refreezeRemaining, 0.0);
         _gonePlacements.Clear();
     }
 
@@ -298,7 +410,9 @@ public sealed class IceBlockerStates
                 health,
                 Rules.MaxHealth,
                 IsBlockingState(state),
-                fraction);
+                fraction,
+                BlockFractionFor(state),
+                _refreezeRemaining[index]);
         }
 
         return snapshots;
@@ -317,11 +431,14 @@ public sealed class IceBlockerStates
 
         if (remaining > 0)
         {
-            _states[index] = IceBlockerState.Damaged;
-            return new IceBlockerHitOutcome(true, previous, IceBlockerState.Damaged, remaining, false);
+            double damagedThreshold = Rules.MaxHealth * Rules.DamagedThresholdFraction;
+            IceBlockerState next = remaining <= damagedThreshold ? IceBlockerState.Damaged : IceBlockerState.Intact;
+            _states[index] = next;
+            return new IceBlockerHitOutcome(true, previous, next, remaining, false);
         }
 
         _states[index] = clearedState;
+        _refreezeRemaining[index] = Rules.RefreezeDelaySeconds;
         int placement = _placements[index].Placement;
         if (placement >= 0)
         {
@@ -332,4 +449,11 @@ public sealed class IceBlockerStates
     }
 
     private static bool IsBlockingState(IceBlockerState state) => state is IceBlockerState.Intact or IceBlockerState.Damaged;
+
+    private static double BlockFractionFor(IceBlockerState state) => state switch
+    {
+        IceBlockerState.Intact => 1.0,
+        IceBlockerState.Damaged => 0.5,
+        _ => 0.0,
+    };
 }
