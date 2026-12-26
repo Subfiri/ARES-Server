@@ -12,6 +12,7 @@ public sealed class QuestTests : IDisposable
 {
     private const int ExtractQuestId = 1000001;
     private const int CollectQuestId = 1000002;
+    private static readonly string[] s_testTags = ["test"];
 
     private readonly TestDatabase _database = new();
 
@@ -109,7 +110,7 @@ public sealed class QuestTests : IDisposable
                     title = "Test Extract",
                     description = "Synthetic test quest",
                     trader = "Shani",
-                    tags = new[] { "test" },
+                    tags = s_testTags,
                     prerequisiteQuestIds = Array.Empty<int>(),
                     objectives = new object[]
                     {
@@ -124,7 +125,7 @@ public sealed class QuestTests : IDisposable
                     title = "Test Collect",
                     description = "Synthetic test quest",
                     trader = "Tian Wen",
-                    tags = new[] { "test" },
+                    tags = s_testTags,
                     prerequisiteQuestIds = Array.Empty<int>(),
                     objectives = new object[]
                     {
