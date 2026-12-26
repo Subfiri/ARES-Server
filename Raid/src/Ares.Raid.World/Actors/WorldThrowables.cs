@@ -206,23 +206,20 @@ public sealed class WorldThrowables(CollisionWorld? collision, ThrowableRules ru
                         impactedAt = entry.SteppedAt;
                     }
 
-                    if (spec.Trigger == ThrowableTrigger.Impact)
+                    switch (spec.Trigger)
                     {
-                        detonateNow = true;
-                        return null;
-                    }
-
-                    if (spec.Trigger == ThrowableTrigger.Sticky)
-                    {
-                        attached = true;
-                        return null;
-                    }
-
-                    if (spec.Trigger == ThrowableTrigger.Remote)
-                    {
-                        attached = true;
-                        armed = true;
-                        return null;
+                        case ThrowableTrigger.Impact:
+                            detonateNow = true;
+                            return null;
+                        case ThrowableTrigger.Sticky:
+                            attached = true;
+                            return null;
+                        case ThrowableTrigger.Remote:
+                            attached = true;
+                            armed = true;
+                            return null;
+                        default:
+                            break;
                     }
 
                     Vector3D bounced = BouncingBall.Bounced(entry.Ball.Velocity, normal, bounciness, friction);

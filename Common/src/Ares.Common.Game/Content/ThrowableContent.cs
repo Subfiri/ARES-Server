@@ -29,7 +29,7 @@ internal static class ThrowableContent
             throw invalid("radius must be a finite positive distance");
         }
 
-        if (!(document.Bounciness is >= 0 and <= 1))
+        if (document.Bounciness is not (>= 0 and <= 1))
         {
             throw invalid("bounciness must be a share from 0 to 1");
         }
