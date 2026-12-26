@@ -102,6 +102,48 @@ public sealed class EveryAugmentTests : IDisposable
         OwnedItem Weapon(int? slot = null) => new(Guid.NewGuid().ToString("D"), gunType, 1, OwnedItem.FullDurability, OwnedItem.FullDurability, "initial", 0) { Slot = slot };
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Safe_pocket_items_of_a_lost_raid_come_home_without_the_augment_that_held_them(bool stashFull)
+    {
+        InventoryStore store = new(_database.Store, TestDatabase.UserId, TestCatalog.Real);
+        int kept = TestCatalog.Definitions.ContainerSlots(TestCatalog.StandardFrame, TestCatalog.Branches.SafePockets);
+        string[] larger = [.. Augments.Where(name => Pockets(name) > kept)];
+        Assert.NotEmpty(larger);
+        foreach (string name in larger)
+        {
+            OwnedItem[] ducks = [.. Enumerable.Range(0, Pockets(name)).Select(slot => Duck() with { Slot = slot })];
+            PlayerStash stash = new(TestCatalog.StashContainer, []);
+            int stashSlots = TestCatalog.Real.StashCapacity(stash);
+            store.Import(PlayerInventory.Empty with
+            {
+                Stash = stash with { Items = [.. Enumerable.Range(0, stashFull ? stashSlots : 0).Select(_ => Duck())] },
+                Loadout = PlayerInventory.Empty.Loadout with { Augment = Augment(name), SafePockets = new PlayerItemContainer(ducks) },
+            }, store.Inventory.Revision);
+            string ticket = Guid.NewGuid().ToString("D");
+            PlayerLoadout loadout = store.Reserve(ticket);
+            RaidResult result = new(ticket, TestDatabase.UserId, loadout.Revision, RaidOutcomes.Lost,
+                [.. ducks.Select(duck => new CarriedItem(CarriedPlaces.SafePockets, duck.Slot!.Value, loadout.Items.Single(item => item.InstanceId == duck.InstanceId)))]);
+
+            Assert.True(store.Settle(result, DateTimeOffset.UnixEpoch) == RaidSettlement.Saved, name);
+
+            PlayerInventory after = store.Inventory;
+            Assert.Null(after.Loadout.Augment);
+            Assert.Equal(ducks.Take(kept).Select(duck => duck.InstanceId), after.Loadout.SafePockets.Items.Select(item => item.InstanceId));
+            IEnumerable<OwnedItem> moved = stashFull ? after.Loadout.Backpack.Items : after.Stash.Items;
+            Assert.Equal(ducks.Skip(kept).Select(duck => duck.InstanceId), moved.Select(item => item.InstanceId));
+            Assert.Equal(stashFull ? stashSlots : ducks.Length - kept, after.Stash.Items.Count);
+        }
+
+        return;
+
+        static int Pockets(string name) =>
+            TestCatalog.Definitions.ContainerSlots(TestCatalog.AugmentFrames[TestCatalog.Asset(name)], TestCatalog.Branches.SafePockets);
+
+        static OwnedItem Duck() => new(Guid.NewGuid().ToString("D"), ItemTechnicalNames.RubberDuck, 1, OwnedItem.FullDurability, OwnedItem.FullDurability, "initial", 0);
+    }
+
     private static OwnedItem Augment(string type) => new(Guid.NewGuid().ToString("D"), type, 1, OwnedItem.FullDurability, OwnedItem.FullDurability, "initial", 0);
 
     private static long Branch(InventoryArea area) => area switch
