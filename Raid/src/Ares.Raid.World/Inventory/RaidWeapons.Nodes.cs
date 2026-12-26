@@ -207,7 +207,7 @@ public sealed partial class RaidWeapons
             new PendulumIntegerValue(WeaponProtocol.WeaponFlagsField, WeaponProtocol.ConsumeAmmoMask | WeaponProtocol.PlayFiringEffectsMask
                 | (stats.BlocksSprint ? (ulong)WeaponProtocol.BlockSprintMask : 0) | (gun.WantExitReload ? FirearmProtocol.WantExitReloadMask : 0)
                 | gun.Firing.NodeFlags),
-            new PendulumIntegerValue(WeaponProtocol.WeaponEquipTimeField, Units(stats.EquipSeconds(row.EquipSeconds) * EquipMultiplier(row))),
+            new PendulumIntegerValue(WeaponProtocol.WeaponEquipTimeField, Units(EquipSeconds(row, stats))),
             new PendulumIntegerValue(WeaponProtocol.WeaponUnequipTimeField, Units(stats.UnequipSeconds(row.UnequipSeconds))),
             new PendulumIntegerValue(WeaponProtocol.WeaponOffhandEquipTimeField, Units(stats.EquipSeconds(row.ReEquipFromItemSeconds))),
             new PendulumIntegerValue(WeaponProtocol.WeaponOffhandUnequipTimeField, Units(stats.UnequipSeconds(row.UnequipToItemsSeconds))),

@@ -360,7 +360,7 @@ globalThis.AresContent = {
               "name": "Augment skills",
               "id": "augment-skills",
               "status": "present",
-              "note": "The skill of the worn augment works in raids for Health Regen, Health Regen++, Emergency Tourniquet, Anti-Tick Field and Emergency Adrenaline, not yet shown in a live run. The other four do nothing yet."
+              "note": "The skill of the worn augment works in raids for Health Regen, Health Regen++, Emergency Tourniquet, Anti-Tick Field, Emergency Adrenaline and Quickdraw, not yet shown in a live run. The other three do nothing yet."
             }
           ]
         },
@@ -9925,11 +9925,8 @@ globalThis.AresContent = {
             {
               "name": "Quickdraw",
               "technical": "DA_CharacterSkill_Quickdraw",
-              "status": "missing",
-              "note": "Not in the skill tree: it comes with the augment Combat Mk. 3 (Flanking). It does nothing in raids yet.",
-              "waitingOn": [
-                "augment-skills"
-              ]
+              "status": "present",
+              "note": "Not in the skill tree: it comes with the augment Combat Mk. 3 (Flanking). Pistols and hand cannons are drawn a third faster; not yet shown in a live run."
             },
             {
               "name": "Anti-Tick Field",
