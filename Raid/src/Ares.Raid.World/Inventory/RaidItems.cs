@@ -60,7 +60,13 @@ public sealed class RaidItems
                     extracted.ActivationCost / GadgetCatalog.MaxEnergy,
                     extracted.ContinuousCost / GadgetCatalog.MaxEnergy,
                     SuppressesArcSight: kind == GadgetKind.PhotoelectricCloak,
-                    extracted.GrantedAbility);
+                    extracted.GrantedAbility,
+                    extracted.UseDynamicActivationCost,
+                    extracted.UseActivationDelay,
+                    extracted.ActivationDelay,
+                    extracted.ShouldAutomaticallyConsumeActivationCost,
+                    extracted.CancelAbilityOnStopUse,
+                    extracted.StopUsingItemWhenAbilityEnds);
             });
         Dictionary<ushort, string> heldClasses = Traits.All.Where(traits => traits.HeldClass is not null)
             .ToDictionary(traits => checked((ushort)traits.UsableIndex), traits => traits.HeldClass!);

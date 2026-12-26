@@ -5,16 +5,23 @@ namespace Ares.Raid.World.Inventory;
 public sealed partial class RaidWeapons
 {
     private (Guid Item, ushort Asset, GadgetDefinition Definition, uint StartedAtFrame)? _activeGadget;
+    private (Guid Item, ushort Asset, GadgetDefinition Definition, double RemainingSeconds)? _pendingGadget;
 
     /// <summary>The currently active held gadget, or null when none is active.</summary>
     public ActiveGadgetState? ActiveGadget => _activeGadget is { } active
         ? new ActiveGadgetState(active.Item, active.Asset, active.Definition.Kind, active.StartedAtFrame, Active: true, active.Definition.GrantedAbility)
         : null;
 
+    /// <summary>Whether a gadget is waiting for its <c>ActivationDelay</c> before switching on.</summary>
+    public bool GadgetActivating => _pendingGadget is not null;
+
+    /// <summary>Whether the last ended gadget ability also stopped item use (<c>bStopUsingItemWhenAbilityEnds</c>).</summary>
+    public bool GadgetUseStopped { get; private set; }
+
     /// <summary>Whether the player currently has a sight-suppressing gadget (such as Photoelectric Cloak) active.</summary>
     public bool Cloaked => _activeGadget is { Definition.SuppressesArcSight: true };
 
-    /// <summary>Starts, ticks durability drain for, or ends a supported gadget in hand for one input frame.</summary>
+    /// <summary>Starts, ticks activation delay or durability drain for, or ends a supported gadget in hand for one input frame.</summary>
     private void UpdateGadget(WeaponInput input, uint frame, HandState hand, double elapsedSeconds)
     {
         Guid? cancelled = _cancelRequested;
@@ -24,18 +31,19 @@ public sealed partial class RaidWeapons
                 && hand.Phase != WeaponProtocol.EquipPhaseUnequipping;
             ContainerItem? carried = Belt(active.Item);
             bool stillUsable = stillHeld && carried is { Amount: > 0 } && (active.Definition.DrainPerSecond <= 0 || carried.Durability > 0);
-            if (!stillUsable || !input.FireDown || input.FireBlocked || cancelled == active.Item)
+            bool stopRequested = input.FireBlocked
+                || cancelled == active.Item
+                || (active.Definition.CancelAbilityOnStopUse && !input.FireDown);
+            if (!stillUsable || stopRequested)
             {
-                _activeGadget = null;
-                Version++;
+                EndActiveGadget(active.Definition, endedByAbility: !stillUsable);
             }
             else if (active.Definition.DrainPerSecond > 0 && elapsedSeconds > 0)
             {
                 inventory.WearBeltItem(active.Item, active.Definition.DrainPerSecond * elapsedSeconds);
                 if (Belt(active.Item) is not { Durability: > 0 })
                 {
-                    _activeGadget = null;
-                    Version++;
+                    EndActiveGadget(active.Definition, endedByAbility: true);
                 }
             }
 
@@ -43,6 +51,32 @@ public sealed partial class RaidWeapons
             {
                 return;
             }
+        }
+
+        if (_pendingGadget is { } pending)
+        {
+            bool stillHeld = hand.Current.Node is { } pendingNode && pendingNode.Item == pending.Item
+                && hand.Phase != WeaponProtocol.EquipPhaseUnequipping;
+            bool validPending = stillHeld
+                && input is { FireDown: true, AllowPrimary: true, FireBlocked: false }
+                && cancelled != pending.Item
+                && Belt(pending.Item) is { Amount: > 0 };
+            if (!validPending)
+            {
+                _pendingGadget = null;
+                return;
+            }
+
+            double remaining = pending.RemainingSeconds - Math.Max(0, elapsedSeconds);
+            if (remaining > 0)
+            {
+                _pendingGadget = pending with { RemainingSeconds = remaining };
+                return;
+            }
+
+            _pendingGadget = null;
+            TryActivateGadget(pending.Item, pending.Asset, pending.Definition, frame);
+            return;
         }
 
         if (hand.Current.Node is not { } node || !ItemUpdates(frame, hand)
@@ -63,27 +97,64 @@ public sealed partial class RaidWeapons
             return;
         }
 
+        if (!CanStartGadget(node.Item, gadget))
+        {
+            return;
+        }
+
+        GadgetUseStopped = false;
+        if (gadget is { UseActivationDelay: true, ActivationDelaySeconds: > 0 })
+        {
+            _pendingGadget = (node.Item, asset, gadget, gadget.ActivationDelaySeconds);
+            return;
+        }
+
+        TryActivateGadget(node.Item, asset, gadget, frame);
+    }
+
+    private bool CanStartGadget(Guid item, GadgetDefinition gadget)
+    {
+        if (Belt(item) is not { Amount: > 0 } beltItem)
+        {
+            return false;
+        }
+
         bool needsEnergy = gadget.ActivationCost > 0 || gadget.DrainPerSecond > 0;
-        if (Belt(node.Item) is not { Amount: > 0 } beltItem)
+        if (needsEnergy && beltItem.Durability <= 0)
+        {
+            return false;
+        }
+
+        bool consumesStaticActivationCost = gadget is { UseDynamicActivationCost: false, ShouldAutomaticallyConsumeActivationCost: true, ActivationCost: > 0 };
+        return !consumesStaticActivationCost || beltItem.Durability >= gadget.ActivationCost;
+    }
+
+    private void TryActivateGadget(Guid item, ushort asset, GadgetDefinition gadget, uint frame)
+    {
+        if (!CanStartGadget(item, gadget))
         {
             return;
         }
 
-        if (needsEnergy && (beltItem.Durability <= 0 || beltItem.Durability < gadget.ActivationCost))
+        bool consumesStaticActivationCost = gadget is { UseDynamicActivationCost: false, ShouldAutomaticallyConsumeActivationCost: true, ActivationCost: > 0 };
+        if (consumesStaticActivationCost)
         {
-            return;
-        }
-
-        if (gadget.ActivationCost > 0)
-        {
-            inventory.WearBeltItem(node.Item, gadget.ActivationCost);
-            if (gadget.DrainPerSecond > 0 && Belt(node.Item) is not { Durability: > 0 })
+            inventory.WearBeltItem(item, gadget.ActivationCost);
+            if (gadget.DrainPerSecond > 0 && Belt(item) is not { Durability: > 0 })
             {
                 return;
             }
         }
 
-        _activeGadget = (node.Item, asset, gadget, frame);
+        GadgetUseStopped = false;
+        _activeGadget = (item, asset, gadget, frame);
+        Version++;
+    }
+
+    private void EndActiveGadget(GadgetDefinition definition, bool endedByAbility)
+    {
+        _activeGadget = null;
+        GadgetUseStopped = endedByAbility && definition.StopUsingItemWhenAbilityEnds;
         Version++;
     }
 }

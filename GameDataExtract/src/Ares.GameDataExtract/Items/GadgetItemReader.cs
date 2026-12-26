@@ -7,7 +7,8 @@ namespace Ares.GameDataExtract.Items;
 
 /// <summary>
 /// Reads the gadget items of the catalogue (<see cref="GadgetItemDefinition"/>): every item whose class derives from
-/// <c>UGadgetItem</c>, with its <c>ActivationCost</c>, <c>ContinuousCost</c>, and optional <c>GrantedAbility</c>.
+/// <c>UGadgetItem</c>, with its <c>ActivationCost</c>, <c>ContinuousCost</c>, <c>GrantedAbility</c>, activation
+/// delay/cost flags, and <c>UGameplayAbilityItem</c> stop/cancel flags.
 /// </summary>
 internal static class GadgetItemReader
 {
@@ -15,6 +16,12 @@ internal static class GadgetItemReader
     private const string ActivationCostMember = "ActivationCost";
     private const string ContinuousCostMember = "ContinuousCost";
     private const string GrantedAbilityMember = "GrantedAbility";
+    private const string UseDynamicActivationCostMember = "bUseDynamicActivationCost";
+    private const string UseActivationDelayMember = "bUseActivationDelay";
+    private const string ActivationDelayMember = "ActivationDelay";
+    private const string AutoConsumeActivationCostMember = "bShouldAutomaticallyConsumeActivationCost";
+    private const string CancelAbilityOnStopUseMember = "bCancelAbilityOnStopUse";
+    private const string StopUsingItemWhenAbilityEndsMember = "bStopUsingItemWhenAbilityEnds";
 
     /// <summary>Every gadget item of the catalogue, ordered by technical name (ordinal).</summary>
     /// <exception cref="InvalidDataException">A class default object or its granted ability class cannot be read.</exception>
@@ -27,12 +34,19 @@ internal static class GadgetItemReader
             {
                 PropertyBag values = classes.Defaults(item.Class);
                 string script = item.Class.ScriptClass;
+                bool useActivationDelay = sources.Flag(values, script, UseActivationDelayMember, false);
                 return new GadgetItemDefinition(
                     item.Row.TechnicalName,
                     item.Class.Path,
                     sources.Number(values, script, ActivationCostMember, 0),
                     sources.Number(values, script, ContinuousCostMember, 0),
-                    GrantedAbility(sources, item.Class));
+                    GrantedAbility(sources, item.Class),
+                    sources.Flag(values, script, UseDynamicActivationCostMember, false),
+                    useActivationDelay,
+                    useActivationDelay ? sources.Number(values, script, ActivationDelayMember, 0) : 0,
+                    sources.Flag(values, script, AutoConsumeActivationCostMember, true),
+                    sources.Flag(values, script, CancelAbilityOnStopUseMember, true),
+                    sources.Flag(values, script, StopUsingItemWhenAbilityEndsMember, true));
             })];
     }
 

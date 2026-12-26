@@ -14,13 +14,25 @@ public enum GadgetKind
 /// <param name="DrainPerSecond">Durability fraction consumed per active second (0 for non-draining gadgets).</param>
 /// <param name="SuppressesArcSight">Whether holding the gadget active suppresses ARC visual sight perception.</param>
 /// <param name="GrantedAbility">Class path of the ability granted while active (<c>GrantedAbility</c>), or null when unset.</param>
+/// <param name="UseDynamicActivationCost">Whether activation cost is determined dynamically (<c>bUseDynamicActivationCost</c>).</param>
+/// <param name="UseActivationDelay">Whether activation waits for <paramref name="ActivationDelaySeconds"/> (<c>bUseActivationDelay</c>).</param>
+/// <param name="ActivationDelaySeconds">Delay in seconds before activation completes when <paramref name="UseActivationDelay"/> is true (<c>ActivationDelay</c>).</param>
+/// <param name="ShouldAutomaticallyConsumeActivationCost">Whether starting the gadget automatically charges <paramref name="ActivationCost"/> (<c>bShouldAutomaticallyConsumeActivationCost</c>).</param>
+/// <param name="CancelAbilityOnStopUse">Whether stopping use cancels the active ability (<c>bCancelAbilityOnStopUse</c>).</param>
+/// <param name="StopUsingItemWhenAbilityEnds">Whether ending the ability also stops using the item (<c>bStopUsingItemWhenAbilityEnds</c>).</param>
 public sealed record GadgetDefinition(
     string TechnicalName,
     GadgetKind Kind,
     double ActivationCost,
     double DrainPerSecond,
     bool SuppressesArcSight,
-    string? GrantedAbility = null);
+    string? GrantedAbility = null,
+    bool UseDynamicActivationCost = false,
+    bool UseActivationDelay = false,
+    double ActivationDelaySeconds = 0,
+    bool ShouldAutomaticallyConsumeActivationCost = true,
+    bool CancelAbilityOnStopUse = true,
+    bool StopUsingItemWhenAbilityEnds = true);
 
 /// <summary>Server-tracked activation state of the currently active gadget.</summary>
 /// <param name="Item">Inventory identity of the gadget in the quick-use belt.</param>
