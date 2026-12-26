@@ -9,7 +9,9 @@ using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Collision;
+using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.Tests.World;
 
@@ -145,6 +147,41 @@ public sealed class ThrowableTests
         RaidThrowable blast = Assert.Single(detonated);
         Assert.Equal(10.5, blast.Since, 6);
         Assert.Empty(throwables.Live);
+    }
+
+    [Fact]
+    public void Spec_from_definition_maps_extracted_fields()
+    {
+        JumpMineBlast blast = new(
+            new BlastArea("/Game/Test/Target_HE.Target_HE_C", 750, [], true),
+            HurtsOwner: true,
+            Effects: [],
+            Damage: new ArcAttackDamage(ArcDamageType.Explosive, 80));
+        ThrowableDefinition he = new(
+            "DA_Item_HEGrenade",
+            "/Game/Test/BP_HE.BP_HE_C",
+            787027311L,
+            "/Game/Test/BP_HE_Actor.BP_HE_Actor_C",
+            RemoteTrigger: false,
+            ThrowingDuration: 0.4,
+            MaxLaunchVelocity: 2200,
+            LowestLaunchVelocityFactor: 0.5,
+            SpawnOnThrow: true,
+            FuseSeconds: 3.0,
+            Blast: blast);
+
+        ThrowableSpec spec = ThrowableSpec.FromDefinition(he);
+        Assert.Equal("DA_Item_HEGrenade", spec.TechnicalName);
+        Assert.Equal(787027311L, spec.AssetId);
+        Assert.Equal(ThrowableTrigger.Fuse, spec.Trigger);
+        Assert.Equal(3.0, spec.FuseSeconds);
+        Assert.Equal(750, spec.BlastRadius);
+        Assert.Equal(80, spec.Damage);
+
+        ThrowableDefinition remote = he with { TechnicalName = "DA_Item_StickyRemoteGrenade", RemoteTrigger = true };
+        ThrowableSpec remoteSpec = ThrowableSpec.FromDefinition(remote);
+        Assert.Equal(ThrowableTrigger.Remote, remoteSpec.Trigger);
+        Assert.Null(remoteSpec.FuseSeconds);
     }
 
     [Fact]

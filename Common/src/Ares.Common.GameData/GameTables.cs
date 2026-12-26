@@ -66,6 +66,9 @@ public static class GameTables
     /// <summary>Every mine that jumps at who comes near (<see cref="JumpMineDefinition"/>), ordered by technical name (ordinal).</summary>
     public const string JumpMines = "jump-mines.json";
 
+    /// <summary>Every throwable item (<see cref="ThrowableDefinition"/>), ordered by technical name (ordinal).</summary>
+    public const string Throwables = "throwables.json";
+
     /// <summary>
     /// Every item that calls a drop out of the sky (<see cref="Ares.Structs.Game.World.EmperorBeaconDefinition"/>), ordered by
     /// technical name (ordinal).

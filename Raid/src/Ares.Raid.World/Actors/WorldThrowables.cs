@@ -2,6 +2,7 @@ using Ares.Common.Game.Players;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Inventory;
 
 namespace Ares.Raid.World.Actors;
 
@@ -63,7 +64,25 @@ public sealed record ThrowableSpec(
     double? Radius = null,
     double? Bounciness = null,
     double? Friction = null,
-    double? MaxLifetimeSeconds = null);
+    double? MaxLifetimeSeconds = null)
+{
+    /// <summary>Builds a <see cref="ThrowableSpec"/> from an extracted <see cref="ThrowableDefinition"/>.</summary>
+    /// <param name="definition">The extracted throwable definition.</param>
+    /// <param name="trigger">Optional explicit trigger mode; defaults to <see cref="ThrowableTrigger.Remote"/> when <see cref="ThrowableDefinition.RemoteTrigger"/> is true, otherwise <see cref="ThrowableTrigger.Fuse"/>.</param>
+    /// <returns>The throwable spec populated from the extracted definition.</returns>
+    public static ThrowableSpec FromDefinition(ThrowableDefinition definition, ThrowableTrigger? trigger = null)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ThrowableTrigger mode = trigger ?? (definition.RemoteTrigger ? ThrowableTrigger.Remote : ThrowableTrigger.Fuse);
+        return new ThrowableSpec(
+            definition.TechnicalName,
+            definition.AssetId,
+            mode,
+            mode == ThrowableTrigger.Remote ? null : definition.FuseSeconds,
+            BlastRadius: definition.Blast?.Area.Radius ?? 0,
+            Damage: definition.Blast?.Damage?.Amount ?? 0);
+    }
+}
 
 /// <summary>A throwable item thrown into a raid.</summary>
 /// <param name="Index">Its index among the raid's throwables.</param>

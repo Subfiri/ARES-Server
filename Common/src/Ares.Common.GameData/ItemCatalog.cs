@@ -41,6 +41,8 @@ public sealed class ItemCatalog
         HealingItemsByTechnicalName = GameDataIndex.Unique(HealingItems.Select(item => (item.TechnicalName, item)), "healing item", StringComparer.Ordinal);
         JumpMines = content.JumpMines;
         JumpMinesByTechnicalName = GameDataIndex.Unique(JumpMines.Select(mine => (mine.TechnicalName, mine)), "mine", StringComparer.Ordinal);
+        Throwables = content.Throwables;
+        ThrowablesByTechnicalName = GameDataIndex.Unique(Throwables.Select(item => (item.TechnicalName, item)), "throwable", StringComparer.Ordinal);
         EmperorBeacons = content.EmperorBeacons;
         MeleeAttacksByClass = content.MeleeAttacks.GroupBy(attack => attack.ItemClass, StringComparer.Ordinal)
             .ToDictionary(attacks => attacks.Key, attacks => attacks.ToImmutableArray(), StringComparer.Ordinal);
@@ -113,6 +115,12 @@ public sealed class ItemCatalog
 
     /// <summary>The mines that jump at who comes near, by technical name (<see cref="ItemDefinition.TechnicalName"/>).</summary>
     public IReadOnlyDictionary<string, JumpMineDefinition> JumpMinesByTechnicalName { get; }
+
+    /// <summary>The throwable items, ordered by technical name; empty for data extracted before they were read.</summary>
+    public ImmutableArray<ThrowableDefinition> Throwables { get; }
+
+    /// <summary>The throwable items, by technical name (<see cref="ItemDefinition.TechnicalName"/>).</summary>
+    public IReadOnlyDictionary<string, ThrowableDefinition> ThrowablesByTechnicalName { get; }
 
     /// <summary>The items that call a drop out of the sky, ordered by technical name; empty for data without them.</summary>
     public ImmutableArray<EmperorBeaconDefinition> EmperorBeacons { get; }

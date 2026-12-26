@@ -1,0 +1,152 @@
+using System.Collections.Immutable;
+using Ares.GameDataExtract.Enemies;
+using Ares.GameDataExtract.Enemies.Abilities;
+using Ares.GameDataExtract.Packages;
+using Ares.GameDataExtract.Properties;
+using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Physics;
+
+namespace Ares.GameDataExtract.Items;
+
+/// <summary>
+/// Reads the throwables of the catalogue (<see cref="ThrowableDefinition"/>): every item class below
+/// <c>UThrowableItem</c> with a Blueprint <c>GASThrowActorClass</c>, along with its launch parameters and any
+/// resolvable blast, push, or server trigger delay on the thrown actor blueprint.
+/// </summary>
+/// <param name="sources">The game's assets.</param>
+/// <param name="classes">The item classes.</param>
+internal sealed class ThrowableReader(ItemSources sources, ItemClasses classes)
+{
+    private const string ItemScript = "UThrowableItem";
+    private const string ThrowActorMember = "GASThrowActorClass";
+    private const string TargetType = "Server_TargetType";
+    private const string OwnDamage = "Server_AttributeInitEffect";
+    private const string Effect = "Server_ModifierEffect";
+    private const string MoreEffects = "Server_ModifierEffects";
+    private const string ActivationMember = "Server_ActivationTriggerName";
+    private const string TriggersMember = "ServerTriggers";
+    private const string NoTrigger = "None";
+
+    private readonly ArcBlueprints _blueprints = new(sources);
+    private readonly ArcExplosionReader _explosions = new(sources);
+    private readonly DamageEffectReader _effects = new(sources);
+
+    /// <summary>Every throwable of the catalogue with a Blueprint throw actor class, ordered by technical name (ordinal).</summary>
+    /// <param name="items">The catalogue.</param>
+    /// <returns>The throwables.</returns>
+    /// <exception cref="InvalidDataException">A throwable does not decode as expected.</exception>
+    public ImmutableArray<ThrowableDefinition> Read(IEnumerable<ItemAsset> items) =>
+    [
+        .. items
+            .Where(item => sources.Derives(item.Class.ScriptClass, ItemScript))
+            .OrderBy(item => item.Row.TechnicalName, StringComparer.Ordinal)
+            .Select(item => (Item: item, Actor: Class(item.Class.DefaultObject, ThrowActorMember)))
+            .Where(entry => entry.Actor is not null)
+            .Select(entry => Definition(entry.Item, entry.Actor!.Value)),
+    ];
+
+    private ThrowableDefinition Definition(ItemAsset item, ExportRef actor)
+    {
+        PropertyBag values = classes.Defaults(item.Class);
+        bool remoteTrigger = sources.Flag(values, ItemScript, "bRemoteTrigger", false);
+        return new ThrowableDefinition(
+            item.Row.TechnicalName,
+            item.Class.Path,
+            item.Row.AssetId,
+            actor.Path,
+            remoteTrigger,
+            sources.Number(values, ItemScript, "ThrowingDuration", 0),
+            sources.Number(values, ItemScript, "MaxLaunchVelocity", 0),
+            sources.Number(values, ItemScript, "LowestLaunchVelocityFactor", 1),
+            sources.Flag(values, ItemScript, "bSpawnOnThrow", false),
+            remoteTrigger ? null : Fuse(actor),
+            Blast(actor),
+            Push(actor));
+    }
+
+    private double? Fuse(ExportRef actor)
+    {
+        PropertyBag[] steps = [.. _blueprints.ScriptMembers(ArcBlueprints.ClassDefault(actor)).Get<object[]>(TriggersMember, []).Cast<PropertyBag>()];
+        double? delay = null;
+        foreach (PropertyBag step in steps)
+        {
+            if (step.Get<object?>("WithDelay") is not { } raw)
+            {
+                continue;
+            }
+
+            double seconds = Convert.ToDouble(raw, null);
+            if (seconds > 0 && (delay is null || seconds < delay))
+            {
+                delay = seconds;
+            }
+        }
+
+        return delay;
+    }
+
+    private JumpMineBlast? Blast(ExportRef actor)
+    {
+        const string Script = "UDamageWorldItemComponent";
+        if (Template(actor, "DamageWorldItemComponent") is not { } component)
+        {
+            return null;
+        }
+
+        PropertyBag values = _blueprints.ScriptMembers(component);
+        if (values.Get<string>(ActivationMember) == NoTrigger || Class(component, TargetType) is not { } area)
+        {
+            return null;
+        }
+
+        return new JumpMineBlast(
+            _explosions.Area(area),
+            sources.Flag(values, Script, "bServer_CanDamageInstigator", false),
+            [.. Classes(component, Effect).Concat(Classes(component, MoreEffects)).Select(effect => effect.Path)],
+            Class(component, OwnDamage) is { } given ? Damage(given) : null);
+    }
+
+    private ArcAttackDamage? Damage(ExportRef given)
+    {
+        try
+        {
+            return _effects.Given(given) is { Amount: > 0 } damage ? damage : null;
+        }
+        catch (UnsupportedCapabilityException)
+        {
+            return null;
+        }
+    }
+
+    private JumpMinePush? Push(ExportRef actor)
+    {
+        const string Script = "URadialForceWorldItemComponent";
+        if (Template(actor, "RadialForceWorldItemComponent") is not { } component)
+        {
+            return null;
+        }
+
+        PropertyBag values = _blueprints.ScriptMembers(component);
+        return new JumpMinePush(Magnitude("ForceMagnitude"), Magnitude("RadiusMagnitude"), sources.Byte(values, Script, "FalloffType", 1) != 0);
+
+        ForceMagnitude Magnitude(string member)
+        {
+            ForceMagnitude magnitude = (ForceMagnitude)sources.Byte(values, Script, member, (byte)ForceMagnitude.VerySmall);
+            return Enum.IsDefined(magnitude) ? magnitude : throw new InvalidDataException($"{actor.Path}: {member} holds the unknown class {magnitude}");
+        }
+    }
+
+    private ExportRef? Template(ExportRef actor, string script) => _blueprints.Template(actor, $"/Script/Angelscript.{script}");
+
+    private ExportRef? Class(ExportRef target, string member) => Classes(target, member).Cast<ExportRef?>().FirstOrDefault();
+
+    private IEnumerable<ExportRef> Classes(ExportRef target, string member) =>
+        _blueprints.ScriptHolder(target, member) is not ({ } own, { } package) ? []
+            : (own.Get<object?>(member) as object?[] ?? [own.Get<object?>(member)]).OfType<ObjectReference>()
+                .Where(reference => reference.Value != 0 && !IsScript(package, reference.Value))
+                .Select(reference => sources.Packages.Reference(package, reference.Value) ?? throw new InvalidDataException($"{target.Path}: {member} cannot be resolved"));
+
+    private static bool IsScript(CookedPackage package, int reference) =>
+        package.IsImportReference(reference) && package.Header.Imports[-reference - 1].Kind == PackageObjectKind.ScriptImport;
+}

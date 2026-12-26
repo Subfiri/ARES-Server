@@ -61,6 +61,9 @@ public sealed record GameDataContent
     /// <summary><see cref="GameTables.JumpMines"/>, empty when the table is missing: no mine can be put down then.</summary>
     public ImmutableArray<JumpMineDefinition> JumpMines { get; init; } = [];
 
+    /// <summary><see cref="GameTables.Throwables"/>, empty when the table is missing: no extracted throwable definitions are loaded then.</summary>
+    public ImmutableArray<ThrowableDefinition> Throwables { get; init; } = [];
+
     /// <summary><see cref="GameTables.EmperorBeacons"/>, empty when the table is missing: no drop can be called then.</summary>
     public ImmutableArray<EmperorBeaconDefinition> EmperorBeacons { get; init; } = [];
 
