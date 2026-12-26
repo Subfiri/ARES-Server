@@ -341,6 +341,9 @@ public static partial class GameNames
         /// <summary>The augment skill that grants a burst of stamina when the shield breaks (Emergency Adrenaline).</summary>
         public const string ArmorBreakAdrenalineShot = "CharacterSkillEffect.ArmorBreakAdrenalineShot";
 
+        /// <summary>The augment skill that speeds up equipping pistols and hand cannons (Quickdraw).</summary>
+        public const string Quickdraw = "CharacterSkillEffect.Quickdraw";
+
         /// <summary>The skill that makes melee hits stronger against flying ARCs (Sky-Clearing Swing).</summary>
         public const string MeleeDamageToDrones = "CharacterSkillData.MeleeDamageToDronesMultiplier";
 
