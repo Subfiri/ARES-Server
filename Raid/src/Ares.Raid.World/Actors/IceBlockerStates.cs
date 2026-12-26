@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Actors;
 
@@ -144,6 +145,23 @@ public sealed record IceBlockerRules
 
     /// <summary>Default server-side rules for ice blockers.</summary>
     public static IceBlockerRules Default { get; } = new();
+
+    /// <summary>Creates rules populated from an extracted <see cref="IceBlocker"/> record, falling back to <paramref name="fallback"/> for unset values.</summary>
+    /// <param name="blocker">Extracted <c>AIceBlockerActor</c> data.</param>
+    /// <param name="fallback">Default rules for any field not set on the extracted actor; defaults to <see cref="Default"/>.</param>
+    public static IceBlockerRules FromExtracted(IceBlocker blocker, IceBlockerRules? fallback = null)
+    {
+        ArgumentNullException.ThrowIfNull(blocker);
+        IceBlockerRules basis = fallback ?? Default;
+        return new IceBlockerRules(
+            maxHealth: basis.MaxHealth,
+            fireDamageMultiplier: blocker.FireResistAmount ?? basis.FireDamageMultiplier,
+            meltPerSecond: basis.MeltPerSecond,
+            bluntDamageMultiplier: blocker.BluntResistAmount ?? basis.BluntDamageMultiplier,
+            meleeDamageMultiplier: blocker.MeleeResistAmount ?? basis.MeleeDamageMultiplier,
+            damagedThresholdFraction: basis.DamagedThresholdFraction,
+            refreezeDelaySeconds: blocker.RefreezeDelay ?? basis.RefreezeDelaySeconds);
+    }
 }
 
 /// <summary>Result of applying damage or melting to one ice blocker.</summary>
@@ -234,6 +252,37 @@ public sealed class IceBlockerStates
 
         _byId = byId.ToFrozenDictionary(StringComparer.Ordinal);
         _byActor = byActor.ToFrozenDictionary();
+    }
+
+    /// <summary>Builds <see cref="IceBlockerStates"/> from extracted <see cref="IceBlocker"/> actors.</summary>
+    /// <param name="extracted">Extracted <c>AIceBlockerActor</c> rows from map data.</param>
+    /// <param name="rules">Override rules; when null, derives rules from the first actor with <see cref="IceBlockerRules.Default"/> as fallback.</param>
+    public static IceBlockerStates FromExtracted(IReadOnlyList<IceBlocker> extracted, IceBlockerRules? rules = null)
+    {
+        ArgumentNullException.ThrowIfNull(extracted);
+        IceBlockerPlacement[] placements = new IceBlockerPlacement[extracted.Count];
+        for (int index = 0; index < extracted.Count; index++)
+        {
+            IceBlocker blocker = extracted[index];
+            placements[index] = new IceBlockerPlacement($"{blocker.Cell}:{blocker.Actor}", blocker.Cell, blocker.Actor);
+        }
+
+        IceBlockerRules effectiveRules = rules ?? (extracted.Count > 0 ? IceBlockerRules.FromExtracted(extracted[0]) : IceBlockerRules.Default);
+        IceBlockerStates states = new(placements, effectiveRules);
+        for (int index = 0; index < extracted.Count; index++)
+        {
+            if (extracted[index].CurrentIceBlockerState is { } initial)
+            {
+                states._states[index] = initial switch
+                {
+                    IceBlockerInitialState.Damaged => IceBlockerState.Damaged,
+                    IceBlockerInitialState.Destroyed => IceBlockerState.Broken,
+                    _ => IceBlockerState.Intact,
+                };
+            }
+        }
+
+        return states;
     }
 
     /// <summary>Health, damage, melt, and refreeze tuning.</summary>

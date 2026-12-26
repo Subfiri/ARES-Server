@@ -30,6 +30,7 @@ namespace Ares.GameDataExtract.World;
 /// <param name="SupplyDepots">The supply depots placed in the persistent level and the cells, or null on a map without any.</param>
 /// <param name="BirdFlocks">The flocks of birds placed in the persistent level and the cells.</param>
 /// <param name="FlashFreezes">The flash freezes, or null on a map without any.</param>
+/// <param name="IceBlockers">The ice blockers placed in the persistent level and the cells.</param>
 /// <param name="QuestObjects">The objects only players on a quest may use, placed in the persistent level and the cells.</param>
 /// <param name="DistantLandings">The distant ARC activity actors placed in the persistent level and the cells.</param>
 /// <param name="Rounds">The map's round configurations.</param>
@@ -60,6 +61,7 @@ internal sealed record MapRulesData(
     SupplyDepots? SupplyDepots,
     ImmutableArray<BirdFlock> BirdFlocks,
     FlashFreezes? FlashFreezes,
+    ImmutableArray<IceBlocker> IceBlockers,
     ImmutableArray<QuestObject> QuestObjects,
     ImmutableArray<DistantLandingsPlacement> DistantLandings,
     ImmutableArray<RoundConfiguration> Rounds,
@@ -119,6 +121,7 @@ internal static class MapRulesExtractor
         SupplyDepotReader depots = new(sources, scenes);
         BirdFlockReader birds = new(sources, scenes);
         FlashFreezeReader freezes = new(sources, components);
+        IceBlockerReader iceBlockers = new(sources, components);
         QuestObjectReader questObjects = new(sources);
         DistantLandingsReader landings = new(sources, scenes);
         ExtractionReader extraction = new(sources, scenes);
@@ -155,6 +158,7 @@ internal static class MapRulesExtractor
             depots.ReadLevel(cell, package);
             birds.ReadLevel(cell, package);
             freezes.ReadLevel(cell, package);
+            iceBlockers.ReadLevel(cell, package);
             questObjects.ReadLevel(cell.PackageName, package);
             landings.ReadLevel(cell.PackageName, package);
             extraction.ReadLevel(cell.PackageName, package);
@@ -185,6 +189,7 @@ internal static class MapRulesExtractor
             depots.Build(),
             birds.Build(),
             freezes.Build(),
+            iceBlockers.Build(),
             questObjects.Build(),
             landings.Build(),
             [.. rounds.Select(round => RoundReader.Read(sources, round))],

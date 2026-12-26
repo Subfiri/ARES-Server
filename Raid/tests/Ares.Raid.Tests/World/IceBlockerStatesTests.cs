@@ -3,6 +3,7 @@ using Ares.Common.Maps;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.World;
 using static Ares.Raid.Tests.World.Collision.SyntheticMaps;
 
 namespace Ares.Raid.Tests.World;
@@ -274,6 +275,54 @@ public sealed class IceBlockerStatesTests
 
         Assert.Equal([0], states.Advance(IceBlockerRules.DefaultRefreezeDelaySeconds));
         Assert.True(Blocked(world, 0));
+    }
+
+    [Fact]
+    public void Builds_state_and_rules_from_extracted_ice_blocker_rows()
+    {
+        IceBlocker[] rows =
+        [
+            new(
+                Cell,
+                "IceBlockerActor_0",
+                new Vector3D(10, 20, 30),
+                BluntResistAmount: 0.4,
+                MeleeResistAmount: 0.3,
+                FireResistAmount: 2.5,
+                RefreezeDelay: 300.0,
+                RefreezeAmount: 10.0,
+                RefreezeInterval: 5.0,
+                FlashFreezeRefreezeDelay: 60.0,
+                CollisionBoxWhole: new IceBlockerBox(new Vector3D(10, 20, 30), default, new Vector3D(50, 100, 150)),
+                CollisionBoxHalf: new IceBlockerBox(new Vector3D(10, 20, 15), default, new Vector3D(50, 100, 75)),
+                CurrentIceBlockerState: IceBlockerInitialState.Complete),
+            new(
+                Cell,
+                "IceBlockerActor_1",
+                new Vector3D(40, 50, 60),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                IceBlockerInitialState.Damaged),
+        ];
+
+        IceBlockerStates states = IceBlockerStates.FromExtracted(rows);
+
+        Assert.Equal(2, states.Count);
+        Assert.Equal(IceBlockerState.Intact, states.StateOf(0));
+        Assert.Equal(IceBlockerState.Damaged, states.StateOf(1));
+        Assert.Equal(0.5, states.BlockFractionOf(1));
+        Assert.Equal(92.0, states.ApplyDamage(0, 20, IceBlockerDamageKind.Blunt).HealthRemaining, 6);
+        Assert.Equal(86.0, states.ApplyDamage(0, 20, IceBlockerDamageKind.Melee).HealthRemaining, 6);
+        Assert.Equal(61.0, states.ApplyDamage(0, 10, IceBlockerDamageKind.Fire).HealthRemaining, 6);
+        Assert.Equal(IceBlockerState.Melted, states.ApplyDamage(0, 50, IceBlockerDamageKind.Fire).NewState);
+        Assert.Equal(300.0, states.RefreezeRemainingOf(0), 6);
     }
 
     private static IceBlockerPlacement[] PendolaWalls() =>

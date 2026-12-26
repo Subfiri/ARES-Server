@@ -142,6 +142,10 @@ public static partial class MapTables
     /// <param name="mapName">The map's world name.</param>
     public static string FlashFreezes(string mapName) => GameDataFiles.MapFile(mapName, "flash-freezes.json");
 
+    /// <summary>The ice blockers the map places (<see cref="IceBlocker"/>), ordered by cell and actor name (ordinal); missing on a map without any.</summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string IceBlockers(string mapName) => GameDataFiles.MapFile(mapName, "ice-blockers.json");
+
     /// <summary>The objects only players on a quest may use (<see cref="QuestObject"/>), ordered by cell and actor name (ordinal); missing on a map without any.</summary>
     /// <param name="mapName">The map's world name.</param>
     public static string QuestObjects(string mapName) => GameDataFiles.MapFile(mapName, "quest-objects.json");
