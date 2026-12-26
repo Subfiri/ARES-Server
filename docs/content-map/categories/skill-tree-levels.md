@@ -77,7 +77,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | Content | Status | Details |
 | --- | --- | --- |
 | <a id="content-root-8-2-0"></a>Health Regen++ | Present | Not in the skill tree: it comes with the augment Combat Mk. 3 (Aggressive). 2 health come back every 5 seconds, up to full health, once the raider took no damage for 30 seconds; not yet shown in a live run. |
-| <a id="content-root-8-2-1"></a>Quickdraw | Not implemented | Not in the skill tree: it comes with the augment Combat Mk. 3 (Flanking). It does nothing in raids yet. Waiting on: [Augment skills](core-mechanics.md#content-root-0-3-14). |
+| <a id="content-root-8-2-1"></a>Quickdraw | Present | Not in the skill tree: it comes with the augment Combat Mk. 3 (Flanking). Pistols and hand cannons are drawn a third faster; not yet shown in a live run. |
 | <a id="content-root-8-2-2"></a>Anti-Tick Field | Present | Not in the skill tree: it comes with the augment Looting Mk. 2. Ticks that hold on to the raider are thrown off after a second; not yet shown in a live run. |
 | <a id="content-root-8-2-3"></a>Emergency Adrenaline | Present | Not in the skill tree: it comes with the augment Looting Mk. 3 (Cautious). The raider gets some stamina over 5 seconds when their shield breaks. How long it takes before another break does so is a guess; not yet shown in a live run. |
 | <a id="content-root-8-2-4"></a>Emergency Tourniquet | Present | Not in the skill tree: it comes with the augment Looting Mk. 3 (Survivor). A downed raider who lies still stops bleeding out and recovers up to 75% of their downed health, 1 every second; not yet shown in a live run. |

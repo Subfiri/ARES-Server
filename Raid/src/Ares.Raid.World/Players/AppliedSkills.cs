@@ -103,7 +103,8 @@ public sealed class AppliedSkills
         GameNames.SkillTags.HealthRegenerationBasic,
         GameNames.SkillTags.HealthRegenerationAdvanced,
 
-        // Melee attacks.
+        // Weapons and melee attacks.
+        GameNames.SkillTags.Quickdraw,
         GameNames.SkillTags.MeleeDamageToDrones,
         GameNames.SkillTags.MeleeStaminaCost,
         GameNames.SkillTags.FirearmBash,

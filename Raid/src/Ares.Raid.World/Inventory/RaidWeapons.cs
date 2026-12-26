@@ -43,6 +43,21 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
     public int ShotsFired { get; private set; }
     public int ReloadsCompleted { get; private set; }
 
+    /// <summary>Equip-time multiplier applied to pistols and hand cannons when a character has Quickdraw (<c>DA_CharacterSkill_Quickdraw</c>).</summary>
+    public const double DefaultQuickdrawEquipMultiplier = 0.66;
+
+    /// <summary>Multiplier applied to pistol and hand-cannon equip durations (lower is faster; 1 for no change).</summary>
+    public double EquipTimeMultiplier { get; init; } = 1;
+
+    /// <summary>Whether Quickdraw (<c>DA_CharacterSkill_Quickdraw</c>) speeds up equipping this firearm (pistols and hand cannons).</summary>
+    private static bool IsQuickdrawWeapon(ItemDefinition item) =>
+        item.TechnicalName.StartsWith("DA_Item_Pistol_", StringComparison.Ordinal)
+        || item.TechnicalName.StartsWith("DA_Item_HandCannon_", StringComparison.Ordinal);
+
+    /// <summary>The time to draw a firearm, in seconds. As in the game, Quickdraw shortens the item's own time, before the gun's modifiers.</summary>
+    private double EquipSeconds(ItemDefinition item, FirearmStats stats) =>
+        stats.EquipSeconds(IsQuickdrawWeapon(item) ? item.EquipSeconds * EquipTimeMultiplier : item.EquipSeconds);
+
     /// <summary>Accepted requests to draw a quick-use item.</summary>
     public int QuickItemRequests { get; private set; }
 

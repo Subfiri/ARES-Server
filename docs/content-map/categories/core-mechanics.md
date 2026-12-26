@@ -91,7 +91,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-0-3-11"></a>Healing and shield recharging | Almost complete | Waiting on: [Downed state and revives](core-mechanics.md#content-root-0-1-8). |
 | <a id="content-root-0-3-12"></a>Fitting weapon mods | Working | Mods are fitted in the menu, work in raids and come home. In a raid they can be fitted, exchanged and taken off too, not yet shown in a live run; rounds that a smaller magazine doesn't hold go back to the carried ones, which is a guess. A dropped weapon keeps its mods, but they aren't drawn on it while it lies on the ground. |
 | <a id="content-root-0-3-13"></a>Durability and repair | Working | Shields lose durability from hits, weapons from their shots, and gear is repaired in the Workshop or, with a skill, in raids. A setting makes all gear wear faster, slower or never. The repairs and the setting are not yet shown in a live run. |
-| <a id="content-root-0-3-14"></a>Augment skills | Present | The skill of the worn augment works in raids for Health Regen, Health Regen++, Emergency Tourniquet, Anti-Tick Field and Emergency Adrenaline, not yet shown in a live run. The other four do nothing yet. |
+| <a id="content-root-0-3-14"></a>Augment skills | Present | The skill of the worn augment works in raids for Health Regen, Health Regen++, Emergency Tourniquet, Anti-Tick Field, Emergency Adrenaline and Quickdraw, not yet shown in a live run. The other three do nothing yet. |
 
 <a id="content-root-0-4"></a>
 

@@ -7,6 +7,7 @@ using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.Skills;
 
 namespace Ares.Raid.Tests.World;
@@ -32,7 +33,6 @@ public sealed class AugmentSkillTests
     }
 
     [Theory]
-    [InlineData("DA_CharacterSkill_Quickdraw", -1803869487L, "CharacterSkillEffect.Quickdraw")]
     [InlineData("DA_CharacterSkill_EmergencySmoke", -726496223L, "CharacterSkillEffect.EmergencySmoke")]
     [InlineData("DA_CharacterSkill_MobileRepair", -1383736721L, "CharacterSkillEffect.MobileRepair")]
     [InlineData("DA_CharacterSkill_RevivalTopUp", 157122774L, "CharacterSkillEffect.RevivalTopUp")]
@@ -391,5 +391,74 @@ public sealed class AugmentSkillTests
         ScriptedPlayer withSkill = new(loadout: InventoryTests.StandardLoadout() with { Skills = skills });
         withSkill.Possess();
         Assert.NotNull(withSkill.Member.ShieldBreakBoost);
+    }
+
+    [Fact]
+    public void Quickdraw_skill_loads_and_is_applied()
+    {
+        CharacterSkillDefinition? skill = TestGameData.Data.Skills.Find(-1803869487L);
+        Assert.NotNull(skill);
+        Assert.Equal("DA_CharacterSkill_Quickdraw", skill.Name);
+        Assert.Null(skill.LevelTag);
+        Assert.Equal([GameNames.SkillTags.Quickdraw], skill.Effect.GrantedTags);
+        Assert.Contains(GameNames.SkillTags.Quickdraw, AppliedSkills.Tags);
+        Assert.True(TestGameData.Raid.Skills.Contains(skill));
+    }
+
+    [Theory]
+    [InlineData("DA_Item_Pistol_01", true)]
+    [InlineData("DA_Item_HandCannon_SingleAction_01", true)]
+    [InlineData("DA_Item_BattleRifle_BreachAction_01", false)]
+    public void Quickdraw_applies_only_to_pistol_and_hand_cannon_equip_time(string weaponName, bool expectsQuickdraw)
+    {
+        ItemDefinition gun = TestGameData.Data.Items.ByTechnicalName[weaponName];
+        long assetId = gun.QualityAssetIds.Count > 0 ? gun.QualityAssetIds[0] : gun.AssetId;
+
+        RaidWeapons normal = new(new RaidInventory(TestGameData.Items, WeaponTests.WithWeapons(weapon: assetId)), TestGameData.Data);
+        RaidWeapons quickdraw = new(new RaidInventory(TestGameData.Items, WeaponTests.WithWeapons(weapon: assetId)), TestGameData.Data)
+        {
+            EquipTimeMultiplier = RaidWeapons.DefaultQuickdrawEquipMultiplier,
+        };
+
+        ulong normalEquip = ReadField(normal, WeaponProtocol.WeaponEquipTimeField);
+        ulong quickdrawEquip = ReadField(quickdraw, WeaponProtocol.WeaponEquipTimeField);
+        if (expectsQuickdraw)
+        {
+            Assert.True(quickdrawEquip < normalEquip);
+            Assert.Equal((ulong)Math.Round(normalEquip * RaidWeapons.DefaultQuickdrawEquipMultiplier), quickdrawEquip);
+        }
+        else
+        {
+            Assert.Equal(normalEquip, quickdrawEquip);
+        }
+
+        Assert.Equal(
+            ReadField(normal, WeaponProtocol.WeaponOffhandEquipTimeField),
+            ReadField(quickdraw, WeaponProtocol.WeaponOffhandEquipTimeField));
+        Assert.Equal(
+            ReadField(normal, WeaponProtocol.WeaponUnequipTimeField),
+            ReadField(quickdraw, WeaponProtocol.WeaponUnequipTimeField));
+        return;
+
+        ulong ReadField(RaidWeapons weapons, int field)
+        {
+            weapons.Apply(new WeaponInput(30, 0, 0, 0));
+            PendulumVariable node = weapons.Variables(30).Single(item => item.Slot == WeaponProtocol.FirstWeaponSlot);
+            byte[] bytes = PendulumCodec.Default.Value(node.DescriptorId, node.Values);
+            return PendulumCodec.Integer(PendulumRegistry.Descriptors[node.DescriptorId].Fields[field], bytes);
+        }
+    }
+
+    [Fact]
+    public void Raid_applies_quickdraw_only_when_skill_is_equipped()
+    {
+        ScriptedPlayer withoutSkill = new(loadout: InventoryTests.StandardLoadout());
+        withoutSkill.Possess();
+        Assert.Equal(1, withoutSkill.Member.Weapons.EquipTimeMultiplier);
+
+        SkillRank[] skills = [PlayerSkillTests.Highest(PlayerSkillTests.Skill(GameNames.SkillTags.Quickdraw))];
+        ScriptedPlayer withSkill = new(loadout: InventoryTests.StandardLoadout() with { Skills = skills });
+        withSkill.Possess();
+        Assert.Equal(RaidWeapons.DefaultQuickdrawEquipMultiplier, withSkill.Member.Weapons.EquipTimeMultiplier);
     }
 }
