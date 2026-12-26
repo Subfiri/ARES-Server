@@ -37,6 +37,15 @@ public sealed record ItemTraits(int UsableIndex)
 
     /// <summary>The Emperor Beacon a use of the item sets down; null for items that set down none.</summary>
     public EmperorBeaconDefinition? Beacon { get; init; }
+
+    /// <summary>Whether the item is a throwable (<c>Inventory.ItemType.Throwable</c>).</summary>
+    public bool IsThrowable { get; init; }
+
+    /// <summary>Technical name of the item, for throwables; null otherwise.</summary>
+    public string? TechnicalName { get; init; }
+
+    /// <summary>Asset id of the item, for throwables; 0 otherwise.</summary>
+    public long AssetId { get; init; }
 }
 
 /// <summary>
@@ -81,6 +90,25 @@ public sealed class ItemTraitsTable
             quickUse[definition.UsableIndex] = new QuickUseTimes(definition.UnequipSeconds, definition.EquipSeconds);
         }
 
+        // Throwables and deployables are held and drawn from the belt with their own class and times.
+        Dictionary<int, ItemDefinition> throwables = [];
+        foreach (ItemDefinition definition in sources.Catalogue)
+        {
+            bool isThrowable = definition.ItemTypeTags.Contains("Inventory.ItemType.Throwable", StringComparer.Ordinal);
+            if (isThrowable)
+            {
+                throwables[definition.UsableIndex] = definition;
+            }
+
+            if ((isThrowable
+                    || definition.ItemTypeTags.Contains("Inventory.ItemType.Deployable", StringComparer.Ordinal))
+                && !string.IsNullOrEmpty(definition.ItemClass))
+            {
+                heldClasses[definition.UsableIndex] = definition.ItemClass;
+                quickUse[definition.UsableIndex] = new QuickUseTimes(definition.UnequipSeconds, definition.EquipSeconds);
+            }
+        }
+
         // Every firearm loads the ammunition item its class names. A firearm of a known kind whose ammunition the inventory
         // state counts is held: it can be drawn and fired.
         Dictionary<int, int> ammunition = [];
@@ -115,6 +143,9 @@ public sealed class ItemTraitsTable
                     Healing = healing.GetValueOrDefault(index),
                     Mine = mines.GetValueOrDefault(index),
                     Beacon = beacons.GetValueOrDefault(index),
+                    IsThrowable = throwables.ContainsKey(index),
+                    TechnicalName = throwables.TryGetValue(index, out ItemDefinition? throwable) ? throwable.TechnicalName : null,
+                    AssetId = throwables.TryGetValue(index, out ItemDefinition? throwableAsset) ? throwableAsset.AssetId : 0,
                 }),
         ];
         _byUsableIndex = All.ToDictionary(traits => traits.UsableIndex);

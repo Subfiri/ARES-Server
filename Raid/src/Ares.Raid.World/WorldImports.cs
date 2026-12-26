@@ -98,9 +98,22 @@ public sealed class WorldImports
 
         foreach (string itemClass in HeldItemClasses.Values.Concat(ShieldItemClasses.Values).Distinct(StringComparer.Ordinal))
         {
+            uint checksum;
+            if (catalog.ReferenceClasses.TryGetValue(itemClass, out ReferenceClass? reference))
+            {
+                checksum = reference.ExportChecksum
+                    ?? throw new InvalidOperationException("Item class has no export checksum");
+            }
+            else if (catalog.Classes.TryGetValue(itemClass, out ClassSchema? schema))
+            {
+                checksum = schema.Checksum;
+            }
+            else
+            {
+                continue;
+            }
+
             (string itemPackage, string itemName) = Split(itemClass);
-            uint checksum = catalog.ReferenceClasses[itemClass].ExportChecksum
-                ?? throw new InvalidOperationException("Item class has no export checksum");
             _classes[itemClass] = Add(Add(0, itemPackage, package), itemName, checksum);
         }
 
@@ -193,7 +206,18 @@ public sealed class WorldImports
             .Select(path => new ReferenceClass(path, ClassPaths.DeployableItem, catalog.Class(ClassPaths.DeployableItem).Checksum));
         IEnumerable<ReferenceClass> hook = Unknown([gameData.Items.HeldItemClasses[gameData.Items.GrapplingHookIndex]])
             .Select(path => new ReferenceClass(path, ClassPaths.ItemBase, catalog.Class(ClassPaths.ItemBase).Checksum));
-        return catalog.WithReferenceClasses([.. healing, .. firearms, .. shields, .. effects, .. putDown, .. hook]);
+        IEnumerable<ReferenceClass> gadgets = Unknown(gameData.Items.HeldItemClasses.Where(held => gameData.Items.Gadgets.ContainsKey(held.Key))
+                .Select(held => held.Value))
+            .Select(path => new ReferenceClass(path, ClassPaths.ItemBase, catalog.Class(ClassPaths.ItemBase).Checksum));
+        IEnumerable<ReferenceClass> throwables = Unknown(gameData.Data.Items.All
+                .Where(item => item.ItemTypeTags.Contains("Inventory.ItemType.Throwable", StringComparer.Ordinal) && !string.IsNullOrEmpty(item.ItemClass))
+                .Select(item => item.ItemClass))
+            .Select(path => new ReferenceClass(path, ClassPaths.ItemBase, catalog.Class(ClassPaths.ItemBase).Checksum));
+        IEnumerable<ReferenceClass> deployables = Unknown(gameData.Data.Items.All
+                .Where(item => item.ItemTypeTags.Contains("Inventory.ItemType.Deployable", StringComparer.Ordinal) && !string.IsNullOrEmpty(item.ItemClass))
+                .Select(item => item.ItemClass))
+            .Select(path => new ReferenceClass(path, ClassPaths.DeployableItem, catalog.Class(ClassPaths.DeployableItem).Checksum));
+        return catalog.WithReferenceClasses([.. healing, .. firearms, .. shields, .. effects, .. putDown, .. hook, .. gadgets, .. throwables, .. deployables]);
 
         IEnumerable<string> Unknown(IEnumerable<string> paths) => paths.Distinct(StringComparer.Ordinal)
             .Where(path => !catalog.Classes.ContainsKey(path) && !catalog.ReferenceClasses.ContainsKey(path));
