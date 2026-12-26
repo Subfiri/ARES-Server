@@ -57,7 +57,7 @@ public sealed record IceBlockerRules
     public const double DefaultRefreezeDelaySeconds = 420.0;
 
     /// <summary>Default fraction of max health at or below which a wall enters <see cref="IceBlockerState.Damaged"/>.</summary>
-    public const double DefaultDamagedThresholdFraction = 0.5;
+    private const double DefaultDamagedThresholdFraction = 0.5;
 
     /// <summary>Creates validated ice blocker rules.</summary>
     /// <param name="maxHealth">Starting health of each intact wall; must be finite and positive.</param>
@@ -342,14 +342,16 @@ public sealed class IceBlockerStates
             }
 
             _refreezeRemaining[index] -= seconds;
-            if (_refreezeRemaining[index] <= 0)
+            if (_refreezeRemaining[index] > 0)
             {
-                Reset(index);
-                (refrozen ??= []).Add(index);
+                continue;
             }
+
+            Reset(index);
+            (refrozen ??= []).Add(index);
         }
 
-        return refrozen is null ? [] : refrozen;
+        return refrozen ?? (IReadOnlyList<int>)[];
     }
 
     /// <summary>
