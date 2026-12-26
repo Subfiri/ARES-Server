@@ -83,9 +83,9 @@ public sealed record IceBlockerRules
             throw new ArgumentOutOfRangeException(nameof(maxHealth), maxHealth, "Max health must be finite and positive.");
         }
 
-        if (!double.IsFinite(fireDamageMultiplier) || fireDamageMultiplier < 0)
+        if (!double.IsFinite(fireDamageMultiplier))
         {
-            throw new ArgumentOutOfRangeException(nameof(fireDamageMultiplier), fireDamageMultiplier, "Fire damage multiplier must be finite and non-negative.");
+            throw new ArgumentOutOfRangeException(nameof(fireDamageMultiplier), fireDamageMultiplier, "Fire damage multiplier must be finite.");
         }
 
         if (!double.IsFinite(meltPerSecond) || meltPerSecond < 0)
@@ -344,14 +344,15 @@ public sealed class IceBlockerStates
             return new IceBlockerHitOutcome(false, current, current, _health[index], false);
         }
 
-        double multiplier = kind switch
-        {
-            IceBlockerDamageKind.Blunt => Rules.BluntDamageMultiplier,
-            IceBlockerDamageKind.Melee => Rules.MeleeDamageMultiplier,
-            IceBlockerDamageKind.Fire => Rules.FireDamageMultiplier,
-            _ => 1.0,
-        };
-        double scaled = amount * multiplier;
+        double scaled = kind == IceBlockerDamageKind.Fire && Rules.FireDamageMultiplier < 0
+            ? amount - Rules.FireDamageMultiplier
+            : amount * (kind switch
+            {
+                IceBlockerDamageKind.Blunt => Rules.BluntDamageMultiplier,
+                IceBlockerDamageKind.Melee => Rules.MeleeDamageMultiplier,
+                IceBlockerDamageKind.Fire => Rules.FireDamageMultiplier,
+                _ => 1.0,
+            });
         IceBlockerState cleared = kind == IceBlockerDamageKind.Fire ? IceBlockerState.Melted : IceBlockerState.Broken;
         return ApplyHealthLoss(index, scaled, cleared);
     }

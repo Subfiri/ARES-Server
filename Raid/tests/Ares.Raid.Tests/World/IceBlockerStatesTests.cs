@@ -35,7 +35,6 @@ public sealed class IceBlockerStatesTests
     [InlineData(0.0, 2.0, 25.0, 0.5, 0.5, 0.5, 420.0)]
     [InlineData(-10.0, 2.0, 25.0, 0.5, 0.5, 0.5, 420.0)]
     [InlineData(double.NaN, 2.0, 25.0, 0.5, 0.5, 0.5, 420.0)]
-    [InlineData(100.0, -1.0, 25.0, 0.5, 0.5, 0.5, 420.0)]
     [InlineData(100.0, double.PositiveInfinity, 25.0, 0.5, 0.5, 0.5, 420.0)]
     [InlineData(100.0, 2.0, -5.0, 0.5, 0.5, 0.5, 420.0)]
     [InlineData(100.0, 2.0, double.NaN, 0.5, 0.5, 0.5, 420.0)]
@@ -323,6 +322,30 @@ public sealed class IceBlockerStatesTests
         Assert.Equal(61.0, states.ApplyDamage(0, 10, IceBlockerDamageKind.Fire).HealthRemaining, 6);
         Assert.Equal(IceBlockerState.Melted, states.ApplyDamage(0, 50, IceBlockerDamageKind.Fire).NewState);
         Assert.Equal(300.0, states.RefreezeRemainingOf(0), 6);
+    }
+
+    [Fact]
+    public void Negative_fire_resist_is_allowed_and_increases_fire_damage()
+    {
+        IceBlocker row = new(
+            Cell,
+            "IceBlockerActor_NegFire",
+            new Vector3D(10, 20, 30),
+            BluntResistAmount: 0.5,
+            MeleeResistAmount: 0.5,
+            FireResistAmount: -15.0,
+            RefreezeDelay: 420.0,
+            RefreezeAmount: null,
+            RefreezeInterval: null,
+            FlashFreezeRefreezeDelay: null,
+            CollisionBoxWhole: null,
+            CollisionBoxHalf: null,
+            CurrentIceBlockerState: IceBlockerInitialState.Complete);
+
+        IceBlockerStates states = IceBlockerStates.FromExtracted([row]);
+        IceBlockerHitOutcome hit = states.ApplyDamage(0, 20, IceBlockerDamageKind.Fire);
+        Assert.True(hit.Applied);
+        Assert.Equal(65.0, hit.HealthRemaining, 6);
     }
 
     private static IceBlockerPlacement[] PendolaWalls() =>

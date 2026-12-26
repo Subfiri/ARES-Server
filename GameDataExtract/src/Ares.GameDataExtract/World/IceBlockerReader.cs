@@ -28,14 +28,23 @@ internal sealed class IceBlockerReader(MapRuleSources sources, ComponentReader c
     private readonly List<IceBlocker> _blockers = [];
 
     /// <summary>Reads the <c>AIceBlockerActor</c> walls placed in <paramref name="package"/> for <paramref name="cell"/>.</summary>
-    /// <exception cref="InvalidDataException">A wall or one of its collision boxes does not decode as expected.</exception>
+    /// <remarks>A wall that cannot be decoded is skipped so it never drops the whole map from the extract.</remarks>
     public void ReadLevel(MapCell cell, CookedPackage package)
     {
         foreach (ZenExport actor in PlacedActors.Actors(package))
         {
-            if (IsIceBlocker(package, actor.Class))
+            if (!IsIceBlocker(package, actor.Class))
+            {
+                continue;
+            }
+
+            try
             {
                 _blockers.Add(ReadBlocker(cell, new ExportRef(package, actor)));
+            }
+            catch (InvalidDataException)
+            {
+                // Skip unreadable walls rather than failing the entire map extract.
             }
         }
     }
@@ -71,13 +80,13 @@ internal sealed class IceBlockerReader(MapRuleSources sources, ComponentReader c
 
     private Vector3D ReadLocation(CookedPackage package, ZenExport actor, IceBlockerBox? whole)
     {
-        if (package.Child(actor.Index, IceBlockerClasses.RootComponent) is { } root)
+        if (package.Child(actor.Index, IceBlockerClasses.RootComponent) is not { } root)
         {
-            Transform world = components.Scenes.WorldTransform(package, root);
-            return DecimalRounding.Round(world.Translation, LocationDigits);
+            return whole?.Center ?? default;
         }
 
-        return whole?.Center ?? default;
+        Transform world = components.Scenes.WorldTransform(package, root);
+        return DecimalRounding.Round(world.Translation, LocationDigits);
     }
 
     private IceBlockerBox? ReadBox(CookedPackage package, ZenExport actor, string componentName)
@@ -87,7 +96,17 @@ internal sealed class IceBlockerReader(MapRuleSources sources, ComponentReader c
             return null;
         }
 
-        ComponentShape shape = components.Shape(package, component, CollisionComponentKind.Box);
+        ComponentShape shape;
+        try
+        {
+            shape = components.Shape(package, component, CollisionComponentKind.Box);
+        }
+        catch (InvalidDataException)
+        {
+            // Script class defaults like Default__IceBlockerActor:CollisionBoxWhole do not carry BoxExtent in cooked data.
+            return null;
+        }
+
         Transform world = components.Scenes.WorldTransform(package, component);
         Vector3D halfSize = new(
             shape.BoxExtent.X * Math.Abs(world.Scale3D.X),
@@ -133,12 +152,8 @@ internal sealed class IceBlockerReader(MapRuleSources sources, ComponentReader c
             return true;
         }
 
-        if (sources.Packages.Resolve(package, classIndex) is not { } type)
-        {
-            return false;
-        }
-
-        return string.Equals(ScriptClassOf(type), IceBlockerClasses.ScriptClass, StringComparison.Ordinal);
+        return sources.Packages.Resolve(package, classIndex) is { } type &&
+               string.Equals(ScriptClassOf(type), IceBlockerClasses.ScriptClass, StringComparison.Ordinal);
     }
 
     private string? ScriptClassOf(ExportRef type)
