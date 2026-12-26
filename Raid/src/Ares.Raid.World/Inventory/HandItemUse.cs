@@ -23,6 +23,9 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     /// <summary>The Emperor Beacon it sets down; null for an item that sets down none.</summary>
     public EmperorBeaconDefinition? Beacon { get; private init; }
 
+    /// <summary>The throwable it throws; null for an item that is not throwable.</summary>
+    public ThrowableSpec? Throwable { get; private init; }
+
     /// <summary>Whether it puts something down.</summary>
     public bool PutsDown => Mine is not null || Beacon is not null;
 
@@ -50,8 +53,36 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
         {
             Beacon = beacon,
         },
+        { IsThrowable: true, TechnicalName: { } name } => new HandItemUse(0.25, Consumes: true, WalkOnPrimaryUse: false, BlockSprintDuringPrimaryUse: true)
+        {
+            Throwable = DefaultThrowable(name, traits.AssetId),
+        },
         _ => null,
     };
+
+    private static ThrowableSpec DefaultThrowable(string technicalName, long assetId)
+    {
+        if (technicalName.Contains("ImpactGrenade", StringComparison.OrdinalIgnoreCase)
+            || technicalName.Equals("DA_Item_Throwable_ImpactGrenade", StringComparison.OrdinalIgnoreCase))
+        {
+            return new ThrowableSpec(technicalName, assetId, ThrowableTrigger.Impact, FuseSeconds: 4.0, BlastRadius: 600, Damage: 65);
+        }
+
+        if (technicalName.Contains("StickyGrenade", StringComparison.OrdinalIgnoreCase)
+            || technicalName.Equals("DA_Item_BasicStickyGrenade", StringComparison.OrdinalIgnoreCase))
+        {
+            return new ThrowableSpec(technicalName, assetId, ThrowableTrigger.Sticky, FuseSeconds: 6.0, DetonationDelaySeconds: 1.5, BlastRadius: 600, Damage: 65);
+        }
+
+        if (technicalName.Contains("SmokeGrenade", StringComparison.OrdinalIgnoreCase)
+            || technicalName.Contains("StunGrenade", StringComparison.OrdinalIgnoreCase)
+            || technicalName.Contains("Glowstick", StringComparison.OrdinalIgnoreCase))
+        {
+            return new ThrowableSpec(technicalName, assetId, ThrowableTrigger.Fuse, FuseSeconds: 2.5, BlastRadius: 600, Damage: 0);
+        }
+
+        return new ThrowableSpec(technicalName, assetId, ThrowableTrigger.Fuse, FuseSeconds: 2.5, BlastRadius: 600, Damage: 65);
+    }
 }
 
 /// <summary>Where a raider can put a mine or an Emperor Beacon down on one input frame.</summary>
@@ -120,6 +151,11 @@ public sealed record PlacedMine(JumpMineDefinition Mine, DeployPlacement Place, 
 /// <param name="Place">Where it stands.</param>
 /// <param name="Frame">Input frame the hold ended on.</param>
 public sealed record PlacedBeacon(EmperorBeaconDefinition Beacon, DeployPlacement Place, uint Frame);
+
+/// <summary>A throwable a raider threw, which the raid has yet to launch.</summary>
+/// <param name="Throwable">The throwable parameters.</param>
+/// <param name="Frame">Input frame the throw ended on.</param>
+public sealed record ThrownItem(ThrowableSpec Throwable, uint Frame);
 
 /// <summary>A mine or an Emperor Beacon being put down, as its item shares it: the client shows it there while the control is held.</summary>
 /// <param name="StartedAt">When the hold began, on the raid world's clock in seconds.</param>

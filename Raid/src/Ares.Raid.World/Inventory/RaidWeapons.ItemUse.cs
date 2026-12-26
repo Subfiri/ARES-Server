@@ -43,6 +43,7 @@ public sealed partial class RaidWeapons
     private readonly List<CompletedUse> _completedUses = [];
     private readonly List<PlacedMine> _placedMines = [];
     private readonly List<PlacedBeacon> _placedBeacons = [];
+    private readonly List<ThrownItem> _thrownItems = [];
     private readonly Dictionary<Guid, uint> _lastCompletion = [];
     private readonly Dictionary<int, HandItemUse?> _itemUses = [];
     private ItemNode? _using;
@@ -155,6 +156,15 @@ public sealed partial class RaidWeapons
         return placed;
     }
 
+    /// <summary>The throwables thrown since the last call, oldest first.</summary>
+    /// <returns>The throwables.</returns>
+    public IReadOnlyList<ThrownItem> TakeThrownItems()
+    {
+        ThrownItem[] thrown = [.. _thrownItems];
+        _thrownItems.Clear();
+        return thrown;
+    }
+
     /// <summary>Ends, completes or starts the use of the item in hand for one input frame.</summary>
     private void UseItem(WeaponInput input, uint frame, HandState hand, MinePlacing? placing)
     {
@@ -260,6 +270,11 @@ public sealed partial class RaidWeapons
         if (item.Beacon is { } beacon && use.Placing is { Place: var site })
         {
             _placedBeacons.Add(new PlacedBeacon(beacon, site, frame));
+        }
+
+        if (item.Throwable is { } throwable)
+        {
+            _thrownItems.Add(new ThrownItem(throwable, frame));
         }
 
         CompletedItemUses++;

@@ -440,6 +440,11 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
                 _raid.Beacons.Place(_member.Id, placed, _raid.WorldSeconds(now));
             }
 
+            foreach (ThrownItem thrown in _member.Weapons.TakeThrownItems())
+            {
+                _raid.ThrowFromPlayer(_member, thrown.Throwable, _input.View(thrown.Frame), now);
+            }
+
             _member.Healing.Advance(latest - 1);
             FollowReportedMoves(now);
         }

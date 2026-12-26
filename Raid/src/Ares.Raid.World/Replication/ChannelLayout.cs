@@ -89,6 +89,9 @@ public sealed class ChannelLayout
     // together, 27 pieces each, and some that lies around from earlier ones.
     private const int DebrisChannels = 128;
 
+    // Channels the throwables (grenades, etc.) share.
+    private const int ThrowableChannels = 16;
+
     /// <summary>Lays out the channels of a raid.</summary>
     /// <param name="globals">Number of global actors the map replicates.</param>
     /// <param name="doors">Number of map doors.</param>
@@ -171,7 +174,8 @@ public sealed class ChannelLayout
         BridgeLevers = new ChannelRange(Bridges.End, bridgeLevers);
         SupplyDepots = new ChannelRange(BridgeLevers.End, supplyDepots);
         BirdFlocks = new ChannelRange(SupplyDepots.End, birdFlocks);
-        CrashedArcs = new ChannelRange(BirdFlocks.End, crashedArcs);
+        Throwables = new ChannelRange(BirdFlocks.End, ThrowableChannels);
+        CrashedArcs = new ChannelRange(Throwables.End, crashedArcs);
     }
 
     /// <summary>Channel of an actor the raid's map condition adds (<see cref="Ares.Structs.Game.World.RoundConfiguration.Actors"/>).</summary>
@@ -317,6 +321,9 @@ public sealed class ChannelLayout
 
     /// <summary>The map's flocks of birds, one channel each; none on a map without any.</summary>
     public ChannelRange BirdFlocks { get; }
+
+    /// <summary>The channels the throwables share.</summary>
+    public ChannelRange Throwables { get; }
 
     /// <summary>The crashed ARC Couriers and Probes, one channel each; none in a raid without any.</summary>
     public ChannelRange CrashedArcs { get; }

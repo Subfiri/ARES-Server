@@ -39,6 +39,7 @@ internal sealed class PlayerFamilies
             new PlayerCrashedArcs(raid.Channels.CrashedArcs),
             new PlayerSupplyDepots(raid.Channels.SupplyDepots),
             new PlayerBirdFlocks(raid.Channels.BirdFlocks),
+            new PlayerThrowables(raid.Channels.Throwables),
             new PlayerBeacons(raid.Channels.Beacons),
             new PlayerBeaconDrops(raid.Channels.BeaconDrops, raid.Channels.BeaconDescents),
             new PlayerDebris(raid.Channels.BeaconDebris),
