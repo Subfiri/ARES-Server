@@ -118,6 +118,7 @@ namespace Ares.Common.GameData;
 [JsonSerializable(typeof(Husks))]
 [JsonSerializable(typeof(SupplyDepots))]
 [JsonSerializable(typeof(FlashFreezes))]
+[JsonSerializable(typeof(IceBlocker))]
 [JsonSerializable(typeof(QuestObject))]
 [JsonSerializable(typeof(QuestArea))]
 [JsonSerializable(typeof(QuestPhotoTarget))]

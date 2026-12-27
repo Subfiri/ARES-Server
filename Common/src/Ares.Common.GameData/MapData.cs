@@ -76,6 +76,7 @@ public sealed class MapData
         Husks = content.Husks;
         SupplyDepots = content.SupplyDepots;
         FlashFreezes = content.FlashFreezes;
+        IceBlockers = content.IceBlockers;
         QuestUses = content.QuestObjects;
         QuestObjects =
         [
@@ -319,6 +320,9 @@ public sealed class MapData
 
     /// <summary>The blizzards that come and go in raids on the map; null on a map without any, and in game data older than them.</summary>
     public FlashFreezes? FlashFreezes { get; }
+
+    /// <summary>The ice blocker walls placed on the map; empty on a map without any, and in game data older than them.</summary>
+    public ImmutableArray<IceBlocker> IceBlockers { get; }
 
     /// <summary>The placed objects only players on a quest may use, with those interactions alone; none in game data older than them.</summary>
     public ImmutableArray<QuestObject> QuestObjects { get; }

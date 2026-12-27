@@ -230,6 +230,11 @@ internal sealed record MapExtraction
             writer.WriteTable(MapTables.FlashFreezes(Name), [freezes], json.FlashFreezes);
         }
 
+        if (!rules.IceBlockers.IsEmpty)
+        {
+            writer.WriteTable(MapTables.IceBlockers(Name), rules.IceBlockers, json.IceBlocker);
+        }
+
         if (!rules.QuestObjects.IsEmpty)
         {
             writer.WriteTable(MapTables.QuestObjects(Name), rules.QuestObjects, json.QuestObject);

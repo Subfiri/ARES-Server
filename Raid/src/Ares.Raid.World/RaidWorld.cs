@@ -69,6 +69,7 @@ public sealed partial class RaidWorld
         LevelPackages = new HashSet<string>([map.MapPackage, .. map.StreamingCells, .. Frigate is null ? Array.Empty<string>() : [Frigate.LevelPackage]], StringComparer.Ordinal);
         (ActiveDataLayers, IReadOnlyList<string> loadedLayers) = DataLayerNames(map, lighting, round);
         DoorStates = new DoorStates(map.Doors, ActiveDataLayers) { InTheWay = InTheWay };
+        IceBlockers = map.IceBlockers.IsDefaultOrEmpty ? null : IceBlockerStates.FromExtracted(map.IceBlockers, map: worlds.Collision?.Map);
         Bunker = HiddenBunkerStates.Of(map.HiddenBunker, map.Doors, DoorStates, ActiveDataLayers, seed);
         BunkerCatalog = worlds.HiddenBunker;
         Downloads = BunkerDownloadStates.Of(map.HiddenBunker, ActiveDataLayers, Attended);
@@ -176,6 +177,7 @@ public sealed partial class RaidWorld
                 Air = GameData.AirNavigation,
                 Blockers = SightBlockers,
                 Doors = new DoorCollision(trees.Map, map.Doors, DoorStates, Bridges),
+                IceBlockers = IceBlockers is { } iceBlockers ? new IceBlockerCollision(trees.Map, iceBlockers) : null,
             }
             : null;
         Loot = new LootCatalog(GameData, replication, round.ContentQuery, ActiveDataLayers, seed, lootRules,
@@ -481,6 +483,11 @@ public sealed partial class RaidWorld
     /// <summary>Door state of this raid.</summary>
     public DoorStates DoorStates { get; }
 
+    /// <summary>The map's breakable/meltable ice blockers, or null on a map without any.</summary>
+    private IceBlockerStates? IceBlockers { get; }
+
+    private double? _lastIceBlockerWorld;
+
     /// <summary>The map's distant ARC activity actor, or null when the game data has none.</summary>
     public DistantLandingCatalog? LandingCatalog { get; }
 
@@ -709,12 +716,29 @@ public sealed partial class RaidWorld
         LootStates.Advance(world);
         AdvanceCarrying(world);
         DoorStates.Advance(now);
+        AdvanceIceBlockers(world);
         DropFromGone(now);
         ExploitAreas.Advance(now, PlayerLocations());
         HatchStates.Advance(world);
         ExtractionStates.Advance(world, PlayersInside);
         Pings.Advance(now);
         AdvanceQuests(now);
+    }
+
+    // Advances refreeze timers on cleared ice blockers using elapsed world seconds.
+    private void AdvanceIceBlockers(double world)
+    {
+        if (IceBlockers is not { } blockers)
+        {
+            return;
+        }
+
+        if (_lastIceBlockerWorld is { } previous && world > previous)
+        {
+            blockers.Advance(world - previous);
+        }
+
+        _lastIceBlockerWorld = world;
     }
 
     // Lets what rested on a part of a door or on something that landed fall once that is gone.
