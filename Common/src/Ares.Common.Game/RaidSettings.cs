@@ -1,5 +1,18 @@
 namespace Ares.Common.Game;
 
+/// <summary>How server-side movement and shot anomaly validation handles suspicious client reports.</summary>
+public enum ValidationMode
+{
+    /// <summary>Do not check, log, or enforce anomalies.</summary>
+    Off = 0,
+
+    /// <summary>Log anomalies for operators without refusing or correcting them.</summary>
+    LogOnly = 1,
+
+    /// <summary>Log and reject suspicious shots or pull back suspicious movement reports.</summary>
+    Enforce = 2,
+}
+
 /// <summary>
 /// Plain raid values the game files do not hold: <c>ares-host.conf</c> sets them (each defaults to the constant below)
 /// and Host passes them to every Raid it starts.
@@ -74,6 +87,42 @@ public sealed record RaidSettings(int LootCullDistance, int ExtractionSeconds, i
     /// by then. Meant for trying out the end of a raid without waiting for it; 0 starts raids at their full time.
     /// </summary>
     public int StartElapsedSeconds { get; init; }
+
+    /// <summary>Default of <see cref="MovementValidation"/>.</summary>
+    public const ValidationMode DefaultMovementValidation = ValidationMode.LogOnly;
+
+    /// <summary>Default of <see cref="ShotValidation"/>.</summary>
+    public const ValidationMode DefaultShotValidation = ValidationMode.LogOnly;
+
+    /// <summary>Default of <see cref="MovementToleranceMultiplier"/>: generous leeway for latency spikes and packet bursts.</summary>
+    public const double DefaultMovementToleranceMultiplier = 1.5;
+
+    /// <summary>Default of <see cref="ShotRangeToleranceMultiplier"/>: extra range leeway for latency and moving targets.</summary>
+    public const double DefaultShotRangeToleranceMultiplier = 1.25;
+
+    /// <summary>Default of <see cref="ShotAimConeToleranceDegrees"/>: generous aim cone leeway around the trace direction.</summary>
+    public const double DefaultShotAimConeToleranceDegrees = 35.0;
+
+    /// <summary>Default of <see cref="ShotCadenceToleranceRatio"/>: extra fire-rate allowance for frame jitter.</summary>
+    public const double DefaultShotCadenceToleranceRatio = 0.25;
+
+    /// <summary>How server-side movement anomaly validation behaves.</summary>
+    public ValidationMode MovementValidation { get; init; } = DefaultMovementValidation;
+
+    /// <summary>How server-side shot validation behaves.</summary>
+    public ValidationMode ShotValidation { get; init; } = DefaultShotValidation;
+
+    /// <summary>Multiplier on <c>MoveLimit</c> speed and step bounds (at least 1.0).</summary>
+    public double MovementToleranceMultiplier { get; init; } = DefaultMovementToleranceMultiplier;
+
+    /// <summary>Multiplier on allowed shot distance before flagging out-of-range hits (at least 1.0).</summary>
+    public double ShotRangeToleranceMultiplier { get; init; } = DefaultShotRangeToleranceMultiplier;
+
+    /// <summary>Maximum angle in degrees between expected/trace direction and impact direction.</summary>
+    public double ShotAimConeToleranceDegrees { get; init; } = DefaultShotAimConeToleranceDegrees;
+
+    /// <summary>Fraction subtracted from minimum shot interval for cadence validation (0 to 0.9).</summary>
+    public double ShotCadenceToleranceRatio { get; init; } = DefaultShotCadenceToleranceRatio;
 
     /// <summary>The settings with every default.</summary>
     public static RaidSettings Default { get; } = new(DefaultLootCullDistance, DefaultExtractionSeconds, DefaultExtractionReadySeconds,

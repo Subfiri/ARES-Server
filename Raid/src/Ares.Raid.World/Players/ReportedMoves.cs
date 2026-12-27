@@ -1,4 +1,5 @@
 using System.Globalization;
+using Ares.Common.Game;
 using Ares.Raid.World.Movement;
 using Ares.Structs.Core.Geometry;
 
@@ -41,6 +42,23 @@ internal sealed class ReportedMoves
     private (double Along, double Up, uint Frame, MoveKind Kind)? _worst;
     private int _described;
     private List<string> _toLog = [];
+    private double _toleranceMultiplier = RaidSettings.DefaultMovementToleranceMultiplier;
+    private Vector3D? _pendingCorrection;
+
+    /// <summary>How movement anomalies are handled. Defaults to <see cref="ValidationMode.LogOnly"/>.</summary>
+    public ValidationMode Mode { get; set; } = ValidationMode.LogOnly;
+
+    /// <summary>Multiplier on <see cref="MoveLimit"/> bounds (at least 1.0) for latency and jitter leeway.</summary>
+    public double ToleranceMultiplier
+    {
+        set => _toleranceMultiplier = Math.Max(1.0, value);
+    }
+
+    /// <summary>Single-frame or sustained-speed anomalies that triggered server pullback in <see cref="ValidationMode.Enforce"/> mode.</summary>
+    public int Corrections { get; private set; }
+
+    /// <summary>Last position accepted as within movement limits, used for pullbacks in <see cref="ValidationMode.Enforce"/> mode.</summary>
+    private Vector3D? LastAcceptedPosition { get; set; }
 
     /// <summary>For operators, the seconds over the limit by the way the character moved, and the farthest one; null without any.</summary>
     public string? OverLimit => _worst is { } worst
@@ -59,7 +77,22 @@ internal sealed class ReportedMoves
     public void StartAgain(uint frame)
     {
         (_frame, _from, _countedAt, _kind) = (frame, frame, frame, MoveKind.OnFoot);
+        _pendingCorrection = null;
         Array.Clear(_lastMoved);
+    }
+
+    /// <summary>Returns and clears a pending pullback destination raised in <see cref="ValidationMode.Enforce"/> mode.</summary>
+    /// <returns>The safe position to pull the player back to, or null when no correction is pending.</returns>
+    public Vector3D? TakeCorrection()
+    {
+        if (_pendingCorrection is not { } target)
+        {
+            return null;
+        }
+
+        _pendingCorrection = null;
+        Corrections++;
+        return target;
     }
 
     /// <summary>
@@ -74,6 +107,13 @@ internal sealed class ReportedMoves
         // The place a frame reports is the one after the tick of the frame before. After a pause of the client, whose frames go
         // on with the present, there is nothing left to compare with.
         uint newest = movement.Frame + 1;
+        if (Mode == ValidationMode.Off)
+        {
+            _frame = newest;
+            _pendingCorrection = null;
+            return null;
+        }
+
         if (_frame == 0 || newest > _frame + (2 * Second))
         {
             StartAgain(newest);
@@ -90,18 +130,36 @@ internal sealed class ReportedMoves
             }
 
             MoveKind fastest = Fastest();
-            CountSecond(input, place, fastest);
-            if (Jumped(input, movement, place, MoveLimit.Of(fastest)) is not { } jump)
+            MoveLimit limit = Scaled(MoveLimit.Of(fastest));
+            bool overSecond = CountSecond(input, place, fastest, limit);
+            if (Jumped(input, movement, place, limit) is { } jump)
             {
+                Jumps++;
+                if (Mode == ValidationMode.Enforce)
+                {
+                    _pendingCorrection ??= LastAcceptedPosition ?? jump.From;
+                }
+
+                return jump;
+            }
+
+            if (overSecond)
+            {
+                if (Mode == ValidationMode.Enforce)
+                {
+                    _pendingCorrection ??= LastAcceptedPosition ?? input.Position(_frame - Second);
+                }
+
                 continue;
             }
 
-            Jumps++;
-            return jump;
+            LastAcceptedPosition = place;
         }
 
         return null;
     }
+
+    private MoveLimit Scaled(MoveLimit limit) => new(limit.Along * _toleranceMultiplier, limit.Up * _toleranceMultiplier);
 
     /// <summary>Whether a jump still gets a line in the log: only the first few of a player in a raid do.</summary>
     public bool DescribesMore => _described < MostDescribed;
@@ -140,23 +198,22 @@ internal sealed class ReportedMoves
         return fastest;
     }
 
-    private void CountSecond(InputHistory input, Vector3D place, MoveKind kind)
+    private bool CountSecond(InputHistory input, Vector3D place, MoveKind kind, MoveLimit limit)
     {
         if (input.Position(_frame - Second) is not { } before)
         {
-            return;
+            return false;
         }
 
-        MoveLimit limit = MoveLimit.Of(kind);
         (double along, double up) = (Along(before, place), place.Z - before.Z);
         if (along <= limit.Along && up <= limit.Up)
         {
-            return;
+            return false;
         }
 
         // How far past the limit, so that a ride does not hide what happened on foot.
         double share = Math.Max(along / limit.Along, up / limit.Up);
-        if (_worst is not { } worst || share > Math.Max(worst.Along / MoveLimit.Of(worst.Kind).Along, worst.Up / MoveLimit.Of(worst.Kind).Up))
+        if (_worst is not { } worst || share > Math.Max(worst.Along / Scaled(MoveLimit.Of(worst.Kind)).Along, worst.Up / Scaled(MoveLimit.Of(worst.Kind)).Up))
         {
             _worst = (along, up, _frame, kind);
         }
@@ -164,11 +221,12 @@ internal sealed class ReportedMoves
         // Every second counts once, however many frames see it.
         if (_frame < _countedAt + Second)
         {
-            return;
+            return true;
         }
 
         _seconds[(int)kind]++;
         _countedAt = _frame;
+        return true;
     }
 
     // The step to this frame's place from the last one known, when the character cannot have moved here from there.

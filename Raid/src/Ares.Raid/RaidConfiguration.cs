@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using Ares.Common.CommandLine;
 using Ares.Common.Endpoints;
@@ -52,6 +53,14 @@ public sealed record RaidConfiguration
           --gear-wear-rate <n>        How fast weapons, shields and tools wear: 0 never, 2 twice as fast (default {RaidSettings.DefaultGearWearRate})
           --start-elapsed-seconds <n>
                                       Seconds the raid has already run when it starts (default 0)
+          --movement-validation <mode>
+                                      Movement anomaly mode: off, log-only or enforce (default log-only)
+          --shot-validation <mode>    Shot validation mode: off, log-only or enforce (default log-only)
+          --movement-tolerance <x>    Multiplier on movement speed/step limits, at least 1 (default {RaidSettings.DefaultMovementToleranceMultiplier})
+          --shot-range-tolerance <x>  Multiplier on allowed shot distance/origin offset, at least 1 (default {RaidSettings.DefaultShotRangeToleranceMultiplier})
+          --shot-aim-cone <deg>       Max degrees between trace/expected direction and impact, 1 to 180 (default {RaidSettings.DefaultShotAimConeToleranceDegrees})
+          --shot-cadence-tolerance <x>
+                                      Fraction subtracted from minimum shot interval, 0 to 0.9 (default {RaidSettings.DefaultShotCadenceToleranceRatio})
           --game-data-dir <dir>       Folder with the game data written by ARES-GameDataExtract (required to start)
           --content-dir <dir>         Folder with the ARES content files (required to start; ARES-Host passes its
                                       content-dir)
@@ -152,6 +161,12 @@ public sealed record RaidConfiguration
         int shieldSkillSlowdownPercent = arguments.GetInt32("shield-skill-slowdown-percent", RaidSettings.DefaultShieldSkillSlowdownPercent);
         double gearWearRate = arguments.GetDouble("gear-wear-rate", RaidSettings.DefaultGearWearRate);
         int startElapsedSeconds = arguments.GetInt32("start-elapsed-seconds", 0);
+        ValidationMode movementValidation = ParseValidationMode(arguments.GetString("movement-validation", "log-only")!, "--movement-validation");
+        ValidationMode shotValidation = ParseValidationMode(arguments.GetString("shot-validation", "log-only")!, "--shot-validation");
+        double movementTolerance = ParseDouble(arguments.GetString("movement-tolerance"), RaidSettings.DefaultMovementToleranceMultiplier, "--movement-tolerance", 1.0, 20.0);
+        double shotRangeTolerance = ParseDouble(arguments.GetString("shot-range-tolerance"), RaidSettings.DefaultShotRangeToleranceMultiplier, "--shot-range-tolerance", 1.0, 20.0);
+        double shotAimCone = ParseDouble(arguments.GetString("shot-aim-cone"), RaidSettings.DefaultShotAimConeToleranceDegrees, "--shot-aim-cone", 1.0, 180.0);
+        double shotCadenceTolerance = ParseDouble(arguments.GetString("shot-cadence-tolerance"), RaidSettings.DefaultShotCadenceToleranceRatio, "--shot-cadence-tolerance", 0.0, 0.9);
         bool stopOnInputClose = arguments.Has("stop-on-input-close");
         string consoleMode = arguments.GetString("console", "plain")!;
         string? logFile = arguments.GetString("log-file");
@@ -252,6 +267,12 @@ public sealed record RaidConfiguration
                     ShieldSkillSlowdownPercent = shieldSkillSlowdownPercent,
                     GearWearRate = gearWearRate,
                     StartElapsedSeconds = startElapsedSeconds,
+                    MovementValidation = movementValidation,
+                    ShotValidation = shotValidation,
+                    MovementToleranceMultiplier = movementTolerance,
+                    ShotRangeToleranceMultiplier = shotRangeTolerance,
+                    ShotAimConeToleranceDegrees = shotAimCone,
+                    ShotCadenceToleranceRatio = shotCadenceTolerance,
                 },
                 GameDataDirectory = gameDataDirectory is null ? null : Path.GetFullPath(gameDataDirectory),
                 ContentDirectory = contentDirectory is null ? null : Path.GetFullPath(contentDirectory),
@@ -264,5 +285,28 @@ public sealed record RaidConfiguration
         {
             throw new CommandLineException(error.Message);
         }
+    }
+
+    private static ValidationMode ParseValidationMode(string value, string option) => value.ToLowerInvariant() switch
+    {
+        "off" => ValidationMode.Off,
+        "log-only" or "logonly" => ValidationMode.LogOnly,
+        "enforce" => ValidationMode.Enforce,
+        _ => throw new CommandLineException($"{option} must be off, log-only or enforce"),
+    };
+
+    private static double ParseDouble(string? text, double fallback, string option, double min, double max)
+    {
+        if (text is null)
+        {
+            return fallback;
+        }
+
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) || !double.IsFinite(value) || value < min || value > max)
+        {
+            throw new CommandLineException($"{option} must be a number from {min} to {max}");
+        }
+
+        return value;
     }
 }

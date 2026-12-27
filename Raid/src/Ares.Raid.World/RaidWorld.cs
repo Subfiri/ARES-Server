@@ -228,7 +228,12 @@ public sealed partial class RaidWorld
         FirearmProjectiles = new ProjectileClasses(GameData.Data.Items.Firearms.Select(firearm => firearm.Projectile).OfType<FirearmProjectile>(), Imports);
         Rounds = new LaunchedRounds(Arcs, Collision, PlayerStartCapsule.Group, GameData.PlayerHitZones, SensedPlayers, ApplyRound);
         MeleeHits = new MeleeHits(this);
-        BulletHits.Sink = new ArcHitReactions(Arcs, GameData.BulletImpacts, Shooter, hit => ApplyPlayerBullet(hit)) { OtherHit = HitDevice };
+        ShotValidation = new ShotValidator(Collision, GameData.Settings);
+        BulletHits.Sink = new ArcHitReactions(Arcs, GameData.BulletImpacts, Shooter, hit => ApplyPlayerBullet(hit))
+        {
+            OtherHit = HitDevice,
+            Validator = ShotValidation,
+        };
         LooseLoot = LooseLoot.Roll(GameData.LooseRolls, map.LooseItemSockets, lootRules, GameData.LootRules, ActiveDataLayers, seed, Collision,
             GameData.Items.PickupBodies);
         LooseLoot.Place(Pickups);
@@ -547,6 +552,9 @@ public sealed partial class RaidWorld
 
     /// <summary>The bullet hits the raid's players reported.</summary>
     public BulletHits BulletHits { get; } = new();
+
+    /// <summary>Server-side shot validation for distance, cadence, aim cone, and wall obstruction.</summary>
+    public ShotValidator ShotValidation { get; }
 
     /// <summary>
     /// Where damage to the raid's players goes through: it applies each hit to the player's vitals and logs it. Called on the

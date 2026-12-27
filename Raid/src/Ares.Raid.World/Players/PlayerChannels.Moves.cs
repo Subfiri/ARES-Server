@@ -1,4 +1,5 @@
 using System.Globalization;
+using Ares.Common.Game;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Movement;
 using Ares.Structs.Core.Geometry;
@@ -113,6 +114,13 @@ public sealed partial class PlayerChannels
         }
 
         ReportedMoves moves = _member.ReportedMoves;
+        moves.Mode = _raid.GameData.Settings.MovementValidation;
+        moves.ToleranceMultiplier = _raid.GameData.Settings.MovementToleranceMultiplier;
+        if (moves.Mode == ValidationMode.Off)
+        {
+            return;
+        }
+
         if (!_movesFollowed || _teleport is not null || _member.Vitals.IsDead || _families.Of<PlayerMultiProbes>().Riding)
         {
             _movesFollowed = true;
@@ -126,6 +134,18 @@ public sealed partial class PlayerChannels
             {
                 moves.Describe(Described(jump, now));
             }
+        }
+
+        if (moves.Mode != ValidationMode.Enforce || moves.TakeCorrection() is not { } pullback)
+        {
+            return;
+        }
+
+        AdminRefusal result = Teleport(pullback);
+        if (result == AdminRefusal.None && moves.DescribesMore)
+        {
+            moves.Describe(string.Create(CultureInfo.InvariantCulture,
+                $"player {_member.Id} [enforced]: pulled back to {pullback.X:F0},{pullback.Y:F0},{pullback.Z:F0}"));
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Ares.Common.Game;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
@@ -205,6 +206,44 @@ public sealed class ReportedMovesTests
 
         Assert.Equal(counted, jumps.Count);
         Assert.Null(moves.OverLimit);
+    }
+
+    [Fact]
+    public void Off_mode_skips_movement_anomaly_tracking()
+    {
+        InputHistory input = new();
+        PlayerMovement movement = new(TestGameData.Data, TestGameData.Dam, Start, default, 0, s_floor);
+        ReportedMoves moves = new() { Mode = ValidationMode.Off };
+        for (uint latest = Start + 3; latest <= Last; latest++)
+        {
+            Advance(input, movement, frame => new ScriptedFrame(Along(frame, 3000)), latest);
+            Assert.Null(moves.Follow(input, movement));
+        }
+
+        Assert.Null(moves.OverLimit);
+        Assert.Equal(0, moves.Jumps);
+        Assert.Null(moves.TakeCorrection());
+    }
+
+    [Fact]
+    public void Enforce_mode_queues_pullback_for_blatant_speedhack_and_jump()
+    {
+        InputHistory input = new();
+        PlayerMovement movement = new(TestGameData.Data, TestGameData.Dam, Start, default, 0, s_floor);
+        ReportedMoves moves = new() { Mode = ValidationMode.Enforce, ToleranceMultiplier = 1.5 };
+        Vector3D? correction = null;
+        for (uint latest = Start + 3; latest <= Last; latest++)
+        {
+            Advance(input, movement, frame => new ScriptedFrame(Along(frame, 3000)), latest);
+            while (moves.Follow(input, movement) is not null)
+            {
+            }
+
+            correction ??= moves.TakeCorrection();
+        }
+
+        Assert.NotNull(correction);
+        Assert.Equal(1, moves.Corrections);
     }
 
     private static Vector3D Along(uint frame, double speed) => new((frame - (double)Start) / FramesPerSecond * speed, 0, 0);
