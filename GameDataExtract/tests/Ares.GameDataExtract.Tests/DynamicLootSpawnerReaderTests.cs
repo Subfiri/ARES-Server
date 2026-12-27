@@ -30,6 +30,7 @@ public sealed class DynamicLootSpawnerReaderTests
     private const int BasketClass = -2;
     private const int EnemyClass = -3;
     private const int FieldCrateClass = -4;
+    private const int WreckClass = -5;
     private const byte Volumes = 2;
 
     private static readonly string[] s_names = [Cell, "Map", "PersistentLevel", "Spawner", "Root", "ActorSpawnerComponent", Tag];
@@ -110,6 +111,19 @@ public sealed class DynamicLootSpawnerReaderTests
     }
 
     [Fact]
+    public void Spawners_of_crashed_arcs_are_a_table_of_their_own()
+    {
+        DynamicLootSpawnerReader reader = ReaderOf(SpawnerScript, [("RotationMethod", [1]), ("WeightedActorTypes", List(Weighted(WreckClass)))]);
+
+        Assert.Empty(reader.Build());
+        Assert.Empty(reader.BuildCarryables());
+        DynamicLootSpawner spawner = Assert.Single(reader.BuildCrashedArcs());
+        Assert.True(spawner.RandomRotation);
+        Assert.Equal([new DynamicLootClass($"{CrashedArcClasses.Courier}.BP_ARC_CargoShip_C", 1)], spawner.Classes);
+        Refused("crashed ARCs and other classes", [("WeightedActorTypes", List(Weighted(WreckClass), Weighted(EnemyClass)))]);
+    }
+
+    [Fact]
     public void A_spawner_that_puts_all_at_one_place_is_one_of_the_carried_object_among_them()
     {
         DynamicLootSpawnerReader reader = ReaderOf(SpawnerScript, [("SpawnerMode", [2]), ("WeightedActorTypes", List(Weighted(FieldCrateClass), Weighted(EnemyClass)))]);
@@ -159,9 +173,9 @@ public sealed class DynamicLootSpawnerReaderTests
                     [.. PropertyBlocks.Header(SceneComponentMembers.ScenePart + SceneComponentMembers.RelativeLocation), .. PropertyBlocks.Vector(100, 200, 300), .. s_nativeData]),
                 Export("ActorSpawnerComponent", PackageObjectIndex.FromExport(2), "/Script/Angelscript.ActorSpawnerComponent", component),
             ],
-            importedPackages: [Crate, Basket, Enemy, FieldCrate],
-            importedHashes: [1, 2, 3, 4],
-            imports: [Import(0), Import(1), Import(2), Import(3)],
+            importedPackages: [Crate, Basket, Enemy, FieldCrate, CrashedArcClasses.Courier],
+            importedHashes: [1, 2, 3, 4, 5],
+            imports: [Import(0), Import(1), Import(2), Import(3), Import(4)],
             extraNames: [Tag]));
         CookedPackage fieldCrate = CookedPackage.Parse(SyntheticArchives.Package(FieldCrate,
             [Export("BP_FieldCrate_C", PackageObjectIndex.Null, "/Script/Engine.BlueprintGeneratedClass", [])],

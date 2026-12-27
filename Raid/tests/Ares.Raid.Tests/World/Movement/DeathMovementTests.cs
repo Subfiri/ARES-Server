@@ -345,6 +345,21 @@ public sealed class DeathMovementTests
     }
 
     [Fact]
+    public void A_downed_character_that_is_held_in_place_does_not_crawl()
+    {
+        (CharacterSimulation crawling, uint frame) = Lying();
+        (CharacterSimulation held, _) = Lying();
+        for (uint tick = frame + 1; tick <= frame + 30; tick++)
+        {
+            Step(crawling, tick, s_downed, Full, 0);
+            Step(held, tick, s_downed with { Immobilized = true }, Full, 0);
+        }
+
+        Assert.True(crawling.State.Velocity.X > 0);
+        Assert.Equal(default, held.State.Velocity);
+    }
+
+    [Fact]
     public void Steep_ground_makes_a_downed_character_tumble_down_without_the_hold()
     {
         const double Radians = 55 * Math.PI / 180;

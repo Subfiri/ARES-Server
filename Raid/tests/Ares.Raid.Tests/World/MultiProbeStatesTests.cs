@@ -4,6 +4,8 @@ using Ares.Common.Game.Raids;
 using Ares.Common.Testing;
 using Ares.Raid.World;
 using Ares.Raid.World.Actors;
+using Ares.Raid.World.Enemies.Movement;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.World;
 using Ares.Structs.Net.GameplayTags;
 
@@ -295,6 +297,36 @@ public sealed class MultiProbeStatesTests
         {
             states.Advance(at);
             return states.Capsule(0, 0)!.Noise(rules, s_model, at);
+        }
+    }
+
+    [Fact]
+    public void A_character_in_a_pod_faces_the_capsule_and_tilts_with_it()
+    {
+        MultiProbeStates states = Landed();
+        MultiProbeCapsule capsule = Current(states);
+        Assert.True(states.Enter(capsule.Number, 1, First, Ready));
+        double seated = s_model.Enter.EndsAt(Ready);
+        Assert.Null(states.Seat(First, seated - 0.1));
+        states.Advance(seated);
+
+        // The capsule stands turned as its landing spot, and the second pod faces ahead.
+        Rotator stands = Turned(seated);
+        Assert.Equal((0, ArcHoverMath.NormalizeAxis(capsule.Spot.Rotation.Yaw), 0), (stands.Pitch, stands.Yaw, stands.Roll));
+        Assert.Null(states.Seat(Second, seated));
+
+        double leaves = states.Get(0).DepartsAt;
+        states.Advance(leaves + 5);
+        Assert.Equal(MultiProbeCapsuleState.Departing, Current(states).State);
+        Rotator flies = Turned(leaves + 5);
+        Assert.Equal(30, flies.Roll, 6);
+        Assert.Equal(stands.Yaw, flies.Yaw, 6);
+        return;
+
+        Rotator Turned(double at)
+        {
+            Rotator turned = ArcHoverMath.ToRotator(Assert.NotNull(states.Seat(First, at)));
+            return new Rotator(Math.Round(turned.Pitch, 6), Math.Round(turned.Yaw, 6), Math.Round(turned.Roll, 6));
         }
     }
 

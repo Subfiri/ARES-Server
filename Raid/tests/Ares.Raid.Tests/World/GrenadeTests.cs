@@ -1,0 +1,374 @@
+using System.Numerics;
+using Ares.Common.Game.Inventory;
+using Ares.Common.GameData;
+using Ares.Common.Maps;
+using Ares.Common.Testing;
+using Ares.Raid.Tests.World.Collision;
+using Ares.Raid.World.Actors;
+using Ares.Raid.World.Collision;
+using Ares.Raid.World.Enemies.Movement;
+using Ares.Raid.World.Inventory;
+using Ares.Raid.World.Movement;
+using Ares.Raid.World.Replication;
+using Ares.Structs.Core.Assets;
+using Ares.Structs.Core.Geometry;
+using Ares.Structs.Core.Serialization;
+using Ares.Structs.Game.Collision;
+using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Movement;
+using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.World;
+using Ares.Structs.Net.Replication;
+using Ares.Structs.Net.Session;
+
+namespace Ares.Raid.Tests.World;
+
+/// <summary>Synthetic unit tests for standard timed grenade throwing, flight, bounces, detonation, and <c>AGrenadeWorldItem</c> replication.</summary>
+public sealed class GrenadeTests
+{
+    private static readonly RoundShooter s_owner = new(1, 100, 1, new Vector3D(0, 0, 100), false);
+
+    private static ThrowableDefinition HeGrenade(
+        double throwingDuration = 1,
+        double maxLaunchVelocity = 2160,
+        double lowestLaunchVelocityFactor = 0.05,
+        bool spawnOnThrow = true) => new(
+        "DA_Item_HEGrenade",
+        "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/HEGrenade/BP_Item_HEGrenade.BP_Item_HEGrenade_C",
+        787027311,
+        "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/HEGrenade/BP_WItem_HEGrenade.BP_WItem_HEGrenade_C",
+        RemoteTrigger: false,
+        ThrowingDuration: throwingDuration,
+        MaxLaunchVelocity: maxLaunchVelocity,
+        LowestLaunchVelocityFactor: lowestLaunchVelocityFactor,
+        SpawnOnThrow: spawnOnThrow,
+        TriggerType: "Start",
+        FuseSeconds: 3,
+        Blast: new JumpMineBlast(
+            new BlastArea("GETT_HEGrenade_C", 750, [], true),
+            true,
+            [],
+            new ArcAttackDamage(ArcDamageType.Explosive, 80)));
+
+    // A flat floor whose top is at height 0.
+    private static CollisionWorld Floor()
+    {
+        MapCollisionBuilder builder = SyntheticMaps.Builder();
+        int cell = builder.AddCell("/Game/Cell", []);
+        builder.AddPlacement(builder.AddBody(SyntheticMaps.Body("floor", boxes: [SyntheticMaps.Box(new Vector3(100000, 100000, 10))])), cell,
+            SyntheticMaps.At(0, 0, -10), CollisionChannelMask.Of(GameCollisionChannels.Minion));
+        return new CollisionWorld(builder.Build());
+    }
+
+    private static ReplicationContext CreateReplication() => new(
+        GameReplication.Catalog,
+        [KnownEnums.NetRole, KnownEnums.WorldItemTrigger, HatchClasses.CollisionEnum],
+        new Dictionary<ulong, string>());
+
+    [Fact]
+    public void Standard_timed_filter_accepts_he_grenade_and_rejects_non_timed()
+    {
+        ThrowableDefinition he = HeGrenade();
+        Assert.True(WorldGrenades.IsStandardTimed(he));
+        Assert.False(WorldGrenades.IsStandardTimed(he with { TriggerType = "Impact" }));
+        Assert.False(WorldGrenades.IsStandardTimed(he with { TriggerType = "Manual" }));
+        Assert.False(WorldGrenades.IsStandardTimed(he with { FuseSeconds = null }));
+        Assert.False(WorldGrenades.IsStandardTimed(he with { MaxLaunchVelocity = 0 }));
+        Assert.False(WorldGrenades.IsStandardTimed(he with { Blast = null }));
+    }
+
+    [Fact]
+    public void Hand_item_use_charges_while_held_and_uses_throwing_duration_as_cooldown()
+    {
+        ThrowableDefinition he = HeGrenade(throwingDuration: 1.5);
+        HandItemUse? use = HandItemUse.Of(new ItemTraits(145) { Throwable = he });
+        Assert.NotNull(use);
+        Assert.True(use.Consumes);
+        Assert.Equal(double.PositiveInfinity, use.HoldDuration);
+        Assert.False(use.Completes(1000));
+        Assert.Equal(1.5, use.Cooldown);
+        Assert.Equal(he, use.Throwable);
+
+        Assert.Null(HandItemUse.Of(new ItemTraits(146) { Throwable = he with { TriggerType = "Impact" } }));
+    }
+
+    [Fact]
+    public void A_throw_flies_along_the_aim_and_a_little_up_and_detonates_once_at_its_fuse()
+    {
+        List<RaidGrenade> detonated = [];
+        WorldGrenades grenades = new(collision: null, detonated.Add);
+        ThrowableDefinition he = HeGrenade(maxLaunchVelocity: 2000);
+
+        RaidGrenade thrown = grenades.Throw(s_owner, he, new Vector3D(0, 0, 200), new Vector3D(3, -4, 0), radius: 7, now: 10.0);
+        RaidGrenade weaker = grenades.Throw(s_owner, he, new Vector3D(0, 0, 200), new Vector3D(0, 0, -1), radius: 7, now: 100.0, chargeFactor: 0.5);
+
+        Assert.Equal((1200.0, -1600.0, 450.0), (Math.Round(thrown.Velocity.X, 3), Math.Round(thrown.Velocity.Y, 3), Math.Round(thrown.Velocity.Z, 3)));
+        Assert.Equal(-550, weaker.Velocity.Z, precision: 3);
+        Assert.Equal(3.0, thrown.FuseSeconds);
+
+        grenades.Tick(11.0);
+        Assert.False(thrown.Detonated);
+        Assert.Empty(detonated);
+
+        // It falls, and the air takes a hundredth of its speed each second.
+        Assert.Equal((1188.06, -529.43), (Math.Round(thrown.Velocity.X, 2), Math.Round(thrown.Velocity.Z, 2)));
+        Assert.Equal((1193.82, -1591.76, 143.15), (Math.Round(thrown.Location.X, 2), Math.Round(thrown.Location.Y, 2), Math.Round(thrown.Location.Z, 2)));
+
+        grenades.Tick(13.0);
+        Assert.True(thrown.Detonated);
+        Assert.Equal(13.0, thrown.DetonatedAt);
+        Assert.Equal(default, thrown.Velocity);
+        Assert.Single(detonated);
+
+        grenades.Tick(15.0);
+        Assert.Single(detonated);
+    }
+
+    [Fact]
+    public void A_throw_starts_ahead_of_the_hand_and_farther_the_faster_the_raider_moves()
+    {
+        // Level, up and down while standing still: along the aim when it goes up, otherwise level and a little down.
+        AssertAt(80, 0, 0, WorldGrenades.ThrowOffset(new Vector3D(1, 0, 0), heading: 2, velocity: default));
+        AssertAt(0, 48, 64, WorldGrenades.ThrowOffset(new Vector3D(0, 0.6, 0.8), heading: 2, velocity: default));
+        AssertAt(0, 80, -32, WorldGrenades.ThrowOffset(new Vector3D(0, 0.6, -0.8), heading: 2, velocity: default));
+
+        // An eighth of a second of the raider's level speed on top, along the aim whichever way they move.
+        AssertAt(130, 0, 0, WorldGrenades.ThrowOffset(new Vector3D(1, 0, 0), heading: 2, velocity: new Vector3D(0, -400, 900)));
+        AssertAt(0, 98, 64, WorldGrenades.ThrowOffset(new Vector3D(0, 0.6, 0.8), heading: 2, velocity: new Vector3D(400, 0, 0)));
+
+        // Straight down, the way the raider faces counts.
+        AssertAt(0, 80, -40, WorldGrenades.ThrowOffset(new Vector3D(0, 0, -1), heading: Math.PI / 2, velocity: default));
+
+        return;
+
+        static void AssertAt(double x, double y, double z, Vector3D actual)
+        {
+            Assert.Equal(x, actual.X, precision: 3);
+            Assert.Equal(y, actual.Y, precision: 3);
+            Assert.Equal(z, actual.Z, precision: 3);
+        }
+    }
+
+    [Fact]
+    public void Only_a_throw_straight_down_in_a_fall_takes_the_raiders_velocity_along()
+    {
+        Vector3D falling = new(300, -100, -800);
+        Vector3D down = new(0, 0, -1);
+        Assert.Equal(falling, WorldGrenades.TakenAlong(down, inAir: true, falling));
+        Assert.Equal(default, WorldGrenades.TakenAlong(down, inAir: false, falling));
+        Assert.Equal(default, WorldGrenades.TakenAlong(down, inAir: true, falling with { Z = 200 }));
+        Assert.Equal(default, WorldGrenades.TakenAlong(new Vector3D(0.28, 0, -0.96), inAir: true, falling));
+
+        WorldGrenades grenades = new(collision: null, _ => { });
+        RaidGrenade thrown = grenades.Throw(s_owner, HeGrenade(maxLaunchVelocity: 2000), default, down, radius: 7, now: 0, takenAlong: falling);
+        Assert.Equal(new Vector3D(300, -100, -2350), thrown.Velocity);
+    }
+
+    [Fact]
+    public void A_ball_that_slides_onto_a_surface_rolls_on_with_five_sevenths_of_its_speed()
+    {
+        (Vector3D velocity, Vector3D spin) = WorldGrenades.Rolled(new Vector3D(700, 0, 30), default, Vector3.UnitZ, radius: 7);
+        Assert.Equal((500.0, 0.0, 30.0), (Math.Round(velocity.X, 6), Math.Round(velocity.Y, 6), Math.Round(velocity.Z, 6)));
+        Assert.InRange(ArcRoutes.Distance(spin, new Vector3D(0, 500.0 / 7, 0)), 0, 1e-9);
+
+        (Vector3D rolling, Vector3D same) = WorldGrenades.Rolled(velocity, spin, Vector3.UnitZ, radius: 7);
+        Assert.InRange(ArcRoutes.Distance(rolling, velocity), 0, 1e-9);
+        Assert.InRange(ArcRoutes.Distance(same, spin), 0, 1e-9);
+    }
+
+    [Fact]
+    public void A_grenade_rolls_out_after_it_lands()
+    {
+        WorldGrenades grenades = new(Floor(), _ => { });
+        RaidGrenade thrown = grenades.Throw(s_owner, HeGrenade(), new Vector3D(0, 0, 150), new Vector3D(1, 0, 0), radius: 7.05, now: 0);
+        double now = 0;
+        while (now < 2.9 && (thrown.Location.Z > 8 || now < 0.5))
+        {
+            grenades.Tick(now += BouncingBall.StepSeconds);
+        }
+
+        double landed = thrown.Location.X;
+        grenades.Tick(2.95);
+        double rolled = thrown.Location.X - landed;
+        Assert.InRange(landed, 2600, 2800);
+        Assert.InRange(rolled, 350, 430);
+        Assert.InRange(thrown.Velocity.X, 0, 30);
+    }
+
+    [Fact]
+    public void Grenade_bunches_encode_open_movement_and_explode_for_grenade_world_item()
+    {
+        Assert.Equal(ClassPaths.GrenadeWorldItem, GrenadeBunches.ActorClass);
+        Assert.NotEqual(JumpMines.ActorClass, GrenadeBunches.ActorClass);
+
+        ReplicationContext replication = CreateReplication();
+        ThrowableDefinition he = HeGrenade();
+        GrenadeBunches bunches = new(replication, state: null, [he]);
+        WorldGrenades grenades = new(collision: null, _ => { });
+        RaidGrenade thrown = grenades.Throw(s_owner, he, new Vector3D(10, 20, 30), new Vector3D(1, 0, 0), radius: 7, now: 0);
+
+        ulong archetype = bunches.Archetype(thrown);
+        ChannelBunch export = bunches.ExportBunch(archetype);
+        Assert.Equal(0, export.Channel);
+
+        ChannelBunch open = bunches.OpenBunch(thrown, channel: 100, sequence: 1, named: false);
+        Assert.Equal(100, open.Channel);
+        Assert.True(open.Opened);
+
+        BitReader reader = new(open.Payload, open.PayloadBits);
+        if (open.MustBeMapped)
+        {
+            MustMapGuids.Read(reader);
+        }
+
+        Assert.Equal((GrenadeBunches.Guid(thrown.Index), archetype, 0UL), (NetGuid.Read(reader), NetGuid.Read(reader), NetGuid.Read(reader)));
+
+        grenades.Tick(0.5);
+        ChannelBunch move = bunches.MovementBunch(thrown, channel: 100);
+        Assert.Equal(100, move.Channel);
+        Assert.False(move.Opened);
+        Assert.True(move.PayloadBits > 0);
+        ActorContentBlock moveBlock = ActorContentBlock.Read(new BitReader(move.Payload, move.PayloadBits));
+        Assert.True(moveBlock.PayloadBits > 0);
+
+        ChannelBunch explode = bunches.ExplodeBunch(100);
+        Assert.Equal(100, explode.Channel);
+        (string function, Dictionary<string, object?> parameters) = replication.Calls().ReadCall(
+            ClassPaths.GrenadeWorldItem,
+            ActorContentBlock.Read(new BitReader(explode.Payload, explode.PayloadBits)),
+            RpcDirection.Multicast);
+        Assert.Equal(ArcGrenades.Destroy, function);
+        Assert.Equal(ArcGrenades.Exploded, parameters[PropertyNames.DestructionTriggerType]);
+    }
+
+    [Fact]
+    public void The_charge_curve_is_read_at_the_share_of_the_charge_time_held()
+    {
+        FloatCurveKey[] curve =
+        [
+            new(0.0f, 0.0f, CurveInterpolation.Linear, 0, 0),
+            new(0.5f, 1.0f, CurveInterpolation.Linear, 0, 0),
+            new(1.0f, 0.0f, CurveInterpolation.Linear, 0, 0),
+        ];
+        ThrowableDefinition curved = HeGrenade() with { LaunchVelocityChargeCurve = curve, ChargeTimerDuration = 4, LowestLaunchVelocityFactor = 0.25f };
+
+        // Too little to throw at first, but it only gives up by itself past half of the time.
+        AssertCharge(0.1, throws: false, givesUp: false, heldSeconds: 0.2);
+        AssertCharge(0.25, throws: false, givesUp: false, heldSeconds: 0.5);
+        AssertCharge(0.5, throws: true, givesUp: false, heldSeconds: 1);
+        AssertCharge(1, throws: true, givesUp: false, heldSeconds: 2);
+        AssertCharge(0.3, throws: true, givesUp: false, heldSeconds: 3.4);
+        AssertCharge(0.25, throws: false, givesUp: false, heldSeconds: 3.5);
+        AssertCharge(0.1, throws: false, givesUp: true, heldSeconds: 3.8);
+        AssertCharge(0, throws: false, givesUp: true, heldSeconds: 60);
+
+        return;
+
+        void AssertCharge(double factor, bool throws, bool givesUp, double heldSeconds)
+        {
+            (double actual, bool thrown, bool gaveUp) = RaidWeapons.ChargeOf(curved, heldSeconds);
+            Assert.Equal(factor, actual, precision: 5);
+            Assert.Equal((throws, givesUp), (thrown, gaveUp));
+        }
+    }
+
+    [Fact]
+    public void Without_a_charge_curve_every_throw_is_at_full_speed()
+    {
+        Assert.Equal((1.0, true, false), RaidWeapons.ChargeOf(HeGrenade() with { LaunchVelocityChargeCurve = null }, heldSeconds: 0));
+        Assert.Equal((1.0, true, false), RaidWeapons.ChargeOf(HeGrenade() with { LaunchVelocityChargeCurve = null }, heldSeconds: 60));
+    }
+
+    [RealDataFact]
+    public void The_game_throws_every_item_at_full_speed_however_long_it_is_held()
+    {
+        GameDataSet data = RealGameData.Require();
+        Assert.SkipWhen(data.Items.Throwables.IsEmpty, "The game data has no throwables.");
+
+        Assert.All(data.Items.Throwables, item => Assert.All([0.0, 0.03, 1.0, 60.0], held => Assert.Equal((1.0, true, false), RaidWeapons.ChargeOf(item, held))));
+    }
+
+    [Fact]
+    public void Thrown_from_follows_shoulder_swap_and_crouch()
+    {
+        Vector3D feet = new(100, 200, 50);
+        double standingHalf = PlayerStartCapsule.Group.HalfHeight;
+        const double CrouchedHalf = GroundContactParameters.CrouchedHalfHeight;
+
+        Vector3D normal = GrapplingHookUse.ThrownFrom(feet, standingHalf, yawRadians: 0, shoulderSwapped: false);
+        Vector3D swapped = GrapplingHookUse.ThrownFrom(feet, standingHalf, yawRadians: 0, shoulderSwapped: true);
+        Vector3D crouched = GrapplingHookUse.ThrownFrom(feet, CrouchedHalf, yawRadians: 0, shoulderSwapped: false);
+
+        Assert.Equal(feet.Y + GrapplingHookParameters.ThrowSide, normal.Y, precision: 3);
+        Assert.Equal(feet.Y - GrapplingHookParameters.ThrowSide, swapped.Y, precision: 3);
+        Assert.Equal(standingHalf - CrouchedHalf, normal.Z - crouched.Z, precision: 3);
+        Assert.Equal(feet.Z + CrouchedHalf + GrapplingHookParameters.ThrowHeight, crouched.Z, precision: 3);
+    }
+
+    [Fact]
+    public void End_to_end_hold_release_consumes_one_grenade_and_deals_blast_damage()
+    {
+        Assert.SkipWhen(TestGameData.Data.Items.Throwables.IsEmpty, "The game data has no throwables.");
+        ThrowableDefinition grenade = TestGameData.Data.Items.Throwables.First(WorldGrenades.IsStandardTimed);
+
+        const ulong Ferro = 10;
+        const ulong Unarmed = 20;
+        const ulong Held = 30;
+        const ulong Allowed = 1UL << WeaponProtocol.AllowPrimaryBit;
+        const ulong Hold = Allowed | (1UL << WeaponProtocol.FireDownBit);
+        const ulong Press = Hold | (1UL << WeaponProtocol.FirePressedBit);
+
+        RaidInventory inventory = new(TestGameData.Items,
+            HealingItemUseTests.AddBeltItem(WeaponTests.WithWeapons(), 0, grenade.AssetId, 2));
+        ContainerItem?[] slots = [.. inventory.Containers[inventory.Loadout].Items];
+        Guid id = inventory.Containers[inventory.Belt].Items[0]!.Id;
+        Dictionary<Guid, ulong> objects = new()
+        {
+            [slots[InventoryBlackboard.Firearm1Slot]!.Id] = Ferro,
+            [slots[InventoryBlackboard.UnarmedSlot]!.Id] = Unarmed,
+            [id] = Held,
+        };
+        RaidWeapons weapons = new(inventory, TestGameData.Data);
+
+        // Draw the grenade into hand.
+        for (uint frame = 30; frame < 100; frame++)
+        {
+            bool asked = frame >= 40;
+            weapons.Apply(new WeaponInput(frame, Allowed, asked ? Held : 0, asked ? (byte)1 : (byte)0), objects);
+        }
+
+        // Hold fire for 0.5s, then release.
+        uint releaseFrame = 100 + (uint)Math.Ceiling(0.5 / PawnBlackboard.TickSeconds);
+        for (uint frame = 100; frame < releaseFrame; frame++)
+        {
+            weapons.Apply(new WeaponInput(frame, frame == 100 ? Press : Hold, Held, 1), objects);
+        }
+
+        weapons.Apply(new WeaponInput(releaseFrame, Allowed, Held, 1), objects);
+
+        IReadOnlyList<ThrownGrenade> thrown = weapons.TakeThrownGrenades();
+        ThrownGrenade released = Assert.Single(thrown);
+        Assert.Equal(id, released.ItemId);
+        Assert.Equal(1, inventory.Containers[inventory.Belt].Items.FirstOrDefault(item => item?.Id == id)?.Amount ?? 0);
+
+        double targetHealth = 100;
+        List<RaidGrenade> detonated = [];
+        WorldGrenades world = new(collision: null, g =>
+        {
+            detonated.Add(g);
+            if (g.Definition.Blast is { Damage: { } damage })
+            {
+                targetHealth = Math.Max(0, targetHealth - damage.Amount);
+            }
+        });
+
+        RaidGrenade live = world.Throw(s_owner, released.Definition, new Vector3D(80, 18, 135), new Vector3D(1, 0, 0), radius: 7, now: 0, chargeFactor: released.ChargeFactor);
+        Assert.False(live.Detonated);
+
+        world.Tick(released.Definition.FuseSeconds!.Value);
+        Assert.Single(detonated);
+        Assert.True(live.Detonated);
+        Assert.True(targetHealth < 100);
+    }
+}

@@ -469,7 +469,7 @@ public sealed class RaidAllocations : IAllocationService, IRouteResolver
         }
 
         long revision = item.Loadouts.FirstOrDefault(loadout => loadout.UserId == player)?.Revision ?? 0;
-        item.Results.Add(new RaidResult(item.TicketId, player, revision, end.Outcome, end.Items) { Experience = end.Experience, Seconds = end.Seconds });
+        item.Results.Add(new RaidResult(item.TicketId, player, revision, end.Outcome, end.Items) { Experience = end.Experience, Seconds = end.Seconds, Quests = end.Quests });
     }
 
     // Settlement lists come from JSON, so a missing one must be rejected rather than trusted to be present.

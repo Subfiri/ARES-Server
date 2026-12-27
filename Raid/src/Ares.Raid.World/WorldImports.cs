@@ -169,11 +169,11 @@ public sealed class WorldImports
     /// <see cref="ArmorItemProperties"/>) and is exported with <see cref="ArmorItemProperties.ExportChecksum"/>. The class
     /// of the effects healing items play on completion is known by its native ancestor. The item class of a mine
     /// or an Emperor Beacon shares where that goes as well, and so is known as and exported with the checksum of <see cref="ClassPaths.DeployableItem"/>.
-    /// The Grappling Hook's class declares no replicated members either and is known as an item base.
+    /// The classes of the Grappling Hook, the metal detectors, the cameras and the throwables declare no replicated members either and are known as an item base.
     /// </summary>
     /// <param name="catalog">The replication schemas.</param>
-    /// <param name="gameData">The game data: the healing items, the held firearms, the shields, the mines, the Emperor Beacons and the Grappling Hook.</param>
-    /// <returns>The schemas with the healing, firearm, shield, mine, Emperor Beacon and Grappling Hook item classes.</returns>
+    /// <param name="gameData">The game data: the healing items, the held firearms, the shields, the mines, the Emperor Beacons, the Grappling Hook, the metal detectors, the cameras and the throwables.</param>
+    /// <returns>The schemas with the item classes of all of them.</returns>
     public static ReplicationCatalog WithItemClasses(ReplicationCatalog catalog, RaidGameData gameData)
     {
         ArgumentNullException.ThrowIfNull(catalog);
@@ -191,9 +191,13 @@ public sealed class WorldImports
             .Select(path => new ReferenceClass(path, ItemUseProtocol.EffectDataAssetNativeClass));
         IEnumerable<ReferenceClass> putDown = Unknown(gameData.Items.Mines.Values.Select(mine => mine.ItemClass).Concat(gameData.Data.Items.EmperorBeacons.Select(beacon => beacon.ItemClass)))
             .Select(path => new ReferenceClass(path, ClassPaths.DeployableItem, catalog.Class(ClassPaths.DeployableItem).Checksum));
-        IEnumerable<ReferenceClass> hook = Unknown([gameData.Items.HeldItemClasses[gameData.Items.GrapplingHookIndex]])
+        IEnumerable<ReferenceClass> gadgets = Unknown(gameData.Items.Traits.All.Where(item => item.Detector is not null || item.Camera is not null || item.Throwable is not null || item.UsableIndex == gameData.Items.GrapplingHookIndex)
+                .Select(item => item.HeldClass!))
             .Select(path => new ReferenceClass(path, ClassPaths.ItemBase, catalog.Class(ClassPaths.ItemBase).Checksum));
-        return catalog.WithReferenceClasses([.. healing, .. firearms, .. shields, .. effects, .. putDown, .. hook]);
+        IEnumerable<ReferenceClass> gadgetItems = Unknown(gameData.Items.HeldItemClasses.Where(held => gameData.Items.Gadgets.ContainsKey(held.Key))
+                .Select(held => held.Value))
+            .Select(path => new ReferenceClass(path, ClassPaths.ItemBase, catalog.Class(ClassPaths.ItemBase).Checksum));
+        return catalog.WithReferenceClasses([.. healing, .. firearms, .. shields, .. effects, .. putDown, .. gadgets, .. gadgetItems]);
 
         IEnumerable<string> Unknown(IEnumerable<string> paths) => paths.Distinct(StringComparer.Ordinal)
             .Where(path => !catalog.Classes.ContainsKey(path) && !catalog.ReferenceClasses.ContainsKey(path));

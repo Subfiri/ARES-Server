@@ -42,7 +42,8 @@ public sealed class RaidExperience(ExperienceRules rules, Func<long, RaidPlayer?
     /// </summary>
     /// <param name="damage">The damage.</param>
     /// <param name="shooter">The user id of the player who shot it; null when none did.</param>
-    public void ArcDamaged(ArcDamageTaken damage, long? shooter)
+    /// <returns>The user id of the player the damage counts for, and of the one the destruction counts for; null for nobody.</returns>
+    public (long? Dealt, long? Destroyed) ArcDamaged(ArcDamageTaken damage, long? shooter)
     {
         ArgumentNullException.ThrowIfNull(damage);
         int arc = damage.Arc.Index;
@@ -59,10 +60,9 @@ public sealed class RaidExperience(ExperienceRules rules, Func<long, RaidPlayer?
             _arcs.Remove(arc);
         }
 
-        if (attackers is null || damage.Cause == ArcDeathCause.Operator || !_rules.Arcs.TryGetValue(damage.Arc.Class.Name, out ArcExperience? experience)
-            || _player(attackers.Last) is not { } attacker)
+        if (attackers is null || damage.Cause == ArcDeathCause.Operator || _player(attackers.Last) is not { } attacker)
         {
-            return;
+            return (null, null);
         }
 
         double age = damage.At - attackers.LastAt;
@@ -72,12 +72,24 @@ public sealed class RaidExperience(ExperienceRules rules, Func<long, RaidPlayer?
             ArcDeathCause.Collision => age <= PushCreditSeconds,
             _ => false,
         };
-        if (dealt)
+        bool destroyed = damage.Destroyed && age <= SelfDestructionCreditSeconds;
+        if (_rules.Arcs.TryGetValue(damage.Arc.Class.Name, out ArcExperience? experience))
         {
-            attacker.Experience.Earn(ExperienceCategory.DamageArc, (int)(experience.DamagePerPoint * damage.FrameDamage), popup: true);
+            Reward(attacker, attackers, experience, dealt ? damage.FrameDamage : null, destroyed);
         }
 
-        if (!damage.Destroyed || age > SelfDestructionCreditSeconds)
+        return (dealt ? attacker.Id : null, destroyed ? attacker.Id : null);
+    }
+
+    // What an ARC's damage earns: its attacker for what it lost, and them and their helpers for its destruction.
+    private void Reward(RaidPlayer attacker, ArcAttackers attackers, ArcExperience experience, double? dealt, bool destroyed)
+    {
+        if (dealt is { } lost)
+        {
+            attacker.Experience.Earn(ExperienceCategory.DamageArc, (int)(experience.DamagePerPoint * lost), popup: true);
+        }
+
+        if (!destroyed)
         {
             return;
         }

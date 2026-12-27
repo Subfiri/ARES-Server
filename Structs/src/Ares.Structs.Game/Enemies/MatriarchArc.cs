@@ -17,6 +17,9 @@ public static class MatriarchArc
     /// <summary>The capability id of its stomp.</summary>
     public const byte StompCapabilityId = 0;
 
+    /// <summary>The capability id of its shield; the one of the same shield that stays up for longer is 12.</summary>
+    public const byte ShieldCapabilityId = 6;
+
     /// <summary>Capability id of the call that brings its strongest ARCs.</summary>
     public const byte IntimidatingCallCapabilityId = 7;
 
@@ -26,8 +29,8 @@ public static class MatriarchArc
     /// <summary>Capability id of the call that brings fast ARCs. The one before it is of a call the Matriarch never chooses.</summary>
     public const byte MobilityCallCapabilityId = 10;
 
-    // The state machine of each of its calls.
-    private static readonly AbilityStates s_callStates = new(
+    // The state machine of its shield and of each of its calls.
+    private static readonly AbilityStates s_abilityStates = new(
         WindUp: new CapabilityStatePath([10, 32]),
         Ready: new CapabilityStatePath([10, 26]),
         Active: new CapabilityStatePath([10, 2]),
@@ -55,16 +58,23 @@ public static class MatriarchArc
         HeadPartId = HeadPartId,
         SearchedPart = ("Core", CorePartId),
         Stomp = new ArcAbility(StompCapabilityId, LeaperArc.ShockwaveStates),
+        Shield = new ArcAbility(ShieldCapabilityId, s_abilityStates),
         // As the Queen, which is a guess.
         OneAttackAtATime = true,
         Backup = (
         [
-            ("mobility", new ArcAbility(MobilityCallCapabilityId, s_callStates)),
-            ("closeRange", new ArcAbility(CloseRangeCallCapabilityId, s_callStates)),
-            ("intimidating", new ArcAbility(IntimidatingCallCapabilityId, s_callStates)),
+            ("mobility", new ArcAbility(MobilityCallCapabilityId, s_abilityStates)),
+            ("closeRange", new ArcAbility(CloseRangeCallCapabilityId, s_abilityStates)),
+            ("intimidating", new ArcAbility(IntimidatingCallCapabilityId, s_abilityStates)),
         ], FramePartId),
         // Of each leg the upper and the lower half and the armor on both.
         OtherSearchedParts = [30, 33, 38, 40, 41, 44, 49, 51, 52, 55, 60, 62, 63, 66, 71, 73, 74, 77, 82, 84, 85, 88, 93, 95],
+
+        // The weak point of each leg takes the lower half of the leg along.
+        ChainedParts = new Dictionary<int, IReadOnlyList<int>> { [39] = [33], [50] = [44], [61] = [55], [72] = [66], [83] = [77], [94] = [88] },
+
+        // The cover of its core is open while its shield is up or it is stunned.
+        Animations = new ArcAnimationSet(QueenArc.AnimationsSlot, QueenArc.AnimationCount, []) { CoreCover = new ArcCoreCover(3, WhileStunned: true, WhileShielded: true), Stagger = QueenArc.StaggerAnimation },
     };
 }
 

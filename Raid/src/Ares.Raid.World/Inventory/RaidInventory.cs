@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Ares.Common.Game;
 using Ares.Common.Game.Content;
 using Ares.Common.Game.Inventory;
 using Ares.Structs.Backend.Progression;
@@ -32,10 +33,12 @@ public sealed partial class RaidInventory
     /// <param name="items">The raid's item rules.</param>
     /// <param name="loadout">The frozen loadout accepted by this raid.</param>
     /// <param name="lighterWeapons">Whether the player has the skill that halves the weight of the weapons in hand.</param>
-    public RaidInventory(RaidItems items, PlayerLoadout loadout, bool lighterWeapons = false)
+    /// <param name="wearRate">How fast gear wears: 1 as on the official servers, 0 never.</param>
+    public RaidInventory(RaidItems items, PlayerLoadout loadout, bool lighterWeapons = false, double wearRate = RaidSettings.DefaultGearWearRate)
     {
         Items = items ?? throw new ArgumentNullException(nameof(items));
         _lighterWeapons = lighterWeapons;
+        _wearRate = wearRate;
         ArgumentNullException.ThrowIfNull(loadout);
         LoadoutDefinitions rules = items.Definitions;
         IReadOnlyDictionary<long, ItemDescription> definitions = rules.ByAsset;
@@ -289,6 +292,12 @@ public sealed partial class RaidInventory
             InventoryCommandType.DropItem or InventoryCommandType.DropPartialItem => Drop(command),
             _ => "unsupported command",
         };
+        if (rejection is null)
+        {
+            UnloadExcessRounds(command.From.Parent.Id);
+            UnloadExcessRounds(command.To.Parent.Id);
+        }
+
         Version++;
         Blackboard = EncodeContainers(Version);
         return rejection is null;
@@ -493,6 +502,8 @@ public sealed partial class RaidInventory
             left[item.Item.GameAssetId] = Math.Max(0, left[item.Item.GameAssetId] - item.Item.Amount);
         }
 
+        // Brought mods on a gun that stays behind come off it, as long as there is a free slot for them.
+        List<InventoryItem> loose = [];
         List<CarriedItem> brought = [];
         foreach (CarriedItem item in carried)
         {
@@ -503,16 +514,45 @@ public sealed partial class RaidInventory
             }
 
             long amount = Math.Min(item.Item.Amount, left.GetValueOrDefault(item.Item.GameAssetId));
+            CarriedMod[] mods = [.. item.Mods.Where(mod => IsBrought(mod.Item))];
             if (amount == 0 || !(IsBrought(item.Item) || Items.MaxAmount(checked((ushort)Items.Definitions.UsableIndex(item.Item.GameAssetId))) > 1))
             {
+                loose.AddRange(mods.Select(mod => mod.Item));
                 continue;
             }
 
             left[item.Item.GameAssetId] -= amount;
-            brought.Add(item with { Item = item.Item with { Amount = amount }, Mods = [.. item.Mods.Where(mod => IsBrought(mod.Item))] });
+            brought.Add(item with { Item = item.Item with { Amount = amount }, Mods = mods });
+        }
+
+        foreach (InventoryItem mod in loose)
+        {
+            if (FreeSlot(brought, checked((ushort)Items.Definitions.UsableIndex(mod.GameAssetId))) is { } free)
+            {
+                brought.Add(new CarriedItem(free.Place, free.Slot, mod));
+            }
         }
 
         return brought;
+    }
+
+    // The first backpack or quick-use slot a list of carried items leaves free that takes an item.
+    private (string Place, int Slot)? FreeSlot(List<CarriedItem> carried, ushort item)
+    {
+        ContainerItem probe = new(item, Guid.Empty, 1, 1);
+        foreach ((string place, int container) in ((string Place, int Container)[])[(CarriedPlaces.Backpack, Backpack), (CarriedPlaces.QuickUse, Belt)])
+        {
+            for (int slot = 0; slot < Containers[container].Items.Count; slot++)
+            {
+                if (carried.All(other => other.Place != place || other.Slot != slot)
+                    && Allows(new ItemContainerSlot(new ItemContainerHandle(container, 0), checked((ushort)slot)), probe))
+                {
+                    return (place, slot);
+                }
+            }
+        }
+
+        return null;
     }
 
     private bool IsBrought(InventoryItem item) => _brought.ContainsKey(Guid.Parse(item.InstanceId));
@@ -691,21 +731,11 @@ public sealed partial class RaidInventory
             }
         }
 
-        ContainerItem probe = new(ammo, Guid.Empty, 1, 1);
-        foreach ((string place, int container) in ((string Place, int Container)[])[(CarriedPlaces.Backpack, Backpack), (CarriedPlaces.QuickUse, Belt)])
+        while (rounds > 0 && FreeSlot(carried, ammo) is { } free)
         {
-            for (int slot = 0; slot < Containers[container].Items.Count && rounds > 0; slot++)
-            {
-                if (carried.Any(item => item.Place == place && item.Slot == slot)
-                    || !Allows(new ItemContainerSlot(new ItemContainerHandle(container, 0), checked((ushort)slot)), probe))
-                {
-                    continue;
-                }
-
-                ContainerItem stack = probe with { Id = Guid.NewGuid(), Amount = Math.Min(rounds, maximum) };
-                carried.Add(new CarriedItem(place, slot, Record(stack)));
-                rounds -= stack.Amount;
-            }
+            ContainerItem stack = new(ammo, Guid.NewGuid(), Math.Min(rounds, maximum), 1);
+            carried.Add(new CarriedItem(free.Place, free.Slot, Record(stack)));
+            rounds -= stack.Amount;
         }
 
         return rounds;
@@ -781,9 +811,9 @@ public sealed partial class RaidInventory
     }
 
     private bool Valid(ItemContainerSlot slot) => slot.Parent is { Revision: 0, Id: >= 0 }
-        && slot.Parent.Id < Containers.Count && slot.Index < Containers[slot.Parent.Id].Items.Count;
+        && slot.Parent.Id < Containers.Count && slot.Index < Containers[slot.Parent.Id].Items.Count && Accessible(slot.Parent.Id);
 
     private bool Allows(ItemContainerSlot slot, ContainerItem item) => slot.Parent.Id == OpenLoot
         ? !_takeOnly
-        : _allowedSlots.TryGetValue((slot.Parent.Id, slot.Index), out HashSet<int>? allowed) && allowed.Contains(item.AssetIndex);
+        : _allowedSlots.TryGetValue((slot.Parent.Id, slot.Index), out HashSet<int>? allowed) ? allowed.Contains(item.AssetIndex) : TakesMod(slot, item);
 }

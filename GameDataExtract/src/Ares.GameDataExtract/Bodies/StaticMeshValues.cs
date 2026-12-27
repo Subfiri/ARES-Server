@@ -65,7 +65,7 @@ internal static class StaticMeshValues
         return (materials, at);
     }
 
-    /// <summary>The mesh's <c>ExtendedBounds</c> box as its centre and half size.</summary>
+    /// <summary>The mesh's <c>ExtendedBounds</c> box as its centre, which is the mesh's own when not stored, and half size.</summary>
     /// <exception cref="InvalidDataException">The mesh stores no bounds, or a member before them has an unknown size.</exception>
     public static (Vector3D Origin, Vector3D Extent) ExtendedBounds(CookedPackage package, ZenExport mesh)
     {
@@ -81,7 +81,7 @@ internal static class StaticMeshValues
                 ?? throw new InvalidDataException($"{package.Name}: member {member.Index} of {mesh.Name} before its bounds has an unknown size"));
 
         UnversionedHeader bounds = UnversionedHeader.Read(package.Data, at, BoxSphereBoundsMembers.MemberCount);
-        if (!bounds.Contains(BoxSphereBoundsMembers.Origin) || !bounds.Contains(BoxSphereBoundsMembers.BoxExtent))
+        if (!bounds.Contains(BoxSphereBoundsMembers.BoxExtent))
         {
             throw new InvalidDataException($"{package.Name}: the bounds of {mesh.Name} do not store their box");
         }

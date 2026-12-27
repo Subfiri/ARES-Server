@@ -1,5 +1,6 @@
 using Ares.Raid.World.Healing;
 using Ares.Raid.World.Movement;
+using Ares.Structs.Core.Assets;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.Movement;
@@ -13,6 +14,13 @@ namespace Ares.Raid.World.Inventory;
 /// <param name="ItemId">Inventory identity of the used item (a consumed item leaves its stack on the next frame).</param>
 /// <param name="Frame">Input frame the use completed on.</param>
 public sealed record CompletedUse(HealingItemDefinition Item, Guid ItemId, uint Frame);
+
+/// <summary>A standard timed grenade thrown by a raider, waiting to spawn in the raid world.</summary>
+/// <param name="Definition">Extracted game data for the grenade.</param>
+/// <param name="ItemId">Inventory identity of the consumed grenade item.</param>
+/// <param name="Frame">Input frame the throw was released on.</param>
+/// <param name="ChargeFactor">Share of its highest launch speed it is thrown with.</param>
+public sealed record ThrownGrenade(ThrowableDefinition Definition, Guid ItemId, uint Frame, double ChargeFactor = 1);
 
 /// <summary>The use state of an item as its item object shares it (<c>BeingUsedData</c>).</summary>
 /// <param name="Item">Inventory identity of the item.</param>
@@ -43,6 +51,7 @@ public sealed partial class RaidWeapons
     private readonly List<CompletedUse> _completedUses = [];
     private readonly List<PlacedMine> _placedMines = [];
     private readonly List<PlacedBeacon> _placedBeacons = [];
+    private readonly List<ThrownGrenade> _thrownGrenades = [];
     private readonly Dictionary<Guid, uint> _lastCompletion = [];
     private readonly Dictionary<int, HandItemUse?> _itemUses = [];
     private ItemNode? _using;
@@ -155,6 +164,15 @@ public sealed partial class RaidWeapons
         return placed;
     }
 
+    /// <summary>The standard timed grenades thrown since the last call, oldest first.</summary>
+    /// <returns>The thrown grenades.</returns>
+    public IReadOnlyList<ThrownGrenade> TakeThrownGrenades()
+    {
+        ThrownGrenade[] thrown = [.. _thrownGrenades];
+        _thrownGrenades.Clear();
+        return thrown;
+    }
+
     /// <summary>Ends, completes or starts the use of the item in hand for one input frame.</summary>
     private void UseItem(WeaponInput input, uint frame, HandState hand, MinePlacing? placing)
     {
@@ -163,18 +181,26 @@ public sealed partial class RaidWeapons
         if (_using is { } node && node.Uses[^1] is { End: null } running)
         {
             if (cancelled == node.Item || hand.Current.Node != node || hand.Phase == WeaponProtocol.EquipPhaseUnequipping || Belt(node.Item) is null
-                || input.FireBlocked)
+                || input.FireBlocked || (running.Item.Detector is { } detector && !KeepDetecting(detector, node.Item, frame))
+                || (running.Item.Throwable is { } charging && ChargeOf(charging, HeldSeconds(running, frame)).GivesUp))
             {
                 End(node, running, frame, ItemEndUseReason.Cancelled, timed: false);
             }
-            else if (frame >= running.Start + Frames(running.Item.HoldDuration))
+            else if (running.Item.Completes(frame - running.Start))
             {
                 Complete(node, running, frame, placing);
             }
             else if (_fireDown && !input.FireDown)
             {
-                // A release ends the use; a use started from a press released before the item could take it runs on.
-                End(node, running, frame, running.Item.ReleaseReason, timed: false);
+                if (running.Item.Throwable is { } throwable)
+                {
+                    ReleaseThrowable(node, running, frame, throwable);
+                }
+                else
+                {
+                    // A release ends the use; a use started from a press released before the item could take it runs on.
+                    End(node, running, frame, running.Item.ReleaseReason, timed: false);
+                }
             }
         }
 
@@ -208,14 +234,18 @@ public sealed partial class RaidWeapons
             // The item gives up at once where it cannot go.
             End(held, started, frame, ItemEndUseReason.Cancelled, timed: false);
         }
-        else if (Frames(item.HoldDuration) == 0)
+        else if (item.Completes(0))
         {
             Complete(held, started, frame, placing);
         }
+        else if (item.Detector is { } switchedOn)
+        {
+            StartDetecting(switchedOn, held.Item, frame);
+        }
     }
 
-    private bool MayUse(HandItemUse item, Guid id, uint frame) => item.Healing is { } healing
-        ? HealingRules.CanUse(healing,
+    private bool MayUse(HandItemUse item, Guid id, uint frame) => item.Detector is { } detector ? MayDetect(detector, id)
+        : item.Healing is { } healing ? HealingRules.CanUse(healing,
             healing.Kind == HealingEffectKind.Revive && DefibTargetVitals is { } target ? target(healing) : _healingVitals(),
             SecondsSinceLastUse(id, frame)) == HealingRefusal.None
         : SecondsSinceLastUse(id, frame) >= item.Cooldown;
@@ -267,10 +297,52 @@ public sealed partial class RaidWeapons
         use.TakenAt = item.Consumes ? use.NodeEnd : null;
     }
 
+    /// <summary>
+    /// What holding a throwable gives a throw (<c>UThrowableItem</c>): its curve, read at the share of the charge time held, says
+    /// which share of the highest launch speed. Without a curve every throw is at full speed.
+    /// </summary>
+    /// <param name="throwable">The throwable.</param>
+    /// <param name="heldSeconds">How long it has been held.</param>
+    /// <returns>
+    /// The share of the speed, whether letting go throws it, and whether it is put down by itself: past half of the charge time,
+    /// once the curve is below the lowest share.
+    /// </returns>
+    internal static (double Factor, bool Throws, bool GivesUp) ChargeOf(ThrowableDefinition throwable, double heldSeconds)
+    {
+        double progress = throwable.ChargeTimerDuration > 0 ? Math.Clamp(heldSeconds / throwable.ChargeTimerDuration, 0, 1) : 1;
+        double factor = throwable.LaunchVelocityChargeCurve is { Count: > 0 } curve ? FloatCurve.Evaluate(curve, progress, 1) : 1;
+        return (factor, factor > throwable.LowestLaunchVelocityFactor, progress > 0.5 && factor < throwable.LowestLaunchVelocityFactor);
+    }
+
+    private static double HeldSeconds(NodeUse use, uint frame) => (frame - use.Start) * PawnBlackboard.TickSeconds;
+
+    // Lets go of a held throwable, which throws it when its charge allows.
+    private void ReleaseThrowable(ItemNode node, NodeUse use, uint frame, ThrowableDefinition throwable)
+    {
+        (double chargeFactor, bool throws, _) = ChargeOf(throwable, HeldSeconds(use, frame));
+        if (!throws || !MayUse(use.Item, node.Item, frame)
+            || (use.Item.Consumes && !inventory.TakeFrom(node.Item, 1)))
+        {
+            End(node, use, frame, ItemEndUseReason.Cancelled, timed: false);
+            return;
+        }
+
+        _lastCompletion[node.Item] = frame;
+        _thrownGrenades.Add(new ThrownGrenade(throwable, node.Item, frame, chargeFactor));
+        CompletedItemUses++;
+        End(node, use, frame, ItemEndUseReason.Finished, timed: false);
+        use.TakenAt = use.NodeEnd;
+    }
+
     private void End(ItemNode node, NodeUse use, uint frame, ItemEndUseReason reason, bool timed)
     {
         use.Finish(frame, reason, timed);
         _using = _using == node ? null : _using;
+        if (use.Item.Detector is not null)
+        {
+            StopDetecting(node.Item, frame);
+        }
+
         Version++;
     }
 

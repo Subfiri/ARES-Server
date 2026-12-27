@@ -63,6 +63,9 @@ internal sealed class SceneResolver
         _placedLevels = placedLevels ?? ImmutableDictionary<string, Transform>.Empty;
     }
 
+    /// <summary>Whether <paramref name="export"/> is a component of one of the supported scene component classes.</summary>
+    public static bool IsScene(ZenExport export) => s_sceneClasses.ContainsKey(export.Class);
+
     /// <summary>The class path, scene part index and native tail of a scene component class.</summary>
     /// <exception cref="InvalidDataException">The export's class is not a supported scene component class.</exception>
     public (string ClassPath, int ScenePart, NativeTail Tail) SceneClass(ZenExport export)
@@ -157,6 +160,14 @@ internal sealed class SceneResolver
     private static int ScriptMembers(string name) =>
         ScriptTypes.ByName.TryGetValue(name, out ScriptTypeDefinition? type) ? type.Members.Count + (type.Super is { } super ? ScriptMembers(super) : 0) : 0;
 
+    /// <summary>The component of the level that <paramref name="export"/> is attached to, by itself or by its template; null for a root component.</summary>
+    /// <exception cref="InvalidDataException">The component does not decode, or its attach parent cannot be resolved.</exception>
+    public ZenExport? AttachParent(CookedPackage package, ZenExport export) => AttachParent(package, export, Members(package, export, 0));
+
+    private static ZenExport? AttachParent(CookedPackage package, ZenExport export, MergedScene members) => members.ParentName is not { } name ? members.Parent
+        : (export.Outer.Kind == PackageObjectKind.Export ? package.Child(export.Outer.ExportIndex, name) : null)
+            ?? throw new InvalidDataException($"The inherited attach parent {name} is not in the actor");
+
     // Only the places the level gives the components are cached, not those with some of them moved.
     private Transform WorldTransform(CookedPackage package, ZenExport export, int depth, IReadOnlyDictionary<int, RelativePlace>? moved)
     {
@@ -178,13 +189,7 @@ internal sealed class SceneResolver
         }
 
         Transform own = TransformMath.FromParts(place.Location, place.Rotation, place.Scale);
-        ZenExport? parent = members.Parent;
-        if (members.ParentName is { } name)
-        {
-            parent = (export.Outer.Kind == PackageObjectKind.Export ? package.Child(export.Outer.ExportIndex, name) : null)
-                ?? throw new InvalidDataException($"The inherited attach parent {name} is not in the actor");
-        }
-
+        ZenExport? parent = AttachParent(package, export, members);
         Transform world = own;
         if (parent is not null)
         {

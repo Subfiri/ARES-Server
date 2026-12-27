@@ -4,7 +4,7 @@
   "utcOffsetHours": 2,
   "stormArcSight": 0.5,
   "stormArcHearing": 0.5,
-  "placeholders": ["ProbeHeist"],
+  "placeholders": [],
   "maps": {
     "TheDam": {
       "regular": [
@@ -34,7 +34,7 @@
         null, null, "Ceasefire", "Frigate", null, null,
         "NightRaid", null, null, "Frostbite", null, "Ceasefire"
       ],
-      "offRotation": ["WindStorm", "Extractor"]
+      "offRotation": ["WindStorm", "Extractor", "ProbeHeist"]
     },
     "Spaceport": {
       "regular": [
@@ -86,8 +86,9 @@
         null, "Ceasefire", null, null, null, null,
         null, "Frostbite", "Ceasefire", null, "NightRaid", null,
         "Ceasefire", null, null, null, "Ceasefire", null,
-        null, null, null, "Ceasefire", "NightRaid", "Frostbite"
-      ]
+        null, "BuriedTreasure", null, "Ceasefire", "NightRaid", "Frostbite"
+      ],
+      "offRotation": ["ProbeHeist"]
     },
     "FrozenTrail": {
       "regular": [null, "Redirection"],

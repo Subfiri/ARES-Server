@@ -1,0 +1,6 @@
+{
+  "antiTickDetachDelaySeconds": 1,
+  "emergencyAdrenalineStamina": 25.5,
+  "emergencyAdrenalineSeconds": 5,
+  "emergencyAdrenalineCooldownSeconds": 15
+}

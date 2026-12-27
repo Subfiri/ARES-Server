@@ -76,6 +76,27 @@ public sealed class RaidStartFailureTests : IAsyncLifetime
         Assert.Equal("COMPLETED", (await Status(ticket, bearer)).GetProperty("matchState").GetString());
     }
 
+    [Fact]
+    public async Task Cancelling_a_solo_ticket_after_a_failed_start_releases_the_inventory_reservation()
+    {
+        string bearer = await _host.SignIn();
+        await _host.Post("/v1/shared/social/party/v2/create", new { });
+        InventoryStore store = _host.HostInventory();
+        string ticket = await _host.StartMatch(bearer);
+        _host.Raid.Ready = false;
+        _host.Starter.Exited = true;
+
+        HttpResponseMessage failed = await _host.Post("/v1/shared/match/status", new { ticketId = ticket }, bearer);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, failed.StatusCode);
+        Assert.Equal(ticket, store.ReservedTicketId);
+        Assert.Equal(1, ReservationCount());
+
+        HttpResponseMessage cancelled = await _host.Post("/v1/shared/match/v2/cancel", new { ticketId = ticket }, bearer);
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        Assert.Null(store.ReservedTicketId);
+        Assert.Equal(0, ReservationCount());
+    }
+
     private void ValidateAccounts(BsonDocument validator) => _host.Database.Native.RunCommand<BsonDocument>(
         new BsonDocument { ["collMod"] = "accounts", ["validator"] = validator }, cancellationToken: TestContext.Current.CancellationToken);
 

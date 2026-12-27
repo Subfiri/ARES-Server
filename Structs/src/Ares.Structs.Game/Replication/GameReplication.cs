@@ -66,7 +66,7 @@ public static class GameReplication
         ];
 }
 
-/// <summary>Entries 0 to 248 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
+/// <summary>Entries 0 to 251 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
 internal static class GameReplicationPropertiesPart0
 {
     public static IReadOnlyList<PropertyDefinition> Entries { get; } =
@@ -216,6 +216,10 @@ internal static class GameReplicationPropertiesPart0
         new("/Script/Angelscript.DBNOFlareActor.FizzleOutValue", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000220UL) { LayoutIndex = 1 },
         new("/Script/Angelscript.DBNOFlareActor.TotalTime", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000220UL),
         new("/Script/Angelscript.DBNOFlareLauncher.TotalTime", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000220UL),
+        new("/Script/Angelscript.DeflectServiceData.Buffer", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000200UL),
+        new("/Script/Angelscript.DeflectServiceData.ShieldDuration", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 3 },
+        new("/Script/Angelscript.DeflectServiceData.bActive", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 1 },
+        new("/Script/Angelscript.DeflectServiceData.bWasDeactivatedFromBreaking", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 2 },
         new("/Script/Angelscript.DeployableItem.DeploymentAttachmentTarget", PropertyKind.StructProperty, "FComponentOrStyle", (PropertyFlags)0x8001000000224UL) { LayoutIndex = 1, TypePath = "/Script/EmbarkConstructable.ComponentOrStyle", StructFlags = (StructFlags)0x1605U, Children = ["/Script/EmbarkConstructable.ComponentOrStyle.Component", "/Script/EmbarkConstructable.ComponentOrStyle.Owner", "/Script/EmbarkConstructable.ComponentOrStyle.PartID"] },
         new("/Script/Angelscript.DeployableItem.DeploymentRelativeLocation", PropertyKind.StructProperty, "FVector", (PropertyFlags)0x8001000000224UL) { LayoutIndex = 2, TypePath = "/Script/CoreUObject.Vector", StructFlags = (StructFlags)0x48EC3BU, Children = ["/Script/CoreUObject.Vector.X", "/Script/CoreUObject.Vector.Y", "/Script/CoreUObject.Vector.Z"] },
         new("/Script/Angelscript.DeployableItem.DeploymentRelativeRotation", PropertyKind.StructProperty, "FQuat", (PropertyFlags)0x8001000000224UL) { LayoutIndex = 3, TypePath = "/Script/CoreUObject.Quat", StructFlags = (StructFlags)0x486C3BU, Children = ["/Script/CoreUObject.Quat.X", "/Script/CoreUObject.Quat.Y", "/Script/CoreUObject.Quat.Z", "/Script/CoreUObject.Quat.W"] },
@@ -319,15 +323,15 @@ internal static class GameReplicationPropertiesPart0
         new("/Script/Angelscript.EmoteQuickReplyServerData.bIsValid", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040002200UL) { LayoutIndex = 2 },
         new("/Script/Angelscript.EndOfRoundComponent.ClientFinalizeInventory.InData", PropertyKind.StructProperty, "FEndOfRoundInventoryData", (PropertyFlags)0x80UL) { TypePath = "/Script/Angelscript.EndOfRoundInventoryData", StructFlags = (StructFlags)0x1000U },
         new("/Script/Angelscript.EndOfRoundComponent.ClientFinalizeQuestProgress.bPlayerWon", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040000280UL),
-        new("/Script/Angelscript.EndOfRoundJourneyDataWrapper.ConstructDamagedInfoArray", PropertyKind.ArrayProperty, "TArray", (PropertyFlags)0x5UL) { LayoutIndex = 6, Inner = "/Script/Angelscript.EndOfRoundJourneyDataWrapper.ConstructDamagedInfoArray.ConstructDamagedInfoArray_Inner" },
     ];
 }
 
-/// <summary>Entries 249 to 469 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
+/// <summary>Entries 252 to 470 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
 internal static class GameReplicationPropertiesPart1
 {
     public static IReadOnlyList<PropertyDefinition> Entries { get; } =
     [
+        new("/Script/Angelscript.EndOfRoundJourneyDataWrapper.ConstructDamagedInfoArray", PropertyKind.ArrayProperty, "TArray", (PropertyFlags)0x5UL) { LayoutIndex = 6, Inner = "/Script/Angelscript.EndOfRoundJourneyDataWrapper.ConstructDamagedInfoArray.ConstructDamagedInfoArray_Inner" },
         new("/Script/Angelscript.EndOfRoundJourneyDataWrapper.ConstructDamagedInfoArray.ConstructDamagedInfoArray_Inner", PropertyKind.StructProperty, "FConstructDamagedEORD", PropertyFlags.None) { TypePath = "/Script/Angelscript.ConstructDamagedEORD", StructFlags = (StructFlags)0x1000U, Children = ["/Script/Angelscript.ConstructDamagedEORD.Timestamp", "/Script/Angelscript.ConstructDamagedEORD.ConstructSpawnID", "/Script/Angelscript.ConstructDamagedEORD.ConstructAssetID", "/Script/Angelscript.ConstructDamagedEORD.PlayerInstigatorID", "/Script/Angelscript.ConstructDamagedEORD.ImpactLocation", "/Script/Angelscript.ConstructDamagedEORD.Origin", "/Script/Angelscript.ConstructDamagedEORD.Delta", "/Script/Angelscript.ConstructDamagedEORD.AffectedPartID", "/Script/Angelscript.ConstructDamagedEORD.EventID", "/Script/Angelscript.ConstructDamagedEORD.bPartDestroyed", "/Script/Angelscript.ConstructDamagedEORD.bConstructDestroyed", "/Script/Angelscript.ConstructDamagedEORD.DamagingItemAssetID"] },
         new("/Script/Angelscript.EndOfRoundJourneyDataWrapper.ConstructDestroyedByEventID", PropertyKind.MapProperty, "TMap", (PropertyFlags)0x80000005UL) { LayoutIndex = 13, MapKey = "/Script/Angelscript.EndOfRoundJourneyDataWrapper.ConstructDestroyedByEventID.ConstructDestroyedByEventID_Key", MapValue = "/Script/Angelscript.EndOfRoundJourneyDataWrapper.ConstructDestroyedByEventID.ConstructDestroyedByEventID_Value" },
         new("/Script/Angelscript.EndOfRoundJourneyDataWrapper.ConstructDestroyedByEventID.ConstructDestroyedByEventID_Key", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001040000201UL),
@@ -526,6 +530,8 @@ internal static class GameReplicationPropertiesPart1
         new("/Script/Angelscript.LandedExtractor.RocketLaunchTimes.RocketLaunchTimes_Inner", PropertyKind.DoubleProperty, "double", PropertyFlags.None),
         new("/Script/Angelscript.LandedExtractor.ServerApproximateEndTimestamp", PropertyKind.FloatProperty, "float", (PropertyFlags)0x8001040000220UL) { LayoutIndex = 5 },
         new("/Script/Angelscript.LandedExtractor.ServerLandedTimestamp", PropertyKind.FloatProperty, "float", (PropertyFlags)0x8001040000220UL) { LayoutIndex = 4 },
+        new("/Script/Angelscript.LandedProbe.OperatingState", PropertyKind.EnumProperty, "ELandedProbeOperatingState", (PropertyFlags)0x8001140000220UL) { TypePath = "/Script/Angelscript.ELandedProbeOperatingState", Underlying = "/Script/Angelscript.LandedProbe.OperatingState.UnderlyingType" },
+        new("/Script/Angelscript.LandedProbe.OperatingState.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
         new("/Script/Angelscript.LaunchableSpawnOrchestrator.OrchestrationInfo", PropertyKind.StructProperty, "FLaunchableSpawnOrchestratorInfo", (PropertyFlags)0x8001140000220UL) { TypePath = "/Script/Angelscript.LaunchableSpawnOrchestratorInfo", StructFlags = (StructFlags)0x1000U, Children = ["/Script/Angelscript.LaunchableSpawnOrchestratorInfo.ActorOrchestratedAround", "/Script/Angelscript.LaunchableSpawnOrchestratorInfo.LandingStartTimestamp", "/Script/Angelscript.LaunchableSpawnOrchestratorInfo.SpawnRotation", "/Script/Angelscript.LaunchableSpawnOrchestratorInfo.LiftoffStartTimestamp"] },
         new("/Script/Angelscript.LaunchableSpawnOrchestratorInfo.ActorOrchestratedAround", PropertyKind.ObjectProperty, "AActor*", (PropertyFlags)0x8001040000200UL) { TypePath = "/Script/Engine.Actor" },
         new("/Script/Angelscript.LaunchableSpawnOrchestratorInfo.LandingStartTimestamp", PropertyKind.FloatProperty, "float", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 1 },
@@ -544,19 +550,19 @@ internal static class GameReplicationPropertiesPart1
         new("/Script/Angelscript.MLLevelInstanceReplicatedData.AssetPath", PropertyKind.StrProperty, "FString", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 3 },
         new("/Script/Angelscript.MLLevelInstanceReplicatedData.LevelName", PropertyKind.StrProperty, "FString", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 2 },
         new("/Script/Angelscript.MLLevelInstanceReplicatedData.LevelStreamLocation", PropertyKind.StructProperty, "FVector", (PropertyFlags)0x8001040000200UL) { TypePath = "/Script/CoreUObject.Vector", StructFlags = (StructFlags)0x48EC3BU, Children = ["/Script/CoreUObject.Vector.X", "/Script/CoreUObject.Vector.Y", "/Script/CoreUObject.Vector.Z"] },
+    ];
+}
+
+/// <summary>Entries 471 to 658 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
+internal static class GameReplicationPropertiesPart2
+{
+    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
+    [
         new("/Script/Angelscript.MLLevelInstanceReplicatedData.LevelStreamRotation", PropertyKind.StructProperty, "FRotator", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 1, TypePath = "/Script/CoreUObject.Rotator", StructFlags = (StructFlags)0x48EC3BU, Children = ["/Script/CoreUObject.Rotator.pitch", "/Script/CoreUObject.Rotator.Yaw", "/Script/CoreUObject.Rotator.Roll"] },
         new("/Script/Angelscript.MainMissionAnnouncement.Text", PropertyKind.TextProperty, "FText", (PropertyFlags)0x5UL),
         new("/Script/Angelscript.MapMarkerComponent.bIsVisible", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001140000220UL),
         new("/Script/Angelscript.MasteryObjectiveAnnouncementInfoData.MilestoneReached", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001040002200UL) { LayoutIndex = 3 },
         new("/Script/Angelscript.MasteryObjectiveAnnouncementInfoData.ObjectiveLocalizationKey", PropertyKind.StrProperty, "FString", (PropertyFlags)0x8000000002200UL),
-    ];
-}
-
-/// <summary>Entries 470 to 653 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
-internal static class GameReplicationPropertiesPart2
-{
-    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
-    [
         new("/Script/Angelscript.MasteryObjectiveAnnouncementInfoData.PreviousHighscore", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001040002200UL) { LayoutIndex = 2 },
         new("/Script/Angelscript.MasteryObjectiveAnnouncementInfoData.Type", PropertyKind.EnumProperty, "EMasteryObjectiveAnnouncementType", (PropertyFlags)0x8001040002200UL) { LayoutIndex = 1, TypePath = "/Script/Angelscript.EMasteryObjectiveAnnouncementType", Underlying = "/Script/Angelscript.MasteryObjectiveAnnouncementInfoData.Type.UnderlyingType" },
         new("/Script/Angelscript.MasteryObjectiveAnnouncementInfoData.Type.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
@@ -565,6 +571,8 @@ internal static class GameReplicationPropertiesPart2
         new("/Script/Angelscript.MovablePlatformStateSnapshot.ServerStateChangeTime", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 1 },
         new("/Script/Angelscript.MovablePlatformStateSnapshot.State", PropertyKind.EnumProperty, "EMovablePlatformState", (PropertyFlags)0x8001040000200UL) { TypePath = "/Script/Angelscript.EMovablePlatformState", Underlying = "/Script/Angelscript.MovablePlatformStateSnapshot.State.UnderlyingType" },
         new("/Script/Angelscript.MovablePlatformStateSnapshot.State.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
+        new("/Script/Angelscript.MultiPowerStation.Drops", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001140000220UL),
+        new("/Script/Angelscript.MultiPowerStation.StateChangeTimeStamp", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000220UL) { LayoutIndex = 1 },
         new("/Script/Angelscript.MultiProbeContainerStateData.State", PropertyKind.EnumProperty, "EMultiProbeContainerState", (PropertyFlags)0x8001040000200UL) { TypePath = "/Script/Angelscript.EMultiProbeContainerState", Underlying = "/Script/Angelscript.MultiProbeContainerStateData.State.UnderlyingType" },
         new("/Script/Angelscript.MultiProbeContainerStateData.State.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
         new("/Script/Angelscript.MultiProbeContainerStateData.Timestamp", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 1 },
@@ -738,17 +746,17 @@ internal static class GameReplicationPropertiesPart2
         new("/Script/Angelscript.PioneerPing.PingBroadcastType", PropertyKind.EnumProperty, "EPioneerPingBroadcastType", (PropertyFlags)0x8001040000205UL) { LayoutIndex = 7, TypePath = "/Script/Angelscript.EPioneerPingBroadcastType", Underlying = "/Script/Angelscript.PioneerPing.PingBroadcastType.UnderlyingType" },
         new("/Script/Angelscript.PioneerPing.PingBroadcastType.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
         new("/Script/Angelscript.PioneerPing.PingCreatorId", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001040000205UL) { LayoutIndex = 5 },
-        new("/Script/Angelscript.PioneerPing.PingCreatorSquad", PropertyKind.ObjectProperty, "AEmbarkSquad*", (PropertyFlags)0x8001000000205UL) { LayoutIndex = 6, TypePath = "/Script/EmbarkGameplay.EmbarkSquad" },
-        new("/Script/Angelscript.PioneerPing.PingCreatorUniqueId", PropertyKind.StructProperty, "FUniqueNetIdRepl", (PropertyFlags)0x8000000000005UL) { LayoutIndex = 1, TypePath = "/Script/Engine.UniqueNetIdRepl", StructFlags = (StructFlags)0x431C03U, Children = ["/Script/Engine.UniqueNetIdRepl.ReplicationBytes"] },
-        new("/Script/Angelscript.PioneerPing.PingId", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001040000205UL),
     ];
 }
 
-/// <summary>Entries 654 to 912 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
+/// <summary>Entries 659 to 915 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
 internal static class GameReplicationPropertiesPart3
 {
     public static IReadOnlyList<PropertyDefinition> Entries { get; } =
     [
+        new("/Script/Angelscript.PioneerPing.PingCreatorSquad", PropertyKind.ObjectProperty, "AEmbarkSquad*", (PropertyFlags)0x8001000000205UL) { LayoutIndex = 6, TypePath = "/Script/EmbarkGameplay.EmbarkSquad" },
+        new("/Script/Angelscript.PioneerPing.PingCreatorUniqueId", PropertyKind.StructProperty, "FUniqueNetIdRepl", (PropertyFlags)0x8000000000005UL) { LayoutIndex = 1, TypePath = "/Script/Engine.UniqueNetIdRepl", StructFlags = (StructFlags)0x431C03U, Children = ["/Script/Engine.UniqueNetIdRepl.ReplicationBytes"] },
+        new("/Script/Angelscript.PioneerPing.PingId", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001040000205UL),
         new("/Script/Angelscript.PioneerPing.PingInformation", PropertyKind.StructProperty, "FPingInformation", (PropertyFlags)0x5UL) { LayoutIndex = 8, TypePath = "/Script/Angelscript.PingInformation", StructFlags = (StructFlags)0x1000U, Children = ["/Script/Angelscript.PingInformation.DescriptionCategory", "/Script/Angelscript.PingInformation.PingDescription", "/Script/Angelscript.PingInformation.Text", "/Script/Angelscript.PingInformation.ExtraText", "/Script/Angelscript.PingInformation.PingIcon", "/Script/Angelscript.PingInformation.Color", "/Script/Angelscript.PingInformation.ObjectTag", "/Script/Angelscript.PingInformation.DialogueTag", "/Script/Angelscript.PingInformation.DisplayTags", "/Script/Angelscript.PingInformation.CountingMethod", "/Script/Angelscript.PingInformation.bAlwaysDisplayOffscreenIcon", "/Script/Angelscript.PingInformation.bPresentOffscreenIcon"] },
         new("/Script/Angelscript.PioneerPing.PingIntent", PropertyKind.EnumProperty, "EPioneerPingIntent", (PropertyFlags)0x8001040000205UL) { LayoutIndex = 2, TypePath = "/Script/Angelscript.EPioneerPingIntent", Underlying = "/Script/Angelscript.PioneerPing.PingIntent.UnderlyingType" },
         new("/Script/Angelscript.PioneerPing.PingIntent.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
@@ -924,6 +932,9 @@ internal static class GameReplicationPropertiesPart3
         new("/Script/Angelscript.PlayerRevivedEventEORD.RevivedPlayer", PropertyKind.StructProperty, "FUniqueNetIdRepl", (PropertyFlags)0x8000000000005UL) { TypePath = "/Script/Engine.UniqueNetIdRepl", StructFlags = (StructFlags)0x431C03U, Children = ["/Script/Engine.UniqueNetIdRepl.ReplicationBytes"] },
         new("/Script/Angelscript.PlayerRevivedEventEORD.Reviver", PropertyKind.StructProperty, "FUniqueNetIdRepl", (PropertyFlags)0x8000000000005UL) { LayoutIndex = 1, TypePath = "/Script/Engine.UniqueNetIdRepl", StructFlags = (StructFlags)0x431C03U, Children = ["/Script/Engine.UniqueNetIdRepl.ReplicationBytes"] },
         new("/Script/Angelscript.PlayerRevivedEventEORD.Timestamp", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000205UL) { LayoutIndex = 3 },
+        new("/Script/Angelscript.PowerStation.Activations", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001140000220UL) { LayoutIndex = 1 },
+        new("/Script/Angelscript.PowerStation.HatchState", PropertyKind.EnumProperty, "ESupplyStationHatchState", (PropertyFlags)0x8001140000220UL) { TypePath = "/Script/Angelscript.ESupplyStationHatchState", Underlying = "/Script/Angelscript.PowerStation.HatchState.UnderlyingType" },
+        new("/Script/Angelscript.PowerStation.HatchState.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
         new("/Script/Angelscript.PowerSwitch.bSwitchEngaged", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040000220UL),
         new("/Script/Angelscript.PowerSwitchBase.EnabledState", PropertyKind.EnumProperty, "EPowerSwitchBaseEnabledState", (PropertyFlags)0x8001140000220UL) { LayoutIndex = 1, TypePath = "/Script/Angelscript.EPowerSwitchBaseEnabledState", Underlying = "/Script/Angelscript.PowerSwitchBase.EnabledState.UnderlyingType" },
         new("/Script/Angelscript.PowerSwitchBase.EnabledState.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
@@ -931,6 +942,8 @@ internal static class GameReplicationPropertiesPart3
         new("/Script/Angelscript.PowerSwitchBase.SwitchState", PropertyKind.EnumProperty, "EPowerSwitchBaseSwitchState", (PropertyFlags)0x8001140000220UL) { TypePath = "/Script/Angelscript.EPowerSwitchBaseSwitchState", Underlying = "/Script/Angelscript.PowerSwitchBase.SwitchState.UnderlyingType" },
         new("/Script/Angelscript.PowerSwitchBase.SwitchState.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
         new("/Script/Angelscript.PowerSwitchBase.SwitchStateChangedTimestamp", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000220UL) { LayoutIndex = 3 },
+        new("/Script/Angelscript.ProjectileDeflectService.LatestData", PropertyKind.StructProperty, "FDeflectServiceData", (PropertyFlags)0x8001100000224UL) { TypePath = "/Script/Angelscript.DeflectServiceData", StructFlags = (StructFlags)0x1000U, Children = ["/Script/Angelscript.DeflectServiceData.Buffer", "/Script/Angelscript.DeflectServiceData.bActive", "/Script/Angelscript.DeflectServiceData.bWasDeactivatedFromBreaking", "/Script/Angelscript.DeflectServiceData.ShieldDuration"] },
+        new("/Script/Angelscript.ProjectileDeflectService.Multicast_OnDeflect.QuantizedImpactLocation", PropertyKind.StructProperty, "FVector_NetQuantize", (PropertyFlags)0x8001040000280UL) { TypePath = "/Script/Engine.Vector_NetQuantize", StructFlags = (StructFlags)0x40E411U, Children = ["/Script/CoreUObject.Vector.X", "/Script/CoreUObject.Vector.Y", "/Script/CoreUObject.Vector.Z"] },
         new("/Script/Angelscript.QuantizedDirectionInt8.MaxRange", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x80010C0000201UL) { LayoutIndex = 3 },
         new("/Script/Angelscript.QuantizedDirectionInt8.MinRange", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x80010C0000201UL) { LayoutIndex = 2 },
         new("/Script/Angelscript.QuantizedDirectionInt8.Yaw", PropertyKind.Int8Property, "int8", (PropertyFlags)0x8001040002200UL) { LayoutIndex = 1 },
@@ -968,6 +981,8 @@ internal static class GameReplicationPropertiesPart3
         new("/Script/Angelscript.RepBeingUsedData.EndUseReason", PropertyKind.EnumProperty, "EItemEndUseReason", (PropertyFlags)0x8001040000205UL) { TypePath = "/Script/Angelscript.EItemEndUseReason", Underlying = "/Script/Angelscript.RepBeingUsedData.EndUseReason.UnderlyingType" },
         new("/Script/Angelscript.RepBeingUsedData.EndUseReason.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
         new("/Script/Angelscript.RepBeingUsedData.bIsBeingUsed", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040000205UL) { LayoutIndex = 1 },
+        new("/Script/Angelscript.ReplicatedMultiSphereDamageActor.Multicast_AddLocation.Location", PropertyKind.StructProperty, "FVector", (PropertyFlags)0x8001040000280UL) { TypePath = "/Script/CoreUObject.Vector", StructFlags = (StructFlags)0x48EC3BU, Children = ["/Script/CoreUObject.Vector.X", "/Script/CoreUObject.Vector.Y", "/Script/CoreUObject.Vector.Z"] },
+        new("/Script/Angelscript.ReplicatedMultiSphereDamageActor.Multicast_AddLocation.Rotation", PropertyKind.StructProperty, "FRotator", (PropertyFlags)0x8001040000280UL) { LayoutIndex = 1, TypePath = "/Script/CoreUObject.Rotator", StructFlags = (StructFlags)0x48EC3BU, Children = ["/Script/CoreUObject.Rotator.pitch", "/Script/CoreUObject.Rotator.Yaw", "/Script/CoreUObject.Rotator.Roll"] },
         new("/Script/Angelscript.RequiredItemInfo.RequiredAmount", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001040000225UL) { LayoutIndex = 1 },
         new("/Script/Angelscript.RequiredItemInfo.RequiredItem", PropertyKind.ClassProperty, "TSubclassOf<UItemBase>", (PropertyFlags)0xC001000000225UL) { TypePath = "/Script/CoreUObject.Class", MetaClassPath = "/Script/Angelscript.ItemBase" },
         new("/Script/Angelscript.RequiredItemInfo.bConsumeItemOnInteract", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x80010C0000205UL) { LayoutIndex = 2 },
@@ -996,11 +1011,26 @@ internal static class GameReplicationPropertiesPart3
         new("/Script/Angelscript.SalvageExtractionPoint_Fan.FanAnimationSyncTimestamp", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000220UL),
         new("/Script/Angelscript.SequencePuzzleRelay.Activations", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001140000220UL),
         new("/Script/Angelscript.ServerStatus.bDroppingFrames", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040000225UL),
+    ];
+}
+
+/// <summary>Entries 916 to 1191 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
+internal static class GameReplicationPropertiesPart4
+{
+    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
+    [
         new("/Script/Angelscript.SessionInfoEORD.GameModeIdentifier", PropertyKind.StructProperty, "FGameplayTag", (PropertyFlags)0x8001000000005UL) { TypePath = "/Script/GameplayTags.GameplayTag", StructFlags = (StructFlags)0x4E1401U, Children = ["/Script/GameplayTags.GameplayTag.TagName"] },
         new("/Script/Angelscript.SessionInfoEORD.LocationIdentifier", PropertyKind.StructProperty, "FGameplayTag", (PropertyFlags)0x8001000000005UL) { LayoutIndex = 1, TypePath = "/Script/GameplayTags.GameplayTag", StructFlags = (StructFlags)0x4E1401U, Children = ["/Script/GameplayTags.GameplayTag.TagName"] },
         new("/Script/Angelscript.SessionModifierEntry.Asset", PropertyKind.ObjectProperty, "USessionModifierDataAsset*", (PropertyFlags)0x8001000000205UL) { TypePath = "/Script/Angelscript.SessionModifierDataAsset" },
         new("/Script/Angelscript.SessionModifierEntry.ContentFilterTags", PropertyKind.StructProperty, "FGameplayTagContainer", (PropertyFlags)0x80000005UL) { LayoutIndex = 2, TypePath = "/Script/GameplayTags.GameplayTagContainer", StructFlags = (StructFlags)0x621C03U, Children = ["/Script/GameplayTags.GameplayTagContainer.GameplayTags", "/Script/GameplayTags.GameplayTagContainer.ParentTags"] },
         new("/Script/Angelscript.SessionModifierEntry.OptionalMagnitude", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000205UL) { LayoutIndex = 1 },
+        new("/Script/Angelscript.SignalComponent.LastStateChangeTime", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000220UL) { LayoutIndex = 2 },
+        new("/Script/Angelscript.SignalComponent.Progress", PropertyKind.StructProperty, "FSignalProgress", (PropertyFlags)0x8001140000220UL) { TypePath = "/Script/Angelscript.SignalProgress", StructFlags = (StructFlags)0x1000U, Children = ["/Script/Angelscript.SignalProgress.Current", "/Script/Angelscript.SignalProgress.Required", "/Script/Angelscript.SignalProgress.bSatisfied"] },
+        new("/Script/Angelscript.SignalComponent.State", PropertyKind.EnumProperty, "ESignalState", (PropertyFlags)0x8001140000220UL) { LayoutIndex = 1, TypePath = "/Script/Angelscript.ESignalState", Underlying = "/Script/Angelscript.SignalComponent.State.UnderlyingType" },
+        new("/Script/Angelscript.SignalComponent.State.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
+        new("/Script/Angelscript.SignalProgress.Current", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001040000200UL),
+        new("/Script/Angelscript.SignalProgress.Required", PropertyKind.IntProperty, "int32", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 1 },
+        new("/Script/Angelscript.SignalProgress.bSatisfied", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040000200UL) { LayoutIndex = 2 },
         new("/Script/Angelscript.StageInfo.GraceTime", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040002200UL) { LayoutIndex = 3 },
         new("/Script/Angelscript.StageInfo.GraphKind", PropertyKind.NameProperty, "FName", (PropertyFlags)0x8001040002200UL),
         new("/Script/Angelscript.StageInfo.StageName", PropertyKind.StrProperty, "FString", (PropertyFlags)0x8000000002200UL) { LayoutIndex = 1 },
@@ -1008,14 +1038,6 @@ internal static class GameReplicationPropertiesPart3
         new("/Script/Angelscript.StageInfo.TimeLeft", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040002200UL) { LayoutIndex = 2 },
         new("/Script/Angelscript.StageTimeAnnouncementInfoData.AdditionalTag", PropertyKind.StructProperty, "FGameplayTag", (PropertyFlags)0x8001000000005UL) { LayoutIndex = 3, TypePath = "/Script/GameplayTags.GameplayTag", StructFlags = (StructFlags)0x4E1401U, Children = ["/Script/GameplayTags.GameplayTag.TagName"] },
         new("/Script/Angelscript.StageTimeAnnouncementInfoData.Format", PropertyKind.TextProperty, "FText", (PropertyFlags)0x5UL),
-    ];
-}
-
-/// <summary>Entries 913 to 1182 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
-internal static class GameReplicationPropertiesPart4
-{
-    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
-    [
         new("/Script/Angelscript.StageTimeAnnouncementInfoData.Priority", PropertyKind.EnumProperty, "EAnnouncementPriority", (PropertyFlags)0x8001040000205UL) { LayoutIndex = 4, TypePath = "/Script/Angelscript.EAnnouncementPriority", Underlying = "/Script/Angelscript.StageTimeAnnouncementInfoData.Priority.UnderlyingType" },
         new("/Script/Angelscript.StageTimeAnnouncementInfoData.Priority.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
         new("/Script/Angelscript.StageTimeAnnouncementInfoData.Tag", PropertyKind.StructProperty, "FGameplayTag", (PropertyFlags)0x8001000000005UL) { LayoutIndex = 2, TypePath = "/Script/GameplayTags.GameplayTag", StructFlags = (StructFlags)0x4E1401U, Children = ["/Script/GameplayTags.GameplayTag.TagName"] },
@@ -1033,6 +1055,8 @@ internal static class GameReplicationPropertiesPart4
         new("/Script/Angelscript.StandardInteractionComponent.bIsContinuousInteractionActive", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040000221UL) { LayoutIndex = 10 },
         new("/Script/Angelscript.StandardInteractionComponent.bPersistHoldProgress", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040000225UL) { LayoutIndex = 3 },
         new("/Script/Angelscript.StandardInteractionComponent.bUseAnimationContainer", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x8001040000220UL) { LayoutIndex = 9 },
+        new("/Script/Angelscript.StepOnMine.MineState", PropertyKind.EnumProperty, "EStepOnMineState", (PropertyFlags)0x8001140000220UL) { TypePath = "/Script/Angelscript.EStepOnMineState", Underlying = "/Script/Angelscript.StepOnMine.MineState.UnderlyingType" },
+        new("/Script/Angelscript.StepOnMine.MineState.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
         new("/Script/Angelscript.SupplyStation.HatchState", PropertyKind.EnumProperty, "ESupplyStationHatchState", (PropertyFlags)0x8001140000220UL) { TypePath = "/Script/Angelscript.ESupplyStationHatchState", Underlying = "/Script/Angelscript.SupplyStation.HatchState.UnderlyingType" },
         new("/Script/Angelscript.SupplyStation.HatchState.UnderlyingType", PropertyKind.ByteProperty, "uint8", (PropertyFlags)0x8001040000200UL),
         new("/Script/Angelscript.SupplyStation.StateChangeTimestamp", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x8001040000220UL) { LayoutIndex = 1 },
@@ -1271,6 +1295,14 @@ internal static class GameReplicationPropertiesPart4
         new("/Script/EmbarkNetDriver.NetworkConnectionInfo.OutTotalPackets", PropertyKind.IntProperty, "int32", (PropertyFlags)0x18001040000200UL) { LayoutIndex = 11 },
         new("/Script/EmbarkNetDriver.NetworkConnectionInfo.PlayerId", PropertyKind.StructProperty, "FUniqueNetIdRepl", (PropertyFlags)0x18000000000000UL) { TypePath = "/Script/Engine.UniqueNetIdRepl", StructFlags = (StructFlags)0x431C03U, Children = ["/Script/Engine.UniqueNetIdRepl.ReplicationBytes"] },
         new("/Script/EmbarkNetDriver.NetworkConnectionInfo.QueuedBits", PropertyKind.IntProperty, "int32", (PropertyFlags)0x18001040000200UL) { LayoutIndex = 13 },
+    ];
+}
+
+/// <summary>Entries 1192 to 1470 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
+internal static class GameReplicationPropertiesPart5
+{
+    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
+    [
         new("/Script/EmbarkNetDriver.NetworkConnectionInfo.SendBufferBits", PropertyKind.Int64Property, "int64", (PropertyFlags)0x18001040000200UL) { LayoutIndex = 8 },
         new("/Script/EmbarkNetDriver.NetworkConnectionInfo.ServerTime", PropertyKind.DoubleProperty, "double", (PropertyFlags)0x18001040000200UL) { LayoutIndex = 7 },
         new("/Script/EmbarkNetDriver.ServerUnresponsiveSnapshot.Connection", PropertyKind.StructProperty, "FNetConnectionSnapshot", (PropertyFlags)0x10000000000000UL) { TypePath = "/Script/EmbarkNetDriver.NetConnectionSnapshot", StructFlags = (StructFlags)0x1201U, Children = ["/Script/EmbarkNetDriver.NetConnectionSnapshot.CaptureRealtime", "/Script/EmbarkNetDriver.NetConnectionSnapshot.BaseInfo", "/Script/EmbarkNetDriver.NetConnectionSnapshot.InTotalPacketsLost", "/Script/EmbarkNetDriver.NetConnectionSnapshot.OutTotalPacketsLost", "/Script/EmbarkNetDriver.NetConnectionSnapshot.OutTotalAcks", "/Script/EmbarkNetDriver.NetConnectionSnapshot.InBytesPerSecond", "/Script/EmbarkNetDriver.NetConnectionSnapshot.OutBytesPerSecond", "/Script/EmbarkNetDriver.NetConnectionSnapshot.InPacketsPerSecond", "/Script/EmbarkNetDriver.NetConnectionSnapshot.OutPacketsPerSecond", "/Script/EmbarkNetDriver.NetConnectionSnapshot.TotalOutOfOrderPackets", "/Script/EmbarkNetDriver.NetConnectionSnapshot.TotalOutOfOrderPacketsLost", "/Script/EmbarkNetDriver.NetConnectionSnapshot.TotalOutOfOrderPacketsRecovered", "/Script/EmbarkNetDriver.NetConnectionSnapshot.AvgLag", "/Script/EmbarkNetDriver.NetConnectionSnapshot.AverageJitterInMS"] },
@@ -1286,14 +1318,6 @@ internal static class GameReplicationPropertiesPart4
         new("/Script/Engine.Actor.Instigator", PropertyKind.ObjectProperty, "TObjectPtr<APawn>", (PropertyFlags)0x14D001100000224UL) { LayoutIndex = 9, TypePath = "/Script/Engine.Pawn" },
         new("/Script/Engine.Actor.Owner", PropertyKind.ObjectProperty, "TObjectPtr<AActor>", (PropertyFlags)0x11C001100000220UL) { LayoutIndex = 7, TypePath = "/Script/Engine.Actor" },
         new("/Script/Engine.Actor.RemoteRole", PropertyKind.ByteProperty, "TEnumAsByte<ENetRole>", (PropertyFlags)0x48001040022A21UL) { LayoutIndex = 4, TypePath = "/Script/Engine.ENetRole" },
-    ];
-}
-
-/// <summary>Entries 1183 to 1462 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
-internal static class GameReplicationPropertiesPart5
-{
-    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
-    [
         new("/Script/Engine.Actor.ReplicatedMovement", PropertyKind.StructProperty, "FRepMovement", (PropertyFlags)0x40041100010021UL) { LayoutIndex = 6, TypePath = "/Script/Engine.RepMovement", StructFlags = (StructFlags)0x401401U, Children = ["/Script/Engine.RepMovement.LinearVelocity", "/Script/Engine.RepMovement.AngularVelocity", "/Script/Engine.RepMovement.Location", "/Script/Engine.RepMovement.Rotation", "/Script/Engine.RepMovement.Acceleration", "/Script/Engine.RepMovement.bRepAcceleration", "/Script/Engine.RepMovement.bRepPhysics", "/Script/Engine.RepMovement.bSimulatedPhysicSleep", "/Script/Engine.RepMovement.ServerFrame", "/Script/Engine.RepMovement.ServerPhysicsHandle", "/Script/Engine.RepMovement.LocationQuantizationLevel", "/Script/Engine.RepMovement.VelocityQuantizationLevel", "/Script/Engine.RepMovement.RotationQuantizationLevel"] },
         new("/Script/Engine.Actor.Role", PropertyKind.ByteProperty, "TEnumAsByte<ENetRole>", (PropertyFlags)0x48001040020A21UL) { LayoutIndex = 8, TypePath = "/Script/Engine.ENetRole" },
         new("/Script/Engine.Actor.bCanBeDamaged", PropertyKind.BoolProperty, "uint8", (PropertyFlags)0x48001001000025UL) { LayoutIndex = 3 },
@@ -1558,6 +1582,14 @@ internal static class GameReplicationPropertiesPart5
         new("/Script/Engine.PlayerController.ClientTeamMessage.SenderPlayerState", PropertyKind.ObjectProperty, "APlayerState*", (PropertyFlags)0x18001000000280UL) { TypePath = "/Script/Engine.PlayerState" },
         new("/Script/Engine.PlayerController.ClientTeamMessage.Type", PropertyKind.NameProperty, "FName", (PropertyFlags)0x18001040000280UL) { LayoutIndex = 2 },
         new("/Script/Engine.PlayerController.ClientTravelInternal.MapPackageGuid", PropertyKind.StructProperty, "FGuid", (PropertyFlags)0x18001040000280UL) { LayoutIndex = 3, TypePath = "/Script/CoreUObject.Guid", StructFlags = (StructFlags)0x3E83BU, Children = ["/Script/CoreUObject.Guid.A", "/Script/CoreUObject.Guid.B", "/Script/CoreUObject.Guid.C", "/Script/CoreUObject.Guid.D"] },
+    ];
+}
+
+/// <summary>Entries 1471 to 1667 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
+internal static class GameReplicationPropertiesPart6
+{
+    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
+    [
         new("/Script/Engine.PlayerController.ClientTravelInternal.TravelType", PropertyKind.ByteProperty, "TEnumAsByte<ETravelType>", (PropertyFlags)0x18001040000280UL) { LayoutIndex = 1, TypePath = "/Script/Engine.ETravelType" },
         new("/Script/Engine.PlayerController.ClientTravelInternal.URL", PropertyKind.StrProperty, "FString", (PropertyFlags)0x18000000000280UL),
         new("/Script/Engine.PlayerController.ClientTravelInternal.bSeamless", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x18001040000280UL) { LayoutIndex = 2 },
@@ -1574,14 +1606,6 @@ internal static class GameReplicationPropertiesPart5
         new("/Script/Engine.PlayerController.ClientUpdateLevelStreamingStatus.bNewShouldBlockOnUnload", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x18001040000280UL) { LayoutIndex = 7 },
         new("/Script/Engine.PlayerController.ClientUpdateMultipleLevelsStreamingStatus.LevelStatuses", PropertyKind.ArrayProperty, "TArray", (PropertyFlags)0x10000008000282UL) { Inner = "/Script/Engine.PlayerController.ClientUpdateMultipleLevelsStreamingStatus.LevelStatuses.LevelStatuses" },
         new("/Script/Engine.PlayerController.ClientUpdateMultipleLevelsStreamingStatus.LevelStatuses.LevelStatuses", PropertyKind.StructProperty, "FUpdateLevelStreamingLevelStatus", (PropertyFlags)0x1000000000UL) { TypePath = "/Script/Engine.UpdateLevelStreamingLevelStatus", StructFlags = (StructFlags)0x1001U, Children = ["/Script/Engine.UpdateLevelStreamingLevelStatus.PackageName", "/Script/Engine.UpdateLevelStreamingLevelStatus.LODIndex", "/Script/Engine.UpdateLevelStreamingLevelStatus.bNewShouldBeLoaded", "/Script/Engine.UpdateLevelStreamingLevelStatus.bNewShouldBeVisible", "/Script/Engine.UpdateLevelStreamingLevelStatus.bNewShouldBlockOnLoad", "/Script/Engine.UpdateLevelStreamingLevelStatus.bNewShouldBlockOnUnload", "/Script/Engine.UpdateLevelStreamingLevelStatus.LevelTransform"] },
-    ];
-}
-
-/// <summary>Entries 1463 to 1650 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
-internal static class GameReplicationPropertiesPart6
-{
-    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
-    [
         new("/Script/Engine.PlayerController.ClientWasKicked.KickReason", PropertyKind.TextProperty, "FText", (PropertyFlags)0x10000008000082UL),
         new("/Script/Engine.PlayerController.OnServerStartedVisualLogger.bIsLogging", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x18001040000280UL),
         new("/Script/Engine.PlayerController.ServerAcknowledgePossession.P", PropertyKind.ObjectProperty, "APawn*", (PropertyFlags)0x18001000000280UL) { TypePath = "/Script/Engine.Pawn" },
@@ -1763,6 +1787,14 @@ internal static class GameReplicationPropertiesPart6
         new("/Script/GameplayAbilities.AbilitySystemComponent.NetMulticast_InvokeGameplayCuesExecuted.PredictionKey", PropertyKind.StructProperty, "FPredictionKey", (PropertyFlags)0x18001000000080UL) { LayoutIndex = 1, TypePath = "/Script/GameplayAbilities.PredictionKey", StructFlags = (StructFlags)0x1403U, Children = ["/Script/GameplayAbilities.PredictionKey.Current", "/Script/GameplayAbilities.PredictionKey.base", "/Script/GameplayAbilities.PredictionKey.bIsServerInitiated"] },
         new("/Script/GameplayAbilities.AbilitySystemComponent.NetMulticast_InvokeGameplayCuesExecuted_WithParams.GameplayCueParameters", PropertyKind.StructProperty, "FGameplayCueParameters", (PropertyFlags)0x10008000000080UL) { LayoutIndex = 2, TypePath = "/Script/GameplayAbilities.GameplayCueParameters", StructFlags = (StructFlags)0x1405U, Children = ["/Script/GameplayAbilities.GameplayCueParameters.NormalizedMagnitude", "/Script/GameplayAbilities.GameplayCueParameters.RawMagnitude", "/Script/GameplayAbilities.GameplayCueParameters.EffectContext", "/Script/GameplayAbilities.GameplayCueParameters.MatchedTagName", "/Script/GameplayAbilities.GameplayCueParameters.OriginalTag", "/Script/GameplayAbilities.GameplayCueParameters.AggregatedSourceTags", "/Script/GameplayAbilities.GameplayCueParameters.AggregatedTargetTags", "/Script/GameplayAbilities.GameplayCueParameters.Location", "/Script/GameplayAbilities.GameplayCueParameters.Normal", "/Script/GameplayAbilities.GameplayCueParameters.Instigator", "/Script/GameplayAbilities.GameplayCueParameters.EffectCauser", "/Script/GameplayAbilities.GameplayCueParameters.SourceObject", "/Script/GameplayAbilities.GameplayCueParameters.PhysicalMaterial", "/Script/GameplayAbilities.GameplayCueParameters.GameplayEffectLevel", "/Script/GameplayAbilities.GameplayCueParameters.AbilityLevel", "/Script/GameplayAbilities.GameplayCueParameters.TargetAttachComponent", "/Script/GameplayAbilities.GameplayCueParameters.bReplicateLocationWhenUsingMinimalRepProxy", "/Script/GameplayAbilities.GameplayCueParameters.ServerTimestamp_Secs", "/Script/GameplayAbilities.GameplayCueParameters.AffectedPartIDs"] },
         new("/Script/GameplayAbilities.AbilitySystemComponent.NetMulticast_InvokeGameplayCuesExecuted_WithParams.GameplayCueTags", PropertyKind.StructProperty, "FGameplayTagContainer", (PropertyFlags)0x10000000000082UL) { TypePath = "/Script/GameplayTags.GameplayTagContainer", StructFlags = (StructFlags)0x621C03U, Children = ["/Script/GameplayTags.GameplayTagContainer.GameplayTags", "/Script/GameplayTags.GameplayTagContainer.ParentTags"] },
+    ];
+}
+
+/// <summary>Entries 1668 to 1862 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
+internal static class GameReplicationPropertiesPart7
+{
+    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
+    [
         new("/Script/GameplayAbilities.AbilitySystemComponent.NetMulticast_InvokeGameplayCuesExecuted_WithParams.PredictionKey", PropertyKind.StructProperty, "FPredictionKey", (PropertyFlags)0x18001000000080UL) { LayoutIndex = 1, TypePath = "/Script/GameplayAbilities.PredictionKey", StructFlags = (StructFlags)0x1403U, Children = ["/Script/GameplayAbilities.PredictionKey.Current", "/Script/GameplayAbilities.PredictionKey.base", "/Script/GameplayAbilities.PredictionKey.bIsServerInitiated"] },
         new("/Script/GameplayAbilities.AbilitySystemComponent.OwnerActor", PropertyKind.ObjectProperty, "TObjectPtr<AActor>", (PropertyFlags)0x14C001100000220UL) { LayoutIndex = 2, TypePath = "/Script/Engine.Actor" },
         new("/Script/GameplayAbilities.AbilitySystemComponent.RepAnimMontageInfo", PropertyKind.StructProperty, "FGameplayAbilityRepAnimMontage", (PropertyFlags)0x20081100000020UL) { LayoutIndex = 5, TypePath = "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage", StructFlags = (StructFlags)0x1401U, Children = ["/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.Animation", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.SlotName", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.PlayRate", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.position", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.BlendTime", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.BlendOutTime", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.PlayCount", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.NextSectionID", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.PlayInstanceId", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.IsStopped", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.SkipPositionCorrection", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.bRepPosition", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.bSkipPlayRate", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.PredictionKey", "/Script/GameplayAbilities.GameplayAbilityRepAnimMontage.SectionIdToPlay"] },
@@ -1770,14 +1802,6 @@ internal static class GameReplicationPropertiesPart6
         new("/Script/GameplayAbilities.AbilitySystemComponent.ReplicatedPredictionKeyMap", PropertyKind.StructProperty, "FReplicatedPredictionKeyMap", (PropertyFlags)0x10000000002020UL) { LayoutIndex = 14, TypePath = "/Script/GameplayAbilities.ReplicatedPredictionKeyMap", StructFlags = (StructFlags)0x101001U, Children = ["/Script/NetCore.FastArraySerializer.IDCounter", "/Script/NetCore.FastArraySerializer.ArrayReplicationKey", "/Script/NetCore.FastArraySerializer.DeltaFlags", "/Script/GameplayAbilities.ReplicatedPredictionKeyMap.PredictionKeys"] },
         new("/Script/GameplayAbilities.AbilitySystemComponent.ServerAbilityRPCBatch.BatchInfo", PropertyKind.StructProperty, "FServerAbilityRPCBatch", (PropertyFlags)0x10000000000080UL) { TypePath = "/Script/GameplayAbilities.ServerAbilityRPCBatch", StructFlags = (StructFlags)0x1001U, Children = ["/Script/GameplayAbilities.ServerAbilityRPCBatch.AbilitySpecHandle", "/Script/GameplayAbilities.ServerAbilityRPCBatch.PredictionKey", "/Script/GameplayAbilities.ServerAbilityRPCBatch.TargetData", "/Script/GameplayAbilities.ServerAbilityRPCBatch.InputPressed", "/Script/GameplayAbilities.ServerAbilityRPCBatch.Ended", "/Script/GameplayAbilities.ServerAbilityRPCBatch.Started"] },
         new("/Script/GameplayAbilities.AbilitySystemComponent.ServerCancelAbility.AbilityToCancel", PropertyKind.StructProperty, "FGameplayAbilitySpecHandle", (PropertyFlags)0x18001000000080UL) { TypePath = "/Script/GameplayAbilities.GameplayAbilitySpecHandle", StructFlags = (StructFlags)0x1001U, Children = ["/Script/GameplayAbilities.GameplayAbilitySpecHandle.Handle"] },
-    ];
-}
-
-/// <summary>Entries 1651 to 1853 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
-internal static class GameReplicationPropertiesPart7
-{
-    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
-    [
         new("/Script/GameplayAbilities.AbilitySystemComponent.ServerCancelAbility.ActivationInfo", PropertyKind.StructProperty, "FGameplayAbilityActivationInfo", (PropertyFlags)0x10001000000080UL) { LayoutIndex = 1, TypePath = "/Script/GameplayAbilities.GameplayAbilityActivationInfo", StructFlags = (StructFlags)0x1001U, Children = ["/Script/GameplayAbilities.GameplayAbilityActivationInfo.ActivationMode", "/Script/GameplayAbilities.GameplayAbilityActivationInfo.bCanBeEndedByOtherInstance", "/Script/GameplayAbilities.GameplayAbilityActivationInfo.PredictionKeyWhenActivated"] },
         new("/Script/GameplayAbilities.AbilitySystemComponent.ServerCurrentMontageJumpToSectionName.ClientAnimation", PropertyKind.ObjectProperty, "UAnimSequenceBase*", (PropertyFlags)0x18001000000280UL) { TypePath = "/Script/Engine.AnimSequenceBase" },
         new("/Script/GameplayAbilities.AbilitySystemComponent.ServerCurrentMontageJumpToSectionName.SectionName", PropertyKind.NameProperty, "FName", (PropertyFlags)0x18001040000280UL) { LayoutIndex = 1 },
@@ -1966,6 +1990,14 @@ internal static class GameReplicationPropertiesPart7
         new("/Script/GameplayAbilities.GameplayTagCountContainer.Owner", PropertyKind.ObjectProperty, "TObjectPtr<UAbilitySystemComponent>", (PropertyFlags)0x14C001000080208UL) { TypePath = "/Script/GameplayAbilities.AbilitySystemComponent" },
         new("/Script/GameplayAbilities.MinimalReplicationTagCountMap.Owner", PropertyKind.ObjectProperty, "TObjectPtr<UAbilitySystemComponent>", (PropertyFlags)0x11C001000080208UL) { TypePath = "/Script/GameplayAbilities.AbilitySystemComponent" },
         new("/Script/GameplayAbilities.ModifierSpec.EvaluatedMagnitude", PropertyKind.FloatProperty, "float", (PropertyFlags)0x48001040000200UL),
+    ];
+}
+
+/// <summary>Entries 1863 to 1925 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
+internal static class GameReplicationPropertiesPart8
+{
+    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
+    [
         new("/Script/GameplayAbilities.PredictionKey.Current", PropertyKind.Int16Property, "int16", (PropertyFlags)0x18001040000200UL),
         new("/Script/GameplayAbilities.PredictionKey.bIsServerInitiated", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x18001040000200UL) { LayoutIndex = 2 },
         new("/Script/GameplayAbilities.PredictionKey.base", PropertyKind.Int16Property, "int16", (PropertyFlags)0x180010C0000200UL) { LayoutIndex = 1 },
@@ -1981,14 +2013,6 @@ internal static class GameReplicationPropertiesPart7
         new("/Script/GameplayAbilities.ServerAbilityRPCBatch.PredictionKey", PropertyKind.StructProperty, "FPredictionKey", (PropertyFlags)0x18001000000000UL) { LayoutIndex = 1, TypePath = "/Script/GameplayAbilities.PredictionKey", StructFlags = (StructFlags)0x1403U, Children = ["/Script/GameplayAbilities.PredictionKey.Current", "/Script/GameplayAbilities.PredictionKey.base", "/Script/GameplayAbilities.PredictionKey.bIsServerInitiated"] },
         new("/Script/GameplayAbilities.ServerAbilityRPCBatch.Started", PropertyKind.BoolProperty, "bool", (PropertyFlags)0x180010C0000200UL) { LayoutIndex = 5 },
         new("/Script/GameplayAbilities.ServerAbilityRPCBatch.TargetData", PropertyKind.StructProperty, "FGameplayAbilityTargetDataHandle", (PropertyFlags)0x10000000000000UL) { LayoutIndex = 2, TypePath = "/Script/GameplayAbilities.GameplayAbilityTargetDataHandle", StructFlags = (StructFlags)0x1403U },
-    ];
-}
-
-/// <summary>Entries 1854 to 1901 of the properties of <see cref="GameReplication.Catalog"/>.</summary>
-internal static class GameReplicationPropertiesPart8
-{
-    public static IReadOnlyList<PropertyDefinition> Entries { get; } =
-    [
         new("/Script/GameplayAbilities.TagContainerAggregator.CapturedActorTags", PropertyKind.StructProperty, "FGameplayTagContainer", (PropertyFlags)0x40000000000000UL) { TypePath = "/Script/GameplayTags.GameplayTagContainer", StructFlags = (StructFlags)0x621C03U, Children = ["/Script/GameplayTags.GameplayTagContainer.GameplayTags", "/Script/GameplayTags.GameplayTagContainer.ParentTags"] },
         new("/Script/GameplayAbilities.TagContainerAggregator.CapturedSpecTags", PropertyKind.StructProperty, "FGameplayTagContainer", (PropertyFlags)0x40000000000000UL) { LayoutIndex = 1, TypePath = "/Script/GameplayTags.GameplayTagContainer", StructFlags = (StructFlags)0x621C03U, Children = ["/Script/GameplayTags.GameplayTagContainer.GameplayTags", "/Script/GameplayTags.GameplayTagContainer.ParentTags"] },
         new("/Script/GameplayAbilities.TagContainerAggregator.ScopedTags", PropertyKind.StructProperty, "FGameplayTagContainer", (PropertyFlags)0x40000000000000UL) { LayoutIndex = 2, TypePath = "/Script/GameplayTags.GameplayTagContainer", StructFlags = (StructFlags)0x621C03U, Children = ["/Script/GameplayTags.GameplayTagContainer.GameplayTags", "/Script/GameplayTags.GameplayTagContainer.ParentTags"] },
@@ -2040,7 +2064,7 @@ internal static class GameReplicationPropertiesPart8
     ];
 }
 
-/// <summary>Entries 0 to 126 of the classes of <see cref="GameReplication.Catalog"/>.</summary>
+/// <summary>Entries 0 to 135 of the classes of <see cref="GameReplication.Catalog"/>.</summary>
 internal static class GameReplicationClassesPart0
 {
     public static IReadOnlyList<ClassSchema> Entries { get; } =
@@ -2052,7 +2076,13 @@ internal static class GameReplicationClassesPart0
         new("/Game/Pioneer/Core/GameModes/BP_PioneerGameMode.BP_PioneerGameMode_C", (ClassFlags)0xC4080DU, "/Script/Angelscript.PioneerGameModeSalvage", [], [], 0x295E1466U),
         new("/Game/Pioneer/Core/Gameplay/ActivatableZiplines/BP_ActivatableZipline.BP_ActivatableZipline_C", (ClassFlags)0xC40804U, "/Script/Angelscript.ActivatableStaticZipline", ["/Game/Pioneer/Core/Gameplay/ActivatableZiplines/BP_ActivatableZipline.BP_ActivatableZipline_C.bHasSpawnedCable", "/Game/Pioneer/Core/Gameplay/ActivatableZiplines/BP_ActivatableZipline.BP_ActivatableZipline_C.bHasBeenDeployed", "/Game/Pioneer/Core/Gameplay/ActivatableZiplines/BP_ActivatableZipline.BP_ActivatableZipline_C.bShowSecondAnchor"], [], 0x2704983FU),
         new("/Game/Pioneer/Effects/Blueprints/Animals/BP_AmbientBirds_Chaffinch.BP_AmbientBirds_Chaffinch_C", (ClassFlags)0xC40804U, "/Script/Engine.Actor", ["/Game/Pioneer/Effects/Blueprints/Animals/BP_AmbientBirds_Chaffinch.BP_AmbientBirds_Chaffinch_C.Overlapping"], [], 0xF193F594U),
+        new("/Game/Pioneer/Environment/Props/Interactables/MultiPowerStation_01/BP_MultiPowerStation.BP_MultiPowerStation_C", (ClassFlags)0xC40804U, "/Script/Angelscript.MultiPowerStation", [], [], 0xBB1F4B6AU),
+        new("/Game/Pioneer/Environment/Props/Interactables/PowerStation_01/BP_PowerStation.BP_PowerStation_C", (ClassFlags)0xC40804U, "/Script/Angelscript.PowerStation", [], [], 0x2FF7DEB0U),
+        new("/Game/Pioneer/Environment/Props/Interactables/PowerStation_01/BP_PowerStation_Clean.BP_PowerStation_Clean_C", (ClassFlags)0xC40804U, "/Script/Angelscript.PowerStation", [], [], 0x2FF7DEB0U),
         new("/Game/Pioneer/GameMode/DynamicEvents/BP_FlashFreezeLight.BP_FlashFreezeLight_C", (ClassFlags)0xC40804U, "/Script/Engine.Actor", ["/Game/Pioneer/GameMode/DynamicEvents/BP_FlashFreezeLight.BP_FlashFreezeLight_C.bIsOpen"], [], 0x2ED09B51U),
+        new("/Game/Pioneer/Interactables/Puzzles/BP_SignalDropzone.BP_SignalDropzone_C", (ClassFlags)0xC40804U, "/Script/Angelscript.SignalDropzone", [], [], 0x4BE6F5AU),
+        new("/Game/Pioneer/Interactables/Puzzles/BP_SignalMultiDropzone.BP_SignalMultiDropzone_C", (ClassFlags)0xC40804U, "/Script/Angelscript.SignalDropzone", [], [], 0x4BE6F5AU),
+        new("/Game/Pioneer/Interactables/Puzzles/BP_SignalRelay_Triple.BP_SignalRelay_Triple_C", (ClassFlags)0xC40804U, "/Script/Angelscript.SignalRelay", [], [], 0x4BE6F5AU),
         new("/Game/Pioneer/Items/TemplateDefaults/Deployable/Mine/BP_WItem_DeployableJumpMine_Base.BP_WItem_DeployableJumpMine_Base_C", (ClassFlags)0xC40804U, "/Script/Angelscript.WorldItem", [],
             [
                 new FunctionSchema("ReplicateToClient", (FunctionFlags)0xC004040U, []),
@@ -2200,6 +2230,7 @@ internal static class GameReplicationClassesPart0
         new("/Script/Angelscript.ItemContainerComponent", (ClassFlags)0xE40804U, "/Script/Angelscript.ItemContainerComponentBase", ["/Script/Angelscript.ItemContainerComponent.OpenTime", "/Script/Angelscript.ItemContainerComponent.Content"], [], 0x4A9FB690U),
         new("/Script/Angelscript.ItemContainerComponentBase", (ClassFlags)0xE40804U, "/Script/Angelscript.LootComponentBase", ["/Script/Angelscript.ItemContainerComponentBase.SoundData"], [], 0x46721129U),
         new("/Script/Angelscript.LandedExtractor", (ClassFlags)0xC40804U, "/Script/Angelscript.SimpleLootActivity", ["/Script/Angelscript.LandedExtractor.OperatingState", "/Script/Angelscript.LandedExtractor.RocketLaunchTimes", "/Script/Angelscript.LandedExtractor.RocketIsDisabledReplication", "/Script/Angelscript.LandedExtractor.RocketHatchIsExposed", "/Script/Angelscript.LandedExtractor.ServerLandedTimestamp", "/Script/Angelscript.LandedExtractor.ServerApproximateEndTimestamp"], [], 0x6C8D8A1FU),
+        new("/Script/Angelscript.LandedProbe", (ClassFlags)0xC40804U, "/Script/Angelscript.SimpleLootActivity", ["/Script/Angelscript.LandedProbe.OperatingState"], [], 0xA558A93BU),
         new("/Script/Angelscript.LaunchableSpawnOrchestrator", (ClassFlags)0xC40804U, "/Script/Angelscript.SpawnOrchestrator", ["/Script/Angelscript.LaunchableSpawnOrchestrator.OrchestrationInfo"], [], 0x98538101U),
         new("/Script/Angelscript.LockedRoomExploitPreventionArea", (ClassFlags)0xC40804U, "/Script/EmbarkGameplay.EmbarkActor", ["/Script/Angelscript.LockedRoomExploitPreventionArea.SystemState"], [], 0x6A35B2B1U),
         new("/Script/Angelscript.LootComponentBase", (ClassFlags)0xE40804U, "/Script/Engine.SceneComponent", [], [], 0x8318505BU),
@@ -2209,7 +2240,12 @@ internal static class GameReplicationClassesPart0
         new("/Script/Angelscript.LootStateMachineComponent", (ClassFlags)0xC40804U, "/Script/Engine.ActorComponent", ["/Script/Angelscript.LootStateMachineComponent.LootState", "/Script/Angelscript.LootStateMachineComponent.StateChangeTimestamp"], [], 0x4E728A73U),
         new("/Script/Angelscript.MapMarkerComponent", (ClassFlags)0xE40804U, "/Script/Angelscript.MapMarkerComponentInterface", ["/Script/Angelscript.MapMarkerComponent.bIsVisible"], [], 0x10F20B78U),
         new("/Script/Angelscript.MapMarkerComponentInterface", (ClassFlags)0xE40804U, "/Script/Engine.SceneComponent", [], [], 0x8318505BU),
+        new("/Script/Angelscript.MineBase", (ClassFlags)0xC40804U, "/Script/Angelscript.WorldItem", [],
+            [
+                new FunctionSchema("MulticastDetonate", (FunctionFlags)0x40D0U, []),
+            ], 0xF461108AU),
         new("/Script/Angelscript.MovablePlatform", (ClassFlags)0xC40804U, "/Script/Angelscript.WorldItem", ["/Script/Angelscript.MovablePlatform.PlatformStateSnapshot"], [], 0xCA33E43EU),
+        new("/Script/Angelscript.MultiPowerStation", (ClassFlags)0xC40804U, "/Script/EmbarkGameplay.EmbarkActor", ["/Script/Angelscript.MultiPowerStation.Drops", "/Script/Angelscript.MultiPowerStation.StateChangeTimeStamp"], [], 0xBB1F4B6AU),
         new("/Script/Angelscript.MultiStageSpawnOrchestrator", (ClassFlags)0xC40804U, "/Script/Angelscript.SpawnOrchestrator", ["/Script/Angelscript.MultiStageSpawnOrchestrator.OrchestrationInfo", "/Script/Angelscript.MultiStageSpawnOrchestrator.FollowTarget"], [], 0xA8016BF1U),
         new("/Script/Angelscript.PhysicsSpreadEffectWorldItem", (ClassFlags)0xC40804U, "/Script/Angelscript.WorldItem", ["/Script/Angelscript.PhysicsSpreadEffectWorldItem.SettledSpreadData"],
             [
@@ -2330,9 +2366,22 @@ internal static class GameReplicationClassesPart0
                 new FunctionSchema("ClientRegisterToPlayableAreas", (FunctionFlags)0x10000D0U, ["/Script/Angelscript.PlayableAreaAgentComponent.ClientRegisterToPlayableAreas.InPlayableAreas"]),
             ], 0xCAAAEE3EU),
         new("/Script/Angelscript.PlayableAreaLimiter", (ClassFlags)0xC40804U, "/Script/EmbarkGameplay.EmbarkActor", ["/Script/Angelscript.PlayableAreaLimiter.bPlayableAreaActive"], [], 0xB8DBBD25U),
+        new("/Script/Angelscript.PowerStation", (ClassFlags)0xC40804U, "/Script/EmbarkGameplay.EmbarkActor", ["/Script/Angelscript.PowerStation.HatchState", "/Script/Angelscript.PowerStation.Activations"], [], 0x2FF7DEB0U),
         new("/Script/Angelscript.PowerSwitch", (ClassFlags)0xC40804U, "/Script/Angelscript.WorldItem", ["/Script/Angelscript.PowerSwitch.bSwitchEngaged"], [], 0x48DA1697U),
         new("/Script/Angelscript.PowerSwitchBase", (ClassFlags)0xC40804U, "/Script/Engine.Actor", ["/Script/Angelscript.PowerSwitchBase.SwitchState", "/Script/Angelscript.PowerSwitchBase.EnabledState", "/Script/Angelscript.PowerSwitchBase.EnabledStateChangedTimestamp", "/Script/Angelscript.PowerSwitchBase.SwitchStateChangedTimestamp"], [], 0x4E7E60AAU),
         new("/Script/Angelscript.PowerSwitchDropzoneActivatable", (ClassFlags)0xC40804U, "/Script/Angelscript.PowerSwitchBase", [], [], 0x4E7E60AAU),
+        new("/Script/Angelscript.ProjectileDeflectService", (ClassFlags)0xE40804U, "/Script/Angelscript.ConstructableServiceComponentBaseAS", ["/Script/Angelscript.ProjectileDeflectService.LatestData"],
+            [
+                new FunctionSchema("Multicast_OnDeflect", (FunctionFlags)0x40D0U, ["/Script/Angelscript.ProjectileDeflectService.Multicast_OnDeflect.QuantizedImpactLocation"]),
+            ], 0x2DD4264U),
+    ];
+}
+
+/// <summary>Entries 136 to 236 of the classes of <see cref="GameReplication.Catalog"/>.</summary>
+internal static class GameReplicationClassesPart1
+{
+    public static IReadOnlyList<ClassSchema> Entries { get; } =
+    [
         new("/Script/Angelscript.RemoteEffectPlayerProxy", (ClassFlags)0xE40804U, "/Script/Engine.ActorComponent", [],
             [
                 new FunctionSchema("Client_SpawnEffect", (FunctionFlags)0x5000050U, ["/Script/Angelscript.RemoteEffectPlayerProxy.Client_SpawnEffect.NiagaraSystem", "/Script/Angelscript.RemoteEffectPlayerProxy.Client_SpawnEffect.InLocation", "/Script/Angelscript.RemoteEffectPlayerProxy.Client_SpawnEffect.InRotation"]),
@@ -2344,14 +2393,10 @@ internal static class GameReplicationClassesPart0
                 new FunctionSchema("Client_StopWeaponSound", (FunctionFlags)0x5000050U, ["/Script/Angelscript.RemoteEffectPlayerProxy.Client_StopWeaponSound.NetGUID"]),
             ], 0xCAAAEE3EU),
         new("/Script/Angelscript.RepairInteractionComponent", (ClassFlags)0xE40804U, "/Script/Angelscript.StandardInteractionComponent", [], [], 0x791E97DBU),
-    ];
-}
-
-/// <summary>Entries 127 to 225 of the classes of <see cref="GameReplication.Catalog"/>.</summary>
-internal static class GameReplicationClassesPart1
-{
-    public static IReadOnlyList<ClassSchema> Entries { get; } =
-    [
+        new("/Script/Angelscript.ReplicatedMultiSphereDamageActor", (ClassFlags)0xC40804U, "/Script/Engine.Actor", [],
+            [
+                new FunctionSchema("Multicast_AddLocation", (FunctionFlags)0x40D0U, ["/Script/Angelscript.ReplicatedMultiSphereDamageActor.Multicast_AddLocation.Location", "/Script/Angelscript.ReplicatedMultiSphereDamageActor.Multicast_AddLocation.Rotation"]),
+            ], 0x295E1466U),
         new("/Script/Angelscript.SalvageExtractionMultiProbeContainer", (ClassFlags)0xC40804U, "/Script/Engine.Actor", ["/Script/Angelscript.SalvageExtractionMultiProbeContainer.EngagedProbes", "/Script/Angelscript.SalvageExtractionMultiProbeContainer.DoorAnimation_01", "/Script/Angelscript.SalvageExtractionMultiProbeContainer.DoorAnimation_02", "/Script/Angelscript.SalvageExtractionMultiProbeContainer.DoorAnimation_03", "/Script/Angelscript.SalvageExtractionMultiProbeContainer.StateData"], [], 0xA5B38A70U),
         new("/Script/Angelscript.SalvageExtractionPoint", (ClassFlags)0xC40804U, "/Script/Angelscript.SalvageExtractionPointBase", ["/Script/Angelscript.SalvageExtractionPoint.State", "/Script/Angelscript.SalvageExtractionPoint.StateChangeTimestamp"], [], 0xF9306095U),
         new("/Script/Angelscript.SalvageExtractionPointBase", (ClassFlags)0xC40804U, "/Script/Angelscript.WorldItem", ["/Script/Angelscript.SalvageExtractionPointBase.bCanExtract", "/Script/Angelscript.SalvageExtractionPointBase.ExtractionDataAsset", "/Script/Angelscript.SalvageExtractionPointBase.ExtractionInfo", "/Script/Angelscript.SalvageExtractionPointBase.bIsEnabled", "/Script/Angelscript.SalvageExtractionPointBase.TimeLeftAfterStartup"], [], 0x6176FE8CU),
@@ -2362,10 +2407,14 @@ internal static class GameReplicationClassesPart1
         new("/Script/Angelscript.SalvageExtractionPoint_Metro", (ClassFlags)0xC40804U, "/Script/Angelscript.SalvageExtractionPoint_Major", [], [], 0xF9306095U),
         new("/Script/Angelscript.SalvageExtractionPoint_Minor", (ClassFlags)0xC40804U, "/Script/Angelscript.SalvageExtractionPoint", [], [], 0xF9306095U),
         new("/Script/Angelscript.SequencePuzzleRelay", (ClassFlags)0xC40804U, "/Script/EmbarkGameplay.EmbarkActor", ["/Script/Angelscript.SequencePuzzleRelay.Activations"], [], 0x47711C75U),
+        new("/Script/Angelscript.SignalComponent", (ClassFlags)0xC40804U, "/Script/Engine.ActorComponent", ["/Script/Angelscript.SignalComponent.Progress", "/Script/Angelscript.SignalComponent.State", "/Script/Angelscript.SignalComponent.LastStateChangeTime"], [], 0xDDD73440U),
+        new("/Script/Angelscript.SignalDropzone", (ClassFlags)0xC40804U, "/Script/EmbarkGameplay.PreloadableEmbarkActor", [], [], 0x4BE6F5AU),
+        new("/Script/Angelscript.SignalRelay", (ClassFlags)0xC40804U, "/Script/EmbarkGameplay.PreloadableEmbarkActor", [], [], 0x4BE6F5AU),
         new("/Script/Angelscript.SimpleDoorActor", (ClassFlags)0xC40805U, "/Script/Angelscript.DoorBase", [], [], 0x99B77787U),
         new("/Script/Angelscript.SimpleLootActivity", (ClassFlags)0xC40804U, "/Script/EmbarkGameplay.PreloadableEmbarkActor", [], [], 0x4BE6F5AU),
         new("/Script/Angelscript.SpawnOrchestrator", (ClassFlags)0xC40804U, "/Script/EmbarkGameplay.PreloadableEmbarkActor", [], [], 0x4BE6F5AU),
         new("/Script/Angelscript.StandardInteractionComponent", (ClassFlags)0xE40804U, "/Script/Angelscript.BaseInteractionComponent", ["/Script/Angelscript.StandardInteractionComponent.InteractionType", "/Script/Angelscript.StandardInteractionComponent.HoldDuration", "/Script/Angelscript.StandardInteractionComponent.InteractionServerHoldStartedTime", "/Script/Angelscript.StandardInteractionComponent.bPersistHoldProgress", "/Script/Angelscript.StandardInteractionComponent.PersistedTime", "/Script/Angelscript.StandardInteractionComponent.RequiredItems", "/Script/Angelscript.StandardInteractionComponent.RequiredSkill", "/Script/Angelscript.StandardInteractionComponent.bEquipRaiderToolDuringInitialization", "/Script/Angelscript.StandardInteractionComponent.AlignmentTime", "/Script/Angelscript.StandardInteractionComponent.bUseAnimationContainer", "/Script/Angelscript.StandardInteractionComponent.bIsContinuousInteractionActive"], [], 0x791E97DBU),
+        new("/Script/Angelscript.StepOnMine", (ClassFlags)0xC40804U, "/Script/Angelscript.MineBase", ["/Script/Angelscript.StepOnMine.MineState"], [], 0xF3D824A5U),
         new("/Script/Angelscript.SupplyStation", (ClassFlags)0xC40804U, "/Script/Angelscript.WorldItem", ["/Script/Angelscript.SupplyStation.HatchState", "/Script/Angelscript.SupplyStation.StateChangeTimestamp", "/Script/Angelscript.SupplyStation.bActivationLightsActive", "/Script/Angelscript.SupplyStation.bIsLootDoorOpen"], [], 0x1C676DD2U),
         new("/Script/Angelscript.SyncedEmoteInteraction", (ClassFlags)0xE40804U, "/Script/Angelscript.StandardInteractionComponent", [], [], 0x791E97DBU),
         new("/Script/Angelscript.TarragonBouncingGrenadeWorldItem", (ClassFlags)0xC40804U, "/Script/Angelscript.GrenadeWorldItem", [],
@@ -2575,6 +2624,14 @@ internal static class GameReplicationClassesPart1
         new("/Script/Engine.World", (ClassFlags)0x30C800A0U, "/Script/CoreUObject.Object", [], [], 0x0U),
         new("/Script/Engine.WorldDataLayers", (ClassFlags)0x30C80AA4U, "/Script/Engine.Info", ["/Script/Engine.WorldDataLayers.RepActiveDataLayerNames", "/Script/Engine.WorldDataLayers.RepLoadedDataLayerNames", "/Script/Engine.WorldDataLayers.RepEffectiveActiveDataLayerNames", "/Script/Engine.WorldDataLayers.RepEffectiveLoadedDataLayerNames"], [], 0xEC2F5987U),
         new("/Script/Engine.WorldSettings", (ClassFlags)0x30C80AA4U, "/Script/Engine.Info", ["/Script/Engine.WorldSettings.bHighPriorityLoading", "/Script/Engine.WorldSettings.WorldGravityZ", "/Script/Engine.WorldSettings.NaniteSettings", "/Script/Engine.WorldSettings.TimeDilation", "/Script/Engine.WorldSettings.CinematicTimeDilation", "/Script/Engine.WorldSettings.PauserPlayerState"], [], 0x6670E028U),
+    ];
+}
+
+/// <summary>Entries 237 to 245 of the classes of <see cref="GameReplication.Catalog"/>.</summary>
+internal static class GameReplicationClassesPart2
+{
+    public static IReadOnlyList<ClassSchema> Entries { get; } =
+    [
         new("/Script/GameplayAbilities.AbilitySystemComponent", (ClassFlags)0x30E818A4U, "/Script/GameplayTasks.GameplayTasksComponent", ["/Script/GameplayAbilities.AbilitySystemComponent.ClientDebugStrings", "/Script/GameplayAbilities.AbilitySystemComponent.ServerDebugStrings", "/Script/GameplayAbilities.AbilitySystemComponent.OwnerActor", "/Script/GameplayAbilities.AbilitySystemComponent.AvatarActor", "/Script/GameplayAbilities.AbilitySystemComponent.ActivatableAbilities", "/Script/GameplayAbilities.AbilitySystemComponent.RepAnimMontageInfo", "/Script/GameplayAbilities.AbilitySystemComponent.ActiveGameplayEffects", "/Script/GameplayAbilities.AbilitySystemComponent.ActiveGameplayCues", "/Script/GameplayAbilities.AbilitySystemComponent.MinimalReplicationGameplayCues", "/Script/GameplayAbilities.AbilitySystemComponent.GameplayTagCountContainer", "/Script/GameplayAbilities.AbilitySystemComponent.BlockedAbilityBindings", "/Script/GameplayAbilities.AbilitySystemComponent.MinimalReplicationTags", "/Script/GameplayAbilities.AbilitySystemComponent.SpawnedAttributes", "/Script/GameplayAbilities.AbilitySystemComponent.ReplicatedLooseTags", "/Script/GameplayAbilities.AbilitySystemComponent.ReplicatedPredictionKeyMap"],
             [
                 new FunctionSchema("ClientActivateAbilityFailed", (FunctionFlags)0x1080CC2U, ["/Script/GameplayAbilities.AbilitySystemComponent.ClientActivateAbilityFailed.AbilityToActivate", "/Script/GameplayAbilities.AbilitySystemComponent.ClientActivateAbilityFailed.PredictionKey"]),
@@ -2621,14 +2678,6 @@ internal static class GameReplicationClassesPart1
                 new FunctionSchema("ServerStartRecordHistory", (FunctionFlags)0x220CC0U, []),
             ], 0xA5200BCBU),
         new("/Script/PioneerGameplay.Item_BaseType", (ClassFlags)0x30D008A1U, "/Script/EmbarkReplicatedSubobjects.ReplicatedSubobjectWithPreSave", [], [], 0x0U),
-    ];
-}
-
-/// <summary>Entries 226 to 229 of the classes of <see cref="GameReplication.Catalog"/>.</summary>
-internal static class GameReplicationClassesPart2
-{
-    public static IReadOnlyList<ClassSchema> Entries { get; } =
-    [
         new("/Script/PioneerGameplay.PioneerCharacterBase", (ClassFlags)0x30D008A5U, "/Script/EmbarkCharacter.EmbarkCharacterBase", [], [], 0x35578B12U),
         new("/Script/PioneerGameplay.PioneerCharacterMovementGlobalActorBase", (ClassFlags)0x30D008A4U, "/Script/EmbarkMovement.EmbarkCharacterMovementGlobalActorBase", [], [], 0x295E1466U),
         new("/Script/PioneerGameplay.PioneerLevelScriptActorBase", (ClassFlags)0x30D00AA4U, "/Script/Engine.LevelScriptActor", [], [], 0x295E1466U),

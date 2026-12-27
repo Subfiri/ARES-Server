@@ -120,13 +120,13 @@ public sealed class PlayerChannelsCopyTests
 
         (string Name, bool Shared)[] parts =
         [
-            .. owners.SelectMany(static owner => owner.Original.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .. owners.SelectMany(static owner => Fields(owner.Original.GetType())
                 .Where(field => field.FieldType.IsClass && field.FieldType.GetMethod(nameof(PlayerChannels.Copy), Type.EmptyTypes) is not null)
                 .Where(field => field.GetValue(owner.Original) is not null)
                 .Select(field => ($"{owner.Original.GetType().Name}.{field.Name}", ReferenceEquals(field.GetValue(owner.Original), field.GetValue(owner.Copy))))),
         ];
 
-        Assert.All((string[])["PlayerChannels._input", "PlayerChannels._effects", "PlayerLoot._reveal", "PlayerArcs._wrecks"], name => Assert.Contains(parts, part => part.Name == name));
+        Assert.All((string[])["PlayerChannels._input", "PlayerChannels._effects", "PlayerLoot._reveal", "PlayerArcs._wrecks", "PlayerHusks._search"], name => Assert.Contains(parts, part => part.Name == name));
         Assert.Empty(parts.Where(static part => part.Shared).Select(static part => part.Name));
     }
 
@@ -134,12 +134,17 @@ public sealed class PlayerChannelsCopyTests
     [Fact]
     public void A_connection_has_every_family_once()
     {
-        IEnumerable<string> all = typeof(IPlayerFamily).Assembly.GetTypes().Where(static type => type.IsClass && type.IsAssignableTo(typeof(IPlayerFamily))).Select(static type => type.Name);
+        IEnumerable<string> all = typeof(IPlayerFamily).Assembly.GetTypes().Where(static type => type is { IsClass: true, IsAbstract: false } && type.IsAssignableTo(typeof(IPlayerFamily)))
+            .Select(static type => type.Name);
 
         Assert.Equal(all.Order(StringComparer.Ordinal), Families(new ScriptedPlayer().Channels).Select(static family => family.GetType().Name).Order(StringComparer.Ordinal));
     }
 
     private static IReadOnlyList<IPlayerFamily> Families(PlayerChannels channels) => ((PlayerFamilies)Field(channels, "_families")!).All;
+
+    // Also the private ones of the classes a type is based on, which it does not list as its own.
+    private static IEnumerable<FieldInfo> Fields(Type? type) => type is null ? []
+        : Fields(type.BaseType).Concat(type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly));
 
     private static object? Field(object? owner, string name) =>
         owner?.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(owner);

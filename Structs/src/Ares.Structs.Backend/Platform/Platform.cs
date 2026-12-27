@@ -44,11 +44,29 @@ public static class GameSettingKeys
     public const string FieldRepairMultiplier = "in_round_repair_durability_reward_multiplier";
 }
 
-/// <summary>Response of <c>POST /v1/shared/localizations</c>.</summary>
-public sealed record EntriesResponse([property: JsonPropertyName("entries")] IReadOnlyList<UnknownEntry> Entries);
+/// <summary>Request of <c>POST /v1/shared/localizations</c>, sent once after sign-in.</summary>
+/// <param name="Locale">The language of the client, such as <c>en</c> or <c>pt-BR</c>.</param>
+public sealed record LocalizationRequest([property: JsonPropertyName("locale")] string? Locale);
+
+/// <summary>Response of <c>POST /v1/shared/localizations</c>: the texts that are not in the game's files.</summary>
+public sealed record LocalizationResponse([property: JsonPropertyName("entries")] IReadOnlyList<LocalizationEntry> Entries);
+
+/// <summary>A text of the backend in the language of the client.</summary>
+/// <param name="Namespace">What it is about, see <see cref="LocalizationNamespaces"/>: each has its own string table in the client.</param>
+/// <param name="Key">The key definitions name it by.</param>
+/// <param name="Source">The text.</param>
+public sealed record LocalizationEntry(
+    [property: JsonPropertyName("namespace")] string Namespace,
+    [property: JsonPropertyName("key")] string Key,
+    [property: JsonPropertyName("source")] string Source);
+
+/// <summary>Values of <see cref="LocalizationEntry.Namespace"/>.</summary>
+public static class LocalizationNamespaces
+{
+    /// <summary>The quests; the client's string table <c>ST_QuestDescription</c>.</summary>
+    public const string Quest = "Quest";
+}
 
 public sealed record UnknownRestriction;
 
 public sealed record UnknownVideoEncryptionKeys;
-
-public sealed record UnknownEntry;

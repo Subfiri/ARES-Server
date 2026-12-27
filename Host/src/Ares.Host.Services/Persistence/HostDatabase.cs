@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
 using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Quests;
 using Ares.Common.Game.Skills;
 using Ares.Host.Services.Accounts;
 using Ares.Host.Services.Inventory;
+using Ares.Structs.Backend.Progression;
 using MongoDB.Bson;
 using MongoDB.Bson.IO;
 using MongoDB.Driver;
@@ -18,6 +20,9 @@ public sealed class PersistenceException(string message, Exception cause) : Inva
 
 /// <summary>The skills a raid reservation holds, as its record stores them.</summary>
 internal sealed record ReservedSkills(IReadOnlyList<SkillRank> Ranks);
+
+/// <summary>The accepted quests a raid reservation holds, with the items for them in the stash, as its record stores them.</summary>
+internal sealed record ReservedQuests(IReadOnlyList<AcceptedQuest> Accepted, IReadOnlyList<ItemAssetAmount> ItemsInStash);
 
 /// <summary>
 /// One operator-owned MongoDB database per Host. Each account is one document: its sign-in fields
@@ -216,10 +221,15 @@ public sealed partial class HostDatabase : IDisposable
 
         PlayerLoadoutState loadout = Decode<PlayerLoadoutState>(record["loadout"], InventoryStore.SerializationOptions);
         PlayerInventory inventory = new(record["inventoryRevision"].AsInt64, new PlayerStash(0, []), loadout);
-        // A player without skills or recipe unlocks has none in the record either.
+        // A player without skills, recipe unlocks or accepted quests has none in the record either.
         IReadOnlyList<SkillRank> skills = record.TryGetValue("skills", out BsonValue? ranks) ? Decode<ReservedSkills>(ranks, InventoryStore.SerializationOptions).Ranks : [];
         IReadOnlyList<long> unlocks = record.TryGetValue("recipeUnlocks", out BsonValue? recipes) ? [.. recipes.AsBsonArray.Select(recipe => recipe.AsInt64)] : [];
-        return InventorySnapshots.Loadout(InventoryProjection.Create(catalog, userId, inventory).Snapshot, skills, unlocks);
+        ReservedQuests quests = record.TryGetValue("quests", out BsonValue? accepted) ? Decode<ReservedQuests>(accepted, InventoryStore.SerializationOptions) : new ReservedQuests([], []);
+        return InventorySnapshots.Loadout(InventoryProjection.Create(catalog, userId, inventory).Snapshot, skills, unlocks) with
+        {
+            Quests = quests.Accepted,
+            QuestItemsInStash = quests.ItemsInStash,
+        };
     }
 
     internal void SaveInventory(InventoryCatalog catalog, long userId, PlayerInventory inventory, long version, InventoryReservation? reservation, string? previousTicket,
@@ -298,6 +308,11 @@ public sealed partial class HostDatabase : IDisposable
         if (reservation.Loadout.RecipeUnlocks is [_, ..] unlocks)
         {
             document["recipeUnlocks"] = new BsonArray(unlocks);
+        }
+
+        if (reservation.Loadout.Quests is [_, ..] quests)
+        {
+            document["quests"] = Encode(new ReservedQuests(quests, reservation.Loadout.QuestItemsInStash), InventoryStore.SerializationOptions);
         }
 
         _reservations.InsertOne(session, document, cancellationToken: cancellationToken);

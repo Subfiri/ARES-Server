@@ -37,15 +37,31 @@ internal static class SequenceLengthReader
     /// <exception cref="InvalidDataException">As for <see cref="Seconds"/>, or the animation has several curves.</exception>
     public static Vector3D Offset(MapRuleSources sources, ExportRef animation, double seconds)
     {
-        IReadOnlyList<CookedPackage> curves = Curves(sources, animation);
-        return curves.Count == 1
-            ? new Vector3D(Track(0), Track(1), Track(2))
-            : throw new InvalidDataException($"{animation.Path} refers to {curves.Count} curves, not one");
+        CookedPackage curve = Curve(sources, animation);
+        return new Vector3D(Moved(0), Moved(1), Moved(2));
 
-        double Track(int axis) => FloatCurve.Evaluate(
-            CurveKeyReader.ReadUnweighted(curves[0], curves[0].Exports[0], AnimationFormats.TranslateRotateCurveTrailer, AnimationFormats.TranslateRotateCurveTranslation + axis),
-            seconds * ExtractionDefaults.AnimationPlaySpeed, 0);
+        double Moved(int axis) => FloatCurve.Evaluate(Track(curve, AnimationFormats.TranslateRotateCurveTranslation + axis), seconds * ExtractionDefaults.AnimationPlaySpeed, 0);
     }
+
+    /// <summary>
+    /// How <paramref name="animation"/> turns its component, for an animation of a single translate-rotate curve. The animation
+    /// class plays at <see cref="ExtractionDefaults.AnimationPlaySpeed"/>, so the curve's times are seconds.
+    /// </summary>
+    /// <exception cref="InvalidDataException">As for <see cref="Offset"/>.</exception>
+    public static MultiProbeTilt Tilt(MapRuleSources sources, ExportRef animation)
+    {
+        CookedPackage curve = Curve(sources, animation);
+        return new MultiProbeTilt(Turned(0), Turned(1), Turned(2));
+
+        IReadOnlyList<FloatCurveKey> Turned(int axis) => Track(curve, AnimationFormats.TranslateRotateCurveRotation + axis);
+    }
+
+    private static CookedPackage Curve(MapRuleSources sources, ExportRef animation) => Curves(sources, animation) is [var curve]
+        ? curve
+        : throw new InvalidDataException($"{animation.Path} does not refer to one curve");
+
+    private static IReadOnlyList<FloatCurveKey> Track(CookedPackage curve, int member) =>
+        CurveKeyReader.ReadUnweighted(curve, curve.Exports[0], AnimationFormats.TranslateRotateCurveTrailer, member);
 
     /// <summary>The curve packages the tracks of <paramref name="animation"/> refer to, in name order, each with its one curve.</summary>
     private static IReadOnlyList<CookedPackage> Curves(MapRuleSources sources, ExportRef animation)

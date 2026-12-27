@@ -66,7 +66,11 @@ public sealed record ArcWandering(double Radius, double Least, double RestSecond
 /// <param name="Bone">Its bone.</param>
 /// <param name="TurnRate">Fastest turn, in degrees per second.</param>
 /// <param name="GunTilt">How far the gun it carries tilts up and down, in degrees.</param>
-public sealed record ArcTurningHead(string Bone, double TurnRate, double GunTilt);
+public sealed record ArcTurningHead(string Bone, double TurnRate, double GunTilt)
+{
+    /// <summary>How far it hangs to its right while the ARC staggers, in degrees, to its left below zero; zero for one that does not hang.</summary>
+    public double SlumpDegrees { get; init; }
+}
 
 /// <summary>Where one foot stands, as seen from above, and when it steps.</summary>
 /// <param name="Bone">The bone of the leg's lower part.</param>

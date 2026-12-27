@@ -48,6 +48,9 @@ public sealed record ArcProfile
     /// <summary>When it jumps, or null for an ARC that does not.</summary>
     public ArcJumpProfile? Jump { get; init; }
 
+    /// <summary>When it fires which of its lasers, or null for an ARC without any.</summary>
+    public ArcLaserProfile? Lasers { get; init; }
+
     /// <summary>When it stomps, or null for an ARC that does not.</summary>
     public ArcStompProfile? Stomp { get; init; }
 
@@ -56,6 +59,12 @@ public sealed record ArcProfile
 
     /// <summary>When it throws players off who stand on it, or null for an ARC that does not.</summary>
     public ArcThrowOffProfile? ThrowOff { get; init; }
+
+    /// <summary>What makes it stagger, the first that fits a part that breaks; none for an ARC that does not.</summary>
+    public IReadOnlyList<ArcStaggerProfile> Staggers { get; init; } = [];
+
+    /// <summary>When it puts up its shield, or null for an ARC without one.</summary>
+    public ArcShieldProfile? Shield { get; init; }
 
     /// <summary>How it flies, or null for an ARC that moves some other way.</summary>
     public ArcMovementProfile? Flight => Movement as ArcMovementProfile;

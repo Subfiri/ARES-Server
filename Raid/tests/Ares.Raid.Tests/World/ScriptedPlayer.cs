@@ -143,6 +143,9 @@ internal sealed class ScriptedPlayer
     /// </summary>
     public (double Height, double Down)? Camera { get; init; }
 
+    /// <summary>Which way the camera of every input looks, in radians, when that is not where the character does.</summary>
+    public double? CameraYaw { get; init; }
+
     /// <summary>
     /// Where a client whose character moves as the raid has it is when it sends its next input, one frame after the last: that
     /// tick is not simulated yet. A client that reported where the raid has it now would hold its character back.
@@ -477,7 +480,7 @@ internal sealed class ScriptedPlayer
             Now = Math.Max(now, _firstInput.Value.At + ((latest - (double)_firstInput.Value.Frame - InputPace.SlackFrames) * PawnBlackboard.TickSeconds));
         }
 
-        Channels.ObserveDirect(PendulumInput.DirectStreamKind, InputPayload(baseline, latest, press, (_focus, focus), (_position, position), _inventoryInputs, _weaponInputs, _movementInputs, request, _equipInputs, Yaw, Camera, MovingGround));
+        Channels.ObserveDirect(PendulumInput.DirectStreamKind, InputPayload(baseline, latest, press, (_focus, focus), (_position, position), _inventoryInputs, _weaponInputs, _movementInputs, request, _equipInputs, Yaw, Camera, MovingGround, CameraYaw));
         (_focus, _position) = (focus, position);
         Channels.Commit();
         Now = now;
@@ -506,7 +509,7 @@ internal sealed class ScriptedPlayer
     private static byte[] InputPayload(uint baseline, uint latest, ulong? press, (ulong Baseline, ulong Latest) focus, (Vector3D? Baseline, Vector3D? Latest) reported, Dictionary<uint, InventoryCommand> inventory,
         Dictionary<uint, ulong>? weapons = null, Dictionary<uint, (sbyte Forward, MovementButtons Buttons)>? movement = null, int request = PendulumInput.PressRequest,
         SortedDictionary<uint, (ulong Target, byte Change)>? equips = null, double? yaw = null, (double Height, double Down)? camera = null,
-        Dictionary<uint, ReportedGround>? grounds = null)
+        Dictionary<uint, ReportedGround>? grounds = null, double? cameraYaw = null)
     {
         BitWriter writer = new();
         writer.WriteBit(true);
@@ -572,7 +575,7 @@ internal sealed class ScriptedPlayer
                             Quantized(descriptor, PendulumInput.PositionXField, at.X),
                             Quantized(descriptor, PendulumInput.PositionYField, at.Y),
                             Quantized(descriptor, PendulumInput.PositionZField, at.Z),
-                            .. camera is { } eyes ? Eyes(descriptor, eyes.Height) : [],
+                            .. camera is { } eyes ? Eyes(descriptor, eyes.Height, cameraYaw ?? yaw ?? 0, -eyes.Down) : [],
                         ]);
                         break;
                 }
@@ -650,8 +653,10 @@ internal sealed class ScriptedPlayer
     }
 
     // A camera straight above the feet.
-    private static PendulumIntegerValue[] Eyes(int descriptor, double height) =>
+    private static PendulumValue[] Eyes(int descriptor, double height, double yaw, double pitch) =>
     [
+        new PendulumQuaternionValue(PendulumInput.CameraRotationField, PendulumRotations.FromRotation(yaw, pitch, 0,
+            (PendulumQuaternionField)PendulumRegistry.Descriptors[descriptor].Fields[PendulumInput.CameraRotationField])),
         Quantized(descriptor, PendulumInput.CameraPositionXField, 0, PendulumInput.CameraPositionRange),
         Quantized(descriptor, PendulumInput.CameraPositionXField + 1, 0, PendulumInput.CameraPositionRange),
         Quantized(descriptor, PendulumInput.CameraPositionXField + 2, height, PendulumInput.CameraPositionRange),

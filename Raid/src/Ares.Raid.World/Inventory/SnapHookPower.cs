@@ -37,13 +37,14 @@ internal sealed class SnapHookPower(GameDataSet data)
     internal ulong FieldValue(uint frame) =>
         (ulong)Math.Round(_powerByFrame.GetValueOrDefault(frame, Power) / SnapHookParameters.PowerMaximum * QuickItemProtocol.GadgetPowerMaximum, MidpointRounding.AwayFromZero);
 
-    /// <summary>Ends or starts a throw on one input frame, then recharges it.</summary>
+    /// <summary>Ends or starts a throw on one input frame, then recharges it unless paused.</summary>
     /// <param name="input">The client's weapon controls.</param>
     /// <param name="frame">The input frame.</param>
     /// <param name="itemInHand">Whether a quick-use item is in hand.</param>
     /// <param name="hookReady">Whether the item in hand is a Snap Hook that is not being put away.</param>
+    /// <param name="pauseRecharge">Whether an active gadget is pausing power recharge on this frame.</param>
     /// <returns>Whether a throw ended or started.</returns>
-    internal bool Update(WeaponInput input, uint frame, bool itemInHand, bool hookReady)
+    internal bool Update(WeaponInput input, uint frame, bool itemInHand, bool hookReady, bool pauseRecharge = false)
     {
         bool changed = false;
         if (_hookOut is { Released: null } hook && frame > hook.Thrown && (input.AllowPrimary || !itemInHand))
@@ -67,8 +68,31 @@ internal sealed class SnapHookPower(GameDataSet data)
             changed = true;
         }
 
-        Recharge(frame);
+        Recharge(frame, pauseRecharge);
         return changed;
+    }
+
+    /// <summary>Consumes gadget power for a gadget activation or continuous drain, down to 0.</summary>
+    /// <param name="amount">Power to spend, on the 0–<see cref="SnapHookParameters.PowerMaximum"/> scale.</param>
+    /// <param name="frame">The input frame on which the power is spent.</param>
+    /// <returns>Whether power changed.</returns>
+    internal bool Consume(double amount, uint frame)
+    {
+        if (amount <= 0 || Power <= 0)
+        {
+            return false;
+        }
+
+        double next = Math.Max(0, Power - amount);
+        if (next.Equals(Power))
+        {
+            return false;
+        }
+
+        Power = next;
+        _unpausedPower = next;
+        _powerByFrame[frame] = next;
+        return true;
     }
 
     /// <summary>Calls a hook that is out back, whatever the client did since. One still in its flight gives its power back.</summary>
@@ -98,13 +122,36 @@ internal sealed class SnapHookPower(GameDataSet data)
         double Refunded(double power) => Math.Min(SnapHookParameters.PowerMaximum, power + data.Movement.SnapHookItem.ActivationCost);
     }
 
-    /// <summary>One frame of gadget power recharge, paused for a thrown hook from the pause time on.</summary>
-    internal void Recharge(uint frame)
+    /// <summary>Gadget power another gadget takes a second while it is on, in place of the recharge; 0 for none.</summary>
+    internal double Drain { get; set; }
+
+    /// <summary>Takes the gadget power that switching a gadget on costs.</summary>
+    /// <param name="cost">The power.</param>
+    /// <param name="frame">The input frame.</param>
+    internal void Spend(double cost, uint frame)
     {
-        _unpausedPower = Math.Min(SnapHookParameters.PowerMaximum, SnapHookThrow.RechargePower(_unpausedPower, PawnBlackboard.TickSeconds));
-        if (_hookOut is not { Released: null } hook || frame < hook.Thrown + s_rechargePauseFrames)
+        Power = Math.Max(0, Power - cost);
+        _unpausedPower = Power;
+        _powerByFrame[frame] = Power;
+    }
+
+    /// <summary>One frame of gadget power recharge, paused for a thrown hook from the pause time on or while a gadget drains power; or of <see cref="Drain"/>.</summary>
+    internal void Recharge(uint frame, bool pauseRecharge = false)
+    {
+        if (Drain > 0)
         {
-            Power = Math.Min(SnapHookParameters.PowerMaximum, SnapHookThrow.RechargePower(Power, PawnBlackboard.TickSeconds));
+            Spend(Drain * PawnBlackboard.TickSeconds, frame);
+            _powerByFrame.Remove(frame - 64);
+            return;
+        }
+
+        if (!pauseRecharge)
+        {
+            _unpausedPower = Math.Min(SnapHookParameters.PowerMaximum, SnapHookThrow.RechargePower(_unpausedPower, PawnBlackboard.TickSeconds));
+            if (_hookOut is not { Released: null } hook || frame < hook.Thrown + s_rechargePauseFrames)
+            {
+                Power = Math.Min(SnapHookParameters.PowerMaximum, SnapHookThrow.RechargePower(Power, PawnBlackboard.TickSeconds));
+            }
         }
 
         _powerByFrame[frame] = Power;

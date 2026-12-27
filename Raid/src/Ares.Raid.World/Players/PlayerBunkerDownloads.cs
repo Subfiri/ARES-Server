@@ -120,7 +120,7 @@ internal sealed class PlayerBunkerDownloads : ITimedFamily, IHeldDevices<(int Co
     {
         if (device.Role == BunkerDownloadRole.Retrieve && player.Raid.DownloadCatalog is { } catalog)
         {
-            player.Raid.Experience.Interacted(player.Member, catalog.Interaction(device.Console, device.Role), [GameNames.Interactions.RetrieveBunkerData], first: true);
+            player.Raid.Interacted(player.Member, catalog.Interaction(device.Console, device.Role), [GameNames.Interactions.RetrieveBunkerData], first: true);
         }
 
         return true;

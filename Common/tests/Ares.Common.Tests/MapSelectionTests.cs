@@ -129,12 +129,12 @@ public sealed class MapSelectionTests : IDisposable
     }
 
     [RealDataFact]
-    public void Data_with_maps_has_to_have_the_carried_objects()
+    public void Data_with_maps_has_to_have_the_carried_objects_and_the_probes_that_land()
     {
         // Data of an ARES that did not extract them yet.
         string manifest = Path.Combine(_directory, GameDataFiles.ManifestFileName);
         LinkRealDataExcept(manifest);
-        foreach (string table in new[] { MapTables.CarryableGroups(GameNames.Maps.Dam), MapTables.CarryableSpawners(GameNames.Maps.Dam), GameTables.Carryables })
+        foreach (string table in new[] { MapTables.CarryableGroups(GameNames.Maps.Dam), MapTables.CarryableSpawners(GameNames.Maps.Dam), GameTables.Carryables, GameTables.LandedProbes })
         {
             JsonNode listed = JsonNode.Parse(File.ReadAllText(Path.Combine(RealGameData.Directory!, GameDataFiles.ManifestFileName)))!;
             JsonArray files = listed["files"]!.AsArray();

@@ -16,7 +16,7 @@ internal sealed class HostConsole : OperatorConsole, ILoggerProvider
     public HostConsole(string mode, TextWriter? output = null, string? logFile = null)
         : base("ARES-Host", GameBuild.SteamBuildId.ToString(CultureInfo.InvariantCulture), mode, output, logFile)
     {
-        _commands = new HostCommands(Log);
+        _commands = new HostCommands(Log) { LogFile = logFile };
     }
 
     protected override string ActivityLine => $"Listen {Status("listening", "starting")}   |   Matchmaking {Status("local_matchmaking", "idle")}";

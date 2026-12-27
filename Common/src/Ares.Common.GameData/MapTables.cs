@@ -111,6 +111,14 @@ public static partial class MapTables
     /// <param name="mapName">The map's world name.</param>
     public static string CarryableGroups(string mapName) => GameDataFiles.MapFile(mapName, "carryable-groups.json");
 
+    /// <summary>The map's spawners of crashed ARCs (<see cref="GameTables.CrashedArcs"/>), in the form of <see cref="DynamicLootSpawners"/>.</summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string CrashedArcSpawners(string mapName) => GameDataFiles.MapFile(mapName, "crashed-arc-spawners.json");
+
+    /// <summary>The groups that pick which of those spawners run, in the form of <see cref="DynamicLootGroups"/>.</summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string CrashedArcGroups(string mapName) => GameDataFiles.MapFile(mapName, "crashed-arc-groups.json");
+
     /// <summary>
     /// The groups that pick which of the map's points of interest get another loot value for a raid
     /// (<see cref="DynamicLootValueGroup"/>), ordered by activity container; a directory without the table has none.

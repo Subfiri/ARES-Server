@@ -1,3 +1,4 @@
+using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.World;
 
 namespace Ares.Structs.Game.Enemies;
@@ -49,10 +50,11 @@ public static class BombardierArc
             "/Game/Pioneer/Enemies/ChonkMortar/ChonkPlatform/C_ChonkPlatform_Mortar.C_ChonkPlatform_Mortar_C",
             "/Game/Pioneer/Enemies/ChonkMortar/ChonkPlatform/C_ChonkPlatform_Mortar.Default__C_ChonkPlatform_Mortar_C"),
         "DA_EnemyType_ChonkPlatform_Mortar",
-        new ArcBlackboard(14, 20, BastionArc.TransformSlot, 4, BastionArc.CombatRecordSlot, 0, -1, 1, 0,
+        new ArcBlackboard(14, 20, BastionArc.TransformSlot, 4, -1, 0, -1, 1, 0,
         [
-            // The Bastion's, without its last variable.
-            .. BastionArc.Class.Blackboard.InitialState.SkipLast(1),
+            // The Bastion's, without its last variable. Its class has no animations.
+            .. BastionArc.Class.Blackboard.InitialState.SkipLast(2),
+            new PendulumVariable(BastionArc.AnimationsSlot, 36, 1, ArcAnimations.DescriptorId, []),
         ]),
         ArcAttributeSets.TwoPartSets,
         30000,
@@ -67,6 +69,9 @@ public static class BombardierArc
         Shockwaves = [new ArcAbility(PushBackCapabilityId, LeaperArc.ShockwaveStates)],
         Backup = ([("spotters", new ArcAbility(CallCapabilityId, s_callStates))], HeadPartId),
         ThrowOff = new ArcThrowOff(ThrowOffCapabilityId, HeadPivotPartId),
+
+        // The weak point of its head takes what is behind it along, that of each leg the lower half of the leg.
+        ChainedParts = new Dictionary<int, IReadOnlyList<int>> { [14] = [12, 13], [22] = [18], [28] = [24], [34] = [30], [40] = [36], [46] = [42], [52] = [48] },
     };
 }
 

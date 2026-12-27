@@ -41,7 +41,7 @@ public sealed class MapConditionContentTests : IDisposable
     [Theory]
     [InlineData("2026-12-24T14:30Z", "Spaceport", null, "Frigate")]
     [InlineData("2026-12-24T14:30Z", "TheBlueGate", "Spearmint", "Ceasefire")]
-    [InlineData("2026-12-24T14:59Z", "TheDam", null, null)]
+    [InlineData("2026-12-24T14:59Z", "TheDam", "ProbeHeist", null)]
     [InlineData("2026-12-24T15:00Z", "TheDam", "Harvester", "NightRaid")]
     [InlineData("2026-12-24T16:00Z", "BuriedCity", null, "Frigate")]
     [InlineData("2026-12-25T21:59Z", "TheDam", "HarvestSeason", null)]
@@ -60,14 +60,14 @@ public sealed class MapConditionContentTests : IDisposable
     }
 
     [Fact]
-    public void A_condition_off_the_placeholders_takes_its_turns()
+    public void A_placeholder_takes_no_turns()
     {
-        Assert.DoesNotContain("ProbeHeist", ShippedContent.Value.MapConditions.Maps["TheDam"].Names);
-        Assert.Contains("Ceasefire", ShippedContent.Value.MapConditions.Maps["TheDam"].Optional);
+        Assert.Equal("ProbeHeist", ShippedContent.Value.MapConditions.Maps["TheDam"].Regular[13]);
 
-        MapConditionSchedule schedule = Changed("[\"ProbeHeist\"]", "[]").MapConditions;
+        MapConditionSchedule schedule = Changed("\"placeholders\": []", "\"placeholders\": [\"ProbeHeist\"]").MapConditions;
 
-        Assert.Equal("ProbeHeist", schedule.Maps["TheDam"].Regular[13]);
+        Assert.DoesNotContain("ProbeHeist", schedule.Maps["TheDam"].Names);
+        Assert.Contains("Ceasefire", schedule.Maps["TheDam"].Optional);
     }
 
     [Fact]

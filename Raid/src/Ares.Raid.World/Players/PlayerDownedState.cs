@@ -156,6 +156,27 @@ public sealed class PlayerDownedState
         return taken;
     }
 
+    /// <summary>
+    /// Restores up to <paramref name="amount"/> downed health at <paramref name="at"/>, stopping at <paramref name="ceiling"/>.
+    /// Does nothing if dead or already at or above the ceiling.
+    /// </summary>
+    /// <param name="amount">Downed health to restore.</param>
+    /// <param name="ceiling">Maximum downed health this heal may reach.</param>
+    /// <param name="at">World time of the heal.</param>
+    /// <returns>The downed health actually restored.</returns>
+    public double Heal(double amount, double ceiling, double at)
+    {
+        RunTo(at);
+        if (IsDead || !(amount > 0) || DbnoHealth >= ceiling)
+        {
+            return 0;
+        }
+
+        double before = DbnoHealth;
+        DbnoHealth = Math.Min(ceiling, DbnoHealth + amount);
+        return DbnoHealth - before;
+    }
+
     private static void Check(GameplayEffectDefinition effect)
     {
         if (!effect.IsPeriodic || effect.Modifiers.Any(modifier => modifier.Attribute != PropertyNames.DbnoHealth

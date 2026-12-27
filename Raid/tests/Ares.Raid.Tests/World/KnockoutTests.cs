@@ -32,9 +32,10 @@ public sealed class KnockoutTests
         PlayerKnockout knockout = Assert.IsType<PlayerKnockout>(victim.Member.Vitals.Knockout);
         Assert.Equal(43L, knockout.Attacker);
 
-        // The downed player's own client and the attacker's see the knockout ongoing; the revive stays as it was.
+        // The downed player's own client and the attacker's see the knockout ongoing, the attacker's after the tag that holds the
+        // downed player in place; the revive stays as it was.
         Assert.Contains(victim.Sent, bunch => Same(bunch, Bunches.Actor(ChannelLayout.Pawn, state.DownedInteractionContent(interactions.Knockout, false, CurrentInteractionState.Ongoing).Write)));
-        Assert.Contains(attacker.Sent, bunch => Same(bunch, Bunches.Actor(PawnChannel(victim), state.DownedInteractionContent(interactions.Knockout, false, CurrentInteractionState.Ongoing).Write)));
+        Assert.Contains(attacker.Sent, bunch => BunchBits.EndsWith(bunch, Bunches.Actor(PawnChannel(victim), state.DownedInteractionContent(interactions.Knockout, false, CurrentInteractionState.Ongoing).Write)));
         Assert.True(victim.Member.Vitals.IsDbno);
 
         at = Hold(victim, attacker, ref frame, at, 40);
@@ -78,7 +79,7 @@ public sealed class KnockoutTests
         Assert.True(victim.Member.Vitals.IsDbno);
         Assert.Equal((0, 1), (attacker.Channels.Knockouts, attacker.Channels.InterruptedKnockouts));
         Assert.Contains(victim.Sent, bunch => Same(bunch, Bunches.Actor(ChannelLayout.Pawn, state.DownedInteractionContent(knockout, false, CurrentInteractionState.Idle).Write)));
-        Assert.Contains(attacker.Sent, bunch => Same(bunch, Bunches.Actor(PawnChannel(victim), state.DownedInteractionContent(knockout, false, CurrentInteractionState.Idle).Write)));
+        Assert.Contains(attacker.Sent, bunch => BunchBits.EndsWith(bunch, Bunches.Actor(PawnChannel(victim), state.DownedInteractionContent(knockout, false, CurrentInteractionState.Idle).Write)));
     }
 
     [Fact]

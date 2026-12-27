@@ -12,10 +12,13 @@
 - [Throwing players off](#throwing-players-off): how some ARCs get rid of players who stand on them
 - [Jumping at players](#jumping-at-players): when a Tick jumps, and how it holds on
 - [Shockwaves and long jumps](#shockwaves-and-long-jumps): how a Leaper attacks
+- [Lasers](#lasers): which laser a Queen fires, and when
+- [Shield](#shield): when a Matriarch puts up her dome
 - [Stomping](#stomping): when a Queen or a Matriarch stomps at a player
 - [Trampling](#trampling): how the feet of a Queen and a Matriarch hurt
 - [Calling others in](#calling-others-in): how a Snitch scans, alerts and calls, how a Spotter alerts, and whom a Bombardier and a Matriarch call
 - [Damage to ARCs](#damage-to-arcs)
+- [Staggering](#staggering): which broken parts stop a large ARC for a moment
 - [Bullet force](#bullet-force): how hard your bullets push them
 
 Each ARC ARES can spawn has its own file in `arcs/`, such as `arcs/wasp.json`. Wasps, Hornets, Rocketeers, Turrets, Sentinels,
@@ -23,8 +26,8 @@ Skulkers, Bastions, Bombardiers, Bullies, Queens and Matriarchs shoot. The other
 a Comet [charges](#charging) first, a Surveyor only charges, a Shredder [throws shrapnel](#shrapnel), a Tick
 [jumps at players](#jumping-at-players), a Leaper [jumps and lets out shockwaves](#shockwaves-and-long-jumps), a Snitch
 [calls others in](#calling-others-in) and a Spotter alerts them. A Queen and a Matriarch also [stomp](#stomping) at players and
-[trample](#trampling) whoever is near their feet, and a Queen [lets out a shockwave](#shockwaves-and-long-jumps). The other weapons of
-these two are not in yet.
+[trample](#trampling) whoever is near their feet, a Queen [lets out a shockwave](#shockwaves-and-long-jumps)
+and fires [lasers](#lasers), and a Matriarch [shields herself](#shield). Her gas, flashbangs and smoke are not in yet.
 
 ## Shooting
 
@@ -335,6 +338,60 @@ by itself:
 
 Raid logs each shockwave as a `raid_arc_shockwave` event and each landing as a `raid_arc_jump` event.
 
+## Lasers
+
+A Queen has three lasers in her head and uses one at a time, instead of her grenades. She aims for a while first, and then a
+beam comes out for a few seconds:
+
+- one that follows its target, slower than a player sprints,
+- one that sweeps from one side of its target to the other,
+- one that fires eight short beams in a row, each a little off its target.
+
+A beam that follows or sweeps hurts whoever it touches ten times a second, and the ground it runs over glows and burns for a few
+seconds: whoever stands there catches fire. Each short beam hits a player once. A beam ends at the first thing in its way, so
+cover helps, and the cover of her core opens for a laser.
+Aiming, damage, width, reach and speed come from the game data. When she uses which is set by `lasers` in `arcs/queen.json`,
+derived from how the original game weighs her attacks: each laser and her grenades get a score, and the highest wins.
+
+**To take one of her lasers away:** delete its entry in `choices`.
+
+| Field | Meaning |
+| --- | --- |
+| `leastScore` | She fires no laser with a lower score. A guess. |
+| `combatSeconds` | The scores reach their full height once she has fought for this long. |
+| `againSeconds` | The score of an attack reaches its full height this long after she last used it. |
+| `aimDegrees` | She only starts a laser while her head points this near to her target. A guess. |
+| `spreadDegrees` | How far off its target each of the eight short beams may go. A guess. |
+| `grenades` | The score of her grenades by the distance of her target: a list of `distance` and `score`, from 0 to 1. Between two entries it changes evenly. |
+| `choices.….capability` | The game's number for the laser: 0 follows, 3 sweeps, 5 is the one with eight beams. |
+| `choices.….scores` | Its score by distance, as for the grenades. |
+| `choices.….maxUpAngle` | Optional: she doesn't use it on a target this far above her head, in degrees. |
+
+Raid logs each laser as a `raid_arc_laser` event.
+
+## Shield
+
+While she fights, a Matriarch puts up a dome around herself for 20 seconds, over and over. What players shoot or launch at it
+from outside ends there. It doesn't stop players: whoever walks in shoots her from inside, where the cover of her core is open
+as long as the dome is up. She walks and attacks on meanwhile. An electric shock takes it down at once, and so
+does a leg that breaks.
+
+`shield` in `arcs/matriarch.json` sets when and for how long. All of it comes from the game except `combatSeconds` and
+`sensedSeconds`, which are estimates.
+
+**To fight her without it:** leave `shield` out. Her core then only opens while she is stunned.
+
+| Field | Meaning |
+| --- | --- |
+| `windUpSeconds` | Time from her warning until the dome is up. |
+| `seconds` | How long it stays. |
+| `windDownSeconds` | Time after it before she can put it up again. |
+| `combatSeconds` | She fights this long before she does it for the first time. |
+| `sensedSeconds` | Only while she sensed her target at most this long ago. |
+| `radius`, `height` | Size of the dome, and how far above her body its middle is, in centimetres. Players see the original size whatever is set here. |
+
+Raid logs each time it goes up or down as a `raid_arc_shield` event.
+
 ## Stomping
 
 A Queen or a Matriarch stops, raises the front foot nearest its target high up and brings it down on them. The foot follows
@@ -476,6 +533,29 @@ Per ARC, `damage` in its own file:
 | `collisionDamage` | Frame damage from crashing, by how hard: `verySmall` to `veryHeavy`. |
 | `stuckSelfDestructSeconds` | A broken ARC stuck on the ground destroys itself after this long. |
 | `upsideDownSelfDestructSeconds` | The same for an ARC lying upside down. |
+
+## Staggering
+
+`staggers` in `arcs/bastion.json`, `arcs/bombardier.json`, `arcs/bully.json`, `arcs/queen.json` and `arcs/matriarch.json`: when
+a player breaks one of these parts, the ARC staggers. It stands still, drops the attack it was in and starts no other until it
+is over. It keeps its target meanwhile. The heads of a Bastion, a Bombardier and a Bully hang to one side, and a Queen and a
+Matriarch have an animation for it.
+
+A Bastion and a Bombardier stagger for 8 seconds when the weak point of the head breaks, for 6 when a leg's joint does and
+for 3 when the upper half of a leg does. A Bully staggers for a second when it loses any half of a leg, a Queen and a Matriarch for 5
+seconds in a fight. The parts and the times come from the game's own files. A shot at the open core of a Queen or a Matriarch
+doesn't make her stagger yet.
+
+**To make them never stagger:** leave `staggers` out.
+
+The first entry that fits the part counts.
+
+| Field | Meaning |
+| --- | --- |
+| `partTags` | Which parts: those with all of these tags in the game data. |
+| `seconds` | How long it staggers. |
+| `again` | `true`: also while it staggers already, from the start. `false`, the default: such a part changes nothing then. |
+| `combatOnly` | `true`: only while it fights. `false` when left out. |
 
 ## Bullet force
 

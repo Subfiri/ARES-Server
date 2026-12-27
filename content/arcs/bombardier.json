@@ -38,7 +38,7 @@
       { "speed": 0.15, "height": 0.7, "sag": 20 },
       { "speed": 0, "height": 0.6, "sag": 0 }
     ],
-    "head": { "bone": "Head_01", "turnRate": 150, "gunTilt": 90 }
+    "head": { "bone": "Head_01", "turnRate": 150, "gunTilt": 90, "slumpDegrees": 20 }
   },
   "shooting": {
     "start": {
@@ -142,6 +142,11 @@
     "distress": { "range": 5000, "awareness": 53 },
     "dormantDistance": 20000
   },
+  "staggers": [
+    { "partTags": ["Part.Decorator.Group.Weakpoint"], "seconds": 8, "again": true },
+    { "partTags": ["Part.Decorator.ID.Joint"], "seconds": 6 },
+    { "partTags": ["Part.Decorator.Group.Upper", "Part.Decorator.ID.Leg"], "seconds": 3 }
+  ],
   "damage": {
     "collisionDamage": { "verySmall": 0, "small": 0, "medium": 0, "heavy": 0, "veryHeavy": 0 },
     "stuckSelfDestructSeconds": 5,

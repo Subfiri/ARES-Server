@@ -484,6 +484,47 @@ public sealed class GadgetTests
         return string.Join(' ', [.. values.Select(value => value.ToString(CultureInfo.InvariantCulture)), items.Length == 0 ? "-" : items]);
     }
 
+    [Fact]
+    public void Switching_from_snap_hook_to_another_quick_use_item_releases_the_hook_and_refunds_power()
+    {
+        PlayerLoadout loadout = AddSnapHook(WeaponTests.WithWeapons(), 0, durability: 100);
+        long bandageAsset = TestGameData.Data.Items.ByTechnicalName[TestGameData.Items.HealingItems.First().Value.TechnicalName].AssetId;
+        loadout = AddGadget(loadout, bandageAsset, 1, durability: 100);
+        RaidInventory inventory = new(TestGameData.Items, loadout);
+        const ulong Bandage = 500;
+        Dictionary<Guid, ulong> objects = new()
+        {
+            [inventory.Containers[inventory.Loadout].Items[InventoryBlackboard.Firearm1Slot]!.Id] = Ferro,
+            [inventory.Containers[inventory.Loadout].Items[InventoryBlackboard.UnarmedSlot]!.Id] = Unarmed,
+            [inventory.Containers[inventory.Belt].Items[0]!.Id] = Hook,
+            [inventory.Containers[inventory.Belt].Items[1]!.Id] = Bandage,
+        };
+        RaidWeapons weapons = new(inventory, TestGameData.Data);
+
+        // Equip Snap Hook.
+        uint frame = 100;
+        byte change = 1;
+        for (; frame < 160; frame++)
+        {
+            weapons.Apply(new WeaponInput(frame, 1UL << WeaponProtocol.AllowPrimaryBit, Hook, change), objects);
+        }
+
+        // Throw the Snap Hook on frame 160 (power drops from max).
+        weapons.Apply(new WeaponInput(frame++, (1UL << WeaponProtocol.AllowPrimaryBit) | (1UL << WeaponProtocol.FireDownBit) | (1UL << WeaponProtocol.FirePressedBit), Hook, change), objects);
+        Assert.True(weapons.GadgetPower < SnapHookParameters.PowerMaximum);
+        Assert.True(weapons.HoldsFrames(frame - 1));
+
+        // Immediately switch to the other quick-use item (with AllowPrimary cleared, so only !itemInHand can release the hook).
+        change++;
+        for (int i = 0; i < 60; i++, frame++)
+        {
+            weapons.Apply(new WeaponInput(frame, 0, Bandage, change), objects);
+        }
+
+        Assert.False(weapons.HoldsFrames(frame - 1));
+        Assert.Equal(SnapHookParameters.PowerMaximum, weapons.GadgetPower);
+    }
+
     private static (RaidInventory Inventory, RaidWeapons Weapons, Dictionary<Guid, ulong> Objects) Prepare(long durability = 50)
     {
         RaidInventory inventory = new(TestGameData.Items, AddSnapHook(WeaponTests.WithWeapons(), 0, durability));

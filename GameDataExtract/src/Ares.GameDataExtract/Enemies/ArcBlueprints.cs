@@ -1,3 +1,4 @@
+using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Items;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Properties;
@@ -22,9 +23,6 @@ internal sealed class ArcBlueprints
 
     private const string StaticMeshPartClass = "/Script/Angelscript.StaticMeshStyleComponent";
     private const string PartTagsMember = "PartTags";
-    private const string ConstructionNodeClass = "/Script/Engine.SCS_Node";
-    private const string AttachedTo = "AttachToName";
-    private const string ComponentName = "InternalVariableName";
     private const string DefaultPrefix = "Default__";
     private const string TemplateSuffix = "_GEN_VARIABLE";
     private const int MaxDepth = 32;
@@ -32,22 +30,6 @@ internal sealed class ArcBlueprints
     /// <summary>The native base class of a static mesh style component, whose first member holds its part's tags.</summary>
     private static readonly StructSchema s_staticMeshPart = new("ConstructableStaticMeshStyleComponent",
         [new PropertyField(PartTagsMember, PropertyType.StructOf(EngineStructs.GameplayTagContainer))]);
-
-    /// <summary><c>USCS_Node</c>: a component a Blueprint class adds, and what it attaches it to.</summary>
-    private static readonly StructSchema s_constructionNode = new("SCS_Node",
-    [
-        new PropertyField("ComponentClass", PropertyType.Object),
-        new PropertyField("ComponentTemplate", PropertyType.Object),
-        null,
-        new PropertyField(AttachedTo, PropertyType.Name),
-        new PropertyField("ParentComponentOrVariableName", PropertyType.Name),
-        new PropertyField("ParentComponentOwnerClassName", PropertyType.Name),
-        new PropertyField("bIsParentComponentNative", PropertyType.Bool),
-        new PropertyField("ChildNodes", PropertyType.ArrayOf(PropertyType.Object)),
-        null,
-        new PropertyField("VariableGuid", PropertyType.StructOf(EngineStructs.Guid)),
-        new PropertyField(ComponentName, PropertyType.Name),
-    ]);
 
     private readonly ItemSources _sources;
 
@@ -221,12 +203,11 @@ internal sealed class ArcBlueprints
                 tags[export.Name] = PartTags(new ExportRef(type.Package, export));
             }
 
-            foreach (ZenExport node in type.Package.Exports.Where(export => _sources.Packages.ScriptPath(export.Class) == ConstructionNodeClass))
+            foreach (PropertyBag node in ConstructionNodes.Read(type.Package))
             {
-                PropertyBag values = PropertyReader.ReadPrefix(type.Package, CookedPackage.StartOf(node), s_constructionNode, out _);
-                if (values.Get(AttachedTo, CookedPackage.NoneName) is var socket && socket != CookedPackage.NoneName)
+                if (node.Get(ConstructionNodes.AttachedTo, CookedPackage.NoneName) is var socket && socket != CookedPackage.NoneName)
                 {
-                    _ = sockets.TryAdd(values.Get(ComponentName, CookedPackage.NoneName), socket);
+                    _ = sockets.TryAdd(node.Get(ConstructionNodes.ComponentName, CookedPackage.NoneName), socket);
                 }
             }
         }

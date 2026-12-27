@@ -33,6 +33,9 @@ public readonly record struct ArcSensedPlayer(ulong Target, Vector3D Location, V
     /// <summary>Network id of the character, which damage names; 0 when unknown.</summary>
     public uint Pawn { get; init; }
 
+    /// <summary>Whether the player has an active sight-suppressing gadget (such as Photoelectric Cloak).</summary>
+    public bool Cloaked { get; init; }
+
     /// <summary>
     /// Whether ARCs can perceive it: only while it is up (it has health left) and nothing hides it. A downed, dead or hidden
     /// character is out of the fight at once: ARCs neither see, hear nor shoot it, and forget it.
@@ -420,6 +423,11 @@ public sealed class ArcAwareness
         known.Distance = distance;
         known.Angle = off;
         Listen(pose, player, known, now, hearingScale);
+        if (player.Cloaked)
+        {
+            return;
+        }
+
         double scaledDistance = sightScale > 0 ? distance / sightScale : double.PositiveInfinity;
         int alertness = Alertness;
         double band = sight.Gain(scaledDistance);

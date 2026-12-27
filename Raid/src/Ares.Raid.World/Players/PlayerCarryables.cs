@@ -134,7 +134,12 @@ internal sealed class PlayerCarryables : ITimedFamily
     public bool UsableWhileDowned(IPlayerChannelsContext player, ulong target) => false;
 
     /// <inheritdoc />
-    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) => false;
+    /// <remarks>
+    /// Another raider's character reaches for an object, and holds it, in the way of the object whose interaction it is seen
+    /// using: without it the character stays as it is and the object floats in front of it.
+    /// </remarks>
+    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) =>
+        player.Raid.CarryableBunches.ByTarget(target) is { } found && _known.ContainsKey(found.Object.Index) && !_failed.Contains(found.Object.Index);
 
     /// <inheritdoc />
     public bool HoldsFrames(IPlayerChannelsContext player) => _reaching is not null;

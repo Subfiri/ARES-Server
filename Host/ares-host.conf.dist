@@ -98,6 +98,10 @@ overweight-slowdown-percent = 25
 # Share of a shield's slowdown that a raider with the skill Used To The Weight still feels, in percent: 0 to 100. 100 makes
 # the skill do nothing, 0 takes the whole slowdown away.
 shield-skill-slowdown-percent = 50
+# How fast gear loses durability in raids: weapons with every shot, shields with every hit, and tools such as the Grappling
+# Hook with every use. 1 is as on the official servers, 0.5 half as fast, 2 twice as fast, 0 never: 0 to 100. Repairs and
+# the augment that breaks when a raider dies stay as they are.
+gear-wear-rate = 1
 # Seconds every raid has already run when it starts: 0 to 1800. For trying out the end of a raid: with 1200, raids start
 # with 10 minutes left, and with the sky and the elevators of that time. 0: raids start at their full time.
 raid-start-elapsed-seconds = 0
@@ -159,5 +163,6 @@ max-blocked-players = 100
 # CONSOLE AND LOGGING
 # auto, interactive, plain or json. auto selects interactive output in a terminal.
 console = auto
-# Empty: no log file. Otherwise append JSON events alongside console output.
+# Empty: no log file. Otherwise append JSON events alongside console output. The log holds names and addresses of players:
+# to post it, make a copy without them with the console command share-log, or with ARES-Host --share-log <file>.
 log-file =

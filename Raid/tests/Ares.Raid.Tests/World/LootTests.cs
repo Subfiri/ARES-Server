@@ -283,7 +283,8 @@ public sealed class LootTests
         SkillRank skill = PlayerSkillTests.Highest(PlayerSkillTests.Skill(GameNames.SkillTags.LevelTwoBreach));
         ScriptedPlayer session = new(lootRules: LootSpawnRules.EverySocket with { FreeStanding = FreeStandingLoot.Of(TestGameData.Dam, TestGameData.Raid.LootSpawn) },
             loadout: InventoryTests.StandardLoadout() with { Skills = [skill] });
-        LootContainer container = session.Raid.Loot.Containers.First(container => container.Source == LootContainerSource.Spawner);
+        LootContainer container = session.Raid.Loot.Containers.First(container => container is { Source: LootContainerSource.Spawner, Buried: null }
+            && session.Raid.Doors.Areas.Any(area => area.Contains(container.Prompt)));
         Assert.Null(container.Socket);
 
         // It is in a locked room, whose jets would burn the player.
@@ -310,7 +311,7 @@ public sealed class LootTests
     public void A_loot_channel_the_client_closes_is_counted_named_and_not_delivered_again()
     {
         ScriptedPlayer session = new(lootRules: LootSpawnRules.EverySocket with { FreeStanding = FreeStandingLoot.Of(TestGameData.Dam, TestGameData.Raid.LootSpawn) });
-        LootContainer container = session.Raid.Loot.Containers.First(container => container.Source == LootContainerSource.Spawner);
+        LootContainer container = session.Raid.Loot.Containers.First(container => container is { Source: LootContainerSource.Spawner, Buried: null });
         (uint frame, double at) = Ready(session);
         ChannelBunch? open = null;
         for (int step = 0; step < 300 && open is null; step++)

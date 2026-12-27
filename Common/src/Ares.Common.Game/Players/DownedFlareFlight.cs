@@ -92,15 +92,19 @@ public sealed record DownedFlareFlight(
 
         for (int sample = 1; sample < VerticalSpeeds.Count; sample++)
         {
+            double start = (sample - 1) * SampleSeconds;
             double end = sample * SampleSeconds;
-            if (Height(end) < height)
+            // A climb that turns into a fall peaks between samples, so check the segment's peak rather than only its end.
+            double high = VerticalSpeeds[sample - 1] > 0 && VerticalSpeeds[sample] < 0
+                ? (sample - 1 + (VerticalSpeeds[sample - 1] / (VerticalSpeeds[sample - 1] - VerticalSpeeds[sample]))) * SampleSeconds
+                : end;
+            if (Height(high) < height)
             {
                 continue;
             }
 
-            // Bisect the segment: the height rises monotonically up to this sample's end.
-            double low = end - SampleSeconds;
-            double high = end;
+            // Bisect the rising part of the segment up to its peak.
+            double low = start;
             for (int step = 0; step < 40; step++)
             {
                 double middle = (low + high) / 2;

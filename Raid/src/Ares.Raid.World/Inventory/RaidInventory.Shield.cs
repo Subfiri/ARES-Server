@@ -41,17 +41,13 @@ public sealed partial class RaidInventory
     /// Wears the equipped shield: lowers its durability (a fraction of its maximum durability) by an amount, down to 0,
     /// where the shield breaks and has no shield health left. The worn shield is what the player carries home.
     /// </summary>
-    /// <param name="fraction">Durability lost, as a fraction of maximum durability.</param>
+    /// <param name="fraction">Durability lost at the official rate, as a fraction of maximum durability.</param>
     /// <returns>Whether the durability changed: false without an equipped shield with positive durability, or for no wear.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The amount is negative or not a finite number.</exception>
     public bool WearShield(double fraction)
     {
-        if (!double.IsFinite(fraction) || fraction < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(fraction), fraction, "The wear must be a finite, non-negative number.");
-        }
-
-        return fraction > 0 && Shield is { Durability: > 0 } shield && ReplaceShield(shield, shield.ArmorValue, Math.Max(0, shield.Durability - fraction));
+        double lost = DurabilityLost(fraction);
+        return lost > 0 && Shield is { Durability: > 0 } shield && ReplaceShield(shield, shield.ArmorValue, Math.Max(0, shield.Durability - lost));
     }
 
     // Shield health of a shield item: its own value, else full.

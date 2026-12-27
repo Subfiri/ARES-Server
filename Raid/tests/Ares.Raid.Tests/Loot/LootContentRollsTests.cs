@@ -110,7 +110,7 @@ public sealed class LootContentRollsTests
         Random random = new(9);
         LootStack mushroom = Assert.Single(TestGameData.Raid.LootRolls.Roll("Socket.LootContainer.Nature.Mushroom", "", 8, PointOfInterestLootValue.High, random).Stacks);
         Assert.Equal(("DA_Item_Consumable_Mushroom", 1), (mushroom.Item.TechnicalName, mushroom.Amount));
-        Assert.Equal(new LootContents("Nature", []), TestGameData.Raid.LootRolls.Roll("Socket.LootContainer.Nature.Resin", "", 8, PointOfInterestLootValue.Unknown, random));
+        Assert.Equal(new LootContents("Nature", []), TestGameData.Raid.LootRolls.Roll("Socket.LootContainer.Nature.Empty", "", 8, PointOfInterestLootValue.Unknown, random));
         Assert.Equal(new LootContents("ARC", []), TestGameData.Raid.LootRolls.Roll("Socket.LootContainer.ARC.Wreck02", "", 8, PointOfInterestLootValue.Unknown, random));
         Assert.Equal(new LootContents(null, []), TestGameData.Raid.LootRolls.Roll(null, "/Game/Unknown.Unknown_C", 8, PointOfInterestLootValue.Unknown, random));
 

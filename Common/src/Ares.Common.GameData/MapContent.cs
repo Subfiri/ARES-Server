@@ -71,6 +71,12 @@ public sealed record MapContent
     /// <summary><see cref="MapTables.CarryableGroups"/>; their spawner indices index <see cref="CarryableSpawners"/>.</summary>
     public ImmutableArray<DynamicLootGroupEntry> CarryableGroups { get; init; } = [];
 
+    /// <summary><see cref="MapTables.CrashedArcSpawners"/>, empty when the table is missing. Data with crashed ARCs has to have it.</summary>
+    public ImmutableArray<DynamicLootSpawner> CrashedArcSpawners { get; init; } = [];
+
+    /// <summary><see cref="MapTables.CrashedArcGroups"/>; their spawner indices index <see cref="CrashedArcSpawners"/>.</summary>
+    public ImmutableArray<DynamicLootGroupEntry> CrashedArcGroups { get; init; } = [];
+
     /// <summary><see cref="MapTables.DynamicLootValues"/>.</summary>
     public ImmutableArray<DynamicLootValueGroup> DynamicLootValues { get; init; } = [];
 
@@ -137,6 +143,9 @@ public sealed record MapContent
     /// <summary><see cref="MapTables.LandedExtractors"/>, empty when the table is missing. Data with map conditions has to have it.</summary>
     public ImmutableArray<ExtractorLandings> LandedExtractors { get; init; } = [];
 
+    /// <summary><see cref="MapTables.ProbeLandings"/>, empty when the table is missing: no ARC Probes land on the map then.</summary>
+    public ImmutableArray<ProbeLandings> ProbeLandings { get; init; } = [];
+
     /// <summary>The one row of <see cref="MapTables.BeaconPanels"/>, or null when the table is missing.</summary>
     public BeaconPanels? BeaconPanels { get; init; }
 
@@ -154,6 +163,12 @@ public sealed record MapContent
 
     /// <summary><see cref="MapTables.QuestObjects"/>, empty when the table is missing.</summary>
     public ImmutableArray<QuestObject> QuestObjects { get; init; } = [];
+
+    /// <summary><see cref="MapTables.QuestAreas"/>, empty when the table is missing.</summary>
+    public ImmutableArray<QuestArea> QuestAreas { get; init; } = [];
+
+    /// <summary><see cref="MapTables.QuestPhotoTargets"/>, empty when the table is missing.</summary>
+    public ImmutableArray<QuestPhotoTarget> QuestPhotoTargets { get; init; } = [];
 
     /// <summary><see cref="MapTables.Bridges"/>, empty when the table is missing.</summary>
     public ImmutableArray<BridgeGroup> Bridges { get; init; } = [];

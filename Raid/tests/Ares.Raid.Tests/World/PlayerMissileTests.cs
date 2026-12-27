@@ -30,10 +30,10 @@ public sealed class PlayerMissileTests
         WorldMissile missile = Launch(session, arc, at, 2000);
         session.Service(at += 0.001);
 
-        // The component is named right before the open, whose content already fills it.
+        // The component is named before the open, whose content already fills it.
         int opened = session.Sent.FindIndex(bunch => bunch.Opened && session.Raid.Channels.Missiles.Contains(bunch.Channel));
         Assert.True(opened > 0);
-        Assert.Equal([missile.Prediction], Roots(session.Sent[opened - 1]));
+        Assert.Contains(session.Sent.Take(opened), bunch => bunch.PackageExports && Roots(bunch).SequenceEqual([missile.Prediction]));
         ChannelBunch open = session.Sent[opened];
         BitReader reader = new(open.Payload, open.PayloadBits);
         if (open.MustBeMapped)

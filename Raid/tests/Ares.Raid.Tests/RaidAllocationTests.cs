@@ -3,6 +3,7 @@ using Ares.Common.Control;
 using Ares.Common.Control.Server;
 using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Quests;
 using Ares.Common.Game.Skills;
 using Ares.Common.Logging;
 using Ares.Raid.Transport;
@@ -631,11 +632,12 @@ public sealed class RaidAllocationTests
         RaidAllocations allocations = new(s_endpoint, ScenarioNames.TheDam, _worlds, () => _now[0], maxPlayers: 2);
         Allocation allocation = allocations.Reserve(Request() with { Loadouts = [new PlayerLoadout(42, 7, [])] }).Allocation!;
         Assert.Null(allocation.Results);
-        _worlds.Ends[42] = new PlayerRaidEnd(RaidOutcomes.Extracted, []) { Experience = 5200, Seconds = 610.5 };
+        QuestProgress[] quests = [new(1, 2, 3)];
+        _worlds.Ends[42] = new PlayerRaidEnd(RaidOutcomes.Extracted, []) { Experience = 5200, Seconds = 610.5, Quests = quests };
         _worlds.Left.Add(42);
 
         RaidResult result = Assert.Single(allocations.Status(new AllocationStatusRequest(null, Ticket)).Allocation!.Results!);
-        Assert.Equal(new RaidResult(Ticket, 42, 7, RaidOutcomes.Extracted, []) { Experience = 5200, Seconds = 610.5 }, result with { Items = [] });
+        Assert.Equal(new RaidResult(Ticket, 42, 7, RaidOutcomes.Extracted, []) { Experience = 5200, Seconds = 610.5, Quests = quests }, result with { Items = [] });
         Assert.Null(allocations.Route(Convert.FromBase64String(allocation.Routes[0].RoutingToken), renew: true));
         Assert.Equal("session_capacity_reached", allocations.Reserve(Request(OtherTicket, player: 43)).Error);
         Assert.False(allocations.Closed);

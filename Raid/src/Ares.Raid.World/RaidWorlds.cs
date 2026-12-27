@@ -81,7 +81,7 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
                 HiddenBunkerClasses.AntennaState, BunkerDownloadClasses.ConsoleState, Carryables.InteractionAccess, ExtractorClasses.StateEnum,
                 PowerGeneratorClasses.SwitchStateEnum, PowerGeneratorClasses.EnabledStateEnum, HarvesterClasses.LootStateEnum,
                 HarvesterCoreClasses.CoreStateEnum, HarvesterCoreClasses.BoxStateEnum, BeaconPanelClasses.StateEnum, EmperorBeaconClasses.BeaconStateEnum, EmperorBeaconClasses.DropStateEnum,
-                PointOfInterestClasses.LootValueEnum, MovableBridgeClasses.StateEnum, SupplyDepotClasses.HatchEnum],
+                PointOfInterestClasses.LootValueEnum, MovableBridgeClasses.StateEnum, SupplyDepotClasses.HatchEnum, LandedProbeClasses.StateEnum, StepOnMineClasses.StateEnum],
             Imports.Classes.ToDictionary(entry => entry.Value, entry => entry.Key));
         MapPaths paths = new(gameData.Map);
         UnlockKeys keys = new(gameData.Data.Items);
@@ -108,7 +108,7 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
         AreaLootValues = AreaLootValueCatalog.Of(Replication, paths, gameData.Map);
         Husks = HuskCatalog.Of(Replication, paths, gameData.Map);
         SupplyDepots = SupplyDepotCatalog.Of(Replication, paths, gameData.Map);
-        QuestObjects = new QuestObjectCatalog(Replication, paths, gameData.Map);
+        QuestObjects = new QuestObjectCatalog(Replication, paths, gameData.Map, gameData.QuestTargets);
         BirdFlocks = BirdFlockCatalog.Of(Replication, paths, gameData.Map);
     }
 

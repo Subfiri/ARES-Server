@@ -44,12 +44,27 @@ public sealed record LootSpawnSettings(
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, double>> ConditionChances { get; init; } =
         FrozenDictionary<string, IReadOnlyDictionary<string, double>>.Empty;
 
+    /// <summary>The map conditions (<see cref="RoundConfiguration.Key"/>) whose raids have loot buried wherever the map can have some, instead of at a few of those places.</summary>
+    public IReadOnlySet<string> AllBuriedLoot { get; init; } = FrozenSet<string>.Empty;
+
+    /// <summary>Whether a raid has loot buried wherever its map can have some (<see cref="AllBuriedLoot"/>).</summary>
+    public bool BuriesAll { get; private init; }
+
     /// <summary>The settings of the raids under a map condition.</summary>
     /// <param name="condition">The condition, or null for regular raids.</param>
-    /// <returns>The settings with the condition's chances; these when it changes none.</returns>
-    public LootSpawnSettings Under(RoundConfiguration? condition) => condition is not null && ConditionChances.TryGetValue(condition.Key, out IReadOnlyDictionary<string, double>? own)
-        ? this with { Chances = Chances.Concat(own).GroupBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase).ToFrozenDictionary(tag => tag.Key, tag => tag.Last().Value, StringComparer.OrdinalIgnoreCase) }
-        : this;
+    /// <returns>The settings with the condition's chances and its buried loot; these when it changes nothing.</returns>
+    public LootSpawnSettings Under(RoundConfiguration? condition)
+    {
+        if (condition is null)
+        {
+            return this;
+        }
+
+        LootSpawnSettings buried = AllBuriedLoot.Contains(condition.Key) ? this with { BuriesAll = true } : this;
+        return ConditionChances.TryGetValue(condition.Key, out IReadOnlyDictionary<string, double>? own)
+            ? buried with { Chances = Chances.Concat(own).GroupBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase).ToFrozenDictionary(tag => tag.Key, tag => tag.Last().Value, StringComparer.OrdinalIgnoreCase) }
+            : buried;
+    }
 
     /// <summary>The chance of a container tag: its own entry, else its nearest parent's, else 0.</summary>
     /// <param name="tag">The container tag.</param>

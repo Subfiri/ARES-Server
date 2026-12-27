@@ -17,8 +17,8 @@ namespace Ares.GameDataExtract.World;
 /// Reads a map's spawners of free-standing loot containers (<see cref="DynamicLootSpawner"/>): the
 /// <c>AActorSpawner</c> actors of the persistent level and the cells whose weighted classes are all loot container
 /// Blueprints (<c>BP_SocketContainer_*</c>, <c>BP_SalvageContainer_*</c>), and its spawners of objects raiders carry
-/// (<see cref="CarryableClasses"/>). Read every cell with <see cref="ReadCell"/>, then <see cref="Build()"/> and
-/// <see cref="BuildCarryables"/>.
+/// (<see cref="CarryableClasses"/>) and of crashed ARCs (<see cref="CrashedArcClasses"/>). Read every cell with
+/// <see cref="ReadCell"/>, then <see cref="Build"/>, <see cref="BuildCarryables"/> and <see cref="BuildCrashedArcs"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -83,6 +83,7 @@ internal sealed class DynamicLootSpawnerReader
     private readonly StructSchema _component;
     private readonly List<DynamicLootSpawner> _rows = [];
     private readonly List<DynamicLootSpawner> _carryableRows = [];
+    private readonly List<DynamicLootSpawner> _crashedArcRows = [];
 
     /// <summary>
     /// A reader for the cells of map package <paramref name="mapPackage"/>, with the member chains of <paramref name="layouts"/>.
@@ -121,9 +122,10 @@ internal sealed class DynamicLootSpawnerReader
         Other,
         Containers,
         Carryables,
+        CrashedArcs,
     }
 
-    /// <summary>Reads the spawners of loot and of carried objects placed in <paramref name="cell"/>.</summary>
+    /// <summary>Reads the spawners of loot, of carried objects and of crashed ARCs placed in <paramref name="cell"/>.</summary>
     /// <exception cref="InvalidDataException">A spawner or its component does not decode as expected.</exception>
     public void ReadCell(MapCell cell, CookedPackage package)
     {
@@ -138,14 +140,16 @@ internal sealed class DynamicLootSpawnerReader
             try
             {
                 Contents contents = ContentsOf(package, export, export.Class == s_spawner ? _spawner : _poweredSpawner);
-                if (contents == Contents.Other)
+                List<DynamicLootSpawner>? rows = contents switch
                 {
-                    continue;
-                }
-
-                (contents == Contents.Containers ? _rows : _carryableRows).Add(export.Class == s_spawner
+                    Contents.Containers => _rows,
+                    Contents.Carryables => _carryableRows,
+                    Contents.CrashedArcs => _crashedArcRows,
+                    _ => null,
+                };
+                rows?.Add(export.Class == s_spawner
                     ? ReadSpawner(package, export, cellName, MapCells.DataLayer(cell), contents)
-                    : throw new InvalidDataException("a powered spawner places containers or carried objects"));
+                    : throw new InvalidDataException("a powered spawner places containers, carried objects or crashed ARCs"));
             }
             catch (InvalidDataException error)
             {
@@ -155,14 +159,19 @@ internal sealed class DynamicLootSpawnerReader
     }
 
     /// <summary>The loot spawners ordered by cell and actor name (ordinal).</summary>
+    /// <param name="buried">The spawners of buried containers (<see cref="BuriedSpawnerReader"/>), which are among them.</param>
     /// <exception cref="InvalidDataException">Two spawners share an actor name, or a stored count does not fit the points.</exception>
-    public ImmutableArray<DynamicLootSpawner> Build() => Build(_rows);
+    public ImmutableArray<DynamicLootSpawner> Build(params IReadOnlyList<DynamicLootSpawner> buried) => Ordered([.. _rows, .. buried]);
 
-    /// <summary>The spawners of carried objects, ordered and checked like <see cref="Build()"/>'s.</summary>
-    /// <exception cref="InvalidDataException">See <see cref="Build()"/>.</exception>
-    public ImmutableArray<DynamicLootSpawner> BuildCarryables() => Build(_carryableRows);
+    /// <summary>The spawners of carried objects, ordered and checked like <see cref="Build"/>'s.</summary>
+    /// <exception cref="InvalidDataException">See <see cref="Build"/>.</exception>
+    public ImmutableArray<DynamicLootSpawner> BuildCarryables() => Ordered(_carryableRows);
 
-    private static ImmutableArray<DynamicLootSpawner> Build(List<DynamicLootSpawner> rows)
+    /// <summary>The spawners of crashed ARCs, ordered and checked like <see cref="Build"/>'s.</summary>
+    /// <exception cref="InvalidDataException">See <see cref="Build"/>.</exception>
+    public ImmutableArray<DynamicLootSpawner> BuildCrashedArcs() => Ordered(_crashedArcRows);
+
+    private static ImmutableArray<DynamicLootSpawner> Ordered(List<DynamicLootSpawner> rows)
     {
         DynamicLootSpawner[] spawners = [.. rows.OrderBy(row => row.Cell, StringComparer.Ordinal).ThenBy(row => row.Actor, StringComparer.Ordinal)];
         foreach (DynamicLootSpawner spawner in spawners)
@@ -182,8 +191,8 @@ internal sealed class DynamicLootSpawnerReader
             : throw new InvalidDataException("Spawner actor names are not unique across cells");
     }
 
-    /// <summary>Whether the classes of a spawner are loot containers, or some of them carried objects.</summary>
-    /// <exception cref="InvalidDataException">Only some of them are containers, or a member other than the weighted lists names one of either kind.</exception>
+    /// <summary>Whether the classes of a spawner are loot containers or crashed ARCs, or some of them carried objects.</summary>
+    /// <exception cref="InvalidDataException">Only some of them are containers or crashed ARCs, or a member other than the weighted lists names one of any kind.</exception>
     private Contents ContentsOf(CookedPackage package, ZenExport export, StructSchema spawner)
     {
         PropertyBag values = SchemaPrefix.Read(package, export, spawner, s_classMembers);
@@ -191,15 +200,23 @@ internal sealed class DynamicLootSpawnerReader
         Contents[] kinds = [.. weighted.Select(entry => KindOf(ClassPath(package, entry.Get("ActorType", default(ObjectReference))))).Distinct()];
         if (values.Get<object[]>("ActorTypes", []).Cast<ObjectReference>().Append(values.Get("ActorType", default(ObjectReference))).Any(type => KindOf(ClassPath(package, type)) != Contents.Other))
         {
-            throw new InvalidDataException("a container or carried class outside the weighted classes");
+            throw new InvalidDataException("a container, carried or crashed ARC class outside the weighted classes");
         }
 
-        return kinds.Contains(Contents.Containers)
-            ? kinds.Length == 1 ? Contents.Containers : throw new InvalidDataException("container and other classes in one spawner")
-            : kinds.Contains(Contents.Carryables) ? Contents.Carryables : Contents.Other;
+        return kinds switch
+        {
+            [var only] => only,
+            _ when kinds.Contains(Contents.Containers) => throw new InvalidDataException("container and other classes in one spawner"),
+            _ when kinds.Contains(Contents.CrashedArcs) => throw new InvalidDataException("crashed ARCs and other classes in one spawner"),
+            _ => kinds.Contains(Contents.Carryables) ? Contents.Carryables : Contents.Other,
+        };
     }
 
-    private Contents KindOf(string? path) => path is null ? Contents.Other : IsContainer(path) ? Contents.Containers : _carryables.Contains(path) ? Contents.Carryables : Contents.Other;
+    private Contents KindOf(string? path) => path is null ? Contents.Other
+        : IsContainer(path) ? Contents.Containers
+        : CrashedArcClasses.Blueprints.Any(blueprint => path.StartsWith(blueprint + ".", StringComparison.Ordinal)) ? Contents.CrashedArcs
+        : _carryables.Contains(path) ? Contents.Carryables
+        : Contents.Other;
 
     private DynamicLootSpawner ReadSpawner(CookedPackage package, ZenExport export, string cell, string? dataLayer, Contents contents)
     {
@@ -268,7 +285,7 @@ internal sealed class DynamicLootSpawnerReader
     private DynamicLootClass[] Classes(CookedPackage package, PropertyBag values, Contents contents)
     {
         DynamicLootClass[] classes = [.. Weighted(values)
-            .Select(entry => new DynamicLootClass(ClassPath(package, entry.Get("ActorType", default(ObjectReference))) ?? "", NotNegative(entry.Get("Weight", DefaultWeight))))];
+            .Select(entry => new DynamicLootClass(ClassPath(package, entry.Get("ActorType", default(ObjectReference))) ?? "", Weight(entry)))];
         byte mode = values.Get("SpawnerMode", RandomActor);
         if (mode != AllActorsAtOneLocation || contents != Contents.Carryables)
         {
@@ -319,8 +336,17 @@ internal sealed class DynamicLootSpawnerReader
             : throw new InvalidDataException($"a volume of type {shape} and half size {half}");
     }
 
-    private static DynamicLootPoint ReadPoint(PropertyBag point, Transform world) =>
-        Point(TransformMath.Compose(TransformMath.Read(point.Get<PropertyBag>("Transform")), world), NotNegative(point.Get("Weight", DefaultWeight)));
+    /// <summary>A point of a spawner's point list, in the world.</summary>
+    /// <param name="point">The point as the list has it.</param>
+    /// <param name="world">Where the spawner's root is.</param>
+    /// <exception cref="InvalidDataException">Its weight is negative.</exception>
+    internal static DynamicLootPoint ReadPoint(PropertyBag point, Transform world) =>
+        Point(TransformMath.Compose(TransformMath.Read(point.Get<PropertyBag>("Transform")), world), Weight(point));
+
+    /// <summary>The weight of a point or a class of a spawner's lists.</summary>
+    /// <param name="entry">The entry of the list.</param>
+    /// <exception cref="InvalidDataException">It is negative.</exception>
+    internal static double Weight(PropertyBag entry) => NotNegative(entry.Get("Weight", DefaultWeight));
 
     private static DynamicLootPoint Point(Transform place, double weight) =>
         new(DecimalRounding.Round(place.Translation, LocationDigits), DecimalRounding.Round(TransformMath.ToRotator(place.Rotation), RotationDigits), weight);

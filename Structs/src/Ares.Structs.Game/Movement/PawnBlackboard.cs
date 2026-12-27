@@ -66,6 +66,9 @@ public static class PawnBlackboard
     /// </summary>
     public const ulong CanAccessFocusedInteractionFlag = 1;
 
+    /// <summary>Interactor flag: the gun put away for the interaction comes back into the hands when it is over.</summary>
+    public const ulong ReequipWeaponFlag = 2;
+
     /// <summary>Field of the interactor-state variable holding the focused interaction.</summary>
     public const int FocusedInteractionField = 12;
 

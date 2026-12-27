@@ -33,11 +33,14 @@ change your server.
 | Damage to players, going down, dying | `player-damage.json` | [Players](players.md#damage-and-death) |
 | Experience and player levels | `experience.json` | [Players](players.md#experience) |
 | Skill points and the skill tree | `skill-tree.json` | [Players](players.md#skill-tree) |
+| Quests: their goals, rewards and order | `quests.json` | [Quests](quests.md) |
+| What quests and their goals are called, in each language | `quest-texts.json` | [Quests](quests.md#texts) |
 | Starting cosmetics | `cosmetics-seed.json` | [Players](players.md#starting-cosmetics) |
 | The flare of a downed player | `downed-flare.json` | [Players](players.md#downed-flare) |
 | The objects players carry in their hands | `carrying.json` | [Players](players.md#carried-objects) |
 | The mines players put down | `mines.json` | [Players](players.md#mines) |
 | How hard the Bull Rush skill pushes | `bull-rush.json` | [Players](players.md#bull-rush) |
+| What the skills of some augments do | `augment-skills.json` | [Players](players.md#augment-skills) |
 | What using the Grappling Hook costs | `grappling-hook.json` | [Players](players.md#grappling-hook) |
 | Where ARCs spawn on a map | `maps/<map>/arc-spawners.json` | [ARC movement](arc-movement.md#spawners) |
 | How many ARCs a raid has, and whether they come back | `arc-population.json` | [ARC population](arc-population.md) |
@@ -46,6 +49,7 @@ change your server.
 | When the extraction capsules of Pendola Pass leave, and what protects players in them | `extraction-capsules.json` | [Extraction capsules](extraction-capsules.md) |
 | How ARCs come for whoever uses an antenna of the Hidden Bunker or a box on a launch tower | `hidden-bunker.json` | [Hidden Bunker](hidden-bunker.md) |
 | How ARCs come for whoever breaches an extractor of Close Scrutiny | `landed-extractors.json` | [Landed extractors](landed-extractors.md) |
+| Whether ARC Probes land, and how ARCs come for whoever breaches one | `arc-probes.json` | [ARC Probes](arc-probes.md) |
 | When the panels of Redirection shut, and how long the ARCs they call follow | `emperor-beacons.json` | [Emperor Beacons](emperor-beacons.md) |
 | Whether blizzards come and go on Pendola Pass, and how long before one its shelters open | `flash-freezes.json` | [Flash freezes](flash-freezes.md) |
 | Whether the levers of the bridges also raise them, and how long a lever stays down | `bridges.json` | [Bridges](bridges.md) |
@@ -63,12 +67,15 @@ change your server.
 | When a Comet, a Surveyor or a Bully charges | `arcs/comet.json`, `arcs/surveyor.json`, `arcs/bully.json`, `ram` | [ARC combat](arc-combat.md#charging) |
 | Whether walking ARCs hurt players they run into | `arcs/leaper.json`, `arcs/bastion.json`, `arcs/bombardier.json`, `arcs/bully.json`, `bodyHits` | [ARC combat](arc-combat.md#walking-into-players) |
 | When a Bully, a Skulker, a Bastion or a Bombardier throws off players who stand on it | `arcs/<name>.json`, `throwOff` | [ARC combat](arc-combat.md#throwing-players-off) |
+| Which broken parts make a Bastion, a Bombardier, a Bully, a Queen or a Matriarch stagger | `arcs/<name>.json`, `staggers` | [ARC combat](arc-combat.md#staggering) |
 | When a Bully fires its shotgun | `arcs/bully.json`, `shotgun` | [ARC combat](arc-combat.md#shotgun) |
 | When a Shredder throws shrapnel | `arcs/shredder.json`, `shrapnel` | [ARC combat](arc-combat.md#shrapnel) |
 | How a Snitch or a Spotter alerts others | `arcs/snitch.json`, `arcs/spotter.json`, `reinforcement` | [ARC combat](arc-combat.md#calling-others-in) |
 | Whom a Bombardier or a Matriarch calls to its side, and when | `arcs/bombardier.json`, `arcs/matriarch.json`, `backup` | [ARC combat](arc-combat.md#calling-others-in) |
 | When a Tick jumps, and how it holds on | `arcs/tick.json`, `pounce` | [ARC combat](arc-combat.md#jumping-at-players) |
 | When a Leaper jumps or lets out a shockwave | `arcs/leaper.json`, `jump` and `shockwaves` | [ARC combat](arc-combat.md#shockwaves-and-long-jumps) |
+| Which laser a Queen fires, and when | `arcs/queen.json`, `lasers` | [ARC combat](arc-combat.md#lasers) |
+| When a Matriarch shields herself | `arcs/matriarch.json`, `shield` | [ARC combat](arc-combat.md#shield) |
 | When a Queen or a Matriarch stomps | `arcs/queen.json`, `arcs/matriarch.json`, `stomp` | [ARC combat](arc-combat.md#stomping) |
 | How the feet of a Queen or a Matriarch hurt | `arcs/queen.json`, `arcs/matriarch.json`, `trample` | [ARC combat](arc-combat.md#trampling) |
 | What a crash does to an ARC | `arcs/<name>.json`, `damage` | [ARC combat](arc-combat.md#damage-to-arcs) |

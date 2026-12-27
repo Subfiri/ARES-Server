@@ -19,7 +19,8 @@ internal sealed record LootSpawnDocument(
     [property: JsonPropertyName("spawnerClasses")] IReadOnlyList<string> SpawnerClasses,
     [property: JsonPropertyName("spawnerCount")] int SpawnerCount,
     [property: JsonPropertyName("looseChances")] IReadOnlyDictionary<string, double> LooseChances,
-    [property: JsonPropertyName("conditionChances")] IReadOnlyDictionary<string, IReadOnlyDictionary<string, double>>? ConditionChances = null);
+    [property: JsonPropertyName("conditionChances")] IReadOnlyDictionary<string, IReadOnlyDictionary<string, double>>? ConditionChances = null,
+    [property: JsonPropertyName("allBuriedLoot")] IReadOnlyList<string>? AllBuriedLoot = null);
 
 /// <summary>What a placement limiter uses for the members its map leaves unset, in <c>loot-spawn.json</c>.</summary>
 internal sealed record LootLimiterDefaultsDocument(
@@ -153,6 +154,13 @@ internal static class LootSettingsContent
             conditions[condition] = Chances(own, $"conditionChances of {condition}", names, invalid);
         }
 
+        IReadOnlyList<string> allBuried = document.AllBuriedLoot ?? [];
+        names.NoNulls(allBuried, "allBuriedLoot");
+        if (data.MapConditions.Count > 0 && !allBuried.All(data.MapConditions.ContainsKey))
+        {
+            throw invalid("allBuriedLoot must list map conditions of the game data");
+        }
+
         Dictionary<string, double> looseChances = new(StringComparer.OrdinalIgnoreCase);
         foreach ((string tag, double chance) in document.LooseChances)
         {
@@ -185,6 +193,7 @@ internal static class LootSettingsContent
             document.SpawnerCount, looseChances.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase))
         {
             ConditionChances = conditions.ToFrozenDictionary(StringComparer.Ordinal),
+            AllBuriedLoot = allBuried.ToFrozenSet(StringComparer.Ordinal),
         };
     }
 
@@ -600,7 +609,8 @@ internal static class LootSettingsContent
 
         public void ContainerClass(string path, string where)
         {
-            if (data.OtherMaps.IsEmpty && data.Loot.FindContainerClass(path) is null)
+            // Game data of an older ARES has no buried containers at all.
+            if (data.OtherMaps.IsEmpty && data.Loot.FindContainerClass(path) is null && !(data.BuriedLoot is null && BuriedLootClasses.IsContainer(path)))
             {
                 throw invalid($"{where}: the game data has no container class {path}");
             }

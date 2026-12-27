@@ -99,19 +99,22 @@ public sealed partial class InventoryStore
     }
 
     // Saves a changed inventory as its next revision and replies with the items that changed.
-    private ServiceReply SaveChange(PlayerInventory candidate)
+    private ServiceReply SaveChange(PlayerInventory candidate) => ServiceReply.Ok(new InventoryOperationsResponse(SaveItems(candidate)));
+
+    // Saves a changed inventory as its next revision and gives the items that changed.
+    private Changeset SaveItems(PlayerInventory candidate)
     {
         Dictionary<string, InventoryItem> before = _projection.Snapshot.Items.ToDictionary(item => item.InstanceId, StringComparer.Ordinal);
         Save(candidate with { Revision = checked(_state.Revision + 1) });
         IReadOnlyList<InventoryItem> after = _projection.Snapshot.Items;
         HashSet<string> remaining = [.. after.Select(item => item.InstanceId)];
-        return ServiceReply.Ok(new InventoryOperationsResponse(Changeset.Empty with
+        return Changeset.Empty with
         {
             Items = new ItemChanges(
                 [.. after.Where(item => !before.ContainsKey(item.InstanceId))],
                 [.. after.Where(item => before.TryGetValue(item.InstanceId, out InventoryItem? previous)
                     && (item with { Slots = previous.Slots } != previous || !item.Slots.SequenceEqual(previous.Slots)))],
                 [.. before.Keys.Where(id => !remaining.Contains(id))]),
-        }));
+        };
     }
 }

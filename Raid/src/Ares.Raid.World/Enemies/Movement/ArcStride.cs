@@ -309,6 +309,9 @@ internal sealed partial class ArcStride
         }
     }
 
+    /// <summary>The share of its speed it has left with the legs it lost.</summary>
+    public double SpeedLeft => Limp?.Speed ?? 1;
+
     /// <summary>How far its body is tilted, in degrees.</summary>
     public double Tilt => Math.Acos(Math.Clamp(ArcHoverMath.Rotate(Turn, ArcHoverMath.Up).Z, -1, 1)) * 180 / Math.PI;
 

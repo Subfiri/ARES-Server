@@ -124,6 +124,9 @@ public sealed record PlayerInventory(long Revision, PlayerStash Stash, PlayerLoa
     /// <summary>The purchases of each limited offer the player has bought, one transaction per offer.</summary>
     public IReadOnlyList<PlayerOfferTransaction> OfferTransactions { get; init; } = [];
 
+    /// <summary>Per-account quest state and objective progress.</summary>
+    public IReadOnlyList<PlayerQuestState> Quests { get; init; } = [];
+
     [JsonIgnore]
     public int ItemCount => Enum.GetValues<InventoryArea>().Sum(area => InventoryAreas.Items(this, area).Count);
 

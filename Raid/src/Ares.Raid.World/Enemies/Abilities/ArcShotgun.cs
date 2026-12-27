@@ -25,7 +25,7 @@ namespace Ares.Raid.World.Enemies.Abilities;
 /// <param name="log">The ARC's log.</param>
 /// <param name="seed">Seed of its spread.</param>
 internal sealed class ArcShotgun(ArcWeapon weapon, ArcPellets pellets, ArcAbility ability, ArcShotgunProfile profile, ArcTargetBody body, ArcGun? gun, ArcGround? ground,
-    ArcCapabilitySequence sequence, ArcFireLog log, int seed) : IArcAbility
+    ArcCapabilitySequence sequence, ArcFireLog log, int seed) : IArcWeaponAbility
 {
     // Name of the log line of each shot, at its first pellet.
     private const string EventName = "raid_arc_shotgun";
@@ -37,6 +37,12 @@ internal sealed class ArcShotgun(ArcWeapon weapon, ArcPellets pellets, ArcAbilit
     private readonly Random _random = new(seed);
     private ArcPelletSpread? _spread;
     private double _pelletAt;
+
+    /// <inheritdoc/>
+    public int CapabilityId => ability.CapabilityId;
+
+    /// <inheritdoc/>
+    public ArcWeaponStage Stage => _run.Stage;
 
     /// <inheritdoc/>
     public ArcAbilityKind Kind => ArcAbilityKind.Shotgun;

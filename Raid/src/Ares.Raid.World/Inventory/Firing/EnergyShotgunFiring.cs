@@ -14,7 +14,7 @@ internal sealed class EnergyShotgunFiring(EnergyShotgunMechanism mechanism) : Tr
     private const double RangeExponent = 0.25;
 
     /// <summary>The ticks a shot waits for its hits; the input that says them may be lost.</summary>
-    private const uint MostTicks = 10;
+    private const uint MostTicks = 60;
 
     private IReadOnlyList<PendulumValue> _latest = [];
 
@@ -31,7 +31,7 @@ internal sealed class EnergyShotgunFiring(EnergyShotgunMechanism mechanism) : Tr
     internal override void Update(in FiringTick tick)
     {
         base.Update(tick);
-        if (_awaited is not { } shot || tick.Frame - shot <= MostTicks)
+        if (_awaited is not { } shot || tick.Frame < shot || tick.Frame - shot <= MostTicks)
         {
             return;
         }
@@ -43,7 +43,7 @@ internal sealed class EnergyShotgunFiring(EnergyShotgunMechanism mechanism) : Tr
     /// <inheritdoc/>
     internal override double? Land(PelletHits pellets, uint frame)
     {
-        if (_awaited is not { } shot || frame - shot > MostTicks)
+        if (_awaited is not { } shot || frame < shot || frame - shot > MostTicks)
         {
             return null;
         }

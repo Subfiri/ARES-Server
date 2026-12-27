@@ -77,6 +77,9 @@ public sealed class ChannelLayout
     // Channels the mines raiders put down share; a mine holds one while the client has it, and the nearest get them.
     private const int MineChannels = 48;
 
+    // Channels the mines from buried loot share; few come up near each other.
+    private const int BuriedMineChannels = 16;
+
     // Channels the clouds of gas share; each holds one for about ten seconds, so a field of mines bursting together fits.
     private const int GasCloudChannels = 16;
 
@@ -119,11 +122,13 @@ public sealed class ChannelLayout
     /// <param name="bridgeLevers">Number of levers that move them.</param>
     /// <param name="supplyDepots">Number of supply depots.</param>
     /// <param name="birdFlocks">Number of flocks of birds.</param>
+    /// <param name="crashedArcs">Number of crashed ARC Couriers and Probes.</param>
+    /// <param name="landedProbes">Number of ARC Probes that land during the raid.</param>
     public ChannelLayout(int globals, int doors, int ladders, int extractionPoints, int maxPlayers, int exploitAreas, int ziplines, int hatches,
         int probeConsoles = 0, int probeCapsules = 0, int bunkerDevices = 0, int bunkerConsoles = 0, int powerDevices = 0, int extractors = 0, int generators = 0,
         int lockers = 0, int harvesterBoxes = 0, int harvesterWeakPoints = 0, int beaconPanels = 0, int towerBoxes = 0, int husks = 0,
         int flashFreezes = 0, int flashFreezeLamps = 0, int questObjects = 0, int ziplineLaunchers = 0, int bridges = 0, int bridgeLevers = 0, int supplyDepots = 0,
-        int birdFlocks = 0)
+        int birdFlocks = 0, int crashedArcs = 0, int landedProbes = 0)
     {
         Globals = new ChannelRange(FirstGlobal, globals);
         Doors = new ChannelRange(FirstDoor, doors);
@@ -170,7 +175,14 @@ public sealed class ChannelLayout
         BridgeLevers = new ChannelRange(Bridges.End, bridgeLevers);
         SupplyDepots = new ChannelRange(BridgeLevers.End, supplyDepots);
         BirdFlocks = new ChannelRange(SupplyDepots.End, birdFlocks);
+        CrashedArcs = new ChannelRange(BirdFlocks.End, crashedArcs);
+        LandedProbes = new ChannelRange(CrashedArcs.End, landedProbes);
+        LandedProbeMotions = new ChannelRange(LandedProbes.End, landedProbes);
+        BuriedMines = new ChannelRange(LandedProbeMotions.End, BuriedMineChannels);
+        Grenades = new ChannelRange(BuriedMines.End, GrenadeChannels);
     }
+
+    private const int GrenadeChannels = 16;
 
     /// <summary>Channel of an actor the raid's map condition adds (<see cref="Ares.Structs.Game.World.RoundConfiguration.Actors"/>).</summary>
     /// <param name="index">The actor's index, below the few channels there are before the doors'.</param>
@@ -315,6 +327,21 @@ public sealed class ChannelLayout
 
     /// <summary>The map's flocks of birds, one channel each; none on a map without any.</summary>
     public ChannelRange BirdFlocks { get; }
+
+    /// <summary>The crashed ARC Couriers and Probes, one channel each; none in a raid without any.</summary>
+    public ChannelRange CrashedArcs { get; }
+
+    /// <summary>The ARC Probes that land during the raid, one channel each; none in a raid without any.</summary>
+    public ChannelRange LandedProbes { get; }
+
+    /// <summary>The actors that move those down and up, one channel each.</summary>
+    public ChannelRange LandedProbeMotions { get; }
+
+    /// <summary>The mines that come up with buried loot, one channel each.</summary>
+    public ChannelRange BuriedMines { get; }
+
+    /// <summary>The channels the standard timed grenades share.</summary>
+    public ChannelRange Grenades { get; }
 
     /// <summary>The place in the raid's player list of the player an observed-player channel belongs to.</summary>
     /// <param name="channel">Channel index.</param>

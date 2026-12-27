@@ -336,6 +336,59 @@ public sealed class PlayerCarryingTests
     }
 
     [Fact]
+    public void Other_raiders_who_have_the_object_see_whose_interaction_picks_it_up_and_puts_it_down()
+    {
+        ScriptedPlayer first = Ready(out uint frame, out double at);
+        ScriptedPlayer second = new(first, 43);
+        second.Possess();
+        Vector3D place = first.Member.Spawn.Location;
+        (_, at) = second.Settle(30, at, place);
+        (int channel, Dictionary<int, PendulumSlot> seen) = MultiplayerTests.Watch(second, first, ref frame, ref at, place);
+        int crate = Place(first);
+        Run(first, ref frame, ref at, 8);
+        ulong pickUp = CarryableBunches.CarryInteraction(crate);
+
+        // This client does not have the object yet, so it is shown no interaction that names it.
+        Assert.False(((IPlayerChannelsContext)second.Channels).HasInteraction(pickUp));
+        for (int step = 0; step < 40; step++)
+        {
+            second.Service(at += 0.05);
+        }
+
+        Assert.True(((IPlayerChannelsContext)second.Channels).HasInteraction(pickUp));
+        Assert.False(((IPlayerChannelsContext)second.Channels).HasInteraction(CarryableBunches.CarryInteraction(crate + 1)));
+        Assert.Equal([(pickUp, LastInteractionEvent.AlignmentStarted), (pickUp, LastInteractionEvent.Succeeded)], Seen(pickUp));
+        Assert.Equal(crate, first.Raid.Carryables.Hands(first.Member.Id).Object);
+        ulong putDown = CarryableBunches.DropInteraction(crate);
+        Assert.Equal((putDown, LastInteractionEvent.Succeeded), Seen(putDown)[^1]);
+        return;
+
+        // What the second client is shown of the first one's press, each change once.
+        List<(ulong Interaction, LastInteractionEvent Event)> Seen(ulong target)
+        {
+            Press(first, ref frame, target);
+            List<(ulong Interaction, LastInteractionEvent Event)> shown = [];
+            for (int step = 0; step < 16; step++)
+            {
+                Run(first, ref frame, ref at, 1);
+                if (MultiplayerTests.WatchedFrame(second, channel, at, seen) is not { } next)
+                {
+                    continue;
+                }
+
+                seen = next;
+                ShownInteractor interactor = ShownInteractor.Interactor(seen);
+                if (interactor.Current == target && (shown.Count == 0 || shown[^1].Event != interactor.Event))
+                {
+                    shown.Add((interactor.Current, interactor.Event));
+                }
+            }
+
+            return shown;
+        }
+    }
+
+    [Fact]
     public void A_raider_who_goes_down_dies_or_leaves_lets_go()
     {
         ScriptedPlayer downed = Ready(out uint frame, out double at);

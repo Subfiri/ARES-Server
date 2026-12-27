@@ -7,6 +7,7 @@ namespace Ares.Common.Logging;
 /// <summary>
 /// Writes one JSON object per line. ARES services log structured events this way so
 /// operators and tools can parse their output. Never pass secrets, tokens or request bodies.
+/// A new field's name also goes into Host's <c>SharedLogFields</c>, which says whether a log that is shared may show it.
 /// </summary>
 public sealed class JsonEventLog
 {

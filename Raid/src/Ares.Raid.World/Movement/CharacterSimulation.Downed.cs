@@ -103,7 +103,7 @@ public sealed partial class CharacterSimulation
         {
             double? frozen = vitals.Status == VitalStatus.Dead ? down.FrozenYaw ?? down.Facing : null;
             DownedStep step = DownedMovement.Step(_data, down.Node,
-                new DownedInput(movement, frozen ?? yaw, vitals.Status != VitalStatus.Alive, false, walkable, normal, Immobilized: frozen is not null,
+                new DownedInput(movement, frozen ?? yaw, vitals.Status != VitalStatus.Alive, false, walkable, normal, Immobilized: frozen is not null || vitals.Immobilized,
                     SpeedMultiplier: _skills.CrawlSpeedMultiplier, NearGround: nearGround),
                 down.NodeVelocity, seconds, steerAboveMaximum, fixBrakingOvershoot);
             velocity = step.Velocity;

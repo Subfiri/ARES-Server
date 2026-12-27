@@ -197,7 +197,7 @@ public sealed class ArcWalkingTests
     {
         ArcWalking walker = new(Profile, WalkerShape.Walker, new Vector3D(0, 0, 145), 0, null, null, Line(default, new Vector3D(20000, 0, 0)), 1);
         Advance(walker, 0, 5, s_calm);
-        walker.Broke(part => part != 23);
+        walker.Broke(part => part != 23, part => part == 23);
         Assert.False(walker.Settled);
         Advance(walker, 5, 15, s_calm);
 
@@ -208,7 +208,7 @@ public sealed class ArcWalkingTests
         Assert.InRange(ArcRoutes.Distance(walker.Pose.Location, dropped), 800, 3000);
         Assert.InRange(ArcRoutes.Distance(legs[0].Location, walker.Stride.Poses[0].Hip.ToVector3D()), 0, 1);
 
-        walker.Broke(part => part is not (20 or 23));
+        walker.Broke(part => part is not (20 or 23), part => part is 20 or 23);
         walker.Die(100);
         Assert.False(walker.AtRest);
         Advance(walker, 100, 110, s_calm);

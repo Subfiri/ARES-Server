@@ -102,7 +102,7 @@ public sealed partial class PlayerVitals
     /// <summary>
     /// Applies a hit (<see cref="PlayerDamageCalculator.Damage"/>) with the equipped shield's health, mitigation, coverage
     /// and durability loss: the character loses the health damage (down to the rules' health floor) and the shield the
-    /// shield damage; the shield keeps its durability while durability is not modelled. A hit that takes the last health
+    /// shield damage and, as fast as gear wears in this raid, durability. A hit that takes the last health
     /// of a character who is up downs them when damage is lethal (<see cref="PlayerDowning.Hit"/>); a downed character's
     /// health damage comes off their downed health and kills them at 0. A dead character takes no damage. Raises
     /// <see cref="Damaged"/> when anything changed.
@@ -137,9 +137,10 @@ public sealed partial class PlayerVitals
             changed |= _inventory.SetShieldHealth(outcome.CurrentShieldHealth);
         }
 
-        if (outcome.DurabilityLost > 0)
+        if (outcome.DurabilityLost > 0 && _inventory.Shield is { } struck)
         {
             changed |= _inventory.WearShield(outcome.DurabilityLost);
+            outcome = outcome with { DurabilityLost = struck.Durability - (_inventory.Shield?.Durability ?? 0) };
         }
 
         if (outcome.RawDamage > 0 && taken is not null)

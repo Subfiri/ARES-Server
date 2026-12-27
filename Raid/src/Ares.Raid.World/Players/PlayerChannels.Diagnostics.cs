@@ -503,12 +503,29 @@ public sealed partial class PlayerChannels
     /// The wrecks of ARCs the map places: those this client has, the hatches this player breached, the containers they were the
     /// first to look into, and the breaches and searches they broke off; empty in a raid without any.
     /// </summary>
-    public string Husks
+    public string Husks => _raid.Husks is null ? "" : Wrecks(_families.Of<PlayerHusks>());
+
+    /// <summary>The same of the crashed ARC Couriers and Probes; empty in a raid without any.</summary>
+    public string CrashedArcs => _raid.CrashedArcs is null ? "" : Wrecks(_families.Of<PlayerCrashedArcs>());
+
+    /// <summary>The same of the ARC Probes that land, with what each is doing now; empty in a raid without any.</summary>
+    public string LandedProbes => _raid.LandedProbes is { } probes
+        ? $"{Wrecks(_families.Of<PlayerLandedProbes>())} states={string.Join(',', Enumerable.Range(0, probes.States.Count).Select(probe => probes.Get(probe)?.State.ToString() ?? "-"))}"
+        : "";
+
+    /// <summary>
+    /// The buried loot: the containers that lie or lay buried and how many raiders dug up, this player's finds and digs, and the
+    /// mines that came up, those this client has and those this player disarmed; empty in a raid without any.
+    /// </summary>
+    public string BuriedLoot
     {
         get
         {
-            PlayerHusks own = _families.Of<PlayerHusks>();
-            return _raid.Husks is null ? "" : $"ready={own.Ready} breached={own.Breached} opened={own.Opened} cancelled={own.Cancelled}";
+            PlayerBuriedMines mines = _families.Of<PlayerBuriedMines>();
+            return _raid.Loot.Buried.Count == 0 && _raid.BuriedMines.All.Count == 0
+                ? ""
+                : $"buried={_raid.Loot.Buried.Count} dug={_raid.Buried.DugUp} found={_raid.Buried.FoundBy(_member.Id).Count()} own={_families.Of<PlayerDigs>().DugUp}"
+                    + $" mines={_raid.BuriedMines.All.Count} ready={mines.Ready} disarmed={mines.Disarmed}";
         }
     }
 
@@ -557,6 +574,14 @@ public sealed partial class PlayerChannels
             return _raid.QuestObjects.Count > 0 ? $"ready={own.Ready} channels={own.ChannelsInUse} failed={own.Failed}" : "";
         }
     }
+
+    /// <summary>
+    /// The goals of the player's quests: how many the raid counts now, the uses of quest objects they completed, and by its id each
+    /// goal the raid changed; empty for a player on no quest.
+    /// </summary>
+    public string QuestGoals => _member.Quests is { Goals.IsEmpty: false } quests
+        ? string.Join(' ', (string[])[$"open={quests.Open.Count()}", $"used={_families.Of<PlayerQuestObjects>().Used}", .. quests.Changed.Select(goal => $"{goal.Goal.Id}={goal.Total}/{goal.Goal.Amount}")])
+        : "";
 
     /// <summary>
     /// The Emperor Beacons raiders set down and their drops: those this client has, the drops this player breached, and the
@@ -626,4 +651,6 @@ public sealed partial class PlayerChannels
     /// counted together under <c>other</c>.
     /// </summary>
     public IReadOnlyDictionary<string, int> IgnoredCalls => _ignoredCalls;
+
+    private static string Wrecks(PlayerWrecks own) => $"ready={own.Ready} breached={own.Breached} opened={own.Opened} cancelled={own.Cancelled}";
 }

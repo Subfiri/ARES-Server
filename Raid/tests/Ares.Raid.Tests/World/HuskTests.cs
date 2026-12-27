@@ -4,10 +4,8 @@ using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
-using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
-using Ares.Structs.Net.Replication;
 using Ares.Structs.Net.Session;
 
 namespace Ares.Raid.Tests.World;
@@ -280,56 +278,14 @@ public sealed class HuskTests
     // Whether a client shows a wreck open.
     private static object? LootState(ScriptedPlayer player, int husk)
     {
-        ulong component = Assert.Single(player.Sent.Where(bunch => bunch.Channel == player.Raid.Channels.Husks.Channel(husk) && bunch.Opened).SelectMany(Components).Select(content => content.Guid)
+        ulong component = Assert.Single(player.Sent.Where(bunch => bunch.Channel == player.Raid.Channels.Husks.Channel(husk) && bunch.Opened).SelectMany(ShownComponents.Read).Select(content => content.Guid)
             .Where(guid => guid != Use(player, husk, null)).Take(1));
         return Shown(player, husk, component, HarvesterClasses.LootStateClass)[PropertyNames.LootState];
     }
 
-    // The members of a component as a client has them: what the wreck's bunches said of it, a later one over an earlier one.
     private static Dictionary<string, object?> Shown(ScriptedPlayer player, int husk, ulong component, string type)
     {
-        PropertyCodec codec = new(new ValueCodec(GameReplication.Catalog, [DoorClasses.InteractionState, HarvesterClasses.LootStateEnum, KnownEnums.ItemContainerSoundState]));
-        Dictionary<string, object?> shown = [];
         int channel = player.Raid.Channels.Husks.Channel(husk);
-        foreach ((ulong guid, ActorContentBlock content) in player.Sent.Where(bunch => bunch.Channel == channel && bunch.CloseReason is null).SelectMany(Components))
-        {
-            if (guid != component)
-            {
-                continue;
-            }
-
-            foreach ((string name, object? value) in codec.Decode(new PropertyLayout(GameReplication.Catalog, type), content))
-            {
-                shown[name] = value;
-            }
-        }
-
-        return shown;
-    }
-
-    // The components a bunch of a wreck's channel has values for, in order: its loot state first, when it has one.
-    private static List<(ulong Guid, ActorContentBlock Content)> Components(ChannelBunch bunch)
-    {
-        const int Most = 32;
-        BitReader reader = new(bunch.Payload, bunch.PayloadBits);
-        if (bunch.Opened)
-        {
-            NetGuid.Read(reader);
-            ActorContentBlock.Read(reader);
-        }
-
-        List<(ulong, ActorContentBlock)> components = [];
-        while (reader.Remaining > 0 && components.Count < Most)
-        {
-            bool layout = reader.ReadBit();
-            Assert.False(reader.ReadBit());
-            ulong guid = NetGuid.Read(reader);
-            Assert.True(reader.ReadBit());
-            uint size = reader.ReadPacked();
-            components.Add((guid, new ActorContentBlock(reader.ReadBitArray(size), size, layout)));
-        }
-
-        Assert.Equal(0, reader.Remaining);
-        return components;
+        return ShownComponents.Members(player.Sent.Where(bunch => bunch.Channel == channel), component, type);
     }
 }

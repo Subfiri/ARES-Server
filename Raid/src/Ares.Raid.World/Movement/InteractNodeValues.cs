@@ -51,7 +51,7 @@ internal static class InteractNodeValues
             // An unending interaction keeps its container and says that its exit clip plays, which keeps the character in the node.
             bool held = interact is { Exiting: true, Failed: false, Node.Source.Unending: true };
             ulong flags = (interact.EnteredDowned ? PawnInteractNodeState.EnteredDownedFlag : 0) | (interact.PreExit ? PawnInteractNodeState.PlayingPreExitFlag : 0)
-                | (held ? PawnInteractNodeState.PlayingExitFlag : 0);
+                | (held ? PawnInteractNodeState.PlayingExitFlag : 0) | (interact.Node.Source.Floating ? PawnInteractNodeState.FloatingAlignmentFlag : 0);
             List<PendulumValue> values =
             [
                 new PendulumQuaternionValue(PawnInteractNodeState.WarpRotationField, PendulumRotations.FromYaw(interact.Node.WarpYaw, s_warpRotation)),

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Ares.Structs.Core.Assets;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Net.Replication;
@@ -54,6 +55,8 @@ public readonly record struct MultiProbeInteraction(
 /// <param name="Enter">Gets a player into a closed pod.</param>
 /// <param name="Abort">Gets a player out of their pod.</param>
 /// <param name="Reenter">Gets a player into a pod another one left open.</param>
+/// <param name="SeatYaws">Yaw a character faces in each pod, in degrees, on a capsule that is not turned.</param>
+/// <param name="DepartureTilt">How the capsule turns as it flies off.</param>
 public sealed record MultiProbeModel(
     string ExtractionType,
     MultiProbeInteraction Summon,
@@ -72,7 +75,21 @@ public sealed record MultiProbeModel(
     double OutsideRadius,
     MultiProbeInteraction Enter,
     MultiProbeInteraction Abort,
-    MultiProbeInteraction Reenter);
+    MultiProbeInteraction Reenter,
+    ImmutableArray<double> SeatYaws,
+    MultiProbeTilt DepartureTilt);
+
+/// <summary>How the departure animation turns a MultiProbe capsule about its landing spot: a curve in degrees over seconds for each axis.</summary>
+/// <param name="Roll">Its roll.</param>
+/// <param name="Pitch">Its pitch.</param>
+/// <param name="Yaw">Its yaw.</param>
+public sealed record MultiProbeTilt(IReadOnlyList<FloatCurveKey> Roll, IReadOnlyList<FloatCurveKey> Pitch, IReadOnlyList<FloatCurveKey> Yaw)
+{
+    /// <summary>The capsule's rotation at a time of the animation.</summary>
+    /// <param name="seconds">Seconds since the animation started; before it the capsule stands as it landed.</param>
+    /// <returns>The rotation relative to the landed capsule.</returns>
+    public Rotator At(double seconds) => new(FloatCurve.Evaluate(Pitch, seconds, 0), FloatCurve.Evaluate(Yaw, seconds, 0), FloatCurve.Evaluate(Roll, seconds, 0));
+}
 
 /// <summary>A place a MultiProbe capsule can land.</summary>
 /// <param name="Actor">Actor name of the spawn point.</param>

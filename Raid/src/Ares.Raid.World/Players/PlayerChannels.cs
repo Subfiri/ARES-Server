@@ -85,6 +85,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
     private IReadOnlyDictionary<string, ulong> _healingEffectDefaults = new Dictionary<string, ulong>();
     private Dictionary<int, int> _healingEffects = [];
     private Guid? _cancelledUse;
+    private long? _defibTargetId;
     private double _worldTimeDueAt;
 
     private List<InteractionRequest> _requests = [];
@@ -339,6 +340,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
             _cancelledUse = null;
         }
 
+        ReturnGun(now);
         // Taken before they are handled: when one fails, the next packet must not repeat it and those before it.
         foreach (InteractionRequest request in Taken(ref _requests))
         {
@@ -422,7 +424,10 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
             {
                 if (use.Item.Kind == HealingEffectKind.Revive && DefibTarget(use.Item) is { } target)
                 {
-                    _member.Healing.CompleteDefib(use, target.Id, target.Vitals);
+                    if (_member.Healing.CompleteDefib(use, target.Id, target.Vitals))
+                    {
+                        _raid.Healed(_member, target.Id, use.Item.TechnicalName);
+                    }
                 }
                 else
                 {
@@ -440,11 +445,18 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
                 _raid.Beacons.Place(_member.Id, placed, _raid.WorldSeconds(now));
             }
 
+            foreach (ThrownGrenade thrown in _member.Weapons.TakeThrownGrenades())
+            {
+                _raid.ThrowGrenade(_member, thrown, _input.View(thrown.Frame), now);
+            }
+
             _member.Healing.Advance(latest - 1);
+            UpdateDefibTarget();
             FollowReportedMoves(now);
         }
         else
         {
+            ClearDefibTarget();
             _weaponRequests.Clear();
             // A push ends for a character whose client does not play it yet, rather than waiting for it to.
             _member.TakePush();
@@ -474,6 +486,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
             () => _families.Of<PlayerExtractionPoints>().LetGo(this),
             () => _families.Of<PlayerHatches>().Depart(this),
             () => _frames.EndShownInteraction(_member),
+            ClearDefibTarget,
             () => _raid.ReleaseHolds(_member.Id),
             serverError ? LeaveAfterError : LeaveOnceOver,
         ];
@@ -553,6 +566,15 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         return taken;
     }
 
+    // The gun put away for an interaction comes back into the hands once that interaction is over.
+    private void ReturnGun(double now)
+    {
+        if (_frames.TakeReequip(_raid.WorldSeconds(now)))
+        {
+            _member.Weapons.ReequipGun();
+        }
+    }
+
     private void HandleRequest(InteractionRequest request, double now)
     {
         // What can be looted sees every request first: a looting-menu close ends there, before its repeat is counted.
@@ -625,6 +647,13 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         if (_families.Of<PlayerArcs>().KeepsBusy(request))
         {
             return;
+        }
+
+        if ((request.Request & PendulumInput.PressRequest) != 0)
+        {
+            // A gun still to come back does so before the press can start the next interaction.
+            ReturnGun(now);
+            _frames.Pressed(request);
         }
 
         // The families take the request in turn until one ends it.
@@ -798,6 +827,40 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         }
 
         return nearest;
+    }
+
+    // The downed player a running defibrillator use is on is held in place. Set on every call: another player's use on the
+    // same character may have ended and let go of it.
+    private void UpdateDefibTarget()
+    {
+        if (_member.Weapons.UseState is { BeingUsed: true } use
+            && _member.Inventory.Carried.SelectMany(container => container.Items).OfType<ContainerItem>().FirstOrDefault(item => item.Id == use.Item) is { } held
+            && _member.Inventory.Items.HealingItems.TryGetValue(held.AssetIndex, out HealingItemDefinition? healing)
+            && healing.Kind == HealingEffectKind.Revive
+            && DefibTarget(healing) is { } target)
+        {
+            if (_defibTargetId != target.Id)
+            {
+                ClearDefibTarget();
+                _defibTargetId = target.Id;
+            }
+
+            target.Vitals.SetDefibInProgress(true);
+            return;
+        }
+
+        ClearDefibTarget();
+    }
+
+    private void ClearDefibTarget()
+    {
+        if (_defibTargetId is not { } previous)
+        {
+            return;
+        }
+
+        _defibTargetId = null;
+        _raid.Player(previous)?.Vitals.SetDefibInProgress(false);
     }
 
     // The class defaults of the Raider's abilities, of the spawn-in effect, of the healing items' effects that last

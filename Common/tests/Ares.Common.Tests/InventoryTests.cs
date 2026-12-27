@@ -1,4 +1,5 @@
 using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Quests;
 using Ares.Common.Game.Skills;
 using Ares.Structs.Backend.Progression;
 
@@ -58,6 +59,32 @@ public sealed class InventoryTests
             InventorySnapshots.Copy(new InventorySnapshot(1, 0, items, []))));
         Assert.Throws<InvalidDataException>(() => InventorySnapshots.Copy(new InventorySnapshot(1, 0, [Item("a", "b"), Item("b")], ["b"])));
         Assert.Throws<InvalidDataException>(() => InventorySnapshots.Copy(new InventorySnapshot(1, 0, [Item("a")], ["a", "a"])));
+    }
+
+    [Fact]
+    public void Loadout_carries_the_quests_and_a_retry_compares_them()
+    {
+        PlayerLoadout loadout = new(1, 7, [Item("root")]) { Quests = [new AcceptedQuest(5, [new QuestGoalAmount(51, 2)])], QuestItemsInStash = [new ItemAssetAmount(42, 3)] };
+        PlayerLoadout copy = InventorySnapshots.Copy(loadout);
+
+        Assert.True(InventorySnapshots.Same(loadout, copy));
+        PlayerLoadout[] others =
+        [
+            loadout with { Quests = [new AcceptedQuest(5, [new QuestGoalAmount(51, 3)])] },
+            loadout with { Quests = [new AcceptedQuest(6, [new QuestGoalAmount(51, 2)])] },
+            loadout with { QuestItemsInStash = [] },
+        ];
+        Assert.All(others, other => Assert.False(InventorySnapshots.Same(loadout, other)));
+        Assert.All(others, other => Assert.NotEqual(InventorySnapshots.Receipt(loadout), InventorySnapshots.Receipt(other)));
+        PlayerLoadout[] broken =
+        [
+            loadout with { Quests = null! },
+            loadout with { Quests = [new AcceptedQuest(5, []), new AcceptedQuest(5, [])] },
+            loadout with { Quests = [new AcceptedQuest(5, [new QuestGoalAmount(51, 0)])] },
+            loadout with { QuestItemsInStash = [new ItemAssetAmount(42, 0)] },
+            loadout with { QuestItemsInStash = [new ItemAssetAmount(42, 1), new ItemAssetAmount(42, 1)] },
+        ];
+        Assert.All(broken, other => Assert.Throws<InvalidDataException>(() => InventorySnapshots.Copy(other)));
     }
 
     [Fact]

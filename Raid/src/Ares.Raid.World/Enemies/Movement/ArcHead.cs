@@ -16,7 +16,14 @@ internal sealed class ArcHead
     // It is still once it points this near to where it is to, in degrees.
     private const double StillAngle = 0.5;
 
+    // How long it takes to hang and to hold itself up again, and how it nods while it hangs: how far, in degrees, and how
+    // fast, in radians per second.
+    private const double SlumpSeconds = 0.5;
+    private const double NodDegrees = 5;
+    private const double NodRate = 5;
+
     private readonly double _turnRate;
+    private readonly double _slumpDegrees;
     private readonly ArcWalkerBody _head;
 
     // Where the pivot is on the body and the head on the pivot, in the space of the one it is on, and how the pivot is turned against the body at rest.
@@ -36,6 +43,11 @@ internal sealed class ArcHead
     private double _shakeSeconds;
     private double _shaken;
 
+    // Whether it hangs, how far on it is from holding itself up (0) to hanging (1), and for how long it has hung, in seconds.
+    private bool _hangs;
+    private double _slump;
+    private double _hung;
+
     // How both are turned against the body, once they are fixed to it.
     private (Quaternion Pivot, Quaternion Head)? _fixed;
 
@@ -46,7 +58,7 @@ internal sealed class ArcHead
     /// <exception cref="GameDataException">The ARC has no such head on a pivot of its body.</exception>
     public ArcHead(ArcTurningHead profile, ArcWalker walker, double yaw)
     {
-        (_turnRate, _yaw) = (profile.TurnRate, yaw);
+        (_turnRate, _yaw, _slumpDegrees) = (profile.TurnRate, yaw, profile.SlumpDegrees);
         ArcWalkerBody? head = walker.Bodies.FirstOrDefault(body => body.Bone == profile.Bone);
         ArcWalkerBody? pivot = walker.Bodies.FirstOrDefault(body => body.PartId == head?.Joint?.ParentPartId);
         _tilts = pivot is not null && pivot == walker.Bodies[0];
@@ -67,8 +79,8 @@ internal sealed class ArcHead
     /// <summary>The head's part.</summary>
     public int PartId => _head.PartId;
 
-    /// <summary>Whether it looks where it is to and does not shake.</summary>
-    public bool Still => (_there && _shaken >= _shakeSeconds) || _fixed is not null;
+    /// <summary>Whether it looks where it is to, does not shake and does not hang.</summary>
+    public bool Still => (_there && _shaken >= _shakeSeconds && _slump <= 0) || _fixed is not null;
 
     /// <summary>The way it looks, level (unit).</summary>
     public Double3 Gaze => new(Math.Cos(_yaw * Math.PI / 180), Math.Sin(_yaw * Math.PI / 180), 0);
@@ -78,12 +90,26 @@ internal sealed class ArcHead
     /// <param name="seconds">How long that takes.</param>
     public void Shake(double degrees, double seconds) => (_shakeDegrees, _shakeSeconds, _shaken) = (degrees, seconds, 0);
 
+    /// <summary>Lets it hang to one side with everything on its pivot, tilting with the body and nodding, or hold itself up again.</summary>
+    /// <param name="hangs">Whether it hangs.</param>
+    public void Slump(bool hangs)
+    {
+        if (hangs && !_hangs)
+        {
+            _hung = 0;
+        }
+
+        _hangs = hangs && _slumpDegrees != 0;
+    }
+
     /// <summary>Turns it toward a bearing for a step.</summary>
     /// <param name="yaw">The bearing, in degrees.</param>
     /// <param name="seconds">How long the step is.</param>
     public void Turn(double yaw, double seconds)
     {
         _shaken = Math.Min(_shaken + seconds, _shakeSeconds);
+        _slump = Math.Clamp(_slump + ((_hangs ? seconds : -seconds) / SlumpSeconds), 0, 1);
+        _hung += seconds;
         double off = Math.IEEERemainder(yaw - _yaw, 360);
         double most = _turnRate * seconds;
         _yaw = Math.IEEERemainder(_yaw + Math.Clamp(off, -most, most), 360);
@@ -133,11 +159,25 @@ internal sealed class ArcHead
     // The pivot faces where the body does.
     private Quaternion PivotTurn(Quaternion body) => _fixed is { } held
         ? ArcHoverMath.Multiply(body, held.Pivot)
-        : Shaken(body, _tilts ? body : ArcHoverMath.Multiply(Level(ArcHoverMath.ToRotator(body).Yaw), _pivotRest));
+        : Slumped(body, Shaken(body, _tilts ? body : ArcHoverMath.Multiply(Level(ArcHoverMath.ToRotator(body).Yaw), _pivotRest)));
 
     private Quaternion HeadTurn(Quaternion body) => _fixed is { } held
         ? ArcHoverMath.Multiply(body, held.Head)
-        : Shaken(body, ArcHoverMath.Multiply(Turned(body), ArcHoverMath.Multiply(_pivotRest, _head.Rotation)));
+        : Slumped(body, Shaken(body, ArcHoverMath.Multiply(Turned(body), ArcHoverMath.Multiply(_pivotRest, _head.Rotation))));
+
+    // A turn as far as it hangs: as the body tilts, over to one side, and nodding.
+    private Quaternion Slumped(Quaternion body, Quaternion turn)
+    {
+        if (_slump <= 0)
+        {
+            return turn;
+        }
+
+        double nod = NodDegrees * Math.Sin(_hung * NodRate);
+        Quaternion level = Level(ArcHoverMath.ToRotator(body).Yaw);
+        Quaternion hanging = ArcHoverMath.Multiply(body, ArcHoverMath.FromRotator(new Rotator(nod, 0, _slumpDegrees)));
+        return ArcHoverMath.Multiply(ArcHoverMath.Multiply(ArcHoverMath.Slerp(level, hanging, _slump), ArcHoverMath.Inverse(level)), turn);
+    }
 
     // A turn with the lean of the shake, about the level way the body faces.
     private Quaternion Shaken(Quaternion body, Quaternion turn)

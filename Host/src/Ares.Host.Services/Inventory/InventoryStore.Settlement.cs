@@ -25,7 +25,7 @@ public sealed partial class InventoryStore
     /// <summary>
     /// Replaces the reserved loadout with what the player carried home (after <see cref="RaidOutcomes.Returned"/> only items of
     /// that loadout), adds the raid's experience whatever its outcome (up
-    /// to <see cref="LevelTracks.MaximumAmount"/> in total), counts the raid, gives Scrappy what he found meanwhile, keeps the stash and releases
+    /// to <see cref="LevelTracks.MaximumAmount"/> in total) and its progress on quests, counts the raid, gives Scrappy what he found meanwhile, keeps the stash and releases
     /// the reservation in one save. Brought items that are unchanged and in the same place keep their version, and so do
     /// mods still in the same slot of the same weapon; changed, moved and new items are stamped with the new revision.
     /// Releasing the reservation in the same save makes a repeated result a no-op. A returned loadout that holds more than the
@@ -103,12 +103,14 @@ public sealed partial class InventoryStore
                 Experience = _state.Experience + Math.Min(result.Experience, LevelTracks.MaximumAmount - _state.Experience),
                 RaidsPlayed = Math.Min(_state.KnownRaidsPlayed + 1, LevelTracks.MaximumAmount),
                 Scrappy = _state.Scrappy is { } scrappy ? _rules.AfterRaid(scrappy, result.Seconds, result.Outcome == RaidOutcomes.Extracted, now.ToUnixTimeSeconds()) : null,
+                Quests = Catalog.QuestBook.WithProgress(_state.Quests, result.Quests, etag, updatedAt),
             };
             foreach ((InventoryArea area, List<OwnedItem> items) in placed)
             {
                 candidate = InventoryAreas.WithItems(candidate, area, items);
             }
 
+            candidate = WithFittingSafePockets(candidate, etag, updatedAt);
             Save(candidate);
             return lost ? RaidSettlement.SavedAsLost : RaidSettlement.Saved;
 
@@ -124,6 +126,54 @@ public sealed partial class InventoryStore
                     ? unchanged : settled;
             }
         }
+    }
+
+    // Safe Pocket items come home even from a lost raid, but the augment that gave the pockets does not, and the frame without
+    // it has fewer. Refusing the result would give back everything the player brought. Guess: an item without a pocket goes to
+    // a free one, then to the stash, and with a full stash to the backpack. One that fits nowhere stays for Save to refuse.
+    private PlayerInventory WithFittingSafePockets(PlayerInventory inventory, string etag, long updatedAt)
+    {
+        int pockets = Catalog.Capacity(inventory, InventoryArea.SafePockets);
+        List<OwnedItem> safe = [.. inventory.Loadout.SafePockets.Items.Where(item => item.Slot < pockets)];
+        OwnedItem[] homeless = [.. inventory.Loadout.SafePockets.Items.Where(item => item.Slot >= pockets).OrderBy(item => item.Slot)];
+        if (homeless.Length == 0)
+        {
+            return inventory;
+        }
+
+        List<OwnedItem> stash = [.. inventory.Stash.Items];
+        List<OwnedItem> backpack = [.. inventory.Loadout.Backpack.Items];
+        int stashSlots = Catalog.Capacity(inventory, InventoryArea.Stash);
+        int backpackSlots = Catalog.Capacity(inventory, InventoryArea.Backpack);
+        foreach (OwnedItem item in homeless)
+        {
+            OwnedItem moved = item with { Slot = null, ETag = etag, UpdatedAt = updatedAt };
+            if (FreeSlot(safe, pockets) is { } pocket)
+            {
+                safe.Add(moved with { Slot = pocket });
+            }
+            else if (stash.Count < stashSlots)
+            {
+                stash.Add(moved);
+            }
+            else if (FreeSlot(backpack, backpackSlots) is { } slot)
+            {
+                backpack.Add(moved with { Slot = slot });
+            }
+            else
+            {
+                safe.Add(item);
+            }
+        }
+
+        return inventory with
+        {
+            Stash = inventory.Stash with { Items = stash },
+            Loadout = inventory.Loadout with { SafePockets = new PlayerItemContainer(safe), Backpack = new PlayerItemContainer(backpack) },
+        };
+
+        static int? FreeSlot(List<OwnedItem> items, int slots) =>
+            Enumerable.Range(0, slots).Where(slot => items.All(item => item.Slot != slot)).Select(slot => (int?)slot).FirstOrDefault();
     }
 
     // Free-loadout settlement: never modifies or consumes the player's main equipped loadout.
@@ -175,6 +225,7 @@ public sealed partial class InventoryStore
             Experience = _state.Experience + Math.Min(result.Experience, LevelTracks.MaximumAmount - _state.Experience),
             RaidsPlayed = Math.Min(_state.KnownRaidsPlayed + 1, LevelTracks.MaximumAmount),
             Scrappy = _state.Scrappy is { } scrappy ? _rules.AfterRaid(scrappy, result.Seconds, result.Outcome == RaidOutcomes.Extracted, now.ToUnixTimeSeconds()) : null,
+            Quests = Catalog.QuestBook.WithProgress(_state.Quests, result.Quests, etag, updatedAt),
         };
         Save(candidate);
         return RaidSettlement.Saved;

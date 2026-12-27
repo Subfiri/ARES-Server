@@ -234,7 +234,7 @@ internal sealed class PlayerDoors : ITimedFamily
         }
 
         // A breached door cannot be breached again.
-        player.Raid.Experience.Interacted(player.Member, player.Raid.Doors.Doors[door].Breach, [GameNames.Interactions.BreachDoor], first: true);
+        player.Raid.Interacted(player.Member, player.Raid.Doors.Doors[door].Breach, [GameNames.Interactions.BreachDoor], first: true);
         PlayerBreaches.GiveItems(player, player.Raid.GameData.Data.Names.DoorBreachItems, now);
     }
 

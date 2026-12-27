@@ -1,12 +1,10 @@
 using System.Collections.Immutable;
 using Ares.Common.Maps;
-using Ares.GameDataExtract.Animations;
 using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Items;
 using Ares.GameDataExtract.Loot;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Properties;
-using Ares.Structs.Core.Assets;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.Movement;
@@ -78,7 +76,7 @@ internal sealed class LandedExtractorReader(MapRuleSources sources, SceneResolve
         PropertyBag values = sources.Members(extractor, ExtractorClasses.OpenDuration, ExtractorClasses.ClosedDuration, ExtractorClasses.Openings, ExtractorClasses.StartsOpen,
             ExtractorClasses.LaunchFractions);
         ImmutableArray<string> interactions = Interactions(Component($".{extractor.Export.Name}:{ExtractorClasses.QuestComponent}"));
-        return new ExtractorDesign(LandingSeconds(), values.Get(ExtractorClasses.StartsOpen, ExtractorClasses.DefaultStartsOpen), values.Get<double>(ExtractorClasses.OpenDuration),
+        return new ExtractorDesign(LaunchMotionReader.Seconds(sources, ExtractorClasses.Descent, ExtractorClasses.Landing), values.Get(ExtractorClasses.StartsOpen, ExtractorClasses.DefaultStartsOpen), values.Get<double>(ExtractorClasses.OpenDuration),
             values.Get(ExtractorClasses.ClosedDuration, ExtractorClasses.DefaultClosedSeconds), values.Get<int>(ExtractorClasses.Openings),
             [.. values.Get<object[]>(ExtractorClasses.LaunchFractions).Cast<double>()], [.. ExtractorClasses.Hatches.Select(hatch => Hatch(hatch, interactions))],
             EnemyTables(Component($".{extractor.Export.Name}:{ExtractorClasses.WaveComponent}")));
@@ -122,16 +120,6 @@ internal sealed class LandedExtractorReader(MapRuleSources sources, SceneResolve
                 .Select(wave => sources.Packages.Reference(package, wave.Value) ?? throw new InvalidDataException($"{component.Path} names a wave of no Blueprint"))
                 .Select(type => BunkerEnemyTable.Of(sources, type)),
         ];
-    }
-
-    private double LandingSeconds()
-    {
-        ExportRef descent = Default(ExtractorClasses.Descent);
-        (PropertyBag values, CookedPackage package) = sources.Nearest(descent, ExtractorClasses.Landing) ?? throw new InvalidDataException($"{descent.Path} has no {ExtractorClasses.Landing}");
-        ObjectReference reference = values.Get<PropertyBag>(ExtractorClasses.Landing).Get<ObjectReference>(FrigateMembers.MotionCurve);
-        ExportRef curve = sources.Packages.Reference(package, reference.Value) ?? throw new InvalidDataException($"{descent.Path}: the landing has no curve");
-        double seconds = CurveKeyReader.LatestKeyTime(curve.Package, curve.Export, AnimationFormats.TranslateRotateCurveTrailer);
-        return seconds > 0 ? seconds : throw new InvalidDataException($"{descent.Path} lands in {seconds} s");
     }
 
     private ExportRef Component(string template) => sources.Export(PackageOf(ExtractorClasses.Extractor.Archetype), template);

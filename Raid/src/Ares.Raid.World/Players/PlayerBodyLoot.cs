@@ -124,7 +124,7 @@ internal sealed class PlayerBodyLoot : ILootingFamily
                 {
                     Open(player, sender, owner, dead, items, now);
                     body.PlaySearch(player.Member.Id, _sound, player.Member.LootReveal.Volume);
-                    raid.Experience.Interacted(player.Member, raid.State.DownedInteractionsOf(dead).Loot, [GameNames.Interactions.LootRaider], first);
+                    raid.Interacted(player.Member, raid.State.DownedInteractionsOf(dead).Loot, [GameNames.Interactions.LootRaider], first);
                 }
 
                 _press = null;

@@ -1,3 +1,5 @@
+using Ares.Structs.Game.Enemies;
+
 namespace Ares.Raid.World.Enemies.Abilities;
 
 /// <summary>
@@ -34,6 +36,9 @@ internal enum ArcAbilityKind
     /// <summary>Shockwaves around itself and jumps (<see cref="ArcShockwavesAndJumps"/>).</summary>
     ShockwavesAndJumps,
 
+    /// <summary>Laser beams from its head (<see cref="ArcLasers"/>), after the stomp and the shockwaves: those reach only who is near.</summary>
+    Laser,
+
     /// <summary>A jump at its target, which it holds on to (<see cref="ArcPounce"/>).</summary>
     Pounce,
 
@@ -42,6 +47,9 @@ internal enum ArcAbilityKind
 
     /// <summary>Throwing players off who stand on it (<see cref="ArcThrowingOff"/>).</summary>
     ThrowOff,
+
+    /// <summary>A dome around itself (<see cref="ArcShield"/>).</summary>
+    Shield,
 
     /// <summary>Alerting other ARCs and calling more in (<see cref="ArcBackup"/>, <see cref="ArcCaller"/>).</summary>
     Call,
@@ -80,4 +88,14 @@ internal interface IArcAbility
     {
         // Most abilities hold on to no one, and are not moved on any more.
     }
+}
+
+/// <summary>An ability that fires a weapon whose stages can play animations of its ARC (<see cref="ArcAnimationSet.OnWeapon"/>).</summary>
+internal interface IArcWeaponAbility : IArcAbility
+{
+    /// <summary>The weapon's capability.</summary>
+    int CapabilityId { get; }
+
+    /// <summary>Where it is in its attack.</summary>
+    ArcWeaponStage Stage { get; }
 }

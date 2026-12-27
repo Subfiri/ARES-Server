@@ -7,8 +7,11 @@ using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Inventory;
 
-/// <summary>How the use of an item in hand runs, whatever it does at its end: it heals, or puts down a mine or an Emperor Beacon.</summary>
-/// <param name="HoldDuration">Seconds the control is held before the use completes.</param>
+/// <summary>
+/// How the use of an item in hand runs, whatever it does at its end: it heals, or puts down a mine or an Emperor Beacon. A metal
+/// detector's never completes: it works for as long as it runs.
+/// </summary>
+/// <param name="HoldDuration">Seconds the control is held before the use completes; infinite for one that never does.</param>
 /// <param name="Consumes">Whether a completed use takes one from the stack.</param>
 /// <param name="WalkOnPrimaryUse">Whether the raider can only walk meanwhile.</param>
 /// <param name="BlockSprintDuringPrimaryUse">Whether the raider cannot sprint meanwhile.</param>
@@ -20,14 +23,25 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     /// <summary>The mine it puts down; null for an item that puts down none.</summary>
     public JumpMineDefinition? Mine { get; private init; }
 
+    /// <summary>The standard timed grenade it throws; null for items that throw none.</summary>
+    public ThrowableDefinition? Throwable { get; private init; }
+
     /// <summary>The Emperor Beacon it sets down; null for an item that sets down none.</summary>
     public EmperorBeaconDefinition? Beacon { get; private init; }
+
+    /// <summary>The metal detector it is; null for other items.</summary>
+    public MetalDetector? Detector { get; private init; }
 
     /// <summary>Whether it puts something down.</summary>
     public bool PutsDown => Mine is not null || Beacon is not null;
 
-    /// <summary>Seconds between two uses of an item that puts something down.</summary>
-    public double Cooldown => Mine?.Cooldown ?? Beacon?.Cooldown ?? 0;
+    /// <summary>Whether the control was held long enough for the use to complete.</summary>
+    /// <param name="frames">How many input frames ago it started.</param>
+    /// <returns>Whether it completes; never for one without an end.</returns>
+    public bool Completes(uint frames) => double.IsFinite(HoldDuration) && frames >= SimulationUnits.Frames(HoldDuration);
+
+    /// <summary>Seconds between two uses of an item that puts something down or throws.</summary>
+    public double Cooldown => Mine?.Cooldown ?? Beacon?.Cooldown ?? Throwable?.ThrowingDuration ?? 0;
 
     /// <summary>Why the use ends when the control is released too early: the data of all that is put down says it is cancelled then.</summary>
     public ItemEndUseReason ReleaseReason => PutsDown ? ItemEndUseReason.Cancelled : ItemUseProtocol.InputReleasedEndUseReason;
@@ -46,9 +60,18 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
         {
             Mine = mine,
         },
+        // Throwables charge while fire is held and leave when released; ThrowingDuration is the post-throw cooldown.
+        { Throwable: { } throwable } when WorldGrenades.IsStandardTimed(throwable) => new HandItemUse(double.PositiveInfinity, true, false, false)
+        {
+            Throwable = throwable,
+        },
         { Beacon: { } beacon } => new HandItemUse(beacon.HoldDuration, beacon.ConsumedOnUse, beacon.WalkOnPrimaryUse, beacon.BlockSprintDuringPrimaryUse)
         {
             Beacon = beacon,
+        },
+        { Detector: { } detector } => new HandItemUse(double.PositiveInfinity, false, detector.WalkOnPrimaryUse, false)
+        {
+            Detector = detector,
         },
         _ => null,
     };

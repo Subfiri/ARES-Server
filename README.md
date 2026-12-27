@@ -130,6 +130,8 @@ flowchart LR
 4. **Start it:** run `out/host/ARES-Host`. The log shows `"game_data": "loaded"` when it's ready. Players then
    connect with [ARES-Launcher](https://github.com/NobodyByName/ARES-Launcher).
 
+To show somebody a log, [make a copy without personal data](Host/README.md#sharing-a-log) first.
+
 > [!WARNING]
 > Game data is derived from the game. Keep it, and your key files, on your own servers and out of Git. Never
 > distribute them.

@@ -23,7 +23,7 @@ public sealed partial class RaidWeapons
     /// <summary>The fire buffer after a frame's item update.</summary>
     /// <param name="Buffered">Whether a press waits for the item in hand.</param>
     /// <param name="Start">The latest frame that buffered the control, or null before any.</param>
-    /// <param name="Secondary">Whether a press of the secondary control is held; no gun takes it, and its release ends it.</param>
+    /// <param name="Secondary">Whether a press of the secondary control is held; a camera takes it but no gun does, and its release ends it.</param>
     /// <param name="SecondaryStart">The latest frame that held such a press, or null before any.</param>
     private readonly record struct FireBuffer(bool Buffered, uint? Start, bool Secondary = false, uint? SecondaryStart = null);
 
@@ -39,8 +39,11 @@ public sealed partial class RaidWeapons
             _buffer = _buffer with { Buffered = false };
         }
 
-        // Only the guns' aim presses are kept: what the other items do with theirs is not simulated.
-        bool aimHeld = input.AnySecondaryDown && (input.AnySecondaryPressed || _buffer.Secondary) && Active(Equipped(), _selected) is not null;
+        // Only the aim presses of guns and cameras are kept, and those made while the hand switches, when no item takes them:
+        // what the other items do with theirs is not simulated.
+        HandState hand = State(frame);
+        bool aimHeld = input.AnySecondaryDown && (input.AnySecondaryPressed || _buffer.Secondary)
+            && (hand.Phase != WeaponProtocol.EquipPhaseIdle || hand.Current.Node is { Camera: not null } || Active(Equipped(), _selected) is not null);
         _buffer = _buffer with { Secondary = aimHeld, SecondaryStart = aimHeld ? frame : _buffer.SecondaryStart };
     }
 
@@ -56,11 +59,11 @@ public sealed partial class RaidWeapons
     /// <summary>
     /// A buffered press empty hands or a quick-use item other than a healing item or a mine take: such items start their primary use
     /// whenever it is allowed (their own rules are the client's). The Raider Tool attacks on the press itself and never
-    /// takes the buffer, which runs out.
+    /// takes the buffer, which runs out, and a camera has no primary use.
     /// </summary>
     private void TakeBufferedFireForHandItem(WeaponInput input, uint frame, HandState hand)
     {
-        bool plainItem = hand.Current.Node is { } node ? UseOf(node) is null
+        bool plainItem = hand.Current.Node is { } node ? UseOf(node) is null && node.Camera is null
             : !ToolInHand(hand) && Active(Equipped(), hand.Current.Item) is null;
         if (!_buffer.Buffered || !plainItem || !ItemUpdates(frame, hand) || input is not { AllowPrimary: true, FireBlocked: false })
         {

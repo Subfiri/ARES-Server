@@ -26,6 +26,10 @@ public sealed class GameDataRealTests
     private static ResolvedGameNames Names => Data.Names;
 
     [RealDataFact]
+    public void The_extractor_writes_every_table() =>
+        Assert.Null(GameDataStartup.MissingTables(GameDataDirectory.Open(RealGameData.Directory!).Manifest));
+
+    [RealDataFact]
     public void Item_lookups_cover_every_quality_level_and_the_world_item_list()
     {
         ItemCatalog items = Data.Items;
@@ -57,6 +61,20 @@ public sealed class GameDataRealTests
         Assert.All(ItemTechnicalNames.All, name => Assert.Contains(name, Data.Items.ByTechnicalName.Keys));
         Assert.All(ItemTechnicalNames.DataAssets, pair => Assert.Equal(pair.Value, Data.Items.ByTechnicalName[pair.Key].DataAsset));
         Assert.Equal(InventoryBlackboard.RubberDuckIndex, Data.Items.ByTechnicalName[ItemTechnicalNames.RubberDuck].UsableIndex);
+    }
+
+    [RealDataFact]
+    public void Augments_bring_the_skills_of_their_tier()
+    {
+        Assert.SkipWhen(Data.Items.Augments.All(augment => augment.AttachedSkillAssetIds.Count == 0), "The game data was extracted before it held the skills of augments.");
+
+        Assert.Equal(["Health Regen++"], Skills("DA_Item_Augment_Combat_T3_Aggressive"));
+        Assert.Equal(["Emergency Tourniquet"], Skills("DA_Item_Augment_Looting_T3_DBNO"));
+        Assert.Empty(Skills(Names.CombatMk1.TechnicalName));
+        return;
+
+        static string?[] Skills(string augment) =>
+            [.. Data.Items.AugmentsByTechnicalName[augment].AttachedSkillAssetIds.Select(id => Data.Skills.Find(id)?.DisplayName)];
     }
 
     [RealDataFact]
@@ -140,6 +158,22 @@ public sealed class GameDataRealTests
         Assert.Equal(new JumpMineBurst(null, new JumpMinePush(ForceMagnitude.Heavy, ForceMagnitude.Medium, false)), impulse.Burst);
         Assert.True(gas.Burst is { Blast: null, Push: null, Leaves: not null });
         Assert.True(jolt.Burst is { Blast: { Area.Radius: 500, Damage: null, Effects.Count: 2 }, Push: null, Leaves: null });
+    }
+
+    [RealDataFact]
+    public void Cameras_hold_what_their_controls_do()
+    {
+        ItemCatalog items = Data.Items;
+        Assert.SkipWhen(items.Cameras.IsEmpty, "The game data was extracted before it held the cameras.");
+        CameraItemDefinition basic = items.Cameras.Single(camera => camera.TechnicalName == "DA_Item_BasicCamera");
+        CameraItemDefinition advanced = items.Cameras.Single(camera => camera.TechnicalName == "DA_Item_Camera");
+
+        Assert.Equal(2, items.Cameras.Length);
+        Assert.All(items.Cameras, camera => Assert.Equal(items.ByTechnicalName[camera.TechnicalName].ItemClass, camera.ItemClass));
+        Assert.All(items.Cameras, camera => Assert.Equal((24.0, 200.0, 40.0, 36.0), (camera.FocalLength.Minimum, camera.FocalLength.Maximum, camera.DefaultFocalLength, camera.SensorWidth)));
+        Assert.All(items.Cameras, camera => Assert.Contains(camera.DefaultAperture, camera.Apertures));
+        Assert.Equal((false, false, 2), (basic.ManualFocus, basic.ApertureControl, basic.Filters));
+        Assert.Equal((true, true, 4), (advanced.ManualFocus, advanced.ApertureControl, advanced.Filters));
     }
 
     [RealDataFact]
@@ -276,6 +310,11 @@ public sealed class GameDataRealTests
             }
 
             Assert.True(model.EarlyDepartureSeconds < model.OpenSeconds && model.ExtractionDelaySeconds < model.DepartureSeconds);
+
+            // Three pods around the capsule, whose characters face its middle. It leans over by more than half a right angle until they are out.
+            Assert.Equal([-90, 140, 40], model.SeatYaws);
+            Assert.Equal(0, model.DepartureTilt.At(0).Roll);
+            Assert.InRange(model.DepartureTilt.At(model.ExtractionDelaySeconds).Roll, 45, 60);
             string?[] animations = [model.Enter.AnimationContainer, model.Enter.DownedAnimationContainer, model.Abort.AnimationContainer, model.Reenter.AnimationContainer];
             Assert.All(animations, animation => Assert.Contains(Data.Movement.InteractionAnimationContainers,
                 container => container.Path == $"{animation}.{animation!.Split('/')[^1]}"));
@@ -472,6 +511,38 @@ public sealed class GameDataRealTests
     }
 
     [RealDataFact]
+    public void Probes_land_on_five_maps()
+    {
+        Assert.SkipWhen(Data.LandedProbes.Count == 0, "The game data was extracted before it held the ARC Probes that land.");
+
+        Assert.Equal(LandedProbeClasses.Blueprints, Data.LandedProbes.Keys.Select(type => type[..type.LastIndexOf('.')]).Order(StringComparer.Ordinal));
+        Assert.All(Data.LandedProbes.Values, probe =>
+        {
+            Assert.InRange(probe.LandingSeconds, 36, 38);
+            Assert.InRange(probe.LiftoffSeconds, 19, 21);
+            Assert.Equal((15.0, true), (probe.Probe.Husk.Breach!.Interaction.HoldSeconds, probe.Probe.Husk.Breach.KeepsProgress));
+            Assert.Equal([8, 10, 10], probe.Probe.Husk.Containers.Select(container => container.Container.SlotCount));
+            Assert.Contains(probe.Probe.Husk.Containers[0].Container.LootType, LandedProbeClasses.LootTypes);
+            Assert.Contains(probe.Probe.Alarm!.EnemyTable, Data.EnemyTables.Keys);
+        });
+
+        MapData[] maps = [.. Data.Maps.Where(map => !map.ProbeLandings.IsEmpty)];
+        Assert.Equal(5, maps.Length);
+
+        // The condition has both kinds everywhere.
+        Assert.All(maps, map => Assert.Equal(2, map.ProbeLandings.Where(landings => landings.Rounds.Contains("ProbeHeist")).Select(landings => landings.Class).Distinct().Count()));
+        Assert.All(maps.SelectMany(map => map.ProbeLandings), landings =>
+        {
+            Assert.Contains(landings.Class, Data.LandedProbes.Keys);
+            Assert.True(landings.ActivationEvent is null or LandedProbeClasses.MidpointEvent);
+            Assert.InRange(landings.MinSeconds, 30, landings.MaxSeconds);
+            Assert.InRange(landings.ApproachSeconds, 0, 30);
+            Assert.InRange(landings.Spots.Length, 18, 32);
+            Assert.Equal(landings.Spots.Length, landings.Spots.Select(spot => spot.Location).Distinct().Count());
+        });
+    }
+
+    [RealDataFact]
     public void Ten_panels_in_two_groups_hold_an_Emperor_Beacon()
     {
         MapData[] maps = [.. Data.Maps.Where(map => map.BeaconPanels is not null)];
@@ -534,6 +605,27 @@ public sealed class GameDataRealTests
                 Assert.DoesNotContain(map.PlacedLoot, loot => loot.Cell == item.Cell && loot.Actor == item.Actor);
             });
         });
+    }
+
+    [RealDataFact]
+    public void What_a_map_holds_for_quests_has_a_number_a_goal_can_name()
+    {
+        Assert.SkipWhen(Data.QuestTargets.ById.Count == 0, "The game data was extracted before it held what the goals of quests stand for.");
+        Dictionary<string, QuestTargetKind> kinds = Data.QuestTargets.ById.Values.ToDictionary(target => target.Name, target => target.Kind, StringComparer.Ordinal);
+
+        Assert.All(Data.Maps, map =>
+        {
+            Assert.All(map.QuestUses.SelectMany(item => item.Interactions), interaction =>
+            {
+                Assert.All(interaction.Quests, quest => Assert.Equal(QuestTargetKind.Interaction, kinds[quest]));
+                Assert.True(!interaction.Limited || interaction is { Location: not null, Interaction: not null });
+                Assert.True(interaction.Item is not { } item || Data.Items.ByTechnicalName.ContainsKey(item.Item), interaction.Item?.Item);
+            });
+            Assert.All(map.QuestAreas.All, area => Assert.All(area.Quests, quest => Assert.Equal(QuestTargetKind.Area, kinds[quest])));
+            Assert.All(map.QuestPhotoTargets, target => Assert.All(target.Quests, quest => Assert.Equal(QuestTargetKind.Photo, kinds[quest])));
+        });
+        Assert.All(Data.QuestTargets.Classes.Values.SelectMany(interactions => interactions).SelectMany(interaction => interaction.Quests),
+            quest => Assert.Equal(QuestTargetKind.Interaction, kinds[quest]));
     }
 
     [RealDataFact]

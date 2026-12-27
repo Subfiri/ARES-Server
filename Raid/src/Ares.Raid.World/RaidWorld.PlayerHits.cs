@@ -54,6 +54,7 @@ public sealed partial class RaidWorld
         }
 
         HitMine(hit);
+        HitBuriedMine(hit);
         HurtWeakPoint(hit);
     }
 

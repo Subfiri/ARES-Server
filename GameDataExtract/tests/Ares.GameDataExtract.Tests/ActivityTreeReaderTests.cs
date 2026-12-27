@@ -84,6 +84,19 @@ public sealed class ActivityTreeReaderTests
     }
 
     [Fact]
+    public void Groups_of_crashed_arcs_are_apart_from_the_others()
+    {
+        ActivityTreeLoot loot = Read(pick: SpawnerContainer(1, 1, Other), crashedArcs: [Spawner("Unlisted"), Spawner("Other")]);
+
+        Assert.Empty(loot.Spawners);
+        Assert.Empty(loot.Carryables);
+        DynamicLootGroupEntry group = Assert.Single(loot.CrashedArcs);
+        Assert.Equal(("Loot/0", 1, 1), (group.Id, group.Min, group.Max));
+        Assert.Equal([1], group.Spawners);
+        Assert.Empty(Read().CrashedArcs);
+    }
+
+    [Fact]
     public void Groups_that_are_not_understood_do_not_read()
     {
         Refused("picks only some of them", () => Read(pick: SpawnerContainer(1, 1, Crate, Other)));
@@ -100,7 +113,8 @@ public sealed class ActivityTreeReaderTests
     private static void Refused(string reason, Func<ActivityTreeLoot> read) =>
         Assert.Contains(reason, Assert.Throws<InvalidDataException>(read).Message, StringComparison.Ordinal);
 
-    private static ActivityTreeLoot Read(byte[]? root = null, byte[]? loot = null, byte[]? pick = null, IReadOnlyList<DynamicLootSpawner>? carryables = null)
+    private static ActivityTreeLoot Read(byte[]? root = null, byte[]? loot = null, byte[]? pick = null, IReadOnlyList<DynamicLootSpawner>? carryables = null,
+        IReadOnlyList<DynamicLootSpawner>? crashedArcs = null)
     {
         byte[][] payloads =
         [
@@ -117,7 +131,7 @@ public sealed class ActivityTreeReaderTests
             [.. payloads.Select((payload, index) => (s_exports[index], Outer(index), PackageObjectIndex.FromScriptPath(Class(index)), 0UL, payload))],
             extraNames: s_names[(s_exports.Length + 1)..]));
         return new ActivityTreeReader(ScriptLayouts.Current, Map)
-            .Read([cell], s_spawners, carryables ?? [], (actor, value) => actor == "Town" ? (PointOfInterestLootValue)value : null);
+            .Read([cell], s_spawners, carryables ?? [], crashedArcs ?? [], (actor, value) => actor == "Town" ? (PointOfInterestLootValue)value : null);
     }
 
     private static PackageObjectIndex Outer(int index) => index == 0 ? PackageObjectIndex.Null : PackageObjectIndex.FromExport(Math.Min(index - 1, 2));

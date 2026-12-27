@@ -390,6 +390,50 @@ public sealed class FieldWorkTests
         Assert.Equal(3, session.Channels.RejectedFieldWork);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Unloading_a_gun_gives_the_rounds_in_its_magazine_back(bool named)
+    {
+        ScriptedPlayer session = Ready([], [], WeaponModHandoffTests.ModdedLoadout().Loadout);
+        RaidInventory inventory = session.Member.Inventory;
+        ContainerItem gun = inventory.Containers[inventory.Loadout].Items[InventoryBlackboard.Firearm1Slot]!;
+        Assert.True(gun.AmmoInClip > 0);
+        long ammunition = TestGameData.Items.HeavyAmmo.AssetId;
+        long rounds = Owned(session, ammunition) + gun.AmmoInClip;
+
+        Unload(session, SlotOf(session, gun.Id), named);
+
+        Assert.Equal(gun with { AmmoInClip = 0 }, inventory.Containers[inventory.Loadout].Items[InventoryBlackboard.Firearm1Slot]);
+        Assert.Equal(rounds, Owned(session, ammunition) + Dropped(session, ammunition));
+        Assert.Equal(0, session.Channels.RejectedFieldWork);
+
+        // An empty magazine has nothing to give.
+        Unload(session, SlotOf(session, gun.Id), named);
+        Assert.Equal((rounds, 1), (Owned(session, ammunition) + Dropped(session, ammunition), session.Channels.RejectedFieldWork));
+    }
+
+    [Fact]
+    public void Only_a_gun_is_unloaded_and_one_in_an_open_container_gives_its_rounds_too()
+    {
+        ScriptedPlayer session = Ready([], [], WeaponModHandoffTests.ModdedLoadout().Loadout);
+        RaidInventory inventory = session.Member.Inventory;
+        ContainerItem gun = inventory.Containers[inventory.Loadout].Items[InventoryBlackboard.Firearm1Slot]! with { Id = Guid.NewGuid(), ModContainerId = null };
+        (long other, _) = Salvageable(1);
+        ContainerItem[] items = [gun, new(Index(other), Guid.NewGuid(), 1, 1) { Quality = TestGameData.Items.Quality(other) }];
+        int loot = inventory.OpenWorldContainer(items, TestGameData.Items.UnitWeights, [ItemSearchStatus.Shown, ItemSearchStatus.Shown]);
+        long ammunition = TestGameData.Items.HeavyAmmo.AssetId;
+        long rounds = Owned(session, ammunition) + gun.AmmoInClip;
+
+        Unload(session, Slot(loot, 1), false);
+        Unload(session, Slot(9999, 0), false);
+        Assert.Equal(2, session.Channels.RejectedFieldWork);
+        Unload(session, Slot(loot, 0), false);
+
+        Assert.Equal((0, 2), (inventory.LootItems[0]!.AmmoInClip, session.Channels.RejectedFieldWork));
+        Assert.Equal(rounds, Owned(session, ammunition) + Dropped(session, ammunition));
+    }
+
     [Fact]
     public void Field_Repair_restores_part_of_the_durability_for_the_items_price()
     {
@@ -700,6 +744,21 @@ public sealed class FieldWorkTests
         Receive(session, FieldWorkProtocol.RepairComponent, [SlotCall(session, FunctionNames.ServerRepairItemInSlot, slot)]);
     }
 
+    // The client's call on the inventory component, named by path or by the id the server gave it.
+    private static void Unload(ScriptedPlayer session, ItemContainerSlot slot, bool named)
+    {
+        Show(session);
+        ActorContentBlock call = SlotCall(session, FunctionNames.ServerUnloadAmmo, slot);
+        if (named)
+        {
+            session.SubobjectCall(ChannelLayout.Pawn, session.Player.Inventory, call);
+        }
+        else
+        {
+            Receive(session, InventoryBlackboard.ComponentName, [call]);
+        }
+    }
+
     // The client gets a frame with its inventory as it is now, standing still.
     private static void Show(ScriptedPlayer session)
     {
@@ -732,7 +791,12 @@ public sealed class FieldWorkTests
         ServerCall(session, ClassPaths.FieldCraftingComponent, FunctionNames.ServerCraftOffer, new Dictionary<string, object?> { [PropertyNames.OfferId] = offer });
 
     private static ActorContentBlock SlotCall(ScriptedPlayer session, string function, ItemContainerSlot slot) =>
-        ServerCall(session, function == FunctionNames.ServerRepairItemInSlot ? ClassPaths.FieldRepairComponent : ClassPaths.FieldSalvagingComponent, function, new Dictionary<string, object?>
+        ServerCall(session, function switch
+        {
+            FunctionNames.ServerRepairItemInSlot => ClassPaths.FieldRepairComponent,
+            FunctionNames.ServerUnloadAmmo => ClassPaths.InventoryComponent,
+            _ => ClassPaths.FieldSalvagingComponent,
+        }, function, new Dictionary<string, object?>
         {
             [PropertyNames.Slot] = new Dictionary<string, object?>
             {

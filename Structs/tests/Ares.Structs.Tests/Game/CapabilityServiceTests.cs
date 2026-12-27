@@ -111,6 +111,17 @@ public sealed class CapabilityServiceTests
         Assert.Equal(start, Assert.Single(CapabilityService.ReadEvents(read)));
     }
 
+    [Theory]
+    [InlineData(0, 194)]
+    [InlineData(5, 202)]
+    public void A_target_location_names_its_capability_and_the_whole_place(byte capability, int bits)
+    {
+        ActorFieldPayload call = CapabilityService.TargetLocation(capability, s_targetLocation);
+        Assert.Equal((CapabilityService.TargetLocationField, bits), (call.Index, call.PayloadBits));
+        Assert.Equal((capability, s_targetLocation), CapabilityService.ReadTargetLocation(call));
+        Assert.Throws<InvalidPacketException>(() => CapabilityService.TargetLocation(capability, new Vector3D(double.NaN, 0, 0)));
+    }
+
     [Fact]
     public void Malformed_calls_are_refused()
     {

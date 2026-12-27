@@ -135,6 +135,6 @@ public sealed partial class WorldArcs
 
         ArcDamageOutcome outcome = ArcExplosionRules.Damage(_damage, health.Model, health.Health, explosion.Damage, shares);
         Apply(arc, motion, health, outcome, Pose(arc).Location, instigator, now, string.Create(CultureInfo.InvariantCulture, $"{what}: taken {outcome.TakenDamage:0.0}"),
-            cause, type);
+            cause, type, cause == ArcDeathCause.Blasted ? explosion.Name : null);
     }
 }

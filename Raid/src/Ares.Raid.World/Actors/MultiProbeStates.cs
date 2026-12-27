@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Ares.Raid.World.Collision;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.World;
 
@@ -111,6 +112,29 @@ public sealed class MultiProbeStates
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// How a player's character stands in the seat of a pod: it faces the capsule and tilts with it as it flies off, wherever
+    /// the player looks.
+    /// </summary>
+    /// <param name="player">User id.</param>
+    /// <param name="at">Server world time, in seconds.</param>
+    /// <returns>The character's world rotation, or null for a player who is in no pod.</returns>
+    public Quaternion? Seat(long player, double at)
+    {
+        if (_model is null || PodOf(player) is not var (capsule, pod) || !capsule.Pods[pod].Occupied)
+        {
+            return null;
+        }
+
+        Quaternion turned = ArcHoverMath.FromRotator(new Rotator(0, _model.SeatYaws[pod], 0));
+        if (capsule.State == MultiProbeCapsuleState.Departing)
+        {
+            turned = ArcHoverMath.Multiply(ArcHoverMath.FromRotator(_model.DepartureTilt.At(at - (capsule.Timestamp - _model.DepartureSeconds))), turned);
+        }
+
+        return ArcHoverMath.Multiply(ArcHoverMath.FromRotator(capsule.Spot.Rotation), turned);
     }
 
     /// <summary>How a player left the raid with a capsule.</summary>

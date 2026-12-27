@@ -67,15 +67,20 @@ public sealed record LootContainer(int Index, LootContainerSource Source, Vector
     /// <summary>Class of the item container.</summary>
     public string ItemContainerClass => Class.Components[ComponentIndex(LootContainerBlueprintMembers.ItemContainerComponent)].Class;
 
+    /// <summary>How it lies buried until a raider digs it up; null for one that does not.</summary>
+    public BuriedContainer? Buried { get; init; }
+
+    /// <summary>Whether digging it up only brings one item, which lies on the ground then: nobody can search it.</summary>
+    public bool GivesOneItem => Buried is { ItemTable: not null };
+
+    /// <summary>The interaction that digs it up, or 0 for a container that is not buried.</summary>
+    public ulong DigInteraction => Buried is null ? 0 : Components[ComponentIndex(BuriedLootClasses.DigInteraction)];
+
+    /// <summary>Where the prompt that digs it up is.</summary>
+    public Vector3D DigPrompt => At(Buried?.Place.Location ?? default);
+
     /// <summary>Where the container's prompt is: an open container measures the player's distance from it.</summary>
-    public Vector3D Prompt
-    {
-        get
-        {
-            Vector3D offset = Rotation.Rotate(Class.PromptLocation);
-            return new Vector3D(Location.X + offset.X, Location.Y + offset.Y, Location.Z + offset.Z);
-        }
-    }
+    public Vector3D Prompt => At(Class.PromptLocation);
 
     /// <summary>
     /// Distance of the character's middle from the prompt beyond which an open container closes: the prompt distance while the
@@ -93,6 +98,13 @@ public sealed record LootContainer(int Index, LootContainerSource Source, Vector
     {
         ArgumentNullException.ThrowIfNull(rules);
         return rules.RevealDelaySeconds(Id, Tag is null ? [] : [Tag]) ?? Class.OpenDelaySeconds;
+    }
+
+    // A place seen from the container, in the world.
+    private Vector3D At(Vector3D place)
+    {
+        Vector3D offset = Rotation.Rotate(place);
+        return new Vector3D(Location.X + offset.X, Location.Y + offset.Y, Location.Z + offset.Z);
     }
 
     private int ComponentIndex(string name)
@@ -123,4 +135,7 @@ public readonly record struct LootView(CurrentInteractionState State, double? Ho
 {
     /// <summary>Whether the container is gone: a plant that was harvested.</summary>
     public bool Hidden { get; init; }
+
+    /// <summary>How far a container that lies buried is dug up; null for one that does not.</summary>
+    public DigView? Dig { get; init; }
 }

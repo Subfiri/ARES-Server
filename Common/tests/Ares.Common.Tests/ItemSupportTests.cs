@@ -18,9 +18,9 @@ public sealed class ItemSupportTests
             _ = synthetic.AddItem(name);
         }
 
-        string excluded = Assert.Single(ItemSupport.NotLoot.Keys);
-        Assert.Equal(GameNames.Items.Zipline, excluded);
-        GameDataSet data = synthetic.AddItem(excluded, item => item with { Category = ItemCategory.Deployable, MaxStack = 3 })
+        const string Excluded = GameNames.Items.Zipline;
+        Assert.Equal([ItemSupport.BlizzardKey, Excluded], ItemSupport.NotLoot.Keys.Order(StringComparer.Ordinal));
+        GameDataSet data = synthetic.AddItem(Excluded, item => item with { Category = ItemCategory.Deployable, MaxStack = 3 })
             .AddItem("DA_Item_Synthetic_Deployable", item => item with { Category = ItemCategory.Deployable, MaxStack = 3 }).Build();
         BackendItemContent content = new([], [], 0, 0, new Dictionary<long, IReadOnlyList<ItemAssetAmount>>(), new Dictionary<long, long>());
         LoadoutDefinitions definitions = new(data, content);
@@ -30,7 +30,7 @@ public sealed class ItemSupportTests
 
         Assert.Equal(3L, definitions.ByAsset[item.AssetId].MaxAmount);
         Assert.True(definitions.SupportsCarriedItem(item.AssetId));
-        Assert.Equal(item.AssetId, definitions.AssetIds[excluded]);
+        Assert.Equal(item.AssetId, definitions.AssetIds[Excluded]);
         Assert.Contains(definitions.PlainItems, plain => plain.AssetId == item.AssetId);
         Assert.Contains(definitions.CarriedItems, carried => carried.AssetId == item.AssetId);
         Assert.Contains(traits.All, entry => entry.UsableIndex == item.UsableIndex);

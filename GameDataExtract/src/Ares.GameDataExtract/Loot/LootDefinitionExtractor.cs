@@ -5,6 +5,7 @@ using Ares.GameDataExtract.Scripts;
 using Ares.Structs.Core.Assets;
 using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.Scripts;
+using Ares.Structs.Game.World;
 
 namespace Ares.GameDataExtract.Loot;
 
@@ -69,12 +70,20 @@ internal static class LootDefinitionExtractor
             [.. tables.BreachItemLists()]);
     }
 
-    /// <summary>The container Blueprint classes (<see cref="LootContainerBlueprintMembers.BlueprintPrefixes"/>) a map's packages import.</summary>
+    /// <summary>
+    /// The container Blueprint classes (<see cref="LootContainerBlueprintMembers.BlueprintPrefixes"/>) a map's packages import,
+    /// and the buried ones the Blueprints of their spawners (<see cref="BuriedLootClasses.Spawners"/>) do.
+    /// </summary>
     /// <exception cref="InvalidDataException">A package is not in the game archives.</exception>
-    public static IReadOnlySet<string> MapContainerClasses(PackageCache packages, IEnumerable<string> mapPackages) => mapPackages
-        .SelectMany(name => (packages.Load(name) ?? throw new InvalidDataException($"{name} is not in the game archives")).Header.ImportedPackageNames)
-        .Select(imported => (Imported: imported, Leaf: imported[(imported.LastIndexOf('/') + 1)..]))
-        .Where(entry => LootContainerBlueprintMembers.BlueprintPrefixes.Any(prefix => entry.Leaf.StartsWith(prefix, StringComparison.Ordinal)))
-        .Select(entry => $"{entry.Imported}.{entry.Leaf}_C")
-        .ToImmutableSortedSet(StringComparer.Ordinal);
+    public static IReadOnlySet<string> MapContainerClasses(PackageCache packages, IEnumerable<string> mapPackages)
+    {
+        HashSet<string> imports = [.. mapPackages.SelectMany(Imports)];
+        return imports.Concat(BuriedLootClasses.Spawners.Where(imports.Contains).SelectMany(Imports))
+            .Select(imported => (Imported: imported, Leaf: imported[(imported.LastIndexOf('/') + 1)..]))
+            .Where(entry => LootContainerBlueprintMembers.BlueprintPrefixes.Append(BuriedLootClasses.ContainerPrefix).Any(prefix => entry.Leaf.StartsWith(prefix, StringComparison.Ordinal)))
+            .Select(entry => $"{entry.Imported}.{entry.Leaf}_C")
+            .ToImmutableSortedSet(StringComparer.Ordinal);
+
+        IEnumerable<string> Imports(string name) => (packages.Load(name) ?? throw new InvalidDataException($"{name} is not in the game archives")).Header.ImportedPackageNames;
+    }
 }

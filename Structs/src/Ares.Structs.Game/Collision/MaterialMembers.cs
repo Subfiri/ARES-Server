@@ -112,6 +112,12 @@ public static class StaticMeshMembers
     /// <summary>Unknown member, an int32.</summary>
     public const int Unknown5 = 5;
 
+    /// <summary>Unknown member, an int32.</summary>
+    public const int Unknown6 = 6;
+
+    /// <summary>Unknown member, an int32.</summary>
+    public const int Unknown13 = 13;
+
     /// <summary>
     /// <c>ExtendedBounds</c>: an <c>FBoxSphereBounds</c> struct (see <see cref="BoxSphereBoundsMembers"/>), the mesh's
     /// bounds including its bounds extensions.
@@ -121,7 +127,7 @@ public static class StaticMeshMembers
     /// <summary>Bytes of the value of a fixed-size member; <see langword="null"/> for structs, arrays and unknown members.</summary>
     public static int? FixedValueSize(int member) => member switch
     {
-        Unknown4 or Unknown5 => 4,
+        Unknown4 or Unknown5 or Unknown6 or Unknown13 => 4,
         _ => null,
     };
 }

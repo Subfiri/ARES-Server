@@ -141,6 +141,48 @@ public sealed class BullyTests
     }
 
     [Fact]
+    public void It_gets_ready_when_it_starts_to_fight_and_calms_down_afterwards()
+    {
+        WalkerYard yard = Yard();
+        yard.Run(1);
+        Assert.Equal(BullyArc.AnimationCount, yard.Animations.Count);
+        Assert.All(yard.Animations, animation => Assert.Equal(ArcAnimationPlayMode.Stopped, animation.PlayMode));
+        yard.Fight();
+        yard.Run(0.1);
+        Assert.Equal(ArcAnimationPlayMode.Forward, yard.Animations[BullyArc.AlertedAnimation + 1].PlayMode);
+        Assert.Equal(ArcAnimationPlayMode.Stopped, yard.Animations[BullyArc.CalmedAnimation + 1].PlayMode);
+        Assert.True(yard.Arcs.ForceAlertness(yard.Arc, new ArcForcedAlertness(ArcAiState.Idle, 0)));
+        yard.Run(0.1);
+        Assert.Equal((ArcAnimationPlayMode.Stopped, ArcAnimationPlayMode.Forward),
+            (yard.Animations[BullyArc.CalmedAnimation].PlayMode, yard.Animations[BullyArc.CalmedAnimation + 1].PlayMode));
+    }
+
+    [Fact]
+    public void It_raises_its_launcher_to_fire_and_lowers_it_afterwards()
+    {
+        WalkerYard yard = Shooting(6000);
+        yard.Until(() => yard.States().Contains(BullyLauncher.States.Windup), 10);
+        yard.Run(0.1);
+        ArcAnimation raised = yard.Animations[BullyArc.RaiseLauncherAnimation];
+        Assert.Equal((ArcAnimationPlayMode.Forward, ArcAnimationPlayMode.Stopped), (raised.PlayMode, yard.Animations[BullyArc.LowerLauncherAnimation].PlayMode));
+        Assert.InRange(raised.StartTime, yard.Now - 0.4, yard.Now + 0.1);
+        yard.Until(() => yard.States().Contains(BullyLauncher.States.Cooldown), 5);
+        yard.Run(0.1);
+        Assert.Equal(ArcAnimationPlayMode.Forward, yard.Animations[BullyArc.LowerLauncherAnimation].PlayMode);
+        Assert.Equal(ArcAnimationPlayMode.Stopped, yard.Animations[BullyArc.OpenHeadAnimation].PlayMode);
+    }
+
+    [Fact]
+    public void Its_head_opens_for_its_shotgun_and_closes_once_it_has_fired()
+    {
+        WalkerYard yard = Shooting(1500);
+        yard.Until(() => yard.Animations[BullyArc.OpenHeadAnimation].PlayMode == ArcAnimationPlayMode.Forward, 10);
+        Assert.Equal(0, Shots(yard));
+        yard.Until(() => yard.Animations[BullyArc.OpenHeadAnimation].PlayMode == ArcAnimationPlayMode.Backward, 5);
+        Assert.Equal(1, Shots(yard));
+    }
+
+    [Fact]
     public void It_charges_through_a_player_and_burns_and_hits_them_on_the_way()
     {
         WalkerYard yard = Charging();

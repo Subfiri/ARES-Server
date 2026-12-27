@@ -85,7 +85,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-14-0-70"></a>CUL Museum Crate 01 A | Present | Can be searched on Pendola Pass and Stella Montis; not yet shown in a live run. Drop rates are provisional. |
 | <a id="content-root-14-0-71"></a>CUL Museum Crate 02 A | Present | Can be searched on Pendola Pass and Stella Montis; not yet shown in a live run. Drop rates are provisional. |
 | <a id="content-root-14-0-72"></a>Fertilizer | Not implemented |  |
-| <a id="content-root-14-0-73"></a>Moss | Not implemented |  |
+| <a id="content-root-14-0-73"></a>Moss | Present | Not yet shown in a live run. |
 | <a id="content-root-14-0-74"></a>Antenaa XL 01 Lid 01 A | Not implemented |  |
 | <a id="content-root-14-0-75"></a>Antenaa XL 01 Lid 02 A | Not implemented |  |
 | <a id="content-root-14-0-76"></a>Gvt Bin Trash 01 A | Working | Drop rates are provisional. |
@@ -180,18 +180,22 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-14-0-165"></a>Wrh Wall Add M 02 A | Working | Drop rates are provisional. |
 | <a id="content-root-14-0-166"></a>Wrh Wall Add S 01 A Panel Large | Working | Drop rates are provisional. |
 | <a id="content-root-14-0-167"></a>Wrh Wall Add S 01 A Panel Small | Working | Drop rates are provisional. |
-| <a id="content-root-14-0-168"></a>Moss Rock | Not implemented |  |
-| <a id="content-root-14-0-169"></a>Agave | Not implemented |  |
-| <a id="content-root-14-0-170"></a>Resin | Not implemented |  |
-| <a id="content-root-14-0-171"></a>Mushroom Cluster 01 A | Not implemented |  |
+| <a id="content-root-14-0-168"></a>Moss Rock | Present | Not yet shown in a live run. |
+| <a id="content-root-14-0-169"></a>Agave | Present | Not yet shown in a live run. |
+| <a id="content-root-14-0-170"></a>Resin | Present | Not yet shown in a live run. |
+| <a id="content-root-14-0-171"></a>Mushroom Cluster 01 A | Present | Not yet shown in a live run. |
 | <a id="content-root-14-0-172"></a>Volcanic Rock Temp | Not implemented |  |
 | <a id="content-root-14-0-173"></a>Snow piles | Present | Can be searched in Cold Snap and Snowblind raids, and a few in every raid on Pendola Pass. They fill up again a few seconds after they were emptied. What they hold is a guess; not yet shown in a live run. |
 | <a id="content-root-14-0-174"></a>ARC husks | Present | The wrecks the maps place: Rocketeers and Wasps on Pendola Pass, Wasps on the Dam and Spaceport, a Baron's head on the Dam, Spaceport and Blue Gate, and piles in ARC Frigate raids. Each has one prompt: raiders pry it open and search it, a Baron after its breach. What they hold is a guess. The husks don't harm or call ARCs on whoever opens them, as some do in the game; not yet shown in a live run. |
-| <a id="content-root-14-0-175"></a>Weapon racks | Present | Stand on every map, and only raiders with the skill that opens security lockers can search them. Not yet shown in a live run. |
-| <a id="content-root-14-0-176"></a>Raider medical bags | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
-| <a id="content-root-14-0-177"></a>Raider grenade crates | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
-| <a id="content-root-14-0-178"></a>Raider backpacks | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
-| <a id="content-root-14-0-179"></a>Raider ammo boxes | Not implemented | The server can't place them yet. |
+| <a id="content-root-14-0-175"></a>Crashed ARC Couriers | Present | Wrecks under a plume of smoke on every map but Stella Montis, as many as the map condition says. Raiders breach the hatch, then anyone can search the wreck. What it holds is a guess, Spotter Relays among it. Not yet shown in a live run. |
+| <a id="content-root-14-0-176"></a>Crashed ARC Probes | Present | Wrecks under a plume of smoke on every map but Stella Montis and Pendola Pass, as many as the map condition says. Raiders breach the hatch, then anyone can search the wreck. A breach is loud, and a third of them call a Hornet and a Wasp. What it holds, how far ARCs hear it and how they come are guesses. Not yet shown in a live run. |
+| <a id="content-root-14-0-177"></a>Landed ARC Probes | Present | Come down during most raids on every map but Stella Montis and Pendola Pass, and take off again when nobody breaches them. Raiders breach the hatch, then anyone can search the three sides. A breach is loud and may call ARCs. What they hold is a guess. One that lands hurts nobody yet. Not yet shown in a live run. |
+| <a id="content-root-14-0-178"></a>Buried loot | Present | Ammo boxes, medical bags, weapon cases, suitcases and single items under the ground of every map but Stella Montis. Raiders find them with a metal detector and dig them up; some bring up a Tick or a mine that goes off under who steps off it. What a suitcase holds is a guess, and the places with the key of the Storm Huts give nothing yet. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-14-0-179"></a>Weapon racks | Present | Stand on every map, and only raiders with the skill that opens security lockers can search them. Not yet shown in a live run. |
+| <a id="content-root-14-0-180"></a>Raider medical bags | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
+| <a id="content-root-14-0-181"></a>Raider grenade crates | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
+| <a id="content-root-14-0-182"></a>Raider backpacks | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
+| <a id="content-root-14-0-183"></a>Raider ammo boxes | Not implemented | The server can't place them yet. |
 
 <a id="content-root-14-1"></a>
 

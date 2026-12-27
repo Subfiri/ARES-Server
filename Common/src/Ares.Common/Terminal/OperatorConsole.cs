@@ -515,7 +515,8 @@ public abstract class OperatorConsole : IDisposable
                 .. candidates.Select(name => (Name: name, Description: command?.Describe?.Invoke(preceding, name)))
                     .Where(candidate => candidate.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
                         || candidate.Description?.Contains(query, StringComparison.OrdinalIgnoreCase) == true)
-                    .OrderBy(candidate => candidate.Name, StringComparer.Ordinal),
+                    .OrderBy(candidate => !candidate.Name.StartsWith(query, StringComparison.OrdinalIgnoreCase))
+                    .ThenBy(candidate => candidate.Name, StringComparer.Ordinal),
             ];
             _completionCandidates = [.. matches.Select(match => match.Name)];
             _completionDescriptions = [.. matches.Select(match => match.Description)];

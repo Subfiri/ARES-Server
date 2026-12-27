@@ -74,6 +74,7 @@ public sealed class ExtractionTests : IDisposable
             MapTables.ZiplineLaunchers(GameNames.Maps.Dam), MapTables.PointsOfInterest(GameNames.Maps.Dam), MapTables.LootLimiters(GameNames.Maps.Dam),
             MapTables.DynamicLootSpawners(GameNames.Maps.Dam), MapTables.DynamicLootGroups(GameNames.Maps.Dam), MapTables.DynamicLootValues(GameNames.Maps.Dam),
             MapTables.CarryableSpawners(GameNames.Maps.Dam), MapTables.CarryableGroups(GameNames.Maps.Dam),
+            MapTables.CrashedArcSpawners(GameNames.Maps.Dam), MapTables.CrashedArcGroups(GameNames.Maps.Dam),
             GameTables.DodgeRolls, GameTables.VaultDefinitions, GameTables.HeavyLandingLevels, GameTables.RecoveryLandingLevels,
             GameTables.KnockbackLevels, GameTables.Ram, GameTables.GraphStateTags, GameTables.CharacterGraph, GameTables.SnapHookItem, GameTables.SprintBurstCurve, GameTables.GameplayTags,
             GameTables.LootContainerTypes, GameTables.LootContainerClasses, GameTables.StaticValueLootTables, GameTables.SkillLootTables,

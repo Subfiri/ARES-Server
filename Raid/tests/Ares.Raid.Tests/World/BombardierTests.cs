@@ -31,6 +31,9 @@ public sealed class BombardierTests
         yard.Run(8);
         Assert.NotEmpty(yard.Blasts);
         Assert.All(yard.Blasts, blast => Assert.Equal(WalkerYard.Target, blast.Player.Target));
+
+        // Its class has no animations: one that is sent anyway is one too many for its clients.
+        Assert.Empty(yard.Animations);
     }
 
     [Fact]

@@ -38,6 +38,9 @@ public static class CapabilityService
     /// <summary>Field of <c>Multicast_ProceduralActivation(int8 CapabilityID, uint8 CalculationData, int16 Seed)</c>.</summary>
     public const int ProceduralActivationField = 9;
 
+    /// <summary>Field of <c>Multicast_SyncCapabilityTargetLocationSnap(uint8 CapabilityId, FVector Location)</c>, the second of the ARCs' own multicasts by name.</summary>
+    public const int TargetLocationField = 11;
+
     /// <summary>Most elements read from one events or states call.</summary>
     public const int MaxElements = 64;
 
@@ -157,6 +160,43 @@ public static class CapabilityService
         return reader.Remaining == 0 ? capability : throw new InvalidPacketException("Trailing custom activation bits");
     }
 
+    /// <summary>
+    /// The target location call: where a capability shoots from now on, for one whose shots do not go right at its target. Each
+    /// parameter has a presence bit and is left out when zero.
+    /// </summary>
+    /// <param name="capability">The capability.</param>
+    /// <param name="location">The place, in world centimetres.</param>
+    /// <returns>The call.</returns>
+    public static ActorFieldPayload TargetLocation(byte capability, Vector3D location)
+    {
+        BitWriter writer = new();
+        writer.WriteBit(capability != 0);
+        if (capability != 0)
+        {
+            writer.WriteByte(capability);
+        }
+
+        bool present = location != default;
+        writer.WriteBit(present);
+        if (present)
+        {
+            CapabilityEvent.WriteLocation(writer, location);
+        }
+
+        return new ActorFieldPayload(TargetLocationField, writer.ToArray(), writer.Length);
+    }
+
+    /// <summary>Reads a target location call.</summary>
+    /// <param name="payload">The call.</param>
+    /// <returns>The capability and the place.</returns>
+    public static (byte Capability, Vector3D Location) ReadTargetLocation(ActorFieldPayload payload)
+    {
+        BitReader reader = Reader(payload, TargetLocationField);
+        byte capability = reader.ReadBit() ? reader.ReadByte() : (byte)0;
+        Vector3D location = reader.ReadBit() ? CapabilityEvent.ReadLocation(reader) : default;
+        return reader.Remaining == 0 ? (capability, location) : throw new InvalidPacketException("Trailing target location bits");
+    }
+
     private static ActorFieldPayload WriteList(int field, int count, Action<BitWriter> elements)
     {
         if (count is < 1 or > MaxElements)
@@ -229,7 +269,7 @@ public sealed record CapabilityEvent(CapabilityEventType Type, ulong Target, Vec
     public void Write(BitWriter writer)
     {
         ArgumentNullException.ThrowIfNull(writer);
-        if ((byte)Type >= 1 << TypeBits || !double.IsFinite(Location.X) || !double.IsFinite(Location.Y) || !double.IsFinite(Location.Z))
+        if ((byte)Type >= 1 << TypeBits)
         {
             throw new InvalidPacketException("Capability event value outside its field");
         }
@@ -241,11 +281,7 @@ public sealed record CapabilityEvent(CapabilityEventType Type, ulong Target, Vec
             NetGuid.Write(writer, Target);
         }
 
-        foreach (double component in (ReadOnlySpan<double>)[Location.X, Location.Y, Location.Z])
-        {
-            writer.WriteBits(BitConverter.DoubleToUInt64Bits(component), 64);
-        }
-
+        WriteLocation(writer, Location);
         writer.WriteByte(CapabilityId);
         writer.WriteByte(Sequence);
     }
@@ -258,9 +294,24 @@ public sealed record CapabilityEvent(CapabilityEventType Type, ulong Target, Vec
         ArgumentNullException.ThrowIfNull(reader);
         CapabilityEventType type = (CapabilityEventType)reader.ReadBits(TypeBits);
         ulong target = reader.ReadBit() ? NetGuid.Read(reader) : 0;
-        Vector3D location = new(ReadDouble(reader), ReadDouble(reader), ReadDouble(reader));
-        return new CapabilityEvent(type, target, location, reader.ReadByte(), reader.ReadByte());
+        return new CapabilityEvent(type, target, ReadLocation(reader), reader.ReadByte(), reader.ReadByte());
     }
+
+    /// <summary>Writes a place with its full precision.</summary>
+    /// <param name="writer">Destination.</param>
+    /// <param name="location">The place, in world centimetres.</param>
+    internal static void WriteLocation(BitWriter writer, Vector3D location)
+    {
+        foreach (double component in (ReadOnlySpan<double>)[location.X, location.Y, location.Z])
+        {
+            writer.WriteBits(double.IsFinite(component) ? BitConverter.DoubleToUInt64Bits(component) : throw new InvalidPacketException("Non-finite capability location"), 64);
+        }
+    }
+
+    /// <summary>Reads a place with its full precision.</summary>
+    /// <param name="reader">Source.</param>
+    /// <returns>The place, in world centimetres.</returns>
+    internal static Vector3D ReadLocation(BitReader reader) => new(ReadDouble(reader), ReadDouble(reader), ReadDouble(reader));
 
     private static double ReadDouble(BitReader reader)
     {

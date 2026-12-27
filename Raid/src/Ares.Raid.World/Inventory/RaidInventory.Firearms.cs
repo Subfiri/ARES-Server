@@ -113,7 +113,7 @@ public sealed partial class RaidInventory
     /// One shot of a carried gun with a round in its magazine: it takes the round and wears the gun, down to no durability.
     /// </summary>
     /// <param name="id">The gun.</param>
-    /// <param name="wear">Durability the shot takes, as a fraction of maximum durability.</param>
+    /// <param name="wear">Durability the shot takes at the official rate, as a fraction of maximum durability; nothing when negative.</param>
     public void Fire(Guid id, double wear)
     {
         if (Gun(id) is not { } target || Item(target) is not { AmmoInClip: > 0 } gun)
@@ -122,7 +122,7 @@ public sealed partial class RaidInventory
         }
 
         ItemContainerState[] updated = [.. Containers];
-        Replace(updated, target, gun with { AmmoInClip = gun.AmmoInClip - 1, Durability = Math.Max(0, gun.Durability - wear) });
+        Replace(updated, target, gun with { AmmoInClip = gun.AmmoInClip - 1, Durability = Math.Max(0, gun.Durability - DurabilityLost(Math.Max(0, wear))) });
         Commit(updated);
     }
 

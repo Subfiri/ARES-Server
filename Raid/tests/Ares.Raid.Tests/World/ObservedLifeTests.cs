@@ -214,6 +214,38 @@ public sealed class ObservedLifeTests
         Assert.True(_player.Member.Burning.Apply(BurningEffects.ExploitArea, new BurnSource("a fire", shown), _player.Raid.WorldSeconds(_at)));
     }
 
+    [Fact]
+    public void A_downed_player_is_shown_to_be_held_in_place_while_a_knockout_runs()
+    {
+        NetGameplayTag[] held = Tags(ImmobilizedEffect.Definition.GrantedTags);
+        Assert.Single(held);
+        _ = GoDown();
+        Answer();
+
+        HealthAttributes before = Health;
+        Assert.True(Vitals.StartKnockout(43));
+        Answer();
+        Assert.Equal(1, Shown(Hold(before, Health, [], held, CurrentInteractionState.Ongoing)));
+
+        before = Health;
+        Vitals.InterruptKnockout(43);
+        Answer();
+        Assert.Equal(1, Shown(Hold(before, Health, held, [], CurrentInteractionState.Idle)));
+        return;
+
+        // The downed player may bleed meanwhile, which goes in the same bunch.
+        Action<BitWriter> Hold(HealthAttributes from, HealthAttributes to, NetGameplayTag[] removed, NetGameplayTag[] added, CurrentInteractionState knockout) => writer =>
+        {
+            if (from != to)
+            {
+                HealthChange(from, to)(writer);
+            }
+
+            State.TagCountChange(_player.Player, removed, added).Write(writer);
+            State.DownedInteractionContent(State.DownedInteractionsOf(_player.Player).Knockout, false, knockout).Write(writer);
+        };
+    }
+
     // The player goes down and the watcher is sent that, unanswered.
     private HealthAttributes GoDown()
     {

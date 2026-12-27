@@ -30,6 +30,9 @@ public sealed partial class WorldArcs : IArcSurroundings
     /// <summary>Called for each player an ARC's charge hits.</summary>
     public Action<ArcRamLanding>? RamLanded { get; init; }
 
+    /// <summary>Called each time an ARC's laser hurts a player.</summary>
+    public Action<ArcLaserLanding>? LaserLanded { get; init; }
+
     /// <summary>Called in every tick for each player a walking ARC's body or leg touches.</summary>
     public Action<ArcBumpLanding>? BumpLanded { get; init; }
 
@@ -105,6 +108,29 @@ public sealed partial class WorldArcs : IArcSurroundings
             ? new ArcStomping(blow, stomp, ability, profile, walking.Stride, sequence, log)
             : null;
 
+    // The lasers of a new ARC it has a capability, game data and a profile for; none for one without any.
+    private ArcLasers? LasersOf(ArcClass arc, ArcGround? ground, ArcGun? gun, ArcCapabilitySequence sequence, ArcFireLog log, int seed)
+    {
+        if (ground is null || _builds[arc] is not { Lasers: { Count: > 0 } lasers, Profile: { Lasers: { } profile, Shooting: { } shooting } })
+        {
+            return null;
+        }
+
+        ArcTargetBody body = new(shooting.AimHeight, shooting.TargetRadius, shooting.TargetHalfHeight);
+        ArcLaserOption[] options =
+        [
+            .. from ability in arc.Lasers
+               join laser in lasers on ability.CapabilityId equals laser.CapabilityId
+               join choice in profile.Choices on laser.CapabilityId equals choice.CapabilityId
+               select new ArcLaserOption(laser, ability, choice, body, sequence, log),
+        ];
+        return options.Length == 0 ? null : new ArcLasers(options, profile, body, gun, ground, log, seed);
+    }
+
+    // The dome of a new ARC; none for one without.
+    private ArcShield? ShieldOf(ArcClass arc, ArcCapabilitySequence sequence, ArcFireLog log) =>
+        arc.Shield is { } ability && _builds[arc].Profile.Shield is { } profile ? new ArcShield(ability, profile, sequence, log) : null;
+
     // The feet of a new ARC that hurt; none for one whose feet do not.
     private ArcTrampling? TramplingOf(ArcClass arc, ArcGround? ground) =>
         ground is ArcWalking walking && _builds[arc] is { Walker.Trample: { } trample, Profile.Trample: { } profile } ? new ArcTrampling(trample, profile, walking.Stride) : null;
@@ -153,7 +179,7 @@ public sealed partial class WorldArcs : IArcSurroundings
                     else if (!(motion.Dormant && ability.Idle))
                     {
                         ArcSituation situation = SituationOf(arc) with { Held = AnotherHolds(arc.Class, motion, ability) };
-                        ability.Update(now, arc, motion.Stunned ? StunnedIn(motion, situation) : situation, this);
+                        ability.Update(now, arc, motion.Helpless ? HelplessIn(motion, situation) : situation, this);
                     }
                 }
             }
@@ -175,7 +201,7 @@ public sealed partial class WorldArcs : IArcSurroundings
     // Whether another ability of an ARC is in the way of one: for an ARC with one attack at a time, any attack that has not
     // wound down yet.
     private static bool AnotherHolds(ArcClass arc, ArcMotion motion, IArcAbility ability) =>
-        motion.Abilities.Any(other => other != ability && (other.HoldsOthers || (arc.OneAttackAtATime && other is { Kind: ArcAbilityKind.Gun or ArcAbilityKind.Stomp or ArcAbilityKind.ShockwavesAndJumps, Idle: false })));
+        motion.Abilities.Any(other => other != ability && (other.HoldsOthers || (arc.OneAttackAtATime && other is { Kind: ArcAbilityKind.Gun or ArcAbilityKind.Stomp or ArcAbilityKind.ShockwavesAndJumps or ArcAbilityKind.Laser, Idle: false })));
 
     // Whether an ability keeps an ARC where it is.
     private static bool AbilityHoldsStill(ArcMotion motion) => motion.Abilities.Any(ability => ability.HoldsStill);
@@ -225,6 +251,8 @@ public sealed partial class WorldArcs : IArcSurroundings
     void IArcSurroundings.LogPattern(WorldArc arc, ArcPatternSummary pattern) => ShotEvents.Add(new ArcShotLogEntry(arc.Index, arc.Class, pattern));
 
     void IArcSurroundings.Land(ArcRamLanding landing) => RamLanded?.Invoke(landing);
+
+    void IArcSurroundings.Land(ArcLaserLanding landing) => LaserLanded?.Invoke(landing);
 
     void IArcSurroundings.Land(ArcBumpLanding landing) => BumpLanded?.Invoke(landing);
 

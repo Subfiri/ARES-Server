@@ -19,6 +19,12 @@ public readonly record struct MoodInput(bool Zoom, bool Sprinting, bool PrimaryU
     /// <summary>Whether the character's movement blocks aiming (heavy landing, roll, vault, ladder).</summary>
     public bool AimBlocked { get; init; }
 
+    /// <summary>Whether the character can use nothing in hand: it is stunned, held, down or carries something.</summary>
+    public bool ItemUseBlocked { get; init; }
+
+    /// <summary>Whether the character rode a zipline.</summary>
+    public bool OnZipline { get; init; }
+
     /// <summary>What the character did, as the spread sees it; null when it only stands.</summary>
     public SpreadState? Carriage { get; init; }
 

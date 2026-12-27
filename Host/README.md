@@ -24,6 +24,7 @@ It keeps players in MongoDB and starts a Raid process for each raid.
 | `Persistence` | MongoDB |
 | `Content` | What the game expects besides items to reach its menu: settings, level groups, a new player's defaults |
 | `Status`, `Telemetry` | Server information for launchers; the game's telemetry calls |
+| `SharedLogs` | Copies of a log without personal data. `SharedLogFields` lists every field of the servers' logs and what it holds; a new field goes there |
 
 ## From queue to stash
 
@@ -37,3 +38,30 @@ It keeps players in MongoDB and starts a Raid process for each raid.
 
 While a loadout is frozen, a menu change first settles the last raid. That is why inventory requests go through
 `MatchmakingService` and not straight to `InventoryStore`.
+
+## Sharing a log
+
+A log holds the names, ids and addresses of everybody who played. Before you post one, make a copy without them:
+
+- in Host's console, also while people play: `share-log` for the log Host writes (`log-file` in `ares-host.conf`), or
+  `share-log <file>` for another one;
+- without a running Host: `ARES-Host --share-log <file>`.
+
+The copy is written next to the log, as `host-shared.log` for `host.log`, and replaces an earlier copy. Logs of older ARES
+versions and of ARES-Raid work too, as long as they hold the events and not the text of the console.
+
+| In the log | In the copy |
+| --- | --- |
+| Account names and ids | `player-1`, `player-2`: the same player has the same one through the whole copy, by name and by id |
+| Addresses and ports | `address-1:port-1`; `127.0.0.1` and `0.0.0.0` stay |
+| Ids of raids, parties and voice rooms | `id-1` |
+| Folders of the server | `[folder]` |
+| Texts that somebody typed or a player's game sent, and messages of errors | Only the words ARES knows; the others are `[hidden]` |
+| Fields and lines ARES does not know | Left out, and counted in `hidden_fields` or marked with `hidden_line` |
+
+Logs from before the servers wrote the id at a sign-in may give one player two made-up names, one for the name and one for
+the id. A name that a second account took over after a rename counts as the first account's.
+
+Everything else stays, such as when people played, on which map and what they did there. A text somebody typed may also keep
+a name that is made of ordinary words only, if the log shows nowhere that it is one. So look through the copy before you post
+it, and never post the log itself.

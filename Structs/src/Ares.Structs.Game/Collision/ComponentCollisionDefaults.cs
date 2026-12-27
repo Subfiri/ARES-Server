@@ -7,8 +7,9 @@ public sealed record ComponentCollisionDefault(string ProfileName, bool UseDefau
 
 /// <summary>
 /// Collision defaults of the native and script class default objects that placed components are created from. Script
-/// class default objects are not cooked; a static mesh component of a script actor behaves like the static mesh actor's,
-/// and other script components keep their engine class's constructor default.
+/// class default objects are not cooked: the static meshes whose script turns their collision off are listed here, any other
+/// static mesh component of a script actor behaves like the static mesh actor's, and other script components keep their
+/// engine class's constructor default.
 /// </summary>
 public static class ComponentCollisionDefaults
 {
@@ -24,7 +25,7 @@ public static class ComponentCollisionDefaults
     /// </summary>
     public const CollisionTraceFlag ShapeComponentTraceFlag = CollisionTraceFlag.SimpleAsComplex;
 
-    private static readonly Dictionary<string, ComponentCollisionDefault> s_native = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, ComponentCollisionDefault> s_defaults = new(StringComparer.Ordinal)
     {
         [StaticMeshActorComponent] = new ComponentCollisionDefault("BlockAll", true),
         [StaticMeshComponent] = new ComponentCollisionDefault("BlockAllDynamic", false),
@@ -40,13 +41,21 @@ public static class ComponentCollisionDefaults
         ["/Script/Engine.Default__SphereComponent"] = new ComponentCollisionDefault("OverlapAllDynamic", false),
         ["/Script/Engine.Default__CapsuleComponent"] = new ComponentCollisionDefault("OverlapAllDynamic", false),
         ["/Script/Engine.Default__TriggerBox:CollisionComp"] = new ComponentCollisionDefault("Trigger", false),
+
+        // The box in a volume no raider may enter; it stands from the start and nothing takes it away.
+        ["/Script/Angelscript.Default__PlayableAreaExclusionVolume:Barrier"] = new ComponentCollisionDefault("BlockPlayerAndClimbable", false),
+
+        // The heat inside a Harvester, the smoke of a distant wreck and the fog of a flash freeze: nothing stops at them.
+        ["/Script/Angelscript.Default__HarvesterCore:DamageVolume"] = new ComponentCollisionDefault("OverlapOnlyPlayerPawn", false),
+        ["/Script/Angelscript.Default__DistantArcActivityManager:SmokePlumeMesh"] = new ComponentCollisionDefault("NoCollision", false),
+        ["/Script/Angelscript.Default__FlashFreeze:LocalVolumetricFog"] = new ComponentCollisionDefault("NoCollision", false),
     };
 
     /// <summary>
     /// The collision default of instanced static mesh components (scatter, instanced and hierarchical instanced ones),
     /// which keep the static mesh component's.
     /// </summary>
-    public static ComponentCollisionDefault InstancedStaticMesh => s_native[StaticMeshComponent];
+    public static ComponentCollisionDefault InstancedStaticMesh => s_defaults[StaticMeshComponent];
 
     /// <summary>
     /// The collision default of the class default object <paramref name="defaultObjectPath"/> (for example
@@ -55,7 +64,7 @@ public static class ComponentCollisionDefaults
     /// </summary>
     public static ComponentCollisionDefault? Find(string defaultObjectPath, string componentClassPath)
     {
-        if (s_native.TryGetValue(defaultObjectPath, out ComponentCollisionDefault? known))
+        if (s_defaults.TryGetValue(defaultObjectPath, out ComponentCollisionDefault? known))
         {
             return known;
         }
@@ -67,7 +76,7 @@ public static class ComponentCollisionDefaults
 
         if (defaultObjectPath.EndsWith(ScatterActorStaticMeshComponent, StringComparison.Ordinal))
         {
-            return s_native[StaticMeshActorComponent];
+            return s_defaults[StaticMeshActorComponent];
         }
 
         string subobject = defaultObjectPath[(defaultObjectPath.LastIndexOfAny([':', '.']) + 1)..];

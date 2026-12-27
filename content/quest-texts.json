@@ -1,0 +1,1250 @@
+{
+  "en": {
+    "560330958": {
+      "title": "Picking Up The Pieces",
+      "description": "The storm has mostly settled, but much of our infrastructure has taken a proper beating. If you're hoping to stay with us, I'll need you to pull your weight in the repair efforts.",
+      "goals": {
+        "508265794": {"title": "Visit any area on your map with a loot category icon"},
+        "588563237": {"title": "Loot {0} containers"}
+      }
+    },
+    "848824044": {
+      "title": "The First Nomads",
+      "description": "That sphere you spotted in the Outskirts Bunker… They remind me of those eerie contraptions that the Nomads have been leaving in their wake.",
+      "goals": {
+        "217656973": {"title": "Explore the Nomads’ presence in Blue Gate’s Security Wing", "description": "Explore the Nomads’ presence in Blue Gate’s Security Wing"},
+        "826319019": {"title": "Reach the Security Wing in Blue Gate", "description": "Reach the Security Wing in Blue Gate"},
+        "952965110": {"title": "Find the Control Room in the Security Wing", "description": "Find the Control Room in the Security Wing"},
+        "709537569": {"title": "Use the frequency converter in the Control Room", "description": "Use the frequency converter in the Control Room"},
+        "320817981": {"title": "Explore the Nomads’ presence around Pilgrim’s Peak", "description": "Explore the Nomads’ presence around Pilgrim’s Peak"},
+        "682713018": {"title": "Reach the Antenna at Pilgrim's Peak", "description": "Reach the Antenna at Pilgrim's Peak"},
+        "666916320": {"title": "Search the Antenna exterior for any tampered frequency boosters", "description": "Search the Antenna exterior for any tampered frequency boosters"},
+        "928940915": {"title": "Following the Nomads' presence", "description": "Following the Nomads' presence"},
+        "730067002": {"title": "On Stella Montis, head to the Communications wing", "description": "On Stella Montis, head to the Communications wing"},
+        "867782503": {"title": "Turn on the power", "description": "Turn on the power"},
+        "112210673": {"title": "Repair the power transformer", "description": "Repair the power transformer"},
+        "177486743": {"title": "Search for any repair equipment", "description": "Search for any repair equipment"},
+        "583244045": {"title": "Turn on the power", "description": "Turn on the power"},
+        "379000193": {"title": "Find and run the signal through the frequency converter", "description": "Find and run the signal through the frequency converter"},
+        "388150871": {"title": "Transmit the location of the sphere", "description": "Transmit the location of the sphere"},
+        "127000913": {"title": "Retun to the Hidden Bunker", "description": "Retun to the Hidden Bunker"},
+        "524356920": {"title": "Find the Flooded Cellar", "description": "Find the Flooded Cellar"},
+        "361721095": {"title": "Find the Server Hall", "description": "Find the Server Hall"},
+        "155809737": {"title": "Find the Monitoring Room", "description": "Find the Monitoring Room"},
+        "424554729": {"title": "Find the Power Room", "description": "Find the Power Room"},
+        "520792556": {"title": "Loot {0} containers in the Hidden Bunker", "description": "Loot {0} containers in the Hidden Bunker"}
+      }
+    },
+    "710757590": {
+      "title": "Clearer Skies",
+      "description": "A swarm of disoriented Wasps crashed near one of our skylights.\r\n\r\nI need you to help thin ARC's ranks before any more accidents happen, and gather some extra sturdy materials to fix the damage.",
+      "goals": {
+        "860956647": {"title": "Destroy {0} ARC enemies"},
+        "231678539": {"title": "Get {0} ARC Alloy for Shani"}
+      }
+    },
+    "878733116": {
+      "title": "Trash Into Treasure",
+      "description": "There's no such thing as junk, to a Raider; just valuable materials waiting to be recycled.\r\n\r\nIf you're going to amount to anything around here, you can't just wait for things to be served on a silver platter.",
+      "goals": {
+        "381455608": {"title": "Obtain {0} Wires"},
+        "564486504": {"title": "Obtain 1 Battery"}
+      }
+    },
+    "301224792": {
+      "title": "Off The Radar",
+      "description": "The damage down here was pretty bad, but our Topside infrastructure was hit even harder. I still have several antennas that stopped working after the storm.",
+      "goals": {
+        "606313603": {"title": "Visit a Field Depot"},
+        "199555443": {"title": "Repair the antenna on the roof of the Field Depot"}
+      }
+    },
+    "490756846": {
+      "title": "Boarding the Frigate",
+      "description": "None of our old tactics work, facing those Frigates. We can’t run. We can’t hide. And there’s no waiting them out.\r\n\r\nWe need to take bold action, and we need to do it now.",
+      "goals": {
+        "527060816": {"title": "Find a way on top of the Frigate", "description": "Find a way on top of the Frigate"},
+        "737198432": {"title": "Establish a foothold on top of the Frigate", "description": "Establish a foothold on top of the Frigate"},
+        "514589778": {"title": "Damage a Hydra", "description": "Damage a Hydra"},
+        "726475207": {"title": "Damage a Vaporizer", "description": "Damage a Vaporizer"},
+        "462003205": {"title": "Damage a Rocketeer", "description": "Damage a Rocketeer"}
+      }
+    },
+    "750429985": {
+      "title": "Hatch Repairs",
+      "description": "Our scouts have reported several Raider Hatches with leaking hydraulic pipes. They still work, but not for long. Mind patching one up, next time you’re out there?",
+      "goals": {
+        "335565950": {"title": "Repair the leaking hydraulic pipes near a Raider Hatch"},
+        "619170200": {"title": "Search for a Hatch Key near the Raider Hatch"}
+      }
+    },
+    "478790277": {
+      "title": "Reduced to Rubble",
+      "description": "That collapsed highway worries me; it looks to be recent. Much of Topside may be in ruins, but most of it is from ages ago.",
+      "goals": {
+        "633254959": {"title": "Take a photo of the Collapsed Highway"},
+        "721171236": {"title": "Go to the Broken Earth"},
+        "340843276": {"title": "Follow the trail of destruction through the Broken Earth"},
+        "394672312": {"title": "Investigate the unknown ARC machines"}
+      }
+    },
+    "255619263": {
+      "title": "Tracks of the Beast",
+      "description": "The stretch from the Northern tracks to the Emperor is crawling with unfamiliar ARC units. I need eyes on them, or we might be stepping into a death trap before we can even begin to breach the Emperor.",
+      "goals": {
+        "398535336": {"title": "Track the Skulker and Bully", "description": "Track the Skulker and Bully"},
+        "899724564": {"title": "On Pendola Pass, head to the Northern Tracks", "description": "On Pendola Pass, head to the Northern Tracks"},
+        "310611692": {"title": "Find the destroyed station at the end of the tracks", "description": "Find the destroyed station at the end of the tracks"},
+        "732210375": {"title": "Ping a Bully", "description": "Ping a Bully"},
+        "278551611": {"title": "Ping a Skulker", "description": "Ping a Skulker"},
+        "837363602": {"title": "Destroy {0} Skulkers", "description": "Destroy {0} Skulkers"},
+        "109739910": {"title": "Deliver a Skulker Targeter to Shani", "description": "Deliver a Skulker Targeter to Shani"}
+      }
+    },
+    "272426288": {
+      "title": "Belly of the Beast",
+      "description": "ARC’s been swarming that fallen Emperor like flies on honey. I’m picking up signals from far beyond the Rust Belt, and they’re not slowing down.",
+      "goals": {
+        "852822709": {"title": "Acquire an Emperor Gateway Conduit", "description": "Acquire an Emperor Gateway Conduit"},
+        "219804499": {"title": "Enter the Emperor", "description": "Enter the Emperor"},
+        "749593724": {"title": "Find where the power inside the Emperor comes from", "description": "Find where the power inside the Emperor comes from"},
+        "446898887": {"title": "Find where the Harvester Payloads sent to the Emperor are stored", "description": "Find where the Harvester Payloads sent to the Emperor are stored"},
+        "918455371": {"title": "Search {0} containers inside the Emperor", "description": "Search {0} containers inside the Emperor"},
+        "345018053": {"title": "Find out what happens to the Harvester Payloads that enter the Emperor", "description": "Find out what happens to the Harvester Payloads that enter the Emperor"},
+        "105787410": {"title": "Obtain a unique piece of Emperor loot", "description": "Obtain a unique piece of Emperor loot"}
+      }
+    },
+    "112215912": {
+      "title": "Cold Storage",
+      "description": "Reports about Stella Montis keep coming in, and it’s unlike anything we’ve seen before. There may be records or relics from the past in there, and if so, I want them.",
+      "goals": {
+        "958797715": {"title": "Search any J Kozma Ventures container"},
+        "659970249": {"title": "Deliver the Old World Books to Shani"}
+      }
+    },
+    "209896683": {
+      "title": "Down to Earth",
+      "description": "Raiders have long reported peculiar-looking crates dropping down from malfunctioning ARC Probes. \n\nIf we can figure out a way to crack them open, we might get a better understanding of what it is they’re after.",
+      "goals": {
+        "186623212": {"title": "Visit a Field Depot"},
+        "553272648": {"title": "Deliver a Field Crate to a Field Depot"},
+        "592145610": {"title": "Collect the reward"}
+      }
+    },
+    "515224125": {
+      "title": "With A Trace",
+      "description": "That downed machine… We weren’t the ones who did that. We know that there are stray survivors out there, but this? This goes far beyond a single person.",
+      "goals": {
+        "681391922": {"title": "Reach the Barren Clearing"},
+        "609003871": {"title": "Find signs of who brought down the ARC machines"},
+        "325250181": {"title": "Inspect the Adorned Wreckage"},
+        "443156459": {"title": "Inspect the communications device"}
+      }
+    },
+    "979746386": {
+      "title": "The Trifecta",
+      "description": "Intel’s all well and good, but it only gets us so far. If ARC’s truly closing in, I need every Raider to prove they can handle their drones in a fight.",
+      "goals": {
+        "311434390": {"title": "Destroy {0} Wasps", "description": "Destroy {0} Wasps"},
+        "737257877": {"title": "Destroy {0} Snitches", "description": "Destroy {0} Snitches"},
+        "122930781": {"title": "Destroy {0} Hornet thrusters"},
+        "246833053": {"title": "Destroy a Firefly fuel tank", "description": "Destroy a Firefly fuel tank"},
+        "593233217": {"title": "Destroy {0} Wasp thrusters", "description": "Destroy {0} Wasp thrusters"},
+        "663109242": {"title": "Destroy {0} Hornets", "description": "Destroy {0} Hornets"}
+      }
+    },
+    "873347407": {
+      "title": "A Prime Specimen",
+      "description": "That Deforester by the Blue Gate may have caused some real devastation, but a pristine husk like that is also an invaluable sample for our research.",
+      "goals": {
+        "489115498": {"title": "Obtain {0} ARC Powercells"},
+        "562853337": {"title": "Interact with any ARC Deforester"},
+        "679863162": {"title": "Loot an ARC Deforester"}
+      }
+    },
+    "373106585": {
+      "title": "Dormant Barons",
+      "description": "During the First Wave, the Barons did more damage than all the other machines combined. Now they’re mere husks; fixed in place where they once fell... \n\nStill, their internals might hold the answer to keeping ARC at bay. So open one up, and bring me whatever is inside.",
+      "goals": {
+        "250129521": {"title": "Loot a Baron husk"}
+      }
+    },
+    "950629788": {
+      "title": "Dust on the Wires",
+      "description": "I sent a scout team to the Spaceport a while ago. Routine work — cataloging security, see if there's anything we could re-purpose. But I've heard nothing for two days.",
+      "goals": {
+        "208572743": {"title": "Visit any Field Depot on the eastern side of the Spaceport"},
+        "304708070": {"title": "Use the Field Radio to transmit the scout group’s last log to Shani"},
+        "566289093": {"title": "Interact with the terminal in the old Raider Tower north of the Maintenance Hangar"},
+        "978660572": {"title": "Find traces of the scout patrol near the Maintenance Hangar"},
+        "474412604": {"title": "Search the remains left by the scouts"},
+        "311309429": {"title": "Deliver the Scout Patrol Note to Shani"}
+      }
+    },
+    "898820789": {
+      "title": "With a View",
+      "description": "Have you ever noticed those streaks of light darting across the skies? \r\n\r\nI’ve seen too much to believe they’re natural, but it’ll take more than a hunch to convince Celeste.",
+      "goals": {
+        "347632786": {"title": "Obtain a Rotary Encoder"},
+        "470744569": {"title": "Visit any of the Control Rooms near the Assembly Line"},
+        "538374320": {"title": "Use the Rotary Encoder to activate the server switch"},
+        "246024572": {"title": "Interact with a nearby computer to help identify the correct parts"},
+        "300657555": {"title": "Deliver an Ion Sputter to Shani"}
+      }
+    },
+    "559873504": {
+      "title": "Clamoring for Attention",
+      "description": "I think I've found something we might exploit. When bigger ARC machines are just far enough from each other, a well-timed distraction could pull one out of position. You want to test that idea?",
+      "goals": {
+        "394292300": {"title": "Use 3 Wires to repair and sound the emergency siren by the Warehouse Complex"},
+        "143105588": {"title": "Use a Battery to start the boom box in the Village"},
+        "405035891": {"title": "Sound any bus horn by the Checkpoint"}
+      }
+    },
+    "234220522": {
+      "title": "Mixed Signals",
+      "description": "Have you spotted any Surveyors; the big round ones? \n\nThey seem to be transmitting data back into orbit, and I can’t help but think it's tied to that signal we picked up. Will you break one open, so we can try to decipher the data?",
+      "goals": {
+        "988069135": {"title": "Destroy an ARC Surveyor"},
+        "459660741": {"title": "Obtain 1 Surveyor Vault"}
+      }
+    },
+    "164174939": {
+      "title": "Waking the Grid",
+      "description": "There's a problem with our sensor coverage at the Spaceport. The security grid is old, so maybe it's just acting up. If you could get it running again, it'd save me a lot of sleepless nights.",
+      "goals": {
+        "661313137": {"title": "Activate the security sensors in one of the Guard Towers"},
+        "335563382": {"title": "Start the Security Control Center in the Departure Building"},
+        "436894399": {"title": "Search for any traces of a security breach in the Arrival Building Data Office"}
+      }
+    },
+    "644143631": {
+      "title": "A Lay of the Land",
+      "description": "Those distant rumbles are getting less distant with each passing day.\n\nI have a lead on some LiDAR scanners that may help us monitor the tremors. You do want to keep a roof over your head, don’t you?",
+      "goals": {
+        "615250850": {"title": "Reach the Jiangsu Warehouse"},
+        "528973266": {"title": "Find the shipping notes in the foreman’s office"},
+        "592690496": {"title": "Locate the scanners in the Flight Control office of Control Tower A6"},
+        "728505542": {"title": "Deliver {0} LiDAR Scanners to Shani"}
+      }
+    },
+    "252130520": {
+      "title": "Eyes in the Sky",
+      "description": "Those LiDAR scanners you found work best when put in high locations. I’ve identified a few good spots around the Rust Belt; hope you’re surefooted.",
+      "goals": {
+        "206328703": {"title": "On Dam Battlegrounds, install a LiDAR Scanner at the top of the Control Tower"},
+        "372826829": {"title": "On Spaceport, install a LiDAR Scanner at the Communications Tower"},
+        "460206788": {"title": "On Buried City, install a LiDAR Scanner on top of the Galleria sign"}
+      }
+    },
+    "850529208": {
+      "title": "Out of the Shadows",
+      "description": "Did you see the flags? The time for cowering is over. You’ve been more than battle-tested, from what I hear; think you can take on a Rocketeer?",
+      "goals": {
+        "581053001": {"title": "Destroy a Rocketeer"},
+        "743670051": {"title": "Obtain a Rocketeer Driver"}
+      }
+    },
+    "273689184": {
+      "title": "Our Presence up There",
+      "description": "ARC may be changing, but we’re finally changing with it. Let’s finish up those outposts and revolutionize the way we track them, flank them, and smash them to bits.",
+      "goals": {
+        "491492960": {"title": "Visit the Pattern House in The Dam"},
+        "761956038": {"title": "Find and flip the power switch"},
+        "870246635": {"title": "Complete the antenna installation on the roof"}
+      }
+    },
+    "657368972": {
+      "title": "Lost in Transmission",
+      "description": "I have equipment set up at the Spaceport, to monitor ARC’s movements. My connection broke down just now — I need you to head to the Control Towers and help me retrieve my logs.",
+      "goals": {
+        "867461005": {"title": "Visit Control Tower A6"},
+        "395493699": {"title": "Find a spare key"},
+        "105764690": {"title": "Reach the top of Control Tower A6"},
+        "469989148": {"title": "Establish a connection from the terminal"}
+      }
+    },
+    "478622901": {
+      "title": "Communication Hideout",
+      "description": "We've been losing signals in some areas of Buried City—my guess is that our equipment is acting up. You’re quite skilled with repairs, aren’t you? Could you check it out?",
+      "goals": {
+        "538957620": {"title": "Reach the Red Tower in Old Town"},
+        "354645154": {"title": "Find missing battery cell"},
+        "540652513": {"title": "Install the battery cell in the Generator"},
+        "559295409": {"title": "Enable the power on the Generator"},
+        "556802998": {"title": "Boot the antenna terminal near the Red Tower"}
+      }
+    },
+    "533396966": {
+      "title": "Into the Fray",
+      "description": "It used to be their world, up there. Nobody to challenge their claim. \n\nYet here we are. More outposts. More intel. More firepower. If I didn’t know better, I’d say we’ve got quite a bit of fight left in us.",
+      "goals": {
+        "670681042": {"title": "Destroy a Leaper"},
+        "812909728": {"title": "Obtain a Leaper Pulse Unit"},
+        "206038446": {"title": "Destroy {0} Leaper legs", "description": "Destroy {0} Leaper legs"}
+      }
+    },
+    "962332206": {
+      "title": "Combat Recon",
+      "description": "With those Bombardiers roaming around, ARC has found an entirely new way to flush Raiders out of cover. \r\n\r\nIf you’re hoping to take one down, you’ll need to sharpen your skills and your strategy.",
+      "goals": {
+        "504101410": {"title": "Scope out a cover spot in the Parking Garage staircases"},
+        "120834770": {"title": "Scope out a cover spot in the buses near Marano Park"},
+        "828200157": {"title": "Scope out a cover spot in the attics around Main Street"},
+        "628041279": {"title": "Destroy {0} Spotters"},
+        "141028126": {"title": "Deliver a Spotter Relay to Shani"}
+      }
+    },
+    "573974277": {
+      "title": "Bombing Run",
+      "description": "Now, time to see if that recon paid off. If we can teach Raiders to effectively counter Bombardiers up there, we’d be a lot safer down here.",
+      "goals": {
+        "600365040": {"title": "Destroy a Bombardier"},
+        "701818161": {"title": "Deliver a Bombardier Cell to Shani"}
+      }
+    },
+    "319892220": {
+      "title": "Deciphering The Data",
+      "description": "If the data you found can keep the ceiling from collapsing, we have no time to spare.\r\n\r\nI know of a few magnetic decryptors around Acerra Spaceport, from back during the Exodus. They might still be working.",
+      "goals": {
+        "798795400": {"title": "Use the Magnetic Decryptor in the Fuel Control Building"},
+        "230540239": {"title": "Reach the Arrival Building in Spaceport"},
+        "532729124": {"title": "Use the Magnetic Decryptor on the top floor of the Arrival Building"}
+      }
+    },
+    "665128450": {
+      "title": "A Dead End",
+      "description": "I… I don’t get it. One day they were trying to stave off the Collapse, and then, suddenly… Nothing.\r\n\r\nThat earthquake-resistant housing project was shut down by a group named MANTIKOR. Think you could find out more?",
+      "goals": {
+        "384682950": {"title": "Find MANTIKOR's underground facilities"},
+        "694653338": {"title": "Find a way into into the locked room in the Security Wing"},
+        "595703757": {"title": "Search the locked room for any records on Project Heartwood"},
+        "728121333": {"title": "Find the Dusty Film Reel"},
+        "454543824": {"title": "Deliver the Dusty Film Reel to Shani"}
+      }
+    },
+    "120673543": {
+      "title": "A Toxic Trail",
+      "description": "We've got clean water again, but we can't risk people falling ill if the saboteurs return. We need to root them out once and for all.",
+      "goals": {
+        "706763449": {"title": "Return to the water intake below the Water Treatment Control building"},
+        "328387723": {"title": "Search the swamp for traces of the barrel's origins"},
+        "105864008": {"title": "Transmit the location of the barrel truck"},
+        "806039580": {"title": "Search the truck for clues about the saboteur's identity"}
+      }
+    },
+    "224744082": {
+      "title": "Fragmented Logs",
+      "description": "Now that we’ve found our footing on Stella Montis, several parties are interested in digging a bit deeper and seeing what we can find out about the past of this place. To do so, however, we’ll need to power up some of these old machines so we can start to sift through the data. ",
+      "goals": {
+        "877013735": {"title": "In either of the Robotic Sandbox control rooms, repair the out-of-service terminal with 1 Electrical Component"},
+        "270984839": {"title": "Enable the power in any of the conduit backrooms near the Robotic Sandboxes"},
+        "625084632": {"title": "Boot the main frame data terminal in the Cultural Archives service backrooms"}
+      }
+    },
+    "202825635": {
+      "title": "The Stench of Corruption",
+      "description": "That key you found in the barrel truck… I won’t jump to accusations just yet, but this certainly reeks of an inside job. Could you investigate a hunch I have?",
+      "goals": {
+        "639160523": {"title": "Reach the southwest lobby of the Departure Building"},
+        "646573470": {"title": "Find the staff locker room"},
+        "258292951": {"title": "Search the room for any clues of the saboteur's identity"},
+        "864014512": {"title": "Reach the tunnels below the Spaceport"},
+        "124804015": {"title": "Use the key on any Flushing Terminal to override the bypass protocol"}
+      }
+    },
+    "853848342": {
+      "title": "Furtive Meetings",
+      "description": "I’m still sorting through the data you found in Stella Montis, but something’s caught my eye. I’d like you to look into it.",
+      "goals": {
+        "157403069": {"title": "Search for the secret meeting spot under a staircase in the Medical Research Area"},
+        "901535506": {"title": "Find the secret meeting spot near the ventilation shaft between Robotic Sandbox B and Seed Vault"},
+        "767345315": {"title": "Find the secret meeting spot at the bottom of the staircase connecting the Cultural Archives and Seed Vault"},
+        "941375138": {"title": "Search the meeting area"},
+        "910234676": {"title": "Bring the Secret Meeting Info to Shani"}
+      }
+    },
+    "643896928": {
+      "title": "Last Entry",
+      "description": "More mentions of MANTIKOR, and more clear signs of dissent among the researchers. I suspect tensions eventually escalated.",
+      "goals": {
+        "456135631": {"title": "Find and access the right work station in the Seed Vault for clues"},
+        "244845729": {"title": "Search for the hidden key in the adjacent room"},
+        "745976432": {"title": "Search the Seed Vault and unlock the seed deposit box"},
+        "266088076": {"title": "Search the seed deposit box"},
+        "732242291": {"title": "Bring the Official Shutdown Documentation to Shani"}
+      }
+    },
+    "798320872": {
+      "title": "Home to Roost",
+      "description": "All of these old logs mention mutinies being repressed by MANTIKOR… Then suddenly, nothing. The entries just stop, a few weeks before the Exodus.",
+      "goals": {
+        "556785988": {"title": "Reach the back of the Blue Gate tunnels", "description": "Reach the back of the Blue Gate tunnels"},
+        "515240122": {"title": "Scan any Android in the back of the Traffic Tunnels", "description": "Scan any Android in the back of the Traffic Tunnels"},
+        "273934751": {"title": "Head to the MANTIKOR locker room", "description": "Head to the MANTIKOR locker room"},
+        "129077102": {"description": "Search the locker room for any clues"},
+        "738776849": {"title": "Read the last vehicle weighing logs", "description": "Read the last vehicle weighing logs"},
+        "390263048": {"title": "Enter the Confiscation Room", "description": "Enter the Confiscation Room"},
+        "664097185": {"title": "Transmit MANTIKOR’s security last recordings to Shani", "description": "Transmit MANTIKOR’s security last recordings to Shani"},
+        "975153678": {"title": "Find the hidden key", "description": "Find the hidden key"}
+      }
+    },
+    "441508419": {
+      "title": "When Everything Falls",
+      "description": "The box you found in the MANTIKOR facility contained specialized radios, encrypted using geotags.\r\n\r\nAnd the coordinates… They start right where the mutineers stashed their weapons.",
+      "goals": {
+        "213135053": {"title": "Go to the Water Towers", "description": "Go to the Water Towers"},
+        "315791387": {"title": "Retrace the storming of the Spaceport", "description": "Retrace the storming of the Spaceport"},
+        "192349032": {"title": "Photograph a Security Booth", "description": "Photograph a Security Booth"},
+        "274346698": {"title": "Photograph a reinforced bus", "description": "Photograph a reinforced bus"},
+        "343279834": {"title": "Photograph the breach in the walls", "description": "Photograph the breach in the walls"},
+        "734178439": {"title": " Photograph the Arrival Building security room", "description": " Photograph the Arrival Building security room"},
+        "388747632": {"title": "Photograph Port A of the Launch Towers", "description": "Photograph Port A of the Launch Towers"},
+        "801061272": {"title": " Photograph the Launch Towers control room", "description": " Photograph the Launch Towers control room"},
+        "889845294": {"title": "Photograph the launch platform", "description": "Photograph the launch platform"}
+      }
+    },
+    "886039554": {
+      "title": "A Bad Feeling",
+      "description": "Even the slightest change to ARC's behavior could spell disaster.\r\n\r\nAnd that signal you heard? It's like nothing we've ever picked up. If they're up to something, we need to find out whatever we can.",
+      "goals": {
+        "175882517": {"title": "Find and search any ARC Probe or ARC Courier"}
+      }
+    },
+    "396599068": {
+      "title": "Exploring Pendola Pass",
+      "description": "ARC’s always been drawn to gunfire and commotion, but we’ve never seen them quite converge on a place like they have at Pendola Pass.",
+      "goals": {
+        "659465808": {"title": "Destroy {0} ARC enemies", "description": "Destroy {0} ARC enemies"},
+        "135313426": {"title": "Use 1 Wire to patch into the antenna on top of the tallest tower in the Railyard", "description": "Use 1 Wire to patch into the antenna on top of the tallest tower in the Railyard"},
+        "417304395": {"title": "Search the control room at the Cielo Sereno Observatory for power", "description": "Search the control room at the Cielo Sereno Observatory for power"},
+        "186030124": {"title": "Search {0} containers inside the Commissary Supermarket", "description": "Search {0} containers inside the Commissary Supermarket"}
+      }
+    },
+    "429063948": {
+      "title": "Sizing Things Up",
+      "description": "Those Emperors were imposing enough from a distance, but to be able to get so up close… If there was ever a time to tread carefully, this would be it.",
+      "goals": {
+        "226567572": {"title": "Do 2 of:", "description": "Do 2 of:"},
+        "314882164": {"title": "Reach the base of the Emperor", "description": "Reach the base of the Emperor"},
+        "603033564": {"title": "Deliver the ARC Conductive Coupler to Celeste", "description": "Deliver the ARC Conductive Coupler to Celeste"},
+        "857089062": {"title": "Search the Buried Harvester Payload", "description": "Search the Buried Harvester Payload"},
+        "755554369": {"title": "Take a photo of the Emperor's leg by the bridge outside Old Town", "description": "Take a photo of the Emperor's southern leg from the bridge outside Old Town"},
+        "510547583": {"title": "Break open the crashed probe by the Emperor's leg near Almatera Station", "description": "Break open the crashed probe by the Emperor's northwestern leg"},
+        "519543960": {"title": "Inspect the circuitry in the probe", "description": "Inspect the circuitry in the probe"},
+        "380402761": {"title": "Analyze the exposed area on top of the Emperor's leg near Railroad Junction", "description": "Analyze the exposed area on top of the Emperor's eastern leg"}
+      }
+    },
+    "184227996": {
+      "title": "Disrupting the Frigate",
+      "description": "If we let those Frigates roam freely, they’ll hit Toledo sooner or later. Was there anything you spotted on top that could cause a distraction?",
+      "goals": {
+        "706797699": {"title": "Destroy the Power Cores on top of the Frigate"},
+        "864787274": {"title": "Find a way to access the Frigate's cargo", "description": "Find a way to access the Frigate's cargo"},
+        "429335775": {"title": "Loot the Frigate's cargo", "description": "Loot the Frigate's cargo"},
+        "279526734": {"title": "Destroy an ARC enemy guarding the Frigate", "description": "Destroy an ARC enemy guarding the Frigate"},
+        "734565768": {"title": "Destroy a Hydra"},
+        "721123772": {"title": "Destroy {0} Rocketeers", "description": "Destroy {0} Rocketeers"},
+        "557838337": {"title": "Destroy {0} Vaporizers", "description": "Destroy {0} Vaporizers"}
+      }
+    },
+    "141020924": {
+      "title": "Wires Crossed",
+      "description": "That contraption you found at the Observatory… There wasn’t much data left to read, but the signature was undeniably ARC’s.",
+      "goals": {
+        "780499474": {"title": "On The Blue Gate, attach a Snitch Scanner to the antenna at Pilgrim’s Peak", "description": "On The Blue Gate, attach a Snitch Scanner to the antenna at Pilgrim’s Peak"},
+        "661415079": {"title": "On Spaceport, attach a Surveyor Vault to the antenna on top of the Launch Towers", "description": "On Spaceport, attach a Surveyor Vault to the antenna on top of the Launch Towers"},
+        "817892514": {"title": "On Buried City, attach a Sentinel Firing Core to the antenna at the roof of the Grandioso Apartments", "description": "On Buried City, attach a Sentinel Firing Core to the antenna at the roof of the Grandioso Apartments"}
+      }
+    },
+    "360621921": {
+      "title": "Celeste's Teenage Rebellion",
+      "description": "Those Frigates looming in the sky… It made me feel shivers I haven’t felt since I was a girl. \r\n\r\nWe need to adapt, I know. But the lessons we learned then? They're more relevant now than ever.",
+      "goals": {
+        "184971635": {"title": "Reach the lookout tower on Mulatierra Hill", "description": "Reach the lookout tower on Mulatierra Hill"},
+        "855660349": {"title": "Transmit the location from the top of the tower", "description": "Transmit the location from the top of the tower"},
+        "720025264": {"title": "Spot {0} ARC from the Lookout Tower", "description": "Spot {0} ARC from the Lookout Tower"},
+        "102743907": {"title": "Reach the old Raider Camp near the hotel, overlooking the beach", "description": "Reach the old Raider Camp near the hotel, overlooking the beach"},
+        "324261945": {"title": "Search for a radio transmitter at the Raider Camp", "description": "Search for a radio transmitter at the Raider Camp"},
+        "789421638": {"title": "Find the large antenna overlooking Riven Tides harbor", "description": "Find the large antenna overlooking Riven Tides harbor"},
+        "541846170": {"title": "Weld the broken generator", "description": "Weld the broken generator"},
+        "273618837": {"description": "Start the transmitter"}
+      }
+    },
+    "759452831": {
+      "title": "Ruins and Reverberations",
+      "description": "That Emperor didn’t just trip and fall… It was brought down. And I have a leading theory about how that happened.",
+      "goals": {
+        "615110719": {"title": " Connect a Spotter Relay to the antenna on the roof of the Cielo Sereno Observatory", "description": " Connect a Spotter Relay to the antenna on the roof of the Cielo Sereno Observatory"},
+        "598834333": {"title": "Weld the wires in the crawlspace under the control room to redirect power", "description": "Weld the wires in the crawlspace under the control room to redirect power"},
+        "422194552": {"title": "Activate the Spotter Relay at the antenna again", "description": "Activate the Spotter Relay at the antenna again"}
+      }
+    },
+    "100025892": {
+      "title": "Greasing Her Palms",
+      "description": "Recently, I’ve been trying and failing to get Tian Wen to join our community projects.\n\nI may have to sweeten the deal. She’s been complaining about the quality of salvage found on the market; think we could do her a solid?",
+      "goals": {
+        "746761220": {"title": "On Dam Battlegrounds, visit the Locked Room in the Water Treatment Control building"},
+        "328134666": {"title": "On Spaceport, scope out the rocket thrusters outside the Rocket Assembly"},
+        "171308922": {"title": "On Buried City, visit the barricaded area on floor 6 of the Space Travel Building"},
+        "258301750": {"title": "Find a spare Dam Surveillance Key"}
+      }
+    },
+    "762194558": {
+      "title": "Keeping an Eye Out",
+      "description": "I’m looking for someone. Bilguun. You might’ve seen him around, but chances are you haven’t. He’s… not the most sociable person around, you see.\r\n\r\nHe spends a lot of time Topside, but usually returns to Speranza regularly to check in.",
+      "goals": {
+        "154647171": {"title": "Locate the collapsed highway by the southern edge of the Barren Clearing"},
+        "297144641": {"title": "Find Bilguun's shelter, and search for any clues of his presence"}
+      }
+    },
+    "613705920": {
+      "title": "Straight Record",
+      "description": "Back during the First Wave, my squad and I built a trap out by the Dam. Overloaded a generator, turned it into a makeshift ARC trap. Now I hear Raiders are using it to cut comms and spring ambushes on each other. I need you to end it.",
+      "goals": {
+        "583897570": {"title": "Reach Victory Ridge"},
+        "918003994": {"title": "Find the old EMP trap"},
+        "604761918": {"title": "Disable the first power switch"},
+        "788182320": {"title": "Disable the second power switch"},
+        "746694693": {"title": "Disable the third power switch"},
+        "260994007": {"title": "Shut down the EMP trap"}
+      }
+    },
+    "654194932": {
+      "title": "Keeping the Memory",
+      "description": "I lost my cool a bit when I sent you after that trap. I don’t usually lose my temper, but the First Wave… We went through a lot, back then. Lost a lot of people. It’s still a bit of a raw wound for me, but I want you to understand. ",
+      "goals": {
+        "840727893": {"title": "Reach the wreckage in the Formicai Hills"},
+        "757686232": {"title": "Search for the missing helmet"},
+        "949668812": {"title": "Return the helmet to the memorial"}
+      }
+    },
+    "506560305": {
+      "title": "A Balanced Harvest",
+      "description": "Our food production is finally enough to meet our basic needs, but what we really need now is variety. I have a lead on some agricultural research from before the First Wave. Are you in?",
+      "goals": {
+        "448892484": {"title": "Go to the Research & Administration building"},
+        "429399642": {"title": "Locate Lab 1 on the upper floor above the reception"},
+        "612238099": {"title": "Search for any traces of the agricultural research project"}
+      }
+    },
+    "198850633": {
+      "title": "After Rain Comes",
+      "description": "I know, I know! The power's down in sector—\r\nOh, hey. A flash flood took out some of our solar panels in Buried City, and the generators only hold on for so long.\r\n\r\nDo us all a solid when you're up there, OK?",
+      "goals": {
+        "574220103": {"title": "Find the flooded solar panels nearby the Grandioso Apartments"},
+        "419508061": {"title": "Repair the solar panels using 5 Wires and 2 Batteries"}
+      }
+    },
+    "695075203": {
+      "title": "Echoes of Victory Ridge",
+      "description": "Did you feel any tremors last night? Me neither. But apparently the ground shifted at some point, and in the process it unearthed an old First Wave outpost that’d been blocked by debris. I’d like you to get in there quick, before anyone else does.",
+      "goals": {
+        "580483577": {"title": "Reach Victory Ridge"},
+        "315021597": {"title": "Retrieve the battle plans from the hideout under the broken highway"},
+        "558226649": {"title": "Deliver Major Aiva's Patch to Celeste"}
+      }
+    },
+    "342509563": {
+      "title": "Untended Garden",
+      "description": "According to the files you found in the lab, the cultivation researchers were actually the ones who set up the hydroponic domes out in the swamp. Sounds like the most obvious place to search next, don’t you think?",
+      "goals": {
+        "499659056": {"title": "Go to the Hydroponic Dome Complex"},
+        "982624383": {"title": "Access the data archive in one of the domes"},
+        "760242413": {"title": "Upload the data to the computer terminal in any Field Depot"}
+      }
+    },
+    "911150185": {
+      "title": "The Root of the Matter",
+      "description": "We're in luck. The notes you found last time were written by the lead researcher. When the project went under, it seems she took some of the seed samples and sealed them away in a secure location.",
+      "goals": {
+        "361341331": {"title": "Go to the Research Building"},
+        "864952362": {"title": "Search for the seed vault in the \"room with a great view\""},
+        "512245151": {"title": "Deliver the Experimental Seed Sample to Celeste"}
+      }
+    },
+    "179311908": {
+      "title": "A Symbol of Unification",
+      "description": "Y’know, back in the day we actually used to have a flag - well, a scrap of cloth more than anything. Still, seeing it meant you knew you had allies nearby, that you were on your own home turf. So, I was thinking…",
+      "goals": {
+        "944976227": {"title": "Reach the Formicai Outpost in Dam Battlegrounds"},
+        "796928471": {"title": "Locate the flag at the Formicai Outpost"},
+        "181111146": {"title": "Hoist the flag on the small platform overlooking the Red Lake"}
+      }
+    },
+    "193819413": {
+      "title": "Water Troubles",
+      "description": "If you’re here to complain about the water, join the club. I’ve been fielding complaints all day. Something is definitely up with it, and I need some help to sort it out.",
+      "goals": {
+        "232246758": {"title": "Locate the Flood Access Tunnel under the Red Lake Balcony"},
+        "597880232": {"title": "Find the intake to the District's Water Supply"},
+        "455704880": {"title": "Sample the water"}
+      }
+    },
+    "623087552": {
+      "title": "Celeste’s Journals",
+      "description": "Okay, so this is awkward… I lost two of my journals during some outpost inspections last time I went topside. Could you head out there and try to find them back before someone else stumbles on them?",
+      "goals": {
+        "135566996": {"title": "Retrieve Celeste’s Journals from the South Swamp Outpost"},
+        "527409763": {"title": "Retrieve Celeste’s Journals from Raider Outpost East"},
+        "596846319": {"title": "Deliver {0} Journals to Celeste"}
+      }
+    },
+    "953948966": {
+      "title": "Source of the Contamination",
+      "description": "I’m not saying our water’s been tampered with, but based on your samples, I can’t rule out the possibility either. Would you return to the Dam and see what’s wrong?",
+      "goals": {
+        "217876834": {"title": "Reach the Water Treatment Building in The Dam"},
+        "241650744": {"title": "Search for the Flood Spill Intake near the Swamp"},
+        "670431201": {"title": "Investigate any suspicious objects"}
+      }
+    },
+    "408596240": {
+      "title": "Switching the Supply",
+      "description": "There is a reservoir beneath the Spaceport; if we manage to route that water here, that should buy us time to deal with the contamination.",
+      "goals": {
+        "300169719": {"title": "Find the tunnels under the Spaceport"},
+        "155265620": {"title": "Find and turn the valve in the tunnels under Spaceport"}
+      }
+    },
+    "478018499": {
+      "title": "Power Out",
+      "description": "This goes beyond bad luck. Something—or someone—has knocked out some of our electrical substations. The engineer I sent out to fix it hasn’t returned, so I need all available Raiders to look into it. That includes you.",
+      "goals": {
+        "794485563": {"title": "Find the Electrical Substation south of the Spaceport"},
+        "864995278": {"title": "Find any sign of the missing engineer"},
+        "950329607": {"title": "Install the fuse"},
+        "477044528": {"title": "Restore the power"}
+      }
+    },
+    "649550390": {
+      "title": "Flickering Threat",
+      "description": "My usual engineer is still healing from his wounds, and has been loopy for days. We can’t afford to be at half-grid until he heals; I need someone to pick up his wrench in the mean time.",
+      "goals": {
+        "588322446": {"title": "Find the Generator Room"},
+        "178298404": {"title": "Repair the Generator using 4 Wires"},
+        "545592406": {"title": "Find the Ventilation Shaft"},
+        "312402975": {"title": "Enable the power via the power switch underneath the stairs"}
+      }
+    },
+    "885124859": {
+      "title": "Bees!",
+      "description": "Bees! There are bees still around! While I’m no expert, our greenhouse crew desperately wants some.",
+      "goals": {
+        "946584260": {"title": "Reach the Olive Grove in Blue Gate"},
+        "750171339": {"title": "Search for bee hives around the Olive Grove"}
+      }
+    },
+    "700237150": {
+      "title": "Tribute to Toledo",
+      "description": "The Official Toledo Tubes Management is demanding one of our Power Rods for usage of “their” Slingshot tubes. Don’t let the name fool you, they’re in no way official; just thugs with lots of power. Could you help me with this?",
+      "goals": {
+        "524585535": {"title": "Get a Power Rod for Celeste"}
+      }
+    },
+    "376492192": {
+      "title": "Worth Your Salt",
+      "description": "I found notes that some electrical engineers at the Spaceport were working on advanced, salt-based batteries. If we can get our hands on one, perhaps it’ll prevent full-scale power outages next time a ceiling comes crashing down.",
+      "goals": {
+        "934278857": {"title": "Go to the Rocket Assembly"},
+        "191464578": {"title": "Search for the hidden Battery Prototype in a high place"},
+        "675583994": {"title": "Bring the Battery Prototype to the Industrial Recharger"},
+        "657618896": {"title": "Use the machinery to charge the battery"},
+        "586336019": {"title": "Deliver the Charged Battery to the drop-off point in the corner"}
+      }
+    },
+    "130976098": {
+      "title": "A Rising Tide",
+      "description": "Says here there was a foreman at The Dam, who got recruited right after they canceled Project Heartwood. Got put in charge of some big reconstruction project.",
+      "goals": {
+        "193799889": {"title": "On Buried City, find the foreman's barricaded apartment south of Piazza Roma"},
+        "818803537": {"title": "Access the foreman's digital logbook"},
+        "640884048": {"title": "On Dam Battlegrounds, reach the Power Generation Complex"},
+        "387250484": {"title": "Find a way into the Controlled Access Zone"},
+        "271399207": {"title": "Search the Controlled Access Zone for any clues about the foreman's reconstruction project"}
+      }
+    },
+    "180856656": {
+      "title": "Digging Up Dirt",
+      "description": "We caught a break. One of our scouts saw a member of the Tubes Management make a dead drop inside the Santa Maria Houses in the Buried City. This might be our chance to dig up some dirt on them for a change. You in?",
+      "goals": {
+        "883931911": {"title": "Locate the Santa Maria Houses in Old Town"},
+        "774880720": {"title": "Locate the Dead Drop inside the courtyard"}
+      }
+    },
+    "161267425": {
+      "title": "Turnabout",
+      "description": "I got a plan. If we recover the evidence against the OTTM before they get to it, we might get them off our backs once and for all.",
+      "goals": {
+        "820397480": {"title": "Go to the North Trench Tower"},
+        "559887608": {"title": "Find a spare key"},
+        "190326401": {"title": "Locate and upload the blackmail files to Celeste"}
+      }
+    },
+    "222271531": {
+      "title": "Line in the Sand",
+      "description": "That Stella Montis hard drive contained more than just the shutdown documentation - it also had the transport schedules of some pretty critical Exodus components.",
+      "goals": {
+        "671974965": {"title": "Find out why the train never reached Marano Station"},
+        "777183327": {"title": "Find out who orchestrated the robbery"},
+        "180931228": {"title": "Find out where the thruster valves were stashed"},
+        "515535644": {"title": "Search the basement of the merchant’s nearby apartment"}
+      }
+    },
+    "677711889": {
+      "title": "A Wrench in the Works",
+      "description": "Looks like the resentment ended up reaching the ground staff of the Spaceport itself. A mutiny brewing, right in the heart of the Exodus.",
+      "goals": {
+        "446581916": {"title": "Search the buses near the western gate"},
+        "425430404": {"title": "Locate the stash of sabotage supplies hidden at the Water Towers"}
+      }
+    },
+    "634129221": {
+      "title": "Someone Else's Shoes",
+      "description": "Those androids around Stella Montis… It seems they were test subjects as much as they were assistants. There’s some encrypted research notes about a… Project Pathos.",
+      "goals": {
+        "334462051": {"title": "Scan any Android on Stella Montis", "description": "Scan any Android on Stella Montis"},
+        "426305807": {"title": "Find the Android in Research Lab 3 in the Medical Bay", "description": "Find the Android in Research Lab 3 in the Medical Bay"},
+        "431783346": {"title": "Reach the Control Room in the Western Tunnels and search for clues", "description": "Reach the Control Room in the Western Tunnels and search for clues"}
+      }
+    },
+    "222974352": {
+      "title": "A First Foothold",
+      "description": "We’ve only just finished expanding the Tube network towards the Blue Gate, and we’re still laboring away at the rest.\n\nMy crew’s been building new infrastructure around the valley to safeguard our Raiders, but the constant ARC threat has made it difficult to get anything done.",
+      "goals": {
+        "548502638": {"title": "Stabilize the observation deck near the Ridgeline"},
+        "510696834": {"title": "Enable the comms terminal near the Olive Grove"},
+        "915994656": {"title": "Rotate the satellite dishes on the church roof, north of the Data Vault"},
+        "135773504": {"title": "Nail down the roof plates on the Raider structure near Trapper's Glade"}
+      }
+    },
+    "555509751": {
+      "title": "Battening Down",
+      "description": "We’d hoped the seawalls at Riven Tides might offer us some protection from the elements, but it seems the hurricanes were not kind to this place, either.",
+      "goals": {
+        "462921581": {"title": "Photograph the cracks forming in the seawall"},
+        "469977854": {"title": "Sample the shoreline near the hotel beach"},
+        "107585490": {"title": "Fix the leaking oil pipe in the northeast"}
+      }
+    },
+    "483446731": {
+      "title": "Shoring Up Defenses",
+      "description": "The wide-open coastline used to mean danger, but now it's the only place we can spot new threats moving into the Rust Belt.\r\n\r\nSo we'll have to make our own cover, and reinforce what few defenses we can find.",
+      "goals": {
+        "371899392": {"title": "Destroy {0} Wasps"},
+        "475242069": {"title": "Destroy {0} Fireflies"},
+        "817910250": {"title": "Use {0} ARC Alloy to reinforce the Raider structure on top of any Stacking Yard crane"},
+        "324145092": {"title": "Board up shuttered windows in the hotel"}
+      }
+    },
+    "214188785": {
+      "title": "To The Skies",
+      "description": "Shani’s content for the gondolas to get us up and down the mountain, but we have some engineers from Ferrovia more willing to take a risk. I can get behind that.",
+      "goals": {
+        "302501732": {"title": "Scan any Crashed ARC Probe", "description": "Scan any Crashed ARC Probe"},
+        "630628537": {"title": "Scan any ARC Courier", "description": "Scan any ARC Courier"},
+        "433497709": {"title": "Install ARC Performance Steel", "description": "Install ARC Performance Steel"},
+        "587749617": {"title": "Search for the Gondola Prototype near the Red Lakes", "description": "Search for the Gondola Prototype near the Red Lakes"},
+        "879591109": {"title": "Install ARC Pop Trigger", "description": "Install ARC Pop Trigger"},
+        "347766763": {"title": "Install ARC Synthetic Resin", "description": "Install ARC Synthetic Resin"},
+        "120061977": {"title": "Install ARC Thermo Lining", "description": "Install ARC Thermo Lining"},
+        "827966999": {"title": "Activate the Gondola Prototype", "description": "Activate the Gondola Prototype"},
+        "990881024": {"title": "Search for the Gondola Prototype in the Farmlands", "description": "Search for the Gondola Prototype in the Farmlands"},
+        "852014522": {"title": "Install ARC Performance Steel", "description": "Install ARC Performance Steel"},
+        "761967976": {"title": "Install ARC Pop Trigger", "description": "Install ARC Pop Trigger"},
+        "571521533": {"title": "Install ARC Synthetic Resin", "description": "Install ARC Synthetic Resin"},
+        "149943075": {"title": "Install ARC Thermo Lining", "description": "Install ARC Thermo Lining"},
+        "360478485": {"title": "Activate the Gondola Prototype", "description": "Activate the Gondola Prototype"},
+        "660296722": {"title": "Search for the Gondola Prototype in the East Plains", "description": "Search for the Gondola Prototype in the East Plains"},
+        "982608586": {"title": "Install ARC Performance Steel", "description": "Install ARC Performance Steel"},
+        "777392778": {"title": "Install ARC Pop Trigger", "description": "Install ARC Pop Trigger"},
+        "993704755": {"title": "Install ARC Synthetic Resin", "description": "Install ARC Synthetic Resin"},
+        "952748688": {"title": "Install ARC Thermo Lining", "description": "Install ARC Thermo Lining"},
+        "108876128": {"title": "Activate the Gondola Prototype", "description": "Activate the Gondola Prototype"},
+        "774265477": {"title": "Search for the Gondola Prototype at the top of the Dried Riverbed", "description": "Search for the Gondola Prototype at the top of the Dried Riverbed"},
+        "788768512": {"title": "Install ARC Performance Steel", "description": "Install ARC Performance Steel"},
+        "215658284": {"title": "Install ARC Pop Trigger", "description": "Install ARC Pop Trigger"},
+        "348513519": {"title": "Install ARC Synthetic Resin", "description": "Install ARC Synthetic Resin"},
+        "330497776": {"title": "Install ARC Thermo Lining", "description": "Install ARC Thermo Lining"},
+        "638097326": {"title": "Activate the Gondola Prototype", "description": "Activate the Gondola Prototype"}
+      }
+    },
+    "479028826": {
+      "title": "Safe Passage",
+      "description": "I heard rumors about some signal Shani picked up. ARC is constantly adapting, and I'm sure this won’t be their last warning sign.\r\n\r\nWell, if it’s an arms race they want, they can get one.",
+      "goals": {
+        "324158970": {"title": "Destroy 2 ARC enemies using any explosive grenade"}
+      }
+    },
+    "913507320": {
+      "title": "Bait, Fetch, Blast",
+      "description": "Tough nuts to crack, those Bullies. But you know, nothing’s indestructible. I’ve heard of a few tricks that might just work, care to put them to a test?",
+      "goals": {
+        "948436721": {"title": "Destroy a Bully", "description": "Destroy a Bully"},
+        "123075314": {"title": "Destroy a Bully", "description": "Destroy a Bully"},
+        "778222852": {"title": "Destroy a Bully", "description": "Destroy a Bully"},
+        "567429259": {"title": "Destroy the head of a Bully", "description": "Destroy the head of a Bully"},
+        "866967725": {"title": "Deliver a Bully Fragmenter to Apollo", "description": "Deliver a Bully Fragmenter to Apollo"},
+        "523084814": {"title": "Destroy {0} Bully legs", "description": "Destroy {0} Bully legs"}
+      }
+    },
+    "387008177": {
+      "title": "What Goes Around",
+      "description": "We can't build ARC tech from scratch, but there's plenty I can tinker from the pieces you salvage.\r\n\r\nI'm currently trying to repurpose different ARC parts. Would you mind running some experiments for me?",
+      "goals": {
+        "287050823": {"title": "Destroy any ARC enemy using a Fireball Burner"}
+      }
+    },
+    "370879218": {
+      "title": "Sparks Fly",
+      "description": "Those Hornet stings can really mess you up, if you’re unlucky. And even if you destroy one, you’re still wasting a ton of ammo.\r\n\r\nI’ve been working on a more elegant way to bring them down. Care to make some sparks fly?",
+      "goals": {
+        "880755088": {"title": "Destroy a Hornet with a Trigger 'Nade or Snap Blast", "description": "Destroy a Hornet with a Trigger 'Nade or Snap Blast"},
+        "142010260": {"title": "Destroy a Hornet using any Grenade", "description": "Destroy a Hornet using any Grenade"},
+        "826225862": {"title": "Destroy a Hornet with a Trigger 'Nade or Snap Blast", "description": "Destroy a Hornet with a Trigger 'Nade or Snap Blast"}
+      }
+    },
+    "534743530": {
+      "title": "The Clean Dream",
+      "description": "You know what I've been dreaming of lately? A talking water distiller! Crazy, huh? But seriously, with purer compounds I could make explosives with more oumph! Would be something, right?",
+      "goals": {
+        "837015412": {"title": "On Spaceport, search {0} containers in the underground tunnels"},
+        "599491604": {"title": "Find and monitor any Filtration System in the tunnels"},
+        "631683729": {"title": "On The Blue Gate, visit the Maintenance Bunker"},
+        "589321937": {"title": "Monitor the Purification System in the bunker"},
+        "773267933": {"title": "Deliver the Purification System Blueprint to Apollo", "description": "Deliver the Purification System Blueprint to Apollo"},
+        "610817801": {"title": "On Spaceport, find the underground tunnels", "description": "On Spaceport, find the underground tunnels"},
+        "775857714": {"title": "Find the Purification System Blueprint in the Bunker", "description": "Find the Purification System Blueprint in the Bunker"},
+        "823052397": {"title": "Deliver the Purification System Blueprint to Apollo", "description": "Deliver the Purification System Blueprint to Apollo"}
+      }
+    },
+    "191928981": {
+      "title": "The League",
+      "description": "Kids around here have been kicking empty grenade casings around. It’s only a matter of time before they’re not so empty.\r\n\r\nSo here’s the plan. You help me with some prep work, and I’ll set up an actual football team for the young ones.",
+      "goals": {
+        "168665505": {"title": "Deliver a Deflated Football to Apollo"},
+        "867817917": {"title": "Deliver a Bicycle Pump to Apollo"},
+        "430857349": {"title": "Search for a Deflated Football"},
+        "758525685": {"title": "Search for a Bicycle Pump"},
+        "875809315": {"title": "On Dam Battlegrounds, photograph the goal by the Water Towers"},
+        "253837455": {"title": "On Buried City, photograph the football magazines in any kiosk"}
+      }
+    },
+    "952912004": {
+      "title": "Movie Night",
+      "description": "Everyone's been on edge ever since rumors of that ARC signal spread. I was thinking a movie night would be a great distraction, but I'm missing some crucial supplies. You'll help me out, yeah?",
+      "goals": {
+        "605889078": {"title": "Deliver a Portable TV to Apollo"},
+        "597021011": {"title": "On Stella Montis, search the Cultural Archives for old movie tapes"},
+        "946220771": {"title": "Deliver the Stack of Movie Tapes to Apollo"}
+      }
+    },
+    "168157402": {
+      "title": "Test Case",
+      "description": "Hey, question for you. What do you get if you cross a Hornet and Fireball? If your answer is ‘a Firefly’, then we’re on the same page.",
+      "goals": {
+        "535162542": {"title": "Deliver a Hornet Driver to Apollo"},
+        "998564217": {"title": "Deliver a Fireball Burner to Apollo"},
+        "821581707": {"title": "Destroy a Firefly"},
+        "309888343": {"title": "Deliver a Firefly Burner to Apollo"}
+      }
+    },
+    "302726312": {
+      "title": "Nothing Ventured",
+      "description": "There was a time I’d tell you tell stay well away from Queens and Matriarchs, but these days… I wish we still had that luxury.",
+      "goals": {
+        "850697582": {"title": "Destroy {0} Comets", "description": "Destroy {0} Comets"},
+        "249776905": {"title": "Destroy {0} Rocketeers", "description": "Destroy {0} Rocketeers"},
+        "270767921": {"title": "Destroy {0} Sentinels", "description": "Destroy {0} Sentinels"},
+        "796511917": {"title": "Deliver {0} Comet Igniters to Apollo", "description": "Deliver {0} Comet Igniters to Apollo"},
+        "770546079": {"title": "Deliver {0} Rocketeer Drivers to Apollo", "description": "Deliver {0} Rocketeer Drivers to Apollo"},
+        "258386209": {"title": "Deliver {0} ARC Circuitry to Apollo", "description": "Deliver {0} ARC Circuitry to Apollo"},
+        "167661008": {"title": "Deliver {0} ARC Motion Cores to Apollo", "description": "Deliver {0} ARC Motion Cores to Apollo"},
+        "272203398": {"title": "Destroy a Bombardier on Buried City", "description": "Destroy a Bombardier on Buried City"},
+        "648567798": {"title": "Destroy a Bastion on Stella Montis", "description": "Destroy a Bastion on Stella Montis"}
+      }
+    },
+    "335754272": {
+      "title": "Nothing Gained",
+      "description": "Heard you’re looking to pick a fight with the big girls. Bring your best gear, but don’t think that alone will cut it.",
+      "goals": {
+        "927773315": {"title": "Destroy a Matriarch ", "description": "Destroy a Matriarch "},
+        "535632640": {"title": "Destroy a Queen", "description": "Destroy a Queen"},
+        "932972952": {"title": "Deliver a Queen Reactor to Apollo", "description": "Deliver a Queen Reactor to Apollo"},
+        "928226615": {"title": "Deliver a Matriarch Reactor to Apollo", "description": "Deliver a Matriarch Reactor to Apollo"}
+      }
+    },
+    "210354076": {
+      "title": "A Warm Place To Rest",
+      "description": "A customer of mine saw a family taking cover in an old encampment in Buried City. I'll pay anyone who manages to find them and escort them back to safety.",
+      "goals": {
+        "856252550": {"title": "Locate the Abandoned Highway Camp"},
+        "138213350": {"title": "Search for any signs of survivors"},
+        "270197256": {"title": "Follow the red markers"},
+        "147685956": {"title": "Inspect the grave"}
+      }
+    },
+    "978218518": {
+      "title": "Paving the Way",
+      "description": "For an entire sector to collapse like that… No wonder people are scared. We need to reinforce beyond anything we’ve done before, and we can’t do it alone.",
+      "goals": {
+        "291665986": {"title": "Go to any ENELICA building"},
+        "355400033": {"title": "Search for a notice board with a note from the researcher"},
+        "654022203": {"title": "On Buried City, reach the top floor above the Convinio in Piazza Roma"},
+        "459156430": {"title": "Find the researcher's flat and search for any research data"}
+      }
+    },
+    "492900488": {
+      "title": "Espresso",
+      "description": "A Raider came into my shop earlier, to trade some grenades for a machine she found in Buried City. She said it makes coffee, but it seems to be missing a few parts. Up for a job?",
+      "goals": {
+        "956702000": {"title": "Find an espresso machine to salvage for spare parts"},
+        "614744839": {"title": "Get the Espresso Machine Parts for Apollo"}
+      }
+    },
+    "493724775": {
+      "title": "Groundbreaking",
+      "description": "Data or no data: we’ll learn how to make this place earthquake-proof. With a research this in-depth, there’s bound to be a paper trail somewhere.",
+      "goals": {
+        "163039909": {"title": "Find a spare Blue Gate Communication Tower Key"},
+        "240574614": {"title": "Enter the locked room at Pilgrim's Peak"},
+        "605515647": {"title": "Search the room for any construction research"},
+        "583499895": {"title": "Find the building pictured on the whiteboard"},
+        "478445196": {"title": "Photograph the abandoned housing project"}
+      }
+    },
+    "669785596": {
+      "title": "Building a Library",
+      "description": "Our library selection has grown pretty stale. Could you head out to Buried City, and find something more for us to read? Make sure you bring something for everyone.",
+      "goals": {
+        "370831344": {"title": "Locate the Library in the City Center"},
+        "199046709": {"title": "Find 1 romance book"},
+        "582871023": {"title": "Find 1 detective book"},
+        "499375109": {"title": "Find 1 adventure book"},
+        "492159890": {"title": "Deliver {0} books to Apollo"}
+      }
+    },
+    "577199311": {
+      "title": "The Right Tool",
+      "description": "You're one of the new arrivals, right? I need a volunteer to test out this upgraded Ferro; should cut through ARC plating like butter. Go put holes in some machines, and report back to me.",
+      "goals": {
+        "146106090": {"title": "Destroy a Fireball"},
+        "869886405": {"title": "Destroy a Hornet"},
+        "742076727": {"title": "Destroy a Turret"}
+      }
+    },
+    "539055021": {
+      "title": "A Better Use",
+      "description": "We're short on everything but mouths to feed, yet Celeste's launching precious supplies into the air for Raiders to claw over. I’m done letting the good stuff go to waste.",
+      "goals": {
+        "991756828": {"title": "Request in a Supply Drop from a Call Station"},
+        "912001812": {"title": "Loot a Supply Drop"}
+      }
+    },
+    "516774870": {
+      "title": "Collision Course",
+      "description": "Many Raiders have learned how to dodge a Comet, but far too few know how to bring them down and get at their inner parts.",
+      "goals": {
+        "446891237": {"title": "Destroy a Comet"},
+        "717685727": {"title": "Deliver a Comet Igniter to Tian Wen"}
+      }
+    },
+    "763577164": {
+      "title": "Snap and Salvage",
+      "description": "All of Speranza is buzzing about Stella Montis right now, and I admit it’s caught my attention. Let the others sort out the whats and hows; I’m interested in the tech inside.",
+      "goals": {
+        "590851747": {"title": "Inspect any of the Rovers in the Sandbox"},
+        "646928268": {"title": "Search the papers in the Security Checkpoint room by the Lobby"},
+        "811421166": {"title": "Deliver a Magnetron to Tian Wen"},
+        "749157460": {"title": "Deliver a Flow Controller to Tian Wen"}
+      }
+    },
+    "852915255": {
+      "title": "Outstanding Balance",
+      "description": "I had a deal for a Bastion Cell lined up with a Raider called Dodger, but he's gone quiet. \r\n\r\nI need someone to track down his stash before some scavenger stumbles into it. Interested?",
+      "goals": {
+        "878382401": {"title": "Search for Dodger's stash inside the Traffic Tunnel"},
+        "746694964": {"title": "Search Dodger's deal spot by the Pilgrim's Peak antenna"},
+        "613292534": {"title": "Deliver Dodger's Note to Tian Wen"}
+      }
+    },
+    "533149302": {
+      "title": "Settled in Full",
+      "description": "Lucky for you, Dodger's debt can still be settled. Bring me a Bastion Cell. A real one, pulled from a real Bastion. Consider what Dodger owed me transferred to credit for you. Okay?",
+      "goals": {
+        "740065036": {"title": "Destroy a Bastion"},
+        "755940989": {"title": "Deliver a Bastion Cell to Tian Wen"}
+      }
+    },
+    "797680199": {
+      "title": "Stable Housing",
+      "description": "You like a certain amount of uncertainty, right? A client wants the contents of a locked safe in Stella Montis. It's intact, so whatever's inside has been there since before the Exodus. Interested?",
+      "goals": {
+        "974647361": {"title": "Go to the Security Bridge"},
+        "425521566": {"title": "Search for the safe in the side room by the third-floor staircases"},
+        "249704814": {"title": "Head upstairs to the fourth-floor control room"},
+        "762181889": {"title": "Use the Access Card Printer to print a key to the safe"},
+        "179272459": {"title": "Search for alternate ways into the safe"},
+        "237538343": {"title": "Retrieve the contents of the safe"},
+        "864728751": {"title": "Deliver the Project Heartwood Blueprints to Tian Wen"}
+      }
+    },
+    "983340906": {
+      "title": "What We Left Behind",
+      "description": "Celeste told me you’re the one who helped her hound me about pitching in more. I’ll say this once: I don’t appreciate the meddling, and I have my own reasons for refusing. I do, however, appreciate the scrap. Since you’re apparently good at tracking it down, I may have a task for you.",
+      "goals": {
+        "250478850": {"title": "On Buried City, search {0} containers in the Raider Camp beneath the Parking Garage"},
+        "347251857": {"title": "On Dam Battlegrounds, search for anything significant in the South Swamp Outpost "},
+        "942450046": {"title": "On Spaceport, search for anything significant in Bilguun's Hideout, next to the Container Storage"}
+      }
+    },
+    "824772961": {
+      "title": "Broken Monument",
+      "description": "I have another special site I need you to search for me. An old battlegrounds, from the First Wave. Raiders nowadays usually pick places like that clean, despite the significance they once held. People forget quickly. Quicker than they should.",
+      "goals": {
+        "746196816": {"title": "Reach the hallowed grounds by the Scrap Yard"},
+        "621436041": {"title": "Search for a compass near the broken-down vehicles"},
+        "415048302": {"title": "Search for the video tape near the cylindrical containers"},
+        "822159546": {"title": "Search for the old field rations in the Raider camp"},
+        "472119047": {"title": "Deliver the First Wave Tape to Tian Wen"},
+        "926477900": {"title": "Deliver First Wave Compass to Tian Wen"},
+        "613950395": {"title": "Deliver First Wave Rations to Tian Wen"}
+      }
+    },
+    "351231222": {
+      "title": "Marked for Death",
+      "description": "Someone has been lifting supplies from my drop-off point in Buried City. I’ve set up a trap, but I need someone to check it for me.",
+      "goals": {
+        "275929315": {"title": "Reach the Su Durante Warehouses in the Outskirts in Buried City"},
+        "143064174": {"title": "Search for Tian Wen's cache near the Warehouses"},
+        "240913124": {"title": "Follow the clues"}
+      }
+    },
+    "295197451": {
+      "title": "Market Correction",
+      "description": "That theft before? Doesn’t look like a coincidence anymore. Some of the competition from Toledo is setting up shop where they don’t belong. I want their cache sabotaged, preferably before they get too comfortable.",
+      "goals": {
+        "116081675": {"title": "Locate the cache near Marano Station"},
+        "835212949": {"title": "Sabotage the cache"}
+      }
+    },
+    "849774815": {
+      "title": "Eyes on the Prize",
+      "description": "Everything’s been calm around my drop-offs since you helped out, but that doesn’t mean it’ll stay that way for long. I’ve set up surveillance at one of my most used spots in Buried City, to prevent future tampering. Only problem is, it needs power to go live.",
+      "goals": {
+        "504573198": {"title": "Find the secluded roof terrace south-west of the Southern Station, look for blue tarps."},
+        "789913538": {"title": "Rewire the solar panel using 3 Wires"}
+      }
+    },
+    "185762867": {
+      "title": "Industrial Espionage",
+      "description": "With my own stashes secured, I think it might be time to keep a closer eye on the competition so this doesn’t happen again.",
+      "goals": {
+        "220079717": {"title": "Find Tian Wen's weapon cache near the Gas Station in the Outskirts"},
+        "761391164": {"title": "Deliver the Burletta to the rival weapon cache"},
+        "302524492": {"title": "Plant a bug on the weapon cache"}
+      }
+    },
+    "317873421": {
+      "title": "Unexpected Initiative",
+      "description": "I’m setting up a greenhouse, to help boost our food production. I’m doing Celeste a solid, alright? That’s all. But enough about that. I’ve got all the details worked out, but I’ll need supplies, and I’m not hauling them alone.",
+      "goals": {
+        "885540539": {"title": "Reach the Grandioso Apartments in Buried City"},
+        "638405411": {"title": "Search for a Moisture Meter on the rooftop of the Grandioso Apartments"},
+        "731948804": {"title": "Reach Piazza Roma in Buried City"},
+        "259123726": {"title": "Search for a Nutrient Meter in the broken rooftop gardens at Piazza Roma"},
+        "819874136": {"title": "Deliver a Nutrient Meter to Tian Wen"},
+        "375968768": {"title": "Deliver a Moisture Meter to Tian Wen"}
+      }
+    },
+    "105616378": {
+      "title": "The Major’s Footlocker",
+      "description": "I have another job. It’s.. about my mom.\n\nThose First Wave sites I sent you to before? I actually hoped you’d find something of my mother’s. She fought in the Raider resistance. It was a long shot; but now I've got an actual lead.",
+      "goals": {
+        "164609545": {"title": "Search for Major Aiva's mementos in the apartments northwest of The Dam"},
+        "910722181": {"title": "Deliver Major Aiva's Mementos to Tian Wen"}
+      }
+    },
+    "835091017": {
+      "title": "Back on Top",
+      "description": "Guess what? Shani asked me to help out with something, and for once, I’m actually glad she did. We’re setting up new outposts topside! Or, planning to, at least. Can you believe it?",
+      "goals": {
+        "419576924": {"title": "On Dam Battlegrounds, mark the Pattern House"},
+        "343758042": {"title": "On The Blue Gate, mark the white lookout tower south of the Warehouse Complex"},
+        "318693055": {"title": "On Spaceport, mark the South Trench Tower"},
+        "946224627": {"title": "On Buried City, mark the building with the mural in the Buried Properties"}
+      }
+    },
+    "332431490": {
+      "title": "Armored Transports",
+      "description": "Ever since we expanded the tunnels to the Blue Gate, some rare pieces have started appearing on the black market.\n\nMeanwhile, I'm stuck here peddling battered old Rattlers. If I don't find new supply lines, I'll be left in the dust. ",
+      "goals": {
+        "949329988": {"title": "Reach the Checkpoint"},
+        "461888142": {"title": "Search the Guard huts for an Armored Patrol Key Card"},
+        "340202078": {"title": "Reach the Traffic Tunnel near the Blue Gate Checkpoint"},
+        "884051266": {"title": "Find a spare Armored Patrol Car Key Card"},
+        "929107940": {"title": "Find and unlock the rear door of an armored patrol car"}
+      }
+    },
+    "799875949": {
+      "title": "Safe Harbor",
+      "description": "Seems like news of the train derailment spread fast… And drove many workers to stash some very tasty technology away from prying eyes.",
+      "goals": {
+        "815869655": {"title": "Find the clue left by the restaurant kitchen staff"},
+        "643087511": {"title": "Find the area portrayed in the sketch"},
+        "207638940": {"title": "Dig up the buried part"},
+        "899608935": {"title": "Deliver the Precision Gimbal to Tian Wen"}
+      }
+    },
+    "488980959": {
+      "title": "Celeste’s Childhood Drawings",
+      "description": "Say, pal, has Celeste seemed a bit down, to you? \r\n\r\nListen, I think I know something that might brighten her day. Do you know the hotel around Riven Tides?",
+      "goals": {
+        "737880653": {"title": "Find young Celeste’s room in Hotel Panorama Azzurro", "description": "Find young Celeste’s room in Hotel Panorama Azzurro"},
+        "668243212": {"title": "Search for anything significant in Celeste's Room", "description": "Search for anything significant in Celeste's Room"},
+        "944900153": {"title": "Search each location marked on the map", "description": "Search each location marked on the map"},
+        "992982386": {"title": "Find the drawing on the roof of the third Customs House", "description": "Find the drawing on the roof of the third Customs House"},
+        "336089804": {"title": "Find the drawing at the Quay", "description": "Find the drawing at the Quay"}
+      }
+    },
+    "411112619": {
+      "title": "In My Image",
+      "description": "I just treated one of the first Raiders who visited Stella Montis, and she said that she saw... others. Androids, very much like me.",
+      "goals": {
+        "492609098": {"title": "Deploy into Stella Montis"},
+        "719256869": {"title": "Find and search {0} Androids"}
+      }
+    },
+    "466797679": {
+      "title": "Doctor's Orders",
+      "description": "Say, newbie: if you want me to treat you, you better prove that those precious limbs of yours are worth bandaging.",
+      "goals": {
+        "139216492": {"title": "Obtain 1 Syringe"},
+        "418709717": {"title": "Obtain {0} Antiseptic"},
+        "764416448": {"title": "Obtain 1 Durable Cloth"},
+        "335612654": {"title": "Obtain 1 Great Mullein"},
+        "344965038": {"title": "Heal any Raider"}
+      }
+    },
+    "508668827": {
+      "title": "Medical Merchandise",
+      "description": "I’ve become quite crafty at weaving bandages from Fabric, but to my shame, I haven’t quite mastered weaving an x-ray machine or a pulse oximiter.",
+      "goals": {
+        "787440155": {"title": "On Spaceport, search {0} containers in the Departure Building's exam rooms"},
+        "750110673": {"title": "Search {0} containers in the Hospital in Buried City"},
+        "695544225": {"title": "On Dam Battlegrounds, search {0} containers in the Research & Administration building's medical room"}
+      }
+    },
+    "642072897": {
+      "title": "A Reveal in Ruins",
+      "description": "I got my hands on a fancy new ESR analyzer; had a whole big reveal planned. One minute it’s here, next minute—poof. Please help?",
+      "goals": {
+        "527350623": {"title": "Search for an ESR Analyzer inside any pharmacy in Buried City"},
+        "592092300": {"title": "Deliver the ESR Analyzer to Lance"}
+      }
+    },
+    "693361492": {
+      "title": "Prescriptions of the Past",
+      "description": "I’ve been curious about the medical area in the Spaceport for a while now. Something tells me it’s got just what I need to become the undeniable champion of this place.",
+      "goals": {
+        "984628661": {"title": "Visit the Departure Building in Spaceport"},
+        "390256977": {"title": "Find the Medical Exam Room inside the Departure Building"},
+        "330815350": {"title": "Search for the records"}
+      }
+    },
+    "485628306": {
+      "title": "Life of a Pharmacist",
+      "description": "This place could use a makeover, but I don’t want it looking like your raggedy Raider Dens. See if you can find out how my fellow medical greats used to live. ",
+      "goals": {
+        "297861065": {"title": "Find the Arbusto Farmacia by the collapsed highway"},
+        "621044717": {"title": "Document the pharmacist’s hobbies"},
+        "593609288": {"title": "Document the pharmacist’s family"},
+        "743272290": {"title": "Document the pharmacist’s taste"},
+        "468314282": {"title": "Document the pharmacist’s skills"}
+      }
+    },
+    "615947722": {
+      "title": "On Deaf Ears",
+      "description": "Seems like every other Raider here has some serious hearing damage.\r\n\r\nI heard rumors they developed some extra advanced hearing aids at Stella Montis. If you can track them down, we might all be able to use our indoor voices, for once.",
+      "goals": {
+        "514039974": {"title": "Find the researcher's guest logs on the reception computers"},
+        "839725353": {"title": "Find where the researcher held their lecture, and access their notes"},
+        "817773228": {"title": "Find information about the prototypes on the Medical Research computers"},
+        "844747289": {"title": "Find the printed shipping logs in the Assembly Workshops"}
+      }
+    },
+    "222509894": {
+      "title": "On The Map",
+      "description": "We know the coordinates for those hearing aids, but I’ll have to cross-reference them with a paper map of the Spaceport. Those legs of yours aren’t too tired, are they?",
+      "goals": {
+        "823154133": {"title": "Head to where the Fuel Lines snapped, and transmit your location"},
+        "762528455": {"title": "Head to the antenna near the Fuel Control, and transmit your location"},
+        "622288957": {"title": "Head to the cactus patch in the wall breach, and transmit your location"},
+        "406072130": {"title": "Transmit your location from the roof of the Container Storage building"},
+        "589825152": {"title": "Find the container covered in tarp, and mark it"}
+      }
+    },
+    "622180896": {
+      "title": "A New Type of Plant",
+      "description": "Some scouts have been bringing back reports of these weird plants spreading into the area. Now, this makes your old pal Lance think it may have some interesting uses.",
+      "goals": {
+        "266158103": {"title": "Search for the new plant near the Baron Husk in the Old Battleground"},
+        "418184108": {"title": "Deliver the Possibly Toxic Plant to Lance"}
+      }
+    },
+    "116730936": {
+      "title": "Empathetic Prototypes",
+      "description": "To think I may have kin just dangling in a shipment crate… What horror! What unspeakable horror!",
+      "goals": {
+        "884930977": {"title": "Reach the Trench Towers in the Spaceport Trench", "description": "Reach the Trench Towers in the Spaceport Trench"},
+        "199226457": {"title": "Disable the Magnetic Lock holding the Cargo Crate", "description": "Disable the Magnetic Lock holding the Cargo Crate"},
+        "126007040": {"title": "Find the Terminal and disable the Magnetic Lock ", "description": "Find the Terminal and disable the Magnetic Lock "},
+        "820027795": {"title": "Find the Magnetic Lock on the Crate and manually disable it", "description": "Find the Magnetic Lock on the Crate and manually disable it"},
+        "400641624": {"title": "Search the Cargo Crate", "description": "Search the Cargo Crate"},
+        "492651700": {"title": "Deliver the Project Pathos Empathy Core to Lance", "description": "Deliver the Project Pathos Empathy Core to Lance"}
+      }
+    },
+    "303574271": {
+      "title": "Clean Hands",
+      "description": "A matter remains at Pendola Pass which should have been settled by our own hands. That path is no longer open to us, so we must ask another.",
+      "goals": {
+        "118306442": {"title": "Search for the polluted item in the Nomad camp", "description": "Search for the polluted item in the Nomad camp"},
+        "905604001": {"title": "Bring the Equatorial Sundial to the top of the Church in Old Town", "description": "Bring the Equatorial Sundial to the top of the Church in Old Town"},
+        "280537839": {"title": "Deliver the Equatorial Sundial to the Nomadic Envoy", "description": "Deliver the Equatorial Sundial to the Nomadic Envoy"},
+        "557471473": {"title": "Find the Nomad Camp under the Railyard", "description": "Find the Nomad Camp under the Railyard"}
+      }
+    },
+    "319610871": {
+      "title": "Taking Stock",
+      "description": "On the surface, our paths seldom cross by design. After all, your presence draws more eyes than ours can afford.",
+      "goals": {
+        "338264736": {"title": "On Stella Montis, take a photo of the sculpture in the Atrium", "description": "On Stella Montis, take a photo of the sculpture in the Atrium"},
+        "211731595": {"title": "Deliver {0} Industrial Batteries to the Nomadic Envoy", "description": "Deliver {0} Industrial Batteries to the Nomadic Envoy"},
+        "568005133": {"title": "On Dam Battlegrounds, ping a Bombardier", "description": "On Dam Battlegrounds, ping a Bombardier"},
+        "990227960": {"title": "On Buried City, ping a Bastion", "description": "On Buried City, ping a Bastion"},
+        "764009776": {"title": "On Spaceport, take a photo of a Baron Husk ", "description": "On Spaceport, take a photo of a Baron Husk "}
+      }
+    },
+    "326917285": {
+      "title": "A Path Not Yours",
+      "description": "Before our paths changed, we lingered by the Blue Gate for some time. We believe there is an old trail from those days, and something belonging to us may still lie at its end.",
+      "goals": {
+        "436986856": {"title": "Loot the secret stash in Bilguun's hideout", "description": "Loot the secret stash in Bilguun's hideout"},
+        "893038469": {"title": "Find the start of the Nomad trail under the Highway Collapse", "description": "Find the start of the Nomad trail under the Highway Collapse"},
+        "449488196": {"title": "Follow the trail markers to the Nomad hideout", "description": "Follow the trail markers to the Nomad hideout"},
+        "429901944": {"title": "Find Bilguun's gift at the buried cache under the hideout", "description": "Find Bilguun's gift at the buried cache under the hideout"},
+        "624066045": {"title": "Deliver the Broken Compass to the Nomadic Envoy", "description": "Deliver the Broken Compass to the Nomadic Envoy"}
+      }
+    },
+    "756438861": {
+      "title": "Divided",
+      "description": "So. Speranza knows what happened at Pendola Pass.\r\nWhat was done there has cost your people dearly. Ours have not been spared the consequence.",
+      "goals": {
+        "848056047": {"title": "Search for the Nomad recording at the Weather Station", "description": "Search for the Nomad recording at the Weather Station"},
+        "399858568": {"title": "Search for the Nomad recording at the Loading Platforms", "description": "Search for the Nomad recording at the Loading Platforms"},
+        "413380862": {"title": "Search for the Nomad recording at Almatera Station", "description": "Search for the Nomad recording at Almatera Station"},
+        "440629432": {"title": "Search for the Nomad recording at the Dispatch Tower", "description": "Search for the Nomad recording at the Dispatch Tower"}
+      }
+    }
+  }
+}

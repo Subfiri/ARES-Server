@@ -19,6 +19,9 @@ internal interface IArcCharger
     /// <summary>How fast it goes after its target, in centimetres a second.</summary>
     double ChaseSpeed { get; }
 
+    /// <summary>Whether it can move at all.</summary>
+    bool Moves { get; }
+
     /// <summary>Whether nothing is in its way straight to a place on the ground.</summary>
     /// <param name="place">The place, in world centimetres.</param>
     /// <returns>True when it could go straight there, or near enough to it.</returns>

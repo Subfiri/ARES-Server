@@ -268,6 +268,9 @@ internal sealed partial class PlayerArcs : ILootingFamily
 
         public long FireCursor { get; init; }
 
+        // Its dome as the client was told; null for an ARC without one.
+        public ArcShieldView? Shield { get; init; }
+
         public double StartSentAt { get; init; } = double.NegativeInfinity;
 
         // What the client is told of first: the attacks that ran when its channel opened.
@@ -330,7 +333,7 @@ internal sealed partial class PlayerArcs : ILootingFamily
             link with { Stage = ActorChannelStage.Naming, Key = sender.Queue(WorldArcs.ComponentExportBunch(World.All[index])) };
 
         public ArcLink Fill(ReliableSender sender, int index, ArcLink link) =>
-            link with { Stage = ActorChannelStage.Open, Key = sender.Queue(World.AbilitySystemBunch(World.All[index], link.Channel)) };
+            link with { Stage = ActorChannelStage.Open, Shield = World.Shield(World.All[index]), Key = sender.Queue(World.AbilitySystemBunch(World.All[index], link.Channel)) };
 
         // The channel stays open while the ARC is relevant, sending its frames; a channel waiting for the client is left as it is.
         public ArcLink Update(ReliableSender sender, int index, ArcLink link, bool waiting)
@@ -351,7 +354,7 @@ internal sealed partial class PlayerArcs : ILootingFamily
                 return link;
             }
 
-            link = SendFlame(sender, World, arc, arcs.SendFire(player, sender, arc, link, now));
+            link = SendFlame(sender, World, arc, arcs.SendFire(player, sender, arc, SendShield(sender, arc, link), now));
             if (World.IsWreck(arc) && !link.DeathSent)
             {
                 return Die(sender, arc, link);
@@ -359,6 +362,18 @@ internal sealed partial class PlayerArcs : ILootingFamily
 
             link = SendFrame(sender, arc, link);
             return link.DeathSent ? SendSearch(World, sender, arc, MoveWreck(sender, arc, link)) : link;
+        }
+
+        // Its dome when it went up or down since the client was told.
+        private ArcLink SendShield(ReliableSender sender, WorldArc arc, ArcLink link)
+        {
+            if (World.Shield(arc) is not { } shield || shield == link.Shield)
+            {
+                return link;
+            }
+
+            sender.Queue(World.ShieldBunch(arc, link.Channel, shield));
+            return link with { Shield = shield };
         }
 
         // The next frame of a moving ARC (flying, or a wreck that has not come to rest), or of one whose state differs from

@@ -25,13 +25,14 @@ public sealed class RaidSessionTests
     // SHA-256 of the expected bunch trace, including inventory and shield-health initialization, the elevators, the
     // game state's world item classes, the first loot containers around the start and the character's emote
     // component with the emotes' animation sequences and emote list, the class defaults of the downed, dead,
-    // electrified, carried load, shield speed, burning, grabbed, Jolt Mine, gas, giant's stun and extraction seat effects among the ability exports, the
+    // electrified, carried load, shield speed, burning, grabbed, Jolt Mine, gas, giant's stun, extraction seat and downed raider's hold effects among the ability exports, the
     // character opening with its properties and controller, the active playable area with the character's registration to it,
     // the raider hatches, the raid timer in the game state with the times the elevators shut down, the character's stamina at
     // rest, the gun's spread and recoil, which start from nothing, the character's crafting and repair components, the two
-    // wrecks of ARCs by the first door, the classes of the items a character can hold, the Grappling Hook's and the Adrenaline Shot's among them,
-    // the quest objects in the first levels, which are not for everyone, the zipline launcher in the first door's level, the bridges with their levers there, and the supply depot there.
-    private const string ReferenceTrace = "426f52747f9dff6949f7ea27f143c22bc530cad71cd794c9b62b97cee0c10cef";
+    // wrecks of ARCs by the first door, the classes of the items a character can hold, the Grappling Hook's, the Adrenaline Shot's, the metal detectors', the cameras', the Photoelectric Cloak's and the throwables' among them,
+    // the quest objects in the first levels, which are not for everyone, the zipline launcher in the first door's level, the bridges with their levers there, the supply depot there,
+    // and the crashed ARC Couriers and Probes near the start.
+    private const string ReferenceTrace = "65348497412e5d275f89b04e3390998aec8fa370d5332504746d568719ca33df";
 
     [Fact]
     public void A_scripted_session_sends_the_reference_bunches()
@@ -81,8 +82,8 @@ public sealed class RaidSessionTests
         ScriptedPlayer session = new();
         session.Possess();
         session.ComponentCall(2, session.Player.Controller, "HitFeedback");
-        session.ComponentCall(6, session.Player.Pawn, "InventoryComponent");
-        Assert.Equal((1, 1), (session.Channels.IgnoredCalls["path:HitFeedback"], session.Channels.IgnoredCalls["path:InventoryComponent"]));
+        session.ComponentCall(6, session.Player.Pawn, "GearComponent");
+        Assert.Equal((1, 1), (session.Channels.IgnoredCalls["path:HitFeedback"], session.Channels.IgnoredCalls["path:GearComponent"]));
         Assert.Throws<InvalidPacketException>(() => session.ComponentCall(2, session.Player.Pawn, "HitFeedback"));
     }
 

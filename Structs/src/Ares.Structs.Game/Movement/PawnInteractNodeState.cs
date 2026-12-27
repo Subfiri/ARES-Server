@@ -41,6 +41,12 @@ public static class PawnInteractNodeState
     /// <summary>Flag set once the node plays the exit clip of an interaction that never ends (the member after <see cref="PlayingPreExitFlag"/>'s).</summary>
     public const ulong PlayingExitFlag = 1UL << 2;
 
+    /// <summary>Flag of an interaction whose alignment may leave the ground (<see cref="InteractionAnimationContainer.AllowsFloatingAlignment"/>; the member after <see cref="PlayingExitFlag"/>'s).</summary>
+    public const ulong FloatingAlignmentFlag = 1UL << 3;
+
+    /// <summary>Yaw, in degrees, of the warp target relative to an interaction the character faces (<see cref="InteractionAlignment.ComponentAlignment"/>).</summary>
+    public const double FacingWarpYaw = 180;
+
     /// <summary>Field holding the slot of the node's child: the transition between two clips while it runs, else the clip.</summary>
     public const int ChildSlotField = 11;
 

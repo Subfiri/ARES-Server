@@ -37,7 +37,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-1-2"></a>Blaze Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-3"></a>Firecracker | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-4"></a>Cloud of Renewal | Present | Part of the augment Tactical Mk. 3 (Healing), whose skill is missing. Waiting on: [Augment skills](core-mechanics.md#content-root-0-3-14). |
-| <a id="content-root-4-1-5"></a>Heavy Fuze Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
+| <a id="content-root-4-1-5"></a>Heavy Fuze Grenade | Present | Thrown, bounces and goes off after its time. It rolls on after it lands, and it doesn't push anyone away yet. Not yet shown in a live run. |
 | <a id="content-root-4-1-6"></a>Seeker Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-7"></a>Wolfpack | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-8"></a>Smoke Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
@@ -95,9 +95,9 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-4-4-0"></a>Photoelectric Cloak | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
-| <a id="content-root-4-4-1"></a>Basic Camera | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
-| <a id="content-root-4-4-2"></a>Advanced Camera | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-0"></a>Photoelectric Cloak | Present | Hides you from ARC sight while it is on and uses up gadget power. Not tried in a raid yet, and your own view of it is not synced. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-1"></a>Basic Camera | Present | Takes photos, zooms and turns around for selfies; photos count for quests. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-2"></a>Advanced Camera | Present | Works like the Basic Camera, with focus and aperture set by hand. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-3"></a>Binoculars | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-4"></a>Noisemaker | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
 | <a id="content-root-4-4-5"></a>Acoustic Guitar | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
@@ -107,8 +107,8 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-4-9"></a>Shaker | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-10"></a>Grappling Hook | Present | Can be drawn, aimed, thrown, climbed and swung on, and others see the hook and its rope; not yet shown in a live run. The server does not wrap the rope around edges, and others don't see the swing's pose. The wear per hook is a guess. Waiting on: [Durability and repair](core-mechanics.md#content-root-0-3-13). |
 | <a id="content-root-4-4-11"></a>Integrated Binoculars | Present | Part of an augment; it cannot be used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10), [Augment skills](core-mechanics.md#content-root-0-3-14). |
-| <a id="content-root-4-4-12"></a>Dockmaster's Detector | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
-| <a id="content-root-4-4-13"></a>Mountaineer’s Detector | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-12"></a>Dockmaster's Detector | Present | Finds buried loot while it is on, which takes gadget power and wears it. How its signal grows is a guess. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-13"></a>Mountaineer’s Detector | Present | Finds buried loot like the Dockmaster's, and also shows the way; how it does is a guess. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-14"></a>Powered Descender | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-15"></a>Snap Hook | Almost complete | Raid leaves out the hook's own spread, so a frame sent with the hook in hand makes the client settle its spread at rest again. Waiting on: [Durability and repair](core-mechanics.md#content-root-0-3-13), [Crafting](core-mechanics.md#content-root-0-5-5), [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-4-16"></a>Flame Spray | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |

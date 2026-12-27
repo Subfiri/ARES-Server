@@ -134,7 +134,7 @@ internal sealed record MapExtraction
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"Visibility blockers: {Blockers.Blockers.Blockers.Length:N0} with {Blockers.Blockers.Tags.Length:N0} tags, {Blockers.Failures:N0} components not decoded"));
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"Loot area tables: {LootAreas.PointsOfInterest.Length:N0} points of interest, {LootAreas.LootLimiters.Length:N0} loot limiters, {LootAreas.DynamicLootSpawners.Length:N0} dynamic loot spawners in {LootAreas.DynamicLootGroups.Length:N0} groups, {LootAreas.CarryableSpawners.Length:N0} carried object spawners in {LootAreas.CarryableGroups.Length:N0} groups, {LootAreas.DynamicLootValues.Length:N0} loot value groups"));
+            $"Loot area tables: {LootAreas.PointsOfInterest.Length:N0} points of interest, {LootAreas.LootLimiters.Length:N0} loot limiters, {LootAreas.DynamicLootSpawners.Length:N0} dynamic loot spawners in {LootAreas.DynamicLootGroups.Length:N0} groups, {LootAreas.CarryableSpawners.Length:N0} carried object spawners in {LootAreas.CarryableGroups.Length:N0} groups, {LootAreas.CrashedArcSpawners.Length:N0} crashed ARC spawners in {LootAreas.CrashedArcGroups.Length:N0} groups, {LootAreas.DynamicLootValues.Length:N0} loot value groups"));
         if (Rules is not null)
         {
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
@@ -175,6 +175,8 @@ internal sealed record MapExtraction
         writer.WriteTable(MapTables.DynamicLootGroups(Name), LootAreas.DynamicLootGroups, json.DynamicLootGroupEntry);
         writer.WriteTable(MapTables.CarryableSpawners(Name), LootAreas.CarryableSpawners, json.DynamicLootSpawner);
         writer.WriteTable(MapTables.CarryableGroups(Name), LootAreas.CarryableGroups, json.DynamicLootGroupEntry);
+        writer.WriteTable(MapTables.CrashedArcSpawners(Name), LootAreas.CrashedArcSpawners, json.DynamicLootSpawner);
+        writer.WriteTable(MapTables.CrashedArcGroups(Name), LootAreas.CrashedArcGroups, json.DynamicLootGroupEntry);
         writer.WriteTable(MapTables.DynamicLootValues(Name), LootAreas.DynamicLootValues, json.DynamicLootValueGroup);
     }
 
@@ -233,6 +235,16 @@ internal sealed record MapExtraction
             writer.WriteTable(MapTables.QuestObjects(Name), rules.QuestObjects, json.QuestObject);
         }
 
+        if (!rules.QuestAreas.IsEmpty)
+        {
+            writer.WriteTable(MapTables.QuestAreas(Name), rules.QuestAreas, json.QuestArea);
+        }
+
+        if (!rules.QuestPhotoTargets.IsEmpty)
+        {
+            writer.WriteTable(MapTables.QuestPhotoTargets(Name), rules.QuestPhotoTargets, json.QuestPhotoTarget);
+        }
+
         if (!rules.BirdFlocks.IsEmpty)
         {
             writer.WriteTable(MapTables.BirdFlocks(Name), rules.BirdFlocks, json.BirdFlock);
@@ -247,6 +259,11 @@ internal sealed record MapExtraction
         writer.WriteTable(MapTables.PowerGenerators(Name), rules.PowerGenerators, json.PowerGenerator);
         writer.WriteTable(MapTables.Harvesters(Name), rules.Harvesters, json.Harvester);
         writer.WriteTable(MapTables.LandedExtractors(Name), rules.LandedExtractors, json.ExtractorLandings);
+        if (!rules.ProbeLandings.IsEmpty)
+        {
+            writer.WriteTable(MapTables.ProbeLandings(Name), rules.ProbeLandings, json.ProbeLandings);
+        }
+
         writer.WriteTable(MapTables.DistantLandings(Name), rules.DistantLandings, json.DistantLandingsPlacement);
         writer.WriteTable(MapTables.Rounds(Name), rules.Rounds, json.RoundConfiguration);
         writer.WriteTable(MapTables.LightingScenarios(Name), rules.LightingScenarios, json.LightingScenario);

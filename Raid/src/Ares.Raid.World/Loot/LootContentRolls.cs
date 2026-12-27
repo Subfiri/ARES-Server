@@ -41,6 +41,7 @@ public sealed class LootContentRolls
 
     // Every given item, root excluded drop tags or not: the items a profile or a type pool may name.
     private readonly ItemDefinition[] _plainItems;
+    private readonly ItemDefinition[] _singleItems;
 
     // Positions in the settings' tiers: the first stack's tier (or -1), and the tier of items no other tier takes.
     private readonly int _firstTier;
@@ -70,7 +71,7 @@ public sealed class LootContentRolls
     /// <param name="loot">The loot definitions: container types, value loot tables and the container defaults.</param>
     /// <param name="settings">The loot content settings.</param>
     public LootContentRolls(LoadoutDefinitions definitions, LootData loot, LootContentSettings settings)
-        : this((definitions ?? throw new ArgumentNullException(nameof(definitions))).LootItems, loot, settings)
+        : this((definitions ?? throw new ArgumentNullException(nameof(definitions))).LootItems, loot, settings, definitions.ContainerItems)
     {
     }
 
@@ -78,7 +79,8 @@ public sealed class LootContentRolls
     /// <param name="items">The items a container may hold: plain items.</param>
     /// <param name="loot">The loot definitions: container types, value loot tables and the container defaults.</param>
     /// <param name="settings">The loot content settings.</param>
-    public LootContentRolls(IEnumerable<ItemDefinition> items, LootData loot, LootContentSettings settings)
+    /// <param name="singleItems">The items a table may give alone (<see cref="RollItem"/>), weapons included; null for the plain items.</param>
+    public LootContentRolls(IEnumerable<ItemDefinition> items, LootData loot, LootContentSettings settings, IEnumerable<ItemDefinition>? singleItems = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         _loot = loot ?? throw new ArgumentNullException(nameof(loot));
@@ -86,7 +88,8 @@ public sealed class LootContentRolls
         _firstTier = TierNamed(settings.FirstStackTier);
         _otherTier = settings.Tiers.ToList().FindIndex(tier => tier.DropTag is null);
         _plainItems = [.. items];
-        _items = [.. _plainItems.Where(item => !item.DropTags.Any(tag => settings.ExcludedDropTags.Any(excluded => IsTagOrBelow(tag, excluded))))];
+        _items = [.. _plainItems.Where(MayDrop)];
+        _singleItems = singleItems is null ? _items : [.. singleItems.Where(MayDrop)];
         _dropTagGroups = _plainItems.ToDictionary<ItemDefinition, ItemDefinition, HashSet<string>>(item => item,
             item => new HashSet<string>(item.DropTags.SelectMany(TagAndParents), StringComparer.OrdinalIgnoreCase), ReferenceEqualityComparer.Instance);
         _tableSelections = settings.TablePools
@@ -97,6 +100,9 @@ public sealed class LootContentRolls
         _typeItems = settings.TypePools
             .SelectMany(pool => pool.Entries).Concat(settings.ExtraStack.Entries).Concat(settings.Profiles.SelectMany(profile => profile.ExtraStack?.Entries ?? [])).Distinct()
             .ToDictionary(entry => entry, entry => entry.Select(_plainItems, _items));
+        return;
+
+        bool MayDrop(ItemDefinition item) => !item.DropTags.Any(tag => settings.ExcludedDropTags.Any(excluded => IsTagOrBelow(tag, excluded)));
     }
 
     /// <summary>Whether a gameplay tag is another tag or below it (<c>A.B.C</c> is below <c>A.B</c>), ignoring case.</summary>
@@ -256,6 +262,32 @@ public sealed class LootContentRolls
         LootStack[] shuffled = [.. drawn];
         random.Shuffle(shuffled);
         return new LootContents(pool.Pool.Name, shuffled);
+    }
+
+    /// <summary>
+    /// Draws the one item a table gives: one of its entries that select an item, then one of that entry's items, each as likely
+    /// as the others.
+    /// </summary>
+    /// <param name="table">Name of the table.</param>
+    /// <param name="random">The raid's random numbers for contents.</param>
+    /// <returns>The item; none without the table.</returns>
+    public LootContents RollItem(string table, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(random);
+        (StaticValueLootTableEntry Entry, ItemDefinition[] Items)[] entries =
+        [
+            .. _loot.StaticValueTables.Where(candidate => string.Equals(candidate.Name, table, StringComparison.OrdinalIgnoreCase)).SelectMany(candidate => candidate.Entries)
+                .Select(entry => (Entry: entry, Items: _singleItems.Where(item => entry.Selects(item.TechnicalName, item.DropTags)).ToArray())).Where(entry => entry.Items.Length > 0),
+        ];
+        if (entries.Length == 0)
+        {
+            return new LootContents(null, []);
+        }
+
+        (StaticValueLootTableEntry drawn, ItemDefinition[] items) = entries[random.Next(entries.Length)];
+        ItemDefinition item = items[random.Next(items.Length)];
+        return new LootContents(table, [new LootStack(item, Amount(item, drawn.StackSize, random), Uniform(drawn.Durability, random) / 100.0)]);
     }
 
     // A type pool's stacks: its entries' items and the profile's added items (an entry of weight 1 each), filtered and

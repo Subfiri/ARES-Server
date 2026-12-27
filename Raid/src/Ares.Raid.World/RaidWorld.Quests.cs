@@ -1,0 +1,232 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using Ares.Common.GameData;
+using Ares.Raid.World.Actors;
+using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Inventory;
+using Ares.Raid.World.Pings;
+using Ares.Raid.World.Players;
+using Ares.Raid.World.Quests;
+using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Loot;
+using Ares.Structs.Game.World;
+
+namespace Ares.Raid.World;
+
+/// <content>What happens in the raid, as it counts for the players' quests.</content>
+public sealed partial class RaidWorld
+{
+    // How often the raid looks where the players are and what they own: a walk through a place takes longer.
+    private const double QuestInterval = 0.25;
+
+    // How high above its interaction an item starts that the use of a quest object gives, in centimetres.
+    private const double QuestItemHeight = 10;
+
+    // The quest objects somebody used, by their interactions.
+    private readonly HashSet<ulong> _usedQuestObjects = [];
+
+    // The version of each player's inventory when their items were last counted.
+    private readonly Dictionary<long, uint> _countedInventories = [];
+
+    private double _questsAt = double.NegativeInfinity;
+
+    /// <summary>Counts for the players' quests. Used on the game loop only.</summary>
+    public RaidQuests Quests { get; }
+
+    /// <summary>The players on more goals than their client can be told of, and how many it is not told of, for the log.</summary>
+    public EventLog<(long Player, int Goals)> QuestGoalsLeftOut { get; } = [];
+
+    /// <summary>The photos players took, each with what it showed of the targets their quests ask for, for the log.</summary>
+    public EventLog<string> Photos { get; } = [];
+
+    /// <summary>A player completed an interaction with an object, which may give experience and count for quests.</summary>
+    /// <param name="by">The player.</param>
+    /// <param name="target">The object's interaction component.</param>
+    /// <param name="interactions">Asset names of the interactions it counts as, whatever the object.</param>
+    /// <param name="first">Whether nobody had interacted with the object before.</param>
+    internal void Interacted(RaidPlayer by, ulong target, IReadOnlyList<string> interactions, bool first)
+    {
+        Experience.Interacted(by, target, interactions, first);
+        if (!Quests.Listens(RaidGoalKind.Use))
+        {
+            return;
+        }
+
+        // What the map says of the object itself, and where it is; else the player stands at it.
+        QuestUse? placed = QuestObjects.Find(target);
+        HashSet<long> uses = [.. placed?.CountsAs ?? [], .. QuestObjects.Ids(interactions)];
+        if (uses.Count > 0)
+        {
+            Quests.Used(by.Id, target, uses, PlaceOf(placed) ?? by.Motion?.Motion.Position ?? by.Spawn.Location, first);
+        }
+    }
+
+    /// <summary>
+    /// A player searched a container. It counts as what its class counts a search as, and for quests as what the rest of its
+    /// interactions do that everyone may use: a container that is broken open first may count as something else once it is open.
+    /// </summary>
+    /// <param name="by">The player.</param>
+    /// <param name="container">The container's class.</param>
+    /// <param name="interaction">Its interaction component.</param>
+    /// <param name="first">Whether nobody had searched it before.</param>
+    internal void Searched(RaidPlayer by, LootContainerClass container, ulong interaction, bool first)
+    {
+        IEnumerable<string> others = GameData.QuestTargets.Classes.TryGetValue(container.Container.Class, out ImmutableArray<QuestInteraction> uses)
+            ? uses.Where(use => !use.Limited).SelectMany(use => use.Quests) : [];
+        Interacted(by, interaction, [.. container.Interactions.Union(others, StringComparer.Ordinal)], first);
+    }
+
+    /// <summary>Whether a goal would count the use of an object that is for players on a quest only.</summary>
+    /// <param name="goal">The goal.</param>
+    /// <param name="use">The object and its interaction.</param>
+    /// <returns>True when it would, now.</returns>
+    internal bool CountsUse(GoalProgress goal, QuestUse use) =>
+        use.CountsAs.Contains(goal.Goal.Target) && use.Interaction is { Interaction: not null, Location: { } prompt }
+        && Quests.TakesUse(goal, use.Id, PlaceOf(use) ?? prompt, !_usedQuestObjects.Contains(use.Id));
+
+    /// <summary>A player used an object that is for players on a quest only.</summary>
+    /// <param name="by">The player.</param>
+    /// <param name="use">The object and its interaction.</param>
+    internal void UsedQuestObject(RaidPlayer by, QuestUse use)
+    {
+        Interacted(by, use.Id, [], _usedQuestObjects.Add(use.Id));
+        if (use.Interaction is not { Item: { } given, Location: { } place } || GameData.Data.Items.ByTechnicalName.GetValueOrDefault(given.Item) is not { } item)
+        {
+            return;
+        }
+
+        ContainerItem stack = new(checked((ushort)item.UsableIndex), Guid.NewGuid(), given.Amount, 1) { Source = ItemSource.PickupEnvironment };
+        Pickups.Spawn(by.Id, stack, new PickupRelease(place, QuestItemHeight, 0), WorldSeconds(Clock()));
+    }
+
+    /// <summary>A player's item healed a raider.</summary>
+    /// <param name="by">The player.</param>
+    /// <param name="healed">User id of the raider.</param>
+    /// <param name="item">Technical name of the item.</param>
+    internal void Healed(RaidPlayer by, long healed, string item) => Quests.Healed(by.Id, healed, StandsForItem(item));
+
+    /// <summary>A player pinged something, or answered a ping on it.</summary>
+    /// <param name="by">The player.</param>
+    /// <param name="ping">The ping.</param>
+    internal void Pinged(RaidPlayer by, RaidPing ping) =>
+        Quests.Pinged(by.Id, ping.Position, ping.Look.Arc is { } arc ? (arc.Guid, StandsFor(arc.Class)) : null);
+
+    /// <summary>A player took a photo, which counts for the goals whose target it shows.</summary>
+    /// <param name="by">The player.</param>
+    /// <param name="photo">The photo.</param>
+    /// <param name="view">Where the camera was and looked to; null when the client did not say.</param>
+    internal void Photographed(RaidPlayer by, TakenPhoto photo, CameraView? view)
+    {
+        if (view is not { } camera)
+        {
+            Photos.Add($"player {by.Id} took a photo without saying where the camera was");
+            return;
+        }
+
+        List<string> judged = [];
+        PhotoView taken = new(camera.From, camera.Aim, photo.FieldOfView);
+        Quests.Photographed(by.Id, photo.Selfie, id => [.. Shown(id).Select(target => target.Location)]);
+        Photos.Add(string.Create(CultureInfo.InvariantCulture,
+            $"player {by.Id} took a {(photo.Selfie ? "selfie" : "photo")} from ({taken.From.X:F0}, {taken.From.Y:F0}, {taken.From.Z:F0}), pitch {taken.Aim.Pitch:F1}, yaw {taken.Aim.Yaw:F1}, {taken.FieldOfView:F1} degrees wide: {(judged.Count == 0 ? "no open goal asks for one like it here" : string.Join(", ", judged))}"));
+        return;
+
+        IEnumerable<QuestPhotoTarget> Shown(long id)
+        {
+            foreach (QuestPhotoTarget target in GameData.PhotoTargets.Find(id))
+            {
+                PhotoVerdict verdict = PhotoTargets.Judge(target, taken, Collision);
+                judged.Add($"{GameData.QuestTargets.ById[id].Name} {verdict}");
+                if (verdict == PhotoVerdict.Shown)
+                {
+                    yield return target;
+                }
+            }
+        }
+    }
+
+    // Where an object is, or at least its prompt.
+    private static Vector3D? PlaceOf(QuestUse? use) => use?.Object.Location ?? use?.Interaction.Location;
+
+    // Credits an ARC's damage: experience first, which knows whom it counts for.
+    private void ArcDamaged(ArcDamageTaken damage)
+    {
+        (long? dealt, long? destroyed) = Experience.ArcDamaged(damage, OwnerOf(damage.Instigator));
+        if (dealt is null && destroyed is null)
+        {
+            return;
+        }
+
+        QuestArc arc = new(damage.Arc.Guid, StandsFor(damage.Arc.Class), Arcs.Pose(damage.Arc).Location, StandsForItem(damage.Item));
+        if (dealt is { } by)
+        {
+            Quests.Damaged(by, arc, damage.FrameDamage);
+            foreach (ArcDamagePart part in damage.Broken)
+            {
+                Quests.BrokeOff(by, arc, number => QuestTargets.IsPart(number, part.Tags));
+            }
+        }
+
+        if (destroyed is { } killer)
+        {
+            Quests.Destroyed(killer, arc);
+        }
+    }
+
+    private Func<long, bool> StandsFor(ArcClass arc) => number => GameData.QuestTargets.IsArc(number, arc.Class.Class);
+
+    private Func<long, bool> StandsForItem(string? technicalName)
+    {
+        ItemDefinition? item = technicalName is null ? null : GameData.Data.Items.ByTechnicalName.GetValueOrDefault(technicalName);
+        return number => item is null ? number == QuestTargets.Anything : GameData.QuestTargets.IsItem(number, item);
+    }
+
+    // Counts what no event tells of: where the players are and what they carry. A player's quests count from their spawn until
+    // their raid ends.
+    private void AdvanceQuests(double now)
+    {
+        if (now - _questsAt < QuestInterval)
+        {
+            return;
+        }
+
+        _questsAt = now;
+        foreach (RaidPlayer player in Players)
+        {
+            FollowQuests(player);
+            if (Quests.Listens(RaidGoalKind.Visit) && player is { Left: false, Departed: false, Vitals.IsDead: false, Motion: { } motion })
+            {
+                Quests.Visited(player.Id, motion.Motion.Position);
+            }
+        }
+    }
+
+    private void FollowQuests(RaidPlayer player)
+    {
+        if (player is not { SpawnedAt: not null, End: null, Quests.Goals.IsEmpty: false })
+        {
+            Quests.Leave(player.Id);
+            return;
+        }
+
+        if (!Quests.Counts(player.Id))
+        {
+            Quests.Join(new QuestMember(player.Id, player.Party, player.Quests));
+            int leftOut = WorldState.QuestGoalsLeftOut(player.Quests.Goals);
+            if (leftOut > 0)
+            {
+                QuestGoalsLeftOut.Add((player.Id, leftOut));
+            }
+        }
+
+        uint version = player.Inventory.Version;
+        if (player.Quests.Items.IsEmpty || (_countedInventories.TryGetValue(player.Id, out uint counted) && counted == version))
+        {
+            return;
+        }
+
+        _countedInventories[player.Id] = version;
+        Quests.Owns(player.Id, item => player.Owned(item));
+    }
+}

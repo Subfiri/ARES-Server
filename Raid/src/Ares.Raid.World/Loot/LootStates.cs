@@ -35,7 +35,7 @@ public sealed class LootStates(LootCatalog catalog, RaidItems raidItems)
     public IReadOnlyList<int> Openings => _openings;
 
     /// <summary>
-    /// Containers in the order their holder or sound changed (one entry per change): every player's view of them changed then.
+    /// Containers in the order their holder, their sound or anything else changed (one entry per change): every player's view of them changed then.
     /// </summary>
     public IReadOnlyList<int> Changes => _changes;
 
@@ -218,6 +218,10 @@ public sealed class LootStates(LootCatalog catalog, RaidItems raidItems)
             Release(index, player);
         }
     }
+
+    /// <summary>Something else about a container changed that every player's view of it shows, such as that it was dug up.</summary>
+    /// <param name="index">Container index.</param>
+    public void Changed(int index) => _changes.Add(index);
 
     /// <summary>Whether one reveal of a search shows two items at once.</summary>
     /// <param name="chance">The searching player's chance of a double reveal.</param>

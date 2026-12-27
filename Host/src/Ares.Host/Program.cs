@@ -15,6 +15,14 @@ using Ares.Host.Services.Voice;
 using Ares.Structs.Backend.Bootstrap;
 using Ares.Structs.Core;
 
+// Needs neither a configuration nor a running Host.
+if (args is [$"--{HostCommands.ShareLog}", var ownLog])
+{
+    JsonObject shared = HostCommands.CopySharedLog(ownLog);
+    JsonEventLog.StandardOutput.Write(shared);
+    return shared.ContainsKey("shared_log") ? 0 : 1;
+}
+
 HostConfiguration configuration;
 try
 {

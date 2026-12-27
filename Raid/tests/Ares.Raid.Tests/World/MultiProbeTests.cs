@@ -279,8 +279,17 @@ public sealed class MultiProbeTests
         Dictionary<int, PendulumSlot> frame = LootRevealTests.OwnFrames(rider)[before].After;
         PendulumSlot node = Assert.Single(frame.Values, slot => slot.DescriptorId == PawnInteractNodeState.DescriptorId);
         int seat = RealGameData.Data.Movement.InteractNodeIndex(model.Enter.AnimationContainer!);
-        Assert.Equal(((ulong)seat, PawnInteractNodeState.PlayingExitFlag),
+        Assert.Equal(((ulong)seat, PawnInteractNodeState.PlayingExitFlag | PawnInteractNodeState.FloatingAlignmentFlag),
             (Field(node, PawnInteractNodeState.ContainerField), Field(node, PawnInteractNodeState.FlagsField)));
+
+        // It faces the capsule in its own client and in the others', whatever its player looks at.
+        PendulumQuaternionField facing = (PendulumQuaternionField)PendulumRegistry.Descriptors[frame[PawnBlackboard.MovementStateSlot].DescriptorId!.Value].Fields[PawnBlackboard.FacingField];
+        double faces = double.DegreesToRadians(capsule.Spot.Rotation.Yaw + model.SeatYaws[0]);
+        Quaternion shown = Assert.NotNull(rider.Member.Motion!.Motion.Held);
+        Assert.Equal(shown, Assert.NotNull(rider.Raid.MultiProbeStates.Seat(rider.Member.Id, raid.World)));
+        PendulumQuaternion sent = PendulumRotations.FromComponents(shown.X, shown.Y, shown.Z, shown.W, facing);
+        Assert.Equal(sent, PendulumCodec.Quaternion(facing, frame[PawnBlackboard.MovementStateSlot].Value));
+        Assert.Equal(0, Math.IEEERemainder(faces - PendulumRotations.Yaw(sent, facing), 2 * Math.PI), 0.1);
 
         raid.Press(rider, abort);
         raid.Run(model.Abort.EndsAt(0) + 3);

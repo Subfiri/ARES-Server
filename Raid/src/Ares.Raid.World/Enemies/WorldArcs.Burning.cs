@@ -21,8 +21,9 @@ public sealed partial class WorldArcs
     /// <param name="effect">The burn.</param>
     /// <param name="instigator">Network id of the shooter's pawn, 0 when unknown.</param>
     /// <param name="now">Raid clock, in seconds.</param>
+    /// <param name="item">Technical name of the item that fired it; null when unknown.</param>
     /// <returns>Whether it burns.</returns>
-    public bool Ignite(WorldArc arc, string bone, BurningEffect effect, uint instigator, double now)
+    public bool Ignite(WorldArc arc, string bone, BurningEffect effect, uint instigator, double now, string? item = null)
     {
         ArgumentNullException.ThrowIfNull(arc);
         ArgumentNullException.ThrowIfNull(bone);
@@ -35,7 +36,7 @@ public sealed partial class WorldArcs
         }
 
         motion.Burn = new ArcBurn(effect, part.PartId, instigator, motion.Burn?.NextAt ?? now + effect.Definition.Period,
-            now + (effect.Definition.Duration ?? double.PositiveInfinity));
+            now + (effect.Definition.Duration ?? double.PositiveInfinity), item);
         return true;
     }
 
@@ -72,9 +73,9 @@ public sealed partial class WorldArcs
         shares[burning] = 1;
         ArcDamageOutcome outcome = ArcExplosionRules.Damage(rules, health.Model, health.Health, [new ArcAttackDamage(ArcDamageType.Thermal, burn.Effect.Damage)], shares);
         Apply(arc, motion, health, outcome, Pose(arc).Location, burn.Instigator, burn.NextAt,
-            string.Create(CultureInfo.InvariantCulture, $"burned by 0x{burn.Instigator:x} part {burning}: taken {outcome.TakenDamage:0.0}"), ArcDeathCause.Burned, ArcDamageType.Thermal);
+            string.Create(CultureInfo.InvariantCulture, $"burned by 0x{burn.Instigator:x} part {burning}: taken {outcome.TakenDamage:0.0}"), ArcDeathCause.Burned, ArcDamageType.Thermal, burn.Item);
     }
 
-    // A burn an ARC has: the part it burns, who set it on fire, when it next deals its damage and when it ends.
-    private sealed record ArcBurn(BurningEffect Effect, int PartId, uint Instigator, double NextAt, double EndsAt);
+    // A burn an ARC has: the part it burns, who set it on fire, when it next deals its damage, when it ends and the item it is from.
+    private sealed record ArcBurn(BurningEffect Effect, int PartId, uint Instigator, double NextAt, double EndsAt, string? Item);
 }

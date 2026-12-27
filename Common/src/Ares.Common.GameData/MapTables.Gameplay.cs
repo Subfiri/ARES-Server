@@ -122,6 +122,13 @@ public static partial class MapTables
     /// <param name="mapName">The map's world name.</param>
     public static string LandedExtractors(string mapName) => GameDataFiles.MapFile(mapName, "landed-extractors.json");
 
+    /// <summary>
+    /// When and where ARC Probes land on the map (<see cref="Structs.Game.World.ProbeLandings"/>), one row for each activity that
+    /// brings them, ordered by its id (ordinal); missing on a map without any.
+    /// </summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string ProbeLandings(string mapName) => GameDataFiles.MapFile(mapName, "probe-landings.json");
+
     /// <summary>The map's panels that hold an Emperor Beacon (<see cref="Structs.Game.World.BeaconPanels"/>), one row; missing on a map without any.</summary>
     /// <param name="mapName">The map's world name.</param>
     public static string BeaconPanels(string mapName) => GameDataFiles.MapFile(mapName, "beacon-panels.json");
@@ -142,9 +149,17 @@ public static partial class MapTables
     /// <param name="mapName">The map's world name.</param>
     public static string FlashFreezes(string mapName) => GameDataFiles.MapFile(mapName, "flash-freezes.json");
 
-    /// <summary>The objects only players on a quest may use (<see cref="QuestObject"/>), ordered by cell and actor name (ordinal); missing on a map without any.</summary>
+    /// <summary>The objects whose use counts for a quest (<see cref="QuestObject"/>), ordered by cell and actor name (ordinal); missing on a map without any.</summary>
     /// <param name="mapName">The map's world name.</param>
     public static string QuestObjects(string mapName) => GameDataFiles.MapFile(mapName, "quest-objects.json");
+
+    /// <summary>The areas quests refer to (<see cref="QuestArea"/>), ordered by cell and actor name (ordinal); missing on a map without any.</summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string QuestAreas(string mapName) => GameDataFiles.MapFile(mapName, "quest-areas.json");
+
+    /// <summary>What photos for quests have to show (<see cref="QuestPhotoTarget"/>), ordered by cell and actor name (ordinal); missing on a map without any.</summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string QuestPhotoTargets(string mapName) => GameDataFiles.MapFile(mapName, "quest-photo-targets.json");
 
     /// <summary>
     /// The map's bridges that move and their levers (<see cref="BridgeGroup"/>), ordered by the level and actor name of their

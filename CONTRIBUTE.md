@@ -112,10 +112,10 @@ Include:
 - your platform (on Linux, also the Proton version);
 - how the servers run: same PC, local network or internet;
 - the steps from game launch, what happened and what you expected;
-- relevant ARES-Host and ARES-Raid logs.
+- the ARES-Host log, as a [copy without personal data](Host/README.md#sharing-a-log).
 
-Never post operator tokens, identity keys or other secret files, and check logs for addresses you
-do not want to share. Report security problems privately through the repository's security
+Never post operator tokens, identity keys or other secret files, nor a log as it is: it holds the
+names and addresses of everybody who played. Report security problems privately through the repository's security
 advisories ("Report a vulnerability"), not in a public issue.
 
 ## License

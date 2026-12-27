@@ -77,10 +77,22 @@ public sealed class RaidFleetTests : IAsyncLifetime
         using RaidFleet fleet = new(_starter, 1, 1, _time);
         _starter.SetReady(false);
         Assert.Null(await fleet.ReserveAsync(Request(Ticket), TestContext.Current.CancellationToken));
-        await fleet.CancelAsync(Ticket, TestContext.Current.CancellationToken);
+        Assert.True(await fleet.CancelAsync(Ticket, TestContext.Current.CancellationToken));
         Assert.Equal(1, _starter.Stopped);
         Assert.Null(await fleet.ReserveAsync(Request(OtherTicket), TestContext.Current.CancellationToken));
         Assert.Equal([0, 0], _starter.Started);
+    }
+
+    [Fact]
+    public async Task Cancelling_a_ticket_a_running_raid_holds_keeps_its_loadout_reserved()
+    {
+        using RaidFleet fleet = new(_starter, 1, 1, _time);
+        Assert.NotNull(await fleet.ReserveAsync(Request(Ticket), TestContext.Current.CancellationToken));
+        Assert.False(await fleet.CancelAsync(Ticket, TestContext.Current.CancellationToken));
+        Assert.Equal(0, _starter.Stopped);
+
+        _starter.Exited = true;
+        Assert.True(await fleet.CancelAsync(Ticket, TestContext.Current.CancellationToken));
     }
 
     [Fact]

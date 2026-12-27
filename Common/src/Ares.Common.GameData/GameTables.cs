@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using System.Reflection;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Cosmetics;
@@ -14,6 +16,10 @@ namespace Ares.Common.GameData;
 /// </summary>
 public static class GameTables
 {
+    /// <summary>Every table named here; ARES-GameDataExtract writes them all.</summary>
+    public static ImmutableArray<string> All { get; } =
+        [.. typeof(GameTables).GetFields(BindingFlags.Public | BindingFlags.Static).Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!)];
+
     /// <summary>
     /// The usable-item catalogue (<see cref="ItemDefinition"/>), by usable index: every item data asset of the asset
     /// registry, so the row count is the catalogue's size.
@@ -63,8 +69,17 @@ public static class GameTables
     /// <summary>Every healing item (<see cref="HealingItemDefinition"/>), ordered by technical name (ordinal).</summary>
     public const string HealingItems = "healing-items.json";
 
+    /// <summary>Every gadget item (<see cref="GadgetItemDefinition"/>), ordered by technical name (ordinal).</summary>
+    public const string GadgetItems = "gadget-items.json";
+
+    /// <summary>Every camera raiders take photos with (<see cref="CameraItemDefinition"/>), ordered by technical name (ordinal).</summary>
+    public const string Cameras = "cameras.json";
+
     /// <summary>Every mine that jumps at who comes near (<see cref="JumpMineDefinition"/>), ordered by technical name (ordinal).</summary>
     public const string JumpMines = "jump-mines.json";
+
+    /// <summary>Every throwable item (<see cref="ThrowableDefinition"/>), ordered by technical name (ordinal).</summary>
+    public const string Throwables = "throwables.json";
 
     /// <summary>
     /// Every item that calls a drop out of the sky (<see cref="Ares.Structs.Game.World.EmperorBeaconDefinition"/>), ordered by
@@ -91,6 +106,21 @@ public static class GameTables
     public const string Carryables = "carryables.json";
 
     /// <summary>
+    /// The kinds of ARCs that lie crashed on the maps (<see cref="Ares.Structs.Game.World.CrashedArc"/>), in the order of
+    /// <see cref="Ares.Structs.Game.World.CrashedArcClasses.Blueprints"/>.
+    /// </summary>
+    public const string CrashedArcs = "crashed-arcs.json";
+
+    /// <summary>The loot that lies buried on the maps, its mine and the metal detectors (<see cref="Ares.Structs.Game.World.BuriedLoot"/>), one row.</summary>
+    public const string BuriedLoot = "buried-loot.json";
+
+    /// <summary>
+    /// The kinds of ARC Probes that land during raids (<see cref="Ares.Structs.Game.World.LandedProbe"/>), in the order of
+    /// <see cref="Ares.Structs.Game.World.LandedProbeClasses.Blueprints"/>.
+    /// </summary>
+    public const string LandedProbes = "landed-probes.json";
+
+    /// <summary>
     /// What a ping on an object of each class that has ping information shows (<see cref="Ares.Structs.Game.World.PingInfo"/>),
     /// ordered by class path (ordinal).
     /// </summary>
@@ -98,6 +128,21 @@ public static class GameTables
 
     /// <summary>What a ping on each item shows (<see cref="Ares.Structs.Game.World.ItemPingInfo"/>), ordered by asset id.</summary>
     public const string ItemPingInfos = "item-ping-infos.json";
+
+    /// <summary>
+    /// The objects, areas and photo targets the goals of quests can name (<see cref="Ares.Structs.Game.World.QuestTarget"/>), ordered
+    /// by name (ordinal).
+    /// </summary>
+    public const string QuestTargets = "quest-targets.json";
+
+    /// <summary>What the goals of quests can name each ARC by (<see cref="Ares.Structs.Game.World.QuestEnemy"/>), ordered by class path (ordinal).</summary>
+    public const string QuestEnemies = "quest-enemies.json";
+
+    /// <summary>The groups of every item that is in one for quests (<see cref="Ares.Structs.Game.World.QuestItemGroups"/>), by usable index.</summary>
+    public const string QuestItemGroups = "quest-item-groups.json";
+
+    /// <summary>The classes whose objects count for quests when used (<see cref="Ares.Structs.Game.World.QuestClass"/>), ordered by class path (ordinal).</summary>
+    public const string QuestClasses = "quest-classes.json";
 
     /// <summary>
     /// Menu definitions (<see cref="MenuItem"/>) of every augment and the inventory structures of their loadout
@@ -233,6 +278,11 @@ public static class GameTables
     /// The flamethrowers of the ARCs the servers spawn that have any (<see cref="ArcFlameSet"/>), ordered by ARC class path (ordinal).
     /// </summary>
     public const string ArcFlames = "arc-flames.json";
+
+    /// <summary>
+    /// The lasers of the ARCs the servers spawn that have any (<see cref="ArcLaserSet"/>), ordered by ARC class path (ordinal).
+    /// </summary>
+    public const string ArcLasers = "arc-lasers.json";
 
     /// <summary>
     /// The rams of the ARCs the servers spawn that charge at their target (<see cref="ArcRamSet"/>), ordered by ARC class path (ordinal).

@@ -25,6 +25,9 @@ public readonly record struct PawnMotion(Vector3D Position, Vector3D Velocity = 
 
     /// <summary>The wind on the character under a round's storm, or null in a raid without one.</summary>
     public CharacterWind? Wind { get; init; } = Character?.Wind;
+
+    /// <summary>The rotation of a character that does not turn with its player's look (in the seat of a capsule), or null to face <see cref="Yaw"/>.</summary>
+    public Quaternion? Held { get; init; }
 }
 
 /// <summary>
@@ -278,9 +281,13 @@ public static class PawnBlackboardFrames
                         }
                     }
 
-                    if (motion.Yaw is { } yaw)
+                    PendulumQuaternionField facing = (PendulumQuaternionField)s_movementFields[PawnBlackboard.FacingField];
+                    if (motion.Held is { } seat)
                     {
-                        PendulumQuaternionField facing = (PendulumQuaternionField)s_movementFields[PawnBlackboard.FacingField];
+                        Replace(values, new PendulumQuaternionValue(PawnBlackboard.FacingField, PendulumRotations.FromComponents(seat.X, seat.Y, seat.Z, seat.W, facing)));
+                    }
+                    else if (motion.Yaw is { } yaw)
+                    {
                         Replace(values, new PendulumQuaternionValue(PawnBlackboard.FacingField, PendulumRotations.FromYaw(yaw, facing)));
                     }
 
@@ -292,9 +299,11 @@ public static class PawnBlackboardFrames
                     }
 
                     // A character busy with an interaction cannot use the focused one.
-                    if (focus != 0 && interaction is not { Event: LastInteractionEvent.Started or LastInteractionEvent.Restaged })
+                    ulong interactorFlags = (focus != 0 && interaction is not { Event: LastInteractionEvent.Started or LastInteractionEvent.Restaged } ? PawnBlackboard.CanAccessFocusedInteractionFlag : 0)
+                        | (interaction is { ReequipsGun: true } ? PawnBlackboard.ReequipWeaponFlag : 0);
+                    if (interactorFlags != 0)
                     {
-                        values.Add(new PendulumIntegerValue(PawnBlackboard.InteractorFlagsField, PawnBlackboard.CanAccessFocusedInteractionFlag));
+                        values.Add(new PendulumIntegerValue(PawnBlackboard.InteractorFlagsField, interactorFlags));
                     }
 
                     if (interaction is { } current)
@@ -721,7 +730,11 @@ public static class PawnBlackboardFrames
 /// runs, as for a search or a breach.
 /// </param>
 public readonly record struct PawnInteraction(ulong Current, LastInteractionEvent Event, double RequestedAt, double AlignedAt, double StartedAt, uint Sequence,
-    Vector3D Location = default, ulong Animation = 0, bool Immobilizes = false);
+    Vector3D Location = default, ulong Animation = 0, bool Immobilizes = false)
+{
+    /// <summary>Whether the gun that was put away for the interaction comes back into the hands when it is over.</summary>
+    public bool ReequipsGun { get; init; }
+}
 
 /// <summary>
 /// How the client numbers the movement nodes' slots: the ground node's initial slot, then the slots after every other

@@ -91,6 +91,13 @@ internal sealed class HostConfigurationFile
             : throw new CommandLineException($"{Path}: '{option.Key}' expects an integer");
     }
 
+    internal double GetDouble(HostOption option)
+    {
+        string? value = GetString(option);
+        return value is not null && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && double.IsFinite(number) ? number
+            : throw new CommandLineException($"{Path}: '{option.Key}' expects a number such as 0.5");
+    }
+
     internal bool GetBoolean(HostOption option)
     {
         _consumed.Add(option.Key);

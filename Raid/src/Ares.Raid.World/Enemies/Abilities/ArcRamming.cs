@@ -241,11 +241,11 @@ internal sealed class ArcRamming(ArcRam ram, ArcAbility ability, ArcRamProfile p
         return ground.Straight(target);
     }
 
-    // The charge starts, at where its target is now; without a target it does not work.
+    // The charge starts, at where its target is now; without a target, or a leg to run on, it does not work.
     private void SetOff(double now, ArcSituation situation)
     {
         Double3 to = WayToTarget(ground.Middle, situation);
-        _run.Works = to != default;
+        _run.Works = ground.Moves && to != default;
         _over = !_run.Works;
         if (_over)
         {

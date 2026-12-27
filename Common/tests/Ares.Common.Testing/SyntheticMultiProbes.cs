@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Ares.Common.GameData;
+using Ares.Structs.Core.Assets;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game;
 using Ares.Structs.Game.World;
@@ -31,7 +32,9 @@ public static class SyntheticMultiProbes
         OutsideRadius: 300,
         Enter: new MultiProbeInteraction(StandardInteractionType.Hold, 5, 1, "/Game/Synthetic/DA_Enter", "/Game/Synthetic/DA_EnterDowned"),
         Abort: Press(0.25, "/Game/Synthetic/DA_Exit"),
-        Reenter: Press(0.1, "/Game/Synthetic/DA_EnterQuick"));
+        Reenter: Press(0.1, "/Game/Synthetic/DA_EnterQuick"),
+        SeatYaws: [-90, 0, 90],
+        DepartureTilt: new MultiProbeTilt([new FloatCurveKey(0, 0, CurveInterpolation.Linear, 0, 0), new FloatCurveKey(10, 60, CurveInterpolation.Linear, 0, 0)], [], []));
 
     /// <summary>The consoles.</summary>
     public static ImmutableArray<MultiProbePlacement> Points { get; } =

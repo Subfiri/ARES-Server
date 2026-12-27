@@ -10,6 +10,7 @@
 - [Carried objects](#carried-objects)
 - [Mines](#mines)
 - [Bull Rush](#bull-rush)
+- [Augment skills](#augment-skills)
 - [Grappling Hook](#grappling-hook)
 
 ## Damage and death
@@ -41,7 +42,7 @@ The `downed` section only matters when `lethal` is `true`:
 `experience.json` sets what earns experience in a raid. Host adds it to the player's total when their raid ends,
 extracted or not.
 
-Each level gives skill points, set in the [skill tree](#skill-tree). Quests, selling, crafting and buying give no experience.
+Each level gives skill points, set in the [skill tree](#skill-tree). [Quests](quests.md) give experience of their own. Selling, crafting and buying give none.
 
 | Field | Meaning |
 | --- | --- |
@@ -266,6 +267,19 @@ no damage, and an ARC turns on the raider who rushed it.
 
 All four values are guesses, and so is that an ARC gets the same push as a raider and turns on whoever rushed it.
 
+## Augment skills
+
+`augment-skills.json` sets what the skills of two augments do where the game data doesn't say. All values must be above 0.
+
+| Field | Meaning |
+| --- | --- |
+| `antiTickDetachDelaySeconds` | Looting Mk. 2: seconds until Ticks that hold on to the raider are thrown off. |
+| `emergencyAdrenalineStamina` | Looting Mk. 3 (Cautious): stamina the raider gets in all when their shield breaks. |
+| `emergencyAdrenalineSeconds` | Seconds over which that stamina comes in. |
+| `emergencyAdrenalineCooldownSeconds` | Seconds before another break of the shield gives stamina again. |
+
+The stamina and how long it takes are those of the game's weak Adrenaline Shot. The seconds before the next one are a guess.
+
 ## Grappling Hook
 
 `grappling-hook.json` sets what using the Grappling Hook costs. How far it flies, how fast it reels in and how a raider swings
@@ -275,6 +289,7 @@ on its rope are the game's own rules, which players' games run themselves, so th
 | --- | --- |
 | `durabilityPerHook` | Durability lost for each hook that held on to something, once it is back in hand, as a share of a new item's durability: from `0` (never wears) to `1` (gone after one). |
 
-A throw that catches nothing costs nothing. At no durability the hook can't be thrown any more.
+A throw that catches nothing costs nothing. At no durability the hook can't be thrown any more. The setting `gear-wear-rate`
+in `ares-host.conf` multiplies this loss, as it does that of weapons and shields: with `0` nothing wears.
 
 The value is a guess: the game gives a wear of 0.02 for a use of this item, but not what counts as a use.

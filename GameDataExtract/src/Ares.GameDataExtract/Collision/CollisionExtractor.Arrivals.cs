@@ -12,11 +12,12 @@ using Ares.Structs.Game.World;
 namespace Ares.GameDataExtract.Collision;
 
 /// <content>
-/// The shapes of what comes down during raids, which no level of a map places: a cell for each Blueprint, with its bodies
+/// The shapes of what a raid adds to a map, which no level of the map places: a cell for each Blueprint, with its bodies
 /// relative to where the actor stands. A capsule's are the components of its class default. The ones its Blueprint adds hang on
 /// something only its construction script names, so they are left out: its doors, and the boxes above it that stop players. An
 /// extractor's are the bodies of its skeletal mesh, in the mesh's reference pose. A Frigate is a level of its own: a cell with
-/// everything it places, relative to the ship, with its doors and hatches as the level has them.
+/// everything it places, relative to the ship, with its doors and hatches as the level has them. A crashed ARC's, and those of
+/// an ARC Probe that lands, are the meshes its Blueprint adds, without the parts its breach changes.
 /// </content>
 internal sealed partial class CollisionExtractor
 {
@@ -27,7 +28,9 @@ internal sealed partial class CollisionExtractor
     // What a ship is known to lack here: the platform in front of its bridge, which moves, and a volume for its sounds.
     private static readonly string[] s_leftOut = ["/Script/EmbarkGameplay.EmbarkStaticMeshComponent", "/Script/EmbarkAudio.Default__EmbarkAudioGameplayVolumeBase"];
 
-    /// <summary>Extracts the shapes of extractors, extraction capsules and Frigates.</summary>
+    private const string TemplateSuffix = "_GEN_VARIABLE";
+
+    /// <summary>Extracts the shapes of extractors, extraction capsules, crashed ARCs, the ARC Probes that land and Frigates.</summary>
     /// <param name="packages">The game's packages.</param>
     /// <param name="profiles">The collision profiles.</param>
     /// <param name="layouts">The script layouts cooked blocks are read by.</param>
@@ -39,6 +42,16 @@ internal sealed partial class CollisionExtractor
         CollisionExtractor extractor = new(packages, profiles, layouts, "arrivals", []);
         extractor.AddCapsule();
         extractor.AddExtractor();
+        foreach (string wreck in CrashedArcClasses.Blueprints)
+        {
+            extractor.AddBreachable(extractor.Blueprint(wreck), CrashedArcClasses.PartsOfBreach);
+        }
+
+        foreach (string probe in LandedProbeClasses.Blueprints)
+        {
+            extractor.AddBreachable(extractor.Blueprint(probe), LandedProbeClasses.PartsOfBreach);
+        }
+
         foreach (string ship in ships)
         {
             extractor.AddLevel(extractor.Blueprint(ship), extractor._builder.AddCell(ship, []), doorsMove: false);
@@ -54,7 +67,7 @@ internal sealed partial class CollisionExtractor
         MapCollision shapes = extractor._builder.Build();
         return shapes.Placements.Select(placement => placement.CellIndex).Distinct().Count() == shapes.Cells.Length
             ? shapes
-            : throw new InvalidDataException("An extractor, an extraction capsule or a Frigate has no shapes");
+            : throw new InvalidDataException("An extractor, an extraction capsule, a crashed ARC, an ARC Probe or a Frigate has no shapes");
     }
 
     private void AddCapsule()
@@ -66,6 +79,41 @@ internal sealed partial class CollisionExtractor
         foreach (PlacedComponent component in _components.ReadCell(package.Name).Placed.Where(component => own.Contains(component.ExportIndex)))
         {
             AddPlaced(package, component, cell, doorsMove: false);
+        }
+    }
+
+    // A crashed ARC or a probe that lands, without the parts its breach changes.
+    private void AddBreachable(CookedPackage package, IReadOnlyList<string> partsOfBreach)
+    {
+        int cell = _builder.AddCell(package.Name, []);
+        IReadOnlyDictionary<string, ComponentAttachment> attachments = ConstructionNodes.Attachments(package);
+        CellComponents components = _components.ReadCell(package.Name);
+        if (components.Failures is [{ } failure, ..])
+        {
+            throw new InvalidDataException($"{failure.Path}: {failure.Reason}");
+        }
+
+        foreach (PlacedComponent component in components.Placed.Where(component => !partsOfBreach.Contains(NameOf(component))))
+        {
+            AddPlaced(package, component with { World = Seen(component, 0) }, cell, doorsMove: false);
+        }
+
+        return;
+
+        string NameOf(PlacedComponent component) =>
+            package.Exports[component.ExportIndex].Name is var name && name.EndsWith(TemplateSuffix, StringComparison.Ordinal) ? name[..^TemplateSuffix.Length] : name;
+
+        // The place of a component seen from the wreck. What hangs on something without a shape of its own hangs on the root, which is where the wreck is.
+        Transform Seen(PlacedComponent component, int depth)
+        {
+            if (!attachments.TryGetValue(NameOf(component), out ComponentAttachment on) || components.Placed.FirstOrDefault(other => NameOf(other) == on.Parent) is not { } parent)
+            {
+                return component.World;
+            }
+
+            Transform place = depth < components.Placed.Count ? Seen(parent, depth + 1) : throw new InvalidDataException($"{component.Path} hangs on itself");
+            return TransformMath.Compose(component.World,
+                on.Socket is { } socket && _components.Scenes.SocketTransform(package, package.Exports[parent.ExportIndex], socket) is { } offset ? TransformMath.Compose(offset, place) : place);
         }
     }
 

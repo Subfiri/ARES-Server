@@ -31,6 +31,7 @@ public sealed class RpcCodec(ValueCodec values)
         [PropertyKind.ByteProperty] = 0UL,
         [PropertyKind.EnumProperty] = 0UL,
         [PropertyKind.ObjectProperty] = 0UL,
+        [PropertyKind.WeakObjectProperty] = 0UL,
         [PropertyKind.ClassProperty] = 0UL,
         [PropertyKind.StrProperty] = "",
         [PropertyKind.NameProperty] = NetworkName.None,
@@ -119,7 +120,7 @@ public sealed class RpcCodec(ValueCodec values)
             PropertyDefinition property = Parameter(parameter);
             result[property.Name] = property.Kind == PropertyKind.BoolProperty
                 ? _values.Read(reader, property)
-                : DefaultOf(property) is var fallback && reader.ReadBit() ? ReadValue(reader, property) : fallback;
+                : reader.ReadBit() ? ReadValue(reader, property) : DefaultOf(property);
         }
 
         return reader.Remaining == 0 ? result : throw new InvalidPacketException("Trailing parameter bits");
@@ -292,6 +293,7 @@ public sealed class RpcCodec(ValueCodec values)
     {
         ValueCodec.GameplayTagStruct => new GameplayTag(""),
         ValueCodec.VectorStruct => default(Vector3D),
+        ValueCodec.RotatorStruct => default(Rotator),
         ValueCodec.LevelVisibilityStruct => new LevelVisibility("None", "None", false, false, new VisibilityTransaction(0, false)),
         ValueCodec.VisibilityTransactionStruct => new VisibilityTransaction(0, false),
         ValueCodec.PredictionKeyStruct => PredictionKey.None,

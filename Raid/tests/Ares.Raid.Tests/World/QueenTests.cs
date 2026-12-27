@@ -309,8 +309,8 @@ public sealed class QueenTests
 
     private static WalkerYard Waving() => Raining();
 
-    // GiantStompTests has its stomp, which would come first at a player near its front feet.
-    private static ArcBuild NeverStomps(ArcBuild build) => build with { Profile = build.Profile with { Stomp = null } };
+    // GiantStompTests has its stomp, which would come first at a player near its front feet, and QueenLaserTests its lasers.
+    private static ArcBuild NeverStomps(ArcBuild build) => build with { Profile = build.Profile with { Stomp = null, Lasers = null } };
 
     private static void SkipWithout(WalkerYard yard)
     {

@@ -96,6 +96,12 @@ public static class PendulumInput
     /// </summary>
     public const int CameraPositionXField = 4;
 
+    /// <summary>
+    /// Field of the position slot holding the rotation of the camera (<c>CameraRotation</c>): that of the control rotation,
+    /// but for a selfie, which looks at the character.
+    /// </summary>
+    public const int CameraRotationField = 0;
+
     /// <summary>Distance either way from the character's feet that the camera location fields span.</summary>
     public const double CameraPositionRange = 400;
 
@@ -113,6 +119,9 @@ public static class PendulumInput
 
     /// <summary>Request of a button press: the player asks to start the focused interaction.</summary>
     public const int PressRequest = 2;
+
+    /// <summary>Flag added to a press request that takes a gun out of hand for the raider tool: the gun comes back when the interaction is over.</summary>
+    public const int SwitchedFromWeaponFlag = 4;
 
     /// <summary>Request sent when the player's looting menu closed: the open container closes.</summary>
     public const int LootingMenuClosedRequest = 8;

@@ -1,3 +1,4 @@
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.World;
 
@@ -23,8 +24,11 @@ public static class BastionArc
     /// <summary>Slot of its transform, laid out like the <see cref="LeaperArc"/>'s.</summary>
     public const int TransformSlot = 6;
 
-    /// <summary>Slot of its combat record.</summary>
-    public const int CombatRecordSlot = 7;
+    /// <summary>Slot of its animations (<see cref="ArcAnimations"/>); it has <see cref="CoolDownAnimation"/> only.</summary>
+    public const int AnimationsSlot = 7;
+
+    /// <summary>The animation of its gun that plays while the gun cools down.</summary>
+    public const int CoolDownAnimation = 0;
 
     /// <summary>Capability id with which it shakes players off its back.</summary>
     public const byte ThrowOffCapabilityId = 1;
@@ -34,7 +38,7 @@ public static class BastionArc
         "bastion",
         new ArchetypeClass("/Game/Pioneer/Enemies/Chonk/C_Chonk.C_Chonk_C", "/Game/Pioneer/Enemies/Chonk/C_Chonk.Default__C_Chonk_C"),
         "DA_EnemyType_Chonk",
-        new ArcBlackboard(14, 20, TransformSlot, 4, CombatRecordSlot, 0, -1, 1, 0,
+        new ArcBlackboard(14, 20, TransformSlot, 4, -1, 0, -1, 1, 0,
         [
             new PendulumVariable(0, 0, 16, ArcDamageTable.LargeDescriptorId, []),
             new PendulumVariable(1, 16, 5, ArcTurretAim.DescriptorId, []),
@@ -43,7 +47,7 @@ public static class BastionArc
             new PendulumVariable(4, 33, 1, ArcAiState.DescriptorId, []),
             new PendulumVariable(5, 34, 1, 25, []),
             new PendulumVariable(TransformSlot, 35, 1, LeaperArc.TransformDescriptorId, []),
-            new PendulumVariable(CombatRecordSlot, 36, 1, ArcCombatRecord.DescriptorId, []),
+            new PendulumVariable(AnimationsSlot, 36, 1, ArcAnimations.DescriptorId, ArcAnimations.Unplayed(1).Values()),
             new PendulumVariable(8, 37, 1, 33, []),
         ]),
         ArcAttributeSets.OnePartSet,
@@ -57,6 +61,24 @@ public static class BastionArc
         SearchedPart = ("Scavengeable Part", HeadPartId),
         OtherSearchedParts = [4, 5, 6, 7, 16, 17, 22, 23, 28, 29, 34, 35, 40, 41, 46, 47],
         ThrowOff = new ArcThrowOff(ThrowOffCapabilityId, HeadPivotPartId),
+
+        // The armour plates on the left are those on the right turned over; the rear ones lean by 5 degrees.
+        HeadPartTurns = new Dictionary<int, Quaternion>
+        {
+            [4] = new(0, -1, 0, 0),
+            [5] = Quaternion.Identity,
+            [6] = new(0, -0.999048, 0, 0.043619),
+            [7] = new(0, 0.043619, 0, 0.999048),
+        },
+
+        // It plays back two seconds in, to be over when the gun has cooled down.
+        Animations = new ArcAnimationSet(AnimationsSlot, 1, [])
+        {
+            OnWeapon = [new ArcWeaponAnimation(CoolDownAnimation, BastionGun.CapabilityId, ArcWeaponStage.CoolingDown) { BackAfterSeconds = 2 }],
+        },
+
+        // The weak point of its head takes what is behind it along, that of each leg the lower half of the leg.
+        ChainedParts = new Dictionary<int, IReadOnlyList<int>> { [11] = [10], [21] = [17], [27] = [23], [33] = [29], [39] = [35], [45] = [41], [51] = [47] },
     };
 }
 

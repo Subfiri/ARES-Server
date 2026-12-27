@@ -1,4 +1,5 @@
 using System.Globalization;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
@@ -30,6 +31,12 @@ public sealed record ArcClass(string Name, ArchetypeClass Class, string EnemyTyp
 
     /// <summary>The shockwaves it lets out around itself.</summary>
     public IReadOnlyList<ArcAbility> Shockwaves { get; init; } = [];
+
+    /// <summary>The lasers it fires from its head, of which it uses one at a time.</summary>
+    public IReadOnlyList<ArcAbility> Lasers { get; init; } = [];
+
+    /// <summary>The dome it shields itself with (<see cref="ArcDome"/>), or null for an ARC without one.</summary>
+    public ArcAbility? Shield { get; init; }
 
     /// <summary>Its stomp with one foot, or null for an ARC that does not stomp.</summary>
     public ArcAbility? Stomp { get; init; }
@@ -98,8 +105,14 @@ public sealed record ArcClass(string Name, ArchetypeClass Class, string EnemyTyp
     public int? PartPosesSlot { get; init; }
 
     /// <summary>
+    /// How each part that can break off its head is turned against the head while it sits there, by part id. Clients are told
+    /// where these fall in <see cref="PartPosesSlot"/>, after its legs and its head; none for most ARCs.
+    /// </summary>
+    public IReadOnlyDictionary<int, Quaternion> HeadPartTurns { get; init; } = new Dictionary<int, Quaternion>();
+
+    /// <summary>
     /// Where it tells clients about its feet, for a giant walking ARC whose legs they work out themselves; null for any other. Its
-    /// <see cref="PartPosesSlot"/> then only holds its head, in the body's own space.
+    /// <see cref="PartPosesSlot"/> then only holds its head, in the body's own space, and the parts that fell off it.
     /// </summary>
     public ArcFeetSlots? Feet { get; init; }
 

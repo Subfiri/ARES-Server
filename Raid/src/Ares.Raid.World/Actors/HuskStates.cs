@@ -19,11 +19,14 @@ public readonly record struct HuskContainerState(SharedContainerState Shared, do
 /// <param name="Containers">What can be searched on it.</param>
 public sealed record HuskState(LootActivityState Loot, double ChangedAt, bool Breaches, double KeptSeconds, LockerHold? Hold, ImmutableArray<HuskContainerState> Containers)
 {
+    /// <summary>Whether nobody can breach it now, such as an ARC Probe that is still on its way down.</summary>
+    public bool Locked { get; init; }
+
     /// <summary>Whether raiders can search it.</summary>
     public bool Searchable => !Breaches || Loot >= LootActivityState.Unlocked;
 
     /// <summary>State of the interaction that breaches it. A wreck without a hatch to breach has it too, switched off.</summary>
-    public CurrentInteractionState Breach => !Breaches ? CurrentInteractionState.Disabled
+    public CurrentInteractionState Breach => !Breaches || Locked ? CurrentInteractionState.Disabled
         : Searchable ? CurrentInteractionState.SuccessDisabled
         : Hold is null ? CurrentInteractionState.Idle
         : CurrentInteractionState.Ongoing;
@@ -31,11 +34,12 @@ public sealed record HuskState(LootActivityState Loot, double ChangedAt, bool Br
     /// <summary>Whether two states show the same. Containers count by what they are, or a search that came to nothing would look like a change.</summary>
     /// <param name="other">The other state.</param>
     /// <returns>True when a client would see no difference.</returns>
-    public bool Equals(HuskState? other) => other is not null && (Loot, ChangedAt, Breaches, KeptSeconds, Hold) == (other.Loot, other.ChangedAt, other.Breaches, other.KeptSeconds, other.Hold)
+    public bool Equals(HuskState? other) => other is not null
+        && (Loot, ChangedAt, Breaches, KeptSeconds, Hold, Locked) == (other.Loot, other.ChangedAt, other.Breaches, other.KeptSeconds, other.Hold, other.Locked)
         && Containers.AsSpan().SequenceEqual(other.Containers.AsSpan());
 
     /// <inheritdoc />
-    public override int GetHashCode() => HashCode.Combine(Loot, ChangedAt, Breaches, KeptSeconds, Hold);
+    public override int GetHashCode() => HashCode.Combine(Loot, ChangedAt, Breaches, KeptSeconds, Hold, Locked);
 }
 
 /// <summary>
@@ -121,6 +125,17 @@ public sealed class HuskStates
     /// <returns>Its slots.</returns>
     public IReadOnlyList<ContainerItem?> Items(int husk, int container) => _containers[husk][container].Items;
 
+    /// <summary>Lets raiders breach a wreck, or keeps them from it. Nobody may be at its hatch.</summary>
+    /// <param name="husk">Wreck index.</param>
+    /// <param name="locked">Whether to keep them from it.</param>
+    public void SetLocked(int husk, bool locked)
+    {
+        if (_states[husk].Locked != locked)
+        {
+            _states[husk] = _states[husk] with { Locked = locked };
+        }
+    }
+
     /// <summary>A raider starts to breach a closed hatch nobody else is at.</summary>
     /// <param name="husk">Wreck index.</param>
     /// <param name="player">User id of the raider.</param>
@@ -130,7 +145,7 @@ public sealed class HuskStates
     public bool TryBreach(int husk, long player, double holdStartsAt, double holdSeconds)
     {
         HuskState state = _states[husk];
-        if (!Present(husk) || state.Searchable || state.Hold is not null)
+        if (!Present(husk) || state.Locked || state.Searchable || state.Hold is not null)
         {
             return false;
         }

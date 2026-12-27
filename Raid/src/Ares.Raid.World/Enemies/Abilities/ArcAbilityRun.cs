@@ -62,6 +62,18 @@ internal sealed class ArcAbilityRun(ArcAbility ability, double windUpSeconds, do
     // Where it is.
     private ArcAbilityPhase Phase { get; set; }
 
+    /// <summary>
+    /// Whether its state machine stays in <see cref="AbilityStates.Success"/> until the ability is over, not in
+    /// <see cref="AbilityStates.Ending"/>, which it only passes through then.
+    /// </summary>
+    public bool StaysDecided { get; init; }
+
+    /// <summary>Whether it is wound up and its ability starts on its next update, or once it has waited.</summary>
+    public bool Primed => Phase == ArcAbilityPhase.Ready;
+
+    /// <summary>Whether its ability started and is not over.</summary>
+    public bool Acts => Phase is ArcAbilityPhase.Active or ArcAbilityPhase.Decided;
+
     /// <summary>Whether the ability works; its owner says so when it starts it.</summary>
     public bool Works { get; set; }
 
@@ -79,6 +91,15 @@ internal sealed class ArcAbilityRun(ArcAbility ability, double windUpSeconds, do
 
     /// <summary>Whether its ability is over and it winds down.</summary>
     public bool WindsDown => Phase == ArcAbilityPhase.WindingDown;
+
+    /// <summary>Where a weapon is that fires with it.</summary>
+    public ArcWeaponStage Stage => Phase switch
+    {
+        ArcAbilityPhase.Idle or ArcAbilityPhase.Starting => ArcWeaponStage.Idle,
+        ArcAbilityPhase.WindingUp => ArcWeaponStage.WindingUp,
+        ArcAbilityPhase.WindingDown => ArcWeaponStage.CoolingDown,
+        _ => ArcWeaponStage.Firing,
+    };
 
     /// <summary>Starts it.</summary>
     /// <param name="now">Raid clock, in seconds.</param>
@@ -110,7 +131,7 @@ internal sealed class ArcAbilityRun(ArcAbility ability, double windUpSeconds, do
             case ArcAbilityPhase.Active:
                 Enter(now, ArcAbilityPhase.Decided, Works ? ability.States.Success : ability.States.Failure);
                 break;
-            case ArcAbilityPhase.Decided:
+            case ArcAbilityPhase.Decided when over || !StaysDecided:
                 Enter(now, ArcAbilityPhase.Ending, Works ? ability.States.Ending : ability.States.EndingFailed);
                 break;
             case ArcAbilityPhase.Ending when over:
@@ -123,6 +144,10 @@ internal sealed class ArcAbilityRun(ArcAbility ability, double windUpSeconds, do
 
         return false;
     }
+
+    /// <summary>Starts its ability once more, for one that runs several times in a row.</summary>
+    /// <param name="now">Raid clock, in seconds.</param>
+    public void Repeat(double now) => Enter(now, ArcAbilityPhase.Active, ability.States.Active);
 
     /// <summary>Stops it at once, wherever it is.</summary>
     /// <param name="now">Raid clock, in seconds.</param>

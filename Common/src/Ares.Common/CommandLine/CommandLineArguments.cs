@@ -93,6 +93,20 @@ public sealed class CommandLineArguments
             : throw new CommandLineException($"--{name} expects an integer");
     }
 
+    /// <summary>The value of <c>--name</c>, a number such as <c>0.5</c>, or <paramref name="fallback"/> when absent.</summary>
+    public double GetDouble(string name, double fallback)
+    {
+        string? text = GetString(name);
+        if (text is null)
+        {
+            return fallback;
+        }
+
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && double.IsFinite(value)
+            ? value
+            : throw new CommandLineException($"--{name} expects a number such as 0.5");
+    }
+
     /// <summary>Throws when an option was given that the program never asked for.</summary>
     public void RejectUnknown()
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using Ares.Raid.World;
 using Ares.Raid.World.Collision;
@@ -28,6 +29,28 @@ public sealed class ArcManeuverTests
         yard.Player(1400);
         yard.Fight();
         yard.Until(() => yard.Bullets.Count > 0 || yard.Blasts.Count > 0, 60);
+    }
+
+    [Theory]
+    [InlineData("queen", 0, 60)]
+    [InlineData("queen", 3, 120)]
+    [InlineData("matriarch", 0, 60)]
+    public void A_giant_goes_around_a_wall_to_where_it_sees_its_target(string name, int legsLost, double seconds)
+    {
+        ArcClass type = Arcs.All.Single(arc => arc.Name == name);
+        Vector3D place = WalkerYard.Place;
+        WalkerYard yard = new(type, shutIn: false, WalkerYard.CallsNoOne, (place with { X = place.X + 2600, Z = WalkerYard.FloorHeight + 1000 }, new Vector3(50, 600, 1000)));
+        yard.Run(1);
+        yard.Player(2900);
+        yard.Fight();
+        foreach (int weakPoint in type.ChainedParts.Keys.Order().Take(legsLost))
+        {
+            Assert.NotNull(yard.Arcs.Break(yard.Arc, weakPoint.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        yard.Run(0.5);
+        Assert.False(yard.Arcs.Perception(yard.Arc).TargetVisible);
+        yard.Until(() => yard.Arcs.Perception(yard.Arc).TargetVisible, seconds);
     }
 
     [Fact]
@@ -93,5 +116,39 @@ public sealed class ArcManeuverTests
 
         Assert.InRange(seen, 10, 60);
         Assert.InRange(farthest, 0, 6000);
+    }
+
+    // As far away from that player as a giant stops.
+    [Theory]
+    [InlineData("queen", 9500, 24400)]
+    [InlineData("queen", 6000, 24500)]
+    [InlineData("matriarch", 9500, 24400)]
+    public void A_giant_goes_on_moving_while_it_does_not_see_a_player_in_a_building(string name, double x, double y)
+    {
+        const ulong Player = 0x5151;
+        RaidGameData game = RealMaps.Game(GameNames.Maps.PendolaPass);
+        ScriptedPlayer session = new(gameData: game, collision: RealMaps.Collision(GameNames.Maps.PendolaPass));
+        ArcSensedPlayer player = new(Player, new Vector3D(7476, 22332, -13815), default, CharacterStance.Stand, false, LocoMode.Still, null) { Status = PlayerStateStatus.Alive };
+        WorldArcs arcs = new ArcYard { Game = game, Collision = session.Raid.Collision!, Ways = game.GroundPaths(), Players = () => [player], Change = WalkerYard.CallsNoOne }.Build(session);
+        WorldArc arc = arcs.Spawn(Arcs.All.Single(type => type.Name == name), new Vector3D(x, y, -13600), default)!;
+        (double seen, double walked, double still, double longest) = (0, 0, 0, 0);
+        Vector3D before = arcs.Pose(arc).Location;
+        for (int frame = 1; frame <= 60 * 30; frame++)
+        {
+            if (frame % 150 == 1)
+            {
+                arcs.Provoke(arc, Player, player.Location, frame * Step);
+            }
+
+            arcs.Advance(frame * Step);
+            Vector3D at = arcs.Pose(arc).Location;
+            double moved = ArcRoutes.Distance(at, before);
+            bool sees = arcs.Perception(arc).TargetVisible;
+            (before, walked, seen) = (at, walked + moved, seen + (sees ? Step : 0));
+            still = sees || moved > 50 * Step ? 0 : still + Step;
+            longest = Math.Max(longest, still);
+        }
+
+        Assert.True(seen > 10 || longest < 15, $"saw it for {seen:0.0} s, walked {walked:0} cm, stood blind for {longest:0.0} s");
     }
 }

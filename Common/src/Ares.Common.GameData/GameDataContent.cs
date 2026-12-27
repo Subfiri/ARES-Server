@@ -58,8 +58,17 @@ public sealed record GameDataContent
     /// <summary><see cref="GameTables.HealingItems"/>.</summary>
     public ImmutableArray<HealingItemDefinition> HealingItems { get; init; } = [];
 
+    /// <summary><see cref="GameTables.GadgetItems"/>, empty when the table is missing.</summary>
+    public ImmutableArray<GadgetItemDefinition> GadgetItems { get; init; } = [];
+
+    /// <summary><see cref="GameTables.Cameras"/>, empty when the table is missing: no photo can be taken then.</summary>
+    public ImmutableArray<CameraItemDefinition> Cameras { get; init; } = [];
+
     /// <summary><see cref="GameTables.JumpMines"/>, empty when the table is missing: no mine can be put down then.</summary>
     public ImmutableArray<JumpMineDefinition> JumpMines { get; init; } = [];
+
+    /// <summary><see cref="GameTables.Throwables"/>, empty when the table is missing: no extracted throwable definitions are loaded then.</summary>
+    public ImmutableArray<ThrowableDefinition> Throwables { get; init; } = [];
 
     /// <summary><see cref="GameTables.EmperorBeacons"/>, empty when the table is missing: no drop can be called then.</summary>
     public ImmutableArray<EmperorBeaconDefinition> EmperorBeacons { get; init; } = [];
@@ -73,11 +82,32 @@ public sealed record GameDataContent
     /// <summary><see cref="GameTables.Carryables"/>, empty when the table is missing. Data with maps has to have it.</summary>
     public ImmutableArray<CarryableDefinition> Carryables { get; init; } = [];
 
+    /// <summary><see cref="GameTables.CrashedArcs"/>, empty when the table is missing: the maps then have no crashed ARCs.</summary>
+    public ImmutableArray<CrashedArc> CrashedArcs { get; init; } = [];
+
+    /// <summary><see cref="GameTables.LandedProbes"/>, empty when the table is missing: no ARC Probes land during raids then.</summary>
+    public ImmutableArray<LandedProbe> LandedProbes { get; init; } = [];
+
+    /// <summary><see cref="GameTables.BuriedLoot"/>, null when the table is missing: nothing is buried then.</summary>
+    public BuriedLoot? BuriedLoot { get; init; }
+
     /// <summary><see cref="GameTables.PingInfos"/>, empty when the table is missing: pings then have no name or icon of their target.</summary>
     public ImmutableArray<PingInfo> PingInfos { get; init; } = [];
 
     /// <summary><see cref="GameTables.ItemPingInfos"/>, empty when the table is missing: pings on items then have no name or icon.</summary>
     public ImmutableArray<ItemPingInfo> ItemPingInfos { get; init; } = [];
+
+    /// <summary><see cref="GameTables.QuestTargets"/>, empty when the table is missing.</summary>
+    public ImmutableArray<QuestTarget> QuestTargets { get; init; } = [];
+
+    /// <summary><see cref="GameTables.QuestEnemies"/>, empty when the table is missing.</summary>
+    public ImmutableArray<QuestEnemy> QuestEnemies { get; init; } = [];
+
+    /// <summary><see cref="GameTables.QuestItemGroups"/>, empty when the table is missing.</summary>
+    public ImmutableArray<QuestItemGroups> QuestItemGroups { get; init; } = [];
+
+    /// <summary><see cref="GameTables.QuestClasses"/>, empty when the table is missing.</summary>
+    public ImmutableArray<QuestClass> QuestClasses { get; init; } = [];
 
     /// <summary><see cref="GameTables.MenuAugments"/>.</summary>
     public ImmutableArray<MenuItem> MenuAugments { get; init; } = [];
@@ -177,6 +207,9 @@ public sealed record GameDataContent
 
     /// <summary><see cref="GameTables.ArcFlames"/>.</summary>
     public ImmutableArray<ArcFlameSet> ArcFlames { get; init; } = [];
+
+    /// <summary><see cref="GameTables.ArcLasers"/>; empty for game data extracted by a version without it.</summary>
+    public ImmutableArray<ArcLaserSet> ArcLasers { get; init; } = [];
 
     /// <summary><see cref="GameTables.ArcRams"/>.</summary>
     public ImmutableArray<ArcRamSet> ArcRams { get; init; } = [];

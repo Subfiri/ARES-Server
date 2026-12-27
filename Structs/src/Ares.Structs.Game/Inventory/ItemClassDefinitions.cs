@@ -311,12 +311,16 @@ public static class ShieldItemDefaults
     public static IReadOnlyList<ArmorZone> ArmorZones { get; } = [ArmorZone.Body];
 }
 
-/// <summary>An augment: the loadout frame it gives the raider and its carrying limit.</summary>
+/// <summary>An augment: the loadout frame it gives the raider, its carrying limit and the skills it attaches.</summary>
 /// <param name="TechnicalName">Name of the augment's item data asset.</param>
 /// <param name="AssetId">The augment's menu asset id (<see cref="ItemDefinition.AssetId"/>).</param>
 /// <param name="FrameAssetId">Asset id of the loadout frame it selects.</param>
 /// <param name="MaxWeight">Carrying limit while it is equipped (<c>MaxWeight</c>).</param>
-public sealed record AugmentDefinition(string TechnicalName, long AssetId, long FrameAssetId, double MaxWeight);
+public sealed record AugmentDefinition(string TechnicalName, long AssetId, long FrameAssetId, double MaxWeight)
+{
+    /// <summary>Asset ids of the character skills this augment attaches (<c>AttachedSkills</c>).</summary>
+    public IReadOnlyList<long> AttachedSkillAssetIds { get; init; } = [];
+}
 
 /// <summary>A loadout frame: the container slots of a raider's equipment, one per container type.</summary>
 /// <param name="TechnicalName">Name of the frame's data asset.</param>

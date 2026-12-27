@@ -1,3 +1,4 @@
+using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.World;
 
 namespace Ares.Structs.Game.Enemies;
@@ -26,6 +27,24 @@ public static class BullyArc
     /// <summary>Capability id with which it throws players off its back.</summary>
     public const byte ThrowOffCapabilityId = 7;
 
+    /// <summary>How many animations it has (<see cref="ArcAnimations"/>).</summary>
+    public const int AnimationCount = 7;
+
+    /// <summary>The animation with which it gets ready when it is alerted. The next one is the same for when it starts to fight.</summary>
+    public const int AlertedAnimation = 0;
+
+    /// <summary>The animation with which it calms down after it was alert. The next one is the same for after a fight.</summary>
+    public const int CalmedAnimation = 2;
+
+    /// <summary>The animation that raises its launcher.</summary>
+    public const int RaiseLauncherAnimation = 4;
+
+    /// <summary>The animation that lowers its launcher.</summary>
+    public const int LowerLauncherAnimation = 5;
+
+    /// <summary>The animation that opens its head for the shotgun, and played backward closes it.</summary>
+    public const int OpenHeadAnimation = 6;
+
     // Numbered as in the game's state machine. That they follow each other as those of other abilities do is assumed. It has
     // the same states for a shot that works and one that does not.
     private static readonly AbilityStates s_shotgunStates = new(
@@ -48,7 +67,14 @@ public static class BullyArc
         "bully",
         new ArchetypeClass("/Game/Pioneer/Enemies/Tarragon/C_Tarragon_01.C_Tarragon_01_C", "/Game/Pioneer/Enemies/Tarragon/C_Tarragon_01.Default__C_Tarragon_01_C"),
         "DA_EnemyType_Tarragon_01",
-        BombardierArc.Class.Blackboard,
+        BombardierArc.Class.Blackboard with
+        {
+            InitialState =
+            [
+                .. BombardierArc.Class.Blackboard.InitialState.SkipLast(1),
+                new PendulumVariable(BastionArc.AnimationsSlot, 36, 1, ArcAnimations.DescriptorId, ArcAnimations.Unplayed(AnimationCount).Values()),
+            ],
+        },
         ArcAttributeSets.TwoPartSets,
         30000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [BullyLauncher.StateMachineClass] = BullyLauncher.States })
@@ -63,6 +89,24 @@ public static class BullyArc
         Shotgun = new ArcAbility(ShotgunCapabilityId, s_shotgunStates),
         Ram = CometAbilities.Ram with { CapabilityId = ChargeCapabilityId },
         ThrowOff = new ArcThrowOff(ThrowOffCapabilityId, FramePartId),
+        Animations = new ArcAnimationSet(BastionArc.AnimationsSlot, AnimationCount,
+        [
+            new ArcAlertnessAnimation(AlertedAnimation, ArcAiState.Alert, Restarts: true),
+            new ArcAlertnessAnimation(AlertedAnimation + 1, ArcAiState.Combat, Restarts: true),
+            new ArcAlertnessAnimation(CalmedAnimation, ArcAiState.Idle, ArcAiState.Alert, Restarts: true),
+            new ArcAlertnessAnimation(CalmedAnimation + 1, ArcAiState.Idle, ArcAiState.Combat, Restarts: true),
+        ])
+        {
+            OnWeapon =
+            [
+                new ArcWeaponAnimation(RaiseLauncherAnimation, BullyLauncher.CapabilityId, ArcWeaponStage.WindingUp) { Restarts = true, Timed = true },
+                new ArcWeaponAnimation(LowerLauncherAnimation, BullyLauncher.CapabilityId, ArcWeaponStage.CoolingDown) { Restarts = true, Timed = true },
+                new ArcWeaponAnimation(OpenHeadAnimation, ShotgunCapabilityId, ArcWeaponStage.WindingUp) { BackOnceFired = true, Restarts = true, Timed = true },
+            ],
+        },
+
+        // The weak point of each leg takes the lower half of the leg along.
+        ChainedParts = new Dictionary<int, IReadOnlyList<int>> { [38] = [33], [45] = [40], [52] = [47], [59] = [54] },
     };
 }
 

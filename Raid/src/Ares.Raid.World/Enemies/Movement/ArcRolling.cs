@@ -57,6 +57,8 @@ internal sealed class ArcRolling : ArcGround, IArcCharger
 
     Double3 IArcCharger.Velocity => Double3.From(Ball.Velocity);
 
+    bool IArcCharger.Moves => true;
+
     /// <inheritdoc/>
     public double ChaseSpeed => _profile.Chase.Speed;
 

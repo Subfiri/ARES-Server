@@ -35,11 +35,12 @@ public sealed record ArcBuild
     public ArcWeapon? UnknownWeapon { get; private init; }
 
     /// <summary>
-    /// Whether its profile tells how it shoots or when it stomps or lets out a shockwave, but the game data has no such weapon, stomp
-    /// or shockwave: it was extracted by an older version, and the ARC does not use that attack.
+    /// Whether its profile tells how it shoots or when it stomps, lets out a shockwave or fires a laser, but the game data has no such
+    /// weapon, stomp, shockwave or laser: it was extracted by an older version, and the ARC does not use that attack.
     /// </summary>
     public bool LacksAttacks => (Profile.Shooting is not null && Weapon is null && UnknownWeapon is null) || (Profile.Stomp is not null && Stomp is null)
-        || Profile.Shockwaves.Any(tuned => Explosions.All(wave => wave.CapabilityId != tuned.CapabilityId));
+        || Profile.Shockwaves.Any(tuned => Explosions.All(wave => wave.CapabilityId != tuned.CapabilityId))
+        || Profile.Lasers?.Choices.Any(choice => Lasers.All(laser => laser.CapabilityId != choice.CapabilityId)) == true;
 
     /// <summary>The shotgun it has next to its weapon, or null for an ARC without one.</summary>
     public ArcWeapon? Shotgun { get; private init; }
@@ -52,6 +53,9 @@ public sealed record ArcBuild
 
     /// <summary>The ram it charges with, or null for an ARC that does not.</summary>
     public ArcRam? Ram { get; private init; }
+
+    /// <summary>Its lasers.</summary>
+    public IReadOnlyList<ArcLaser> Lasers { get; private init; } = [];
 
     /// <summary>The shrapnel blast it throws, or null for an ARC that throws none.</summary>
     public ArcShrapnel? Shrapnel { get; private init; }
@@ -94,6 +98,7 @@ public sealed record ArcBuild
                 : null,
             SelfDestruct = explosions.FirstOrDefault(explosion => arc.TurretStates.ContainsKey(explosion.StateMachineClass)),
             Ram = arc.Ram is { } charge ? data.ArcRams.ByClass.GetValueOrDefault(path)?.Rams.FirstOrDefault(ram => ram.CapabilityId == charge.CapabilityId) : null,
+            Lasers = data.ArcLasers.ByClass.GetValueOrDefault(path)?.Lasers ?? [],
             Shrapnel = arc.Shrapnel is { } burst
                 ? data.ArcShrapnel.ByClass.GetValueOrDefault(path)?.Blasts.FirstOrDefault(blast => blast.Weapon.CapabilityId == burst.CapabilityId)
                 : null,

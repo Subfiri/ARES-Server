@@ -133,7 +133,7 @@ internal sealed class PlayerHarvesterBoxes : ITimedFamily, IHeldDevices<(int Box
         }
 
         Loaded++;
-        player.Raid.Experience.Interacted(player.Member, player.Raid.CoreCatalogs!.Boxes.Interaction(device.Box, device.Use), [GameNames.Interactions.PowerHarvesterCore], first: true);
+        player.Raid.Interacted(player.Member, player.Raid.CoreCatalogs!.Boxes.Interaction(device.Box, device.Use), [GameNames.Interactions.PowerHarvesterCore], first: true);
         return true;
     }
 

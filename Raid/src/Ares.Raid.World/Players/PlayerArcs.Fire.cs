@@ -11,7 +11,7 @@ internal sealed partial class PlayerArcs
     // Seconds between two steps of a client's ARC weapons (UPioneerConstructableCapabilityService.TickFrequency, 33 Hz).
     private const double WeaponStepSeconds = 0.03;
 
-    // The ARC's capability calls the client lacks, as reliable bunches, one per moment of fire with its calls in order.
+    // The calls on the ARC's components the client lacks, as reliable bunches, one per moment of fire with its calls in order.
     // A call that names a target waits until the client can resolve it; the service itself was named while the channel
     // opened. What follows a start waits for the client's next step: a start resets the weapon at the step after the one it
     // came in, which would undo a wind-up that came along with it, and with it the laser. The attacks that ran when the
@@ -33,11 +33,11 @@ internal sealed partial class PlayerArcs
                     return link;
                 }
 
-                sender.Queue(ArcCapabilityService.CallBunch(arc, link.Channel, starts));
+                sender.Queue(player.Raid.Arcs.CallBunch(arc, link.Channel, starts));
                 return link with { Running = [.. link.Running.Where(message => !IsStart(message))], StartSentAt = now };
             }
 
-            sender.Queue(ArcCapabilityService.CallBunch(arc, link.Channel, link.Running));
+            sender.Queue(player.Raid.Arcs.CallBunch(arc, link.Channel, link.Running));
             link = link with { Running = [] };
         }
 
@@ -60,7 +60,7 @@ internal sealed partial class PlayerArcs
                 end++;
             }
 
-            ArcFireMessage[] calls = [.. pending[index..end].Where(ArcCapabilityService.IsCall)];
+            ArcFireMessage[] calls = [.. pending[index..end].Where(WorldArcs.IsCall)];
             if (calls.Length > 0)
             {
                 if (!TargetsNamed(player, sender, calls))
@@ -68,7 +68,7 @@ internal sealed partial class PlayerArcs
                     break;
                 }
 
-                sender.Queue(ArcCapabilityService.CallBunch(arc, link.Channel, calls));
+                sender.Queue(player.Raid.Arcs.CallBunch(arc, link.Channel, calls));
             }
 
             cursor += end - index;

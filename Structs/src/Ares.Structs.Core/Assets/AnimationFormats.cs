@@ -63,6 +63,9 @@ public static class AnimationFormats
     /// <summary>Member index of the first translation curve (X) of a translate-rotate curve asset; Y and Z follow, then the rotation.</summary>
     public const int TranslateRotateCurveTranslation = 0;
 
+    /// <summary>Member index of the first rotation curve (roll, about X) of a translate-rotate curve asset; pitch (Y) and yaw (Z) follow.</summary>
+    public const int TranslateRotateCurveRotation = 3;
+
     /// <summary>End of the object path of the codec that stores a sequence's float curves as compressed rich curves.</summary>
     public const string CurveCodecName = "DefaultAnimCurveCompressionSettings:CurveCompressionCodec";
 

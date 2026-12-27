@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Ares.GameDataExtract.Packages;
+using Ares.Structs.Core.Geometry;
 
 namespace Ares.GameDataExtract.Blueprints;
 
@@ -86,10 +87,12 @@ internal sealed class BlueprintFunction
             ScriptToken.LetBool or ScriptToken.LetObject or ScriptToken.ArrayElement => Of(null, Next(), Next()),
             ScriptToken.Context or ScriptToken.ContextFailSilent => Context(),
             ScriptToken.VirtualFunction or ScriptToken.LocalVirtualFunction => new ScriptExpression(token, offset, Name(), Until(ScriptToken.EndFunctionParameters)),
-            ScriptToken.FinalFunction or ScriptToken.LocalFinalFunction or ScriptToken.CallMath =>
+            ScriptToken.FinalFunction or ScriptToken.LocalFinalFunction or ScriptToken.CallMath or ScriptToken.CallMulticastDelegate =>
                 new ScriptExpression(token, offset, Object(), Until(ScriptToken.EndFunctionParameters)),
             ScriptToken.FloatConstant => Of((double)BitConverter.Int32BitsToSingle(Int32())),
             ScriptToken.DoubleConstant => Of(Double()),
+            ScriptToken.Int64Constant => Of(Int64()),
+            ScriptToken.RotationConstant => Of(new Rotator(Double(), Double(), Double())),
             ScriptToken.ObjectConstant => Of(Object()),
             ScriptToken.NameConstant => Of(Name()),
             ScriptToken.ByteConstant or ScriptToken.IntConstantByte => Of((int)Byte()),
@@ -181,6 +184,8 @@ internal sealed class BlueprintFunction
         Advance(sizeof(int), sizeof(int));
         return _package.ReadInt32(_at - sizeof(int));
     }
+
+    private long Int64() => (uint)Int32() | ((long)Int32() << 32);
 
     private double Double()
     {

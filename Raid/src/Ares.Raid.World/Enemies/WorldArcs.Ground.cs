@@ -95,7 +95,11 @@ public sealed partial class WorldArcs
             ArcStandingProfile standing => new ArcStanding(standing, arc.Class.WreckBody, arc.Location, arc.Rotation, post, collision),
             ArcCrawlingProfile crawling => new ArcCrawling(crawling, arc.Class.WreckBody, arc.Location, yaw, collision, PathsOf(arc.Class), seed),
             ArcWalkingProfile walking when _builds[arc.Class].Walker is { } walker =>
-                new ArcWalking(walking, walker, arc.Location, yaw, collision, PathsOf(arc.Class), route, seed) { LowerLegs = arc.Class.Feet?.LowerLegs },
+                new ArcWalking(walking, walker, arc.Location, yaw, collision, PathsOf(arc.Class), route, seed)
+                {
+                    LowerLegs = arc.Class.Feet?.LowerLegs,
+                    HeadPartTurns = arc.Class.HeadPartTurns,
+                },
             _ => throw new ArgumentException("Not a way to move on the ground", nameof(movement)),
         };
         _arcs.Add(arc);
@@ -111,8 +115,9 @@ public sealed partial class WorldArcs
             Animate(arc, animator, motion, ground, perception, now);
         }
 
-        // Stunned it stands still and faces no one; what is mounted somewhere does not turn at all.
-        if (!motion.Stunned)
+        // Stunned or staggering it stands still and faces no one; what is mounted somewhere does not turn at all.
+        ground.Slump(motion.Staggered && !IsWreck(arc));
+        if (!motion.Helpless)
         {
             ground.Advance(now, perception, AbilityHoldsStill(motion));
         }
@@ -142,14 +147,28 @@ public sealed partial class WorldArcs
         motion.WreckSettled = ground.AtRest;
     }
 
-    // A ball opens the half that faces its target while it burns, and closes afterwards or when it dies.
+    // A ball opens the half that faces its target while it burns, and closes afterwards or when it dies. The cover of a
+    // giant's core stays as it was when it dies: the core is searched there.
     private void Animate(WorldArc arc, ArcAnimator animator, ArcMotion motion, ArcGround ground, ArcPerception perception, double now)
     {
         bool dead = IsWreck(arc);
+        animator.Stagger(motion.Staggered);
         if (!dead)
         {
             animator.Update(now, perception.Alertness);
             animator.Shoot(motion.Gun is { Fires: true });
+            if (arc.Class.Animations is { OnWeapon.Count: > 0 })
+            {
+                foreach (IArcWeaponAbility weapon in motion.Abilities.OfType<IArcWeaponAbility>())
+                {
+                    animator.Follow(now, now - _worldStart, weapon.CapabilityId, weapon.Stage);
+                }
+            }
+
+            if (arc.Class.Animations is { CoreCover: not null })
+            {
+                animator.CoverCore(now, motion.Abilities.Any(static ability => ability is { Kind: ArcAbilityKind.ShockwavesAndJumps or ArcAbilityKind.Laser, Idle: false }), motion.Stunned, motion.Shield is { View.Up: true });
+            }
         }
 
         if (arc.Class.Animations is { Sides: { Count: > 0 } sides } && ground is ArcRolling ball)

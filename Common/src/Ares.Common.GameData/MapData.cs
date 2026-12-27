@@ -46,6 +46,8 @@ public sealed class MapData
         DynamicLootGroups = Resolved(content.DynamicLootGroups, DynamicLootSpawners);
         CarryableSpawners = content.CarryableSpawners;
         CarryableGroups = Resolved(content.CarryableGroups, CarryableSpawners);
+        CrashedArcSpawners = content.CrashedArcSpawners;
+        CrashedArcGroups = Resolved(content.CrashedArcGroups, CrashedArcSpawners);
         HashSet<string> areas = [.. PointsOfInterest.Select(area => area.Actor)];
         if (content.DynamicLootValues.FirstOrDefault(group => group.Areas.Any(area => !areas.Contains(area.Actor))) is { } groupWithoutArea)
         {
@@ -66,12 +68,23 @@ public sealed class MapData
         PowerGenerators = content.PowerGenerators;
         Harvesters = content.Harvesters;
         LandedExtractors = content.LandedExtractors;
+        ProbeLandings = content.ProbeLandings;
         BeaconPanels = content.BeaconPanels;
         LaunchTowerBoxes = content.LaunchTowerBoxes;
         Husks = content.Husks;
         SupplyDepots = content.SupplyDepots;
         FlashFreezes = content.FlashFreezes;
-        QuestObjects = content.QuestObjects;
+        QuestUses = content.QuestObjects;
+        QuestObjects =
+        [
+            .. from item in QuestUses
+               let limited = item.Interactions.Where(interaction => interaction.Limited).ToImmutableArray()
+               where !limited.IsEmpty
+               select item with { Interactions = limited },
+        ];
+        QuestAreas = MapQuestAreas.Of(content.QuestAreas, PointsOfInterest)
+            ?? throw Malformed("a quest area without a shape is no point of interest");
+        QuestPhotoTargets = content.QuestPhotoTargets;
         Bridges = content.Bridges;
         BirdFlocks = content.BirdFlocks;
         DistantLandings = content.DistantLandings;
@@ -188,6 +201,12 @@ public sealed class MapData
     /// <summary>The groups that pick which of those run, with their spawners resolved.</summary>
     public ImmutableArray<DynamicLootGroup> CarryableGroups { get; }
 
+    /// <summary>The spawners of crashed ARCs; none in game data older than them.</summary>
+    public ImmutableArray<DynamicLootSpawner> CrashedArcSpawners { get; }
+
+    /// <summary>The groups that pick which of those run, with their spawners resolved.</summary>
+    public ImmutableArray<DynamicLootGroup> CrashedArcGroups { get; }
+
     /// <summary>The groups that pick which points of interest get another loot value for a raid.</summary>
     public ImmutableArray<DynamicLootValueGroup> DynamicLootValues { get; }
 
@@ -275,6 +294,9 @@ public sealed class MapData
     /// <summary>The extractors ARCs bring down to the map, for each data layer with places for them; a round has one of these layers at most.</summary>
     public ImmutableArray<ExtractorLandings> LandedExtractors { get; }
 
+    /// <summary>When and where ARC Probes land during raids, for each activity that brings them; none on a map without any.</summary>
+    public ImmutableArray<ProbeLandings> ProbeLandings { get; }
+
     /// <summary>The panels that hold an Emperor Beacon in rounds with the Redirection condition; null on a map without any.</summary>
     public BeaconPanels? BeaconPanels { get; }
 
@@ -290,8 +312,20 @@ public sealed class MapData
     /// <summary>The blizzards that come and go in raids on the map; null on a map without any, and in game data older than them.</summary>
     public FlashFreezes? FlashFreezes { get; }
 
-    /// <summary>The placed objects only players on a quest may use; none in game data older than them.</summary>
+    /// <summary>The placed objects only players on a quest may use, with those interactions alone; none in game data older than them.</summary>
     public ImmutableArray<QuestObject> QuestObjects { get; }
+
+    /// <summary>
+    /// Every placed object whose use counts for a quest, <see cref="QuestObjects"/> and those everyone may use; only the former in
+    /// game data older than the others.
+    /// </summary>
+    public ImmutableArray<QuestObject> QuestUses { get; }
+
+    /// <summary>The areas quests refer to; none in game data older than them.</summary>
+    public MapQuestAreas QuestAreas { get; }
+
+    /// <summary>What photos for quests have to show; none in game data older than them.</summary>
+    public ImmutableArray<QuestPhotoTarget> QuestPhotoTargets { get; }
 
     /// <summary>The bridges that move, with their levers; none on most maps, and in game data older than them.</summary>
     public ImmutableArray<BridgeGroup> Bridges { get; }

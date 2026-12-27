@@ -1,3 +1,4 @@
+using Ares.Common.Game.Quests;
 using Ares.Structs.Backend.Progression;
 
 namespace Ares.Common.Game.Inventory;
@@ -72,6 +73,12 @@ public sealed record RaidResult(string TicketId, long UserId, long Revision, str
 
     /// <summary>Seconds between the player's spawn and the end of their raid; zero when they never spawned.</summary>
     public double Seconds { get; init; }
+
+    /// <summary>
+    /// The goals of accepted quests that got further in the raid, as far as the player keeps it. Raid decides what they keep,
+    /// and leaves out goals Host counts itself (<see cref="QuestAction.CountsOwnedItems"/>).
+    /// </summary>
+    public IReadOnlyList<QuestProgress> Quests { get; init; } = [];
 }
 
 /// <summary>Validation of raid results.</summary>
@@ -104,9 +111,9 @@ public static class RaidResults
 
         if (result.UserId <= 0 || result.Revision < 0 || result.Experience < 0 || !double.IsFinite(result.Seconds) || result.Seconds < 0
             || result.Outcome is not (RaidOutcomes.Extracted or RaidOutcomes.Lost or RaidOutcomes.Returned)
-            || result.Items is not { Count: <= InventorySnapshots.MaximumItems })
+            || result.Items is not { Count: <= InventorySnapshots.MaximumItems } || !QuestProgressLists.Valid(result.Quests))
         {
-            throw new InvalidDataException("Invalid raid result identity, experience, time, outcome or size");
+            throw new InvalidDataException("Invalid raid result identity, experience, time, outcome, size or quest progress");
         }
 
         HashSet<(string, int)> positions = [];

@@ -48,7 +48,7 @@ public sealed partial class WorldArcs
         motion.Hit?.Thrust = 1;
     }
 
-    // What the abilities of a stunned ARC know: it fights no one, and no part they need works.
-    private static ArcSituation StunnedIn(ArcMotion motion, ArcSituation situation) =>
+    // What the abilities of an ARC know that is stunned or staggers: it fights no one, and no part they need works.
+    private static ArcSituation HelplessIn(ArcMotion motion, ArcSituation situation) =>
         situation with { Stunned = true, Held = true, Health = motion.StunnedHealth, InCombat = false, Target = 0, TargetLocation = null };
 }

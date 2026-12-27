@@ -83,6 +83,7 @@ internal sealed class WalkerYard
             BlastLanded = Blasts.Add,
             BumpLanded = Bumps.Add,
             BurnLanded = Burns.Add,
+            LaserLanded = Lasers.Add,
             Change = change,
         }.Build();
         Arc = shutIn
@@ -125,9 +126,14 @@ internal sealed class WalkerYard
 
     public List<ArcBurnLanding> Burns { get; } = [];
 
+    public List<ArcLaserLanding> Lasers { get; } = [];
+
     public double Now => _frame * Step;
 
     public ArcPose Pose => Arcs.Pose(Arc);
+
+    /// <summary>The animations clients are told to play, none for a class without.</summary>
+    public IReadOnlyList<ArcAnimation> Animations => ArcAnimations.Read(Arcs.State(Arc)[BastionArc.AnimationsSlot].Value).Animations;
 
     // How high its middle is above the floor.
     public double Height => Pose.Location.Z - FloorHeight;

@@ -190,7 +190,7 @@ internal sealed class PlayerSupplyDepots(ChannelRange channels) : ILootingFamily
         }
 
         Delivered++;
-        raid.Experience.Interacted(player.Member, raid.SupplyDepotCatalog!.Interaction(device, SupplyDepotUse.Deliver), raid.SupplyDepots.Design.Deliveries, first: true);
+        raid.Interacted(player.Member, raid.SupplyDepotCatalog!.Interaction(device, SupplyDepotUse.Deliver), raid.SupplyDepots.Design.Deliveries, first: true);
         return true;
     }
 

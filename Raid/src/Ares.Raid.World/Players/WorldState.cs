@@ -91,6 +91,9 @@ public sealed record WorldPlayer(
     /// <summary>The controller's announcement component (<see cref="StageTimeAnnouncements.ComponentName"/>).</summary>
     public ulong Announcements { get; init; }
 
+    /// <summary>The controller's quest component (<see cref="PlayerClasses.QuestComponent"/>).</summary>
+    public ulong Quests { get; init; }
+
     /// <summary>The components the raid's map condition grants the character, in the order of <see cref="WorldImports.RoundComponents"/>.</summary>
     public IReadOnlyList<ulong> RoundComponents { get; init; } = [];
 
@@ -295,7 +298,7 @@ public sealed partial class WorldState
             player = player with { Interactor = Next(), EndOfRound = Next(), AiTarget = Next(), BulletProxy = Next(), Emote = Next(), PlayableAreaAgent = Next(), Announcements = Next() };
             player = player with { FieldCrafting = Next(), FieldRepair = Next() };
             player = player with { RoundComponents = [.. _imports.RoundComponents.Select(_ => Next())] };
-            player = player with { Courier = Next() };
+            player = player with { Courier = Next(), Quests = Next() };
             _players[principal.UserId] = player;
             return player;
         }

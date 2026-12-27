@@ -73,10 +73,7 @@ public sealed partial class RaidInventory
 
         List<ContainerItem> gained = New(yield, item.Amount);
         gained.AddRange(InstalledMods(item));
-        if (item.AmmoInClip > 0 && !FilledByOneRound(item) && Items.Traits.Of(item.AssetIndex).Ammunition is { } ammo)
-        {
-            gained.AddRange(New([new ItemAssetAmount(Items.AssetIds[checked((ushort)ammo)], item.AmmoInClip)], 1));
-        }
+        gained.AddRange(Unloaded(item, item.AmmoInClip));
 
         ItemContainerState[] containers = [.. Containers];
         Replace(containers, position, null);
@@ -87,6 +84,24 @@ public sealed partial class RaidInventory
         }
 
         Finish([.. containers], gained);
+        return true;
+    }
+
+    /// <summary>
+    /// Takes the rounds out of a gun's magazine and gives them to the player as a pickup would; what finds no room is dropped.
+    /// </summary>
+    /// <param name="id">Inventory identity of the gun, in the player's containers or the open world container.</param>
+    /// <returns>False, with nothing changed, when no such gun is there, it is empty or one round fills its magazine.</returns>
+    public bool Unload(Guid id)
+    {
+        if (Find(id, true) is not { } position || Item(position) is not { } gun || Unloaded(gun, gun.AmmoInClip) is not { Count: > 0 } rounds)
+        {
+            return false;
+        }
+
+        ItemContainerState[] containers = [.. Containers];
+        Replace(containers, position, gun with { AmmoInClip = 0 });
+        Finish([.. containers], rounds);
         return true;
     }
 
@@ -119,9 +134,17 @@ public sealed partial class RaidInventory
     // Commits a set with new items added to it; what finds no room is dropped.
     private void Finish(List<ItemContainerState> containers, IEnumerable<ContainerItem> gained)
     {
-        ContainerItem[] left = [.. gained.Select(item => item with { Amount = Give(containers, item), ModContainerId = null }).Where(item => item.Amount > 0)];
+        TakeIn(containers, gained);
         Commit([.. containers]);
-        Array.ForEach(left, _dropped.Enqueue);
+    }
+
+    // Adds new items to a set as a pickup would; what finds no room is dropped.
+    private void TakeIn(List<ItemContainerState> containers, IEnumerable<ContainerItem> gained)
+    {
+        foreach (ContainerItem left in gained.Select(item => item with { Amount = Give(containers, item), ModContainerId = null }).Where(item => item.Amount > 0))
+        {
+            _dropped.Enqueue(left);
+        }
     }
 
     // New items, each amount a number of times over, in stacks no larger than their greatest.

@@ -156,6 +156,20 @@ internal interface IArcSurroundings
     /// <param name="landing">The hit.</param>
     void Land(ArcRamLanding landing);
 
+    /// <summary>An ARC's laser hurts a player.</summary>
+    /// <param name="landing">The hit.</param>
+    void Land(ArcLaserLanding landing);
+
+    /// <summary>An ARC's laser starts to scorch the ground.</summary>
+    /// <param name="arc">The ARC.</param>
+    /// <param name="scorch">What the laser does to the ground (game data).</param>
+    /// <param name="body">The players' bodies.</param>
+    /// <param name="location">The first place, in world centimetres.</param>
+    /// <param name="normal">The way out of the ground there (unit).</param>
+    /// <param name="now">Raid clock, in seconds.</param>
+    /// <returns>The scorched ground, for the places that follow; null when its burn is not known.</returns>
+    WorldScorch? Scorch(WorldArc arc, ArcLaserScorch scorch, ArcTargetBody body, Vector3D location, Double3 normal, double now);
+
     /// <summary>A walking ARC's body or leg runs into a player.</summary>
     /// <param name="landing">The hit.</param>
     void Land(ArcBumpLanding landing);

@@ -14,6 +14,19 @@ public sealed partial class RaidInventory
         return Carried.SelectMany(container => container.Items).OfType<ContainerItem>().Where(item => assetIndexes.Contains(item.AssetIndex)).Sum(item => item.Amount);
     }
 
+    /// <summary>How many of an item the carried containers hold, counting stack amounts.</summary>
+    /// <param name="assetId">Asset id of the item.</param>
+    /// <returns>The amount carried.</returns>
+    public int Carrying(long assetId) => Carried.Sum(container => Holding(container, assetId));
+
+    /// <summary>How many of an item are in the Safe Pocket, counting stack amounts.</summary>
+    /// <param name="assetId">Asset id of the item.</param>
+    /// <returns>The amount.</returns>
+    public int InSafePouch(long assetId) => Holding(Containers[SafePouch], assetId);
+
+    private int Holding(ItemContainerState container, long assetId) =>
+        container.Items.OfType<ContainerItem>().Where(item => Items.AssetId(item) == assetId).Sum(item => item.Amount);
+
     /// <summary>Takes <paramref name="amount"/> items of <paramref name="assetIndexes"/> from the carried containers, first slots first.</summary>
     /// <param name="assetIndexes">Asset indexes of the items.</param>
     /// <param name="amount">How many to take.</param>

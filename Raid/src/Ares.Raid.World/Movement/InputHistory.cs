@@ -47,6 +47,8 @@ public sealed class InputHistory
     private static readonly PendulumScalarField s_positionY = (PendulumScalarField)s_positionFields[PendulumInput.PositionYField];
     private static readonly PendulumScalarField s_positionZ = (PendulumScalarField)s_positionFields[PendulumInput.PositionZField];
 
+    private static readonly PendulumQuaternionField s_cameraRotationField = (PendulumQuaternionField)s_positionFields[PendulumInput.CameraRotationField];
+
     private static readonly PendulumQuaternionField s_rotationField = (PendulumQuaternionField)
         PendulumRegistry.Descriptors[PendulumInput.SlotDescriptors[PendulumInput.ControlRotationSlot]].Fields[PendulumInput.ControlRotationField];
 
@@ -138,6 +140,19 @@ public sealed class InputHistory
         CameraOffset(frame) is { } camera && Position(frame) is { } feet && Yaw(frame) is { } yaw && Pitch(frame) is { } pitch
             ? new CameraView(WeaponAim.CameraPlace(feet, camera, yaw), new Rotator(double.RadiansToDegrees(pitch), double.RadiansToDegrees(yaw), 0))
             : null;
+
+    /// <summary>What a photo taken in a frame the client sent looks at, which need not be where the player aims: a selfie looks at them.</summary>
+    /// <param name="frame">Input frame.</param>
+    /// <returns>The view, or null when the frame is unknown or carries no position yet.</returns>
+    public CameraView? PhotoView(uint frame) =>
+        View(frame) is not { } view || PositionInput(frame) is not { } slot ? null
+        : PendulumCodec.Quaternion(s_cameraRotationField, slot.Value) is { NamesThreeComponents: true } rotation
+            ? view with
+            {
+                Aim = new Rotator(double.RadiansToDegrees(PendulumRotations.Pitch(rotation, s_cameraRotationField)),
+                    double.RadiansToDegrees(PendulumRotations.Yaw(rotation, s_cameraRotationField)), double.RadiansToDegrees(PendulumRotations.Roll(rotation, s_cameraRotationField))),
+            }
+            : view;
 
     /// <summary>Where the item in hand shoots from and what it points at in a frame the client sent.</summary>
     /// <param name="frame">Input frame.</param>

@@ -2,25 +2,23 @@ using Ares.Structs.Game.Inventory;
 
 namespace Ares.Raid.World.Inventory;
 
-/// <summary>The wear of carried items other than the equipped shield and the weapons.</summary>
+/// <summary>How fast gear wears in this raid, and the wear of carried items other than the equipped shield and the weapons.</summary>
 public sealed partial class RaidInventory
 {
+    private readonly double _wearRate;
+
     /// <summary>
     /// Wears a carried item: lowers its durability (a fraction of its maximum durability) by an amount, down to 0. The worn
     /// item is what the player carries home.
     /// </summary>
     /// <param name="item">Inventory identity of the item.</param>
-    /// <param name="fraction">Durability lost, as a fraction of maximum durability.</param>
+    /// <param name="fraction">Durability lost at the official rate, as a fraction of maximum durability.</param>
     /// <returns>Whether the durability changed: false for no wear, or when no carried container holds the item or it is worn out.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The amount is negative or not a finite number.</exception>
     public bool WearCarriedItem(Guid item, double fraction)
     {
-        if (!double.IsFinite(fraction) || fraction < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(fraction), fraction, "The wear must be a finite, non-negative number.");
-        }
-
-        if (fraction == 0)
+        double lost = DurabilityLost(fraction);
+        if (lost == 0)
         {
             return false;
         }
@@ -35,7 +33,7 @@ public sealed partial class RaidInventory
             }
 
             ContainerItem?[] contents = [.. updated[container].Items];
-            contents[slot] = worn with { Durability = Math.Max(0, worn.Durability - fraction) };
+            contents[slot] = worn with { Durability = Math.Max(0, worn.Durability - lost) };
             updated[container] = updated[container] with { Items = Array.AsReadOnly(contents) };
             Containers = Array.AsReadOnly(updated);
             Version++;
@@ -45,4 +43,9 @@ public sealed partial class RaidInventory
 
         return false;
     }
+
+    // The durability anything that wears gear takes from it in this raid. Every loss of durability goes through here.
+    private double DurabilityLost(double fraction) => double.IsFinite(fraction) && fraction >= 0
+        ? fraction * _wearRate
+        : throw new ArgumentOutOfRangeException(nameof(fraction), fraction, "The wear must be a finite, non-negative number.");
 }

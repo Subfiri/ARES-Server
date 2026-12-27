@@ -54,6 +54,18 @@ public sealed record RaidSettings(int LootCullDistance, int ExtractionSeconds, i
     /// </summary>
     public int ShieldSkillSlowdownPercent { get; init; } = DefaultShieldSkillSlowdownPercent;
 
+    /// <summary>Default of <see cref="GearWearRate"/>: as on the official servers.</summary>
+    public const double DefaultGearWearRate = 1;
+
+    /// <summary>Greatest <see cref="GearWearRate"/>.</summary>
+    public const double MaxGearWearRate = 100;
+
+    /// <summary>
+    /// How fast everything that loses durability in a raid wears (weapons, shields, tools): 1 as on the official servers,
+    /// 0 never, 2 twice as fast.
+    /// </summary>
+    public double GearWearRate { get; init; } = DefaultGearWearRate;
+
     /// <summary>Greatest <see cref="StartElapsedSeconds"/>.</summary>
     public const int MaxStartElapsedSeconds = 1800;
 

@@ -128,11 +128,28 @@ public sealed class EnergyShotgunTests
         weapons.Struck = strikes.Add;
 
         weapons.Apply(new WeaponInput(Press, Fire, 0, 0), aim: s_aim);
-        Run(weapons, Press + 1, Press + 20, 0);
-        Assert.Equal(0UL, Read(weapons, WeaponProtocol.WeaponFlagsField, Press + 20) & PelletHits.AwaitedMask);
-        weapons.Apply(new WeaponInput(Press + 21, 0, 0, 0), aim: s_aim, pellets: new PelletHits(0, [], []));
+        Run(weapons, Press + 1, Press + 70, 0);
+        Assert.Equal(0UL, Read(weapons, WeaponProtocol.WeaponFlagsField, Press + 70) & PelletHits.AwaitedMask);
+        weapons.Apply(new WeaponInput(Press + 71, 0, 0, 0), aim: s_aim, pellets: new PelletHits(0, [], []));
 
         Assert.Empty(strikes);
+    }
+
+    [Fact]
+    public void Delayed_pellets_land_within_the_widened_window_using_the_last_aim_fallback()
+    {
+        (_, RaidWeapons weapons, _) = Armed(Shotgun, Rounds);
+        List<PelletStrike> strikes = [];
+        weapons.Struck = strikes.Add;
+
+        // Fire with aim; pellet report arrives 30 ticks later (past the old 10-tick cutoff) with aim: null.
+        weapons.Apply(new WeaponInput(Press, Fire, 0, 0), aim: s_aim);
+        Run(weapons, Press + 1, Press + 29, 0);
+        Assert.Equal(PelletHits.AwaitedMask, Read(weapons, WeaponProtocol.WeaponFlagsField, Press + 29) & PelletHits.AwaitedMask);
+        weapons.Apply(new WeaponInput(Press + 30, 0, 0, 0), aim: null, pellets: new PelletHits(0, [], []));
+
+        PelletStrike strike = Assert.Single(strikes);
+        Assert.Equal((1, s_aim), (strike.Shot.Number, strike.Aim));
     }
 
     [Fact]

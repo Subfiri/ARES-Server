@@ -24,6 +24,9 @@ internal sealed class MultiProbeReader
 {
     private const int LocationDigits = 4;
 
+    // Degrees a part may lean from float noise.
+    private const double UprightTolerance = 1e-3;
+
     private readonly MapRuleSources _sources;
     private readonly ComponentReader _components;
     private readonly List<MultiProbePlacement> _points = [];
@@ -129,7 +132,26 @@ internal sealed class MultiProbeReader
             radius,
             PodInteraction(capsule, MultiProbeClasses.EnterComponents),
             PodInteraction(capsule, MultiProbeClasses.AbortComponents),
-            PodInteraction(capsule, MultiProbeClasses.ReenterComponents));
+            PodInteraction(capsule, MultiProbeClasses.ReenterComponents),
+            [.. MultiProbeClasses.EnterComponents.Select(name => SeatYaw(capsule, name))],
+            SequenceLengthReader.Tilt(_sources, departure));
+    }
+
+    /// <summary>
+    /// The yaw a character in a pod faces, on a capsule that is not turned: its animations line it up with its back to the way
+    /// the pod's interaction <paramref name="name"/> faces, and none of them turns it. The pod hangs on the part of the capsule
+    /// that flies off.
+    /// </summary>
+    private double SeatYaw(ExportRef capsule, string name)
+    {
+        ExportRef interaction = Component(capsule, name);
+        SceneMembers scene = _components.Scenes.Scene(interaction.Package, interaction.Export);
+        SceneMembers pod = scene.Parent is > 0 and var parent ? _components.Scenes.Scene(capsule.Package, capsule.Package.Exports[parent - 1]) : scene;
+        return Upright(scene) && Upright(pod) && pod.Parent == Component(capsule, MultiProbeMembers.MovingRoot).Export.Index + 1
+            ? DecimalRounding.Round(TransformMath.NormalizeAxis((scene.Rotation?.Yaw ?? 0) + (pod.Rotation?.Yaw ?? 0) + 180), LocationDigits)
+            : throw new InvalidDataException($"{interaction.Path} does not stand upright in a pod on {MultiProbeMembers.MovingRoot}");
+
+        static bool Upright(SceneMembers part) => part.Rotation is not { } turned || (Math.Abs(turned.Pitch) < UprightTolerance && Math.Abs(turned.Roll) < UprightTolerance);
     }
 
     private ExportRef Component(ExportRef classDefault, string name) =>

@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Ares.Common.Game.Content;
 using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Quests;
 using Ares.Common.GameData;
 using Ares.Host.Services.Content;
 using Ares.Structs.Backend;
@@ -40,6 +41,7 @@ public sealed class InventoryCatalog
     private readonly double _fieldRepairMultiplier;
     private readonly IReadOnlyList<EnvoyWeek> _envoyWeeks;
     private readonly IReadOnlyList<ItemDescription> _servedItems;
+    private readonly QuestTexts _questTexts;
     private readonly LoadoutBranches _carried;
     private readonly int _walletCapacity;
     private readonly Lock _servedLock = new();
@@ -54,7 +56,7 @@ public sealed class InventoryCatalog
     /// <exception cref="AresContentException">
     /// The content does not fit the game data or the prices, an unlock item or workshop definition is also a game data item, an
     /// offer requires an item that is not served, costs or gives an item players cannot hold, or accepts an item players cannot
-    /// hold as payment, or an upgrade or repair is of, into or paid with such an item.
+    /// hold as payment, an upgrade or repair is of, into or paid with such an item, or a quest gives or asks for one.
     /// </exception>
     public InventoryCatalog(GameDataSet data, AresContent content, StashUpgradePrices stashUpgrades, EnvoyRotation? envoyRotation = null,
         long skillResetCoins = HostSettings.DefaultSkillResetCoins)
@@ -167,7 +169,24 @@ public sealed class InventoryCatalog
         UnlockItems = [.. content.UnlockItems.Select(item => item.GameAssetId)];
         RecipeUnlocks = [.. content.RecipeUnlocks.Select(item => item.GameAssetId)];
         Levels = new LevelTracks(content.Experience.Levels, data.Experience.ItemAssetId, Skills.LevelReward);
-        IReadOnlyList<ItemDescription> descriptions = BackendContent.GameData([], _servedItems, Levels, Skills.Tree.Table).ItemDescriptions.ItemDescriptions;
+        Quests = content.Quests;
+        _questTexts = content.QuestTexts;
+        QuestBook = new QuestBook(Quests);
+        foreach (QuestDescription quest in Quests.Select(quest => quest.Description))
+        {
+            IEnumerable<long> given = new[] { quest.AcceptRewardPackage, quest.CompleteRewardPackage, quest.OptionalsCompleteRewardPackage }
+                .SelectMany(package => package?.RewardedItems ?? []).Select(reward => reward.GameAssetId)
+                .Where(asset => asset != Levels.ExperienceItemAssetId && !_cosmeticRewards.ContainsKey(asset) && !IsUnlock(asset));
+            IEnumerable<long> wanted = quest.QuestObjectiveNodes.Where(node => node.Action?.Type is QuestActionTypes.Deliver or QuestActionTypes.Obtain)
+                .SelectMany(node => node.Action!.Parameters).Where(parameter => parameter.Name == QuestParameters.Item)
+                .Select(parameter => long.Parse(parameter.Value, CultureInfo.InvariantCulture));
+            if (given.Concat(wanted).Where(asset => !Holds(asset)).Cast<long?>().FirstOrDefault() is { } unknown)
+            {
+                throw new AresContentException($"Quest {quest.GameAssetId} ({quest.Title}) of {AresContent.QuestsFile} gives or asks for item {unknown}, which players cannot hold.");
+            }
+        }
+
+        IReadOnlyList<ItemDescription> descriptions = BackendContent.GameData([], [], _servedItems, Levels, Skills.Tree.Table).ItemDescriptions.ItemDescriptions;
         ILookup<long, ItemDescription> byAsset = descriptions.ToLookup(item => item.GameAssetId);
         foreach ((IEnumerable<long> assets, string file) in new[]
                  {
@@ -254,6 +273,17 @@ public sealed class InventoryCatalog
 
     /// <summary>The skill tree and what it takes to show a player theirs.</summary>
     public SkillCatalog Skills { get; }
+
+    /// <summary>The quests, in serving order.</summary>
+    public IReadOnlyList<QuestDefinition> Quests { get; }
+
+    /// <summary>Which of the quests a player has, and how far they are.</summary>
+    internal QuestBook QuestBook { get; }
+
+    /// <summary>The words of the quests in the language of a client, in English where there are none in it.</summary>
+    /// <param name="language">The language, such as <c>pt-BR</c>.</param>
+    public LocalizationResponse QuestLocalization(string? language) => new(
+        [.. _questTexts.Translations(Quests, language).Select(text => new LocalizationEntry(LocalizationNamespaces.Quest, text.Key, text.Value))]);
 
     /// <summary>The skill points a player with <paramref name="experience"/> in total has earned, spent or not.</summary>
     internal int SkillPointsEarned(long experience) => Skills.Tree.PointsEarned(Levels.PlayerLevel(experience).Level, experience);
@@ -538,7 +568,7 @@ public sealed class InventoryCatalog
                 return current;
             }
 
-            GameDataResponse data = BackendContent.GameData([.. _permanentOffers, .. EnvoyOffers(now)], _servedItems, Levels, Skills.Tree.Table);
+            GameDataResponse data = BackendContent.GameData([.. Quests.Select(quest => quest.Description)], [.. _permanentOffers, .. EnvoyOffers(now)], _servedItems, Levels, Skills.Tree.Table);
             ServedTables served = new(window, data,
                 "ares-host-" + Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(data, BackendJson.Options))));
             _served = served;

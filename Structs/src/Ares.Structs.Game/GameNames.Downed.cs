@@ -29,6 +29,12 @@ public static partial class GameNames
         /// (<c>UStabilizedGameplayEffect</c>), by script path.
         /// </summary>
         public const string Stabilized = "/Script/Angelscript.StabilizedGameplayEffect";
+
+        /// <summary>
+        /// The script effect of a raider who cannot move (<c>UImmobilizedGameplayEffect</c>), by script path: a downed one
+        /// has it while a knockout or a defibrillator is used on them.
+        /// </summary>
+        public const string Immobilized = "/Script/Angelscript.ImmobilizedGameplayEffect";
     }
 
     /// <summary>Actor classes spawned when a raider goes down, by class name.</summary>

@@ -36,6 +36,9 @@ public static class EngineStructs
     /// <summary><c>FGameplayTag</c>: a property block holding <c>TagName</c>.</summary>
     public static StructSchema GameplayTag { get; } = new("GameplayTag", [new PropertyField("TagName", PropertyType.Name)]);
 
+    /// <summary><c>FGameplayCueTag</c>: a property block holding <c>GameplayCueTag</c> (<c>FGameplayTag</c>).</summary>
+    public static StructSchema GameplayCueTag { get; } = new("GameplayCueTag", [new PropertyField("GameplayCueTag", PropertyType.StructOf(GameplayTag))]);
+
     /// <summary>
     /// <c>FGameplayTagQuery</c>: a property block holding the stream version, the tag dictionary, the query token stream
     /// (bytes that index the dictionary) and two descriptions.
@@ -135,6 +138,7 @@ public static class EngineStructs
         ["/Script/GameplayTags.GameplayTagContainer"] = GameplayTagContainer,
         ["/Script/GameplayTags.GameplayTagQuery"] = GameplayTagQuery,
         ["/Script/GameplayTags.GameplayTag"] = GameplayTag,
+        ["/Script/GameplayAbilities.GameplayCueTag"] = GameplayCueTag,
         ["/Script/Engine.PointerToUberGraphFrame"] = PointerToUberGraphFrame,
         ["/Script/Engine.RichCurveKey"] = RichCurveKey,
         ["/Script/Engine.RichCurve"] = RichCurve,

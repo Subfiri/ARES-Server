@@ -12,10 +12,29 @@ public sealed class ReplicationCatalogTests
     [Fact]
     public void Catalog_holds_every_class_and_property()
     {
-        // 227 classes with replication data plus the package, world and level classes.
-        Assert.Equal(230, Catalog.Classes.Count);
-        Assert.Equal(1902, Catalog.Properties.Count);
+        // 243 classes with replication data plus the package, world and level classes.
+        Assert.Equal(246, Catalog.Classes.Count);
+        Assert.Equal(1926, Catalog.Properties.Count);
         Assert.Equal(30, Catalog.ReferenceClasses.Count);
+    }
+
+    [Fact]
+    public void Power_stations_and_signal_components_have_the_games_checksums_and_handles()
+    {
+        Assert.Equal(804773552U, Catalog.Class(ClassPaths.BpPowerStationC).Checksum);
+        Assert.Equal(3721868352U, Catalog.Class(ClassPaths.SignalComponent).Checksum);
+        Assert.Equal(Catalog.Class(ClassPaths.PreloadableEmbarkActor).Checksum, Catalog.Class(ClassPaths.BpSignalRelayTripleC).Checksum);
+
+        PropertyLayout signal = new(Catalog, ClassPaths.SignalComponent);
+        (string Path, int Handle)[] handles =
+        [
+            ($"{PropertyNames.Progress}.{PropertyNames.Current}", 3),
+            ($"{PropertyNames.Progress}.{PropertyNames.Required}", 4),
+            ($"{PropertyNames.Progress}.{PropertyNames.Satisfied}", 5),
+            (PropertyNames.State, 6),
+            (PropertyNames.LastStateChangeTime, 7),
+        ];
+        Assert.All(handles, expected => Assert.Equal(expected.Handle, signal.Command(expected.Path).Handle));
     }
 
     [Fact]

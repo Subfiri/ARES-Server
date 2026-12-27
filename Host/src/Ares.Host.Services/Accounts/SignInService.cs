@@ -144,13 +144,13 @@ public sealed class SignInService(AccountDirectory accounts, LauncherTokens laun
 
         if (account.Record.Banned)
         {
-            log.Write("launcher_sign_in", new JsonObject { ["name"] = account.Name, ["result"] = "banned" });
+            log.Write("launcher_sign_in", new JsonObject { ["name"] = account.Name, ["user"] = userId, ["result"] = "banned" });
             return ServiceReply.Error(403, "account_banned");
         }
 
         bool play = request.Purpose != LauncherPurpose;
         string? launchKey = play ? accounts.IssueLaunchKey(userId) : null;
-        log.Write("launcher_sign_in", new JsonObject { ["name"] = account.Name, ["result"] = "signed_in", ["purpose"] = play ? PlayPurpose : LauncherPurpose });
+        log.Write("launcher_sign_in", new JsonObject { ["name"] = account.Name, ["user"] = userId, ["result"] = "signed_in", ["purpose"] = play ? PlayPurpose : LauncherPurpose });
         return ServiceReply.Ok(new SignInFinishResponse(Convert.ToBase64String(serverProof), account.Name, launchKey,
             play ? (int)AccountDirectory.LaunchKeyFirstUse.TotalSeconds : null, launcherTokens.Issue(account), (int)LauncherTokens.Lifetime.TotalSeconds));
     }

@@ -80,7 +80,7 @@ public sealed partial class RaidWorld
     }
 
     /// <summary>
-    /// Sets a player who stands in the fire a dead ARC left on fire (<see cref="WorldArcs.GroundFireLanded"/>), or keeps them
+    /// Sets a player who stands on ground an ARC set on fire on fire (<see cref="WorldArcs.GroundFireLanded"/>), or keeps them
     /// burning. A player who left the raid, left it with an elevator or vanished meanwhile does not burn.
     /// </summary>
     /// <param name="hit">The fire and who is in it.</param>
@@ -92,9 +92,9 @@ public sealed partial class RaidWorld
             return;
         }
 
-        WorldArc arc = hit.Patch.Arc;
+        WorldArc arc = hit.Fire.Arc;
         PlayerHitSource shown = new(arc.Guid, arc.Index, null, hit.Flame, hit.Impact, hit.Normal, GameData.Data.Names.ThermalDamageTag);
-        player.Burning.Apply(BurningEffects.Fire, new BurnSource(string.Create(CultureInfo.InvariantCulture, $"{arc.Class.Name} {arc.Index} ground fire"), shown), WorldSeconds(Clock()));
+        player.Burning.Apply(hit.Fire.Burn, new BurnSource(string.Create(CultureInfo.InvariantCulture, $"{arc.Class.Name} {arc.Index} {hit.Fire.Name}"), shown), WorldSeconds(Clock()));
     }
 
     /// <summary>
@@ -144,6 +144,24 @@ public sealed partial class RaidWorld
         Vector3D back = (Double3.From(hit.Origin) - Double3.From(hit.Impact)).Normalized().ToVector3D();
         PlayerHitSource shown = new(hit.Arc.Guid, hit.Arc.Index, null, hit.Origin, hit.Impact, back, GameData.Data.Names.BluntDamageTag);
         return PlayerDamage.Apply(player, hit.Hit, string.Create(CultureInfo.InvariantCulture, $"{hit.Arc.Class.Name} {hit.Arc.Index} charge"), shown);
+    }
+
+    /// <summary>
+    /// Lands an ARC's laser on a player it touches (<see cref="WorldArcs.LaserLanded"/>), through <see cref="PlayerDamage"/>.
+    /// A player who left the raid, left it with an elevator or vanished meanwhile takes nothing.
+    /// </summary>
+    /// <param name="hit">The laser and who it touches.</param>
+    private void ApplyArcLaser(ArcLaserLanding hit)
+    {
+        if (PlayerOf(hit.Target) is not { } player)
+        {
+            return;
+        }
+
+        bool burns = hit.Laser.Damage.All(static damage => damage.Type == ArcDamageType.Thermal);
+        PlayerHitSource shown = new(hit.Arc.Guid, hit.Arc.Index, null, hit.Muzzle, hit.Impact, hit.Normal, burns ? GameData.Data.Names.ThermalDamageTag : GameData.Data.Names.BluntDamageTag);
+        PlayerHit damage = new([.. hit.Laser.Damage.Select(part => new PlayerDamagePart(part.Type, part.Amount * hit.Doses))], null);
+        PlayerDamage.Apply(player, damage, string.Create(CultureInfo.InvariantCulture, $"{hit.Arc.Class.Name} {hit.Arc.Index} laser"), shown);
     }
 
     /// <summary>

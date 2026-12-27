@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Ares.Common.Game.Quests;
 using Ares.Common.Game.Skills;
 using Ares.Structs.Backend.Progression;
 
@@ -9,7 +10,7 @@ namespace Ares.Common.Game.Inventory;
 /// <summary>A player's inventory at one revision, including the roots selected for a raid.</summary>
 public sealed record InventorySnapshot(long UserId, long Revision, IReadOnlyList<InventoryItem> Items, IReadOnlyList<string> LoadoutRoots);
 
-/// <summary>What one player enters a raid with: the immutable item tree, and the skills and recipes they have unlocked.</summary>
+/// <summary>What one player enters a raid with: the immutable item tree, the skills and recipes they have unlocked, and their quests.</summary>
 public sealed record PlayerLoadout(long UserId, long Revision, IReadOnlyList<InventoryItem> Items)
 {
     /// <summary>The unlocked skills.</summary>
@@ -17,6 +18,15 @@ public sealed record PlayerLoadout(long UserId, long Revision, IReadOnlyList<Inv
 
     /// <summary>The recipe unlocks the player owns, by item asset id, such as those of learned blueprints: some recipes need one.</summary>
     public IReadOnlyList<long> RecipeUnlocks { get; init; } = [];
+
+    /// <summary>The quests the player has accepted, with their progress.</summary>
+    public IReadOnlyList<AcceptedQuest> Quests { get; init; } = [];
+
+    /// <summary>
+    /// How many of each item the accepted quests want the player to own (<see cref="QuestAction.CountsOwnedItems"/>) lie in the
+    /// stash; items with none there are left out.
+    /// </summary>
+    public IReadOnlyList<ItemAssetAmount> QuestItemsInStash { get; init; } = [];
 }
 
 /// <summary>Acknowledges the exact player revision and item tree accepted by Raid.</summary>
@@ -139,7 +149,7 @@ public static class InventorySnapshots
         }
     }
 
-    /// <summary>Validates and freezes the item tree, skills and recipe unlocks received by a raid.</summary>
+    /// <summary>Validates and freezes the item tree, skills, recipe unlocks and quests received by a raid.</summary>
     public static PlayerLoadout Copy(PlayerLoadout loadout)
     {
         ArgumentNullException.ThrowIfNull(loadout);
@@ -154,15 +164,28 @@ public static class InventorySnapshots
             throw new InvalidDataException("Invalid recipe unlocks");
         }
 
+        ReadOnlyCollection<ItemAssetAmount> stashed = Freeze(loadout.QuestItemsInStash);
+        if (stashed.Count > QuestProgressLists.Maximum || stashed.Any(item => item is not { GameAssetId: not 0, Amount: > 0 }) || stashed.DistinctBy(item => item.GameAssetId).Count() != stashed.Count)
+        {
+            throw new InvalidDataException("Invalid quest items in the stash");
+        }
+
         InventorySnapshot copy = Copy(new InventorySnapshot(loadout.UserId, loadout.Revision, loadout.Items, []));
-        return new PlayerLoadout(copy.UserId, copy.Revision, copy.Items) { Skills = SkillRanks.Copy(loadout.Skills), RecipeUnlocks = unlocks };
+        return new PlayerLoadout(copy.UserId, copy.Revision, copy.Items)
+        {
+            Skills = SkillRanks.Copy(loadout.Skills),
+            RecipeUnlocks = unlocks,
+            Quests = QuestProgressLists.Copy(loadout.Quests),
+            QuestItemsInStash = stashed,
+        };
     }
 
-    /// <summary>Compares a retry with the original snapshot, including ordered slot references, skills and recipe unlocks.</summary>
+    /// <summary>Compares a retry with the original snapshot, including ordered slot references, skills, recipe unlocks and quests.</summary>
     public static bool Same(PlayerLoadout left, PlayerLoadout right)
     {
         if (left.UserId != right.UserId || left.Revision != right.Revision || left.Items.Count != right.Items.Count || !left.Skills.SequenceEqual(right.Skills)
-            || !left.RecipeUnlocks.SequenceEqual(right.RecipeUnlocks))
+            || !left.RecipeUnlocks.SequenceEqual(right.RecipeUnlocks) || !QuestProgressLists.Same(left.Quests, right.Quests)
+            || !left.QuestItemsInStash.SequenceEqual(right.QuestItemsInStash))
         {
             return false;
         }

@@ -67,6 +67,8 @@ internal sealed class ArcYard
 
     public Action<ArcBurnLanding>? BurnLanded { get; init; }
 
+    public Action<ArcLaserLanding>? LaserLanded { get; init; }
+
     public Action<ArcThrowLanding>? ThrowLanded { get; init; }
 
     /// <summary>Called for each damage an ARC takes.</summary>
@@ -94,6 +96,7 @@ internal sealed class ArcYard
             RamLanded = RamLanded,
             BumpLanded = BumpLanded,
             BurnLanded = BurnLanded,
+            LaserLanded = LaserLanded,
             ThrowLanded = ThrowLanded,
             Grabs = Grabs,
             WreckLoot = WreckLoot,

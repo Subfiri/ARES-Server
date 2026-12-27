@@ -310,7 +310,7 @@ internal sealed class ContainerSearch<TTarget>
         IReadOnlyList<ItemSearchStatus>? statuses = _reveal.Start(container.Key, items, now,
             raid.GameData.LootRules.RevealDelaySeconds(null, [container.LootType]) ?? LootInteractionDefaults.MinOpenDelaySeconds, player.Member.LootReveal.DurationMultiplier);
         int id = player.Member.Inventory.OpenWorldContainer(items, raid.GameData.Items.UnitWeights, statuses, revealTime: _reveal.Interval, takeOnly: container.TakeOnly);
-        raid.Experience.Interacted(player.Member, container.Interaction, container.Interactions, !container.Opened);
+        raid.Interacted(player.Member, container.Interaction, container.Interactions, !container.Opened);
         containers.Open(player, target, raid.WorldSeconds(now));
         containers.SetSound(player, target, _reveal.Sound(now));
         _search = null;

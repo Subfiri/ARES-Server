@@ -42,6 +42,16 @@ public sealed class GameDataDirectoryTests : IDisposable
     }
 
     [Fact]
+    public void Tables_an_earlier_version_did_not_write_are_reported()
+    {
+        GameDataFileEntry[] all = [.. GameTables.All.Select(name => new GameDataFileEntry(name, "", 0))];
+
+        Assert.Null(GameDataStartup.MissingTables(new GameDataManifest(1, "", [.. all])));
+        Assert.Contains("needs cameras.json, quest-targets.json does not work; extract the game data again", GameDataStartup.MissingTables(
+            new GameDataManifest(1, "", [.. all.Where(file => file.Name is not (GameTables.QuestTargets or GameTables.Cameras))])), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_missing_directory_is_reported()
     {
         string missing = Path.Combine(_directory, "missing");

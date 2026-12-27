@@ -57,6 +57,8 @@ public sealed class DownedFlareContentTests : IDisposable
         // The climb peaks between samples, where its speed crosses zero.
         Assert.Equal(125, flight.Apex, 6);
         Assert.Equal(0.5, flight.TimeAtHeight(50)!.Value, 6);
+        Assert.Equal(1.5 - Math.Sqrt(0.05), flight.TimeAtHeight(120)!.Value, 6);
+        Assert.Equal(1.5, flight.TimeAtHeight(125)!.Value, 6);
         Assert.Equal(0, flight.TimeAtHeight(0));
         Assert.Null(flight.TimeAtHeight(150));
         // After the samples it falls at the fall speed.

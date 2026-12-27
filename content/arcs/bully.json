@@ -31,12 +31,12 @@
       { "slope": 45, "share": 0.15 }
     ],
     "limps": [
-      { "speed": 0.5, "height": 0.95, "sag": 50 },
-      { "speed": 0.2, "height": 0.75, "sag": 50 },
-      { "speed": 0.05, "height": 0.55, "sag": 40 },
+      { "speed": 0.75, "height": 0.95, "sag": 50 },
+      { "speed": 0.5, "height": 0.75, "sag": 50 },
+      { "speed": 0.25, "height": 0.55, "sag": 40 },
       { "speed": 0, "height": 0.4, "sag": 0 }
     ],
-    "head": { "bone": "Head_01", "turnRate": 120, "gunTilt": 90 },
+    "head": { "bone": "Head_01", "turnRate": 120, "gunTilt": 90, "slumpDegrees": -20 },
     "maneuvers": {
       "minDistance": 900,
       "maxDistance": 2000,
@@ -134,6 +134,7 @@
     "distress": { "range": 5000, "awareness": 53 },
     "dormantDistance": 20000
   },
+  "staggers": [{ "partTags": ["Part.Decorator.ID.Leg"], "seconds": 1 }],
   "damage": {
     "collisionDamage": { "verySmall": 0, "small": 0, "medium": 0, "heavy": 0, "veryHeavy": 0 },
     "stuckSelfDestructSeconds": 5,

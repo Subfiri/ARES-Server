@@ -277,7 +277,7 @@ public readonly record struct GrapplingHookUse(
 
         if (Hook.Retracting)
         {
-            GrappleHookState back = GrapplingHookMovement.RetractStep(Hook, (int)tick.Frame, tick.ThrownFrom);
+            GrappleHookState back = GrapplingHookMovement.RetractStep(Hook, (int)tick.Frame, tick.ThrowOrigin);
             return back.Thrown ? this with { Hook = back } : Stow();
         }
 
@@ -330,7 +330,7 @@ public readonly record struct GrapplingHookUse(
 
     private GrapplingHookUse Throw(GrapplingHookControls controls, GrapplingHookTick tick) => this with
     {
-        Hook = GrapplingHookMovement.Throw((int)tick.Frame, tick.ThrownFrom, controls.Aim, default),
+        Hook = GrapplingHookMovement.Throw((int)tick.Frame, tick.ThrowOrigin, controls.Aim, default),
         Used = false,
         CalledBack = false,
         LetGo = false,
@@ -392,6 +392,15 @@ public readonly record struct GrapplingHookUse(
         return new Vector3D(from.X + (direction.X * share), from.Y + (direction.Y * share), from.Z + (direction.Z * share));
     }
 
+    /// <summary>Where a thrown hook or grenade leaves the raider: 18 cm to the side and 45 cm above the middle of the capsule, following shoulder swap and crouch.</summary>
+    internal static Vector3D ThrownFrom(Vector3D feet, double halfHeight, double yawRadians, bool shoulderSwapped)
+    {
+        (double sinYaw, double cosYaw) = Math.SinCos(yawRadians);
+        Vector3D side = SnapHookAim.Heading(new Vector3D(0, shoulderSwapped ? -GrapplingHookParameters.ThrowSide : GrapplingHookParameters.ThrowSide,
+            GrapplingHookParameters.ThrowHeight), sinYaw, cosYaw);
+        return new Vector3D(feet.X + side.X, feet.Y + side.Y, feet.Z + halfHeight + side.Z);
+    }
+
     // Where the character is on the tick and what the hook meets in the level.
     private readonly record struct GrapplingHookTick(uint Frame, CharacterState Character, CollisionWorld? World)
     {
@@ -412,17 +421,7 @@ public readonly record struct GrapplingHookUse(
         }
 
         /// <summary>Where a hook leaves the raider and comes back to.</summary>
-        public Vector3D ThrownFrom
-        {
-            get
-            {
-                (double sinYaw, double cosYaw) = Math.SinCos(Character.Yaw);
-                Vector3D side = SnapHookAim.Heading(new Vector3D(0, Character.ShoulderSwapped ? -GrapplingHookParameters.ThrowSide : GrapplingHookParameters.ThrowSide,
-                    GrapplingHookParameters.ThrowHeight), sinYaw, cosYaw);
-                Vector3D centre = Centre;
-                return new Vector3D(centre.X + side.X, centre.Y + side.Y, centre.Z + side.Z);
-            }
-        }
+        public Vector3D ThrowOrigin => ThrownFrom(Character.Body?.Position ?? Character.Position, HalfHeight, Character.Yaw, Character.ShoulderSwapped);
 
         /// <summary>The first thing on a part of the hook's way: of what can be climbed and what stops a bullet, whichever is nearer.</summary>
         public GrappleHit? Trace(Vector3D from, Vector3D to)

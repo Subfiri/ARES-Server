@@ -16,7 +16,7 @@ namespace Ares.Raid.Tests.World;
 /// <summary>The launchers, whose rounds the raid flies itself: they explode on ARCs and hit anything else as duds.</summary>
 public sealed class LauncherTests
 {
-    private const string Hullcracker = "DA_Item_Launcher_AntiArc_Medium_01";
+    internal const string Hullcracker = "DA_Item_Launcher_AntiArc_Medium_01";
     private const string Rascal = "DA_Item_Launcher_AntiArc_SingleShot_01";
     private const uint Press = Drawn + 1;
     private const int ControllerChannel = 2;
@@ -186,7 +186,7 @@ public sealed class LauncherTests
         new(session.Member.Id, checked((uint)session.Player.Pawn), session.Player.AiTarget, session.Member.Spawn.Location, Vanished: false);
 
     // A shot fired from the launcher in hand.
-    private static FiredShot Shot(string name)
+    internal static FiredShot Shot(string name)
     {
         (_, RaidWeapons weapons, _) = Armed(name, Rounds);
         FiredShot? shot = null;

@@ -22,6 +22,25 @@ public sealed partial class PlayerVitals
     /// <summary>The revive in progress on the downed character, or null.</summary>
     public PlayerRevive? Reviving { get; private set; }
 
+    /// <summary>Whether another player's defibrillator use is currently active against this downed character.</summary>
+    public bool DefibInProgress { get; private set; }
+
+    /// <summary>Whether the downed character cannot crawl because a knockout or a defibrillator is being used on it.</summary>
+    public bool HeldInPlace => Status == PlayerStateStatus.Dbno && (Knockout is not null || DefibInProgress);
+
+    /// <summary>Marks whether another player's defibrillator use is actively running against this downed character.</summary>
+    /// <param name="active">True while the defibrillator use is active; false when cancelled, interrupted or completed.</param>
+    public void SetDefibInProgress(bool active)
+    {
+        if (Status != PlayerStateStatus.Dbno)
+        {
+            DefibInProgress = false;
+            return;
+        }
+
+        DefibInProgress = active;
+    }
+
     /// <summary>A player starts holding the downed character's revive interaction now.</summary>
     /// <param name="reviver">The player.</param>
     /// <param name="duration">How long the hold takes, in seconds.</param>

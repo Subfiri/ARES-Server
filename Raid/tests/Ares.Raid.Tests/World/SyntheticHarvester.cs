@@ -1,3 +1,4 @@
+using Ares.Common.Game.Content;
 using Ares.Common.GameData;
 using Ares.Common.Testing;
 using Ares.Raid.World;
@@ -56,10 +57,10 @@ internal static class SyntheticHarvester
     internal static string Animation(string name) => RealGameData.Data.Movement.InteractNodeContainers.First(container => container.Path.EndsWith(name, StringComparison.Ordinal)).Path;
 
     /// <summary>The raid rules of a map with nothing on it but what <paramref name="add"/> puts there, in the level <paramref name="cell"/>.</summary>
-    internal static RaidGameData EmptyMap(string cell, Func<MapContent, MapContent> add)
+    internal static RaidGameData EmptyMap(string cell, Func<MapContent, MapContent> add, AresContent? content = null, QuestTargets? questTargets = null)
     {
         MapData dam = RealGameData.Dam;
-        MapData map = new SyntheticGameData().WithMap(content => add(content with
+        MapData map = new SyntheticGameData().WithMap(tables => add(tables with
         {
             World = dam.World,
             GameMode = dam.GameMode,
@@ -70,14 +71,14 @@ internal static class SyntheticHarvester
             LightingScenarios = dam.LightingScenarios,
             RoundLightingGroups = [.. dam.RoundLightingGroups.Select(group => new RoundLightingGroup(group.Key, group.Value))],
             ExtractionHatch = dam.ExtractionHatch,
-            StreamingCells = [.. content.StreamingCells, cell],
+            StreamingCells = [.. tables.StreamingCells, cell],
             LootSocketMeshes = [],
             LootSockets = [],
             LooseItemSockets = [],
             PlacedLoot = [],
             Ladders = [],
         })).Build().Maps[0];
-        return new RaidGameData(RealGameData.Data, map, ShippedContent.Value);
+        return new RaidGameData(RealGameData.Data, map, content ?? ShippedContent.Value, questTargets: questTargets);
     }
 
     private static DoorPlacement Door(Vector3D place) => new(Cell, "HarvesterDoor")

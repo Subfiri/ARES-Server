@@ -41,10 +41,12 @@ its number.
 11. The consoles take no part in the shutdowns of a raid's last minutes: they all shut down when the time runs out.
 12. ARCs hear a capsule like an elevator, while it comes down and for 10 seconds after its lift-off.
 13. The server stops sending a player their own character while they are in a pod, until they look at the way out. From then on
-    it sends them the character as it sits there.
+    it sends them the character as it sits there: facing the capsule, wherever they look.
 14. Whoever disconnects from a pod after the lift-off has extracted.
 15. A capsule called just before the time runs out leaves early enough to have taken its players when the raid ends. It
     doesn't wait for anyone then.
+16. While the capsule flies off, the other players see a character in a pod lean over with it. The angle is that of the capsule's
+    own animation.
 
 `extraction-capsules.json` changes 3, 4, 10 and 12. The others are fixed.
 

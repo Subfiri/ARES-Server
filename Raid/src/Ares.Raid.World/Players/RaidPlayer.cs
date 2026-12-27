@@ -1,10 +1,15 @@
 using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Quests;
+using Ares.Common.Game.Skills;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Healing;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
+using Ares.Raid.World.Quests;
 using Ares.Structs.Game;
+using Ares.Structs.Game.Characters;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Net.Replication;
 
@@ -35,9 +40,9 @@ public sealed class RaidPlayer
         Loadout = loadout;
         Profiles = profiles;
         Spawn = spawn;
-        Skills = new CharacterSkills(gameData.Data, gameData.Skills, loadout.Skills);
+        Skills = new CharacterSkills(gameData.Data, gameData.Skills, CombineSkills(loadout, gameData.Items.Definitions, gameData.Data.Items.AugmentsByAssetId));
         Observed = new ObservedStates(Skills.InFrames);
-        Inventory = new RaidInventory(gameData.Items, loadout, Skills.Has(GameNames.SkillTags.ReducedWeaponEncumbrance));
+        Inventory = new RaidInventory(gameData.Items, loadout, Skills.Has(GameNames.SkillTags.ReducedWeaponEncumbrance), gameData.Settings.GearWearRate);
         Stamina = SkilledCharacter.Stamina(Skills);
         LootReveal = SkilledCharacter.Searches(Skills);
         Vitals = new PlayerVitals(gameData.PlayerVitals, gameData.PlayerDamage, Inventory, gameData.Data.PlayerDowned, gameData.PlayerDowned, worldTime,
@@ -46,24 +51,34 @@ public sealed class RaidPlayer
         Electrification = new PlayerElectrification(Vitals);
         Burning = new PlayerBurning(Vitals);
         Gas = new PlayerGas(Vitals);
-        Grabs = new PlayerGrabs(Vitals);
+        Grabs = new PlayerGrabs(Vitals, Skills.Has(GameNames.SkillTags.AutomaticTickDetach) ? gameData.AugmentSkills.AntiTickDetachDelaySeconds : null);
         StaminaBoost = Skills.Value(GameNames.SkillTags.DamageStaminaBoost) is { } boost
             ? new DamageStaminaBoost(Vitals, boost, () => StaminaLeft is { RechargeBlockedByFumes: true })
             : null;
+        ShieldBreakBoost = Skills.Has(GameNames.SkillTags.ArmorBreakAdrenalineShot)
+            ? new ShieldBreakStaminaBoost(Vitals, gameData.AugmentSkills, () => StaminaLeft is { RechargeBlockedByFumes: true })
+            : null;
         Vitals.Damaged += outcome => DamageTaken += outcome.RawDamage > 0 ? 1 : 0;
         Regeneration = Skills.Has(GameNames.SkillTags.HealthRegeneration) ? new HealthRegeneration(Vitals) : null;
+        AugmentRegeneration = (Skills.Value(GameNames.SkillTags.HealthRegenerationAdvanced) ?? Skills.Value(GameNames.SkillTags.HealthRegenerationBasic)) is { } health
+            ? new HealthRegeneration(Vitals, health, AugmentHealthRegeneration.PeriodSeconds, Vitals.MaxHealth)
+            : null;
+        DownedRegeneration = Skills.Has(GameNames.SkillTags.FullBodyTourniquet) ? new DownedHealthRegeneration(Vitals) : null;
         Healing = new PlayerHealing(id, Vitals, gameData.Data.Items, healingLog);
         bool canBash = Skills.Has(GameNames.SkillTags.FirearmBash);
-        Weapons = new RaidWeapons(Inventory, gameData.Data, ItemVitals) { CanBash = canBash };
+        double equipMultiplier = Skills.Has(GameNames.SkillTags.Quickdraw) ? RaidWeapons.DefaultQuickdrawEquipMultiplier : 1;
+        Weapons = new RaidWeapons(Inventory, gameData.Data, ItemVitals) { CanBash = canBash, EquipTimeMultiplier = equipMultiplier };
         _newWeapons = last => new RaidWeapons(Inventory, gameData.Data, ItemVitals)
         {
             CanBash = canBash,
+            EquipTimeMultiplier = equipMultiplier,
             DefibTargetVitals = last.DefibTargetVitals,
             Fired = last.Fired,
             Struck = last.Struck,
             Launched = last.Launched,
         };
         Experience = new PlayerExperience(gameData.Experience);
+        Quests = PlayerQuests.Of(gameData.Quests, loadout.Quests, item => Owned(item).Total, gameData.QuestMap);
         Vitals.Died += death => Die(gameData, death);
     }
 
@@ -181,11 +196,23 @@ public sealed class RaidPlayer
     /// <summary>The stamina hits give the character; null without the skill for it.</summary>
     public DamageStaminaBoost? StaminaBoost { get; }
 
+    /// <summary>The stamina a character gets when its shield breaks (Emergency Adrenaline); null without the skill for it.</summary>
+    public ShieldBreakStaminaBoost? ShieldBreakBoost { get; }
+
     /// <summary>The health that comes back to the badly hurt character on its own; null without the skill for it.</summary>
     public HealthRegeneration? Regeneration { get; }
 
+    /// <summary>The health that comes back to the character on its own, up to full health; null without an augment for it.</summary>
+    public HealthRegeneration? AugmentRegeneration { get; }
+
+    /// <summary>The downed health that comes back to the downed character while it lies still; null without an augment for it.</summary>
+    public DownedHealthRegeneration? DownedRegeneration { get; }
+
     /// <summary>The experience the player earns in the raid, until their raid ends (<see cref="End"/>).</summary>
     public PlayerExperience Experience { get; }
+
+    /// <summary>The quests the player is on, which the raid counts until the player's raid ends (<see cref="End"/>).</summary>
+    public PlayerQuests Quests { get; }
 
     /// <summary>How the player's character searches containers, from its skills.</summary>
     public LootRevealModifiers LootReveal { get; set; }
@@ -386,13 +413,31 @@ public sealed class RaidPlayer
 
         double seconds = SpawnedAt is { } spawned ? _clock() - spawned : 0;
         ExperienceReport experience = Experience.Finish(seconds, outcome == RaidOutcomes.Extracted);
+        foreach (long item in Quests.Items)
+        {
+            (long total, long secured) = Owned(item, keepsItems);
+            Quests.Own(item, total, secured);
+        }
+
+        IReadOnlyList<QuestProgress> quests = Quests.Finish(outcome == RaidOutcomes.Extracted);
         try
         {
-            Interlocked.CompareExchange(ref _end, new PlayerRaidEnd(outcome, keepsItems ? Inventory.CarriedHome(outcome) : []) { Experience = experience.Total, Seconds = seconds }, null);
+            PlayerRaidEnd end = new(outcome, keepsItems ? Inventory.CarriedHome(outcome) : []) { Experience = experience.Total, Seconds = seconds, Quests = quests };
+            Interlocked.CompareExchange(ref _end, end, null);
         }
         catch (InvalidOperationException)
         {
         }
+    }
+
+    /// <summary>How many of an item the player owns, those in their stash included.</summary>
+    /// <param name="item">The item's id, one a quest of theirs asks for: of others the stash is not known.</param>
+    /// <param name="keepsSafePocket">Whether the player keeps the Safe Pocket's items when they lose the raid.</param>
+    /// <returns>All of them, and those the player keeps whatever happens.</returns>
+    internal (long Total, long Secured) Owned(long item, bool keepsSafePocket = true)
+    {
+        long stash = Loadout.QuestItemsInStash.Where(stashed => stashed.GameAssetId == item).Sum(stashed => stashed.Amount);
+        return (stash + Inventory.Carrying(item), stash + (keepsSafePocket ? Inventory.InSafePouch(item) : 0));
     }
 
     internal void Publish(PlayerMotion motion) => Volatile.Write(ref _motion, motion);
@@ -410,6 +455,31 @@ public sealed class RaidPlayer
         {
             Volatile.Write(ref _spawnedAt, at);
         }
+    }
+
+    // The skills of the skill tree, and those the worn augment brings.
+    internal static IReadOnlyList<SkillRank> CombineSkills(PlayerLoadout loadout, LoadoutDefinitions definitions,
+        IReadOnlyDictionary<long, AugmentDefinition> augments)
+    {
+        LoadoutContents parsed;
+        try
+        {
+            parsed = LoadoutTree.Parse(definitions, loadout);
+        }
+        catch (InvalidDataException error)
+        {
+            throw new WorldPreparationException(error.Message);
+        }
+
+        if (parsed.Augment is not { } augment
+            || !augments.TryGetValue(augment.GameAssetId, out AugmentDefinition? definition)
+            || definition.AttachedSkillAssetIds.Count == 0)
+        {
+            return loadout.Skills;
+        }
+
+        IEnumerable<long> brought = definition.AttachedSkillAssetIds.Except(loadout.Skills.Select(skill => skill.SkillAssetId));
+        return [.. loadout.Skills, .. brought.Select(skill => new SkillRank(skill, 1))];
     }
 }
 
@@ -446,4 +516,7 @@ public sealed record PlayerRaidEnd(string Outcome, IReadOnlyList<CarriedItem> It
 
     /// <summary>Seconds between the player's spawn and the end of their raid; zero when they never spawned.</summary>
     public double Seconds { get; init; }
+
+    /// <summary>The goals of the player's quests that got further, as far as they keep it.</summary>
+    public IReadOnlyList<QuestProgress> Quests { get; init; } = [];
 }

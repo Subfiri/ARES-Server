@@ -177,7 +177,7 @@ foreach ((ArcClass arc, ArcBuild build) in raidData.ArcBuilds)
     {
         log.Write(new JsonObject
         {
-            ["warning"] = "ARC does not use all its attacks: the game data has no weapon, stomp or shockwave for it; extract the game data again",
+            ["warning"] = "ARC does not use all its attacks: the game data has no weapon, stomp, shockwave or lasers for it; extract the game data again",
             ["arc"] = arc.Name,
         });
     }

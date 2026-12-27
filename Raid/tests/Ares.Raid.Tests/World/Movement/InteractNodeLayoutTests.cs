@@ -162,12 +162,13 @@ public sealed class InteractNodeLayoutTests
         ObservedNodes.AllHaveValues([ObservedNodes.With(layout)]);
         layout = Run(layout, Start + 1, Start + PawnInteractNodeState.EntryTicks, LastInteractionEvent.AlignmentStarted);
         Assert.Equal((null, layout.Interact!.Value.NodeSlot), (layout.Death, layout.ActiveSlot));
-        Assert.Equal(PawnInteractNodeState.EnteredDownedFlag, Flags(layout));
+        Assert.Equal(PawnInteractNodeState.EnteredDownedFlag | PawnInteractNodeState.FloatingAlignmentFlag, Flags(layout));
 
         layout = Run(layout, Start + PawnInteractNodeState.EntryTicks + 1, Start + 180, LastInteractionEvent.Started);
         layout = Run(layout, Start + 181, Start + 3000, LastInteractionEvent.Succeeded);
         ObservedNodes.AllHaveValues([ObservedNodes.With(layout)]);
-        Assert.Equal((layout.Interact!.Value.NodeSlot, PawnInteractNodeState.EnteredDownedFlag | PawnInteractNodeState.PlayingExitFlag), (layout.ActiveSlot, Flags(layout)));
+        const ulong Held = PawnInteractNodeState.EnteredDownedFlag | PawnInteractNodeState.PlayingExitFlag | PawnInteractNodeState.FloatingAlignmentFlag;
+        Assert.Equal((layout.Interact!.Value.NodeSlot, Held), (layout.ActiveSlot, Flags(layout)));
     }
 
     [Fact]
@@ -179,7 +180,7 @@ public sealed class InteractNodeLayoutTests
         layout = Run(layout, Start + 61, Start + 61, LastInteractionEvent.Failed);
         Assert.False(layout.InteractRunning);
         PendulumSlot node = ObservedNodes.Only(ObservedNodes.Seen(ObservedNodes.With(layout)), PawnInteractNodeState.DescriptorId);
-        Assert.Equal((PawnInteractNodeState.NoContainer, 0UL), (Value(node, PawnInteractNodeState.ContainerField), Value(node, PawnInteractNodeState.FlagsField)));
+        Assert.Equal((PawnInteractNodeState.NoContainer, PawnInteractNodeState.FloatingAlignmentFlag), (Value(node, PawnInteractNodeState.ContainerField), Value(node, PawnInteractNodeState.FlagsField)));
         Assert.Null(Run(layout, Start + 62, Start + 62 + PawnInteractNodeState.FailedExitTicks, LastInteractionEvent.Failed).Interact);
     }
 
@@ -226,6 +227,21 @@ public sealed class InteractNodeLayoutTests
         layout = Run(layout, Start + 1, Start + 60, LastInteractionEvent.Started);
         layout = Run(layout, Start + 61, Start + 62 + PawnInteractNodeState.ExitTicks, LastInteractionEvent.Succeeded);
         Assert.Null(layout.Interact);
+    }
+
+    [Fact]
+    public void A_seat_warps_the_character_to_face_it_and_may_leave_the_ground()
+    {
+        GameDataSet data = TestGameData.Data;
+        InteractNodeSource seat = InteractNodeSource.Of(data, Seat, null, 0, 0.8, 5, restages: false)!;
+        Assert.Equal((InteractionAlignment.ComponentAlignment, true, Math.PI), (seat.Container.Alignment, seat.Floating, Node(seat).WarpYaw));
+        NodeLayout layout = NodeLayout.Initial.StepInteract(Start, new InteractNodeStep(LastInteractionEvent.AlignmentStarted, Node(seat)));
+        Assert.Equal(PawnInteractNodeState.FloatingAlignmentFlag, Flags(layout));
+
+        // A container the character looks at from where it stands.
+        InteractNodeSource pry = Source(data, PryFromBelow);
+        Assert.Equal((false, Math.PI), (pry.Floating, Node(pry).WarpYaw));
+        Assert.Equal(Math.PI / 2, new InteractNode(pry, Start, new Vector3D(0, -100, 0), PawnInteractNodeState.StandingHalfHeight).WarpYaw);
     }
 
     [Fact]

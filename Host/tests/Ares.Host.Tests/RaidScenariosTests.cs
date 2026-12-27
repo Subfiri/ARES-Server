@@ -80,7 +80,7 @@ public sealed class RaidScenariosTests
     [Fact]
     public void A_raid_starts_on_the_map_of_its_scenario_with_the_set_lighting_only_where_the_map_has_it()
     {
-        RaidLaunch launch = new("ARES-Raid", "token", "secret", IPAddress.Loopback, "host", 7777, 17778, 16, 60, "Lighting.Day", RaidSettings.Default, null, "content");
+        RaidLaunch launch = new("ARES-Raid", "token", "secret", IPAddress.Loopback, "host", 7777, 17778, 16, 60, "Lighting.Day", RaidSettings.Default with { GearWearRate = 0.5 }, null, "content");
         MatchmakingScenario menu = RaidScenarios.Of(SyntheticGameData.Create(), MapConditionPlan.None).All[0].Menu;
 
         IReadOnlyList<string> port = RaidProcesses.Arguments(launch, new RaidScenario(menu with { Name = "Port" }, GameNames.Maps.Spaceport, ["Lighting.Dusk"]), "NightRaid", 7778, 17779);
@@ -91,6 +91,7 @@ public sealed class RaidScenariosTests
         Assert.Equal("NightRaid", After(port, "--map-condition"));
         Assert.DoesNotContain("--map-condition", dam);
         Assert.Equal((GameNames.Maps.Dam, "TheDam", "Lighting.Day"), (After(dam, "--map"), After(dam, "--scenario"), After(dam, "--lighting")));
+        Assert.Equal("0.5", After(dam, "--gear-wear-rate"));
         return;
 
         static string After(IReadOnlyList<string> arguments, string option) => arguments[arguments.ToList().IndexOf(option) + 1];

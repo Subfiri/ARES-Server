@@ -2,14 +2,15 @@ using Ares.Raid.Transport;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Characters;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Net.Replication;
 
 namespace Ares.Raid.World.Players;
 
 /// <summary>
-/// Crafting, salvaging and repairs on the character's own client: the client's calls on the three components (named by path
-/// until the server names them), what they change, and the outcome the client is shown.
+/// Crafting, salvaging, repairs and unloading of guns on the character's own client: the client's calls on the components
+/// (named by path until the server names them), what they change, and the outcome the client is shown.
 /// </summary>
 public sealed partial class PlayerChannels
 {
@@ -17,22 +18,34 @@ public sealed partial class PlayerChannels
     private ReliableKey? _fieldWorkKey;
     private FieldWorkState _fieldWorkSent = FieldWorkState.None;
 
-    /// <summary>Crafting, salvaging and repair calls that changed nothing.</summary>
+    /// <summary>Crafting, salvaging, repair and unloading calls that changed nothing.</summary>
     public int RejectedFieldWork => _fieldWork.Rejected;
 
-    // The class of a component of the character that crafts, salvages or repairs; null for any other one. Only the
-    // crafting and the repair component get an id: the client never hears of the salvaging one.
+    // The class of a component of the character that crafts, salvages, repairs or unloads; null for any other one. The
+    // salvaging component gets no id: the client never hears of it.
     private static string? FieldWorkClass(string component) => component switch
     {
         FieldWorkProtocol.CraftingComponent => ClassPaths.FieldCraftingComponent,
         FieldWorkProtocol.SalvagingComponent => ClassPaths.FieldSalvagingComponent,
         FieldWorkProtocol.RepairComponent => ClassPaths.FieldRepairComponent,
+        InventoryBlackboard.ComponentName => ClassPaths.InventoryComponent,
         _ => null,
     };
 
-    private string? FieldWorkClass(ulong component) => component == _player.FieldCrafting
-        ? ClassPaths.FieldCraftingComponent
-        : component == _player.FieldRepair ? ClassPaths.FieldRepairComponent : null;
+    private string? FieldWorkClass(ulong component)
+    {
+        if (component == _player.FieldCrafting)
+        {
+            return ClassPaths.FieldCraftingComponent;
+        }
+
+        if (component == _player.FieldRepair)
+        {
+            return ClassPaths.FieldRepairComponent;
+        }
+
+        return component == _player.Inventory ? ClassPaths.InventoryComponent : null;
+    }
 
     // Calls that name a slot, a recipe or the craft button are taken; the others, and what cannot be read, are counted.
     private void ReceiveFieldWorkCalls(string componentClass, ActorContentBlock content)
@@ -54,6 +67,9 @@ public sealed partial class PlayerChannels
                         break;
                     case FunctionNames.ServerRepairItemInSlot:
                         _fieldWork.Repair(FieldWorkProtocol.ReadSlot(payload));
+                        break;
+                    case FunctionNames.ServerUnloadAmmo:
+                        _fieldWork.Unload(FieldWorkProtocol.ReadSlot(payload));
                         break;
                     default:
                         Count($"fieldwork:{field.Name}");

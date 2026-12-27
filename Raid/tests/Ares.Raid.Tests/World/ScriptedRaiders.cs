@@ -1,6 +1,7 @@
 using Ares.Common.Game.Inventory;
 using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.Pendulum;
 
@@ -119,6 +120,17 @@ internal class ScriptedRaiders
         player.Input(frame, frame + 3, position: _places[player], forward: 127);
         _frames[player] = frame + 3;
     }
+
+    /// <summary>One input frame of a player with weapon controls.</summary>
+    public void Control(ScriptedPlayer player, ulong weaponFlags)
+    {
+        uint frame = _frames[player];
+        player.Input(frame, frame + 1, position: _places[player], weaponFlags: weaponFlags);
+        _frames[player] = frame + 1;
+    }
+
+    /// <summary>The player takes an item in hand, from the next input on.</summary>
+    public void Equip(ScriptedPlayer player, ContainerItem item) => player.Equip(_frames[player] + 1, player.Player.HeldItems[item.Id], 1);
 
     public void StandAt(ScriptedPlayer player, Vector3D place)
     {

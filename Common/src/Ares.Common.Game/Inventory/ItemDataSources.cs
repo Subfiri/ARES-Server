@@ -29,7 +29,10 @@ namespace Ares.Common.Game.Inventory;
 /// <param name="GrapplingHook">The Grappling Hook.</param>
 /// <param name="HealingItems">The use values of every healing item.</param>
 /// <param name="JumpMines">The mines raiders put down.</param>
+/// <param name="Throwables">The throwables raiders throw; empty when extracted before they were read.</param>
 /// <param name="EmperorBeacons">The Emperor Beacons raiders set down.</param>
+/// <param name="MetalDetectors">The metal detectors; none without the buried loot's table.</param>
+/// <param name="Cameras">The cameras raiders take photos with.</param>
 /// <param name="FirearmsByClass">The firearm item classes, by class path.</param>
 /// <param name="AmmoTypes">Asset names of the ammunition the character's inventory state counts, in its order.</param>
 /// <param name="Content">The backend item content the menu definitions, frames, recycle packages and quality levels come from.</param>
@@ -51,7 +54,10 @@ internal sealed record ItemDataSources(
     ItemDefinition GrapplingHook,
     IReadOnlyList<HealingItemDefinition> HealingItems,
     IReadOnlyList<JumpMineDefinition> JumpMines,
+    IReadOnlyList<ThrowableDefinition> Throwables,
     IReadOnlyList<EmperorBeaconDefinition> EmperorBeacons,
+    IReadOnlyList<MetalDetector> MetalDetectors,
+    IReadOnlyList<CameraItemDefinition> Cameras,
     IReadOnlyDictionary<string, FirearmDefinition> FirearmsByClass,
     IReadOnlyList<string> AmmoTypes,
     BackendItemContent Content)
@@ -71,6 +77,9 @@ internal sealed record ItemDataSources(
             data.Items.ScrapValues, names.Coins.AssetId, menu.Augments.FrameAssetIds, menu.Augments.MaxWeights, menu.Augments.BranchAssetIds, names.AugmentSlotAssetId,
             [.. menu.Shields.Items.Concat(menu.Weapons.Items).Where(row => data.Items.ByAssetId.TryGetValue(row.Description.GameAssetId, out ItemDefinition? item)
                 && item.Category is ItemCategory.Launcher or ItemCategory.Rifle or ItemCategory.Armor)],
-            names.RaiderTool, names.Unarmed, names.SnapHook, names.GrapplingHook, data.Items.HealingItems, data.Items.JumpMines, data.Items.EmperorBeacons, data.Items.FirearmsByClass, data.Items.AmmoTypes, content);
+            names.RaiderTool, names.Unarmed, names.SnapHook, names.GrapplingHook, data.Items.HealingItems, data.Items.JumpMines, data.Items.Throwables, data.Items.EmperorBeacons,
+            [.. data.BuriedLoot?.Detectors.Where(detector => data.Items.ByTechnicalName.ContainsKey(detector.TechnicalName)) ?? []],
+            data.Items.Cameras,
+            data.Items.FirearmsByClass, data.Items.AmmoTypes, content);
     }
 }

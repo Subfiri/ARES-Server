@@ -14,7 +14,8 @@ namespace Ares.Raid.World.Actors;
 /// <param name="velocity">Its velocity there, in centimetres per second.</param>
 /// <param name="radius">Its radius, in centimetres.</param>
 /// <param name="collision">The map's collision; null for nothing to meet.</param>
-internal sealed class BouncingBall(Vector3D location, Vector3D velocity, double radius, CollisionWorld? collision)
+/// <param name="damping">The share of its speed the air takes in a second (<c>LinearDamping</c>).</param>
+internal sealed class BouncingBall(Vector3D location, Vector3D velocity, double radius, CollisionWorld? collision, double damping = 0)
 {
     /// <summary>The length of a step, in seconds.</summary>
     public const double StepSeconds = 1.0 / 30;
@@ -66,7 +67,8 @@ internal sealed class BouncingBall(Vector3D location, Vector3D velocity, double 
     public bool Step(Func<Vector3, Vector3D?> touch)
     {
         ArgumentNullException.ThrowIfNull(touch);
-        Velocity = Velocity with { Z = Velocity.Z - (Gravity * StepSeconds) };
+        double kept = 1 - (damping * StepSeconds);
+        Velocity = new Vector3D(Velocity.X * kept, Velocity.Y * kept, (Velocity.Z - (Gravity * StepSeconds)) * kept);
         double left = StepSeconds;
         for (int contact = 0; contact < MaxContacts && left > Still; contact++)
         {

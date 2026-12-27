@@ -27,8 +27,13 @@ public sealed record FreeStandingLoot(
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(spawn);
-        return new FreeStandingLoot(map.DynamicLootGroups, map.PlacedLoot, spawn.SpawnerClasses.Contains, spawn.SpawnerCount,
+        IReadOnlyList<DynamicLootGroup> groups = spawn.BuriesAll
+            ? [.. map.DynamicLootGroups.Select(group => group.Spawners.All(Buries) ? group with { Min = group.Spawners.Count, Max = group.Spawners.Count } : group)]
+            : map.DynamicLootGroups;
+        return new FreeStandingLoot(groups, map.PlacedLoot, spawn.SpawnerClasses.Contains, spawn.SpawnerCount,
             [.. map.DynamicLootSpawners.Where(spawner => spawner.RunsAtStart)]);
+
+        static bool Buries(DynamicLootSpawner spawner) => spawner.Classes.All(entry => BuriedLootClasses.IsContainer(entry.Class));
     }
 
     /// <summary>No free-standing containers.</summary>

@@ -12,19 +12,21 @@ namespace Ares.Host.Services.Content;
 public static class BackendContent
 {
     /// <summary>
-    /// The definition tables: a minimal quest table, the trader offers, the synthetic items and the tracking item of each
+    /// The definition tables: the quests, the trader offers, the synthetic items and the tracking item of each
     /// level group followed by the served item definitions, the level groups, and the skill tree. Startup needs at least one
-    /// quest definition (else ARSQ0003) and one offer definition (else ARSO0003).
+    /// quest definition (else ARSQ0003), so a synthetic one stands in when there are none, and one offer definition (else ARSO0003).
     /// </summary>
+    /// <param name="quests">The quests.</param>
     /// <param name="offers">The trader offers.</param>
     /// <param name="items">The served item definitions, without the tracking items.</param>
     /// <param name="levels">The level groups.</param>
     /// <param name="skillTree">The skill tree.</param>
-    public static GameDataResponse GameData(IReadOnlyList<OfferDescription> offers, IEnumerable<ItemDescription> items, LevelTracks levels, SkillTreeTable skillTree) => new(
-        new QuestDescriptionTable(
-        [
-            new QuestDescription(1000001, "Local bootstrap", "Synthetic local quest definition", [], [], [], []),
-        ]),
+    public static GameDataResponse GameData(IReadOnlyList<QuestDescription> quests, IReadOnlyList<OfferDescription> offers, IEnumerable<ItemDescription> items, LevelTracks levels,
+        SkillTreeTable skillTree) => new(
+        new QuestDescriptionTable(quests.Count > 0 ? quests :
+            [
+                new QuestDescription(1000001, 0, 0, [], [], new QuestRewardPackage([]), new QuestRewardPackage([])) { Title = "Local bootstrap" },
+            ]),
         new OfferDescriptionTable(offers),
         new ItemDescriptionTable(
         [

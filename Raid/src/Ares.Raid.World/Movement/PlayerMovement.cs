@@ -254,6 +254,7 @@ public sealed partial class PlayerMovement
         FireBlocked = Latest is { Zipline: not null } or { Downed.Exited: false }
             || (Latest.GraphFlags(_data) & _data.Names.GraphTags.AbilityBlockFirePrimaryPendulumMove.Mask) != 0,
         Exhausted = Latest.Exhausted,
+        OnZipline = Latest.Zipline is not null,
     };
 
     /// <summary>

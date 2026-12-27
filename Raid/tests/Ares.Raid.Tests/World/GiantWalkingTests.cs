@@ -200,7 +200,7 @@ public sealed class GiantWalkingTests
         Assert.InRange((Double3.From(walker.PartLocation(GiantShape.UpperArmour)!.Value) - hip).Length(), 250, 350);
         Assert.InRange((Double3.From(walker.PartLocation(GiantShape.LowerArmour)!.Value) - knee).Length(), 250, 350);
 
-        walker.Broke(part => part is not (GiantShape.LowerLeg or GiantShape.LowerArmour));
+        walker.Broke(part => part is not (GiantShape.LowerLeg or GiantShape.LowerArmour), part => part == GiantShape.LowerLeg);
         ArcPerception heard = new(ArcAiState.Alert, 7, null, false, new Vector3D(12000, 0, 0), 0, null, false);
         for (int step = 1; step < 30 * 30; step++)
         {
@@ -213,6 +213,75 @@ public sealed class GiantWalkingTests
         Assert.False(feet.Feet[1].Standing);
         Assert.True(walker.Pose.Location.X > 2500);
         Assert.InRange(walker.PartLocation(GiantShape.LowerLeg)!.Value.Z, 0, 200);
+
+        // Clients are told where the leg lies; the armour went along with it.
+        Assert.Equal([QueenArc.HeadPartId, GiantShape.LowerLeg], Sent(walker).Select(part => part.PartId));
+        Assert.InRange(ArcRoutes.Distance(walker.PartLocation(GiantShape.LowerLeg)!.Value, walker.PartLocation(GiantShape.LowerArmour)!.Value), 250, 350);
+    }
+
+    [Fact]
+    public void Armour_that_breaks_falls_off_its_leg_and_clients_are_told_where_it_lies()
+    {
+        ArcWalking walker = Giant();
+        Vector3D before = walker.PartLocation(GiantShape.LowerArmour)!.Value;
+        walker.Broke(part => part != GiantShape.LowerArmour, part => part == GiantShape.LowerArmour);
+        ArcPartPose off = Sent(walker)[^1];
+        Assert.Equal((GiantShape.LowerArmour, ArcPartPose.OnBody), (off.PartId, off.State));
+        Assert.InRange(ArcRoutes.Distance(before, off.Location), 0, 5);
+
+        ArcPerception heard = new(ArcAiState.Alert, 7, null, false, new Vector3D(12000, 0, 0), 0, null, false);
+        for (int step = 1; step < 30 * 20; step++)
+        {
+            walker.Advance(step * Step, heard, false);
+        }
+
+        // It lies on the ground where it fell, and the leg walks on.
+        ArcPartPose lies = Sent(walker)[^1];
+        Assert.InRange(lies.Location.Z, 0, 100);
+        Assert.InRange(ArcRoutes.Distance(before, lies.Location), 0, 1000);
+        Assert.True(walker.Pose.Location.X > 1500);
+        Assert.All(walker.Steps!.Value.Feet.Feet, foot => Assert.False(foot.Destroyed));
+
+        // Searched empty, it is gone.
+        Assert.Equal(ArcPartPose.Gone, walker.PartPoses([GiantShape.LowerArmour]).Parts[^1].State);
+    }
+
+    [Fact]
+    public void A_raids_queen_shows_where_her_armour_and_then_the_leg_it_was_on_fell()
+    {
+        WalkerYard yard = new(Arcs.Queen, shutIn: false);
+        yard.Run(1);
+        Assert.Equal(GiantShape.LowerArmour, yard.Arcs.Break(yard.Arc, "29"));
+        yard.Run(3);
+        ArcPartPose lies = Assert.Single(Shown(), part => part.PartId == GiantShape.LowerArmour);
+        Assert.InRange(lies.Location.Z, WalkerYard.FloorHeight, WalkerYard.FloorHeight + 100);
+
+        Assert.Equal(GiantShape.LowerLeg, yard.Arcs.Break(yard.Arc, "24"));
+        yard.Run(3);
+        Assert.Equal([QueenArc.HeadPartId, GiantShape.LowerArmour, GiantShape.LowerLeg], Shown().Select(part => part.PartId));
+
+        return;
+
+        IReadOnlyList<ArcPartPose> Shown() => ArcPartPoses.FromValue(yard.Arcs.State(yard.Arc)[QueenArc.PartPosesSlot].Value).Parts;
+    }
+
+    [Fact]
+    public void Armour_that_breaks_on_a_leg_that_fell_before_it_is_shown_too()
+    {
+        WalkerYard yard = new(Arcs.Queen, shutIn: false);
+        yard.Run(1);
+        Assert.Equal(GiantShape.LowerLeg, yard.Arcs.Break(yard.Arc, "24"));
+        yard.Run(3);
+        Assert.DoesNotContain(Shown(), part => part.PartId == GiantShape.LowerArmour);
+
+        Assert.Equal(GiantShape.LowerArmour, yard.Arcs.Break(yard.Arc, "29"));
+        yard.Run(3);
+        ArcPartPose lies = Assert.Single(Shown(), part => part.PartId == GiantShape.LowerArmour);
+        Assert.InRange(lies.Location.Z, WalkerYard.FloorHeight, WalkerYard.FloorHeight + 100);
+
+        return;
+
+        IReadOnlyList<ArcPartPose> Shown() => ArcPartPoses.FromValue(yard.Arcs.State(yard.Arc)[QueenArc.PartPosesSlot].Value).Parts;
     }
 
     // Level ground with a flat rock across the way along X.
@@ -240,6 +309,10 @@ public sealed class GiantWalkingTests
 
         public GroundSpot? Spot(Vector3D point, double maxDistance, int? piece) => new GroundSpot(point with { Z = Math.Abs(point.X - RockAhead) <= RockHalf ? RockHeight : 0 }, 0);
     }
+
+    // The part poses clients read.
+    private static IReadOnlyList<ArcPartPose> Sent(ArcWalking walker) =>
+        ArcPartPoses.FromValue(PendulumCodec.Default.Value(ArcPartPoses.DescriptorId, walker.PartPoses([]).Values())).Parts;
 
     // On level ground, facing along X.
     private static ArcWalking Giant() => new(Profile, GiantShape.Walker, new Vector3D(0, 0, Profile.Height), 0, null, null, null, 1) { LowerLegs = QueenArc.Class.Feet!.LowerLegs };

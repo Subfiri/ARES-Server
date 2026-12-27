@@ -37,7 +37,8 @@ internal sealed record ArcWanderingDocument(
 internal sealed record ArcTurningHeadDocument(
     [property: JsonPropertyName("bone")] string Bone,
     [property: JsonPropertyName("turnRate")] double TurnRate,
-    [property: JsonPropertyName("gunTilt")] double GunTilt);
+    [property: JsonPropertyName("gunTilt")] double GunTilt,
+    [property: JsonPropertyName("slumpDegrees")] double SlumpDegrees = 0);
 
 /// <summary>Where one foot of a walking ARC stands (see <see cref="ArcFootStance"/>).</summary>
 internal sealed record ArcFootStanceDocument(
@@ -106,9 +107,9 @@ internal static class ArcWalkingContent
             throw invalid($"{name} walking.limps: needs one or more, each with a speed from 0 to 1, a height above 0 up to 1 and a sag of zero or more");
         }
 
-        if (row.Head is not null and not { Bone.Length: > 0, TurnRate: > 0 and < double.PositiveInfinity, GunTilt: >= 0 and <= 90 })
+        if (row.Head is not null and not { Bone.Length: > 0, TurnRate: > 0 and < double.PositiveInfinity, GunTilt: >= 0 and <= 90, SlumpDegrees: >= -90 and <= 90 })
         {
-            throw invalid($"{name} walking.head: needs a bone and a positive turnRate");
+            throw invalid($"{name} walking.head: needs a bone, a positive turnRate, a gunTilt from 0 to 90 and a slumpDegrees from -90 to 90");
         }
 
         if (row is not { Belly: > 0, AnkleHeight: >= 0 } || row.Belly >= row.Height || row.AnkleHeight >= row.Height)
@@ -132,7 +133,7 @@ internal static class ArcWalkingContent
             Rise = row.Rise,
             Lean = row.Lean,
             Wandering = row.Wandering is { } wandering ? new ArcWandering(wandering.Radius, wandering.Least, wandering.RestSeconds) : null,
-            Head = row.Head is { } head ? new ArcTurningHead(head.Bone, head.TurnRate, head.GunTilt) : null,
+            Head = row.Head is { } head ? new ArcTurningHead(head.Bone, head.TurnRate, head.GunTilt) { SlumpDegrees = head.SlumpDegrees } : null,
             Maneuvers = row.Maneuvers is { } maneuvers ? ArcManeuverContent.Profile(name, maneuvers, row.StopDistance, invalid) : null,
         };
     }

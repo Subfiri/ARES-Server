@@ -34,7 +34,8 @@ public sealed class LootSettingsContentTests : IDisposable
     {
         GameDataSet data = SyntheticGameData.Create();
         Assert.All(data.Maps, map => Assert.Equal((null, null), (map.Husks, map.SupplyDepots)));
-        Assert.Subset(LootTags.OfContainers(data).ToHashSet(StringComparer.Ordinal), HuskClasses.LootTypes.Append(SupplyDepotClasses.LootType).ToHashSet(StringComparer.Ordinal));
+        Assert.Subset(LootTags.OfContainers(data).ToHashSet(StringComparer.Ordinal),
+            HuskClasses.LootTypes.Concat(CrashedArcClasses.LootTypes).Append(SupplyDepotClasses.LootType).ToHashSet(StringComparer.Ordinal));
     }
 
     [RealDataFact]
@@ -80,13 +81,25 @@ public sealed class LootSettingsContentTests : IDisposable
     }
 
     [RealDataFact]
-    public void The_shipped_spawner_classes_are_classes_the_dam_spawners_draw()
+    public void The_shipped_spawner_classes_are_classes_the_dam_spawners_draw_or_buried_ones_of_any_map()
     {
         HashSet<string> drawn = [.. RealGameData.Dam.DynamicLootSpawners.SelectMany(spawner => spawner.Classes).Select(entry => entry.Class)];
-        IReadOnlySet<string> enabled = ShippedContent.Value.LootSpawn(Data).SpawnerClasses;
+        HashSet<string> buried = [.. Data.BuriedLoot?.Containers.Select(container => container.Class) ?? []];
+        ILookup<bool, string> enabled = ShippedContent.Value.LootSpawn(Data).SpawnerClasses.ToLookup(BuriedLootClasses.IsContainer);
 
-        Assert.NotEmpty(enabled);
-        Assert.All(enabled, path => Assert.Contains(path, drawn));
+        Assert.NotEmpty(enabled[false]);
+        Assert.All(enabled[false], path => Assert.Contains(path, drawn));
+        Assert.SkipWhen(buried.Count == 0, "the game data is older than the buried loot");
+        Assert.Equal(buried.Order(StringComparer.Ordinal), enabled[true].Order(StringComparer.Ordinal));
+    }
+
+    [RealDataFact]
+    public void Beachcombing_buries_loot_everywhere_and_no_other_raid_does()
+    {
+        LootSpawnSettings regular = ShippedContent.Value.LootSpawn(Data);
+
+        Assert.False(regular.BuriesAll);
+        Assert.All(Data.MapConditions, condition => Assert.Equal(condition.Key == "BuriedTreasure", regular.Under(condition.Value).BuriesAll));
     }
 
     [RealDataTheory]
@@ -103,6 +116,8 @@ public sealed class LootSettingsContentTests : IDisposable
     [InlineData(AresContent.LootSpawnFile, "areaMultipliers/High", "-1", "areaMultipliers: the factor of High must be 0 or more")]
     [InlineData(AresContent.LootSpawnFile, "spawnerClasses[0]", "\"/Game/Nope.Nope_C\"", "spawnerClasses: the game data has no container class /Game/Nope.Nope_C")]
     [InlineData(AresContent.LootSpawnFile, "spawnerClasses[0]", "null", "spawnerClasses must not hold null")]
+    [InlineData(AresContent.LootSpawnFile, "allBuriedLoot[0]", "\"Nope\"", "allBuriedLoot must list map conditions of the game data")]
+    [InlineData(AresContent.LootSpawnFile, "allBuriedLoot[0]", "null", "allBuriedLoot must not hold null")]
     [InlineData(AresContent.LootContentsFile, "excludedDropTags[0]", "\"Item.Drop.Nope\"", "excludedDropTags: no item has the drop tag Item.Drop.Nope or a tag below it")]
     [InlineData(AresContent.LootContentsFile, "excludedDropTags[0]", "null", "excludedDropTags must not hold null")]
     [InlineData(AresContent.LootContentsFile, "tiers[0]", "null", "tiers must not hold null")]

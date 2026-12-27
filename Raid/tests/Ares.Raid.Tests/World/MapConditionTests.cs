@@ -150,18 +150,18 @@ public sealed class MapConditionTests
     public static TheoryData<string, string[], string[], string[]> WithoutOwnContent => new()
     {
         // Map, conditions with the ARCs of a regular raid, with its loot, and with less loot.
-        { Structs.Game.GameNames.Maps.Dam, ["HarvestSeason"], ["Harvester", "NightRaid", "Spearmint", "WindStorm"], ["ElectromagneticStorm"] },
-        { Structs.Game.GameNames.Maps.BuriedCity, ["Frostbite", "HarvestSeason"], ["BirdCity", "NightRaid", "WindStorm"], [] },
+        { Structs.Game.GameNames.Maps.Dam, ["HarvestSeason", "ProbeHeist"], ["Harvester", "NightRaid", "ProbeHeist", "Spearmint", "WindStorm"], ["ElectromagneticStorm"] },
+        { Structs.Game.GameNames.Maps.BuriedCity, ["Frostbite", "HarvestSeason", "ProbeHeist"], ["BirdCity", "NightRaid", "ProbeHeist", "WindStorm"], [] },
         {
-            Structs.Game.GameNames.Maps.Spaceport, ["Frostbite", "HarvestSeason"],
-            ["ElectromagneticStorm", "Harvester", "NightRaid", "Spearmint", "WindStorm"], ["Frigate"]
+            Structs.Game.GameNames.Maps.Spaceport, ["Frostbite", "HarvestSeason", "ProbeHeist"],
+            ["ElectromagneticStorm", "Harvester", "NightRaid", "ProbeHeist", "Spearmint", "WindStorm"], ["Frigate"]
         },
         {
-            Structs.Game.GameNames.Maps.BlueGate, ["Frostbite", "HarvestSeason"],
-            ["ElectromagneticStorm", "Harvester", "Spearmint", "WindStorm"], ["Frigate", "NightRaid"]
+            Structs.Game.GameNames.Maps.BlueGate, ["Frostbite", "HarvestSeason", "ProbeHeist"],
+            ["ElectromagneticStorm", "Harvester", "Spearmint", "WindStorm"], ["Frigate", "NightRaid", "ProbeHeist"]
         },
         { Structs.Game.GameNames.Maps.StellaMontis, [], ["NightRaid"], [] },
-        { Structs.Game.GameNames.Maps.RivenTides, ["Frostbite", "HarvestSeason"], ["NightRaid"], [] },
+        { Structs.Game.GameNames.Maps.RivenTides, ["BuriedTreasure", "Frostbite", "HarvestSeason", "ProbeHeist"], ["BuriedTreasure", "NightRaid", "ProbeHeist"], [] },
         { Structs.Game.GameNames.Maps.PendolaPass, [], ["Ceasefire", "NightRaid", "Redirection"], [] },
     };
 

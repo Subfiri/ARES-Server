@@ -92,13 +92,19 @@ public sealed class AppliedSkills
         // Downed characters, and the carried weight.
         GameNames.SkillTags.DownedDamage,
         GameNames.SkillTags.DownedBleedRate,
+        GameNames.SkillTags.FullBodyTourniquet,
+        GameNames.SkillTags.AutomaticTickDetach,
         GameNames.SkillTags.ReducedWeaponEncumbrance,
 
         // Hurt characters.
         GameNames.SkillTags.DamageStaminaBoost,
+        GameNames.SkillTags.ArmorBreakAdrenalineShot,
         GameNames.SkillTags.HealthRegeneration,
+        GameNames.SkillTags.HealthRegenerationBasic,
+        GameNames.SkillTags.HealthRegenerationAdvanced,
 
-        // Melee attacks.
+        // Weapons and melee attacks.
+        GameNames.SkillTags.Quickdraw,
         GameNames.SkillTags.MeleeDamageToDrones,
         GameNames.SkillTags.MeleeStaminaCost,
         GameNames.SkillTags.FirearmBash,

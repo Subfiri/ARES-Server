@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using Ares.GameDataExtract.Properties;
+using Ares.GameDataExtract.Registry;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Skills;
 
 namespace Ares.GameDataExtract.Items;
 
@@ -16,6 +18,7 @@ internal static class ItemDefinitionReaders
     private const string ModSlotsMember = "ModSlots";
     private const string ModSlotMember = "ModSlotAsset";
     private const string AugmentScriptClass = "UAugmentItemDataAsset";
+    private const string AttachedSkillsMember = "AttachedSkills";
     private const string ArmorZonesMember = "ArmorZones";
     private const string ChargeUpMember = "EquipChargeUpConfig";
     private const string ArmorZonePrefix = "EArmorZone::";
@@ -53,11 +56,43 @@ internal static class ItemDefinitionReaders
     /// <summary>Every augment of the catalogue, by usable index.</summary>
     public static ImmutableArray<AugmentDefinition> Augments(ItemSources sources, InventoryStructures structures, IEnumerable<ItemAsset> items)
     {
+        Dictionary<string, RegistryAsset> skillAssets = sources.AssetsOf(CharacterSkillAssets.DataAssetClass)
+            .ToDictionary(asset => asset.PackageName, StringComparer.Ordinal);
         return [.. items.Where(item => item.Asset.ClassPath == ItemAssetSchemas.AugmentItemDataAssetClass).Select(item => new AugmentDefinition(
             item.Row.TechnicalName,
             item.Row.AssetId,
             structures.Referenced(item.Package, item.Values, "LoadoutFrameDataAsset").AssetId,
-            sources.Number(item.Values, AugmentScriptClass, "MaxWeight", ItemDataRules.DefaultAugmentMaxWeight)))];
+            sources.Number(item.Values, AugmentScriptClass, "MaxWeight", ItemDataRules.DefaultAugmentMaxWeight))
+        {
+            AttachedSkillAssetIds = AttachedSkills(sources, skillAssets, item),
+        })];
+    }
+
+    private static long[] AttachedSkills(ItemSources sources, Dictionary<string, RegistryAsset> skillAssets, ItemAsset item)
+    {
+        if (!item.Values.Contains(AttachedSkillsMember))
+        {
+            return [];
+        }
+
+        List<long> ids = [];
+        foreach (ObjectReference reference in item.Values.Get<object[]>(AttachedSkillsMember).Cast<ObjectReference>())
+        {
+            if (reference.IsNull)
+            {
+                continue;
+            }
+
+            string packageName = ItemSources.ImportedPackage(item.Package, reference);
+            if (!skillAssets.TryGetValue(packageName, out RegistryAsset? skillAsset))
+            {
+                throw new InvalidDataException($"{item.Row.TechnicalName} attaches {packageName}, which is not a character skill asset");
+            }
+
+            ids.Add(sources.PersistenceId(sources.Package(skillAsset), sources.ReadAsset(skillAsset)));
+        }
+
+        return [.. ids];
     }
 
     /// <summary>Every loadout frame of the registry, ordered by technical name (ordinal).</summary>

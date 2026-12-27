@@ -11,6 +11,7 @@ using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.Replication;
@@ -776,7 +777,8 @@ public sealed class MultiplayerTests
         ScriptedPlayer searcher = new();
         ScriptedPlayer watcher = new(searcher, 43);
         LootContainer container = searcher.Raid.Loot.Containers.First(candidate =>
-            InteractNodeSource.Of(TestGameData.Data, candidate.Class.SearchAnimation, null, 0, 0, 0, restages: true) is not null);
+            candidate.Class.Acquisition == LootAcquisitionMethod.LootUi
+            && InteractNodeSource.Of(TestGameData.Data, candidate.Class.SearchAnimation, null, 0, 0, 0, restages: true) is not null);
         int index = TestGameData.Data.Movement.InteractNodeIndex(container.Class.SearchAnimation!);
         (uint frame, double at) = LootTests.Reach(searcher, container);
         (_, at) = LootTests.Reach(watcher, container, at);

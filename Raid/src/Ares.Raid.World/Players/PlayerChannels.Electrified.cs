@@ -94,11 +94,16 @@ public sealed partial class PlayerChannels
         bool carrying = Carrying;
         WeaponInput controls = stunned || held || carrying ? input with { Flags = input.Flags | (1UL << WeaponProtocol.FireBlockedBit) } : input;
         bool low = movement?.Latest.Stance is CharacterStance.Crouch or CharacterStance.Slide;
-        MoodInput mood = movement?.MoodInput ?? default;
+        MoodInput mood = (movement?.MoodInput ?? default) with { ItemUseBlocked = stunned || held || carrying || _member.Vitals.Status != PlayerStateStatus.Alive };
         Vector3D? bashAim = _member.Weapons.CanBash ? _input.BashAim(input.Frame, MeleePose.Centre(low) + WeaponBashProtocol.OriginHeight) : null;
         _member.Weapons.Apply(controls, _frames.ItemObjects, stunned || carrying || (movement?.EquipBlocked ?? false), stunned || held || carrying || (movement?.ReloadBlocked ?? false),
             carrying ? mood with { AimBlocked = true } : mood, _input.Aim(input.Frame), _input.Pellets(input.Frame), bashAim,
             _member.Weapons.PutsDownInHand(input.Frame) ? _raid.PlacingFor(_input.View(input.Frame), now) : null);
+        foreach (TakenPhoto photo in _member.Weapons.TakePhotos())
+        {
+            _raid.Photographed(_member, photo, _input.PhotoView(photo.Frame));
+        }
+
         // A fall on an earlier tick of the same packet may have downed the character.
         EndBlockedAttack(stunned, held);
         if (movement is null || _input.Yaw(input.Frame) is not { } yaw || _input.Pitch(input.Frame) is not { } pitch)

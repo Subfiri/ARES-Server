@@ -99,12 +99,12 @@ public sealed class FireballTests
     {
         Yard yard = new();
         yard.Run(2);
-        Assert.Empty(yard.Arcs.FirePatches);
+        Assert.Empty(yard.Arcs.Fires);
         Vector3D died = yard.Pose.Location;
         yard.Arcs.Break(yard.Arc, "Frame_01");
         yard.Run(4.9);
 
-        WorldFirePatch patch = Assert.Single(yard.Arcs.FirePatches);
+        WorldFirePatch patch = Assert.IsType<WorldFirePatch>(Assert.Single(yard.Arcs.Fires));
         Assert.Equal((yard.Arc, died), (patch.Arc, patch.Location));
         Assert.InRange(patch.Flames.Count, 10, ArcFirePatches.MaxFlames);
         Assert.InRange(ArcRoutes.Distance(patch.Flames[0], died), 0, 60);
@@ -116,7 +116,7 @@ public sealed class FireballTests
         });
 
         yard.Run(0.2);
-        Assert.Empty(yard.Arcs.FirePatches);
+        Assert.Empty(yard.Arcs.Fires);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class FireballTests
             Yard yard = new();
             yard.Run(2);
             yard.Arcs.Break(yard.Arc, "Frame_01");
-            WorldFirePatch patch = Assert.Single(yard.Arcs.FirePatches);
+            WorldFirePatch patch = Assert.IsType<WorldFirePatch>(Assert.Single(yard.Arcs.Fires));
             yard.Skip(140, frames);
             return [.. patch.Flames];
         }

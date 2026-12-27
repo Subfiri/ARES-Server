@@ -32,7 +32,7 @@ public sealed class PlayerHomingMissileTests
 
         int opened = session.Sent.FindIndex(bunch => bunch.Opened && session.Raid.Channels.Missiles.Contains(bunch.Channel));
         Assert.True(opened > 0);
-        Assert.Equal([missile.Prediction], ObjectExports.Read(Reader(session.Sent[opened - 1])).Roots);
+        Assert.Contains(session.Sent.Take(opened), bunch => bunch.PackageExports && ObjectExports.Read(Reader(bunch)).Roots.SequenceEqual([missile.Prediction]));
         int channel = session.Sent[opened].Channel;
         session.Sent.Clear();
         for (int frame = 0; frame < 12; frame++)

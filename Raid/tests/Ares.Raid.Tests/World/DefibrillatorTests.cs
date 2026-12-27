@@ -85,6 +85,25 @@ public sealed class DefibrillatorTests
     }
 
     [Fact]
+    public void A_downed_player_is_held_in_place_by_a_knockout_and_a_defibrillator_but_not_by_a_revive()
+    {
+        PlayerVitals target = DownedTarget();
+        Assert.True(target.StartRevive(42, 10));
+        Assert.False(target.HeldInPlace);
+        target.InterruptRevive(42);
+
+        Assert.True(target.StartKnockout(42));
+        Assert.True(target.HeldInPlace);
+        target.InterruptKnockout(42);
+        Assert.False(target.HeldInPlace);
+
+        target.SetDefibInProgress(true);
+        Assert.True(target.HeldInPlace);
+        Assert.True(target.DefibRevive(50));
+        Assert.False(target.HeldInPlace);
+    }
+
+    [Fact]
     public void Defibrillator_can_finish_a_downed_player_who_is_being_manually_revived()
     {
         HealingItemDefinition defib = Defib();

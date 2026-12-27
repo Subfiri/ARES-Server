@@ -20,6 +20,12 @@ public sealed class CollectedLootTests
     private const string Snowpile = "/BP_SalvageContainer_Snowpile.";
     private const string StormSnowpile = "/BP_SalvageContainer_Snowpile_Blizzard.";
     private const string Candleberries = "/BP_SocketContainer_CandleBerries.";
+    private const string GreatMullein = "/BP_SalvageContainer_GreatMullein.";
+    private const string Agave = "/BP_SalvageContainer_Agave.";
+    private const string MushroomCluster = "/BP_SalvageContainer_MushroomCluster_01_A.";
+    private const string Moss = "/BP_SalvageContainer_Moss.";
+    private const string MossRock = "/BP_SalvageContainer_Moss_Rock.";
+    private const string Resin = "/BP_SalvageContainer_Resin.";
     private const string CandleberriesTag = "Socket.LootContainer.Nature.Candleberries";
     private const string BirdNest = "Socket.LootContainer.Nature.BirdNest.A";
 
@@ -31,6 +37,12 @@ public sealed class CollectedLootTests
     [InlineData(Snowpile)]
     [InlineData(StormSnowpile)]
     [InlineData(Candleberries)]
+    [InlineData(GreatMullein)]
+    [InlineData(Agave)]
+    [InlineData(MushroomCluster)]
+    [InlineData(Moss)]
+    [InlineData(MossRock)]
+    [InlineData(Resin)]
     public void The_end_of_the_hold_puts_everything_into_the_backpack_and_leaves_nothing_to_collect(string type)
     {
         ScriptedPlayer session = new();
@@ -142,6 +154,12 @@ public sealed class CollectedLootTests
     [InlineData(Snowpile)]
     [InlineData(StormSnowpile)]
     [InlineData(Candleberries)]
+    [InlineData(GreatMullein)]
+    [InlineData(Agave)]
+    [InlineData(MushroomCluster)]
+    [InlineData(Moss)]
+    [InlineData(MossRock)]
+    [InlineData(Resin)]
     public void Everything_it_can_ever_hold_goes_into_a_backpack(string type)
     {
         LootContainerClass container = Class(type);

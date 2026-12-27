@@ -16,7 +16,7 @@ namespace Ares.Host.Tests;
 /// (<see cref="SyntheticGameData"/>) with every item <see cref="ItemTechnicalNames"/> names (stacks of up to 1000), loadout frames of seven
 /// branches and the augment structures, and content files written to a folder (so they load as operator overrides) with
 /// a two-tier stash, the standard frame, one recycling yield, one trader offer, a workshop with one station and an offer for
-/// another, a Scrappy of one level, find and food, one quality level, loot settings that spawn and fill nothing, and a cosmetic seed owning the synthetic cosmetic parts. Values are invented.
+/// another, a quest of one goal, a Scrappy of one level, find and food, one quality level, loot settings that spawn and fill nothing, and a cosmetic seed owning the synthetic cosmetic parts. Values are invented.
 /// </summary>
 internal static class SyntheticHost
 {
@@ -292,6 +292,7 @@ internal static class SyntheticHost
             firearms = new Dictionary<string, string>(),
         });
         Write(directory, AresContent.SkillTreeFile, new { pointsPerLevel = 1, firstRoundPoints = 0, tree = SyntheticSkills.Tree });
+        TestQuests.Write(directory, TestQuests.Quest(1, [], TestQuests.Goal(10, QuestActionTypes.Ping)));
         Write(directory, AresContent.CosmeticSeedFile, new
         {
             owned = s_seedOwned,
@@ -313,6 +314,7 @@ internal static class SyntheticHost
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.MinesFile), Path.Combine(directory, AresContent.MinesFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.EmperorBeaconsFile), Path.Combine(directory, AresContent.EmperorBeaconsFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.BullRushFile), Path.Combine(directory, AresContent.BullRushFile), overwrite: true);
+        File.Copy(Path.Combine(ShippedContent.Directory, AresContent.AugmentSkillsFile), Path.Combine(directory, AresContent.AugmentSkillsFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.GrapplingHookFile), Path.Combine(directory, AresContent.GrapplingHookFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.FlashFreezesFile), Path.Combine(directory, AresContent.FlashFreezesFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.BridgesFile), Path.Combine(directory, AresContent.BridgesFile), overwrite: true);
@@ -320,6 +322,7 @@ internal static class SyntheticHost
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.ExtractionCapsulesFile), Path.Combine(directory, AresContent.ExtractionCapsulesFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.HiddenBunkerFile), Path.Combine(directory, AresContent.HiddenBunkerFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.LandedExtractorsFile), Path.Combine(directory, AresContent.LandedExtractorsFile), overwrite: true);
+        File.Copy(Path.Combine(ShippedContent.Directory, AresContent.ArcProbesFile), Path.Combine(directory, AresContent.ArcProbesFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.ExperienceFile), Path.Combine(directory, AresContent.ExperienceFile), overwrite: true);
         return AresContent.Load(directory);
     }

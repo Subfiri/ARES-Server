@@ -129,7 +129,7 @@ public sealed record SparseElement(IReadOnlyDictionary<string, object?> Members)
 
 /// <summary>
 /// Property deltas: changed layout members by handle, terminated by handle 0. Dynamic arrays are sent
-/// whole (up to 128 elements of names, bytes, 16- or 64-bit integers, doubles, bools, enums, classes, natively serialized structs or
+/// whole (up to 128 elements of names, bytes, 16-, 32- or 64-bit integers, doubles, bools, enums, classes, natively serialized structs or
 /// objects, or of plain structs of those and of arrays of them, each given as its values by member name, or as a
 /// <see cref="SparseElement"/> when it leaves members out).
 /// </summary>
@@ -339,10 +339,10 @@ public sealed class PropertyCodec(ValueCodec values)
             new ElementMember(child.Path == element ? null : child.Path[(element.Length + 1)..], child))];
         bool supported = members.Length != 0 && command.Children.All(child => !child.CustomDelta)
             && members.All(member => _values.Catalog.Property(member.Command.Property).Kind is PropertyKind.NameProperty or PropertyKind.ByteProperty
-                or PropertyKind.UInt16Property or PropertyKind.UInt64Property or PropertyKind.DoubleProperty or PropertyKind.ObjectProperty
-                or PropertyKind.WeakObjectProperty or PropertyKind.BoolProperty or PropertyKind.ClassProperty or PropertyKind.StructProperty
+                or PropertyKind.UInt16Property or PropertyKind.UInt32Property or PropertyKind.Int64Property or PropertyKind.UInt64Property
+                or PropertyKind.DoubleProperty or PropertyKind.ObjectProperty or PropertyKind.WeakObjectProperty or PropertyKind.BoolProperty or PropertyKind.ClassProperty or PropertyKind.StructProperty
                 or PropertyKind.ArrayProperty or PropertyKind.EnumProperty);
-        return supported ? members : throw new InvalidPacketException("Only arrays of names, bytes, 16- or 64-bit integers, doubles, bools, enums, classes, natively serialized structs, objects, structs of those or arrays in them are supported");
+        return supported ? members : throw new InvalidPacketException("Only arrays of names, bytes, 16-, 32- or 64-bit integers, doubles, bools, enums, classes, natively serialized structs, objects, structs of those or arrays in them are supported");
     }
 
     // A value each element of an array sends, and its name in the element's struct; no name when the element is the value itself.

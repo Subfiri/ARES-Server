@@ -1,3 +1,4 @@
+using Ares.Raid.World.Enemies;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Pings;
 
@@ -17,6 +18,9 @@ public sealed record PingAnswer(int Id, long Player, PingIntent Intent, PingBroa
 /// <param name="Information">What it shows and says.</param>
 public sealed record PingLook(PingIntent Intent, Vector3D Position, Vector3D Normal, PingInformation Information)
 {
+    /// <summary>The ARC it is on, whether it follows that or not; also a wreck.</summary>
+    public WorldArc? Arc { get; init; }
+
     /// <summary>What it follows, or null when it stays where it is.</summary>
     public PingTarget? Follows { get; init; }
 

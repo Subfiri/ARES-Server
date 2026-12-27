@@ -114,6 +114,19 @@ public sealed class SplineMeshTests
         Assert.Equal(new Vector3D(909, 454, 13), extent);
     }
 
+    [Fact]
+    public void A_static_mesh_that_stores_no_centre_has_its_bounds_around_its_own()
+    {
+        byte[] mesh =
+        [
+            .. Header(StaticMeshMembers.Unknown6, StaticMeshMembers.Unknown13, StaticMeshMembers.ExtendedBounds), .. BitConverter.GetBytes(1), .. BitConverter.GetBytes(3),
+            .. Header(BoxSphereBoundsMembers.BoxExtent), .. Vector(50, 50, 50),
+        ];
+        CookedPackage package = CookedPackage.Parse(SyntheticArchives.Package("/Game/Meshes/Cube", [("SM_Cube", PackageObjectIndex.Null, s_staticMesh, 1, mesh)]));
+
+        Assert.Equal((default(Vector3D), new Vector3D(50, 50, 50)), StaticMeshValues.ExtendedBounds(package, package.Exports[0]));
+    }
+
     private static CookedPackage Component(byte[] payload) =>
         CookedPackage.Parse(SyntheticArchives.Package("/Game/Maps/Cell", [("SplineMeshComponent_0", PackageObjectIndex.Null, s_splineMesh, 0, payload)]));
 

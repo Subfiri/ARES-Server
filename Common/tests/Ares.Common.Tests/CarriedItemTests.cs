@@ -134,7 +134,7 @@ public sealed class CarriedItemTests
         Assert.Contains(zipline, Definitions.PlainItems);
         Assert.DoesNotContain(zipline, Definitions.LootItems);
         Assert.DoesNotContain(zipline, Definitions.ContainerItems);
-        Assert.Equal(Definitions.PlainItems.Count - 1, Definitions.LootItems.Count);
+        Assert.Equal(Definitions.PlainItems.Count(item => ItemSupport.IsLoot(item.TechnicalName)), Definitions.LootItems.Count);
     }
 
     [RealDataFact]

@@ -415,11 +415,11 @@ public sealed class PingTests
 
     private static (string Function, int PingId) Last(ScriptedPlayer player) => Calls(player)[^1] is var call ? (call.Function, call.PingId) : default;
 
-    // The calls a client got on its ping manager, in order.
+    // The calls a client got on its ping manager, in the order it reads them: a small bunch can overtake a split one.
     private static List<PingCall> Calls(ScriptedPlayer player)
     {
         ulong manager = player.Raid.State.PingManagerOf(player.Player);
-        return manager == 0 ? [] : [.. player.Sent.Where(bunch => IsOn(bunch, manager))
+        return manager == 0 ? [] : [.. player.Sent.Where(bunch => IsOn(bunch, manager)).OrderBy(bunch => bunch.Sequence)
             .SelectMany(bunch => PingCalls.Read(StableSubobjectContent.Read(new BitReader(bunch.Payload, bunch.PayloadBits)).Content, TagCount))];
     }
 

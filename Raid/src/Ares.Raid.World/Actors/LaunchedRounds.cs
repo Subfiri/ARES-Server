@@ -57,6 +57,9 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
     // An explosion goes off this far off what the round hit, so that the surface does not shield from it, in centimetres.
     private const double Clearance = 5;
 
+    // How far a dome moves with its ARC between two updates at the most, in centimetres.
+    private const double DomeStep = 30;
+
     private readonly List<Round> _flying = [];
     private readonly BoundedLog _events = new(256);
 
@@ -121,7 +124,16 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
     {
         while (round.Path.Fly(now - round.FiredAt, out (Vector3D From, Vector3D To) stretch))
         {
-            if (Met(round, stretch, targets, bodies) is not { } met)
+            (int? Arc, ulong? Player, ArcCapsuleEntry Entry)? next = Met(round, stretch, targets, bodies);
+            if (arcs.EntersDome(Before(round, stretch), next?.Entry.Point ?? stretch.To) is { } dome)
+            {
+                // It is gone there, without going off.
+                arcs.Deflect(dome.Arc, dome.Place, now);
+                End(round, round.FiredAt + round.Path.Stop(dome.Place), new RoundEnd(dome.Place, dome.Normal, round.Path.Velocity, null, null, 0), now);
+                return;
+            }
+
+            if (next is not { } met)
             {
                 continue;
             }
@@ -136,6 +148,14 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
         {
             End(round, round.FiredAt + impact.Seconds, new RoundEnd(impact.Point, Double3.From(impact.Normal).ToVector3D(), Double3.From(impact.Direction).ToVector3D(), null, null, 0), now);
         }
+    }
+
+    // Where a stretch starts for a dome, which moves along with its ARC and may have come over the round since: a little before
+    // the round's place, but for the first stretch, which starts at the shooter.
+    private static Vector3D Before(Round round, (Vector3D From, Vector3D To) stretch)
+    {
+        Double3 from = Double3.From(stretch.From);
+        return stretch.From == round.From ? stretch.From : (from - ((Double3.From(stretch.To) - from).Normalized() * DomeStep)).ToVector3D();
     }
 
     // The first ARC or player a round meets on a stretch of its path.

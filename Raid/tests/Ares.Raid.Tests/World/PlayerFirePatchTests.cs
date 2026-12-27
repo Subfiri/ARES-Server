@@ -1,11 +1,15 @@
 using System.Numerics;
+using Ares.Common.Game.Enemies;
+using Ares.Common.GameData;
 using Ares.Common.Maps;
 using Ares.Raid.Tests.World.Collision;
+using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
+using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Collision;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Replication;
@@ -20,19 +24,21 @@ public sealed class PlayerFirePatchTests
 {
     private const double Step = 1.0 / 30;
 
+    private static readonly ArcTargetBody s_body = new(88, 40, 88);
+
     [Fact]
     public void A_patch_opens_where_its_arc_died_tells_of_each_flame_once_and_is_destroyed()
     {
         (ScriptedPlayer session, WorldArc arc, double at) = Ready(2000);
         WorldFirePatch patch = Kill(session, arc);
         double lit = patch.LitAt;
-        while (session.Raid.Arcs.FirePatches.Count > 0 || session.Channels.FirePatchChannelsInUse > 0)
+        while (session.Raid.Arcs.Fires.Count > 0 || session.Channels.FirePatchChannelsInUse > 0)
         {
             Advance(session, at += Step);
             Assert.InRange(at - lit, 0, ArcFirePatches.Seconds + 1);
         }
 
-        ChannelBunch export = Assert.Single(session.Sent, bunch => bunch.PackageExports && Roots(bunch).Contains(ArcFirePatchBunches.Archetype));
+        ChannelBunch export = Assert.Single(session.Sent, bunch => bunch.PackageExports && Roots(bunch).Contains(ArcFireLook.Patch.Archetype));
         ChannelBunch[] sent = [.. session.Sent.Where(bunch => session.Raid.Channels.FirePatches.Contains(bunch.Channel))];
         Assert.True(session.Sent.IndexOf(export) < session.Sent.IndexOf(sent[0]));
 
@@ -44,7 +50,7 @@ public sealed class PlayerFirePatchTests
         }
 
         Assert.True(sent[0].Opened);
-        Assert.Equal((patch.Guid, ArcFirePatchBunches.Archetype, 0UL), (NetGuid.Read(reader), NetGuid.Read(reader), NetGuid.Read(reader)));
+        Assert.Equal((patch.Guid, ArcFireLook.Patch.Archetype, 0UL), (NetGuid.Read(reader), NetGuid.Read(reader), NetGuid.Read(reader)));
         Dictionary<string, object?> values = Opened(sent[0], arc);
         Assert.Equal((arc.Guid, ArcFirePatches.CollisionEnabled), (values[PropertyNames.Instigator], values[PropertyNames.MyRepCollisionEnabled]));
 
@@ -62,12 +68,19 @@ public sealed class PlayerFirePatchTests
     [Fact]
     public void The_calls_have_the_bits_the_client_reads()
     {
-        ReplicationContext replication = new ScriptedPlayer().Raid.State.Replication;
+        (ScriptedPlayer session, WorldArc arc, double at) = Ready(2000);
+        WorldFirePatch patch = Kill(session, arc);
+        while (patch.Flames.Count == 0)
+        {
+            Advance(session, at += Step);
+        }
+
+        ReplicationContext replication = session.Raid.State.Replication;
         NetFieldTable fields = replication.Calls().Fields(ArcFirePatches.ActorClass);
         Assert.Equal((24, 19, 22), (fields.Count, fields.Field(FunctionNames.MulticastDestroyReason).Index, fields.Field(ArcFirePatches.AddFlame).Index));
 
         Assert.Equal((19, 4, 0xB), Payload(ArcFirePatchBunches.EndBunch(replication, 1)));
-        (int field, long bits, _) = Payload(ArcFirePatchBunches.FlameBunch(replication, new Vector3D(1, 2, 3), 1));
+        (int field, long bits, _) = Payload(ArcFirePatchBunches.FlameBunch(replication, patch, 0, 1));
         Assert.Equal((22, 193), (field, bits));
         return;
 
@@ -90,6 +103,69 @@ public sealed class PlayerFirePatchTests
         }
 
         Assert.Equal("fireball 0 ground fire", Assert.Single(session.Member.Burning.Burns).Source.Name);
+    }
+
+    [Fact]
+    public void Scorched_ground_opens_as_its_own_actor_and_tells_only_of_places_that_burn()
+    {
+        (ScriptedPlayer session, WorldArc arc, double at) = Ready(2000);
+        ArcLaserScorch scorch = new("/Game/BP.BP_C", BurningEffects.LaserScorch.Definition.EffectClass, 400, 5, 45);
+        IArcSurroundings world = session.Raid.Arcs;
+        Vector3D far = arc.Location with { X = arc.Location.X + (2 * arc.Class.NetCullDistance) };
+        Assert.Null(world.Scorch(arc, scorch with { Effect = "/Game/GE.GE_C" }, s_body, far, new Double3(0, 0, 1), at));
+        WorldScorch ground = world.Scorch(arc, scorch, s_body, session.Member.Spawn.Location with { X = arc.Location.X }, new Double3(0, 0, 1), at)!;
+        for (int step = 0; step < 100; step++)
+        {
+            Advance(session, at += Step);
+        }
+
+        ground.Add(ground.Location with { X = ground.Location.X + 500 }, new Double3(0, 0, 1), at);
+        ground.Finish();
+        double last = at;
+        while (session.Raid.Arcs.Fires.Count > 0 || session.Channels.FirePatchChannelsInUse > 0)
+        {
+            Advance(session, at += Step);
+            Assert.InRange(at - last, 0, scorch.Seconds + 1);
+        }
+
+        Assert.Single(session.Sent, bunch => bunch.PackageExports && Roots(bunch).Contains(ArcFireLook.Scorch.Archetype));
+        ChannelBunch[] sent = [.. session.Sent.Where(bunch => session.Raid.Channels.FirePatches.Contains(bunch.Channel))];
+        BitReader reader = new(sent[0].Payload, sent[0].PayloadBits);
+        if (sent[0].MustBeMapped)
+        {
+            MustMapGuids.Read(reader);
+        }
+
+        Assert.Equal((ground.Guid, ArcFireLook.Scorch.Archetype), (NetGuid.Read(reader), NetGuid.Read(reader)));
+
+        // Straight up is the way out of level ground. No reason comes before the close, unlike with a world item.
+        RpcCodec calls = session.Raid.State.Replication.Calls();
+        (string Function, Dictionary<string, object?> Parameters)[] called = [.. sent[1..^1].Select(bunch => Call(calls, bunch, ArcScorches.ActorClass))];
+        Assert.Equal(ground.Flames.Cast<object?>(), called.Select(call => call.Parameters[PropertyNames.Location]));
+        Assert.All(called, call => Assert.Equal((ArcScorches.AddPlace, new Rotator(90, 0, 0)), (call.Function, (Rotator)call.Parameters[PropertyNames.Rotation]!)));
+        Assert.Equal(Bunches.Destroyed, sent[^1].CloseReason);
+        Assert.False(ground.Shows(0, last + 2));
+        Assert.True(ground.Shows(1, last + 2));
+    }
+
+    [Fact]
+    public void Scorched_ground_burns_who_stays_on_it()
+    {
+        (ScriptedPlayer session, WorldArc arc, double at) = Ready(2000);
+        ArcLaserScorch scorch = new("/Game/BP.BP_C", BurningEffects.LaserScorch.Definition.EffectClass, 400, 5, 45);
+        ((IArcSurroundings)session.Raid.Arcs).Scorch(arc, scorch, s_body, session.Member.Spawn.Location, new Double3(0, 0, 1), at);
+        for (int step = 0; step < 14; step++)
+        {
+            Advance(session, at += Step);
+        }
+
+        Assert.Empty(session.Member.Burning.Burns);
+        for (int step = 0; step < 8; step++)
+        {
+            Advance(session, at += Step);
+        }
+
+        Assert.Equal("fireball 0 scorched ground", Assert.Single(session.Member.Burning.Burns).Source.Name);
     }
 
     // A client with a Fireball on a floor some way from its player.
@@ -116,7 +192,7 @@ public sealed class PlayerFirePatchTests
     private static WorldFirePatch Kill(ScriptedPlayer session, WorldArc arc)
     {
         Assert.NotNull(session.Raid.Arcs.Break(arc, "Frame_01"));
-        return Assert.Single(session.Raid.Arcs.FirePatches);
+        return Assert.IsType<WorldFirePatch>(Assert.Single(session.Raid.Arcs.Fires));
     }
 
     private static void Advance(ScriptedPlayer session, double at)
@@ -162,12 +238,12 @@ public sealed class PlayerFirePatchTests
             .Decode(new PropertyLayout(GameReplication.Catalog, actorClass), block, swapActorRoles: false);
     }
 
-    private static (string Function, Dictionary<string, object?> Parameters) Call(RpcCodec calls, ChannelBunch bunch)
+    private static (string Function, Dictionary<string, object?> Parameters) Call(RpcCodec calls, ChannelBunch bunch, string actorClass = ArcFirePatches.ActorClass)
     {
         BitReader reader = new(bunch.Payload, bunch.PayloadBits);
         ActorContentBlock block = ActorContentBlock.Read(reader);
         Assert.Equal(0, reader.Remaining);
-        return calls.ReadCall(ArcFirePatches.ActorClass, block, RpcDirection.Multicast);
+        return calls.ReadCall(actorClass, block, RpcDirection.Multicast);
     }
 
     private static IReadOnlyList<ulong> Roots(ChannelBunch bunch) => ObjectExports.Read(new BitReader(bunch.Payload, bunch.PayloadBits)).Roots;

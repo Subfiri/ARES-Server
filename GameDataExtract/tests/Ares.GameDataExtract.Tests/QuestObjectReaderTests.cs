@@ -1,7 +1,11 @@
 using System.Collections.Immutable;
+using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Scripts;
 using Ares.GameDataExtract.World;
+using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Collision;
+using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.World;
 using static Ares.GameDataExtract.Tests.PropertyBlocks;
 using static Ares.GameDataExtract.Tests.SyntheticLevels;
@@ -27,6 +31,9 @@ public sealed class QuestObjectReaderTests
     // Members of a quest asset and of a component selection.
     private const int Limits = 1;
     private const int SelectedComponent = 1;
+
+    // The index of the scene part of an interaction, after its script classes' members.
+    private static readonly int s_interactionScene = ScriptLayouts.Current.ReflectedChain("UStandardInteractionComponent", out _).Count + SceneComponentMembers.ScenePart;
 
     private static readonly string[] s_assets = [Limited, AlsoLimited, Free];
 
@@ -75,24 +82,60 @@ public sealed class QuestObjectReaderTests
     }
 
     [Fact]
-    public void An_object_everyone_may_use_is_none() =>
-        Assert.Empty(Read(component => [.. Header(Targets, Quests), .. Target(component, Radio), .. Assets(Free)], _ => Header()));
+    public void An_interaction_everyone_may_use_is_marked_so()
+    {
+        QuestObject found = Assert.Single(Read(
+            component => [.. Header(Targets, Quests), .. Target(component, Radio), .. Assets(Free)],
+            _ => [.. Header(Quests), .. Assets(Limited)]));
+
+        Assert.Equal([(InteractQuestMembers.DefaultInteraction, true), (Radio, false)], found.Interactions.Select(interaction => (interaction.Component, interaction.Limited)));
+        Assert.Equal([Free], found.Interactions[1].Quests);
+        Assert.Null(found.Interactions[1].Location);
+        Assert.Null(found.Interactions[1].Interaction);
+    }
+
+    [Fact]
+    public void An_object_that_counts_for_nothing_is_none() => Assert.Empty(Read(_ => Header()));
+
+    [Fact]
+    public void A_limited_interaction_is_read_with_its_place_and_how_it_is_used()
+    {
+        QuestObject found = Assert.Single(Read(component => [.. Header(Targets, Quests), .. Target(component, Radio), .. Assets(Limited)]));
+
+        QuestInteraction interaction = Assert.Single(found.Interactions);
+        Assert.Equal(new Vector3D(100, 200, 350), interaction.Location);
+        Assert.Equal(new Vector3D(100, 200, 300), found.Location);
+        Assert.Equal(
+            new BunkerInteraction(StandardInteractionDefaults.InteractionType, StandardInteractionDefaults.HoldSeconds, InteractionMovementParameters.DefaultAlignmentSeconds, null),
+            interaction.Interaction);
+        Assert.Null(interaction.Item);
+        Assert.Null(found.State);
+    }
 
     [Fact]
     public void An_interaction_the_object_does_not_have_is_rejected() =>
         Assert.Throws<InvalidDataException>(() => Read(component => [.. Header(Targets, Quests), .. Target(component, "Missing"), .. Assets(Limited)]));
 
-    /// <summary>The quest objects of a cell that places one actor with two interactions and the given quest components, each made from the index of the first of <see cref="s_names"/>.</summary>
+    /// <summary>
+    /// The quest objects of a cell that places one actor with two interactions, 50 units above its root, and the given quest components,
+    /// each made from the index of the first of <see cref="s_names"/>.
+    /// </summary>
     private static ImmutableArray<QuestObject> Read(params Func<int, byte[]>[] components)
     {
         PackageObjectIndex actor = PackageObjectIndex.FromExport(FirstExport);
-        int names = 1 + WorldAndLevel.Length + 3 + components.Length;
+        int names = 1 + WorldAndLevel.Length + 4 + components.Length;
+        byte[] interaction =
+        [
+            .. Header(s_interactionScene + SceneComponentMembers.AttachParent, s_interactionScene + SceneComponentMembers.RelativeLocation),
+            .. ExportReference(FirstExport + 3), .. Vector(0, 0, 50), .. new byte[ComponentNativeData.HeadSize],
+        ];
         CookedPackage cell = CookedPackage.Parse(SyntheticArchives.Package(CellPath,
             [
                 .. WorldAndLevel,
                 (Actor, PersistentLevel, Script("/Script/Engine.StaticMeshActor"), 0, []),
-                (Radio, actor, Script(DoorClasses.InteractionClass), 0, []),
-                (InteractQuestMembers.DefaultInteraction, actor, Script(DoorClasses.InteractionClass), 0, []),
+                (Radio, actor, Script(DoorClasses.InteractionClass), 0, interaction),
+                (InteractQuestMembers.DefaultInteraction, actor, Script(DoorClasses.InteractionClass), 0, interaction),
+                ("Root", actor, Script(SceneComponentMembers.ClassPath), 0, SceneBlock(SceneComponentMembers.ScenePart, Vector(100, 200, 300), Vector(0, 0, 0))),
                 .. components.Select((component, index) => ($"InteractQuestComponent{index}", actor, Script(InteractQuestMembers.ClassPath), 0UL, component(names))),
             ],
             importedPackages: [.. s_assets.Select(AssetPath)],
@@ -102,7 +145,7 @@ public sealed class QuestObjectReaderTests
         CookedPackage[] packages = [cell, Asset(Limited, limited: true), Asset(AlsoLimited, limited: true), Asset(Free, limited: false)];
         Dictionary<PackageObjectIndex, string> scripts = new[] { InteractQuestMembers.ClassPath, QuestClass, DoorClasses.InteractionClass }.ToDictionary(PackageObjectIndex.FromScriptPath);
         PackageCache cache = new(path => packages.SingleOrDefault(package => package.Name == path), scripts.GetValueOrDefault);
-        QuestObjectReader reader = new(new MapRuleSources(cache, ScriptLayouts.Current));
+        QuestObjectReader reader = new(new MapRuleSources(cache, ScriptLayouts.Current), new SceneResolver(cache, (_, _) => null));
         reader.ReadLevel(CellPath, cell);
         return reader.Build();
     }

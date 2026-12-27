@@ -1,5 +1,6 @@
 using System.Globalization;
 using Ares.Common.Game.Enemies;
+using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Players;
 using Ares.Common.GameData;
 using Ares.Raid.World.Actors;
@@ -79,9 +80,12 @@ public sealed partial class RaidWorld
             return;
         }
 
-        double falloff = ArcDamageCalculator.Falloff(GameData.ArcDamage, damage, ArcRoutes.Distance(Shooter(hit)?.Location ?? hit.TraceStart, hit.ImpactPoint));
-        Mines.Hit(mine.Index, damage.Damage.Physical * falloff, hit.Shooter, WorldSeconds(hit.At));
+        Mines.Hit(mine.Index, damage.Damage.Physical * Falloff(hit, damage), hit.Shooter, WorldSeconds(hit.At));
     }
+
+    // The share of a bullet's damage left at the distance it flew.
+    private double Falloff(BulletHit hit, ShotDamage damage) =>
+        ArcDamageCalculator.Falloff(GameData.ArcDamage, damage, ArcRoutes.Distance(Shooter(hit)?.Location ?? hit.TraceStart, hit.ImpactPoint));
 
     // What a mine does to those around it as it bursts.
     private void Burst(RaidMine mine)
@@ -166,7 +170,10 @@ public sealed partial class RaidWorld
             }
 
             PlayerHitSource shown = new(owner.Pawn, null, null, place, place, new Vector3D(-toward.X, -toward.Y, -toward.Z), GameData.Data.Names.ExplosiveDamageTag);
-            PlayerDamage.Apply(player, hit, string.Create(CultureInfo.InvariantCulture, $"player {owner.Id} ({name})"), shown, attacker: owner.Id == player.Id ? null : owner.Id);
+
+            // What nobody placed has no attacker.
+            PlayerDamage.Apply(player, hit, owner.Id == 0 ? name : string.Create(CultureInfo.InvariantCulture, $"player {owner.Id} ({name})"), shown,
+                attacker: owner.Id == 0 || owner.Id == player.Id ? null : owner.Id);
         }
     }
 }

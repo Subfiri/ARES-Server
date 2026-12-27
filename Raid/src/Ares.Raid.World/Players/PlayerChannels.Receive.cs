@@ -407,7 +407,7 @@ public sealed partial class PlayerChannels
     }
 
     // Reads the next block when it targets one of the actor's components rather than the actor: the emote calls on the
-    // character's emote component and ability system and those on its crafting, salvaging and repair components are taken,
+    // character's emote component and ability system and those on its crafting, salvaging, repair and inventory components are taken,
     // its other ability calls counted; the controller's spectator manager, bullet proxy and ping manager calls and the calls
     // on the held items' objects (which live on the controller's channel, owned by the character) are handled; components the
     // server does not simulate yet (named by path) are counted by name. Returns false for the actor's own content.

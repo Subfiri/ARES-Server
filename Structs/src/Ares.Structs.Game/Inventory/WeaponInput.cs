@@ -12,6 +12,9 @@ public readonly record struct WeaponInput(uint Frame, ulong Flags, ulong EquipTa
     /// <summary>How much the player turned the aim to the right against the recoil, in degrees.</summary>
     public double TurnYaw { get; init; }
 
+    /// <summary>What the input says about a camera in hand.</summary>
+    public CameraInput Camera { get; init; }
+
     public bool FireDown => (Flags & (1UL << WeaponProtocol.FireDownBit)) != 0;
     public bool FirePressed => (Flags & (1UL << WeaponProtocol.FirePressedBit)) != 0;
     public bool FireBlocked => (Flags & (1UL << WeaponProtocol.FireBlockedBit)) != 0;
@@ -31,8 +34,11 @@ public readonly record struct WeaponInput(uint Frame, ulong Flags, ulong EquipTa
     /// <summary>Whether secondary use is held, by its own control or the one that toggles the aim.</summary>
     public bool AnySecondaryDown => SecondaryDown || ToggleAimDown;
 
+    /// <summary>Whether secondary use was held on the input before, by either control.</summary>
+    public bool AnySecondaryDownBefore => SecondaryDownBefore || ToggleAimDownBefore;
+
     /// <summary>Whether secondary use went down with this frame, by either control.</summary>
-    public bool AnySecondaryPressed => AnySecondaryDown && !(SecondaryDownBefore || ToggleAimDownBefore);
+    public bool AnySecondaryPressed => AnySecondaryDown && !AnySecondaryDownBefore;
 
     /// <summary>Whether secondary use went down with this frame.</summary>
     public bool SecondaryPressed => SecondaryDown && !SecondaryDownBefore;
@@ -46,12 +52,14 @@ public readonly record struct WeaponInput(uint Frame, ulong Flags, ulong EquipTa
         }
 
         IReadOnlyList<PendulumField> fields = PendulumRegistry.Descriptors[WeaponProtocol.InputDescriptor].Fields;
-        return new WeaponInput(frame, PendulumCodec.Integer(fields[WeaponProtocol.InputFlagsField], slot.Value),
+        ulong flags = PendulumCodec.Integer(fields[WeaponProtocol.InputFlagsField], slot.Value);
+        return new WeaponInput(frame, flags,
             PendulumCodec.Integer(fields[WeaponProtocol.InputEquipTargetField], slot.Value),
             checked((byte)PendulumCodec.Integer(fields[WeaponProtocol.InputEquipChangeField], slot.Value)))
         {
             TurnPitch = Turn(AimProtocol.TurnPitchField),
             TurnYaw = Turn(AimProtocol.TurnYawField),
+            Camera = CameraInput.Read(flags, fields, slot.Value),
         };
 
         double Turn(int field)

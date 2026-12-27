@@ -11,13 +11,15 @@ namespace Ares.GameDataExtract.World;
 /// <summary>The loot groups of a map's activity trees.</summary>
 /// <param name="Spawners">The groups that pick which dynamic loot spawners run.</param>
 /// <param name="Carryables">The groups that pick which spawners of carried objects run.</param>
+/// <param name="CrashedArcs">The groups that pick which spawners of crashed ARCs run.</param>
 /// <param name="LootValues">The groups that pick which points of interest get another loot value.</param>
-internal sealed record ActivityTreeLoot(ImmutableArray<DynamicLootGroupEntry> Spawners, ImmutableArray<DynamicLootGroupEntry> Carryables, ImmutableArray<DynamicLootValueGroup> LootValues);
+internal sealed record ActivityTreeLoot(ImmutableArray<DynamicLootGroupEntry> Spawners, ImmutableArray<DynamicLootGroupEntry> Carryables,
+    ImmutableArray<DynamicLootGroupEntry> CrashedArcs, ImmutableArray<DynamicLootValueGroup> LootValues);
 
 /// <summary>
 /// Reads the loot groups of a map's activity trees: the <c>UActivityNode</c> trees under the root each activity area
 /// names. An area's whole tree is in the area's own level, which can be the persistent level or a generated cell. An
-/// <c>UActorSpawnerActivityContainer</c> that lists spawners of loot or of carried objects is a <see cref="DynamicLootGroupEntry"/>, an
+/// <c>UActorSpawnerActivityContainer</c> that lists spawners of loot, of carried objects or of crashed ARCs is a <see cref="DynamicLootGroupEntry"/>, an
 /// <c>USimpleActivityContainer</c> that lists points of interest whose loot value a raid sets a
 /// <see cref="DynamicLootValueGroup"/>. A group gets the range of its container, the actors it lists (soft paths into the
 /// map's levels), the titles of the node path from the root, the round configurations every node of the path applies to
@@ -65,18 +67,21 @@ internal sealed class ActivityTreeReader
     /// <param name="levels">The map package and its generated cells.</param>
     /// <param name="spawners">The map's loot spawner table (actor names must be unique).</param>
     /// <param name="carryables">The map's table of spawners of carried objects (as <paramref name="spawners"/>).</param>
+    /// <param name="crashedArcs">The map's table of spawners of crashed ARCs (as <paramref name="spawners"/>).</param>
     /// <param name="lootValue">
     /// The loot value a point of interest gets when an activity sets a value on it, by actor name; null for an actor that is
     /// no point of interest whose loot value a raid sets.
     /// </param>
     /// <exception cref="InvalidDataException">A node or container does not decode, or a group is not as the loot expects.</exception>
     public ActivityTreeLoot Read(IEnumerable<CookedPackage> levels, IReadOnlyList<DynamicLootSpawner> spawners, IReadOnlyList<DynamicLootSpawner> carryables,
-        Func<string, int, PointOfInterestLootValue?> lootValue)
+        IReadOnlyList<DynamicLootSpawner> crashedArcs, Func<string, int, PointOfInterestLootValue?> lootValue)
     {
         Dictionary<string, int> spawnerIndex = IndexOf(spawners);
         Dictionary<string, int> carryableIndex = IndexOf(carryables);
+        Dictionary<string, int> crashedArcIndex = IndexOf(crashedArcs);
         List<DynamicLootGroupEntry> groups = [];
         List<DynamicLootGroupEntry> carryableGroups = [];
+        List<DynamicLootGroupEntry> crashedArcGroups = [];
         List<DynamicLootValueGroup> values = [];
         foreach (Activity activity in levels.SelectMany(Activities))
         {
@@ -85,6 +90,7 @@ internal sealed class ActivityTreeReader
                 PropertyBag container = ActivityNodeReader.Properties(activity.Level, activity.Container, _spawnerContainer);
                 groups.AddRange(SpawnerGroup(activity, container, spawnerIndex));
                 carryableGroups.AddRange(SpawnerGroup(activity, container, carryableIndex));
+                crashedArcGroups.AddRange(SpawnerGroup(activity, container, crashedArcIndex));
             }
             else if (activity.Container.Class == s_simpleContainer)
             {
@@ -93,8 +99,8 @@ internal sealed class ActivityTreeReader
                 if (Pick(activity, container.Get<object[]>("Actors", []), container.Get("ActivityMin", 0), container.Get("ActivityMax", 0),
                     name => lootValue(name, set) is { } value ? (Actor: name, Value: value) : ((string Actor, PointOfInterestLootValue Value)?)null) is { } pick)
                 {
-                    values.Add(new DynamicLootValueGroup(activity.Id, activity.Titles, Rounds(activity), pick.Min, pick.Max,
-                        [.. pick.Members.Select(member => new DynamicLootValueArea(member.Actor, member.Value))], Selections(activity)));
+                    values.Add(new DynamicLootValueGroup(activity.Id, activity.Titles, activity.Rounds(), pick.Min, pick.Max,
+                        [.. pick.Members.Select(member => new DynamicLootValueArea(member.Actor, member.Value))], activity.Selections()));
                 }
             }
         }
@@ -103,7 +109,7 @@ internal sealed class ActivityTreeReader
         IEnumerable<string> ids = groups.Select(group => group.Id).Concat(values.Select(group => group.Id));
         return ids.GroupBy(id => id, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1) is { } repeated
             ? throw new InvalidDataException($"Several loot groups are named {repeated.Key}")
-            : new ActivityTreeLoot([.. groups], [.. carryableGroups], [.. values]);
+            : new ActivityTreeLoot([.. groups], [.. carryableGroups], [.. crashedArcGroups], [.. values]);
     }
 
     private static Dictionary<string, int> IndexOf(IReadOnlyList<DynamicLootSpawner> spawners) =>
@@ -114,12 +120,13 @@ internal sealed class ActivityTreeReader
     {
         IEnumerable<object> listed = container.Get<object[]>("SpawnerConfigs", []).Cast<PropertyBag>().Select(config => config.Get<object>("Spawner", SoftObjectPath.Null));
         return Pick(activity, listed, container.Get("SpawnersMin", 0), container.Get("SpawnersMax", 0), name => spawners.TryGetValue(name, out int index) ? index : (int?)null) is { } pick
-            ? [new DynamicLootGroupEntry(activity.Id, activity.Titles, Rounds(activity), pick.Min, pick.Max, [.. pick.Members.Distinct().Order()], Selections(activity))]
+            ? [new DynamicLootGroupEntry(activity.Id, activity.Titles, activity.Rounds(), pick.Min, pick.Max, [.. pick.Members.Distinct().Order()], activity.Selections())]
             : [];
     }
 
     /// <summary>The activity containers under the roots of a level's activity areas, in export order.</summary>
-    private IEnumerable<Activity> Activities(CookedPackage level)
+    /// <exception cref="InvalidDataException">A node does not decode, or the tree is malformed.</exception>
+    public IEnumerable<Activity> Activities(CookedPackage level)
     {
         SortedDictionary<int, Activity> activities = [];
         foreach (int root in _areas.Roots(level))
@@ -189,34 +196,4 @@ internal sealed class ActivityTreeReader
         : MapCells.IsLevel(path.PackageName, _mapPackage) && path.SubPath.Length > LevelPrefix.Length && path.SubPath.StartsWith(LevelPrefix, StringComparison.Ordinal)
             ? path.SubPath[LevelPrefix.Length..]
             : throw new InvalidDataException($"{activity.Id}: {path.Path} is not an actor of the map");
-
-    /// <summary>The rounds every node of the path applies to; a node whose content tags are emptied applies to all of them.</summary>
-    private static string[] Rounds(Activity activity)
-    {
-        string[]? rounds = activity.Path.Select(entry => entry.Node.ContentTags).Where(tags => tags.Count > 0)
-            .Aggregate((string[]?)null, (common, tags) => [.. common?.Intersect(tags, StringComparer.Ordinal) ?? tags]);
-        return rounds is { Length: > 0 }
-            ? [.. RoundNames(rounds).Order(StringComparer.Ordinal)]
-            : throw new InvalidDataException($"{activity.Id}: no round configuration applies to every node of its path");
-    }
-
-    /// <summary>The nodes above the container's own that choose only some of their subnodes.</summary>
-    private static DynamicLootSelection[] Selections(Activity activity) =>
-    [
-        .. activity.Path.SkipLast(1)
-            .Where(entry => entry.Node.SubnodesMin != entry.Node.Subnodes.Length || entry.Node.SubnodesMax != entry.Node.Subnodes.Length || entry.Node.Weighted)
-            .Select(entry => new DynamicLootSelection(entry.Name, entry.Node.SubnodesMin, entry.Node.SubnodesMax, entry.Node.Subnodes.Length, entry.Node.Weighted)),
-    ];
-
-    /// <summary>An activity container and the node path from the root down to its node.</summary>
-    /// <param name="Level">The level that holds it.</param>
-    /// <param name="Container">The container.</param>
-    /// <param name="Position">Its position among its node's activities.</param>
-    /// <param name="Path">The nodes, each with its object path below its area: nodes can be the objects of other nodes, whose names repeat.</param>
-    private sealed record Activity(CookedPackage Level, ZenExport Container, int Position, ImmutableArray<(string Name, ActivityNode Node)> Path)
-    {
-        public string Id => $"{Path[^1].Name}/{Position}";
-
-        public IReadOnlyList<string> Titles => [.. Path.Select(entry => entry.Node.Title ?? entry.Node.Name)];
-    }
 }

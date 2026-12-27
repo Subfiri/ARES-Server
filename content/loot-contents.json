@@ -399,7 +399,9 @@
     {
       "name": "RaiderAmmo",
       "classes": [
-        "/Game/Pioneer/Environment/Props/Raider/AmmoBox_01/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier.BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier_C"
+        "/Game/Pioneer/Environment/Props/Raider/AmmoBox_01/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier.BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier_C",
+        "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_AmmoBox.BP_BuriedDetectableItem_AmmoBox_C",
+        "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_AmmoBox_Frozen.BP_BuriedDetectableItem_AmmoBox_Frozen_C"
       ],
       "stacks": {
         "min": 1,
@@ -419,7 +421,9 @@
     {
       "name": "RaiderMedical",
       "classes": [
-        "/Game/Pioneer/Environment/Props/Raider/MedicalBag_01/BP_SocketContainer_Raider_MedicalBag_01_Lid_A__Dynamic.BP_SocketContainer_Raider_MedicalBag_01_Lid_A__Dynamic_C"
+        "/Game/Pioneer/Environment/Props/Raider/MedicalBag_01/BP_SocketContainer_Raider_MedicalBag_01_Lid_A__Dynamic.BP_SocketContainer_Raider_MedicalBag_01_Lid_A__Dynamic_C",
+        "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_MedicalBag.BP_BuriedDetectableItem_MedicalBag_C",
+        "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_MedicalBag_Frozen.BP_BuriedDetectableItem_MedicalBag_Frozen_C"
       ],
       "stacks": {
         "min": 1,
@@ -459,7 +463,9 @@
     {
       "name": "RaiderWeaponsHigh",
       "classes": [
-        "/Game/Pioneer/Environment/Props/Raider/WeaponCase_01/BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_DynamicHigh.BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_DynamicHigh_C"
+        "/Game/Pioneer/Environment/Props/Raider/WeaponCase_01/BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_DynamicHigh.BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_DynamicHigh_C",
+        "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_WeaponCase.BP_BuriedDetectableItem_WeaponCase_C",
+        "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_WeaponCase_Frozen.BP_BuriedDetectableItem_WeaponCase_Frozen_C"
       ],
       "tags": [
         "Loot.Container.LaunchTowerLootActivity"
@@ -686,6 +692,102 @@
       "entries": [
         {
           "dropTag": "Item.Drop.Type.Salvage.Trinket.Birdnest",
+          "amount": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "GreatMullein",
+      "tags": [
+        "Socket.LootContainer.Nature.GreatMullein"
+      ],
+      "stacks": {
+        "min": 1,
+        "max": 1
+      },
+      "entries": [
+        {
+          "item": "DA_Item_Salvage_TorchGinger",
+          "amount": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agave",
+      "tags": [
+        "Socket.LootContainer.Nature.Agave"
+      ],
+      "stacks": {
+        "min": 1,
+        "max": 1
+      },
+      "entries": [
+        {
+          "item": "DA_Item_Consumable_Agave",
+          "amount": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mushroom",
+      "tags": [
+        "Socket.LootContainer.Nature.Mushroom"
+      ],
+      "stacks": {
+        "min": 1,
+        "max": 1
+      },
+      "entries": [
+        {
+          "item": "DA_Item_Consumable_Mushroom",
+          "amount": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Moss",
+      "tags": [
+        "Socket.LootContainer.Nature.Moss",
+        "Socket.LootContainer.Nature.WaterTank"
+      ],
+      "stacks": {
+        "min": 1,
+        "max": 1
+      },
+      "entries": [
+        {
+          "item": "DA_Item_Consumable_Moss",
+          "amount": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Resin",
+      "tags": [
+        "Socket.LootContainer.Nature.Resin"
+      ],
+      "stacks": {
+        "min": 1,
+        "max": 1
+      },
+      "entries": [
+        {
+          "item": "DA_Item_Consumable_Resin",
           "amount": {
             "min": 1,
             "max": 1
@@ -922,6 +1024,174 @@
             "max": 4
           },
           "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "Crashed ARC Courier",
+      "tags": [
+        "Loot.Activity.CourierWreckage"
+      ],
+      "stacks": {
+        "min": 3,
+        "max": 5
+      },
+      "entries": [
+        {
+          "dropTag": "Item.Drop.Category.Area.ARC",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 3
+        },
+        {
+          "item": "DA_Item_Salvage_Mat_ARC_Metal",
+          "amount": {
+            "min": 2,
+            "max": 4
+          },
+          "weight": 3
+        },
+        {
+          "item": "DA_Item_Salvage_Mat_ARC_Core",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 2
+        },
+        {
+          "item": "DA_Item_Salvage_AdvancedARCPowercell",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 1
+        },
+        {
+          "item": "DA_Item_Salvage_PingerPart",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "Crashed ARC Probe",
+      "tags": [
+        "Loot.Activity.ARCProbeCrashed"
+      ],
+      "stacks": {
+        "min": 3,
+        "max": 5
+      },
+      "entries": [
+        {
+          "dropTag": "Item.Drop.Category.Area.ARC",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 4
+        },
+        {
+          "item": "DA_Item_Salvage_Mat_ARC_Metal",
+          "amount": {
+            "min": 1,
+            "max": 3
+          },
+          "weight": 2
+        },
+        {
+          "item": "DA_Item_Salvage_Mat_ARC_Core",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "Landed ARC Probe",
+      "tags": [
+        "Loot.Activity.ARCProbeLanded"
+      ],
+      "stacks": {
+        "min": 2,
+        "max": 3
+      },
+      "entries": [
+        {
+          "dropTag": "Item.Drop.Category.Area.ARC",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 4
+        },
+        {
+          "item": "DA_Item_Salvage_Mat_ARC_Metal",
+          "amount": {
+            "min": 1,
+            "max": 3
+          },
+          "weight": 3
+        },
+        {
+          "item": "DA_Item_Salvage_Mat_ARC_Core",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "name": "Landed ARC Probe, better loot",
+      "tags": [
+        "Loot.Activity.ARCProbeLandedHighTier"
+      ],
+      "stacks": {
+        "min": 3,
+        "max": 4
+      },
+      "entries": [
+        {
+          "dropTag": "Item.Drop.Category.Area.ARC",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 3
+        },
+        {
+          "item": "DA_Item_Salvage_Mat_ARC_Metal",
+          "amount": {
+            "min": 2,
+            "max": 4
+          },
+          "weight": 2
+        },
+        {
+          "item": "DA_Item_Salvage_Mat_ARC_Core",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 3
+        },
+        {
+          "item": "DA_Item_Salvage_AdvancedARCPowercell",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 2
         }
       ]
     },
@@ -1200,6 +1470,35 @@
           "amount": {
             "min": 1,
             "max": 2
+          },
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "Buried suitcase",
+      "classes": [
+        "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_Suitcase.BP_BuriedDetectableItem_Suitcase_C",
+        "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_Suitcase_Frozen.BP_BuriedDetectableItem_Suitcase_Frozen_C"
+      ],
+      "stacks": {
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "dropTag": "Item.Drop.Type.Salvage.Trinket",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 3
+        },
+        {
+          "dropTag": "Item.Drop.Type.Salvage.Recyclables",
+          "amount": {
+            "min": 1,
+            "max": 1
           },
           "weight": 1
         }

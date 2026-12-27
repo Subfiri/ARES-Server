@@ -177,6 +177,7 @@ public sealed class WorldPings
         _active.RemoveAll(last => last.Ended);
         Follow(ping);
         _active.Add(ping);
+        _raid.Pinged(player, ping);
         return null;
     }
 
@@ -192,11 +193,13 @@ public sealed class WorldPings
             return "no-such-answer";
         }
 
-        if (!answered.Answered(player.Id, reply.Intent))
+        if (answered.Answered(player.Id, reply.Intent))
         {
-            answered.Answer(new PingAnswer(++_lastId, player.Id, reply.Intent, reply.Broadcast));
+            return null;
         }
 
+        answered.Answer(new PingAnswer(++_lastId, player.Id, reply.Intent, reply.Broadcast));
+        _raid.Pinged(player, answered);
         return null;
     }
 
@@ -269,6 +272,7 @@ public sealed class WorldPings
                 DialogueTag = Tag(GameNames.PingTags.Scavengeable),
             })
             {
+                Arc = target.Arc,
                 OnWreck = true,
             };
         }
@@ -278,6 +282,7 @@ public sealed class WorldPings
         int frame = _raid.Arcs.Health(target.Arc!)?.Model.FramePartId ?? 0;
         return new PingLook(request.Intent, whole ? target.Place : place, whole ? s_up : request.Normal, information)
         {
+            Arc = target.Arc,
             Follows = info is { SkipAttachment: true } ? null : target,
             Part = whole ? checked((ushort)frame) : target.Part ?? checked((ushort)frame),
             RequiresSight = true,

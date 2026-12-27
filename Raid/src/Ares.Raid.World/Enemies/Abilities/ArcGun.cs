@@ -1,6 +1,7 @@
 using Ares.Common.Game.Enemies;
 using Ares.Common.GameData;
 using Ares.Raid.World.Enemies.Movement;
+using Ares.Structs.Game.Enemies;
 
 namespace Ares.Raid.World.Enemies.Abilities;
 
@@ -10,13 +11,25 @@ namespace Ares.Raid.World.Enemies.Abilities;
 /// </summary>
 /// <param name="control">What starts and stops its patterns.</param>
 /// <param name="ground">What moves an ARC that does not fly; null for one that does.</param>
-internal sealed class ArcGun(ArcFireControl control, ArcGround? ground) : IArcAbility
+internal sealed class ArcGun(ArcFireControl control, ArcGround? ground) : IArcWeaponAbility
 {
     /// <summary>What starts and stops its patterns.</summary>
     public ArcFireControl Control => control;
 
     /// <summary>Whether a pattern runs, from its wind-up until it has cooled down.</summary>
     public bool Fires => control.Phase != ArcFirePhase.Idle;
+
+    /// <inheritdoc/>
+    public int CapabilityId => control.Weapon.CapabilityId;
+
+    /// <inheritdoc/>
+    public ArcWeaponStage Stage => control.Phase switch
+    {
+        ArcFirePhase.WindingUp => ArcWeaponStage.WindingUp,
+        ArcFirePhase.Firing or ArcFirePhase.PatternEnded => ArcWeaponStage.Firing,
+        ArcFirePhase.CoolingDown or ArcFirePhase.WindingDown => ArcWeaponStage.CoolingDown,
+        _ => ArcWeaponStage.Idle,
+    };
 
     /// <inheritdoc/>
     public ArcAbilityKind Kind => ArcAbilityKind.Gun;

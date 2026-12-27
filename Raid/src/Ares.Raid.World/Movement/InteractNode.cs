@@ -25,6 +25,9 @@ public sealed record InteractNodeSource(int Index, InteractNodeContainer Contain
     /// </summary>
     public bool Unending { get; private init; }
 
+    /// <summary>Whether the character lines up with the interaction off the ground too (<c>bAllowFloatingAlignment</c>).</summary>
+    public bool Floating { get; private init; }
+
     /// <summary>The interact node's source of an interaction, or null when its container does not enter the node.</summary>
     /// <param name="data">The game data.</param>
     /// <param name="container">Object or package path of the interaction's animation container, or null for none.</param>
@@ -45,9 +48,11 @@ public sealed record InteractNodeSource(int Index, InteractNodeContainer Contain
         }
 
         ulong first = data.Movement.InteractClipId(index);
+        InteractionAnimationContainer? movement = data.Movement.FindInteractionAnimation(supported.Path);
         return new InteractNodeSource(index, supported, first, point, componentYaw, alignmentSeconds, holdSeconds, restages)
         {
-            Unending = data.Movement.FindInteractionAnimation(supported.Path)?.Unending == true,
+            Unending = movement?.Unending == true,
+            Floating = movement?.AllowsFloatingAlignment == true,
         };
     }
 }
@@ -67,10 +72,16 @@ public sealed record InteractNode(InteractNodeSource Source, uint Start, Vector3
     private const double KneeHeight = 35;
 
 
-    /// <summary>The warp target's yaw relative to the interaction: the look-at yaw for a look-at alignment, else none.</summary>
-    public double WarpYaw => Source.Container.Alignment is InteractionAlignment.LookAtAlignment or InteractionAlignment.LookAtMatrixComponentUp
-        ? AlignmentYaw - Source.ComponentYaw
-        : 0;
+    /// <summary>
+    /// The warp target's yaw relative to the interaction, in radians: the look-at yaw for a look-at alignment, half a turn for a
+    /// component alignment, whose character faces the component, else none.
+    /// </summary>
+    public double WarpYaw => Source.Container.Alignment switch
+    {
+        InteractionAlignment.LookAtAlignment or InteractionAlignment.LookAtMatrixComponentUp => AlignmentYaw - Source.ComponentYaw,
+        InteractionAlignment.ComponentAlignment => double.DegreesToRadians(PawnInteractNodeState.FacingWarpYaw),
+        _ => 0,
+    };
 
     // The yaw the character lines up to: towards the interaction for a look-at alignment, else the interaction's own.
     private double AlignmentYaw => Source is { Point: { } point, Container.Alignment: InteractionAlignment.LookAtAlignment or InteractionAlignment.LookAtMatrixComponentUp }

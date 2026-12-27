@@ -177,6 +177,11 @@ public sealed partial class WorldArcs
             return SelfDestructAim(arc, selfDestruct);
         }
 
+        if (_motions[arc.Index].Lasers?.Aim is { } laser)
+        {
+            return LaserAim(arc, laser);
+        }
+
         if (_motions[arc.Index].Gun is not { Fires: true, Control: var control })
         {
             return _motions[arc.Index] is { Ground: ArcStanding standing, Gun: { } resting } && !IsWreck(arc) ? RestingAim(arc, standing, resting.Control) : ArcTurretAim.None;
@@ -186,6 +191,14 @@ public sealed partial class WorldArcs
         int mode = control.Locked ? ArcTurretAim.Locked : ArcTurretAim.Tracking;
         return new ArcTurretAim([.. control.Weapon.PartIds.Select(part => new ArcGunAim(part, mode, control.AimPoint,
             (ArcTurretAim.NeutralOffset, ArcTurretAim.NeutralOffset, ArcTurretAim.NeutralOffset), control.Stamp, target, arc.Class.TurretAimKind))]);
+    }
+
+    // Its laser follows the target by itself, or points at the place the beam is to go.
+    private ArcTurretAim LaserAim(WorldArc arc, ArcLaserAim laser)
+    {
+        int stamp = AimStamp(_builds[arc.Class].Profile.Shooting?.AimStampPerSecond ?? 0, rests: false);
+        return new ArcTurretAim([new ArcGunAim(laser.PartId, laser.Tracks ? ArcTurretAim.Tracking : ArcTurretAim.Locked, laser.Place,
+            (ArcTurretAim.NeutralOffset, ArcTurretAim.NeutralOffset, ArcTurretAim.NeutralOffset), stamp, laser.Target == AiState(arc).Target ? laser.Target : 0, arc.Class.TurretAimKind)]);
     }
 
     // Where a standing ARC's gun points while it does not fire: at its guard point or where it noticed something, or after

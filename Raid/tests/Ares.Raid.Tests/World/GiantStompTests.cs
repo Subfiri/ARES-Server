@@ -289,7 +289,7 @@ public sealed class GiantStompTests
     // A giant whose only attack is its stomp.
     private static WalkerYard Yard(string name, params (Vector3D At, Vector3 Half)[] walls)
     {
-        WalkerYard yard = new(Arcs.Find(name)!, shutIn: false, static build => build with { Profile = build.Profile with { Shooting = null, Shockwaves = [], Backup = null } }, walls);
+        WalkerYard yard = new(Arcs.Find(name)!, shutIn: false, static build => build with { Profile = build.Profile with { Shooting = null, Shockwaves = [], Backup = null, Shield = null } }, walls);
         SkipWithout(yard);
         yard.Run(1);
         return yard;

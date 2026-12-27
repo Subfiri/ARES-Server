@@ -62,6 +62,19 @@ internal static class LootSearchValues
         return values;
     }
 
+    /// <summary>The members of the interaction that digs a buried container up.</summary>
+    /// <param name="view">What the player sees.</param>
+    /// <param name="shown">What the client shows, or null when it has nothing yet.</param>
+    /// <returns>The values by member path; none when there is nothing to tell.</returns>
+    public static Dictionary<string, object?> Digging(LootView view, LootView? shown) => view.Dig is not { } dig || dig == (shown?.Dig ?? DigView.Unknown)
+        ? []
+        : new Dictionary<string, object?>
+        {
+            [PropertyNames.CurrentInteractionState] = (ulong)dig.State,
+            [PropertyNames.InteractionServerHoldStartedTime] = dig.HoldStartsAt ?? LootInteractions.NoHoldStartedTime,
+            [PropertyNames.PersistedTime] = dig.KeptSeconds,
+        };
+
     /// <summary>Whether a client that shows a container open has to close it: it was filled again.</summary>
     /// <param name="view">What the player sees.</param>
     /// <param name="shown">What the client shows, or null when it has nothing yet.</param>

@@ -7,6 +7,7 @@ using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Pendulum;
 
 namespace Ares.Raid.Tests.World;
 
@@ -39,6 +40,21 @@ public sealed class BastionTests
         yard.Run(35);
         Assert.InRange(yard.Distance(6000), 1500, 1700);
         Assert.True(yard.States().Count(state => state == BastionGun.States.PatternEnd) > 1);
+    }
+
+    [Fact]
+    public void Its_gun_plays_its_animation_only_while_it_cools_down()
+    {
+        WalkerYard yard = Yard();
+        yard.Run(1);
+        yard.Player(3000);
+        yard.Fight();
+        yard.Until(() => yard.States().Contains(BastionGun.States.PatternEnd), 20);
+        Assert.Equal(ArcAnimationPlayMode.Stopped, Assert.Single(yard.Animations).PlayMode);
+        double fired = yard.Now;
+        yard.Until(() => yard.Animations[BastionArc.CoolDownAnimation].PlayMode == ArcAnimationPlayMode.Forward, 0.2);
+        yard.Until(() => yard.Animations[BastionArc.CoolDownAnimation].PlayMode == ArcAnimationPlayMode.Backward, 3);
+        Assert.InRange(yard.Now - fired, 1.9, 2.3);
     }
 
     [Fact]
@@ -218,6 +234,35 @@ public sealed class BastionTests
         Assert.True(yard.Arcs.WreckAtRest(yard.Arc));
         Assert.InRange(yard.Height, 20, 110);
     }
+
+    [Theory]
+    [InlineData("Head_01_Armor_01_L_01", 4)]
+    [InlineData("Head_01_Armor_01_R_01", 5)]
+    [InlineData("Head_01_Armor_02_L_01", 6)]
+    [InlineData("Head_01_Armor_02_R_01", 7)]
+    public void Armour_that_breaks_off_its_head_falls_from_where_it_sat_turned_as_it_was(string bone, int part)
+    {
+        WalkerYard yard = Yard();
+        yard.Run(1);
+        IReadOnlyList<ArcPartPose> before = Parts(yard);
+        Assert.Equal(13, before.Count);
+        Vector3D sat = yard.Arcs.PartPlace(yard.Arc, part);
+        Assert.NotNull(yard.Arcs.Break(yard.Arc, bone));
+
+        IReadOnlyList<ArcPartPose> after = Parts(yard);
+        Assert.Equal([.. before.Select(pose => pose.PartId), part], after.Select(pose => pose.PartId));
+        Assert.Equal(ArcPartPose.OnBody, after[^1].State);
+        Assert.InRange((Double3.From(after[^1].Location) - Double3.From(sat)).Length(), 0, 1);
+
+        // The plates on the left are turned over, and the rear ones lean by 5 degrees; its head is level here.
+        (double x, double y, _, _) = PendulumRotations.Components(after[^1].Rotation, ArcPartPoses.RotationField);
+        Assert.Equal(part % 2 == 0 ? -1 : 1, 1 - (2 * ((x * x) + (y * y))), 0.02);
+        yard.Run(5);
+        Assert.InRange(Parts(yard)[^1].Location.Z - WalkerYard.FloorHeight, 0, 40);
+    }
+
+    private static IReadOnlyList<ArcPartPose> Parts(WalkerYard yard) =>
+        ArcPartPoses.FromValue(yard.Arcs.State(yard.Arc)[BastionArc.PartPosesSlot].Value).Parts;
 
     // Whether its gun's last event is that it stopped.
     private static bool Stopped(WalkerYard yard) =>

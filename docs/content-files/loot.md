@@ -117,6 +117,7 @@ random. The shipped rules use this for server racks, locker racks, filing cabine
 | `limiterDefaults` | What a limiter uses for values its map leaves out: `shape`, `radius`, `unlimited` and `limit`. |
 | `spawnerClasses` | Container classes that dynamic spawners may place. |
 | `spawnerCount` | How many containers a dynamic spawner places when it sets no number. |
+| `allBuriedLoot` | [Map conditions](map-conditions.md) whose raids have [buried loot](#buried-loot) at every place the map has for some, instead of at a few of them. Optional. |
 
 ## What it holds
 
@@ -170,6 +171,23 @@ collecting, and what doesn't fit stays for the next search.
 - **Bird nests** are in every raid on the Buried City and the Blue Gate. They hold the trinkets that the game files mark for
   nests. Bird City has more of them; how many more is a guess, set in `conditionChances`.
 
+### Buried loot
+
+Every map but Stella Montis has loot under the ground in every raid. The game files say where, how much and what it looks like.
+A raider finds it with a metal detector, the Dockmaster's or the Mountaineer's, by holding fire: the detector beeps faster the
+nearer the next find is. Within 2 metres they can dig it up, which takes 6 seconds and goes on where they stopped. Nobody else
+gets the prompt before their own detector found the place. A detector that is on takes gadget power and wears.
+
+- **Ammo boxes, medical bags, weapon cases and suitcases** come up and are searched like others. Each has a pool of `typePools`
+  by its class. What is in a suitcase is a guess.
+- **Single items** come to lie on the ground. The game files have a table for them: a trinket, a worn common weapon, a material
+  or red coral jewelry. In Snowblind, some places are only for the key of the Storm Huts, and give nothing yet.
+- Three in ten (fewer in Snowblind) also bring up a Tick or a mine, as the game files say. The mine starts to count down once a raider stands on it, for
+  10 seconds, and goes off at the end or as soon as they step off. Anyone can disarm it in 3 seconds, or shoot it.
+
+How the signal grows with the distance is a guess, and so is that a Tick or a mine comes on top of the loot instead of in its
+place. To leave buried loot out, take its classes (`BP_BuriedDetectableItem_…`) out of `spawnerClasses`.
+
 ### ARC husks
 
 The maps place wrecks of ARCs, called husks, which have nothing to do with the ARCs raiders destroy (see
@@ -183,6 +201,28 @@ pools are a guess.
 | `Loot.Activity.Husk` | Barons, and every husk without a pool of its own | The Dam, the Spaceport and the Blue Gate |
 
 A pile has six husks, each with contents of its own. A Baron's hatch must be breached before anyone can search it.
+
+### Crashed ARC Couriers and Probes
+
+ARC Couriers and Probes lie crashed under a plume of smoke on every map but Stella Montis; Frozen Trail has only Couriers.
+The game files say where they can lie and how many a raid has, which depends on the map condition: about 20 to 25 in a
+regular raid on the Dam or the Spaceport, and 5 to 10 on the Buried City. Raiders breach the hatch, 10 seconds for a Courier
+and 15 for a Probe, then anyone can search the wreck.
+
+| Tag | Wrecks |
+| --- | --- |
+| `Loot.Activity.CourierWreckage` | ARC Couriers |
+| `Loot.Activity.ARCProbeCrashed` | ARC Probes |
+
+Each has a pool of `typePools`. The game files don't say what is in them, so both are a guess, with ARC Alloy, Powercells
+and, in a Courier, Spotter Relays.
+
+Other [ARC Probes](arc-probes.md) land during the raid. They have pools of their own, which are guesses too:
+
+| Tag | Probes |
+| --- | --- |
+| `Loot.Activity.ARCProbeLanded` | Those that land in most raids |
+| `Loot.Activity.ARCProbeLandedHighTier` | Those with better loot |
 
 ### Loose items
 

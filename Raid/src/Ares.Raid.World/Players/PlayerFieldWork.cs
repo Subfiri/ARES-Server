@@ -5,7 +5,7 @@ using Ares.Structs.Game.Inventory;
 namespace Ares.Raid.World.Players;
 
 /// <summary>
-/// A player's crafting, salvaging and repairs during the raid as their own client asks for them. The client says when it
+/// A player's crafting, salvaging, repairs and unloading of guns during the raid as their own client asks for them. The client says when it
 /// holds the craft button and names the recipe once the hold is complete: nothing is set aside before that, so letting go,
 /// moving the materials away, being downed or leaving the raid in between costs and gives nothing. The calls are taken as
 /// received and applied when the packet commits; what the other players see is published on
@@ -27,12 +27,13 @@ internal sealed class PlayerFieldWork
         Craft,
         Salvage,
         Repair,
+        Unload,
     }
 
     /// <summary>
     /// Calls taken that changed nothing: an unknown recipe, one the player has not unlocked, too few materials or no room for
-    /// the result, an item that is not there, that the client has not seen in that slot yet or that cannot be salvaged or
-    /// repaired, or a player who cannot act.
+    /// the result, an item that is not there, that the client has not seen in that slot yet or that cannot be salvaged,
+    /// repaired or unloaded, or a player who cannot act.
     /// </summary>
     public int Rejected { get; private set; }
 
@@ -62,6 +63,10 @@ internal sealed class PlayerFieldWork
     /// <param name="slot">The slot.</param>
     public void Repair(ItemContainerSlot slot) => Add(new FieldCall(FieldCallKind.Repair, 0, slot));
 
+    /// <summary>The client unloads the gun in a slot (<c>Server_UnloadAmmo</c>).</summary>
+    /// <param name="slot">The slot.</param>
+    public void Unload(ItemContainerSlot slot) => Add(new FieldCall(FieldCallKind.Unload, 0, slot));
+
     /// <summary>The repairs done since the last call, which the client is to be told of.</summary>
     /// <returns>The repairs, oldest first.</returns>
     public RepairReply[] TakeReplies()
@@ -89,7 +94,7 @@ internal sealed class PlayerFieldWork
         }
 
         // A call names only a slot, and can arrive after a move or another call that put a different item there.
-        (FieldCall Call, Guid? Item)[] calls = [.. _calls.Select(call => (call, call.Kind is FieldCallKind.Salvage or FieldCallKind.Repair
+        (FieldCall Call, Guid? Item)[] calls = [.. _calls.Select(call => (call, call.Kind is FieldCallKind.Salvage or FieldCallKind.Repair or FieldCallKind.Unload
             ? member.Inventory.ItemMeant(call.Slot, frames.ContainersShown) : null))];
         _calls.Clear();
         if (!able)
@@ -100,6 +105,7 @@ internal sealed class PlayerFieldWork
         }
 
         FieldWorkState before = member.FieldWork;
+        bool unloaded = false;
         foreach ((FieldCall call, Guid? item) in calls)
         {
             FieldWorkState state = member.FieldWork;
@@ -126,6 +132,9 @@ internal sealed class PlayerFieldWork
                     _replies.Add(new RepairReply(call.Slot, durability));
                     member.PublishFieldWork(state with { Repaired = state.Repaired + 1 });
                     break;
+                case FieldCallKind.Unload when item is { } id && member.Inventory.Unload(id):
+                    unloaded = true;
+                    break;
                 default:
                     Rejected++;
                     break;
@@ -137,7 +146,7 @@ internal sealed class PlayerFieldWork
             Stop(member);
         }
 
-        return member.FieldWork with { Crafting = before.Crafting } != before;
+        return unloaded || member.FieldWork with { Crafting = before.Crafting } != before;
     }
 
     /// <summary>The player crafts no more, as the others see it.</summary>

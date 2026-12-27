@@ -106,6 +106,7 @@ internal sealed record GlobalExtraction
         writer.WriteTable(GameTables.ArcWeapons, assets.ArcWeapons.Sets, json.ArcWeaponSet);
         writer.WriteTable(GameTables.ArcExplosions, assets.ArcExplosions.Sets, json.ArcExplosionSet);
         writer.WriteTable(GameTables.ArcFlames, assets.ArcFlames.Sets, json.ArcFlameSet);
+        writer.WriteTable(GameTables.ArcLasers, assets.ArcLasers.Sets, json.ArcLaserSet);
         writer.WriteTable(GameTables.ArcRams, assets.ArcRams.Sets, json.ArcRamSet);
         writer.WriteTable(GameTables.ArcJumps, assets.ArcJumps.Sets, json.ArcJumpSet);
         writer.WriteTable(GameTables.ArcShrapnel, assets.ArcShrapnel.Sets, json.ArcShrapnelSet);
@@ -119,7 +120,12 @@ internal sealed record GlobalExtraction
         writer.WriteTable(GameTables.ExperienceAssets, [assets.Experience], json.ExperienceAssets);
         writer.WriteTable(GameTables.CharacterSkills, assets.Skills, json.CharacterSkillDefinition);
         writer.WriteTable(GameTables.Carryables, assets.Carryables, json.CarryableDefinition);
+        writer.WriteTable(GameTables.CrashedArcs, assets.CrashedArcs, json.CrashedArc);
+        writer.WriteTable(GameTables.LandedProbes, assets.LandedProbes, json.LandedProbe);
         writer.WriteTable(GameTables.PingInfos, assets.PingInfos, json.PingInfo);
+        writer.WriteTable(GameTables.QuestTargets, assets.QuestTargets, json.QuestTarget);
+        writer.WriteTable(GameTables.QuestEnemies, assets.QuestEnemies, json.QuestEnemy);
+        writer.WriteTable(GameTables.QuestClasses, assets.QuestClasses, json.QuestClass);
         writer.WriteTable(GameTables.RaidMaps, assets.RaidMaps, json.RaidMap);
         writer.WriteTable(GameTables.MapConditions, assets.MapConditions, json.RoundConfiguration);
         writer.WriteTable(GameTables.ZiplineDefaults, [assets.ZiplineDefaults], json.ZiplineLineDefaults);
@@ -138,11 +144,11 @@ internal sealed record GlobalExtraction
         {
             ItemTables items = Assets.Items;
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"Item tables: {items.UsableItems.Length:N0} usable items, {items.ItemValues.Length:N0} item values, {items.WorldItemList.Length:N0} world item classes, {items.Firearms.Length:N0} firearms, {items.WeaponMods.Length:N0} weapon mods, {items.Shields.Length:N0} shields, {items.HealingItems.Length:N0} healing items, {items.JumpMines.Length:N0} mines, {items.Augments.Length:N0} augments, {items.LoadoutFrames.Length:N0} loadout frames, {Assets.Cosmetics.Length:N0} cosmetic items, {Assets.Emotes.Emotes.Count:N0} emotes, {Assets.Skills.Length:N0} character skills, {Assets.Carryables.Length:N0} classes of carried objects, {Assets.MapConditions.Length:N0} map conditions"));
+                $"Item tables: {items.UsableItems.Length:N0} usable items, {items.ItemValues.Length:N0} item values, {items.WorldItemList.Length:N0} world item classes, {items.Firearms.Length:N0} firearms, {items.WeaponMods.Length:N0} weapon mods, {items.Shields.Length:N0} shields, {items.HealingItems.Length:N0} healing items, {items.JumpMines.Length:N0} mines, {items.Throwables.Length:N0} throwables, {items.Augments.Length:N0} augments, {items.LoadoutFrames.Length:N0} loadout frames, {Assets.Cosmetics.Length:N0} cosmetic items, {Assets.Emotes.Emotes.Count:N0} emotes, {Assets.Skills.Length:N0} character skills, {Assets.Carryables.Length:N0} classes of carried objects, {Assets.MapConditions.Length:N0} map conditions"));
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                 $"ARC tables: {Assets.ArcDamage.Length:N0} damage models, {Assets.ArcWeapons.Sets.Length:N0} weapon sets, {Assets.EnemyTables.Length:N0} enemy tables, {Assets.ArcSpawnCosts.Length:N0} spawn costs"));
             foreach (SkippedArcCapability skipped in Assets.ArcWeapons.Skipped.Concat(Assets.ArcExplosions.Skipped).Concat(Assets.ArcFlames.Skipped)
-                .Concat(Assets.ArcRams.Skipped).Concat(Assets.ArcShrapnel.Skipped).Concat(Assets.ArcJumps.Skipped))
+                .Concat(Assets.ArcLasers.Skipped).Concat(Assets.ArcRams.Skipped).Concat(Assets.ArcShrapnel.Skipped).Concat(Assets.ArcJumps.Skipped))
             {
                 output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"ARC capability not extracted: {skipped.ArcClass} capability {skipped.Id} ({skipped.Name}): {skipped.Reason}"));
             }
@@ -180,6 +186,7 @@ internal sealed record GlobalExtraction
             Table(GameTables.ArcWeapons, () => new ArcWeaponReader(sources).Read(arcs, damageByArc)),
             Table(GameTables.ArcExplosions, () => new ArcExplosionReader(sources).Read(arcs, damageByArc)),
             Table(GameTables.ArcFlames, () => new ArcFlameReader(sources).Read(arcs, damageByArc)),
+            Table(GameTables.ArcLasers, () => new ArcLaserReader(sources).Read(arcs, damageByArc)),
             Table(GameTables.ArcRams, () => new ArcRamReader(sources).Read(arcs, damageByArc)),
             Table(GameTables.ArcJumps, () => new ArcJumpReader(sources).Read(arcs, damageByArc)),
             Table(GameTables.ArcShrapnel, () => new ArcShrapnelReader(sources).Read(arcs, damageByArc)),
@@ -193,7 +200,12 @@ internal sealed record GlobalExtraction
             ExperienceReader.Read(registry),
             new CharacterSkillReader(sources).Read(),
             Table(GameTables.Carryables, () => new CarryableReader(sources).Read()),
+            Table(GameTables.CrashedArcs, () => new CrashedArcReader(rules).Read()),
+            Table(GameTables.LandedProbes, () => new LandedProbeReader(rules).Read()),
             Table(GameTables.PingInfos, () => new PingInfoReader(sources).Read()),
+            Table(GameTables.QuestTargets, () => QuestTargetReader.Targets(registry)),
+            Table(GameTables.QuestEnemies, () => QuestTargetReader.Enemies(sources, arcs)),
+            Table(GameTables.QuestClasses, () => new QuestClassReader(sources, rules).Read()),
             RaidMapReader.Read(sources, [.. maps.Select(map => map.World)], scenarios),
             [.. RoundConfigurationAssets.MapConditions.Select(conditions.Read)],
             ZiplineDefaultsReader.Read(rules),
@@ -251,11 +263,16 @@ internal sealed record GlobalExtraction
         writer.WriteTable(GameTables.AmmoTypes, items.AmmoTypes, json.String);
         writer.WriteTable(GameTables.Shields, items.Shields, json.ShieldDefinition);
         writer.WriteTable(GameTables.HealingItems, items.HealingItems, json.HealingItemDefinition);
+        writer.WriteTable(GameTables.GadgetItems, items.GadgetItems, json.GadgetItemDefinition);
+        writer.WriteTable(GameTables.Cameras, items.Cameras, json.CameraItemDefinition);
         writer.WriteTable(GameTables.JumpMines, items.JumpMines, json.JumpMineDefinition);
+        writer.WriteTable(GameTables.Throwables, items.Throwables, json.ThrowableDefinition);
         writer.WriteTable(GameTables.EmperorBeacons, items.EmperorBeacons, json.EmperorBeaconDefinition);
+        writer.WriteTable(GameTables.BuriedLoot, [items.BuriedLoot], json.BuriedLoot);
         writer.WriteTable(GameTables.MeleeAttacks, items.MeleeAttacks, json.MeleeAttackDefinition);
         writer.WriteTable(GameTables.PickupBodies, items.PickupBodies, json.PickupBody);
         writer.WriteTable(GameTables.ItemPingInfos, items.PingInfos, json.ItemPingInfo);
+        writer.WriteTable(GameTables.QuestItemGroups, items.QuestGroups, json.QuestItemGroups);
         writer.WriteTable(GameTables.MenuAugments, items.Menu.Augments, json.MenuItem);
         writer.WriteTable(GameTables.MenuCurrency, items.Menu.Currency, json.MenuItem);
         writer.WriteTable(GameTables.MenuGadgets, items.Menu.Gadgets, json.MenuItem);
@@ -271,6 +288,7 @@ internal sealed record GlobalExtraction
         ArcWeaponData ArcWeapons,
         ArcExplosionData ArcExplosions,
         ArcFlameData ArcFlames,
+        ArcLaserData ArcLasers,
         ArcRamData ArcRams,
         ArcJumpData ArcJumps,
         ArcShrapnelData ArcShrapnel,
@@ -284,7 +302,12 @@ internal sealed record GlobalExtraction
         ExperienceAssets Experience,
         ImmutableArray<CharacterSkillDefinition> Skills,
         ImmutableArray<CarryableDefinition> Carryables,
+        ImmutableArray<CrashedArc> CrashedArcs,
+        ImmutableArray<LandedProbe> LandedProbes,
         ImmutableArray<PingInfo> PingInfos,
+        ImmutableArray<QuestTarget> QuestTargets,
+        ImmutableArray<QuestEnemy> QuestEnemies,
+        ImmutableArray<QuestClass> QuestClasses,
         ImmutableArray<RaidMap> RaidMaps,
         ImmutableArray<RoundConfiguration> MapConditions,
         ZiplineLineDefaults ZiplineDefaults,

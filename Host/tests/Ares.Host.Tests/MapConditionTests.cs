@@ -217,7 +217,7 @@ public sealed class MapConditionTests
 
         // What sets these apart is not built, so no map offers them.
         Assert.Equal(Offers().Select(offer => offer.Condition).Distinct().Order(StringComparer.Ordinal),
-            data.MapConditions.Keys.Except(["BuriedTreasure", "CacheThemAll", "HuskusPocus", "ProbeHeist"]).Order(StringComparer.Ordinal));
+            data.MapConditions.Keys.Except(["CacheThemAll", "HuskusPocus"]).Order(StringComparer.Ordinal));
     }
 
     [RealDataTheory]

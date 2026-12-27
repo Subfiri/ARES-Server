@@ -326,6 +326,19 @@ public sealed class ArcWreckLootTests
     }
 
     [Fact]
+    public void A_shot_down_spotter_does_not_explode_and_leaves_a_wreck_with_a_spotter_relay_in_it()
+    {
+        Scene scene = new(Arcs.Spotter);
+        int explosions = Arcs.Spotter.Blackboard.InitialState.Single(variable => variable.DescriptorId == ArcExplosions.DescriptorId).Slot;
+        Assert.Empty(ArcExplosions.Read(scene.Arcs.State(scene.Arc)[explosions].Value).Explosions);
+        Assert.True(scene.Arcs.IsWreck(scene.Arc));
+        Assert.Equal([new ArcDebrisContainer(ArcWreckLoot.ContainerId(scene.Arc.Index, 0), SpotterArc.FramePartId)], Service(scene.Arcs, scene.Arc).Containers);
+        scene.Press(scene.First);
+        scene.RunUntil(() => scene.First.Member.Inventory.OpenLoot is not null, 2);
+        Assert.Contains(scene.First.Member.Inventory.LootItems, item => item?.AssetIndex == TestGameData.Data.Items.ByTechnicalName["DA_Item_Salvage_PingerPart"].UsableIndex);
+    }
+
+    [Fact]
     public void Two_players_search_different_parts_of_a_bastion_s_wreck_and_an_emptied_part_leaves_the_others()
     {
         if (!TestGameData.Data.ArcWalkers.ByClass.ContainsKey(Arcs.Bastion.Class.Class))
@@ -376,6 +389,28 @@ public sealed class ArcWreckLootTests
         Assert.Null(scene.Loot.HolderOf(new WreckPart(arc.Index, Leg + 1)));
         Assert.NotNull(scene.First.Member.Inventory.OpenLoot);
         Assert.False(scene.Arcs.All[arc.Index].Destroyed);
+    }
+
+    /// <summary>The client looks for what it can search past the ARC's own parts, so the cover is in nobody's way.</summary>
+    [Theory]
+    [InlineData("queen")]
+    [InlineData("matriarch")]
+    public void The_core_of_a_giant_that_dies_with_its_cover_shut_is_searched_where_it_is(string name)
+    {
+        ArcClass type = Arcs.Find(name)!;
+        if (!TestGameData.Data.ArcWalkers.ByClass.ContainsKey(type.Class.Class))
+        {
+            Assert.Skip($"The game data was extracted before it had the {name}");
+        }
+
+        Scene scene = new(type);
+        ArcAnimationSet set = type.Animations!;
+        Assert.NotEqual(ArcAnimationPlayMode.Forward, ArcAnimations.Read(scene.Arcs.State(scene.Arc)[set.Slot].Value).Animations[set.CoreCover!.Animation].PlayMode);
+        Assert.Equal(type.SearchedPart!.Value.PartId, scene.Arcs.SearchedPartId(scene.Arc));
+        Assert.Equal(scene.Arcs.PartPlace(scene.Arc, type.SearchedPart.Value.PartId), scene.Arcs.WreckLocation(scene.Arc, 0));
+        scene.Press(scene.First, scene.Arc.PartInteraction(0));
+        scene.RunUntil(() => scene.First.Member.Inventory.OpenLoot is not null, 4);
+        Assert.Equal(42, scene.Loot.HolderOf(new WreckPart(scene.Arc.Index, 0)));
     }
 
     [Fact]

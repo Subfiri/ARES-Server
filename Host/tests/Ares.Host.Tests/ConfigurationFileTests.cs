@@ -119,6 +119,7 @@ public sealed class ConfigurationFileTests : IDisposable
             raid-maps = TheDam, Spaceport
             map-conditions = NightRaid, HarvestSeason
             raid-lighting = Lighting.GreyMorning
+            gear-wear-rate = 0.5
             game-data-dir = gamedata
             content-dir = content
             stash-upgrade-coins = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0
@@ -143,7 +144,7 @@ public sealed class ConfigurationFileTests : IDisposable
         Assert.Equal(["NightRaid", "HarvestSeason"], configuration.Settings.MapConditions);
         Assert.Equal(new byte[32], configuration.Settings.IdentityKey);
         Assert.Equal(new RaidLaunch(Path.Combine(_directory, "ARES-Raid"), Path.Combine(_directory, "operator-token"), new string('a', 64), IPAddress.Any,
-            "192.0.2.4", 7000, 17000, 4, 45, "Lighting.GreyMorning", RaidSettings.Default, Path.Combine(_directory, "gamedata"), Path.Combine(_directory, "content")), configuration.Raids);
+            "192.0.2.4", 7000, 17000, 4, 45, "Lighting.GreyMorning", RaidSettings.Default with { GearWearRate = 0.5 }, Path.Combine(_directory, "gamedata"), Path.Combine(_directory, "content")), configuration.Raids);
         Assert.Equal([1L, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0], configuration.Settings.StashUpgrades.Coins);
         Assert.Equal([300000L, 600000], configuration.Settings.StashUpgrades.BonusValues);
         Assert.Equal(new EnvoyRotation(new DateTimeOffset(2026, 12, 1, 13, 0, 0, TimeSpan.Zero), TimeSpan.FromDays(14)), configuration.Settings.EnvoyRotation);
@@ -215,6 +216,8 @@ public sealed class ConfigurationFileTests : IDisposable
     [InlineData("hatch-open-seconds = 0", "--hatch-open-seconds must be at least 1")]
     [InlineData("overweight-slowdown-percent = 91", "--overweight-slowdown-percent must be from 0 to 90")]
     [InlineData("shield-skill-slowdown-percent = 101", "--shield-skill-slowdown-percent must be from 0 to 100")]
+    [InlineData("gear-wear-rate = -1", "--gear-wear-rate must be from 0 to 100")]
+    [InlineData("gear-wear-rate = 0,5", "expects a number such as 0.5")]
     [InlineData("raid-start-elapsed-seconds = 1801", "--raid-start-elapsed-seconds must be from 0 to 1800")]
     [InlineData("raid-control-port = 18079\nraid-capacity = 2", "must not include the Host --port")]
     [InlineData("raid-port = 65535\nraid-capacity = 2", "one port from 1 to 65535")]
@@ -347,6 +350,15 @@ public sealed class ConfigurationFileTests : IDisposable
         Assert.Equal(18081, Parse("--port", "18081", "--allow-network-clients").Port);
         Write("port = broken\nporrt = 18080");
         Assert.Contains("unknown setting", Assert.Throws<CommandLineException>(() => Parse("--port", "18081")).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Raid_port_ranges_reject_values_that_would_overflow_int32()
+    {
+        Write("raid-capacity = 2\nraid-port = 2147483647");
+        Assert.Contains("1 to 65535", Assert.Throws<CommandLineException>(() => Parse()).Message, StringComparison.Ordinal);
+        Write("raid-capacity = 2\nraid-control-port = 2147483647");
+        Assert.Contains("1 to 65535", Assert.Throws<CommandLineException>(() => Parse()).Message, StringComparison.Ordinal);
     }
 
     private HostConfiguration Parse(params string[] args) => HostConfiguration.Parse(args, ArchiveKeysTests.DummySha256, _directory);

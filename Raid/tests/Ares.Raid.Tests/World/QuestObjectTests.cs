@@ -1,4 +1,5 @@
 using Ares.Common.Testing;
+using Ares.Raid.Tests.Quests;
 using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Replication;
@@ -16,6 +17,7 @@ public sealed class QuestObjectTests
     private const string Cell = "/Game/Synthetic/Cells/QuestObjects";
     private const string OtherCell = "/Game/Synthetic/Cells/MoreQuestObjects";
     private const string Quest = "DA_InteractQuest_Radio";
+    private const long QuestId = 9;
     private const string Breach = "BreachInteraction";
     private const string Inspect = "InspectInteraction";
 
@@ -30,7 +32,7 @@ public sealed class QuestObjectTests
             .. Enumerable.Range(0, Crowd).Select(index => new QuestObject(OtherCell, $"Radio_{index}", [new QuestInteraction(InteractQuestMembers.DefaultInteraction, [Quest])])),
             new QuestObject(Cell, "Wreck", [new QuestInteraction(Breach, ["DA_InteractQuest_Breach"]), new QuestInteraction(Inspect, ["DA_InteractQuest_Inspect", Quest])]),
         ],
-    }), LazyThreadSafetyMode.ExecutionAndPublication);
+    }, questTargets: QuestGoals.Targets([new QuestTarget(QuestId, Quest, QuestTargetKind.Interaction)])), LazyThreadSafetyMode.ExecutionAndPublication);
 
     [Fact]
     public void A_client_hears_that_the_interactions_of_a_quest_object_are_not_for_everyone_and_the_channel_goes_dormant()
@@ -118,18 +120,18 @@ public sealed class QuestObjectTests
         Assert.Equal("ready=1 channels=0 failed=1", player.Channels.QuestObjects);
     }
 
-    /// <summary>Who may use one after all is told to their character alone.</summary>
     [Fact]
-    public void The_interactions_that_count_for_a_quest_can_be_allowed_to_one_character()
+    public void A_goal_finds_the_interactions_that_count_for_it()
     {
-        ScriptedPlayer player = Player();
-        QuestObjectCatalog catalog = player.Raid.QuestObjects;
-        ulong[] interactions = [.. catalog.ForQuest(Quest)];
+        QuestObjectCatalog catalog = Player().Raid.QuestObjects;
+        ulong[] interactions = [.. catalog.For(QuestId).Select(use => use.Id)];
 
         Assert.Equal(Crowd + 1, interactions.Length);
         Assert.Contains(catalog.Interactions(Crowd)[1], interactions);
         Assert.DoesNotContain(catalog.Interactions(Crowd)[0], interactions);
-        Assert.Empty(catalog.ForQuest("DA_InteractQuest_Elsewhere"));
+        Assert.Empty(catalog.For(QuestId + 1));
+        Assert.Equal((Crowd, "Wreck"), (catalog.Find(catalog.Interactions(Crowd)[1])!.Index, catalog.Find(catalog.Interactions(Crowd)[1])!.Object.Actor));
+        Assert.Equal([QuestId], catalog.Ids(["DA_InteractQuest_Elsewhere", Quest]));
     }
 
     [Fact]

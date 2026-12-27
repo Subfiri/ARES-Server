@@ -326,6 +326,24 @@ public static partial class GameNames
         /// <summary>The skill that brings back a little health of a badly hurt character (Back On Your Feet).</summary>
         public const string HealthRegeneration = "CharacterSkillData.HealthRegenCeiling";
 
+        /// <summary>The augment skill that brings back health each period (Health Regen).</summary>
+        public const string HealthRegenerationBasic = "CharacterSkillData.HealthRegenMagnitudePerPeriod";
+
+        /// <summary>The augment skill that brings back more health each period (Health Regen++).</summary>
+        public const string HealthRegenerationAdvanced = "CharacterSkillData.HealthRegenMagnitudePerPeriodAdvanced";
+
+        /// <summary>The augment skill that regenerates downed health while stationary up to 75% (Emergency Tourniquet).</summary>
+        public const string FullBodyTourniquet = "CharacterSkillEffect.FullBodyTourniquet";
+
+        /// <summary>The augment skill that automatically detaches grabbing Ticks (Anti-Tick Field).</summary>
+        public const string AutomaticTickDetach = "CharacterSkillEffect.AutomaticTickDetach";
+
+        /// <summary>The augment skill that grants a burst of stamina when the shield breaks (Emergency Adrenaline).</summary>
+        public const string ArmorBreakAdrenalineShot = "CharacterSkillEffect.ArmorBreakAdrenalineShot";
+
+        /// <summary>The augment skill that speeds up equipping pistols and hand cannons (Quickdraw).</summary>
+        public const string Quickdraw = "CharacterSkillEffect.Quickdraw";
+
         /// <summary>The skill that makes melee hits stronger against flying ARCs (Sky-Clearing Swing).</summary>
         public const string MeleeDamageToDrones = "CharacterSkillData.MeleeDamageToDronesMultiplier";
 

@@ -6,7 +6,7 @@ namespace Ares.Raid.World.Enemies;
 /// <summary>
 /// The animations one ARC's clients are told to play (<see cref="ArcAnimationSet"/>): those its alertness plays, and the
 /// ball of a rolling ARC, which folds while it is alerted or for a moment then, and may open for an attack or, one side of
-/// it, while it rests.
+/// it, while it rests. The cover over a giant's core opens and closes too, and weapons play theirs.
 /// </summary>
 /// <param name="set">The animations of its class.</param>
 public sealed class ArcAnimator(ArcAnimationSet set)
@@ -26,6 +26,12 @@ public sealed class ArcAnimator(ArcAnimationSet set)
 
     // The animation of the side that opened last.
     private int _side;
+
+    // Where each weapon is that plays an animation, and since when on the raid clock, by capability.
+    private readonly Dictionary<int, (ArcWeaponStage Stage, double Since)> _weapons = [];
+
+    // When the shockwave or the laser that runs started, on the raid clock; null while none does.
+    private double? _attackedAt;
 
     /// <summary>The variable's slot in the ARC's blackboard.</summary>
     public int Slot => set.Slot;
@@ -58,11 +64,37 @@ public sealed class ArcAnimator(ArcAnimationSet set)
         if (set.FoldedSeconds is { } folded)
         {
             // It closes the moment it is alerted, and opens again after a while.
-            Fold(fold, alertness != ArcAiState.Idle && now - _changedAt < folded);
+            PlayWhile(fold, alertness != ArcAiState.Idle && now - _changedAt < folded);
         }
         else if (now - _changedAt >= FoldDelaySeconds)
         {
-            Fold(fold, alertness != ArcAiState.Idle);
+            PlayWhile(fold, alertness != ArcAiState.Idle);
+        }
+    }
+
+    /// <summary>Opens the cover over its core (<see cref="ArcAnimationSet.CoreCover"/>), and closes it again.</summary>
+    /// <param name="now">Raid clock, in seconds.</param>
+    /// <param name="attack">Whether a shockwave or a laser of its runs, from its wind-up until it has wound down.</param>
+    /// <param name="stunned">Whether it is stunned.</param>
+    /// <param name="shielded">Whether its shield is up.</param>
+    public void CoverCore(double now, bool attack, bool stunned, bool shielded = false)
+    {
+        if (set.CoreCover is not { } cover)
+        {
+            return;
+        }
+
+        _attackedAt = attack ? _attackedAt ?? now : null;
+        PlayWhile(cover.Animation, (cover.WhileStunned && stunned) || (cover.WhileShielded && shielded) || now - _attackedAt < cover.AttackSeconds);
+    }
+
+    /// <summary>Plays the animation of a stagger (<see cref="ArcAnimationSet.Stagger"/>), and plays it back afterwards.</summary>
+    /// <param name="staggers">Whether it staggers.</param>
+    public void Stagger(bool staggers)
+    {
+        if (set.Stagger is { } animation)
+        {
+            PlayWhile(animation, staggers);
         }
     }
 
@@ -107,6 +139,37 @@ public sealed class ArcAnimator(ArcAnimationSet set)
         Play(gun, shoots ? ArcAnimationPlayMode.Forward : ArcAnimationPlayMode.Backward, false);
     }
 
+    /// <summary>Plays what a weapon of its calls for (<see cref="ArcAnimationSet.OnWeapon"/>).</summary>
+    /// <param name="now">Raid clock, in seconds.</param>
+    /// <param name="worldTime">Seconds since the raid's world started, which is what clients are told.</param>
+    /// <param name="capabilityId">The weapon's capability.</param>
+    /// <param name="stage">Where the weapon is in its attack.</param>
+    public void Follow(double now, double worldTime, int capabilityId, ArcWeaponStage stage)
+    {
+        (ArcWeaponStage before, double since) = _weapons.GetValueOrDefault(capabilityId);
+        bool entered = stage != before;
+        if (entered)
+        {
+            since = now;
+            _weapons[capabilityId] = (stage, since);
+        }
+
+        foreach (ArcWeaponAnimation animation in set.OnWeapon.Where(animation => animation.CapabilityId == capabilityId))
+        {
+            double started = animation.Timed ? worldTime : ArcAnimation.NotTimed;
+            bool over = (animation.BackOnceFired && stage is ArcWeaponStage.CoolingDown or ArcWeaponStage.Idle)
+                || (animation.BackAfterSeconds is { } back && (stage != animation.Stage || now - since >= back));
+            if (entered && stage == animation.Stage)
+            {
+                Play(animation.Index, ArcAnimationPlayMode.Forward, animation.Restarts, started);
+            }
+            else if (over && _animations[animation.Index].PlayMode == ArcAnimationPlayMode.Forward)
+            {
+                Play(animation.Index, ArcAnimationPlayMode.Backward, animation.Restarts, started);
+            }
+        }
+    }
+
     /// <summary>When it opened the side of its ball that is open, on the raid clock; null while none is.</summary>
     public double? SideOpenedAt { get; private set; }
 
@@ -149,25 +212,25 @@ public sealed class ArcAnimator(ArcAnimationSet set)
         }
     }
 
-    // A ball that never folded has nothing to unfold.
-    private void Fold(int index, bool closed)
+    // Plays an animation, and plays it back afterwards. One that never played, such as a ball's that never folded, stays so.
+    private void PlayWhile(int index, bool plays)
     {
-        if (closed || _animations[index].PlayMode != ArcAnimationPlayMode.Stopped)
+        if (plays || _animations[index].PlayMode != ArcAnimationPlayMode.Stopped)
         {
-            Play(index, closed ? ArcAnimationPlayMode.Forward : ArcAnimationPlayMode.Backward, false);
+            Play(index, plays ? ArcAnimationPlayMode.Forward : ArcAnimationPlayMode.Backward, false);
         }
     }
 
-    private void Play(int index, ArcAnimationPlayMode mode, bool restart)
+    private void Play(int index, ArcAnimationPlayMode mode, bool restart, double started = ArcAnimation.NotTimed)
     {
         ArcAnimation played = _animations[index];
         if (played.PlayMode != mode)
         {
-            _animations[index] = played with { PlayMode = mode };
+            _animations[index] = played with { PlayMode = mode, StartTime = started };
         }
         else if (restart)
         {
-            _animations[index] = played with { RestartCounter = unchecked((byte)(played.RestartCounter + 1)) };
+            _animations[index] = played with { StartTime = started, RestartCounter = unchecked((byte)(played.RestartCounter + 1)) };
         }
     }
 }

@@ -1,0 +1,13 @@
+{
+  "landings": true,
+  "noise": true,
+  "waves": {
+    "enabled": true,
+    "delaySeconds": { "min": 4, "max": 6 },
+    "spacing": 200,
+    "height": 300,
+    "awareness": 204,
+    "roamRadius": 2500
+  },
+  "waveDistance": { "min": 300, "max": 800 }
+}

@@ -209,6 +209,31 @@ public sealed class ItemReaderTests
     });
 
     /// <summary>Item sources over the current script layouts, without packages or registry assets.</summary>
+    [Fact]
+    public void A_camera_takes_what_its_script_class_sets_for_the_members_it_does_not_store()
+    {
+        ItemSources sources = Sources();
+
+        CameraItemDefinition plain = CameraItemReader.Definition(sources, "DA_Camera", "BP_Camera_C", "UCameraItem", UntypedBag.Of([]));
+        Assert.Equal((new CameraLensRange(24, 200, 1.22, 24), 40.0, 36.0, new CameraLensRange(30, 10000, 3.35, 32)), (plain.FocalLength, plain.DefaultFocalLength, plain.SensorWidth, plain.FocusDistance));
+        Assert.Equal((9, 1.4, 0.4, true, true, 0), (plain.Apertures.Length, plain.DefaultAperture, plain.ApertureStepSeconds, plain.ManualFocus, plain.ApertureControl, plain.Filters));
+        Assert.Equal((true, false, 1.0), (plain.BlockSprintDuringUse, plain.WalkOnSecondaryUse, plain.SecondaryUseSeconds));
+
+        CameraItemDefinition stored = CameraItemReader.Definition(sources, "DA_Camera", "BP_Camera_C", "UCameraItem", UntypedBag.Of(new Dictionary<string, object>
+        {
+            ["MaxFocalLengthMM"] = 85.0,
+            ["FocalLengthMouseScrollStepsPerLabelInterval"] = 2,
+            ["AperturePresets"] = new object[] { 2.0, 4.0 },
+            ["DefaultApertureFStop"] = 4.0,
+            ["bAllowManualFocus"] = false,
+            ["CameraFilters"] = new object[] { UntypedBag.Of([]), UntypedBag.Of([]) },
+            ["bBlockSprintDuringPrimaryUse"] = false,
+        }));
+        Assert.Equal((new CameraLensRange(24, 85, 1.22, 12), 4.0, false, true, 2, false),
+            (stored.FocalLength, stored.DefaultAperture, stored.ManualFocus, stored.ApertureControl, stored.Filters, stored.BlockSprintDuringUse));
+        Assert.Equal([2, 4], stored.Apertures);
+    }
+
     private static ItemSources Sources() =>
         new(new PackageCache(_ => null, _ => null), AssetRegistry.Parse(SyntheticLootScripts.EmptyRegistry()), ScriptLayouts.Current);
 

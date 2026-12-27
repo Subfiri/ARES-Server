@@ -28,6 +28,9 @@ namespace Ares.Common.Game.Content;
 /// <param name="BodyHits">That its body hurts players it runs into, for a walking ARC whose does.</param>
 /// <param name="Stomp">When it stomps, for a giant that walks.</param>
 /// <param name="ThrowOff">When it throws players off who stand on it, for an ARC that does.</param>
+/// <param name="Staggers">Which parts make it stagger when they break, for an ARC that does.</param>
+/// <param name="Lasers">When it fires which of its lasers, for an ARC with any.</param>
+/// <param name="Shield">When it puts up its shield, for an ARC with one.</param>
 internal sealed record ArcDocument(
     [property: JsonPropertyName("awareness")] ArcAwarenessDocument Awareness,
     [property: JsonPropertyName("damage")] ArcDamageProfileDocument Damage,
@@ -50,7 +53,10 @@ internal sealed record ArcDocument(
     [property: JsonPropertyName("shotgun")] ArcShotgunDocument? Shotgun = null,
     [property: JsonPropertyName("bodyHits")] ArcBodyHitDocument? BodyHits = null,
     [property: JsonPropertyName("stomp")] ArcStompDocument? Stomp = null,
-    [property: JsonPropertyName("throwOff")] ArcThrowOffDocument? ThrowOff = null)
+    [property: JsonPropertyName("throwOff")] ArcThrowOffDocument? ThrowOff = null,
+    [property: JsonPropertyName("staggers")] IReadOnlyList<ArcStaggerDocument>? Staggers = null,
+    [property: JsonPropertyName("lasers")] ArcLaserDocument? Lasers = null,
+    [property: JsonPropertyName("shield")] ArcShieldDocument? Shield = null)
 {
     /// <summary>What is wrong with the sections it has, or null when they go together.</summary>
     [JsonIgnore]
@@ -66,9 +72,11 @@ internal sealed record ArcDocument(
             "needs shooting, flame, ram, selfDestruct, reinforcement, pounce, shrapnel, shockwaves, jump, stomp or trample",
         { Jump: not null, Walking: null } => "has jump, which needs walking",
         { Stomp: not null, Walking: null } => "has stomp, which needs walking",
+        { Lasers: not null } and ({ Walking: null } or { Walking.Head: null } or { Shooting: null }) => "has lasers, which need walking with a head, and shooting",
         { Trample: not null, Walking: null } => "has trample, which needs walking",
         { Shooting: not null, Flame: not null } => "has both shooting and flame, but an ARC uses one weapon",
         { BodyHits: not null, Walking: null } => "has bodyHits, which need walking",
+        { Staggers: not null, Walking: null } => "has staggers, which need walking",
         { Shotgun: not null, Shooting: null } => "has shotgun, which needs shooting",
         { Shrapnel: not null, Crawling: null } => "has shrapnel, which needs crawling",
         { Shrapnel: not null, Pounce: not null } => "has both pounce and shrapnel, but an ARC uses one weapon",

@@ -1,0 +1,26 @@
+using System.Text.Json.Serialization;
+using Ares.Common.Game.Players;
+
+namespace Ares.Common.Game.Content;
+
+/// <summary><c>augment-skills.json</c> (see <see cref="AugmentSkillRules"/>).</summary>
+internal sealed record AugmentSkillDocument(
+    [property: JsonPropertyName("antiTickDetachDelaySeconds")] double? AntiTickDetachDelaySeconds,
+    [property: JsonPropertyName("emergencyAdrenalineStamina")] double? EmergencyAdrenalineStamina,
+    [property: JsonPropertyName("emergencyAdrenalineSeconds")] double? EmergencyAdrenalineSeconds,
+    [property: JsonPropertyName("emergencyAdrenalineCooldownSeconds")] double? EmergencyAdrenalineCooldownSeconds);
+
+/// <summary>Turns <c>augment-skills.json</c> into <see cref="AugmentSkillRules"/>.</summary>
+internal static class AugmentSkillContent
+{
+    public static AugmentSkillRules Rules(AugmentSkillDocument document, Func<string, AresContentException> invalid) => new(
+        Positive("antiTickDetachDelaySeconds", document.AntiTickDetachDelaySeconds, invalid),
+        Positive("emergencyAdrenalineStamina", document.EmergencyAdrenalineStamina, invalid),
+        Positive("emergencyAdrenalineSeconds", document.EmergencyAdrenalineSeconds, invalid),
+        Positive("emergencyAdrenalineCooldownSeconds", document.EmergencyAdrenalineCooldownSeconds, invalid));
+
+    private static double Positive(string name, double? value, Func<string, AresContentException> invalid) =>
+        value is { } number && double.IsFinite(number) && number > 0
+            ? number
+            : throw invalid($"{name}: must be a positive number");
+}

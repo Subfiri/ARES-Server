@@ -38,7 +38,14 @@
       { "speed": 0, "height": 0.6, "sag": 0 }
     ],
     "head": { "bone": "Head_01", "turnRate": 20, "gunTilt": 45 },
-    "wandering": { "radius": 15000, "least": 3000, "restSeconds": 5 }
+    "wandering": { "radius": 15000, "least": 3000, "restSeconds": 5 },
+    "maneuvers": {
+      "minDistance": 2500,
+      "maxDistance": 7000,
+      "targetHeights": [90, 150],
+      "unseenSeconds": 1,
+      "weights": { "inSight": 5, "nearSelf": 1 }
+    }
   },
   "trample": { "originHeight": 50 },
   "stomp": { "maxDistance": 1500, "sensedSeconds": 5, "againSeconds": 8 },
@@ -61,6 +68,19 @@
   "shockwaves": [
     { "capability": 2, "maxDistance": 2500, "sensedSeconds": 5, "againSeconds": 8 }
   ],
+  "lasers": {
+    "leastScore": 0.05,
+    "combatSeconds": 4,
+    "againSeconds": 60,
+    "aimDegrees": 45,
+    "spreadDegrees": 1.5,
+    "grenades": [{ "distance": 1200, "score": 0 }, { "distance": 15000, "score": 1 }, { "distance": 26000, "score": 0 }],
+    "choices": [
+      { "capability": 0, "scores": [{ "distance": 0, "score": 0 }, { "distance": 6000, "score": 1 }, { "distance": 23000, "score": 0 }], "maxUpAngle": 32 },
+      { "capability": 3, "scores": [{ "distance": 0, "score": 0 }, { "distance": 4000, "score": 1 }, { "distance": 23000, "score": 0 }], "maxUpAngle": 42 },
+      { "capability": 5, "scores": [{ "distance": 0, "score": 0 }, { "distance": 10000, "score": 1 }, { "distance": 20000, "score": 0.3 }] }
+    ]
+  },
   "awareness": {
     "sightRange": 4971,
     "combatSightRange": 16569,
@@ -110,6 +130,7 @@
     "distress": { "range": 5000, "awareness": 53 },
     "dormantDistance": 20000
   },
+  "staggers": [{ "partTags": ["Part.Decorator.ID.Leg"], "seconds": 5, "combatOnly": true }],
   "damage": {
     "collisionDamage": { "verySmall": 0, "small": 0, "medium": 0, "heavy": 0, "veryHeavy": 0 },
     "stuckSelfDestructSeconds": 5,
