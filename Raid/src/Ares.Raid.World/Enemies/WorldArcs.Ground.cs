@@ -1,10 +1,12 @@
 using System.Numerics;
 using Ares.Common.Game.Enemies;
+using Ares.Common.Maps;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Navigation;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Collision;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Pendulum;
 
@@ -18,6 +20,9 @@ public sealed partial class WorldArcs
 {
     /// <summary>What finds ways over the map's ground, by body size (<see cref="ArcClass.GroundAgent"/>); without, ARCs go straight.</summary>
     public IReadOnlyDictionary<string, IGroundPaths>? GroundPaths { get; init; }
+
+    // How deep under a place the next surface below it may lie, so that the same one isn't found again.
+    private const double SurfaceDepth = 50;
 
     // Which way an ARC may come instead of the one asked for, in degrees beside it.
     private static readonly double[] s_turns = [0, 45, -45, 90, -90, 135, -135, 180];
@@ -54,14 +59,20 @@ public sealed partial class WorldArcs
     /// <param name="yaw">The direction, in radians.</param>
     /// <param name="distance">How far away, in centimetres, as seen from above.</param>
     /// <param name="rise">How far above the place, in centimetres.</param>
+    /// <param name="overGround">Whether the rise counts from the ground where the ARC comes instead, for one so far away that it lies higher or lower.</param>
     /// <returns>The spawned ARC, or null when the raid spawned <see cref="MaxArcs"/> already.</returns>
-    public WorldArc? SpawnAway(ArcClass arc, Vector3D from, double yaw, double distance, double rise)
+    public WorldArc? SpawnAway(ArcClass arc, Vector3D from, double yaw, double distance, double rise, bool overGround = false)
     {
         (Vector3D Place, double Facing, double Away) best = (default, 0, double.NegativeInfinity);
         foreach (double turn in s_turns)
         {
             double way = yaw + (turn * Math.PI / 180);
             Vector3D place = new(Math.Round(from.X + (distance * Math.Cos(way))), Math.Round(from.Y + (distance * Math.Sin(way))), Math.Round(from.Z + rise));
+            if (overGround)
+            {
+                place = place with { Z = Math.Round(GroundNear(Collision, place with { Z = from.Z }) + rise) };
+            }
+
             Vector3D start = StartOf(arc, place);
             double away = double.Hypot(start.X - from.X, start.Y - from.Y);
             if (away > best.Away)
@@ -76,6 +87,32 @@ public sealed partial class WorldArcs
         }
 
         return Spawn(arc, best.Place, new Rotator(0, Math.Round(best.Facing, 1), 0));
+    }
+
+    // Height of the surface above or below a place that is nearest to it, down to the landscape: a hill, a floor or a roof. The
+    // place's own height without any.
+    private static double GroundNear(CollisionWorld? collision, Vector3D place)
+    {
+        double? nearest = null;
+        double from = place.Z + GroundReach;
+        while (from > place.Z - GroundReach
+            && collision?.Raycast(place with { Z = from }, -Vector3.UnitZ, from - place.Z + GroundReach, CollisionChannelMask.Of(GameCollisionChannels.Minion)) is { } hit)
+        {
+            // Within a solid body there's no surface: go on below.
+            if (hit.Distance > 0 && (nearest is not { } best || Math.Abs(hit.Point.Z - place.Z) < Math.Abs(best - place.Z)))
+            {
+                nearest = hit.Point.Z;
+            }
+
+            if (hit.Kind == CollisionHitKind.HeightField)
+            {
+                break;
+            }
+
+            from = hit.Point.Z - SurfaceDepth;
+        }
+
+        return nearest ?? place.Z;
     }
 
     // Adds an ARC that does not fly at its place; one that stands takes its place at its post, or on the surface below it.

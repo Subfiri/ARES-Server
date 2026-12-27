@@ -142,7 +142,7 @@ public static class AdminApi
         "teleport-to-loot <player> <index> | free-standing <n>  Move a player in front of a loot container",
         "spawn-loot <player> <class>  Spawn a loot container (class name or path) in front of a player",
         "spawn-item <player> <technical-name> [quantity]  Spawn an item stack on the ground in front of a player, for anyone to pick up (quantity up to its stack size)",
-        $"spawn-arc <arc> <player>  Spawn an ARC ({string.Join(", ", Arcs.All.Select(arc => arc.Name))}) in front of a player, at head height",
+        $"spawn-arc <arc> <player> [distance-metres]  Spawn an ARC ({string.Join(", ", Arcs.All.Select(arc => arc.Name))}) in front of a player, at head height (1 to 200 metres away, or as near as its size allows)",
         "spawn-arc-at <arc> <spawner>  Spawn an ARC at one of the map's spawners (its id); it flies the spawner's route",
         "despawn-arcs  Despawn every ARC of the raid",
         "arc-break <arc> <part>  Break one part of an ARC (its number from spawn-arc; a bone name such as Thruster_L_01, or a part id)",

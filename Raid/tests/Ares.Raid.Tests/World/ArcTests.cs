@@ -1,6 +1,9 @@
 using System.Collections;
+using System.Numerics;
 using Ares.Common.Game.Enemies;
+using Ares.Common.Maps;
 using Ares.Common.Testing;
+using Ares.Raid.Tests.World.Collision;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
@@ -10,6 +13,7 @@ using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
+using Ares.Structs.Game.Collision;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Pendulum;
@@ -48,6 +52,23 @@ public sealed class ArcTests
         Vector3D start = arcs.Pose(arc).Location;
         Assert.InRange(double.Hypot(start.X - player.X, start.Y - player.Y), Distance - 2, Distance + 2);
         Assert.True(start.Y > Distance / 2, "it comes from the side");
+    }
+
+    [Theory]
+    [InlineData(2000, 3000)] // On a hill, under a roof.
+    [InlineData(2000, 500)] // On a hill, over something buried in it.
+    [InlineData(-1500, 1800)] // In a valley.
+    public void An_arc_spawned_far_away_hovers_over_the_ground_there(int height, int other)
+    {
+        MapCollisionBuilder builder = SyntheticMaps.Builder();
+        int cell = builder.AddCell("Cell", []);
+        builder.AddHeightField(SyntheticMaps.FlatTile(cell, new Vector3D(9000, -1000, 0), 1000, 1, 3, (short)height));
+        builder.AddPlacement(builder.AddBody(SyntheticMaps.Body("slab", boxes: [SyntheticMaps.Box(new Vector3(500, 500, 20))])), cell,
+            SyntheticMaps.At(10000, 0, other), CollisionChannelMask.Of(GameCollisionChannels.Minion));
+        WorldArcs arcs = new ArcYard { Collision = new CollisionWorld(builder.Build()), Moves = false }.Build();
+
+        Assert.Equal(new Vector3D(10000, 0, height + 180), arcs.SpawnAway(Arcs.Wasp, default, 0, 10000, 180, overGround: true)!.Location);
+        Assert.Equal(new Vector3D(10000, 0, 180), arcs.SpawnAway(Arcs.Wasp, default, 0, 10000, 180)!.Location);
     }
 
     /// <summary>Ground on which whoever would start ahead of a place starts nearer to it.</summary>

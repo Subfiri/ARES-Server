@@ -27,6 +27,7 @@ namespace Ares.Raid;
 /// <param name="FreeStanding">Free-standing container number of a teleport to loot.</param>
 /// <param name="Class">Container class to spawn.</param>
 /// <param name="Arc">ARC to spawn.</param>
+/// <param name="DistanceMetres">How far in front of the player to spawn the ARC, in metres; null for as near as its size allows.</param>
 /// <param name="Spawner">Id of the spawner to spawn the ARC at.</param>
 /// <param name="ArcIndex">Number of the ARC to damage, hold at an alertness or make fire.</param>
 /// <param name="Part">The part to break: a bone name or a part id.</param>
@@ -39,7 +40,7 @@ namespace Ares.Raid;
 /// <param name="Seconds">The time left <c>time-left</c> sets.</param>
 /// <param name="Lift">How far and how fast <c>arc-lift</c> carries the ARC.</param>
 public sealed record AdminRequest(string Name, string? Player = null, Vector3D? Position = null, double? YawDegrees = null,
-    int? Container = null, int? FreeStanding = null, LootContainerClass? Class = null, ArcClass? Arc = null, string? Spawner = null,
+    int? Container = null, int? FreeStanding = null, LootContainerClass? Class = null, ArcClass? Arc = null, double? DistanceMetres = null, string? Spawner = null,
     int? ArcIndex = null, string? Part = null, ArcAlertWord? Alertness = null, bool? Vanished = null, double? Amount = null,
     ArcDamageType? DamageType = null, string? Item = null, int? Quantity = null, double? Seconds = null, ArcLiftOrder? Lift = null);
 
@@ -179,10 +180,20 @@ public sealed class RaidAdmin : IAdminService
                 return words.Length == 2 || Count(words[2]) is > 0
                     ? (new AdminRequest(AdminApi.SpawnItem, words[0], Item: words[1], Quantity: words.Length == 3 ? Count(words[2]) : 1), [])
                     : (null, [$"The quantity {words[2]} is not a whole number of at least 1."]);
-            case (AdminApi.SpawnArc, 2):
-                return Arcs.Find(words[0]) is { } arc
-                    ? (new AdminRequest(AdminApi.SpawnArc, words[1], Arc: arc), [])
-                    : (null, [$"No supported ARC is named {words[0]}; supported: {string.Join(", ", Arcs.All.Select(item => item.Name))}."]);
+            case (AdminApi.SpawnArc, 2 or 3):
+                if (Arcs.Find(words[0]) is not { } arc)
+                {
+                    return (null, [$"No supported ARC is named {words[0]}; supported: {string.Join(", ", Arcs.All.Select(item => item.Name))}."]);
+                }
+
+                if (words.Length == 2)
+                {
+                    return (new AdminRequest(AdminApi.SpawnArc, words[1], Arc: arc), []);
+                }
+
+                return Number(words[2]) is >= 1 and <= 200 and var distanceMetres
+                    ? (new AdminRequest(AdminApi.SpawnArc, words[1], Arc: arc, DistanceMetres: distanceMetres), [])
+                    : (null, [$"The distance {words[2]} is not a number of metres from 1 to 200."]);
             case (AdminApi.SpawnArcAt, 2):
                 return Arcs.Find(words[0]) is { } spawned
                     ? (new AdminRequest(AdminApi.SpawnArcAt, Arc: spawned, Spawner: words[1]), [])
@@ -312,7 +323,7 @@ public sealed class RaidAdmin : IAdminService
                 AdminApi.Teleport => Teleport(target, request.Position!.Value, request.YawDegrees),
                 AdminApi.TeleportToLoot => TeleportToLoot(target, request),
                 AdminApi.SpawnItem => SpawnItem(target, request.Item!, request.Quantity!.Value),
-                AdminApi.SpawnArc => SpawnArc(target, request.Arc!),
+                AdminApi.SpawnArc => SpawnArc(target, request.Arc!, request.DistanceMetres),
                 AdminApi.ArcAlert => AlertArc(raid, request, target),
                 AdminApi.ArcShoot => ShootArc(target, request.ArcIndex!.Value),
                 AdminApi.Extract => Extract(target),
@@ -411,9 +422,9 @@ public sealed class RaidAdmin : IAdminService
         return AdminResult.Success([$"Spawned pickup #{pickup.Index} ({name} x{quantity}) id 0x{pickup.Guid:x} at {Text(pickup.Location)}, falling to the ground in front of {player.UserId}."]);
     }
 
-    private static AdminResult SpawnArc(PlayerChannels player, ArcClass type)
+    private static AdminResult SpawnArc(PlayerChannels player, ArcClass type, double? distanceMetres)
     {
-        AdminRefusal refusal = player.SpawnArc(type, out WorldArc? arc);
+        AdminRefusal refusal = player.SpawnArc(type, out WorldArc? arc, distanceMetres);
         return refusal == AdminRefusal.None && arc is not null
             ? AdminResult.Success([$"Spawned ARC {arc.Index} ({type.Name}) id 0x{arc.Guid:x} at {Text(arc.Location)} yaw {arc.Rotation.Yaw.ToString("0.#", CultureInfo.InvariantCulture)}."])
             : Refused(refusal);
