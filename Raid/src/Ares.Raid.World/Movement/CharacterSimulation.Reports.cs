@@ -55,7 +55,7 @@ public sealed partial class CharacterSimulation
             HeavyLandingTicks = ticks,
             LandingRecoveryTag = ticks == 1 && landing is { } started ? started.Recovery : State.LandingRecoveryTag,
             // The re-seated body decides as well: in the air, landing or about to jump, frames wait.
-            Unsettled = State.Unsettled || landing is not null || body.Airborne || body.Landing || body.JumpRequestedAt is not null,
+            Unsettled = State.Unsettled || ticks > 0 || body.Airborne || body.Landing || body.JumpRequestedAt is not null,
         };
         return State;
     }
