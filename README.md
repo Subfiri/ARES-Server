@@ -24,8 +24,9 @@
 > This fork is used for testing, bug fixes, and preparing pull requests; all core architecture, protocol work, and the original documentation below belong to upstream.
 
 - **Companion tool — [ARES Item Giver](https://github.com/Subfiri/ARES-ItemGiver):** Standalone Python stdlib web UI for granting items via `ARES-Host`'s admin API (`POST /admin/command`). Supports local & remote mode, RU/EN toggle, Weapon Tier I–V & mods, plus `download_icons.py` for the 764-icon pack.
-- **Current open upstream PRs:**
-  - [#114](https://github.com/NobodyByName/ARES-Server/pull/114) — `feat(raid): ✨ Add optional distance argument to spawn-arc`
+- **Included in this beta branch (`main`):**
+  - Synced with upstream `main` (`20bbc5bd`, including merged PRs [#114](https://github.com/NobodyByName/ARES-Server/pull/114) and [#115](https://github.com/NobodyByName/ARES-Server/pull/115))
+  - [#116](https://github.com/NobodyByName/ARES-Server/pull/116) — `feat(host): ✨ Add optional --mods flag to inventory add`
   - [#113](https://github.com/NobodyByName/ARES-Server/pull/113) — `feat(raid): ✨ Add power stations and signal drop zone circuits`
   - [#43](https://github.com/NobodyByName/ARES-Server/pull/43) — `fix(raid): 🐛 keep character unsettled while heavy landing ticks remain`
   - [#40](https://github.com/NobodyByName/ARES-Server/pull/40) — `fix(raid): 🐛 align bullet commit frame and widen shot match window`
