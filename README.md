@@ -1,18 +1,3 @@
-> [!NOTE]
-> **Fork of [NobodyByName/ARES-Server](https://github.com/NobodyByName/ARES-Server)** (all core architecture, protocol work, and original documentation belong to upstream).
-> This fork tracks feature branches and PRs on top of upstream `main` (`fa3a2bc1`):
->
-> - **Open upstream PRs (pushed to this fork):**
->   - [PR #6](https://github.com/NobodyByName/ARES-Server/pull/6) ([`pr/augment-tiers`](https://github.com/Subfiri/ARES-Server/tree/pr/augment-tiers)) — equip every augment tier
->   - [PR #7](https://github.com/NobodyByName/ARES-Server/pull/7) ([`pr/throwables`](https://github.com/Subfiri/ARES-Server/tree/pr/throwables)) — server-side throwables flight, fuse, and detonation state
->   - [PR #8](https://github.com/NobodyByName/ARES-Server/pull/8) ([`pr/map-conditions`](https://github.com/Subfiri/ARES-Server/tree/pr/map-conditions)) — enforce `Ceasefire` and enable it in the map condition rotation (marked `almost`; 4 others missing world actors; real-data tests wait on PR #6)
->   - [PR #9](https://github.com/NobodyByName/ARES-Server/pull/9) ([`pr/xbox-auth`](https://github.com/Subfiri/ARES-Server/tree/pr/xbox-auth)) — optional Microsoft Store / Xbox B2B license verifier, off by default, requires Partner Center credentials; 88/89 tests passed (1 pre-existing Windows path separator fail)
-> - **Published branches (not yet submitted as upstream PRs):**
->   - [`pr/augment-skills`](https://github.com/Subfiri/ARES-Server/tree/pr/augment-skills) — Health Regen & Health Regen++ raid skills tested 14/14; 7 switched skills missing extracted data
-> - **Related launcher fork:** [Subfiri/ARES-Launcher](https://github.com/Subfiri/ARES-Launcher) ([upstream PR #1](https://github.com/NobodyByName/ARES-Launcher/pull/1) — WinGDK / Xbox App detection and `GameLaunchHelper` launch support; currently untested live due to no AVX2 on the FX-8300 test machine).
-> - Earlier PRs ([#2](https://github.com/NobodyByName/ARES-Server/pull/2) PvP damage, [#3](https://github.com/NobodyByName/ARES-Server/pull/3) weapon mods, [#4](https://github.com/NobodyByName/ARES-Server/pull/4) mod equipping) are closed.
->
-> The original upstream README follows unchanged below.
 <div align="center">
 
 <img src="docs/ares-logo.svg" alt="ARES logo" width="96">
@@ -31,6 +16,21 @@
 [Content progress](#content-progress) · [How it fits together](#how-it-fits-together) · [Status](#status) · [Getting started](#getting-started) · [Documentation](#documentation) · [Contributing](#contributing)
 
 </div>
+
+## Fork Notes (Subfiri) — Beta Branch
+
+> [!IMPORTANT]
+> **`main` is a beta branch** with early updates, tests, and fixes ahead of upstream [NobodyByName/ARES-Server](https://github.com/NobodyByName/ARES-Server).
+> This fork is used for testing, bug fixes, and preparing pull requests; all core architecture, protocol work, and the original documentation below belong to upstream.
+
+- **Companion tool — [ARES Item Giver](https://github.com/Subfiri/ARES-ItemGiver):** Standalone Python stdlib web UI for granting items via `ARES-Host`'s admin API (`POST /admin/command`). Supports local & remote mode, RU/EN toggle, Weapon Tier I–V & mods, plus `download_icons.py` for the 764-icon pack.
+- **Current open upstream PRs:**
+  - [#114](https://github.com/NobodyByName/ARES-Server/pull/114) — `feat(raid): ✨ Add optional distance argument to spawn-arc`
+  - [#113](https://github.com/NobodyByName/ARES-Server/pull/113) — `feat(raid): ✨ Add power stations and signal drop zone circuits`
+  - [#43](https://github.com/NobodyByName/ARES-Server/pull/43) — `fix(raid): 🐛 keep character unsettled while heavy landing ticks remain`
+  - [#40](https://github.com/NobodyByName/ARES-Server/pull/40) — `fix(raid): 🐛 align bullet commit frame and widen shot match window`
+  - [#30](https://github.com/NobodyByName/ARES-Server/pull/30) — `feat(raid): ✨ Add server-side state and collision gating for Pendola Pass ice blockers`
+  - [#24](https://github.com/NobodyByName/ARES-Server/pull/24) — `feat(raid): ✨ Add configurable movement and shot validation`
 
 > [!NOTE]
 > **Unofficial project.** ARES is independent and is not affiliated with, endorsed by or sponsored by
