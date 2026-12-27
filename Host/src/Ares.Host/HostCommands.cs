@@ -66,8 +66,8 @@ internal sealed partial class HostCommands(JsonEventLog log)
         [
             "inventory <account>  Show stored items and the loadout reservation",
             "inventory <account> import <path>  Replace an idle inventory from a JSON file",
-            "inventory <account> add <technical-name> [quantity]  Add one supported stack to the stash (currencies: to the wallet; cosmetics: owned once; workshop stations: to the workshop; Scrappy's levels: become his)",
-            "inventory <account> add <in-game name> [quantity]  The same for the one item, cosmetic part or skin the game shows with that name (ignoring case)",
+            "inventory <account> add <technical-name> [quantity] [--mods <mod1,mod2,...>]  Add one supported stack to the stash (currencies: to the wallet; cosmetics: owned once; workshop stations: to the workshop; Scrappy's levels: become his; optional --mods installs mods on a weapon)",
+            "inventory <account> add <in-game name> [quantity] [--mods <mod1,mod2,...>]  The same for the one item, cosmetic part or skin the game shows with that name (ignoring case)",
             "inventory <account> cosmetics starter|all  Own every cosmetic a new account starts with, or every cosmetic part and skin (the look stays)",
         ], (words, line, reply) => RunGuarded("Inventory command", reply, services => Inventory(services, words, line, reply)), MinimumWords: 2,
             Complete: preceding => preceding switch
@@ -414,26 +414,112 @@ internal sealed partial class HostCommands(JsonEventLog log)
     private static void AddInventoryItem(InventoryStore inventory, string[] parts, bool menuInventorySync, Action<string> reply)
     {
         InventoryCatalog catalog = inventory.Catalog;
-        (string? name, string? count, string? refusal) = parts.Length == 0 ? (null, null, "Use inventory <account> add <technical-name|in-game name> [quantity]")
-            : NamedItem(parts, text => [.. catalog.ItemNamesFor(text), .. catalog.CosmeticNamesFor(text)]);
+        (string[] itemParts, string[]? rawMods, string? modsRefusal) = SplitAddItemMods(parts);
+        if (modsRefusal is not null)
+        {
+            reply(modsRefusal);
+            return;
+        }
+
+        (string? name, string? count, string? refusal) = itemParts.Length == 0 ? (null, null, "Use inventory <account> add <technical-name|in-game name> [quantity] [--mods <mod1,mod2,...>]")
+            : NamedItem(itemParts, text => [.. catalog.ItemNamesFor(text), .. catalog.CosmeticNamesFor(text)]);
         if (name is null)
         {
             reply(refusal!);
             return;
         }
 
+        IReadOnlyList<string>? mods = null;
+        if (rawMods is not null)
+        {
+            List<string> resolved = new(rawMods.Length);
+            foreach (string rawMod in rawMods)
+            {
+                (string? modName, string? modRefusal) = ResolveModName(rawMod, catalog.ItemNamesFor);
+                if (modName is null)
+                {
+                    reply(modRefusal!);
+                    return;
+                }
+
+                resolved.Add(modName);
+            }
+
+            mods = resolved;
+        }
+
         try
         {
             long quantity = count is null ? 1 : long.Parse(count, NumberStyles.None, CultureInfo.InvariantCulture);
-            inventory.AddItem(name, DateTimeOffset.UtcNow, quantity);
+            inventory.AddItem(name, DateTimeOffset.UtcNow, quantity, mods);
+            string modSuffix = mods is { Count: > 0 } ? $" with {mods.Count} mod{(mods.Count == 1 ? "" : "s")}" : "";
             reply(menuInventorySync
-                ? $"Added {quantity} x {name}. Clients at the main menu show it within 15 seconds."
-                : $"Added {quantity} x {name}. Start a fresh client to refresh inventory.");
+                ? $"Added {quantity} x {name}{modSuffix}. Clients at the main menu show it within 15 seconds."
+                : $"Added {quantity} x {name}{modSuffix}. Start a fresh client to refresh inventory.");
         }
         catch (Exception error) when (error is IOException or InvalidDataException or InvalidOperationException or OverflowException)
         {
             reply($"Inventory add rejected: {OperatorConsole.SafeText(error.Message)}");
         }
+    }
+
+    // Separates an optional --mods <mod1,mod2,...> (or --mods=<mod1,mod2,...>) flag from the item/quantity words.
+    internal static (string[] ItemParts, string[]? Mods, string? Refusal) SplitAddItemMods(string[] parts)
+    {
+        List<string> itemParts = new(parts.Length);
+        string[]? mods = null;
+        for (int index = 0; index < parts.Length; index++)
+        {
+            string part = parts[index];
+            string? value = null;
+            if (part.Equals("--mods", StringComparison.OrdinalIgnoreCase))
+            {
+                if (index + 1 >= parts.Length)
+                {
+                    return ([], null, "Missing value after --mods. Use --mods <mod1,mod2,...>");
+                }
+
+                value = parts[++index];
+            }
+            else if (part.StartsWith("--mods=", StringComparison.OrdinalIgnoreCase))
+            {
+                value = part["--mods=".Length..];
+            }
+
+            if (value is null)
+            {
+                itemParts.Add(part);
+                continue;
+            }
+
+            if (mods is not null)
+            {
+                return ([], null, "Specify --mods only once.");
+            }
+
+            string[] entries = [.. value.Split(',').Select(entry => entry.Trim())];
+            if (entries.Length == 0 || entries.Any(entry => entry.Length == 0))
+            {
+                return ([], null, "Invalid --mods list. Use --mods <mod1,mod2,...>");
+            }
+
+            mods = entries;
+        }
+
+        return ([.. itemParts], mods, null);
+    }
+
+    private static (string? Name, string? Refusal) ResolveModName(string text, Func<string, IReadOnlyList<string>> namesFor)
+    {
+        IReadOnlyList<string> named = namesFor(text);
+        string more = named.Count > MaxListedMatches ? $", and {named.Count - MaxListedMatches} more" : "";
+        return named switch
+        {
+            [var one] => (one, null),
+            [] when !text.Contains(' ', StringComparison.Ordinal) => (text, null),
+            [] => (null, $"No mod is named {OperatorConsole.SafeText(text)}."),
+            _ => (null, $"{OperatorConsole.SafeText(text)} names {named.Count} items: {string.Join(", ", named.Take(MaxListedMatches))}{more}. Use its technical name."),
+        };
     }
 
     private static void GrantCosmetics(InventoryStore inventory, string[] parts, bool menuInventorySync, Action<string> reply)

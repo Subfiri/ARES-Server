@@ -248,10 +248,16 @@ public sealed partial class InventoryStore
     /// a raid is reserved; a workshop station level takes a free slot of the workshop, or replaces the owned level of the
     /// station; a level of Scrappy becomes his.
     /// </summary>
-    public void AddItem(string technicalName, DateTimeOffset now, long quantity = 1)
+    public void AddItem(string technicalName, DateTimeOffset now, long quantity = 1, IReadOnlyList<string>? mods = null)
     {
+        bool hasMods = mods is { Count: > 0 };
         if (Catalog.CosmeticRules.Catalog.ByName.TryGetValue(technicalName, out CosmeticItem? cosmetic) && cosmetic.Kind is CosmeticKind.Part or CosmeticKind.Skin)
         {
+            if (hasMods)
+            {
+                throw new InvalidDataException($"{technicalName} has no mod slots");
+            }
+
             if (quantity != 1)
             {
                 throw new InvalidDataException("Invalid item quantity");
@@ -263,12 +269,22 @@ public sealed partial class InventoryStore
 
         if (Catalog.StationAssetId(technicalName) is { } station)
         {
+            if (hasMods)
+            {
+                throw new InvalidDataException($"{technicalName} has no mod slots");
+            }
+
             GiveStation(station, quantity);
             return;
         }
 
         if (Catalog.ScrappyLevel(technicalName) is { } level)
         {
+            if (hasMods)
+            {
+                throw new InvalidDataException($"{technicalName} has no mod slots");
+            }
+
             SetScrappyLevel(level, quantity);
             return;
         }
@@ -277,6 +293,11 @@ public sealed partial class InventoryStore
         if (quantity <= 0 || quantity > definition.MaxAmount || !definition.Stackable && quantity != 1)
         {
             throw new InvalidDataException("Invalid item quantity");
+        }
+
+        if (hasMods && quantity != 1)
+        {
+            throw new InvalidDataException("Mods can only be attached when adding 1 item");
         }
 
         lock (_lock)
@@ -289,6 +310,11 @@ public sealed partial class InventoryStore
 
             OwnedItem item = new(Guid.NewGuid().ToString("D"), technicalName, quantity,
                 OwnedItem.FullDurability, OwnedItem.FullDurability, "ares-operator", now.ToUnixTimeMilliseconds());
+            if (hasMods)
+            {
+                item = item.WithMods(BuildMods(technicalName, definition, mods!, item.ETag, item.UpdatedAt));
+            }
+
             if (Catalog.IsCurrency(technicalName))
             {
                 // A currency has one stack, which the added amount joins.
@@ -313,6 +339,59 @@ public sealed partial class InventoryStore
                 Stash = _state.Stash with { Items = [.. _state.Stash.Items, item] },
             });
         }
+    }
+
+    // Validates each mod against the weapon's mod slots and builds installed OwnedItem entries in slot order.
+    private OwnedItem[] BuildMods(string technicalName, ItemDescription definition, IReadOnlyList<string> mods, string etag, long updatedAt)
+    {
+        if (definition.SlotConfig is not StructuralItemSlots slots || slots.SlotAssetIds.Count == 0)
+        {
+            throw new InvalidDataException($"{technicalName} has no mod slots");
+        }
+
+        List<OwnedItem> installed = new(mods.Count);
+        HashSet<int> usedSlots = [];
+        foreach (string modName in mods)
+        {
+            if (!Catalog.Items.AssetIds.TryGetValue(modName, out long modAsset))
+            {
+                throw new InvalidDataException($"Unknown mod: {modName}");
+            }
+
+            bool fitsAnySlot = false;
+            int freeSlot = -1;
+            for (int index = 0; index < slots.SlotAssetIds.Count; index++)
+            {
+                if (Catalog.ByAsset[slots.SlotAssetIds[index]].SlotConfig is not SingleItemSlot single
+                    || !single.AllowedSlotAssetIds.Contains(modAsset))
+                {
+                    continue;
+                }
+
+                fitsAnySlot = true;
+                if (!usedSlots.Contains(index))
+                {
+                    freeSlot = index;
+                    break;
+                }
+            }
+
+            if (freeSlot < 0)
+            {
+                throw new InvalidDataException(fitsAnySlot
+                    ? $"Duplicate mod slot for {modName}"
+                    : $"{modName} does not fit any mod slot on {technicalName}");
+            }
+
+            usedSlots.Add(freeSlot);
+            installed.Add(new OwnedItem(Guid.NewGuid().ToString("D"), modName, 1,
+                OwnedItem.FullDurability, OwnedItem.FullDurability, etag, updatedAt)
+            {
+                Slot = freeSlot,
+            });
+        }
+
+        return [.. installed];
     }
 
     // Sets the level of an owned station, or puts a new station in a free slot.
