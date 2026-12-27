@@ -17,6 +17,18 @@ public sealed partial class RaidWorld
     /// <summary>How clients get the generators, or null on a map without any.</summary>
     public PowerGeneratorCatalog? GeneratorCatalog { get; }
 
+    /// <summary>The power stations of the raid, such as Stella Montis' fuel cell terminals, or null in a raid without any.</summary>
+    public PowerStationStates? PowerStations { get; }
+
+    /// <summary>How clients get the power stations, or null on a map without any.</summary>
+    public PowerStationCatalog? PowerStationCatalog { get; }
+
+    /// <summary>The signal drop zone circuits of the raid, such as Ancient Fort's fuse boxes and relay, or null in a raid without any.</summary>
+    public SignalCircuitStates? SignalCircuits { get; }
+
+    /// <summary>How clients get the signal drop zone circuits, or null on a map without any.</summary>
+    public SignalCircuitCatalog? SignalCircuitCatalog { get; }
+
     /// <summary>
     /// The items the raid's switches ask for that nothing in it gives, so that a circuit stays without power unless a player
     /// brings them: the operator's loot settings can leave out the containers that hold them, or fill them with something else.
@@ -51,6 +63,20 @@ public sealed partial class RaidWorld
 
     // The tag for which a generator takes the object a player holds, or null when it does not.
     private string? Accepted(long player, int generator) => Generators!.Design(generator).Box.Accepts.FirstOrDefault(tag => Carryables.HeldBy(player, tag) is not null);
+
+    /// <summary>Whether a player has an object in their hands that a power station's drop box takes.</summary>
+    internal bool CarriesForPowerStation(long player, int station) => AcceptedForPowerStation(player, station) is not null;
+
+    private bool TakeForPowerStation(long player, int station) => AcceptedForPowerStation(player, station) is { } tag && Carryables.Take(player, tag) is not null;
+
+    private string? AcceptedForPowerStation(long player, int station) => PowerStations!.Design(station).Box.Accepts.FirstOrDefault(tag => Carryables.HeldBy(player, tag) is not null);
+
+    /// <summary>Whether a player has an object in their hands that a signal drop zone takes.</summary>
+    internal bool CarriesForSignalDropzone(long player, int device) => AcceptedForSignalDropzone(player, device) is not null;
+
+    private bool TakeForSignalDropzone(long player, int device) => AcceptedForSignalDropzone(player, device) is { } tag && Carryables.Take(player, tag) is not null;
+
+    private string? AcceptedForSignalDropzone(long player, int device) => SignalCircuits!.Dropzone(device).Box.Accepts.FirstOrDefault(tag => Carryables.HeldBy(player, tag) is not null);
 
     // Takes the items a switch asks for from the player who used it, unless one is missing by now.
     private bool PayForSwitch(long player, int device)

@@ -56,6 +56,12 @@ globalThis.AresContent = {
               "note": "Raiders lower and raise the bridges of Stella Montis and the Dam with the levers beside them; not yet shown in a live run. Items and ARCs only stay up on one that lies flat. ARCs on foot don't cross those of the Dam. How soon a lever can be pulled again is a guess. Lifts are missing."
             },
             {
+              "name": "Power stations",
+              "id": "power-stations",
+              "status": "present",
+              "note": "A fuel cell or a crate put into a power station gives its doors power, on Stella Montis, the Dam and the Blue Gate. The big ones take three. The three fuse boxes of the Blue Gate's fort open their door together. Not yet shown in a live run. Whether the doors of Stella Montis and the Dam get power at the last cell or once the hatch is shut isn't known. Stations that power something other than doors, such as on Riven Tides, do nothing yet."
+            },
+            {
               "name": "Birds",
               "id": "birds",
               "status": "present",

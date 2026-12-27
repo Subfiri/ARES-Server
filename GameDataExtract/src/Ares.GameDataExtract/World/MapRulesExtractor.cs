@@ -22,6 +22,8 @@ namespace Ares.GameDataExtract.World;
 /// <param name="PowerCircuits">The switches placed in the persistent level and the cells, with the doors they power.</param>
 /// <param name="Bridges">The bridges that move placed in the persistent level and the cells, with their levers.</param>
 /// <param name="PowerGenerators">The generators placed in the persistent level and the cells, with the doors they power.</param>
+/// <param name="PowerStations">The power stations placed in the persistent level and the cells, with the doors they power.</param>
+/// <param name="SignalCircuits">The signal drop zone circuits placed in the persistent level and the cells.</param>
 /// <param name="Harvesters">The Harvesters placed in the persistent level and the cells.</param>
 /// <param name="LandedExtractors">The places extractors can land at, placed in the persistent level and the cells.</param>
 /// <param name="ProbeLandings">When and where ARC Probes land.</param>
@@ -55,6 +57,8 @@ internal sealed record MapRulesData(
     ImmutableArray<PowerCircuit> PowerCircuits,
     ImmutableArray<BridgeGroup> Bridges,
     ImmutableArray<PowerGenerator> PowerGenerators,
+    ImmutableArray<PowerStation> PowerStations,
+    ImmutableArray<SignalCircuit> SignalCircuits,
     ImmutableArray<Harvester> Harvesters,
     ImmutableArray<ExtractorLandings> LandedExtractors,
     ImmutableArray<ProbeLandings> ProbeLandings,
@@ -117,6 +121,8 @@ internal static class MapRulesExtractor
         PowerCircuitReader circuits = new(sources, scenes);
         MovableBridgeReader bridges = new(sources, scenes);
         PowerGeneratorReader generators = new(sources, scenes);
+        PowerStationReader powerStations = new(sources, scenes);
+        SignalCircuitReader signalCircuits = new(sources, scenes);
         HarvesterReader harvesters = new(sources, scenes);
         LandedExtractorReader extractors = new(sources, scenes);
         ProbeLandingReader probes = new(sources, scenes, mapPackage);
@@ -157,6 +163,8 @@ internal static class MapRulesExtractor
             circuits.ReadLevel(cell, package);
             bridges.ReadLevel(cell, package);
             generators.ReadLevel(cell, package);
+            powerStations.ReadLevel(cell, package);
+            signalCircuits.ReadLevel(cell, package);
             harvesters.ReadLevel(cell, package);
             extractors.ReadLevel(cell, package);
             probes.ReadLevel(cell, package);
@@ -189,6 +197,8 @@ internal static class MapRulesExtractor
             circuits.Build(),
             bridges.Build(),
             generators.Build(),
+            powerStations.Build(),
+            signalCircuits.Build(),
             harvesters.Build(),
             extractors.Build(),
             probes.Build(),

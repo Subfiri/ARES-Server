@@ -204,6 +204,12 @@ internal static class GameDataReader
             PowerGenerators = directory.Contains(MapTables.PowerGenerators(map)) || directory.Contains(GameTables.MapConditions)
                 ? directory.ReadTable(MapTables.PowerGenerators(map), s_json.PowerGenerator)
                 : [],
+            PowerStations = directory.Contains(MapTables.PowerStations(map))
+                ? directory.ReadTable(MapTables.PowerStations(map), s_json.PowerStation)
+                : [],
+            SignalCircuits = directory.Contains(MapTables.SignalCircuits(map))
+                ? directory.ReadTable(MapTables.SignalCircuits(map), s_json.SignalCircuit)
+                : [],
 
             // And for what there is to loot in a Harvester.
             Harvesters = directory.Contains(MapTables.Harvesters(map)) || directory.Contains(GameTables.MapConditions)

@@ -111,6 +111,20 @@ public static partial class MapTables
     /// <param name="mapName">The map's world name.</param>
     public static string PowerGenerators(string mapName) => GameDataFiles.MapFile(mapName, "power-generators.json");
 
+    /// <summary>
+    /// The map's power stations and the doors they power (<see cref="PowerStation"/>), ordered by level and actor name (ordinal);
+    /// missing on a map without any.
+    /// </summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string PowerStations(string mapName) => GameDataFiles.MapFile(mapName, "power-stations.json");
+
+    /// <summary>
+    /// The map's signal drop zone circuits (<see cref="SignalCircuit"/>), ordered by level and actor name (ordinal);
+    /// missing on a map without any.
+    /// </summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string SignalCircuits(string mapName) => GameDataFiles.MapFile(mapName, "signal-circuits.json");
+
     /// <summary>The map's Harvesters (<see cref="Harvester"/>), ordered by level (ordinal); no rows on a map without any.</summary>
     /// <param name="mapName">The map's world name.</param>
     public static string Harvesters(string mapName) => GameDataFiles.MapFile(mapName, "harvesters.json");

@@ -95,6 +95,9 @@ internal sealed class MapRuleSources
         return merged ?? throw new InvalidOperationException("An archetype chain holds at least the object itself");
     }
 
+    /// <summary>Whether the class of <paramref name="target"/> has a member <paramref name="name"/>.</summary>
+    public bool Has(ExportRef target, string name) => _classes.ForObject(target).Declares(name);
+
     /// <summary>
     /// The bool members <paramref name="names"/> that <paramref name="target"/> or one of its archetypes lists, the
     /// object nearest to <paramref name="target"/> first. A listed bool is true unless the header's zero mask marks it,
