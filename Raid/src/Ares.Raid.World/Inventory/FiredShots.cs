@@ -80,7 +80,7 @@ internal sealed class FiredShots
     private const int Kept = 128;
 
     /// <summary>The ticks after a shot in which its hits are accepted: longer than a bullet flies, with a slow connection's delay.</summary>
-    private const uint MostTicks = 150;
+    private const uint MostTicks = 300;
 
     private readonly Queue<Entry> _shots = new(Kept);
 

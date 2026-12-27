@@ -20,7 +20,7 @@ namespace Ares.Raid.World.Players;
 internal sealed class PlayerBullets
 {
     /// <summary>Seconds a report waits for its shot.</summary>
-    private const double MostWaited = 1;
+    private const double MostWaited = 2.5;
 
     /// <summary>Reports that wait for their shot at most: more than a gun fires meanwhile.</summary>
     private const int MostWaiting = 128;
