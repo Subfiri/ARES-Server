@@ -78,7 +78,10 @@ public sealed partial class RaidInventory
         }
 
         ContainerItem gun = Item(target)!;
-        int ammunition = Items.Traits.Of(gun.AssetIndex).Ammunition!.Value;
+        if (Items.Traits.Of(gun.AssetIndex).Ammunition is not { } ammunition)
+        {
+            return false;
+        }
         if (gun.AmmoInClip == amount || amount > (Firearm(gun)?.ClipSize ?? 0))
         {
             return false;
