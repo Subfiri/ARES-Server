@@ -1,5 +1,6 @@
 using Ares.Structs.Core.Assets;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.Scripts;
 using Ares.Structs.Game.World;
 
@@ -45,6 +46,12 @@ public sealed class StructSchemaTests
     public void Item_asset_natives_include_embark_fx_handle()
     {
         Assert.Same(FrigateMembers.EffectHandle, ItemAssetSchemas.Natives[FrigateMembers.EffectHandleName]);
+    }
+
+    [Fact]
+    public void Item_asset_natives_include_embark_component_selection()
+    {
+        Assert.Same(LootContainerBlueprintMembers.ComponentSelection, ItemAssetSchemas.Natives[LootContainerBlueprintMembers.ComponentSelectionStruct]);
     }
 
     [Fact]
