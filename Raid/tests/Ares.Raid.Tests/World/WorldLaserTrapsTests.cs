@@ -19,7 +19,7 @@ public sealed class WorldLaserTrapsTests
         new(WorldLaserTraps.OnDisarmed, "Manual", 0),
     ];
 
-    private static readonly DeployPlacementRules s_placement = new(500, true, true, false, 45, 0, 0);
+    private static readonly DeployPlacementRules s_placement = new(500, true, true, false);
 
     private static readonly RoundShooter s_owner = new(100, 1, 10, default, false);
 
@@ -67,8 +67,8 @@ public sealed class WorldLaserTrapsTests
         Assert.Empty(spawned);
 
         traps.Advance(3.0 + DestroyDelay);
-        Assert.Single(spawned);
-        Assert.Equal(leaves, spawned[0].Trap.Leaves);
+        RaidLaserTrap spent = Assert.Single(spawned);
+        Assert.Equal(leaves, spent.Trap.Leaves);
         Assert.Equal(LaserTrapPhase.Spent, traps.All[placed.Index].Phase);
         Assert.Empty(traps.Live);
     }

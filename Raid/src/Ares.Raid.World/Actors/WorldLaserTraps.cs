@@ -51,9 +51,6 @@ public sealed record RaidLaserTrap(
     /// <summary>Whether it is still standing in the world (placed, armed, or disarmed).</summary>
     public bool Stands => Phase is LaserTrapPhase.Placed or LaserTrapPhase.Armed or LaserTrapPhase.Disarmed;
 
-    /// <summary>Whether it has ended (spent or removed).</summary>
-    public bool Gone => Phase is LaserTrapPhase.Spent or LaserTrapPhase.Removed;
-
     /// <summary>The delay declared by <c>OnDestroy_Server</c>, in seconds (0 when absent).</summary>
     public double DestroyDelay => WorldLaserTraps.TriggerDelay(Trap, WorldLaserTraps.OnDestroyServer);
 }
@@ -262,11 +259,13 @@ public sealed class WorldLaserTraps(Func<long, long, bool> friends, Action<RaidL
         foreach (int index in _live.ToArray())
         {
             RaidLaserTrap trap = _traps[index];
-            if (trap.Phase == LaserTrapPhase.Triggered && world >= trap.Since + trap.DestroyDelay)
+            if (trap.Phase != LaserTrapPhase.Triggered || world < trap.Since + trap.DestroyDelay)
             {
-                End(trap, LaserTrapPhase.Spent, world);
-                spawn(_traps[index]);
+                continue;
             }
+
+            End(trap, LaserTrapPhase.Spent, world);
+            spawn(_traps[index]);
         }
     }
 

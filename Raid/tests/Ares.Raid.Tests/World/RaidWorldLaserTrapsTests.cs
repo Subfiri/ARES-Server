@@ -21,7 +21,7 @@ public sealed class RaidWorldLaserTrapsTests
         new(WorldLaserTraps.OnDisarmed, "Manual", 0),
     ];
 
-    private static readonly DeployPlacementRules s_placement = new(500, true, true, false, 45, 0, 0);
+    private static readonly DeployPlacementRules s_placement = new(500, true, true, false);
 
     private static DeployableTrapDefinition LaserTrap(string technicalName, long assetId, string leaves) =>
         new(
