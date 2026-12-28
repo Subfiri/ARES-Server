@@ -129,8 +129,8 @@ To translate the quests, add another language next to `en`, with the same ids: `
     Transports" and "A Prime Specimen".
 - Photos count, but not yet shown in a live run. How much of its target a photo has to show may differ a little from the
   official game. Raid logs each photo as a `raid_photo` event, with how well it shows the targets of open goals.
-- The optional goals of "The Trifecta" (a Firefly's fuel tank) and "Sparks Fly" (a sticky grenade) can't be done yet, so
-  nobody gets the reward for them.
+- The optional goal of "The Trifecta" (a Firefly's fuel tank) can't be done yet, so nobody gets the reward for it.
+  ("Sparks Fly"'s optional sticky grenade goal is wired on the server via Trigger 'Nade detonation; live remote-throw input isn't wired yet.)
 - Objects of quests don't change when a player uses them: recordings, for example, stay silent.
 - Daily, weekly, mastery, project and Outpost quests are missing.
 - Some quests officially open only after a number of raids. In ARES they only wait for the quests before them. For "The First

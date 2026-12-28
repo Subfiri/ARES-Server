@@ -28,7 +28,6 @@ public sealed class ShippedQuestTests
         706797699, // Disrupting the Frigate: destroy its Power Cores
         726475207, // Boarding the Frigate: damage a Vaporizer
         734565768, // Disrupting the Frigate: destroy Hydras
-        826225862, // Sparks Fly: destroy an ARC with a sticky grenade
         864787274, // Disrupting the Frigate: open its cargo
         912001812, // A Better Use: loot a Supply Drop
         991756828, // A Better Use: call a Supply Drop
@@ -134,7 +133,8 @@ public sealed class ShippedQuestTests
         // Weapons, with what they fire, mines and the grenades raids have.
         private bool Damages(ItemDefinition item) =>
             data.Items.FirearmsByClass.ContainsKey(item.ItemClass) || data.Items.JumpMinesByTechnicalName.ContainsKey(item.TechnicalName)
-            || (data.Items.ThrowablesByTechnicalName.TryGetValue(item.TechnicalName, out ThrowableDefinition? thrown) && WorldGrenades.IsStandardTimed(thrown));
+            || (data.Items.ThrowablesByTechnicalName.TryGetValue(item.TechnicalName, out ThrowableDefinition? thrown)
+                && (WorldGrenades.IsStandardTimed(thrown) || TriggerNadeDefaults.IsTriggerNade(thrown)));
 
         private bool Has(long item) => data.Items.All.Any(known => data.QuestTargets.IsItem(item, known));
     }
