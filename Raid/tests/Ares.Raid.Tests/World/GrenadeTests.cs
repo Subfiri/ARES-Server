@@ -470,6 +470,41 @@ public sealed class GrenadeTests
     }
 
     [Fact]
+    public void Full_smoke_grenade_detonation_spreads_smoke_cloud_with_350cm_radius_and_20s_duration_in_raid()
+    {
+        ScriptedPlayer session = new();
+        session.Possess();
+        (_, double at) = session.Settle(30, 100);
+        session.Raid.Tick(at);
+        Vector3D atFeet = session.Member.Motion!.Motion.Position;
+        double worldAt = session.Raid.WorldSeconds(at);
+
+        ThrowableDefinition smoke = new(
+            "DA_Item_SmokeGrenade",
+            "/Game/Pioneer/Items/Throwable/SmokeGrenade/BP_Item_SmokeGrenade.BP_Item_SmokeGrenade_C",
+            0,
+            Ares.Structs.Game.GameNames.GasClouds.SmokeGrenade,
+            RemoteTrigger: false,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Start",
+            FuseSeconds: 0.1);
+
+        Assert.Empty(session.Raid.Gas.Live);
+        RaidGrenade thrown = session.Raid.Grenades.Throw(new RoundShooter(session.Member.Id, 0, 0, atFeet, false), smoke, atFeet, new Vector3D(1, 0, 0), radius: 0, now: worldAt);
+        session.Raid.Tick(at + thrown.FuseSeconds + 0.05);
+
+        Assert.True(thrown.Detonated);
+        RaidGasCloud cloud = Assert.Single(session.Raid.Gas.Live);
+        Assert.Equal(Ares.Structs.Game.World.GasClouds.SmokeGrenade, cloud.Kind);
+        Assert.Equal(350, cloud.Kind.Radius);
+        Assert.Equal(20, cloud.Kind.Seconds);
+        Assert.Null(cloud.Kind.Effect);
+    }
+
+    [Fact]
     public void Grenade_detonation_with_stun_effect_electrifies_nearby_raider_in_raid()
     {
         ScriptedPlayer session = new();
