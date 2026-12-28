@@ -15,7 +15,8 @@ namespace Ares.GameDataExtract.World;
 /// <param name="scenes">Resolves the spawners' world transforms.</param>
 /// <param name="mapPackage">The map package.</param>
 /// <param name="dataLayers">The map's data layers.</param>
-internal sealed class BuriedSpawnerReader(MapRuleSources sources, SceneResolver scenes, string mapPackage, IReadOnlyList<DataLayer> dataLayers)
+/// <param name="placedLevels">The levels the map places as a whole, if any.</param>
+internal sealed class BuriedSpawnerReader(MapRuleSources sources, SceneResolver scenes, string mapPackage, IReadOnlyList<DataLayer> dataLayers, IReadOnlyList<LevelInstance>? placedLevels = null)
 {
     private const string Root = "Root";
     private const string Component = "ActorSpawnerComponent";
@@ -23,6 +24,8 @@ internal sealed class BuriedSpawnerReader(MapRuleSources sources, SceneResolver 
     private const string Points = "PlacementPointList";
     private const string Placement = "PlacementMethod";
     private const byte PointList = 1;
+
+    private readonly HashSet<string> _placedLevels = [.. (placedLevels ?? []).Select(level => level.Level.Package)];
 
     /// <summary>The spawners read so far.</summary>
     public List<DynamicLootSpawner> Rows { get; } = [];
@@ -47,7 +50,7 @@ internal sealed class BuriedSpawnerReader(MapRuleSources sources, SceneResolver 
         ExportRef root = PoweredActors.Component(actor.Package, actor.Export, Root);
         Transform world = scenes.WorldTransform(root.Package, root.Export);
         return new DynamicLootSpawner(
-            MapCells.Name(cell, mapPackage),
+            MapCells.Name(cell, mapPackage, _placedLevels),
             actor.Export.Name,
             Layer(cell),
             [

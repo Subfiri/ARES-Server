@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Ares.Common.Maps;
 using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.World;
@@ -59,6 +60,17 @@ public sealed class PlacedLevelReaderTests
         Assert.Equal(new Vector3D(110, 0, 0), new ComponentReader(packages).Scenes.WorldTransform(level, component).Translation);
         Vector3D placed = new ComponentReader(packages, Read(MapWith((Cave, CaveWorld)))).Scenes.WorldTransform(level, component).Translation;
         Assert.Equal((1000, 2110, 300), (Math.Round(placed.X, 6), Math.Round(placed.Y, 6), Math.Round(placed.Z, 6)));
+    }
+
+    [Fact]
+    public void Cell_names_keep_placed_level_packages_and_reject_unknown_ones()
+    {
+        HashSet<string> placed = new(StringComparer.Ordinal) { Cave };
+
+        Assert.Equal(string.Empty, MapCells.Name(new MapCell(Map, []), Map, placed));
+        Assert.Equal("Cell_0", MapCells.Name(new MapCell($"{Map}/_Generated_/Cell_0", []), Map, placed));
+        Assert.Equal(Cave, MapCells.Name(new MapCell(Cave, []), Map, placed));
+        Assert.Throws<InvalidDataException>(() => MapCells.Name(new MapCell(Tower, []), Map, placed));
     }
 
     private static ImmutableArray<LevelInstance> Read(CookedPackage map) => PlacedLevelReader.Read(new PackageCache(_ => null, _ => null), map);

@@ -32,16 +32,18 @@ internal sealed class LootSocketReader
     private readonly ComponentReader _components;
     private readonly PackageCache _packages;
     private readonly string _mapPackage;
+    private readonly HashSet<string> _placedLevels;
     private readonly Dictionary<string, MeshEntry> _meshes = new(StringComparer.Ordinal);
     private readonly List<(LootSocket Socket, string MeshPath)> _sockets = [];
     private readonly List<LooseItemSocket> _looseSockets = [];
 
-    /// <summary>A reader for the cells of map package <paramref name="mapPackage"/>.</summary>
-    public LootSocketReader(ComponentReader components, PackageCache packages, string mapPackage)
+    /// <summary>A reader for the cells of map package <paramref name="mapPackage"/> and any <paramref name="placedLevels"/>.</summary>
+    public LootSocketReader(ComponentReader components, PackageCache packages, string mapPackage, IReadOnlyList<LevelInstance>? placedLevels = null)
     {
         _components = components;
         _packages = packages;
         _mapPackage = mapPackage;
+        _placedLevels = [.. (placedLevels ?? []).Select(level => level.Level.Package)];
     }
 
     /// <summary>Reads the sockets of the components placed in <paramref name="cell"/>.</summary>
@@ -128,7 +130,7 @@ internal sealed class LootSocketReader
             return;
         }
 
-        string cellName = MapCells.Name(cell, _mapPackage);
+        string cellName = MapCells.Name(cell, _mapPackage, _placedLevels);
         string? dataLayer = MapCells.DataLayer(cell);
         Transform world = _components.Scenes.WorldTransform(package, export);
         foreach ((MeshSocket socket, string tag, LooseItemOptions options) in entry.Loose)

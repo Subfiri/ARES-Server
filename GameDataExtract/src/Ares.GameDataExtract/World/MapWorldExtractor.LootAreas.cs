@@ -41,16 +41,18 @@ internal static partial class MapWorldExtractor
     /// <param name="mapPackage">The map package.</param>
     /// <param name="cellPackages">The map's generated cell packages.</param>
     /// <param name="dataLayers">The map's data layers; every layer a cell names must be one of them.</param>
+    /// <param name="placedLevels">The levels the map places as a whole, if any.</param>
     /// <exception cref="InvalidDataException">The map, a cell, an actor or a script class the tables need does not decode.</exception>
     public static MapLootAreaData ExtractLootAreas(PackageCache packages, ScriptLayouts layouts, string mapPackage, IReadOnlyList<string> cellPackages,
-        IReadOnlyList<DataLayer> dataLayers)
+        IReadOnlyList<DataLayer> dataLayers, IReadOnlyList<LevelInstance>? placedLevels = null)
     {
+        IReadOnlyList<LevelInstance> placed = placedLevels ?? [];
         CookedPackage level = packages.Load(mapPackage) ?? throw new InvalidDataException($"The map package {mapPackage} is not in the game archives");
-        IReadOnlyList<MapCell> cells = MapCellReader.ReadCells(level, [mapPackage, .. cellPackages], dataLayers);
-        SceneResolver scenes = new ComponentReader(packages).Scenes;
-        LootLimiterReader limiters = new(scenes, layouts, mapPackage);
-        DynamicLootSpawnerReader spawners = new(scenes, new CarryableClasses(packages, layouts), layouts, mapPackage);
-        BuriedSpawnerReader buried = new(new MapRuleSources(packages, layouts), scenes, mapPackage, dataLayers);
+        IReadOnlyList<MapCell> cells = [.. MapCellReader.ReadCells(level, [mapPackage, .. cellPackages], dataLayers), .. placed.Select(instance => instance.Cell)];
+        SceneResolver scenes = new ComponentReader(packages, placed).Scenes;
+        LootLimiterReader limiters = new(scenes, layouts, mapPackage, placed);
+        DynamicLootSpawnerReader spawners = new(scenes, new CarryableClasses(packages, layouts), layouts, mapPackage, placed);
+        BuriedSpawnerReader buried = new(new MapRuleSources(packages, layouts), scenes, mapPackage, dataLayers, placed);
         PointOfInterestReader areas = new(scenes, layouts);
         List<CookedPackage> levels = [];
         foreach (MapCell cell in cells)
