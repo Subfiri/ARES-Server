@@ -161,4 +161,13 @@ public sealed partial class WorldState
             }, RpcDirection.Multicast);
         return new StableSubobjectContent(player.Inventory, call);
     }
+
+    /// <summary>The character playing its Cloud of Renewal healing cloud effect (<c>MulticastPlayHealingCloudEffect</c>).</summary>
+    /// <param name="duration">Seconds the cloud effect lasts.</param>
+    /// <returns>The pawn's content block.</returns>
+    public ActorContentBlock HealingCloudEffectCall(double duration) => Replication.Calls(Objects([])).Call(
+        ClassPaths.PioneerPlayerCharacter,
+        FunctionNames.MulticastPlayHealingCloudEffect,
+        new Dictionary<string, object?> { [PropertyNames.Duration] = duration },
+        RpcDirection.Multicast);
 }

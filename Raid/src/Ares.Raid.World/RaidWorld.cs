@@ -855,6 +855,7 @@ public sealed partial class RaidWorld
                     player.Regeneration?.Advance(world);
                     player.AugmentRegeneration?.Advance(world);
                     player.DownedRegeneration?.Advance(world);
+                    player.RevivalCloud?.Advance(world);
                     player.Grabs.Advance(world);
                     if (player.ShieldBreakSmoke?.TakeTrigger() == true && player.Motion is { } motion)
                     {

@@ -3,6 +3,7 @@ using Ares.Common.Game.Players;
 using Ares.Common.Game.Skills;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Players;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
@@ -34,7 +35,6 @@ public sealed class AugmentSkillTests
 
     [Theory]
     [InlineData("DA_CharacterSkill_MobileRepair", -1383736721L, "CharacterSkillEffect.MobileRepair")]
-    [InlineData("DA_CharacterSkill_RevivalTopUp", 157122774L, "CharacterSkillEffect.RevivalTopUp")]
     public void Switched_augment_skills_load_with_expected_tags_and_remain_unapplied(string name, long assetId, string grantedTag)
     {
         CharacterSkillDefinition? skill = TestGameData.Data.Skills.Find(assetId);
@@ -320,7 +320,7 @@ public sealed class AugmentSkillTests
         double[] clock = [Start];
         PlayerVitals vitals = new(TestGameData.Raid.PlayerVitals, TestGameData.Raid.PlayerDamage with { Lethal = true },
             new RaidInventory(TestGameData.Items, ShieldTests.WithShield()), TestGameData.Data.PlayerDowned, PlayerDownedSettings.Default, () => clock[0]);
-        AugmentSkillRules rules = new(1, 25.5, 5, 15);
+        AugmentSkillRules rules = new(1, 25.5, 5, 15, 3, 3.1, 15, 0.1, 150, 45);
         ShieldBreakStaminaBoost boost = new(vitals, rules);
 
         // Non-breaking hit does not trigger.
@@ -474,6 +474,18 @@ public sealed class AugmentSkillTests
     }
 
     [Fact]
+    public void Revival_top_up_skill_loads_and_is_applied()
+    {
+        CharacterSkillDefinition? skill = TestGameData.Data.Skills.Find(157122774L);
+        Assert.NotNull(skill);
+        Assert.Equal("DA_CharacterSkill_RevivalTopUp", skill.Name);
+        Assert.Null(skill.LevelTag);
+        Assert.Equal([GameNames.SkillTags.RevivalTopUp], skill.Effect.GrantedTags);
+        Assert.Contains(GameNames.SkillTags.RevivalTopUp, AppliedSkills.Tags);
+        Assert.True(TestGameData.Raid.Skills.Contains(skill));
+    }
+
+    [Fact]
     public void Emergency_smoke_spreads_a_smoke_cloud_on_shield_break_in_raid()
     {
         SkillRank[] skills = [PlayerSkillTests.Highest(PlayerSkillTests.Skill(GameNames.SkillTags.EmergencySmoke))];
@@ -493,5 +505,81 @@ public sealed class AugmentSkillTests
         Assert.Equal(Ares.Structs.Game.World.GasClouds.EmergencySmoke, cloud.Kind);
         Assert.Equal(6, cloud.Kind.Seconds);
         Assert.Null(cloud.Kind.Effect);
+    }
+
+    [Fact]
+    public void Revival_healing_cloud_restores_45_hp_over_3s_with_45s_cooldown_at_fixed_position()
+    {
+        double[] clock = [Start];
+        Vector3D origin = new(1000, 2000, 50);
+        Vector3D[] position = [origin];
+        PlayerVitals target = new(TestGameData.Raid.PlayerVitals, TestGameData.Raid.PlayerDamage with { Lethal = true },
+            new RaidInventory(TestGameData.Items, InventoryTests.StandardLoadout()), TestGameData.Data.PlayerDowned, PlayerDownedSettings.Default, () => clock[0]);
+        AugmentSkillRules rules = new(1, 25.5, 5, 15, 3, 3.1, 15, 0.1, 150, 45);
+        RevivalHealingCloud cloud = new(rules);
+
+        Assert.True(target.Down());
+        Assert.True(target.DefibRevive(30));
+        Assert.True(cloud.Trigger(target, Start, origin, () => position[0]));
+        Assert.True(cloud.IsActive);
+        Assert.Equal(origin, cloud.Center);
+        Assert.Equal(rules.RevivalTopUpMaxEffectDurationSeconds, cloud.TakeEffectDuration());
+        Assert.Null(cloud.TakeEffectDuration());
+
+        cloud.Advance(Start + 0.05);
+        Assert.Equal(30, target.Health, 6);
+
+        cloud.Advance(Start + 0.1);
+        Assert.Equal(31.5, target.Health, 6);
+
+        cloud.Advance(Start + 1.0);
+        Assert.Equal(45, target.Health, 6);
+
+        cloud.Advance(Start + 3.0);
+        Assert.Equal(75, target.Health, 6);
+        Assert.False(cloud.IsActive);
+
+        // Second revive during the 45 s cooldown does not deploy a cloud.
+        Assert.True(target.Down());
+        Assert.True(target.DefibRevive(30));
+        Assert.False(cloud.Trigger(target, Start + 44.9, origin, () => position[0]));
+        Assert.False(cloud.IsActive);
+        Assert.Null(cloud.TakeEffectDuration());
+
+        // Revive at 45 s deploys a cloud fixed at its spawn location (does not follow player outside 150 cm).
+        Assert.True(cloud.Trigger(target, Start + 45.0, origin, () => position[0]));
+        Assert.True(cloud.IsActive);
+        position[0] = origin with { X = origin.X + 151 };
+        cloud.Advance(Start + 46.0);
+        Assert.Equal(30, target.Health, 6);
+        Assert.True(cloud.IsActive);
+
+        // Stepping back inside the 150 cm cloud resumes healing for the remaining ticks (20 ticks x 1.5 = 30 HP).
+        position[0] = origin with { X = origin.X + 149 };
+        cloud.Advance(Start + 48.0);
+        Assert.Equal(60, target.Health, 6);
+        Assert.False(cloud.IsActive);
+
+        // Going down ends an active cloud early.
+        Assert.True(target.Down());
+        Assert.True(target.DefibRevive(30));
+        Assert.True(cloud.Trigger(target, Start + 90.0, origin, () => origin));
+        Assert.True(cloud.IsActive);
+        Assert.True(target.Down());
+        cloud.Advance(Start + 90.1);
+        Assert.False(cloud.IsActive);
+    }
+
+    [Fact]
+    public void Raid_applies_revival_top_up_only_when_equipped()
+    {
+        ScriptedPlayer withoutSkill = new(loadout: InventoryTests.StandardLoadout());
+        withoutSkill.Possess();
+        Assert.Null(withoutSkill.Member.RevivalCloud);
+
+        SkillRank[] skills = [PlayerSkillTests.Highest(PlayerSkillTests.Skill(GameNames.SkillTags.RevivalTopUp))];
+        ScriptedPlayer withSkill = new(loadout: InventoryTests.StandardLoadout() with { Skills = skills });
+        withSkill.Possess();
+        Assert.NotNull(withSkill.Member.RevivalCloud);
     }
 }

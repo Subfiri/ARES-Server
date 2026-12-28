@@ -61,6 +61,9 @@ public sealed class RaidPlayer
         ShieldBreakSmoke = Skills.Has(GameNames.SkillTags.EmergencySmoke)
             ? new ShieldBreakSmoke(Vitals)
             : null;
+        RevivalCloud = Skills.Has(GameNames.SkillTags.RevivalTopUp)
+            ? new RevivalHealingCloud(gameData.AugmentSkills)
+            : null;
         Vitals.Damaged += outcome => DamageTaken += outcome.RawDamage > 0 ? 1 : 0;
         Regeneration = Skills.Has(GameNames.SkillTags.HealthRegeneration) ? new HealthRegeneration(Vitals) : null;
         AugmentRegeneration = (Skills.Value(GameNames.SkillTags.HealthRegenerationAdvanced) ?? Skills.Value(GameNames.SkillTags.HealthRegenerationBasic)) is { } health
@@ -204,6 +207,9 @@ public sealed class RaidPlayer
 
     /// <summary>The small smoke cloud a character drops when its shield breaks (Emergency Smoke); null without the skill for it.</summary>
     public ShieldBreakSmoke? ShieldBreakSmoke { get; }
+
+    /// <summary>The healing cloud a character releases when it revives a raider (Cloud of Renewal); null without the skill for it.</summary>
+    public RevivalHealingCloud? RevivalCloud { get; }
 
     /// <summary>The health that comes back to the badly hurt character on its own; null without the skill for it.</summary>
     public HealthRegeneration? Regeneration { get; }

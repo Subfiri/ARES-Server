@@ -347,6 +347,9 @@ public static partial class GameNames
         /// <summary>The augment skill that speeds up equipping pistols and hand cannons (Quickdraw).</summary>
         public const string Quickdraw = "CharacterSkillEffect.Quickdraw";
 
+        /// <summary>The augment skill that releases a healing cloud when reviving a raider (Cloud of Renewal).</summary>
+        public const string RevivalTopUp = "CharacterSkillEffect.RevivalTopUp";
+
         /// <summary>The skill that makes melee hits stronger against flying ARCs (Sky-Clearing Swing).</summary>
         public const string MeleeDamageToDrones = "CharacterSkillData.MeleeDamageToDronesMultiplier";
 

@@ -1,5 +1,6 @@
 using Ares.Raid.Transport;
 using Ares.Raid.World.Healing;
+using Ares.Raid.World.Replication;
 using Ares.Structs.Game.Inventory;
 
 namespace Ares.Raid.World.Players;
@@ -26,6 +27,11 @@ public sealed partial class PlayerChannels
         if (!_abilitiesGranted)
         {
             return;
+        }
+
+        if (_member.RevivalCloud?.TakeEffectDuration() is { } cloudDuration)
+        {
+            sender.Queue(Bunches.Actor(ChannelLayout.Pawn, _raid.State.HealingCloudEffectCall(cloudDuration).Write));
         }
 
         IReadOnlyList<HealOverTimeRun> heals = _member.Healing.HealsOverTime;
