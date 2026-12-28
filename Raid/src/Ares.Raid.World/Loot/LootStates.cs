@@ -114,7 +114,7 @@ public sealed class LootStates(LootCatalog catalog, RaidItems raidItems)
                 _refills.Remove(index);
                 _items[index] = LootSlots.Of(catalog.Draw(container).Stacks, container.Class.SlotCount, raidItems);
                 _openedAt.Remove(index);
-                _changes.Add(index);
+                RecordChange(index);
             }
         }
     }
@@ -177,7 +177,7 @@ public sealed class LootStates(LootCatalog catalog, RaidItems raidItems)
         }
 
         _holds[index] = new LootHold(player, holdStartsAt, ItemContainerSoundState.None, volume);
-        _changes.Add(index);
+        RecordChange(index);
         return true;
     }
 
@@ -192,7 +192,7 @@ public sealed class LootStates(LootCatalog catalog, RaidItems raidItems)
         }
 
         _holds[index] = hold with { Sound = sound };
-        _changes.Add(index);
+        RecordChange(index);
     }
 
     /// <summary>The player's search or open container ends: the container falls silent and anyone may search it.</summary>
@@ -206,7 +206,7 @@ public sealed class LootStates(LootCatalog catalog, RaidItems raidItems)
         }
 
         _holds.Remove(index);
-        _changes.Add(index);
+        RecordChange(index);
     }
 
     /// <summary>Frees every container a player still holds.</summary>
@@ -221,7 +221,16 @@ public sealed class LootStates(LootCatalog catalog, RaidItems raidItems)
 
     /// <summary>Something else about a container changed that every player's view of it shows, such as that it was dug up.</summary>
     /// <param name="index">Container index.</param>
-    public void Changed(int index) => _changes.Add(index);
+    public void Changed(int index) => RecordChange(index);
+
+    // Records a container change without duplicating consecutive entries for the same container.
+    private void RecordChange(int index)
+    {
+        if (_changes.Count == 0 || _changes[^1] != index)
+        {
+            _changes.Add(index);
+        }
+    }
 
     /// <summary>Whether one reveal of a search shows two items at once.</summary>
     /// <param name="chance">The searching player's chance of a double reveal.</param>

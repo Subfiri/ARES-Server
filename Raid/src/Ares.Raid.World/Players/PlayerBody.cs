@@ -108,6 +108,7 @@ public sealed class PlayerBody
         if (Looter == looter)
         {
             Looter = null;
+            Sound = Silent;
         }
     }
 }

@@ -208,6 +208,15 @@ public sealed class ZiplineMovementTests
         Assert.True(high.Velocity.Z < 0);
     }
 
+    [Fact]
+    public void Riding_home_caps_speed_at_maximum_speed()
+    {
+        Vector3D atCap = Scale(s_down.Value, -ZiplineParameters.MaximumSpeed);
+        ZiplineStep step = ZiplineMovement.Step(TestGameData.Data, Ride(ZiplineTravelDirection.Home), Input(), Feet(800), atCap, s_halfHeight, Tick);
+        Vector3D along = s_line.Value.LocalDirection(step.Velocity);
+        Assert.Equal(-ZiplineParameters.MaximumSpeed, along.X, 6);
+    }
+
     private static ZiplineInput Input() => new(InputDirection.None, 0, false);
 
     private static ZiplineState Ride(ZiplineTravelDirection direction) => new(s_line.Value, direction, Riding);
