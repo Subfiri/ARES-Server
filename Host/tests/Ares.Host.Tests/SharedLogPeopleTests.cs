@@ -50,6 +50,7 @@ public sealed class SharedLogPeopleTests
         using JsonDocument doc = JsonDocument.Parse("""
             [
               {"host_admin": "account show AliceXYZ"},
+              {"host_admin": "station Velmira set DA_Item_Smelter_02"},
               {"host_admin": "inventory player"}
             ]
             """);
@@ -57,6 +58,7 @@ public sealed class SharedLogPeopleTests
         people.Learn(doc.RootElement);
 
         Assert.Contains("AliceXYZ", people.Names);
+        Assert.Contains("Velmira", people.Names);
         Assert.DoesNotContain("player", people.Names);
     }
 

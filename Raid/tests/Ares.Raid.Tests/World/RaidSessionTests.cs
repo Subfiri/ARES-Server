@@ -31,8 +31,9 @@ public sealed class RaidSessionTests
     // rest, the gun's spread and recoil, which start from nothing, the character's crafting and repair components, the two
     // wrecks of ARCs by the first door, the classes of the items a character can hold, the Grappling Hook's, the Adrenaline Shot's, the metal detectors', the cameras', the Photoelectric Cloak's and the throwables' among them,
     // the quest objects in the first levels, which are not for everyone, the zipline launcher in the first door's level, the bridges with their levers there, the supply depot there,
-    // and the crashed ARC Couriers and Probes near the start.
-    private const string ReferenceTrace = "65348497412e5d275f89b04e3390998aec8fa370d5332504746d568719ca33df";
+    // and the crashed ARC Couriers and Probes near the start. The channels and object ids leave room for the flooded powerhouse's
+    // two doors, their exploit prevention area and their power station, whose level the player doesn't see.
+    private const string ReferenceTrace = "eb79cebe2aee66120ba3df6f71fdbdac89424084172f308e522eeef12c17cfdc";
 
     [Fact]
     public void A_scripted_session_sends_the_reference_bunches()

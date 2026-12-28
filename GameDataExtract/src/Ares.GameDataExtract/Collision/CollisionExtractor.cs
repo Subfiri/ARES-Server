@@ -30,6 +30,10 @@ internal sealed partial class CollisionExtractor
 {
     private static readonly PackageObjectIndex s_bodySetup = PackageObjectIndex.FromScriptPath(CollisionObjectClasses.BodySetup);
 
+    // A box the size the engine gives one.
+    private static readonly ComponentShape s_engineShape =
+        new(new Vector3D(BoxComponentMembers.DefaultBoxExtent, BoxComponentMembers.DefaultBoxExtent, BoxComponentMembers.DefaultBoxExtent), 0, 0);
+
     private readonly PackageCache _packages;
     private readonly CollisionProfiles _profiles;
     private readonly ComponentReader _components;
@@ -169,7 +173,8 @@ internal sealed partial class CollisionExtractor
         AssetBody body;
         try
         {
-            body = mesh ?? OwnBody(cell, export, component.Kind);
+            // The script class of the ice walls leaves their boxes at the engine's size.
+            body = mesh ?? OwnBody(cell, export, component.Kind, doorPart is { Kind: DoorPartKind.WholeIceWall or DoorPartKind.HalfIceWall } ? s_engineShape : null);
         }
         catch (InvalidDataException error)
         {
@@ -202,7 +207,7 @@ internal sealed partial class CollisionExtractor
 
             _builder.MakeDoorPart(part.Door, part.Kind);
             _summary.CountDoorPart(part.Kind);
-            if (part.Kind == DoorPartKind.Barricade)
+            if (part.Kind is DoorPartKind.Barricade or DoorPartKind.WholeIceWall or DoorPartKind.HalfIceWall)
             {
                 return;
             }
@@ -341,15 +346,16 @@ internal sealed partial class CollisionExtractor
 
     /// <summary>
     /// The body of a component that does not show a mesh: the body setup a spline mesh or brush component owns, or the
-    /// shape of a box, sphere or capsule component.
+    /// shape of a box, sphere or capsule component, which is <paramref name="scriptDefault"/> where nothing stored says so and
+    /// a script class made the component.
     /// </summary>
     /// <exception cref="InvalidDataException">The body cannot be found or decoded.</exception>
-    private AssetBody OwnBody(CookedPackage cell, ZenExport export, CollisionComponentKind kind)
+    private AssetBody OwnBody(CookedPackage cell, ZenExport export, CollisionComponentKind kind, ComponentShape? scriptDefault = null)
     {
         if (kind is CollisionComponentKind.Box or CollisionComponentKind.Sphere or CollisionComponentKind.Capsule)
         {
             string path = cell.Header.ExportPath(export.Index);
-            return new AssetBody(path, ShapeBody(path, kind, _components.Shape(cell, export, kind)), ComponentCollisionDefaults.ShapeComponentTraceFlag, null);
+            return new AssetBody(path, ShapeBody(path, kind, _components.Shape(cell, export, kind, scriptDefault)), ComponentCollisionDefaults.ShapeComponentTraceFlag, null);
         }
 
         ZenExport[] owned = [.. cell.ChildrenOf(export.Index).Where(child => child.Class == s_bodySetup)];

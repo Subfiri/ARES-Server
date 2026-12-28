@@ -295,11 +295,6 @@ public sealed partial class InventoryStore
             throw new InvalidDataException("Invalid item quantity");
         }
 
-        if (hasMods && quantity != 1)
-        {
-            throw new InvalidDataException("Mods can only be attached when adding 1 item");
-        }
-
         lock (_lock)
         {
             Refresh();
@@ -369,11 +364,13 @@ public sealed partial class InventoryStore
                 }
 
                 fitsAnySlot = true;
-                if (!usedSlots.Contains(index))
+                if (usedSlots.Contains(index))
                 {
-                    freeSlot = index;
-                    break;
+                    continue;
                 }
+
+                freeSlot = index;
+                break;
             }
 
             if (freeSlot < 0)

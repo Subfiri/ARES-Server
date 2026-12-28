@@ -50,6 +50,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
     private const int AbilityExportsPerBunch = 3;
 
     private const ulong FirstAbilityGuid = 0x100001;
+    private const ulong FirstGadgetAbilityGuid = 0x190001;
 
     private readonly RaidWorld _raid;
     private readonly RaidPlayer _member;
@@ -79,6 +80,13 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
     private ReliableKey[] _abilityKeys = [];
     private ulong[]? _abilityDefaults;
     private bool _abilitiesGranted;
+    private int _abilityArrayKey;
+    private int _nextAbilityId;
+    private string? _gadgetAbility;
+    private int? _gadgetAbilityId;
+    private string? _namedGadgetAbility;
+    private ulong _namedGadgetAbilityGuid;
+    private ReliableKey? _gadgetAbilityNaming;
     private double _pawnSpawnedAt;
     private bool _spawnInEffectRemoved;
     private ShownEffects _effects;
@@ -464,8 +472,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
 
         // After the weapon inputs, which fire the shots the hits come from. Bullets already in the air when the player died
         // still land.
-        uint latestFrame = InputFrame is > 0 ? InputFrame.Value - 1 : 0;
-        _bullets.Commit(_raid.BulletHits, _member.Weapons, latestFrame, now);
+        _bullets.Commit(_raid.BulletHits, _member.Weapons, InputFrame ?? 0, now);
         CommitPings(now);
         _frames.PublishMotion(this, _input, now);
     }
@@ -763,11 +770,18 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         _spawnInEffectRemoved = true;
     }
 
-    // Exports the class defaults of the Raider's abilities and of the healing items' effects, then grants the abilities.
+    // Exports the class defaults of the Raider's abilities and of the healing items' effects, then grants the abilities
+    // and keeps the owning client's active gadget ability (such as the Photoelectric Cloak) in sync.
     private void ServiceAbilities(ReliableSender sender)
     {
-        if (_abilitiesGranted || _abilityKeys.Any(sender.Pending))
+        if (_abilityKeys.Any(sender.Pending))
         {
+            return;
+        }
+
+        if (_abilitiesGranted)
+        {
+            ServiceGadgetAbility(sender);
             return;
         }
 
@@ -785,7 +799,74 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
 
         GrantedAbility[] abilities = [.. _abilityDefaults.Select((guid, index) => new GrantedAbility(index + 1, index + 1, guid))];
         _abilityKeys = [sender.Queue(Bunches.Actor(ChannelLayout.Pawn, _raid.State.AbilityGrants(_player, abilities).Write))];
+        _abilityArrayKey = ActivatableAbilities.InitialKey;
+        _nextAbilityId = abilities.Length + 1;
         _abilitiesGranted = true;
+    }
+
+    // Grants or removes an active gadget's GrantedAbility on the owning character's ability system so the player's own
+    // client sees when a gadget such as the Photoelectric Cloak turns on or off.
+    private void ServiceGadgetAbility(ReliableSender sender)
+    {
+        string? abilityPath = _member.Weapons.ActiveGadget?.GrantedAbility;
+        if (abilityPath == _gadgetAbility)
+        {
+            return;
+        }
+
+        if (_gadgetAbility is not null && _gadgetAbilityId is { } activeId)
+        {
+            int nextKey = _abilityArrayKey + 1;
+            sender.Queue(Bunches.Actor(ChannelLayout.Pawn, _raid.State.AbilityGrantsRemoved(_player, nextKey, _abilityArrayKey, [activeId]).Write));
+            _abilityArrayKey = nextKey;
+            _gadgetAbility = null;
+            _gadgetAbilityId = null;
+            return;
+        }
+
+        if (abilityPath is null)
+        {
+            return;
+        }
+
+        if (_namedGadgetAbility != abilityPath)
+        {
+            AbilityGrant grant = WorldState.EffectClass(abilityPath);
+            IReadOnlyCollection<ObjectExport> existing = _raid.Imports.Exports.Records.Values as IReadOnlyCollection<ObjectExport>
+                ?? [.. _raid.Imports.Exports.Records.Values];
+            StaticObjectExport? package = existing.OfType<StaticObjectExport>()
+                .FirstOrDefault(record => record.OuterGuid == 0 && record.Path == grant.Package);
+            List<StaticObjectExport> records = [];
+            ulong nextGuid = FirstGadgetAbilityGuid;
+            if (package is null)
+            {
+                uint packageChecksum = _raid.State.Replication.Catalog.Class(ClassPaths.Package).Checksum;
+                package = new StaticObjectExport(nextGuid, 0, grant.Package, packageChecksum, false);
+                nextGuid += 2;
+            }
+
+            records.Add(package);
+            StaticObjectExport classDefault = new(nextGuid, package.Guid, $"Default__{grant.ClassName}", grant.ExportChecksum, false);
+            records.Add(classDefault);
+            _gadgetAbilityNaming = sender.Queue(Bunches.Exports(new ObjectExports(records), [classDefault.Guid]));
+            _namedGadgetAbility = abilityPath;
+            _namedGadgetAbilityGuid = classDefault.Guid;
+            return;
+        }
+
+        if (_gadgetAbilityNaming is { } pending && sender.Pending(pending))
+        {
+            return;
+        }
+
+        int arrayKey = _abilityArrayKey + 1;
+        int id = _nextAbilityId;
+        GrantedAbility[] abilities = [new(id, id, _namedGadgetAbilityGuid)];
+        sender.Queue(Bunches.Actor(ChannelLayout.Pawn, _raid.State.AbilityGrantsAdded(_player, arrayKey, _abilityArrayKey, abilities).Write));
+        _abilityArrayKey = arrayKey;
+        _nextAbilityId = id + 1;
+        _gadgetAbility = abilityPath;
+        _gadgetAbilityId = id;
     }
 
     // The nearest downed player within a defibrillator's reach that is not being knocked out; null when the user is not

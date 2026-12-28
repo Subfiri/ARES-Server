@@ -16,20 +16,18 @@ public sealed class AddItemModsParsingTests
         Assert.Equal(["Ferro", "I", "1"], itemParts);
     }
 
-    [Fact]
-    public void Mods_flag_accepts_separate_and_equals_forms()
+    [Theory]
+    [InlineData("DA_Item_Weapon_Ferro_I --mods ModA,ModB", "ModA", "ModB")]
+    [InlineData("DA_Item_Weapon_Ferro_I --mods=ModA,ModB", "ModA", "ModB")]
+    [InlineData("DA_Item_Weapon_Ferro_I --mods Angled Grip II, Muzzle Brake I", "Angled Grip II", "Muzzle Brake I")]
+    [InlineData("DA_Item_Weapon_Ferro_I --mods=Angled Grip II,Muzzle Brake I", "Angled Grip II", "Muzzle Brake I")]
+    public void Everything_after_the_mods_flag_is_the_list(string line, params string[] expected)
     {
-        (string[] partsA, string[]? modsA, string? refusalA) = HostCommands.SplitAddItemMods(["DA_Item_Weapon_Ferro_I", "--mods", "ModA, ModB"]);
-        Assert.Null(refusalA);
-        Assert.NotNull(modsA);
-        Assert.Equal(["DA_Item_Weapon_Ferro_I"], partsA);
-        Assert.Equal(["ModA", "ModB"], modsA);
+        (string[] itemParts, string[]? mods, string? refusal) = HostCommands.SplitAddItemMods(line.Split(' '));
 
-        (string[] partsB, string[]? modsB, string? refusalB) = HostCommands.SplitAddItemMods(["DA_Item_Weapon_Ferro_I", "1", "--mods=ModA,ModB"]);
-        Assert.Null(refusalB);
-        Assert.NotNull(modsB);
-        Assert.Equal(["DA_Item_Weapon_Ferro_I", "1"], partsB);
-        Assert.Equal(["ModA", "ModB"], modsB);
+        Assert.Null(refusal);
+        Assert.Equal(["DA_Item_Weapon_Ferro_I"], itemParts);
+        Assert.Equal(expected, mods!);
     }
 
     [Theory]
@@ -74,6 +72,22 @@ public sealed class AddItemModsStoreTests : IDisposable
     }
 
     [Fact]
+    public void The_command_takes_mods_by_their_in_game_names()
+    {
+        InventoryStore store = Create();
+        string modName = ModForFirstSlot;
+        string shown = store.Catalog.ItemDisplayName(modName)!;
+        Assert.Contains(' ', shown);
+
+        List<string> replies = [];
+        HostCommands.AddInventoryItem(store, [ItemTechnicalNames.FerroI, "1", "--mods", .. shown.Split(' ')], menuInventorySync: false, replies.Add);
+
+        Assert.Contains("with 1 mod.", Assert.Single(replies), StringComparison.Ordinal);
+        OwnedItem weapon = Assert.Single(store.Inventory.Stash.Items, item => item.Type == ItemTechnicalNames.FerroI);
+        Assert.Equal(modName, Assert.Single(weapon.Mods!).Type);
+    }
+
+    [Fact]
     public void AddItem_rejects_mods_on_non_weapon_items()
     {
         InventoryStore store = Create();
@@ -111,7 +125,7 @@ public sealed class AddItemModsStoreTests : IDisposable
 
         InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
             store.AddItem(ItemTechnicalNames.FerroI, DateTimeOffset.UnixEpoch.AddDays(1), 2, [ModForFirstSlot]));
-        Assert.Contains("1 item", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Invalid item quantity", error.Message, StringComparison.Ordinal);
     }
 
     private InventoryStore Create()

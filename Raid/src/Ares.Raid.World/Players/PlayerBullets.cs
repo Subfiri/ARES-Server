@@ -20,7 +20,7 @@ namespace Ares.Raid.World.Players;
 internal sealed class PlayerBullets
 {
     /// <summary>Seconds a report waits for its shot.</summary>
-    private const double MostWaited = 2.5;
+    private const double MostWaited = 1;
 
     /// <summary>Reports that wait for their shot at most: more than a gun fires meanwhile.</summary>
     private const int MostWaiting = 128;
@@ -187,12 +187,17 @@ internal sealed class PlayerBullets
 
     private static bool Within(Vector3D place, double range) => Math.Abs(place.X) <= range && Math.Abs(place.Y) <= range && Math.Abs(place.Z) <= range;
 
-    // The hits of one projectile, in the order it went through them.
+    // The hits of one projectile, in the order it went through them. None goes through a wall of ice: whatever a client says it
+    // hit after one, the wall again included, it did not.
     private static void Land(BulletHits hits, Report report, FiredShot shot)
     {
         for (int order = 0; order < report.Hits.Count && shot.Behind(order) is { } dealt; order++)
         {
             hits.Add(report.Hits[order] with { Shot = dealt });
+            if (report.Hits[order].OnIceWall)
+            {
+                return;
+            }
         }
     }
 
@@ -206,7 +211,7 @@ internal sealed class PlayerBullets
             : guid == 0 || NetGuid.IsStatic(guid) || known.Contains(guid) || raid.MineOf(guid, interaction: false) is not null || raid.Arcs.ShootableMissile(guid) is not null ? BulletHitTarget.World
             : BulletHitTarget.Unresolved;
         Vector3D? location = report.Actors.FirstOrDefault(entry => entry.Actor == actor)?.Location;
-        return new BulletHit(shooter, report.Function, report.Id, target, guid, arc, hit, report.RangeLeft, location, now, victim);
+        return new BulletHit(shooter, report.Function, report.Id, target, guid, arc, hit, report.RangeLeft, location, now, victim) { OnIceWall = raid.IsIceWall(guid) };
     }
 
     private void Count(BulletHit hit)

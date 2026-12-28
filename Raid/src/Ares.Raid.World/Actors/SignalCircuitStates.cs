@@ -86,9 +86,6 @@ public sealed class SignalCircuitStates
     /// <summary>Number of devices: every drop zone of the map, then every relay.</summary>
     public int Count => _states.Length;
 
-    /// <summary>Number of drop zones satisfied so far.</summary>
-    public int Satisfied => Enumerable.Range(0, _devices.Dropzones).Count(index => _states[index].Satisfied);
-
     /// <summary>A device's state.</summary>
     public SignalDevice Get(int device) => _states[device];
 
@@ -111,16 +108,13 @@ public sealed class SignalCircuitStates
     }
 
     /// <summary>A player lets go of a drop zone before the insert succeeded.</summary>
-    public bool Release(long player)
+    public void Release(long player)
     {
         int device = Array.FindIndex(_states, state => state.Hold?.Player == player);
-        if (device < 0)
+        if (device >= 0)
         {
-            return false;
+            _states[device] = _states[device] with { Hold = null };
         }
-
-        _states[device] = _states[device] with { Hold = null };
-        return true;
     }
 
     /// <summary>Completes inserts whose interaction finished, advances relays, and powers doors once satisfied.</summary>

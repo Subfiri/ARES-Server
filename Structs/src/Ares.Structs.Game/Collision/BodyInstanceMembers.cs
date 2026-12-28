@@ -10,6 +10,9 @@ public static class BodyInstanceMembers
     public const int CollisionEnabled = 4;
 
     /// <summary>Unknown member, one byte.</summary>
+    public const int Unknown11 = 11;
+
+    /// <summary>Unknown member, one byte.</summary>
     public const int Unknown20 = 20;
 
     /// <summary><c>CollisionProfileName</c>: name (8 bytes).</summary>
@@ -51,7 +54,7 @@ public static class BodyInstanceMembers
     /// <summary>Bytes of the value of a fixed-size member; <see langword="null"/> for structs and unknown members.</summary>
     public static int? FixedValueSize(int member) => member switch
     {
-        ObjectType or CollisionEnabled or Unknown20 or Unknown48 or Unknown49 or Unknown52 => 1,
+        ObjectType or CollisionEnabled or Unknown11 or Unknown20 or Unknown48 or Unknown49 or Unknown52 => 1,
         CollisionProfileName => 8,
         Unknown33 or PhysMaterialOverride or Unknown43 => 4,
         _ => null,

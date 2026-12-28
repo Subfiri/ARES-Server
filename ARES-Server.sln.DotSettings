@@ -1,0 +1,4 @@
+<wpf:ResourceDictionary xml:space="preserve" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:s="clr-namespace:System;assembly=mscorlib" xmlns:ss="urn:shemas-jetbrains-com:settings-storage-xaml" xmlns:wpf="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+	<!-- The JSON generator writes hundreds of parts of one class. Inspecting them takes four times as long as everything else. -->
+	<s:Boolean x:Key="/Default/CodeInspection/ExcludedFiles/FileMasksToSkip/=GameDataJsonContext_002E_002A_002Eg_002Ecs/@EntryIndexedValue">True</s:Boolean>
+</wpf:ResourceDictionary>

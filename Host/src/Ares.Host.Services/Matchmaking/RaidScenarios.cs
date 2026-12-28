@@ -121,7 +121,7 @@ public sealed class RaidScenarios
             new ScenarioUiSettings(Visible: true, Disabled: false, Active: true, [], []),
             new ScenarioGameSettings(map.LocationAssetId, new MapConditions(isOptional, []))),
         map.World,
-        [.. data.RaidLightings.Select(row => row.Tag)],
+        [.. data.SelectableLightings.Select(row => row.Tag)],
         conditions);
 
     private static bool IsNamed(RaidMap map, string name) => string.Equals(map.Scenario, name, StringComparison.OrdinalIgnoreCase);

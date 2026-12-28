@@ -30,6 +30,9 @@ public sealed partial class WorldArcs
     /// <summary>Called for each player an ARC's explosion hits.</summary>
     public Action<ArcBlastLanding>? BlastLanded { get; init; }
 
+    /// <summary>Called for every explosion with where it goes off, once it is known which players and ARCs it reaches: what else it reaches is the callee's to hurt.</summary>
+    public Action<ArcExplosion, Vector3D>? Blasted { get; init; }
+
     /// <summary>The balls the ARCs that can be hit take up, wrecks left out.</summary>
     public IEnumerable<ArcBlastBody> Bodies => _arcs
         .Where(arc => !arc.Destroyed && !IsWreck(arc) && _motions[arc.Index] is { Health: not null, Movement: not null })
@@ -45,7 +48,7 @@ public sealed partial class WorldArcs
     {
         ArgumentNullException.ThrowIfNull(explosion);
         ArgumentNullException.ThrowIfNull(shooter);
-        ArcBlastHits? hits = Blast?.Resolve(explosion, origin, Players?.Invoke() ?? [], Bodies);
+        ArcBlastHits? hits = Resolve(explosion, origin, Bodies);
         foreach (ArcBlastArcHit hit in hits?.Arcs ?? [])
         {
             if (Reached(hit, explosion, shooter.Pawn, string.Create(CultureInfo.InvariantCulture, $"blasted by 0x{shooter.Pawn:x} ({explosion.Name})"),
@@ -66,7 +69,7 @@ public sealed partial class WorldArcs
     public ArcBlastHits? Strike(ArcExplosion impact, Vector3D origin, double now)
     {
         ArgumentNullException.ThrowIfNull(impact);
-        ArcBlastHits? hits = Blast?.Resolve(impact, origin, Players?.Invoke() ?? [], Bodies);
+        ArcBlastHits? hits = Resolve(impact, origin, Bodies);
         foreach (ArcBlastArcHit hit in hits?.Arcs ?? [])
         {
             _ = Reached(hit, impact, 0, "struck by lightning", ArcDeathCause.Lightning, now);
@@ -103,7 +106,14 @@ public sealed partial class WorldArcs
 
     // The players and the other ARCs an ARC's explosion reaches.
     private ArcBlastHits? Reach(WorldArc arc, ArcExplosion explosion, Vector3D origin, bool itself = false) =>
-        Blast?.Resolve(explosion, origin, Players?.Invoke() ?? [], Bodies.Where(other => itself || other.Index != arc.Index));
+        Resolve(explosion, origin, Bodies.Where(other => itself || other.Index != arc.Index));
+
+    private ArcBlastHits? Resolve(ArcExplosion explosion, Vector3D origin, IEnumerable<ArcBlastBody> bodies)
+    {
+        ArcBlastHits? hits = Blast?.Resolve(explosion, origin, Players?.Invoke() ?? [], bodies);
+        Blasted?.Invoke(explosion, origin);
+        return hits;
+    }
 
     // Reports the players an ARC's explosion hits and deals its damage to the ARCs it hits.
     private void Hurt(WorldArc arc, ArcExplosion explosion, Vector3D origin, ArcBlastHits? hits, double now, ArcDamageType type = ArcDamageType.Explosive)

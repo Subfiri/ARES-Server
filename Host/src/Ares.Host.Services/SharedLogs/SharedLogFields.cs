@@ -49,7 +49,7 @@ internal enum SharedLogField
 internal static class SharedLogFields
 {
     private const string Text = """
-        action addresses admin air alive allocated_mb angle_deg arc arc_channels arc_damage arc_failures arc_frames arcs arcs_ready area area_loot_values
+        account_register action addresses admin air alive allocated_mb angle_deg arc arc_channels arc_damage arc_failures arc_frames arcs arcs_ready area area_loot_values
         arrival_collision assigned_ssrc attempts audio_level audio_levels audio_ssrc average average_ms awareness backlog beacon_debris beacon_drops
         beacon_panels bird_flocks blackboard_frames breach_requests bridges bullet_hits bunker buried_loot buttons bytes cancelled_breaches cancelled_descents cause
         class classes clearness client_ui_event clock collisions completed_descents connections containers count crashed_arcs crowded_out csrc_count cursor deaths
@@ -59,7 +59,7 @@ internal static class SharedLogFields
         extraction_point_changes extraction_point_states extraction_points_ready extraction_requests extractor_version file fill_seconds finds
         fingerprint_matches first_byte flash_freezes food forced free_standing from from_target game_build game_data game_sign_in gc gen0 gen1 gen2
         grab_removals grounded harvester_core harvester_lockers hatch_exits hatch_states hatch_unlocks hatches_ready header_bytes height
-        height_fields held_back hidden_fields hidden_line hidden_lines high hits hook_throws http_error husks identity_tokens ignored_door_requests input
+        height_fields held_back hidden_fields hidden_line hidden_lines high hits hook_throws http_error husks ice_walls identity_tokens ignored_door_requests input
         input_ahead_of_clock input_decode_error input_decode_failures input_equip_change input_equip_target input_frame input_position
         input_weapon_flags input_yaw_degrees interrupted interrupted_grab_removals interrupted_knockouts inventory_moves inventory_reservation issued
         items items_dropped kind knockouts ladders_in_progress ladders_ready landed_extractors landed_probes largest_oversized_bits largest_oversized_channel
@@ -67,7 +67,7 @@ internal static class SharedLogFields
         lighting lines load_ms local_matchmaking local_notification_created local_notification_delivery local_notifications_cleared location
         loop_ms loose loot_channel_opens loot_channels loot_failed loot_failures loot_ready loot_requests loot_value loot_waiting low map map_collision
         map_condition map_conditions_without_map maps matchmaking max max_attempts max_channel max_ms max_players max_send_wait_ms medium members
-        milliseconds missing_door_keys missing_hatch_keys missing_items missing_settings modal moves_over_limit moving_ground navigation network_clients
+        milliseconds missing_door_keys missing_hatch_keys missing_items missing_settings modal mode moves_over_limit moving_ground navigation network_clients
         network_version next node notified observed off offer offline oldest_pending_ms outcome oversized parent_area parts_destroyed payload_bytes
         payload_type phase pickup_channels pickup_requests pickups_ready pickups_taken pid placed placements planned player_data player_phase
         position_jump position_jumps position_reseed_detail position_reseed_kinds position_reseed_last position_reseed_worst position_reseeds

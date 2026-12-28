@@ -99,7 +99,7 @@ internal sealed class ArcTrampling(ArcTrample trample, ArcTrampleProfile profile
         }
 
         Vector3D origin = Origin(foot);
-        foreach (ArcBlastPlayerHit hit in world.Reach(arc, _meeting, origin)?.Players ?? [])
+        foreach (ArcBlastPlayerHit hit in world.WouldReach(arc, _meeting, origin)?.Players ?? [])
         {
             Vector3D own = world.Players.First(player => player.Target == hit.Target).Velocity;
             ForceMagnitude force = swing.PushAt((velocity - Double3.From(own)).Length());

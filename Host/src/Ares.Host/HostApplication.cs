@@ -93,6 +93,7 @@ public static class HostApplication
         RaidFleet? raids = raidStarter is null ? null : new RaidFleet(raidStarter, settings.RaidCapacity, configuration.Raids?.Players ?? 1, time,
             settings.RaidStartAttempts);
         AccountDirectory accounts = new(database, time);
+        InviteDirectory invites = new(database, time);
         FreeLoadoutConfig freeLoadout = new(configuration.Content.FreeLoadout);
         PlayerRegistry players = new(database, accounts, catalog, scenarios, raids, log, time, PartyMaxSize(settings, scenarios, log), settings.PartyConfirmSeconds, freeLoadout);
         SocialService social = new(database, accounts, players, log, time, settings.MaxBlockedPlayers);
@@ -128,6 +129,7 @@ public static class HostApplication
         builder.Services.AddSingleton(catalog.Items);
 
         builder.Services.AddSingleton(accounts);
+        builder.Services.AddSingleton(invites);
         builder.Services.AddSingleton(scenarios);
         builder.Services.AddSingleton(players);
         builder.Services.AddSingleton(social);
@@ -144,7 +146,8 @@ public static class HostApplication
         builder.Services.AddHostedService(_ => new InventoryReservationRecovery(players, time));
         IdentityService identity = new(settings, accounts, time);
         LauncherTokens launcherTokens = new(settings.IdentityKey ?? RandomNumberGenerator.GetBytes(32), settings.Issuer, accounts, time);
-        BackendRoutes routes = new(settings, identity, players, social, new SignInService(accounts, launcherTokens, log, time), launcherTokens, scenarios, log, time, voice);
+        RegistrationService registration = new(settings.Registration, accounts, new RegistrationRateLimiter(time), log);
+        BackendRoutes routes = new(settings, identity, players, social, new SignInService(accounts, launcherTokens, log, time), launcherTokens, scenarios, log, time, voice, registration);
         RequestDispatcher dispatcher = new(settings, routes, identity, players, log, time);
 
         WebApplication app = builder.Build();

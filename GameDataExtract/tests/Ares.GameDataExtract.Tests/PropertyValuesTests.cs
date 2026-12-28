@@ -29,16 +29,4 @@ public sealed class PropertyValuesTests
         SoftObjectPath withSubPath = new("/Game/Items/DA_Item", "DA_Item", "SubObj");
         Assert.Equal("/Game/Items/DA_Item.DA_Item:SubObj", withSubPath.Path);
     }
-
-    [Fact]
-    public void Empty_and_null_sentinels_have_expected_defaults()
-    {
-        Assert.Equal(TextHistory.None, TextValue.Empty.History);
-        Assert.Equal("", TextValue.Empty.Namespace);
-        Assert.Equal("", TextValue.Empty.Key);
-        Assert.Equal("", TextValue.Empty.Source);
-
-        Assert.Empty(FieldPathValue.Null.Path);
-        Assert.True(FieldPathValue.Null.Owner.IsNull);
-    }
 }

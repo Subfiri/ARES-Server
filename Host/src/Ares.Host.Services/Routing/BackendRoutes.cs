@@ -57,13 +57,18 @@ public sealed partial class BackendRoutes
 
     /// <summary>Registers all routes against the services.</summary>
     public BackendRoutes(HostSettings settings, IdentityService identity, PlayerRegistry players, SocialService social, SignInService signIn,
-        LauncherTokens launcherTokens, RaidScenarios scenarios, JsonEventLog log, TimeProvider time, VoiceServer? voice = null)
+        LauncherTokens launcherTokens, RaidScenarios scenarios, JsonEventLog log, TimeProvider time, VoiceServer? voice = null,
+        RegistrationService? registration = null)
     {
         // ARES endpoints.
         Open(Get, PublicStatus.Path, (_, _) => Task.FromResult(ServiceReply.Ok(PublicStatus.Current(settings, players))));
         Open(Get, ArchiveKeysEndpoint.Path, (_, _) => Task.FromResult(ServiceReply.Ok(settings.ArchiveKeys.ToDocument(settings.GameBuild))));
         Open(Post, SignInService.StartPath, (request, _) => Task.FromResult(signIn.Start(request.Read<SignInStartRequest>())));
         Open(Post, SignInService.FinishPath, (request, _) => Task.FromResult(signIn.Finish(request.Read<SignInFinishRequest>())));
+        if (registration is not null)
+        {
+            Open(Post, RegistrationService.Path, (request, _) => Task.FromResult(registration.Register(request.Read<RegisterRequest>(), request.ClientAddress)));
+        }
         Launcher(Get, SocialService.LauncherFriendsPath, launcherTokens, (_, account) => ServiceReply.Ok(social.LauncherFriends(account)));
         Launcher(Post, SocialService.LauncherRequestPath, launcherTokens, (request, account) => social.LauncherRequest(account, request.Read<LauncherFriendRequest>()));
         Launcher(Post, SocialService.LauncherRemovePath, launcherTokens, (request, account) => social.LauncherRemove(account, request.Read<LauncherFriendRequest>()));

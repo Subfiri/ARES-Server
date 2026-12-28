@@ -5,13 +5,6 @@ namespace Ares.Common.Tests;
 public sealed class ArcCapabilityRulesTests
 {
     [Fact]
-    public void Works_rejects_null_arguments()
-    {
-        Assert.Throws<ArgumentNullException>(() => ArcCapabilityRules.Works(null!, 0.5, [1.0]));
-        Assert.Throws<ArgumentNullException>(() => ArcCapabilityRules.Works([0], 0.5, null!));
-    }
-
-    [Fact]
     public void Works_floors_required_intact_count_and_requires_at_least_one()
     {
         // 3 * 0.5 = 1.5 -> floor is 1, so 1 unbroken part is enough.

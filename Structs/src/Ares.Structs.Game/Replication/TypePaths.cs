@@ -14,6 +14,10 @@ public static class ClassPaths
     public const string BpPioneerHudC = "/Game/Pioneer/Core/UI/BP_PioneerHUD.BP_PioneerHUD_C";
     public const string BpAmbientBirdsChaffinchC = "/Game/Pioneer/Effects/Blueprints/Animals/BP_AmbientBirds_Chaffinch.BP_AmbientBirds_Chaffinch_C";
     public const string BpDistantArcActivityManagerC = "/Game/Pioneer/Effects/DistantActivity/BP_DistantArcActivityManager.BP_DistantArcActivityManager_C";
+    public const string BpBaseIceBlockerActorC = "/Game/Pioneer/Environment/Nature/Locations/FrozenTrail/Icicles/BP_Base_IceBlockerActor.BP_Base_IceBlockerActor_C";
+    public const string BpIceBlockerActorGvtDoorC = "/Game/Pioneer/Environment/Nature/Locations/FrozenTrail/Icicles/BP_IceBlockerActor_Gvt_Door.BP_IceBlockerActor_Gvt_Door_C";
+    public const string BpIceBlockerActorRsrDoorC = "/Game/Pioneer/Environment/Nature/Locations/FrozenTrail/Icicles/BP_IceBlockerActor_Rsr_Door.BP_IceBlockerActor_Rsr_Door_C";
+    public const string BpIceBlockerActorWrhDoorC = "/Game/Pioneer/Environment/Nature/Locations/FrozenTrail/Icicles/BP_IceBlockerActor_Wrh_Door.BP_IceBlockerActor_Wrh_Door_C";
     public const string BpMultiPowerStationC = "/Game/Pioneer/Environment/Props/Interactables/MultiPowerStation_01/BP_MultiPowerStation.BP_MultiPowerStation_C";
     public const string BpPowerStationC = "/Game/Pioneer/Environment/Props/Interactables/PowerStation_01/BP_PowerStation.BP_PowerStation_C";
     public const string BpPowerStationCleanC = "/Game/Pioneer/Environment/Props/Interactables/PowerStation_01/BP_PowerStation_Clean.BP_PowerStation_Clean_C";
@@ -29,6 +33,7 @@ public static class ClassPaths
     public const string BpItemBasicMeleeWeaponC = "/Game/Pioneer/Items/_GENERATED_/P2Prototype/BasicMeleeWeapon/BP_Item_BasicMeleeWeapon.BP_Item_BasicMeleeWeapon_C";
     public const string ActivatableStaticZipline = "/Script/Angelscript.ActivatableStaticZipline";
     public const string ActorAudioDataComponent = "/Script/Angelscript.ActorAudioDataComponent";
+    public const string ActorHealthComponent = "/Script/Angelscript.ActorHealthComponent";
     public const string AnnouncementHandlerComponent = "/Script/Angelscript.AnnouncementHandlerComponent";
     public const string AutobotModule = "/Script/Angelscript.AutobotModule";
     public const string AutobotModuleMovement = "/Script/Angelscript.AutobotModuleMovement";
@@ -87,6 +92,7 @@ public static class ClassPaths
     public const string HealthComponent = "/Script/Angelscript.HealthComponent";
     public const string HealthComponentInterface = "/Script/Angelscript.HealthComponentInterface";
     public const string IEmoteComponentInterface = "/Script/Angelscript.IEmoteComponentInterface";
+    public const string IceBlockerActor = "/Script/Angelscript.IceBlockerActor";
     public const string InteractorComponent = "/Script/Angelscript.InteractorComponent";
     public const string InventoryComponent = "/Script/Angelscript.InventoryComponent";
     public const string ItemBase = "/Script/Angelscript.ItemBase";
@@ -466,6 +472,7 @@ public static class EnumPaths
     public const string EBodyLocation = "/Script/Angelscript.EBodyLocation";
     public const string EBunkerActivationState = "/Script/Angelscript.EBunkerActivationState";
     public const string ECollectorTransmitterPanelState = "/Script/Angelscript.ECollectorTransmitterPanelState";
+    public const string ECollisionBlockerType = "/Script/Angelscript.ECollisionBlockerType";
     public const string ECountingMethod = "/Script/Angelscript.ECountingMethod";
     public const string ECurrentInteractionState = "/Script/Angelscript.ECurrentInteractionState";
     public const string EDeployableTransmitterState = "/Script/Angelscript.EDeployableTransmitterState";
@@ -479,7 +486,9 @@ public static class EnumPaths
     public const string EForceMagnitude = "/Script/Angelscript.EForceMagnitude";
     public const string EGamePhase = "/Script/Angelscript.EGamePhase";
     public const string EHarvesterCoreState = "/Script/Angelscript.EHarvesterCoreState";
+    public const string EHealthChangeType = "/Script/Angelscript.EHealthChangeType";
     public const string EHoverDescriptionCategory = "/Script/Angelscript.EHoverDescriptionCategory";
+    public const string EIceBlockerState = "/Script/Angelscript.EIceBlockerState";
     public const string EInteractionAccess = "/Script/Angelscript.EInteractionAccess";
     public const string EInteractionPromptSpatialType = "/Script/Angelscript.EInteractionPromptSpatialType";
     public const string EInventoryItemContainer = "/Script/Angelscript.EInventoryItemContainer";

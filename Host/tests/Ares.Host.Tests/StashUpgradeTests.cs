@@ -137,8 +137,11 @@ public sealed class StashUpgradeTests : IDisposable
 
     private static InventoryOperationsRequest Upgrade(string instanceId) => new([new UpgradeItem(instanceId, null, 0)], "");
 
-    private static InventoryItem Container(InventoryStore store) =>
-        Assert.Single(store.Snapshot.Items, item => item.GameAssetId == store.Inventory.Stash.ContainerAssetId);
+    private static InventoryItem Container(InventoryStore store)
+    {
+        long container = store.Inventory.Stash.ContainerAssetId;
+        return Assert.Single(store.Snapshot.Items, item => item.GameAssetId == container);
+    }
 
     private InventoryStore Create()
     {

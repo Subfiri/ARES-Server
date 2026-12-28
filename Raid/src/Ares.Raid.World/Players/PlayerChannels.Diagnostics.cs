@@ -562,6 +562,11 @@ public sealed partial class PlayerChannels
         }
     }
 
+    /// <summary>The map's walls of ice: those this client has, and those that are not whole with their health; empty on a map without any.</summary>
+    public string IceBlockers => _raid.IceBlockers is { } walls
+        ? $"ready={_families.Of<PlayerIceBlockers>().Ready}/{walls.Count} hurt={string.Join(' ', Enumerable.Range(0, walls.Count).Select(wall => (Wall: wall, View: walls.View(wall))).Where(shown => shown.View.State != IceBlockerState.Complete).Select(shown => $"{shown.Wall}:{shown.View.State}:{shown.View.Health:F1}"))}"
+        : "";
+
     /// <summary>
     /// The objects placed for quests in the levels this client shows: those whose prompts it has switched off, the channels in use
     /// for others, and those it did not find; empty on a map without any.

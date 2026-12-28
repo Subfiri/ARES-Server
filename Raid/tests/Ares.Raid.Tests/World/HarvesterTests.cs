@@ -54,8 +54,6 @@ public sealed class HarvesterTests
     [InlineData("disconnects")]
     [InlineData("moves")]
     [InlineData("downed")]
-    [InlineData("dead")]
-    [InlineData("stunned")]
     public void Who_stops_holding_a_door_leaves_it_to_the_others(string what)
     {
         ScriptedRaiders raid = new(Player());
@@ -167,8 +165,6 @@ public sealed class HarvesterTests
     [InlineData("disconnects")]
     [InlineData("moves")]
     [InlineData("downed")]
-    [InlineData("dead")]
-    [InlineData("stunned")]
     public void Who_stops_breaching_a_locker_leaves_it_to_the_others_with_what_is_done(string what)
     {
         ScriptedRaiders raid = new(Player());

@@ -33,7 +33,7 @@ namespace Ares.GameDataExtract.World;
 /// <param name="SupplyDepots">The supply depots placed in the persistent level and the cells, or null on a map without any.</param>
 /// <param name="BirdFlocks">The flocks of birds placed in the persistent level and the cells.</param>
 /// <param name="FlashFreezes">The flash freezes, or null on a map without any.</param>
-/// <param name="IceBlockers">The ice blockers placed in the persistent level and the cells.</param>
+/// <param name="IceBlockers">The ice walls placed in the persistent level and the cells.</param>
 /// <param name="QuestObjects">The objects whose use counts for a quest, placed in the persistent level and the cells.</param>
 /// <param name="QuestAreas">The areas quests refer to, placed in the persistent level and the cells.</param>
 /// <param name="QuestPhotoTargets">What photos for quests have to show, placed in the persistent level and the cells.</param>
@@ -84,7 +84,7 @@ internal sealed record MapRulesData(
 /// <summary>
 /// Extracts a map's gameplay tables: the game mode, the ARC spawn nodes, the regular doors, the exploit prevention areas, the AI spline paths,
 /// the playable areas, the indoor volumes, the storm points, the Frigate's places, the Hidden Bunker's devices, the power circuits, the bridges that move, the generators, the Harvesters, the landed extractors, the ARC Probes that land, the panels with an Emperor Beacon,
-/// the boxes on the launch towers, the wrecks of ARCs, the supply depots, the flash freezes, the objects, areas and photo targets of quests, the distant ARC activity, the round configurations, the lighting, the extraction points, the raider hatches and the MultiProbe points.
+/// the boxes on the launch towers, the wrecks of ARCs, the supply depots, the flash freezes, the ice walls, the objects, areas and photo targets of quests, the distant ARC activity, the round configurations, the lighting, the extraction points, the raider hatches and the MultiProbe points.
 /// </summary>
 internal static class MapRulesExtractor
 {
@@ -134,7 +134,7 @@ internal static class MapRulesExtractor
         SupplyDepotReader depots = new(sources, scenes);
         BirdFlockReader birds = new(sources, scenes);
         FlashFreezeReader freezes = new(sources, components);
-        IceBlockerReader iceBlockers = new(sources, components);
+        IceBlockerReader iceBlockers = new(sources, scenes);
         QuestObjectReader questObjects = new(sources, scenes);
         QuestPlaceReader questPlaces = new(sources, components);
         DistantLandingsReader landings = new(sources, scenes);
@@ -187,10 +187,18 @@ internal static class MapRulesExtractor
         }
 
         ImmutableArray<ExploitPreventionAreaPlacement> placedAreas = areas.Build();
+        ImmutableArray<PowerCircuit> placedCircuits = circuits.Build();
+        ImmutableArray<PowerGenerator> placedGenerators = generators.Build();
+        ImmutableArray<PowerStation> placedStations = powerStations.Build();
+        ImmutableArray<SignalCircuit> placedSignals = signalCircuits.Build();
+        IEnumerable<PoweredDoor> poweredDoors = placedCircuits.SelectMany(circuit => circuit.Doors)
+            .Concat(placedGenerators.SelectMany(generator => generator.Doors))
+            .Concat(placedStations.SelectMany(station => station.Doors))
+            .Concat(placedSignals.SelectMany(signal => signal.Doors));
         return new MapRulesData(
             gameMode,
             new ArcSpawnNodeReader(layouts).Read(persistent, cellPackages.Select(sources.Load)),
-            doors.Build(placedAreas),
+            doors.Build(placedAreas, poweredDoors),
             placedAreas,
             paths.Build(),
             playable.Build(),
@@ -198,11 +206,11 @@ internal static class MapRulesExtractor
             storms.Build(),
             frigate.Build(),
             bunker.Build(),
-            circuits.Build(),
+            placedCircuits,
             bridges.Build(),
-            generators.Build(),
-            powerStations.Build(),
-            signalCircuits.Build(),
+            placedGenerators,
+            placedStations,
+            placedSignals,
             harvesters.Build(),
             extractors.Build(),
             probes.Build(),

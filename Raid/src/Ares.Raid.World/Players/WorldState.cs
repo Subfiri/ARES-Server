@@ -833,6 +833,32 @@ public sealed partial class WorldState
         return new StableSubobjectContent(player.AbilitySystem, Field(CharacterDefaults.AbilitySystem.Class, PropertyNames.ActivatableAbilities, writer => ActivatableAbilities.WriteInitial(writer, abilities)));
     }
 
+    /// <summary>Adds granted abilities to the ability system's fast array.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="arrayKey">The list's replication key after the change.</param>
+    /// <param name="baseKey">The list's replication key the client last received (-1 before the first update).</param>
+    /// <param name="abilities">The added abilities.</param>
+    /// <returns>The content.</returns>
+    public StableSubobjectContent AbilityGrantsAdded(WorldPlayer player, int arrayKey, int baseKey, IReadOnlyList<GrantedAbility> abilities)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return new StableSubobjectContent(player.AbilitySystem, Field(CharacterDefaults.AbilitySystem.Class, PropertyNames.ActivatableAbilities,
+            writer => ActivatableAbilities.WriteAdded(writer, arrayKey, baseKey, abilities)));
+    }
+
+    /// <summary>Removes granted abilities from the ability system's fast array.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="arrayKey">The list's replication key after the change.</param>
+    /// <param name="baseKey">The list's replication key the client last received.</param>
+    /// <param name="replicationIds">Replication ids of the removed abilities.</param>
+    /// <returns>The content.</returns>
+    public StableSubobjectContent AbilityGrantsRemoved(WorldPlayer player, int arrayKey, int baseKey, IReadOnlyList<int> replicationIds)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return new StableSubobjectContent(player.AbilitySystem, Field(CharacterDefaults.AbilitySystem.Class, PropertyNames.ActivatableAbilities,
+            writer => ActivatableAbilities.WriteRemoved(writer, arrayKey, baseKey, replicationIds)));
+    }
+
     /// <summary>Adds the spawn-in effect to the character's active effects, which are empty before.</summary>
     /// <param name="player">The player.</param>
     /// <param name="effect">The effect's exported class default.</param>

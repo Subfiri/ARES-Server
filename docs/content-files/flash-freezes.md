@@ -36,8 +36,8 @@ The game files hold the numbers above, but not the server's rules. These are ARE
 - That a shelter opens before its blizzard and not as it starts, how long before, and that its door stays open afterwards.
 - Which area comes next: a random one that had none yet.
 - That the first one counts from the start of the raid and not from when a player enters it.
+- That a blizzard lets the broken ice walls in its area freeze again after 20 seconds.
 
 ## What is missing
 
-- The ice on doorways doesn't come back after a blizzard.
 - ARCs see and hear as well as ever in one. The game files say nothing about that.

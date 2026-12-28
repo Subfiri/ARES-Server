@@ -408,10 +408,16 @@ internal sealed class PlayerObserved : IPlayerFamily
             return observed;
         }
 
+        if (observed.GadgetAbility is not null && observed.GadgetAbilityId is { } activeId)
+        {
+            int nextKey = observed.GadgetAbilityKey + 1;
+            sender.Queue(Bunches.Actor(channel, raid.State.AbilityGrantsRemoved(other, nextKey, observed.GadgetAbilityKey, [activeId]).Write));
+            return observed with { GadgetAbility = null, GadgetAbilityId = null, GadgetAbilityKey = nextKey };
+        }
+
         if (abilityPath is null)
         {
-            sender.Queue(Bunches.Actor(channel, raid.State.AbilityGrants(other, []).Write));
-            return observed with { GadgetAbility = null };
+            return observed;
         }
 
         if (observed.NamedGadgetAbility != abilityPath)
@@ -447,9 +453,18 @@ internal sealed class PlayerObserved : IPlayerFamily
             return observed;
         }
 
-        GrantedAbility[] abilities = [new(1, 1, observed.NamedGadgetAbilityGuid)];
-        sender.Queue(Bunches.Actor(channel, raid.State.AbilityGrants(other, abilities).Write));
-        return observed with { GadgetAbility = abilityPath };
+        int baseKey = observed.GadgetAbilityKey == 0 ? -1 : observed.GadgetAbilityKey;
+        int arrayKey = observed.GadgetAbilityKey + 1;
+        int id = observed.NextGadgetAbilityId;
+        GrantedAbility[] abilities = [new(id, id, observed.NamedGadgetAbilityGuid)];
+        sender.Queue(Bunches.Actor(channel, raid.State.AbilityGrantsAdded(other, arrayKey, baseKey, abilities).Write));
+        return observed with
+        {
+            GadgetAbility = abilityPath,
+            GadgetAbilityId = id,
+            GadgetAbilityKey = arrayKey,
+            NextGadgetAbilityId = id + 1,
+        };
     }
 
     // A look Host replaced after the character opened goes out as a new skin selection. The character's channel delivers
@@ -577,6 +592,12 @@ internal sealed class PlayerObserved : IPlayerFamily
         public FieldWorkState FieldWork { get; init; } = FieldWorkState.None;
 
         public string? GadgetAbility { get; init; }
+
+        public int? GadgetAbilityId { get; init; }
+
+        public int GadgetAbilityKey { get; init; }
+
+        public int NextGadgetAbilityId { get; init; } = 1;
 
         public ReliableKey? GadgetAbilityNaming { get; init; }
 

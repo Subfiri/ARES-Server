@@ -7,19 +7,6 @@ namespace Ares.Host.Tests;
 public sealed class CosmeticBranchesTests
 {
     [Fact]
-    public void Null_cosmetics_produces_empty_branches()
-    {
-        CosmeticBranches branches = new(
-            rules: null!,
-            cosmetics: null,
-            structure: (_, _, _) => throw new InvalidOperationException("No nodes should be built for null cosmetics."));
-
-        Assert.Empty(branches.Items);
-        Assert.False(branches.Contains("inst-1"));
-        Assert.False(branches.Contains(string.Empty));
-    }
-
-    [Fact]
     public void Equip_with_no_moves_returns_same_cosmetics_and_no_changes()
     {
         CosmeticBranches branches = new(

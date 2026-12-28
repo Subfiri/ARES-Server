@@ -5,6 +5,7 @@ using Ares.Common.Game;
 using Ares.Common.Game.Content;
 using Ares.Common.Testing;
 using Ares.Host.Services;
+using Ares.Host.Services.Accounts;
 using Ares.Host.Services.Inventory;
 using Ares.Structs.Backend;
 using Ares.Structs.Backend.Bootstrap;
@@ -150,7 +151,7 @@ public sealed class ConfigurationFileTests : IDisposable
         Assert.Equal(new EnvoyRotation(new DateTimeOffset(2026, 12, 1, 13, 0, 0, TimeSpan.Zero), TimeSpan.FromDays(14)), configuration.Settings.EnvoyRotation);
         Assert.Equal(0, configuration.Settings.SkillResetCoins);
         Assert.Equal("json", configuration.ConsoleMode);
-        Assert.Equal(Path.Combine(_directory, "logs/host.log"), configuration.LogFile);
+        Assert.Equal(Path.Combine(_directory, "logs", "host.log"), configuration.LogFile);
     }
 
     [Fact]
@@ -232,6 +233,7 @@ public sealed class ConfigurationFileTests : IDisposable
     [InlineData("skill-reset-coins = 1000001", "--skill-reset-coins must be 0-1000000")]
     [InlineData("client-feature-flags = Periodic", "--client-feature-flags expects flag names")]
     [InlineData("client-feature-flags = !", "--client-feature-flags expects flag names")]
+    [InlineData("registration = enabled", "--registration must be off, invite or open")]
     [InlineData("config = another.conf", "unknown setting")]
     public void Bad_files_fail_explicitly(string content, string expected)
     {
@@ -247,6 +249,16 @@ public sealed class ConfigurationFileTests : IDisposable
             Parse().Settings.ClientFeatureFlags);
         Write("client-feature-flags =");
         Assert.Empty(Parse().Settings.ClientFeatureFlags);
+    }
+
+    [Theory]
+    [InlineData("off", RegistrationMode.Off)]
+    [InlineData("invite", RegistrationMode.Invite)]
+    [InlineData("open", RegistrationMode.Open)]
+    public void Registration_mode_accepts_off_invite_and_open(string value, RegistrationMode expected)
+    {
+        Write($"registration = {value}");
+        Assert.Equal(expected, Parse().Settings.Registration);
     }
 
     [Fact]

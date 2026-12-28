@@ -669,8 +669,8 @@ globalThis.AresContent = {
                 {
                   "name": "Hazy Day",
                   "technical": "DA_SessionMod_Weather_TheDam_HazyDay",
-                  "status": "missing",
-                  "note": "No raid draws it."
+                  "status": "present",
+                  "note": "No raid draws it by default (weight 0), but --lighting and raid-lighting serve it; not yet checked in a live run."
                 },
                 {
                   "name": "Night",
@@ -788,8 +788,8 @@ globalThis.AresContent = {
                 {
                   "name": "Golden Overcast",
                   "technical": "DA_SessionMod_Weather_BuriedCity_GoldenOvercast",
-                  "status": "missing",
-                  "note": "No raid draws it."
+                  "status": "present",
+                  "note": "No raid draws it by default (weight 0), but --lighting and raid-lighting serve it; not yet checked in a live run."
                 },
                 {
                   "name": "Misty Morning",
@@ -818,8 +818,8 @@ globalThis.AresContent = {
                 {
                   "name": "Thunderstorm",
                   "technical": "DA_SessionMod_Weather_BuriedCity_Thunderstorm",
-                  "status": "missing",
-                  "note": "No raid draws it."
+                  "status": "present",
+                  "note": "No raid draws it by default (weight 0), but --lighting and raid-lighting serve it; not yet checked in a live run."
                 },
                 {
                   "name": "Windy Storm",
@@ -935,8 +935,8 @@ globalThis.AresContent = {
                 {
                   "name": "Pink Morning",
                   "technical": "DA_SessionMod_Weather_Spaceport_PinkMorning",
-                  "status": "missing",
-                  "note": "No raid draws it."
+                  "status": "present",
+                  "note": "No raid draws it by default (weight 0), but --lighting and raid-lighting serve it; not yet checked in a live run."
                 },
                 {
                   "name": "Thunderstorm",
@@ -1182,8 +1182,8 @@ globalThis.AresContent = {
                 {
                   "name": "Red Dawn",
                   "technical": "DA_SessionMod_Weather_RivenTides_RedDawn",
-                  "status": "missing",
-                  "note": "No raid draws it."
+                  "status": "present",
+                  "note": "No raid draws it by default (weight 0), but --lighting and raid-lighting serve it; not yet checked in a live run."
                 },
                 {
                   "name": "Sand Storm",
@@ -1244,7 +1244,7 @@ globalThis.AresContent = {
               "name": "Flash freezes",
               "technical": "FlashFreeze",
               "status": "present",
-              "note": "Four times in a raid a blizzard comes over a part of the map. Raiders outdoors there cool and then lose health, and the area's shelter opens and turns its lamp on. Snowblind, ARC Frigate and Redirection have none, like the official game. Which area comes next and how early a shelter opens are guesses. Ice doesn't come back on doorways. Not yet shown in a live run.",
+              "note": "Four times in a raid a blizzard comes over a part of the map. Raiders outdoors there cool and then lose health, and the area's shelter opens and turns its lamp on. Snowblind, ARC Frigate and Redirection have none, like the official game. Which area comes next and how early a shelter opens are guesses. Not yet shown in a live run.",
               "id": "flash-freezes"
             },
             {
@@ -1255,8 +1255,8 @@ globalThis.AresContent = {
             {
               "name": "Ice blockers",
               "technical": "IceBlockerActor",
-              "status": "missing",
-              "note": "Fourteen walls of ice close doorways until players break or melt them. The server doesn't run them: they can't be broken, and they don't stop ARCs or bullets on the server.",
+              "status": "present",
+              "note": "Fourteen walls of ice close doorways until bullets, blows, fire or explosions break them. Half broken, they only block the upper part of the doorway. Seven minutes after the last damage they freeze again, or 20 seconds in a flash freeze. When the wait starts over and what ARCs do to them besides shooting and explosions are guesses. ARCs on the ground take no new ways through a broken wall. Not yet seen in a live run.",
               "id": "ice-blockers"
             },
             {
@@ -1277,8 +1277,8 @@ globalThis.AresContent = {
                 {
                   "name": "Default Day",
                   "technical": "DA_SessionMod_Weather_FrozenTrail_DefaultDay",
-                  "status": "missing",
-                  "note": "No raid draws it."
+                  "status": "present",
+                  "note": "No raid draws it by default (weight 0), but --lighting and raid-lighting serve it; not yet checked in a live run."
                 },
                 {
                   "name": "Frigate Overcast",
@@ -1307,8 +1307,8 @@ globalThis.AresContent = {
                 {
                   "name": "Thunderstorm",
                   "technical": "DA_SessionMod_Weather_FrozenTrail_Thunderstorm",
-                  "status": "missing",
-                  "note": "No raid draws it."
+                  "status": "present",
+                  "note": "No raid draws it by default (weight 0), but --lighting and raid-lighting serve it; not yet checked in a live run."
                 }
               ]
             },
@@ -1359,8 +1359,8 @@ globalThis.AresContent = {
                 {
                   "name": "Default Day",
                   "technical": "DA_SessionMod_Weather_MountainCompound_DefaultDay",
-                  "status": "missing",
-                  "note": "No raid draws it."
+                  "status": "present",
+                  "note": "No raid draws it by default (weight 0), but --lighting and raid-lighting serve it; not yet checked in a live run."
                 },
                 {
                   "name": "Emergency Eve",
@@ -3560,7 +3560,7 @@ globalThis.AresContent = {
               "name": "Photoelectric Cloak",
               "technical": "DA_Item_ARCFriendifierGadgetV2",
               "status": "present",
-              "note": "Hides you from ARC sight while it is on and uses up gadget power. Not tried in a raid yet, and your own view of it is not synced.",
+              "note": "Hides you from ARC sight while it is on and uses up gadget power. Not tried in a raid yet.",
               "waitingOn": [
                 "gadgets"
               ]

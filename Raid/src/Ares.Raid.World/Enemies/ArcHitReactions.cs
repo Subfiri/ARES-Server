@@ -2,7 +2,6 @@ using Ares.Common.Game.Enemies;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Inventory;
-using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
 
@@ -44,9 +43,6 @@ public sealed class ArcHitReactions(WorldArcs arcs, BulletImpacts impacts, Func<
     /// <summary>Takes a hit on neither an ARC nor a player, which may have landed on a mine.</summary>
     public Action<BulletHit>? OtherHit { get; init; }
 
-    /// <summary>Optional server-side shot validator; when in <c>Enforce</c> mode, rejected hits are skipped.</summary>
-    public ShotValidator? Validator { get; init; }
-
     /// <summary>Hits that pushed an ARC.</summary>
     public int Applied { get; private set; }
 
@@ -60,11 +56,6 @@ public sealed class ArcHitReactions(WorldArcs arcs, BulletImpacts impacts, Func<
         }
 
         ArcShooter? who = _shooter(hit);
-        if (Validator is not null && !Validator.Validate(hit, who?.Location).Accepted)
-        {
-            return;
-        }
-
         ulong target = who?.Target ?? 0;
         Vector3D from = who?.Location ?? hit.TraceStart;
         bool stopped = hit.Target is BulletHitTarget.Arc or BulletHitTarget.Player && _arcs.Deflects(from, Place(hit), hit.Arc, hit.At);

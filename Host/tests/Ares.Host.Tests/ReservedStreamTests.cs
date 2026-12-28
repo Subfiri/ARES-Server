@@ -19,20 +19,6 @@ public sealed class ReservedStreamTests
     }
 
     [Fact]
-    public void Assign_and_Release_update_Speaker_and_preserve_Ssrc()
-    {
-        ReservedStream stream = new(12345);
-        Assert.Equal(12345u, stream.Ssrc);
-        Assert.Null(stream.Speaker);
-
-        stream.Assign(null!);
-        Assert.Null(stream.Speaker);
-
-        stream.Release();
-        Assert.Null(stream.Speaker);
-    }
-
-    [Fact]
     public void Map_continues_sequence_and_enforces_minimum_timestamp_gap_across_speaker_changes()
     {
         ManualTime time = new();

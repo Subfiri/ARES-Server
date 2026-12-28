@@ -21,15 +21,6 @@ internal sealed class PlayerPowerStations : ITimedFamily, IHeldDevices<int>
     /// <summary>Creates the power stations of a connection that has none of them yet.</summary>
     public PlayerPowerStations(ChannelRange channels) => _stations = new PlacedDeviceChannels<PowerStationState>(channels);
 
-    /// <summary>Stations whose state this client has.</summary>
-    public int Ready => _stations.Ready;
-
-    /// <summary>Objects this player inserted.</summary>
-    public int Filled { get; private set; }
-
-    /// <summary>Uses refused because the player carried nothing the station takes.</summary>
-    public int EmptyHands { get; private set; }
-
     /// <inheritdoc />
     public IPlayerFamily Copy()
     {
@@ -50,21 +41,14 @@ internal sealed class PlayerPowerStations : ITimedFamily, IHeldDevices<int>
             return false;
         }
 
-        if (repeated || (request.Request & PendulumInput.PressRequest) == 0 || !Usable(player, request.Target))
+        if (repeated || (request.Request & PendulumInput.PressRequest) == 0 || !Usable(player, request.Target)
+            || !raid.CarriesForPowerStation(player.Member.Id, station))
         {
             return true;
         }
 
-        if (!raid.CarriesForPowerStation(player.Member.Id, station))
-        {
-            EmptyHands++;
-        }
-        else
-        {
-            _dropsBefore = raid.PowerStations.Get(station).Drops;
-            _hold.Start(player, this, station, request, now);
-        }
-
+        _dropsBefore = raid.PowerStations.Get(station).Drops;
+        _hold.Start(player, this, station, request, now);
         return true;
     }
 
@@ -110,16 +94,8 @@ internal sealed class PlayerPowerStations : ITimedFamily, IHeldDevices<int>
 
     void IHeldDevices<int>.LetGo(IPlayerChannelsContext player) => player.Raid.PowerStations!.Release(player.Member.Id);
 
-    bool IHeldDevices<int>.Ended(IPlayerChannelsContext player, int station, uint frame)
-    {
-        if (player.Raid.PowerStations!.Get(station).Drops <= _dropsBefore)
-        {
-            return false;
-        }
-
-        Filled++;
-        return true;
-    }
+    bool IHeldDevices<int>.Ended(IPlayerChannelsContext player, int station, uint frame) =>
+        player.Raid.PowerStations!.Get(station).Drops > _dropsBefore;
 
     /// <inheritdoc />
     public void Service(IPlayerChannelsContext player, ReliableSender sender, double now)

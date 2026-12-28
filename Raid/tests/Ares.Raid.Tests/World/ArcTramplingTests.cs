@@ -153,7 +153,7 @@ public sealed class ArcTramplingTests
             {
                 case "get_" + nameof(IArcSurroundings.Players):
                     return Players;
-                case nameof(IArcSurroundings.Reach):
+                case nameof(IArcSurroundings.Reach) or nameof(IArcSurroundings.WouldReach):
                     return _blast.Resolve((ArcExplosion)args![1]!, (Vector3D)args[2]!, Players, []);
                 case nameof(IArcSurroundings.Hurt):
                     Hits.AddRange(((ArcBlastHits)args![3]!).Players.Select(hit => (Now, hit)));

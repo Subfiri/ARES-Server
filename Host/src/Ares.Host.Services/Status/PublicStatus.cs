@@ -1,11 +1,13 @@
 using System.Text.Json.Serialization;
+using Ares.Host.Services.Accounts;
 using Ares.Host.Services.Players;
 
 namespace Ares.Host.Services.Status;
 
 /// <summary>
-/// Unauthenticated launcher discovery response containing server metadata, raid counts and the launcher features this
-/// Host serves (<see cref="FriendsFeature"/>). Protocol 1; ARES-Launcher keeps its own copy of this contract.
+/// Unauthenticated launcher discovery response containing server metadata, raid counts, the launcher features this
+/// Host serves (<see cref="FriendsFeature"/>) and the self-registration mode (<c>off</c>, <c>invite</c> or <c>open</c>).
+/// Protocol 1; ARES-Launcher keeps its own copy of this contract.
 /// </summary>
 public sealed record PublicStatus(
     [property: JsonPropertyName("protocol")] int Protocol,
@@ -15,7 +17,8 @@ public sealed record PublicStatus(
     [property: JsonPropertyName("raids")] RaidCounts Raids,
     [property: JsonPropertyName("players_in_raids")] int PlayersInRaids,
     [property: JsonPropertyName("matchmaking")] bool Matchmaking,
-    [property: JsonPropertyName("features")] IReadOnlyList<string> Features)
+    [property: JsonPropertyName("features")] IReadOnlyList<string> Features,
+    [property: JsonPropertyName("registration")] string Registration = "off")
 {
     /// <summary>Current status path.</summary>
     public const string Path = "/ares/v1/status";
@@ -28,7 +31,8 @@ public sealed record PublicStatus(
     {
         (int raids, int inRaids) = players.CurrentRaids;
         return new PublicStatus(1, settings.ServerName, settings.Motd, settings.GameBuild,
-            new RaidCounts(raids, settings.RaidCapacity), inRaids, players.HasAllocator, [FriendsFeature]);
+            new RaidCounts(raids, settings.RaidCapacity), inRaids, players.HasAllocator, [FriendsFeature],
+            settings.Registration.ToWireValue());
     }
 }
 

@@ -51,6 +51,8 @@ public sealed class ConsoleTests
         using HostConsole console = new("plain", TextWriter.Null);
         Type(console, "st");
         Key(console, ConsoleKey.Tab);
+        Assert.Contains("> station\e[0m", console.Render(120, 24), StringComparison.Ordinal);
+        Key(console, ConsoleKey.Tab);
         Assert.Contains("> status\e[0m", console.Render(120, 24), StringComparison.Ordinal);
         Key(console, ConsoleKey.Tab);
         Assert.Contains("> stop\e[0m", console.Render(120, 24), StringComparison.Ordinal);

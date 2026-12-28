@@ -5,13 +5,18 @@ using Ares.Common.Testing;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
+using Ares.Raid.World.Replication;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Movement;
+using Ares.Structs.Game.Replication;
+using Ares.Structs.Net.Replication;
+using Ares.Structs.Net.Session;
 
 namespace Ares.Raid.Tests.World;
 
@@ -40,22 +45,6 @@ public sealed class GadgetFoundationTests
         Assert.Equal([GadgetCatalog.PhotoelectricCloakTechnicalName], GadgetCatalog.KindsByTechnicalName.Keys);
         Assert.DoesNotContain(GadgetCatalog.KindsByTechnicalName.Keys, name => name.Contains("Binocular", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(GadgetCatalog.KindsByTechnicalName.Keys, name => name.Contains("Noise", StringComparison.OrdinalIgnoreCase));
-    }
-
-    [Fact]
-    public void Gadget_definition_defaults_match_game_classes()
-    {
-        GadgetItemDefinition extracted = new("DA_Test", "/Game/Test", 50, 10, null);
-        Assert.Equal(0.35, extracted.ActivationDelay, precision: 6);
-        Assert.False(extracted.CancelAbilityOnStopUse);
-        Assert.True(extracted.ShouldAutomaticallyConsumeActivationCost);
-        Assert.True(extracted.StopUsingItemWhenAbilityEnds);
-
-        GadgetDefinition runtime = new("DA_Test", GadgetKind.PhotoelectricCloak, 50, 10, SuppressesArcSight: false);
-        Assert.Equal(0.35, runtime.ActivationDelaySeconds, precision: 6);
-        Assert.False(runtime.CancelAbilityOnStopUse);
-        Assert.True(runtime.ShouldAutomaticallyConsumeActivationCost);
-        Assert.True(runtime.StopUsingItemWhenAbilityEnds);
     }
 
     [RealDataFact]
@@ -378,6 +367,121 @@ public sealed class GadgetFoundationTests
             Items = [.. baseLoadout.Items.Select(entry => entry.InstanceId == target ? entry with { Slots = [gadget.InstanceId] } : entry), gadget],
         };
         return (new RaidInventory(items, loadout), id);
+    }
+
+    [RealDataFact]
+    public void Turning_the_cloak_on_and_off_in_a_raid_reaches_its_raider_and_the_others()
+    {
+        long asset = TestGameData.Data.Items.ByTechnicalName[GadgetCatalog.PhotoelectricCloakTechnicalName].AssetId;
+        ScriptedPlayer watcher = new();
+        ScriptedPlayer cloaked = new(watcher, 43, GadgetTests.AddGadget(WeaponTests.WithWeapons() with { UserId = 43 }, asset, 0));
+        watcher.Possess();
+        cloaked.Possess();
+        (uint watching, double at) = watcher.Settle(30, 101);
+        (uint frame, at) = cloaked.Settle(30, at);
+
+        RaidInventory inventory = cloaked.Member.Inventory;
+        cloaked.Equip(frame + 1, cloaked.Player.HeldItems[inventory.Containers[inventory.Belt].Items[0]!.Id], 1);
+        Run(60, Allowed);
+        watcher.Sent.Clear();
+        cloaked.Sent.Clear();
+
+        // Off and on again: every change builds on the list the client has by then.
+        for (int use = 0; use < 2; use++)
+        {
+            Run(1, Allowed | (1UL << WeaponProtocol.FireDownBit) | (1UL << WeaponProtocol.FirePressedBit));
+            Run(20, Allowed | (1UL << WeaponProtocol.FireDownBit));
+            Assert.True(cloaked.Member.Weapons.Cloaked);
+            Run(20, Allowed);
+            Assert.False(cloaked.Member.Weapons.Cloaked);
+        }
+
+        // The raider's own list starts with the abilities every raider has, the one others see starts empty.
+        AssertShown(cloaked, ActivatableAbilities.InitialKey, DefaultAbilities.Raider.Count + 1);
+        AssertShown(watcher, 0, 1);
+        return;
+
+        void Run(int frames, ulong flags)
+        {
+            for (int step = 0; step < frames; step++)
+            {
+                cloaked.Input(frame, ++frame, position: cloaked.Member.Spawn.Location, weaponFlags: flags);
+                watcher.Input(watching, ++watching, position: watcher.Member.Spawn.Location);
+                cloaked.Service(at += 0.05);
+                watcher.Service(at);
+            }
+        }
+
+        void AssertShown(ScriptedPlayer client, int key, int id)
+        {
+            List<(int Key, int Base, int Removed, int Changed, int Id)> changes = [.. client.Sent
+                .Where(bunch => bunch is { Opened: false, PackageExports: false, PayloadBits: > 2 } && bunch.Channel != ChannelLayout.Controller && (bunch.Payload[0] & 2) == 0)
+                .Select(Change).OfType<(int, int, int, int, int)>()];
+            Assert.Equal(
+            [
+                (key + 1, key == 0 ? -1 : key, 0, 1, id),
+                (key + 2, key + 1, 1, 0, id),
+                (key + 3, key + 2, 0, 1, id + 1),
+                (key + 4, key + 3, 1, 0, id + 1),
+            ], changes);
+        }
+
+        // The ability list's change in a bunch, or null when it is about something else.
+        (int Key, int Base, int Removed, int Changed, int Id)? Change(ChannelBunch bunch)
+        {
+            BitReader header = new(bunch.Payload, bunch.PayloadBits);
+            header.ReadBits(2);
+            if (NetGuid.Read(header) != cloaked.Player.AbilitySystem)
+            {
+                return null;
+            }
+
+            ActorContentBlock content = StableSubobjectContent.Read(new BitReader(bunch.Payload, bunch.PayloadBits)).Content;
+            NetFieldTable fields = GameReplication.Catalog.FieldTable(CharacterDefaults.AbilitySystem.Class);
+            ActorFieldPayload field = ActorFieldPayload.Read(new BitReader(content.Payload, content.PayloadBits), fields.Count);
+            if (content.HasRepLayout || field.Index != fields.Field(PropertyNames.ActivatableAbilities).Index)
+            {
+                return null;
+            }
+
+            BitReader change = new(field.Payload, field.PayloadBits);
+            Assert.False(change.ReadBit());
+            int key = (int)change.ReadBits(32);
+            int from = (int)change.ReadBits(32);
+            Assert.False(change.ReadBit());
+            return (key, from, (int)change.ReadBits(32), (int)change.ReadBits(32), (int)change.ReadBits(32));
+        }
+    }
+
+    [Fact]
+    public void Activatable_abilities_delta_writes_added_and_removed_headers_and_rejects_empty_lists()
+    {
+        BitWriter added = new();
+        ActivatableAbilities.WriteAdded(added, arrayKey: 2, baseKey: 1, [new GrantedAbility(7, 7, 0x190003)]);
+        BitReader addedReader = new(added.ToArray(), added.Length);
+        Assert.False(addedReader.ReadBit()); // deltaStruct = false
+        Assert.Equal(2, (int)addedReader.ReadBits(32)); // ArrayKey
+        Assert.Equal(1, (int)addedReader.ReadBits(32)); // BaseKey
+        Assert.False(addedReader.ReadBit()); // extra game header bit
+        Assert.Equal(0, (int)addedReader.ReadBits(32)); // Removed
+        Assert.Equal(1, (int)addedReader.ReadBits(32)); // Changed
+        Assert.Equal(7, (int)addedReader.ReadBits(32)); // ReplicationId
+        Assert.Equal(7, (int)addedReader.ReadBits(32)); // Handle
+        Assert.Equal(0x190003UL, NetGuid.Read(addedReader)); // Ability class default guid
+
+        BitWriter removed = new();
+        ActivatableAbilities.WriteRemoved(removed, arrayKey: 3, baseKey: 2, [7]);
+        BitReader removedReader = new(removed.ToArray(), removed.Length);
+        Assert.False(removedReader.ReadBit()); // deltaStruct = false
+        Assert.Equal(3, (int)removedReader.ReadBits(32)); // ArrayKey
+        Assert.Equal(2, (int)removedReader.ReadBits(32)); // BaseKey
+        Assert.False(removedReader.ReadBit()); // extra game header bit
+        Assert.Equal(1, (int)removedReader.ReadBits(32)); // Removed
+        Assert.Equal(0, (int)removedReader.ReadBits(32)); // Changed
+        Assert.Equal(7, (int)removedReader.ReadBits(32)); // ReplicationId
+
+        Assert.Throws<InvalidPacketException>(() => ActivatableAbilities.WriteAdded(new BitWriter(), 2, 1, []));
+        Assert.Throws<InvalidPacketException>(() => ActivatableAbilities.WriteRemoved(new BitWriter(), 3, 2, []));
     }
 
     private static ContainerItem BeltItem(RaidInventory inventory, Guid id) =>

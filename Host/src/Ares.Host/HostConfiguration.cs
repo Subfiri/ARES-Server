@@ -8,6 +8,7 @@ using Ares.Common.Game.Content;
 using Ares.Common.Ipfs;
 using Ares.Common.Security;
 using Ares.Host.Services;
+using Ares.Host.Services.Accounts;
 using Ares.Host.Services.Inventory;
 using Ares.Host.Services.Persistence;
 using Ares.Structs.Core;
@@ -189,6 +190,12 @@ public sealed record HostConfiguration
             throw new CommandLineException("--max-blocked-players must be 0-10000");
         }
 
+        string registrationText = file.GetString(HostOptions.Registration)!;
+        if (!RegistrationModes.TryParse(registrationText, out RegistrationMode registration))
+        {
+            throw new CommandLineException("--registration must be off, invite or open");
+        }
+
         string consoleMode = file.GetString(HostOptions.Console)!;
         string? logFile = file.GetPath(HostOptions.LogFile);
         file.RejectUnknown();
@@ -288,6 +295,7 @@ public sealed record HostConfiguration
                 PartyMaxSize = partyMaxSize,
                 PartyConfirmSeconds = partyConfirmSeconds,
                 MaxBlockedPlayers = maxBlockedPlayers,
+                Registration = registration,
             },
             ConsoleMode = consoleMode,
             LogFile = logFile,

@@ -1,6 +1,6 @@
 namespace Ares.Common.Maps;
 
-/// <summary>What a placed body is of the door, or of the bridge that moves, it belongs to.</summary>
+/// <summary>What a placed body is of the door, of the bridge that moves, or of the ice wall it belongs to.</summary>
 public enum DoorPartKind : byte
 {
     /// <summary>A board or bar nailed over the door: it is there only while the door is barricaded.</summary>
@@ -17,10 +17,16 @@ public enum DoorPartKind : byte
 
     /// <summary>A bridge that moves, where it is while it stands upright.</summary>
     RaisedBridge = 4,
+
+    /// <summary>A wall of ice, while all of it is in the way.</summary>
+    WholeIceWall = 5,
+
+    /// <summary>A wall of ice, while only its upper part is in the way.</summary>
+    HalfIceWall = 6,
 }
 
-/// <summary>A placed body that collides only while its door, or the bridge it is of, is in some state.</summary>
-/// <param name="Placement">Index in <see cref="MapCollision.Placements"/>; the door or bridge is in the placement's cell.</param>
-/// <param name="Door">Name of the actor of the door or bridge in that cell.</param>
-/// <param name="Kind">What the body is of the door or bridge.</param>
+/// <summary>A placed body that collides only while its door, or the bridge or ice wall it is of, is in some state.</summary>
+/// <param name="Placement">Index in <see cref="MapCollision.Placements"/>; the door, bridge or wall is in the placement's cell.</param>
+/// <param name="Door">Name of the actor of the door, bridge or wall in that cell.</param>
+/// <param name="Kind">What the body is of the door, bridge or wall.</param>
 public readonly record struct DoorPart(int Placement, string Door, DoorPartKind Kind);

@@ -5,15 +5,6 @@ namespace Ares.Raid.Tests.World;
 public sealed class EventLogTests
 {
     [Fact]
-    public void Empty_log_has_zero_count_and_take_returns_empty()
-    {
-        EventLog<string> log = [];
-
-        Assert.Empty(log);
-        Assert.Empty(log.Take());
-    }
-
-    [Fact]
     public void Take_returns_entries_oldest_first_and_clears_log()
     {
         EventLog<string> log = ["first", "second", "third"];

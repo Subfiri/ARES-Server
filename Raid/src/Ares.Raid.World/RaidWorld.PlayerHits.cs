@@ -44,7 +44,7 @@ public sealed partial class RaidWorld
             attacker: hit.Shooter, bone: hit.Hit.BoneName.Text);
     }
 
-    // Lands a bullet that hit neither an ARC nor a player on the mine, the weak point or the missile it hit, if it did.
+    // Lands a bullet that hit neither an ARC nor a player on the mine, the weak point, the missile or the wall of ice it hit, if it did.
     private void HitDevice(BulletHit hit)
     {
         // A missile has a single point of health, so any shot that hurts will do.
@@ -56,25 +56,7 @@ public sealed partial class RaidWorld
         HitMine(hit);
         HitBuriedMine(hit);
         HurtWeakPoint(hit);
-        HitIceBlocker(hit);
-    }
-
-    // Lands a player's bullet on the ice wall matching the client-reported hit actor, if any.
-    private void HitIceBlocker(BulletHit hit)
-    {
-        if (IceBlockers is not { } blockers || hit.Actor == 0 || hit.Shot is not { Damage: { Damage.Physical: > 0 } damage } shot)
-        {
-            return;
-        }
-
-        int index = blockers.FindByNetworkActor(hit.Actor);
-        if (index < 0)
-        {
-            return;
-        }
-
-        IceBlockerDamageKind kind = shot.Burn is not null ? IceBlockerDamageKind.Fire : IceBlockerDamageKind.Physical;
-        blockers.ApplyDamage(index, damage.Damage.Physical, kind);
+        HurtWall(hit);
     }
 
     /// <summary>What a client's hit on an object landed on.</summary>
@@ -119,7 +101,7 @@ public sealed partial class RaidWorld
         _ = victim.Burning.Apply(burn, source, WorldSeconds(Clock()));
     }
 
-    // The pellets of a player's energy shotgun hit ARCs, players and weak points: a bullet hit for each of them. The client says how
+    // The pellets of a player's energy shotgun hit ARCs, players, weak points and walls of ice: a bullet hit for each of them. The client says how
     // far the pellets went, not their directions, so a hit lies on the shot's middle line. The parts of one body it names
     // share the full damage of the shot.
     private void Strike(RaidPlayer player, PelletStrike strike)
@@ -131,7 +113,7 @@ public sealed partial class RaidWorld
             int before = landed.GetValueOrDefault(target.Actor);
             BulletHitTarget? body = arc is not null ? BulletHitTarget.Arc
                 : victim != 0 ? BulletHitTarget.Player
-                : IsWeakPoint(target.Actor) || Arcs.ShootableMissile(target.Actor) is not null ? BulletHitTarget.World
+                : IsWeakPoint(target.Actor) || IsIceWall(target.Actor) || Arcs.ShootableMissile(target.Actor) is not null ? BulletHitTarget.World
                 : null;
             if (body is not { } struck || strike.Shot.Together(target.Pellets, before) is not { } shot)
             {

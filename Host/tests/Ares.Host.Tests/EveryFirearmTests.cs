@@ -28,7 +28,8 @@ public sealed class EveryFirearmTests : IDisposable
             Assert.True(Move(store, TestCatalog.Branches.MainWeapon) == 200, firearm);
             Assert.Equal(gun.InstanceId, store.Inventory.Loadout.MainWeapon?.InstanceId);
             Assert.True(Move(store, TestCatalog.Branches.SecondaryWeapon) == 200, firearm);
-            Assert.Equal((null, gun.InstanceId), (store.Inventory.Loadout.MainWeapon, store.Inventory.Loadout.SecondaryWeapon?.InstanceId));
+            PlayerLoadoutState loadout = store.Inventory.Loadout;
+            Assert.Equal((null, gun.InstanceId), (loadout.MainWeapon, loadout.SecondaryWeapon?.InstanceId));
             Assert.True(Move(store, TestCatalog.Branches.Backpack) == 200, firearm);
             Assert.Equal(gun.Durability, Assert.Single(store.Inventory.Loadout.Backpack.Items).Durability);
         }

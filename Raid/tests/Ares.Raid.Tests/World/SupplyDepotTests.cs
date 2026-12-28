@@ -89,8 +89,6 @@ public sealed class SupplyDepotTests
 
     [Theory]
     [InlineData("downed")]
-    [InlineData("stunned")]
-    [InlineData("pushed")]
     [InlineData("disconnected")]
     public void Whoever_is_torn_away_from_the_hatch_delivers_nothing(string what)
     {

@@ -75,8 +75,9 @@ public sealed class WorkshopCraftingTests : IDisposable
 
         Assert.Equal(200, Craft(store, recipe).StatusCode);
 
-        Assert.Equal(Reward(recipe).Amount, Amount(store.Inventory, Reward(recipe).GameAssetId));
-        Assert.All(Cost(recipe), price => Assert.Equal(0, Amount(store.Inventory, price.GameAssetId)));
+        PlayerInventory after = store.Inventory;
+        Assert.Equal(Reward(recipe).Amount, Amount(after, Reward(recipe).GameAssetId));
+        Assert.All(Cost(recipe), price => Assert.Equal(0, Amount(after, price.GameAssetId)));
     }
 
     [RealDataFact]
@@ -95,8 +96,9 @@ public sealed class WorkshopCraftingTests : IDisposable
 
         Assert.Equal(3, errors.Count(error => error is null));
         Assert.Equal(5, errors.Count(error => error == "offer_cost_not_met"));
-        Assert.Equal(Reward(recipe).Amount * 3, Amount(store.Inventory, Reward(recipe).GameAssetId));
-        Assert.All(Cost(recipe), price => Assert.Equal(0, Amount(store.Inventory, price.GameAssetId)));
+        PlayerInventory after = store.Inventory;
+        Assert.Equal(Reward(recipe).Amount * 3, Amount(after, Reward(recipe).GameAssetId));
+        Assert.All(Cost(recipe), price => Assert.Equal(0, Amount(after, price.GameAssetId)));
     }
 
     [RealDataFact]

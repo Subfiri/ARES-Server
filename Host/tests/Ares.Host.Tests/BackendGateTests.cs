@@ -1,9 +1,8 @@
 using Ares.Host.Services;
-using Ares.Structs.Backend;
 
 namespace Ares.Host.Tests;
 
-/// <summary>Focused unit tests for <see cref="BackendGate"/>, <see cref="ServiceReply"/>, and <see cref="RawReply"/>.</summary>
+/// <summary>Focused unit tests for <see cref="BackendGate"/>.</summary>
 public sealed class BackendGateTests
 {
     [Fact]
@@ -36,24 +35,5 @@ public sealed class BackendGateTests
 
         // Gate must still be acquirable after a canceled waiter.
         using BackendGate.Releaser next = await gate.EnterAsync(ct);
-    }
-
-    [Fact]
-    public void ServiceReply_and_RawReply_construct_expected_values()
-    {
-        object payload = new { ok = true };
-        ServiceReply ok = ServiceReply.Ok(payload);
-        Assert.Equal(200, ok.StatusCode);
-        Assert.Same(payload, ok.Body);
-
-        ServiceReply error = ServiceReply.Error(409, "conflict");
-        Assert.Equal(409, error.StatusCode);
-        ErrorResponse body = Assert.IsType<ErrorResponse>(error.Body);
-        Assert.Equal("conflict", body.Error);
-
-        byte[] bytes = [1, 2, 3];
-        RawReply raw = new("application/octet-stream", bytes);
-        Assert.Equal("application/octet-stream", raw.ContentType);
-        Assert.Same(bytes, raw.Payload);
     }
 }

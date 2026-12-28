@@ -151,9 +151,10 @@ public sealed class ComponentReaderTests
     {
         byte[] body =
         [
-            .. Header(BodyInstanceMembers.CollisionEnabled, BodyInstanceMembers.Unknown20, BodyInstanceMembers.CollisionProfileName, BodyInstanceMembers.Unknown33,
-                BodyInstanceMembers.Unknown48, BodyInstanceMembers.Unknown49),
+            .. Header(BodyInstanceMembers.CollisionEnabled, BodyInstanceMembers.Unknown11, BodyInstanceMembers.Unknown20, BodyInstanceMembers.CollisionProfileName,
+                BodyInstanceMembers.Unknown33, BodyInstanceMembers.Unknown48, BodyInstanceMembers.Unknown49),
             (byte)CollisionEnabled.QueryOnly,
+            1,
             1,
             .. Name(2),
             .. BitConverter.GetBytes(40f),

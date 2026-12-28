@@ -95,7 +95,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-4-4-0"></a>Photoelectric Cloak | Present | Hides you from ARC sight while it is on and uses up gadget power. Not tried in a raid yet, and your own view of it is not synced. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-0"></a>Photoelectric Cloak | Present | Hides you from ARC sight while it is on and uses up gadget power. Not tried in a raid yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-1"></a>Basic Camera | Present | Takes photos, zooms and turns around for selfies; photos count for quests. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-2"></a>Advanced Camera | Present | Works like the Basic Camera, with focus and aperture set by hand. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-3"></a>Binoculars | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |

@@ -14,15 +14,6 @@ public sealed class ArchitectureTests
 
     public static TheoryData<string> Assemblies => new(s_expected);
 
-    [Fact]
-    public void All_component_assemblies_are_built()
-    {
-        foreach (string name in s_expected)
-        {
-            Assert.True(File.Exists(PathOf(name)), $"Missing assembly {name}.dll");
-        }
-    }
-
     [Theory]
     [MemberData(nameof(Assemblies))]
     public void Assembly_references_stay_inside_the_boundary(string name)

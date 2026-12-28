@@ -110,6 +110,7 @@ internal static class HostOptions
         "Seconds party members have to confirm the ticket their leader started", Text(HostSettings.DefaultPartyConfirmSeconds));
     internal static HostOption MaxBlockedPlayers { get; } = new("max-blocked-players", "<n>", "Most players one player can block",
         Text(HostSettings.DefaultMaxBlockedPlayers));
+    internal static HostOption Registration { get; } = new("registration", "<mode>", "Self-registration mode: off, invite or open", "off");
     internal static HostOption AuthKeyFile { get; } = new("auth-key-file", "<f>", "Identity signing key, 32-4096 bytes", DefaultNote: "none; a new random key at each start");
     internal static HostOption ArchiveKeysFile { get; } = new("archive-keys-file", "<list>",
         "Game archive keys for ARES-Launcher, required: keys files, URLs or ipfs://<cid>, comma-separated, first usable wins", "archive-keys.txt");
@@ -129,7 +130,7 @@ internal static class HostOptions
     internal static IReadOnlyList<HostOption> Settings { get; } =
     [
         Port, Bind, PublicOrigin, AllowNetworkClients, MongoDbUri, MongoDbUriFile, MongoDbDatabase, RaidExecutable, SessionControlTokenFile,
-        RaidPlayers, RaidFillSeconds, RaidStartAttempts, RaidPort, RaidControlPort, AdminPort, RaidMaps, MapConditions, RaidLighting, LootCullDistance, ExtractionSeconds, ExtractionReadySeconds, ExploitTrapResetSeconds, HatchOpenSeconds, OverweightSlowdownPercent, ShieldSkillSlowdownPercent, GearWearRate, RaidStartElapsedSeconds, GameDataDirectory, ContentDirectory, StashUpgradeCoins, BonusStashUpgradeValue, EnvoyRotationStart, EnvoyRotationDays, SkillResetCoins, ClientFeatureFlags, VoicePort, VoiceAddress, VoiceUrl, PartyMaxSize, PartyConfirmSeconds, MaxBlockedPlayers, AuthKeyFile,
+        RaidPlayers, RaidFillSeconds, RaidStartAttempts, RaidPort, RaidControlPort, AdminPort, RaidMaps, MapConditions, RaidLighting, LootCullDistance, ExtractionSeconds, ExtractionReadySeconds, ExploitTrapResetSeconds, HatchOpenSeconds, OverweightSlowdownPercent, ShieldSkillSlowdownPercent, GearWearRate, RaidStartElapsedSeconds, GameDataDirectory, ContentDirectory, StashUpgradeCoins, BonusStashUpgradeValue, EnvoyRotationStart, EnvoyRotationDays, SkillResetCoins, ClientFeatureFlags, VoicePort, VoiceAddress, VoiceUrl, PartyMaxSize, PartyConfirmSeconds, MaxBlockedPlayers, Registration, AuthKeyFile,
         ArchiveKeysFile, ServerName, Motd, GameBuildId, RaidCapacity, LogFile, Console,
     ];
 

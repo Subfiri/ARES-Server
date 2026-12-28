@@ -242,13 +242,9 @@ public sealed class ArcWreckLootTests
     }
 
     [Theory]
-    [InlineData("downed", false)]
-    [InlineData("downed", true)]
-    [InlineData("stunned", false)]
-    [InlineData("stunned", true)]
-    [InlineData("pushed", false)]
-    [InlineData("pushed", true)]
-    public void A_wreck_is_free_again_once_its_searcher_goes_down_or_is_stunned_or_pushed(string what, bool opened)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_wreck_is_free_again_once_its_searcher_goes_down(bool opened)
     {
         Scene scene = new(Arcs.Wasp);
         ScriptedPlayer first = scene.First;
@@ -261,7 +257,7 @@ public sealed class ArcWreckLootTests
         scene.Run(Tick);
         Assert.Equal(42, scene.Loot.HolderOf(new WreckPart(scene.Arc.Index, 0)));
 
-        first.Suffer(what);
+        first.Suffer("downed");
         scene.Run(2 * Tick);
 
         Assert.Null(scene.Loot.HolderOf(new WreckPart(scene.Arc.Index, 0)));

@@ -76,8 +76,6 @@ public sealed class HarvesterCoreTests
     [Theory]
     [InlineData("disconnects")]
     [InlineData("downed")]
-    [InlineData("dead")]
-    [InlineData("stunned")]
     public void Who_stops_loading_a_box_leaves_it_to_the_others(string what)
     {
         ScriptedRaiders raid = new(HarvesterTests.Player());

@@ -227,6 +227,9 @@ public sealed partial class WorldArcs : IArcSurroundings
 
     ArcBlastHits? IArcSurroundings.Reach(WorldArc arc, ArcExplosion explosion, Vector3D origin) => Reach(arc, explosion, origin);
 
+    ArcBlastHits? IArcSurroundings.WouldReach(WorldArc arc, ArcExplosion explosion, Vector3D origin) =>
+        Blast?.Resolve(explosion, origin, Players?.Invoke() ?? [], Bodies.Where(other => other.Index != arc.Index));
+
     void IArcSurroundings.Hurt(WorldArc arc, ArcExplosion explosion, Vector3D origin, ArcBlastHits? hits, double now, ArcDamageType type) =>
         Hurt(arc, explosion, origin, hits, now, type);
 

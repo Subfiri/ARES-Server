@@ -117,6 +117,22 @@ public sealed class LootProfileRollsTests
         Assert.InRange(weightedShare, 0.72, 0.88);
     }
 
+    // The contents of a raid's seed depend on it.
+    [Fact]
+    public void A_pick_draws_one_random_number_an_integer_when_all_weights_are_equal()
+    {
+        string[] items = [Fabric, Wires, Gem];
+        for (int seed = 0; seed < 50; seed++)
+        {
+            (Random used, Random expected) = (new Random(seed), new Random(seed));
+
+            Assert.Equal(items[expected.Next(items.Length)], MergedLootProfile.Pick(items, static _ => 2, used));
+            Assert.Equal((expected.NextDouble() * 8) switch { < 1 => Fabric, < 3 => Wires, _ => Gem },
+                MergedLootProfile.Pick(items, static item => item switch { Fabric => 1, Wires => 2, _ => 5 }, used));
+            Assert.Equal(expected.Next(), used.Next());
+        }
+    }
+
     [Fact]
     public void An_added_item_bypasses_placement_lists_with_its_amount_and_tier()
     {

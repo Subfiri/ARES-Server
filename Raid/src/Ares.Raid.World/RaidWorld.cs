@@ -69,7 +69,6 @@ public sealed partial class RaidWorld
         LevelPackages = new HashSet<string>([map.MapPackage, .. map.StreamingCells, .. Frigate is null ? Array.Empty<string>() : [Frigate.LevelPackage]], StringComparer.Ordinal);
         (ActiveDataLayers, IReadOnlyList<string> loadedLayers) = DataLayerNames(map, lighting, round);
         DoorStates = new DoorStates(map.Doors, ActiveDataLayers) { InTheWay = InTheWay };
-        IceBlockers = map.IceBlockers.IsDefaultOrEmpty ? null : IceBlockerStates.FromExtracted(map.IceBlockers, map: worlds.Collision?.Map);
         Bunker = HiddenBunkerStates.Of(map.HiddenBunker, map.Doors, DoorStates, ActiveDataLayers, seed);
         BunkerCatalog = worlds.HiddenBunker;
         Downloads = BunkerDownloadStates.Of(map.HiddenBunker, ActiveDataLayers, Attended);
@@ -100,6 +99,8 @@ public sealed partial class RaidWorld
         Launchers = ZiplineLauncherStates.Of(map.ZiplineLaunchers, ActiveDataLayers);
         BridgeCatalog = worlds.Bridges;
         Bridges = BridgeStates.Of(map.Bridges, ActiveDataLayers, GameData.Bridges);
+        IceBlockerCatalog = worlds.IceBlockers;
+        IceBlockers = IceBlockerCatalog is null ? null : new IceBlockerStates(map.IceBlockers, place => FlashFreezes?.Over(place) == true);
         Extraction = worlds.Extraction;
         ExtractionStates = new ExtractionStates(Extraction.Points, GameData.Settings);
         _barriers = [.. from door in Doors.Doors
@@ -176,8 +177,7 @@ public sealed partial class RaidWorld
             {
                 Air = GameData.AirNavigation,
                 Blockers = SightBlockers,
-                Doors = new DoorCollision(trees.Map, map.Doors, DoorStates, Bridges),
-                IceBlockers = IceBlockers is { } iceBlockers ? new IceBlockerCollision(trees.Map, iceBlockers) : null,
+                Doors = new DoorCollision(trees.Map, map.Doors, DoorStates, Bridges, IceBlockers),
             }
             : null;
         Loot = new LootCatalog(GameData, replication, round.ContentQuery, ActiveDataLayers, seed, lootRules,
@@ -207,6 +207,8 @@ public sealed partial class RaidWorld
             HearingScale = now => Hazards.Wind?.StrongAt(WorldSeconds(now)) == true ? GameData.StormSenses.Hearing : 1,
             GroundPaths = GameData.GroundPaths(worlds.BridgeDecks, Bridges is { } bridges ? bridges.IsFlat : null),
             BulletLanded = hit => ApplyArcBullet(hit),
+            WorldStruck = HurtWall,
+            Blasted = BlastWalls,
             FlameLanded = ApplyArcFlame,
             GroundFireLanded = ApplyGroundFire,
             Blast = new ArcBlast(Collision, PlayerStartCapsule.Group),
@@ -228,12 +230,7 @@ public sealed partial class RaidWorld
         FirearmProjectiles = new ProjectileClasses(GameData.Data.Items.Firearms.Select(firearm => firearm.Projectile).OfType<FirearmProjectile>(), Imports);
         Rounds = new LaunchedRounds(Arcs, Collision, PlayerStartCapsule.Group, GameData.PlayerHitZones, SensedPlayers, ApplyRound);
         MeleeHits = new MeleeHits(this);
-        ShotValidation = new ShotValidator(Collision, GameData.Settings);
-        BulletHits.Sink = new ArcHitReactions(Arcs, GameData.BulletImpacts, Shooter, hit => ApplyPlayerBullet(hit))
-        {
-            OtherHit = HitDevice,
-            Validator = ShotValidation,
-        };
+        BulletHits.Sink = new ArcHitReactions(Arcs, GameData.BulletImpacts, Shooter, hit => ApplyPlayerBullet(hit)) { OtherHit = HitDevice };
         LooseLoot = LooseLoot.Roll(GameData.LooseRolls, map.LooseItemSockets, lootRules, GameData.LootRules, ActiveDataLayers, seed, Collision,
             GameData.Items.PickupBodies);
         LooseLoot.Place(Pickups);
@@ -255,7 +252,7 @@ public sealed partial class RaidWorld
             HarvesterCore?.Boxes ?? 0, HarvesterCore?.WeakPoints ?? 0, BeaconPanels?.Count ?? 0, TowerBoxes?.Count ?? 0, Husks?.Count ?? 0,
             FlashFreezes is null ? 0 : 1, FlashFreezes?.Lamps ?? 0, QuestObjects.Count, Launchers?.Count ?? 0,
             Bridges?.Devices.Bridges.Length ?? 0, Bridges?.Devices.Levers.Length ?? 0, SupplyDepots?.Count ?? 0, BirdFlocks?.Count ?? 0,
-            CrashedArcs?.States.Count ?? 0, LandedProbes?.States.Count ?? 0, PowerStations?.Count ?? 0, SignalCircuits?.Count ?? 0);
+            CrashedArcs?.States.Count ?? 0, LandedProbes?.States.Count ?? 0, IceBlockers?.Count ?? 0, PowerStations?.Count ?? 0, SignalCircuits?.Count ?? 0);
         Debris = new FallingDebris(Beacons, Collision, Channels.BeaconDebris.Count, GameData.EmperorBeacons.DebrisHeight, seed, (debris, place, random) =>
             debris.Container is { } container ? FillHatch(container.LootType, debris.ActorClass, container.SlotCount, lootValues.At(place), random) : []);
         DebrisBunches = new DebrisBunches(replication, beaconExports, Debris);
@@ -488,11 +485,6 @@ public sealed partial class RaidWorld
     /// <summary>Door state of this raid.</summary>
     public DoorStates DoorStates { get; }
 
-    /// <summary>The map's breakable/meltable ice blockers, or null on a map without any.</summary>
-    private IceBlockerStates? IceBlockers { get; }
-
-    private double? _lastIceBlockerWorld;
-
     /// <summary>The map's distant ARC activity actor, or null when the game data has none.</summary>
     public DistantLandingCatalog? LandingCatalog { get; }
 
@@ -552,9 +544,6 @@ public sealed partial class RaidWorld
 
     /// <summary>The bullet hits the raid's players reported.</summary>
     public BulletHits BulletHits { get; } = new();
-
-    /// <summary>Server-side shot validation for distance, cadence, aim cone, and wall obstruction.</summary>
-    public ShotValidator ShotValidation { get; }
 
     /// <summary>
     /// Where damage to the raid's players goes through: it applies each hit to the player's vitals and logs it. Called on the
@@ -724,29 +713,12 @@ public sealed partial class RaidWorld
         LootStates.Advance(world);
         AdvanceCarrying(world);
         DoorStates.Advance(now);
-        AdvanceIceBlockers(world);
         DropFromGone(now);
         ExploitAreas.Advance(now, PlayerLocations());
         HatchStates.Advance(world);
         ExtractionStates.Advance(world, PlayersInside);
         Pings.Advance(now);
         AdvanceQuests(now);
-    }
-
-    // Advances refreeze timers on cleared ice blockers using elapsed world seconds.
-    private void AdvanceIceBlockers(double world)
-    {
-        if (IceBlockers is not { } blockers)
-        {
-            return;
-        }
-
-        if (_lastIceBlockerWorld is { } previous && world > previous)
-        {
-            blockers.Advance(world - previous);
-        }
-
-        _lastIceBlockerWorld = world;
     }
 
     // Lets what rested on a part of a door or on something that landed fall once that is gone.
@@ -845,6 +817,7 @@ public sealed partial class RaidWorld
             Launchers?.Advance(world);
             Bridges?.Advance(world);
             FlashFreezes?.Advance(world, Timer.Elapsed(now));
+            IceBlockers?.Advance(world);
             Lockers?.Advance(world);
             Husks?.Advance(world);
             AdvanceFallenArcs(now, world);

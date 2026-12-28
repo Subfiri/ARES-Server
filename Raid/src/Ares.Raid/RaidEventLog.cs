@@ -83,11 +83,6 @@ internal sealed class RaidEventLog(JsonEventLog log, Func<RaidWorld?> currentRai
             log.Write("raid_bullet_hit", entry);
         }
 
-        foreach (string entry in raid.ShotValidation.Events.Take())
-        {
-            log.Write("raid_shot_validation", entry);
-        }
-
         foreach (string entry in raid.BulletHits.RawPayloads.Skip(_raid.BulletPayloads))
         {
             log.Write("raid_bullet_call_hex", entry);

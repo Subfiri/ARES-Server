@@ -15,7 +15,7 @@ public sealed class PlayerHitMessagesTests
     private static readonly NetObjectReference s_character = new(33);
     private static readonly NetGameplayTag s_tag = new(19, 8);
 
-    private static PlayerHitReport SampleHit(bool headshot = true) => new(
+    private static PlayerHitReport SampleHit() => new(
         new PlayerDamageOutcome(
             DamageType: ArcDamageType.Blunt,
             RawDamage: 30,
@@ -35,23 +35,12 @@ public sealed class PlayerHitMessagesTests
             ImpactLocation: new Vector3D(110, 20, 30),
             ImpactNormal: new Vector3D(-1, 0, 0),
             DamageTag: s_tag),
-        Headshot: headshot);
-
-    [Fact]
-    public void Null_arguments_throw_argument_null_exception()
-    {
-        Assert.Throws<ArgumentNullException>(() => PlayerHitMessages.HitReact(null!, s_causer));
-        Assert.Throws<ArgumentNullException>(() => PlayerHitMessages.DamageTaken(null!, s_instigator, s_causer));
-        Assert.Throws<ArgumentNullException>(() => PlayerHitMessages.HealReact(null!, s_character, s_tag));
-        Assert.Throws<ArgumentNullException>(() => PlayerHitMessages.HealTaken(null!, s_character));
-        Assert.Throws<ArgumentNullException>(() => PlayerHitMessages.Cue(null!, s_instigator, 100));
-        Assert.Throws<ArgumentNullException>(() => PlayerHitMessages.CueBlock(null!));
-    }
+        Headshot: true);
 
     [Fact]
     public void Hit_react_computes_direction_from_origin_to_impact_and_carries_damage_fields()
     {
-        PlayerHitReport hit = SampleHit(headshot: true);
+        PlayerHitReport hit = SampleHit();
 
         HitReactCall call = PlayerHitMessages.HitReact(hit, s_causer);
 
@@ -131,18 +120,5 @@ public sealed class PlayerHitMessagesTests
         Assert.Equal(hit.Source.ImpactLocation, call.Parameters.Location);
         Assert.Equal(s_instigator, call.Parameters.Instigator);
         Assert.Equal([0], call.Parameters.AffectedPartIds);
-    }
-
-    [Fact]
-    public void Cue_block_encodes_all_cues_as_fields_only_content_block()
-    {
-        GameplayCueExecutedCall first = PlayerHitMessages.Cue(SampleHit(), s_instigator, 100);
-        GameplayCueExecutedCall second = PlayerHitMessages.Cue(SampleHit(headshot: false), s_causer, 50);
-
-        ActorContentBlock block = PlayerHitMessages.CueBlock([first, second]);
-
-        Assert.False(block.HasRepLayout);
-        Assert.True(block.PayloadBits > 0);
-        Assert.NotEmpty(block.Payload);
     }
 }

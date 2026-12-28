@@ -9,30 +9,25 @@ namespace Ares.Common.Tests;
 /// </summary>
 public sealed class ArchitectureTests
 {
-    private static readonly string[] s_expected = ["Ares.Common", "Ares.Common.Control", "Ares.Common.Control.Server", "Ares.Common.Game", "Ares.Common.GameData", "Ares.Common.Maps"];
+    private static readonly string[] s_expected = ["Ares.Common", "Ares.Common.Control", "Ares.Common.Control.Server", "Ares.Common.Game", "Ares.Common.GameData", "Ares.Common.Ipfs", "Ares.Common.Maps"];
     private static readonly string[] s_allowedPrefixes = ["System", "netstandard", "mscorlib", "Microsoft.Extensions.", "Microsoft.AspNetCore.", "Ares.Structs.", "Ares.Common"];
 
-    public static TheoryData<string> Assemblies => new(s_expected);
+    // Only the project that fetches archive keys may use the libp2p packages.
+    private static readonly string[] s_ipfsPrefixes = [.. s_allowedPrefixes, "Nethermind.Libp2p.", "Nethermind.Multiformats."];
 
-    [Fact]
-    public void All_component_assemblies_are_built()
-    {
-        foreach (string name in s_expected)
-        {
-            Assert.True(File.Exists(PathOf(name)), $"Missing assembly {name}.dll");
-        }
-    }
+    public static TheoryData<string> Assemblies => new(s_expected);
 
     [Theory]
     [MemberData(nameof(Assemblies))]
     public void Assembly_references_stay_inside_the_boundary(string name)
     {
+        string[] allowedPrefixes = name == "Ares.Common.Ipfs" ? s_ipfsPrefixes : s_allowedPrefixes;
         AssemblyName[] references = Assembly.LoadFrom(PathOf(name)).GetReferencedAssemblies();
         string[] outside =
         [
             .. references
                 .Select(reference => reference.Name ?? "")
-                .Where(reference => !s_allowedPrefixes.Any(prefix => reference.StartsWith(prefix, StringComparison.Ordinal))),
+                .Where(reference => !allowedPrefixes.Any(prefix => reference.StartsWith(prefix, StringComparison.Ordinal))),
         ];
         Assert.True(outside.Length == 0, $"{name} references assemblies outside the Common component's boundary: {string.Join(", ", outside)}");
     }

@@ -125,6 +125,13 @@ internal interface IArcSurroundings
     /// <returns>Whom it reaches; null when explosions reach no one.</returns>
     ArcBlastHits? Reach(WorldArc arc, ArcExplosion explosion, Vector3D origin);
 
+    /// <summary>The players and the other ARCs an ARC's explosion would reach, without it going off: nothing else notices.</summary>
+    /// <param name="arc">The ARC, which it would not reach.</param>
+    /// <param name="explosion">The explosion.</param>
+    /// <param name="origin">Where it would go off, in world centimetres.</param>
+    /// <returns>Whom it would reach; null when explosions reach no one.</returns>
+    ArcBlastHits? WouldReach(WorldArc arc, ArcExplosion explosion, Vector3D origin);
+
     /// <summary>An ARC's explosion hurts those it reached.</summary>
     /// <param name="arc">The ARC.</param>
     /// <param name="explosion">The explosion.</param>

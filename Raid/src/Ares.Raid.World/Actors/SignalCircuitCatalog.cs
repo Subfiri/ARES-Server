@@ -87,12 +87,9 @@ public sealed class SignalCircuitCatalog : IPlacedDevices<SignalDevice>
     {
         yield return new StaticSubobjectContent(_signals[device], _replication.Encode(SignalCircuitClasses.SignalComponentClass, new Dictionary<string, object?>
         {
-            [PropertyNames.Progress] = new Dictionary<string, object?>
-            {
-                [PropertyNames.Current] = state.Progress,
-                [PropertyNames.Required] = state.Required,
-                [PropertyNames.Satisfied] = state.Satisfied,
-            },
+            [$"{PropertyNames.Progress}.{PropertyNames.Current}"] = state.Progress,
+            [$"{PropertyNames.Progress}.{PropertyNames.Required}"] = state.Required,
+            [$"{PropertyNames.Progress}.{PropertyNames.Satisfied}"] = state.Satisfied,
             [PropertyNames.State] = (ulong)state.State,
             [PropertyNames.LastStateChangeTime] = state.ChangedAt,
         }));

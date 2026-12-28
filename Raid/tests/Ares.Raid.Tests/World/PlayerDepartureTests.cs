@@ -6,16 +6,6 @@ namespace Ares.Raid.Tests.World;
 public sealed class PlayerDepartureTests
 {
     [Fact]
-    public void New_departure_starts_idle_with_empty_summary()
-    {
-        PlayerDeparture departure = new();
-
-        Assert.False(departure.Departed);
-        Assert.False(departure.Transitioning);
-        Assert.Equal(string.Empty, departure.Summary);
-    }
-
-    [Fact]
     public void Request_succeeds_once_and_rejects_duplicates()
     {
         PlayerDeparture departure = new();

@@ -97,6 +97,7 @@ public sealed class MapData
         // Gameplay tags ignore case, and maps do spell a group differently from the round configuration that names it.
         RoundLightingGroups = GameDataIndex.Unique(content.RoundLightingGroups.Select(group => (group.Tag, group.Choices)), $"round lighting group of {WorldName}",
             StringComparer.OrdinalIgnoreCase);
+        SelectableLightings = [.. LightingScenarios.Where(row => row.Weight > 0 || !RoundLightingGroups.Values.Any(group => group.Any(choice => choice.Tag == row.Tag)))];
         ExtractionModels = GameDataIndex.Unique(content.ExtractionModels.Select(model => (model.Kind, model)), $"kind of extraction point of {WorldName}");
         ExtractionPoints = content.ExtractionPoints;
         if (ExtractionPoints.Where(point => !ExtractionModels.ContainsKey(point.Kind)).Select(point => point.Actor).FirstOrDefault() is { } unknown)
@@ -252,8 +253,25 @@ public sealed class MapData
     /// <summary>The scenes a regular raid draws its lighting from by weight, in lookup order: those with a weight.</summary>
     public ImmutableArray<LightingScenario> RaidLightings { get; }
 
+    /// <summary>
+    /// The scenes an operator can set for a regular raid, in lookup order: <see cref="RaidLightings"/> and those nothing draws.
+    /// A scene that only comes with a map condition, such as Night Raid's, is none of them.
+    /// </summary>
+    public ImmutableArray<LightingScenario> SelectableLightings { get; }
+
     /// <summary>The lighting choices of each round lighting group, in asset order.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<WeightedLighting>> RoundLightingGroups { get; }
+
+    /// <summary>Whether a round configuration specifies lighting choices of its own on this map.</summary>
+    /// <param name="round">The raid's round configuration.</param>
+    /// <returns>True when <paramref name="round"/> names a lighting group with at least one valid weighted choice on this map.</returns>
+    public bool HasRoundLightings(RoundConfiguration round)
+    {
+        ArgumentNullException.ThrowIfNull(round);
+        return round.LightingGroup is { } group
+            && RoundLightingGroups.TryGetValue(group, out IReadOnlyList<WeightedLighting>? choices)
+            && choices.Any(choice => choice.Weight > 0 && LightingScenarios.Any(row => row.Tag == choice.Tag));
+    }
 
     /// <summary>
     /// What a raid under a round configuration draws its lighting from: the choices of its lighting group, or the map's

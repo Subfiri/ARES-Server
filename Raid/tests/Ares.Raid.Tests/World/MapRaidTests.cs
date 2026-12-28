@@ -91,6 +91,28 @@ public sealed class MapRaidTests
 
     [Theory]
     [MemberData(nameof(Maps))]
+    public void Every_weather_no_map_condition_brings_can_be_set(string name)
+    {
+        RaidGameData data = Load(name);
+        Assert.Empty(data.Map.RaidLightings.Except(data.Map.SelectableLightings));
+
+        foreach (LightingScenario scenario in data.Map.SelectableLightings)
+        {
+            RaidWorlds worlds = new(data, () => 0, lighting: scenario.Tag, random: () => 0);
+            worlds.Prepare(Guid.NewGuid().ToString(), [1]);
+            Assert.Equal(scenario.Tag, worlds.Current!.Lighting);
+        }
+
+        // The night belongs to Night Raid.
+        foreach (LightingScenario night in data.Map.LightingScenarios.Where(row => row.Tag is "Lighting.Night" or "Lighting.Night.FrozenTrail"))
+        {
+            Assert.DoesNotContain(night, data.Map.SelectableLightings);
+            Assert.Throws<ArgumentException>(() => new RaidWorlds(data, () => 0, lighting: night.Tag));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Maps))]
     public void The_client_gets_every_way_out_once_its_levels_are_visible(string name)
     {
         ScriptedPlayer session = Playing(name);

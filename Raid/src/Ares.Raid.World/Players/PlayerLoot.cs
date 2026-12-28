@@ -29,10 +29,14 @@ internal sealed class PlayerLoot : ILootingFamily
     private const int RequestLog = 40;
     private const int FailureLog = 16;
 
+    /// <summary>Containers in a page of what the client knows of them.</summary>
+    internal const int KnownPageSize = 32;
+
     private readonly ChannelRange _channels;
     // The last state each container's client copy got, or null while the client does not have it. Immutable, so that the
-    // copy made for a packet shares it: it covers the whole map and rarely changes.
-    private ImmutableArray<LootView?> _known = [];
+    // copy made for a packet shares it: it covers the whole map. In pages of KnownPageSize containers, unset until the client
+    // gets one of them, so that a change copies one page instead of the map.
+    private ImmutableArray<ImmutableArray<LootView?>> _known = [];
     private ActorChannelPool<LootLink> _links;
     private Dictionary<ulong, ReliableKey> _classExports = [];
     private HashSet<int> _dirty = [];
@@ -61,7 +65,7 @@ internal sealed class PlayerLoot : ILootingFamily
     }
 
     /// <summary>Loot containers whose actor and search interaction this client has.</summary>
-    public int Ready => _known.Count(known => known is not null);
+    public int Ready => _known.Where(page => !page.IsDefault).Sum(page => page.Count(known => known is not null));
 
     /// <summary>Loot channels open now (or on the way): containers being delivered or updated.</summary>
     public int ChannelsInUse => _links.Count;
@@ -282,13 +286,7 @@ internal sealed class PlayerLoot : ILootingFamily
         // its class, spawn it at its socket, name its components and send its state, then closes dormant while the
         // client keeps the actor. A later change (a first opening by anyone, this player's search) opens a channel
         // again for a client that has the container, wherever the player is, and sends the new state.
-        // Containers spawned during the raid extend the list; what the player knows of the others stays.
         RaidWorld raid = player.Raid;
-        if (_known.Length != raid.Loot.Containers.Count)
-        {
-            _known = _known.AddRange(new LootView?[raid.Loot.Containers.Count - _known.Length]);
-        }
-
         IReadOnlyList<int> openings = raid.LootStates.Openings;
         for (; _openings < openings.Count; _openings++)
         {
@@ -592,7 +590,7 @@ internal sealed class PlayerLoot : ILootingFamily
         sender.Queue(OpenBunch(sender, raid, container, channel));
         LootView view = ViewOf(raid, container);
         _links.Set(container.Index, new LootLink(ActorChannelStage.Open, channel, sender.Queue(raid.Loot.StateBunch(container, channel, view, known)), view));
-        _known = _known.SetItem(container.Index, view);
+        SetKnown(container.Index, view);
         return true;
     }
 
@@ -605,7 +603,7 @@ internal sealed class PlayerLoot : ILootingFamily
             return link;
         }
 
-        _known = _known.SetItem(container.Index, view);
+        SetKnown(container.Index, view);
         return link with { Key = sender.Queue(raid.Loot.StateBunch(container, link.Channel, view, link.Sent)), Sent = view };
     }
 
@@ -645,7 +643,21 @@ internal sealed class PlayerLoot : ILootingFamily
         return new LootView(free, null, opened, null) { Hidden = raid.LootStates.IsHidden(container.Index) };
     }
 
-    private LootView? Known(int index) => index < _known.Length ? _known[index] : null;
+    private LootView? Known(int index) =>
+        index / KnownPageSize < _known.Length && _known[index / KnownPageSize] is { IsDefault: false } page ? page[index % KnownPageSize] : null;
+
+    // Keeps what the client's copy of a container shows now; null once the client does not have it any more.
+    private void SetKnown(int index, LootView? view)
+    {
+        (int number, int place) = Math.DivRem(index, KnownPageSize);
+        if (number >= _known.Length)
+        {
+            _known = _known.AddRange(new ImmutableArray<LootView?>[number + 1 - _known.Length]);
+        }
+
+        ImmutableArray<LootView?> page = _known[number].IsDefault ? [.. new LootView?[KnownPageSize]] : _known[number];
+        _known = _known.SetItem(number, page.SetItem(place, view));
+    }
 
     // Whether this player searches the container or has it open: its channel stays open meanwhile.
     private bool Held(LootContainer container) => _search?.Container == container || _open?.Container == container;
@@ -682,7 +694,7 @@ internal sealed class PlayerLoot : ILootingFamily
             LootContainer container = raid.Loot.Containers[index];
             LootView first = loot.ViewOf(raid, container);
             link = link with { Stage = ActorChannelStage.Open, Key = sender.Queue(raid.Loot.StateBunch(container, link.Channel, first)), Sent = first };
-            loot._known = loot._known.SetItem(index, first);
+            loot.SetKnown(index, first);
             return link;
         }
 
@@ -705,7 +717,7 @@ internal sealed class PlayerLoot : ILootingFamily
         {
             if (loot._failed.Contains(index))
             {
-                loot._known = loot._known.SetItem(index, null);
+                loot.SetKnown(index, null);
             }
             else if (loot.ViewOf(raid, raid.Loot.Containers[index]) != link.Sent)
             {

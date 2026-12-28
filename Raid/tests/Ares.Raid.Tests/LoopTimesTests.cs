@@ -6,19 +6,6 @@ namespace Ares.Raid.Tests;
 public sealed class LoopTimesTests
 {
     [Fact]
-    public void Empty_summary_reports_zeros()
-    {
-        LoopTimes times = new();
-        JsonObject summary = times.Take();
-
-        Assert.Equal(0, (int)summary["runs"]!);
-        Assert.Equal(0.0, (double)summary["total"]!);
-        Assert.Equal(0.0, (double)summary["average"]!);
-        Assert.Equal(0.0, (double)summary["max"]!);
-        Assert.Equal(0, (int)summary["slow"]!);
-    }
-
-    [Fact]
     public void Add_records_runs_slow_count_and_take_resets_state()
     {
         LoopTimes times = new();

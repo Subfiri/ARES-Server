@@ -69,15 +69,27 @@ jobs:
           key: inspect-${{ runner.os }}-${{ hashFiles('**/.editorconfig', '**/*.DotSettings', '**/Directory.Build.*', 'Directory.Packages.props', 'global.json', '.config/dotnet-tools.json') }}-${{ github.sha }}
           restore-keys: inspect-${{ runner.os }}-${{ hashFiles('**/.editorconfig', '**/*.DotSettings', '**/Directory.Build.*', 'Directory.Packages.props', 'global.json', '.config/dotnet-tools.json') }}-
       # Rider/ReSharper inspections, hints included, must find nothing. Each finding becomes an annotation on its line.
+      # A cache made from other sources can cause findings that are not true, so those only count when a run without one
+      # has them too.
       - name: Inspect code
+        env:
+          RESTORED_CACHE: ${{ steps.inspect-cache.outputs.cache-matched-key }}
         run: |
           dotnet tool restore
-          dotnet jb inspectcode ARES-Server.slnx --severity=HINT --no-build --format=Sarif --output=artifacts/inspections.sarif \
-            --caches-home="$RUNNER_TEMP/inspect-cache"
+          inspect() {
+            dotnet jb inspectcode ARES-Server.slnx --severity=HINT --no-build --format=Sarif --output=artifacts/inspections.sarif \
+              --caches-home="$RUNNER_TEMP/inspect-cache"
+            findings=$(jq '.runs[0].results | length' artifacts/inspections.sarif)
+          }
+          inspect
+          if [[ "$findings" -gt 0 && -n "$RESTORED_CACHE" ]]; then
+            echo "$findings findings with the restored cache, looking again without it"
+            rm -rf "$RUNNER_TEMP/inspect-cache"
+            inspect
+          fi
           jq -r --arg root "file://$PWD/" '.runs[0].results[] | .locations[0].physicalLocation as $at
             | "::error file=\($at.artifactLocation.uri | ltrimstr($root)),line=\($at.region.startLine)::\(.ruleId): \(.message.text)"' \
             artifacts/inspections.sarif
-          findings=$(jq '.runs[0].results | length' artifacts/inspections.sarif)
           echo "$findings findings"
           test "$findings" -eq 0
       - name: Save the inspection cache

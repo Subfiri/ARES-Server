@@ -344,7 +344,8 @@ public sealed class QuestChangeTests : IDisposable
 
         Assert.All(catalog.Quests, quest =>
         {
-            store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [] } }, store.Inventory.Revision);
+            PlayerInventory before = store.Inventory;
+            store.Import(before with { Stash = before.Stash with { Items = [] } }, before.Revision);
             Assert.Null(store.FinishQuest(quest, s_now));
             IReadOnlyList<OfferRewardedItem> rewards = quest.Description.CompleteRewardPackage.RewardedItems ?? [];
             HashSet<long> owned = [.. store.Snapshot.Items.Select(item => item.GameAssetId), .. store.Inventory.Cosmetics?.Owned ?? []];

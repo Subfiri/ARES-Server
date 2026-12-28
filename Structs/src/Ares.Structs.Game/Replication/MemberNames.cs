@@ -219,8 +219,12 @@ public static class PropertyNames
     public const string CrouchSpeedModifier = "CrouchSpeedModifier";
     public const string Current = "Current";
     public const string CurrentArmorData = "CurrentArmorData";
+    public const string CurrentCollisionBlockerType = "CurrentCollisionBlockerType";
     public const string CurrentExtractionContainer = "CurrentExtractionContainer";
     public const string CurrentHealth = "CurrentHealth";
+    public const string CurrentIceBlockerState = "CurrentIceBlockerState";
+    public const string CurrentIceCracksProgress = "CurrentIceCracksProgress";
+    public const string CurrentIceMeltingProgress = "CurrentIceMeltingProgress";
     public const string CurrentInteractionState = "CurrentInteractionState";
     public const string CurrentMaxArmor = "CurrentMaxArmor";
     public const string CurrentNetSpeed = "CurrentNetSpeed";
@@ -245,6 +249,7 @@ public static class PropertyNames
     public const string DamageCauserActor = "DamageCauserActor";
     public const string DamageInstigatorActor = "DamageInstigatorActor";
     public const string DamageMitigatedByArmor = "DamageMitigatedByArmor";
+    public const string DamageTakenData = "DamageTakenData";
     public const string DamageType = "DamageType";
     public const string DamageTypeTag = "DamageTypeTag";
     public const string DamagingItemAssetId = "DamagingItemAssetID";
@@ -427,6 +432,7 @@ public static class PropertyNames
     public const string HatchState = "HatchState";
     public const string Header = "Header";
     public const string Health = "Health";
+    public const string HealthChangeType = "HealthChangeType";
     public const string HealthDelta = "HealthDelta";
     public const string HealthLossPerMetre = "HealthLossPerMetre";
     public const string HealthPerPlate = "HealthPerPlate";
@@ -1505,11 +1511,13 @@ public static class FunctionNames
     public const string MulticastNextLandingImpact = "Multicast_NextLandingImpact";
     public const string MulticastOnCraftingSuccess = "Multicast_OnCraftingSuccess";
     public const string MulticastOnDeflect = "Multicast_OnDeflect";
+    public const string MulticastOnHealthChanged = "Multicast_OnHealthChanged";
     public const string MulticastOnImpulse = "Multicast_OnImpulse";
     public const string MulticastOnSimpleAction = "Multicast_OnSimpleAction";
     public const string MulticastPlayItemFloatToInventory = "Multicast_PlayItemFloatToInventory";
     public const string MulticastSendAnimationHitReactData = "Multicast_SendAnimationHitReactData";
     public const string MulticastSetAnimData = "Multicast_SetAnimData";
+    public const string MulticastTakeDamage = "Multicast_TakeDamage";
     public const string NetMulticastInvokeGameplayCueAdded = "NetMulticast_InvokeGameplayCueAdded";
     public const string NetMulticastInvokeGameplayCueAddedAndWhileActiveFromSpec = "NetMulticast_InvokeGameplayCueAddedAndWhileActive_FromSpec";
     public const string NetMulticastInvokeGameplayCueAddedAndWhileActiveWithParams = "NetMulticast_InvokeGameplayCueAddedAndWhileActive_WithParams";

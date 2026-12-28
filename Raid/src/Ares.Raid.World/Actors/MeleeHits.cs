@@ -33,14 +33,15 @@ public readonly record struct MeleePose(Vector3D Feet, bool Low, double Yaw, dou
 
 /// <summary>
 /// The hits of the players' melee attacks. Clients report none, so the raid moves the sphere that hits along the attack
-/// itself: each ARC and each other player it touches takes the attack's damage once per attack, unless the world stands
-/// between them and the attacker. The bash of a gun hits only the first of them, and so does a ram, which does no damage.
+/// itself: each ARC, each other player and each wall of ice it touches takes the attack's damage once per attack, unless the
+/// world stands between them and the attacker. The bash of a gun hits only the first of them, and so does a ram, which does no
+/// damage and passes over the ice.
 /// </summary>
 /// <param name="raid">The raid.</param>
 public sealed class MeleeHits(RaidWorld raid)
 {
     // What each player's latest attack has hit so far.
-    private readonly Dictionary<long, (long StartedAt, HashSet<(int? Arc, ulong Player)> Struck)> _attacks = [];
+    private readonly Dictionary<long, (long StartedAt, HashSet<(int? Arc, ulong Player, int? Wall)> Struck)> _attacks = [];
 
     /// <summary>One tick of a player's attack hits what it touches.</summary>
     /// <param name="player">The attacker.</param>
@@ -49,7 +50,7 @@ public sealed class MeleeHits(RaidWorld raid)
     public void Land(RaidPlayer player, MeleeStroke stroke, MeleePose pose)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (!_attacks.TryGetValue(player.Id, out (long StartedAt, HashSet<(int? Arc, ulong Player)> Struck) attack) || attack.StartedAt != stroke.StartedAt)
+        if (!_attacks.TryGetValue(player.Id, out (long StartedAt, HashSet<(int? Arc, ulong Player, int? Wall)> Struck) attack) || attack.StartedAt != stroke.StartedAt)
         {
             _attacks[player.Id] = attack = (stroke.StartedAt, []);
         }
@@ -63,7 +64,7 @@ public sealed class MeleeHits(RaidWorld raid)
         Vector3D to = (centre + Double3.From(aim.Rotate((Double3.From(stroke.To) - pivot).ToVector3D()))).ToVector3D();
 
         RoundShooter attacker = Attacker(player, pose);
-        foreach (Touch touch in Touches(attacker.Target, pose.Middle, from, to, definition.DamageRadius).Where(touch => attack.Struck.Add((touch.Arc, touch.Player))).ToArray())
+        foreach (Touch touch in Touches(attacker.Target, pose.Middle, from, to, definition.DamageRadius).Where(touch => attack.Struck.Add((touch.Arc, touch.Player, touch.Wall))).ToArray())
         {
             Strike(player, attacker, definition, touch);
         }
@@ -108,7 +109,8 @@ public sealed class MeleeHits(RaidWorld raid)
         return new RoundShooter(player.Id, checked((uint)(world?.Pawn ?? 0)), world?.AiTarget ?? 0, pose.Feet, player.Vanished);
     }
 
-    // Every ARC and other player a sphere touches on its way; given a point to look from, only those the attacker can see.
+    // Every ARC and other player a sphere touches on its way; given a point to look from, only those the attacker can see, and
+    // the walls of ice.
     private IEnumerable<Touch> Touches(ulong attacker, Vector3D? eye, Vector3D from, Vector3D to, double radius)
     {
         foreach (ArcBlastBody body in raid.Arcs.Bodies.ToArray())
@@ -130,6 +132,14 @@ public sealed class MeleeHits(RaidWorld raid)
             }
         }
 
+        foreach ((int wall, IReadOnlyList<int> bodies) in eye is null ? [] : raid.StandingWalls())
+        {
+            if (raid.Collision!.SweepSphere(bodies, from, to, radius) is { } met && Sees(eye!.Value, Double3.From(met.Point), bodies))
+            {
+                yield return new Touch(met.Point, Double3.From(met.Normal).ToVector3D(), met.Distance) { Wall = wall };
+            }
+        }
+
         yield break;
 
         // Where the sphere meets an upright capsule; null when it does not, or when the attacker cannot see it.
@@ -143,17 +153,19 @@ public sealed class MeleeHits(RaidWorld raid)
             double axis = Math.Max(halfHeight - ownRadius, 0);
             Double3 inside = Double3.From(middle) with { Z = Math.Clamp(entry.Point.Z, middle.Z - axis, middle.Z + axis) };
             Double3 impact = inside + (Double3.From(entry.Normal) * Math.Min(ownRadius, (Double3.From(entry.Point) - inside).Length()));
-            return eye is null || Sees(eye.Value, impact)
+            return eye is null || Sees(eye.Value, impact, [])
                 ? new Touch(impact.ToVector3D(), entry.Normal, (Double3.From(entry.Point) - Double3.From(from)).Length())
                 : null;
         }
 
-        bool Sees(Vector3D eyes, Double3 impact)
+        // Nothing is in between but the placed bodies of what is hit itself.
+        bool Sees(Vector3D eyes, Double3 impact, IReadOnlyList<int> own)
         {
             Double3 sight = impact - Double3.From(eyes);
             double length = sight.Length();
             return !(length > 0)
-                || raid.Collision?.Raycast(eyes, sight.Normalized().ToVector3(), length, MeleeAttackDefaults.SightTraceChannel, CollisionComplexity.Simple) is null;
+                || raid.Collision?.Raycast(eyes, sight.Normalized().ToVector3(), length, MeleeAttackDefaults.SightTraceChannel, CollisionComplexity.Simple) is not { } seen
+                || (seen.Kind == CollisionHitKind.Placement && own.Contains(seen.Index));
         }
     }
 
@@ -163,6 +175,12 @@ public sealed class MeleeHits(RaidWorld raid)
         if (touch.Arc is { } arc)
         {
             raid.Arcs.Strike(arc, attack.Damage, player.Skills, touch.Impact, attacker, raid.Clock());
+            return;
+        }
+
+        if (touch.Wall is { } wall)
+        {
+            _ = raid.IceBlockers!.Hurt(wall, ArcDamageType.Melee, attack.Damage, raid.WorldSeconds(raid.Clock()));
             return;
         }
 
@@ -178,13 +196,15 @@ public sealed class MeleeHits(RaidWorld raid)
         raid.PlayerDamage.Apply(victim, hit, string.Create(CultureInfo.InvariantCulture, $"player {attacker.Id} ({name})"), shown, attacker: attacker.Id);
     }
 
-    // Something an attack touches: an ARC by its index or a player by its target id, where, how far along the attack, and how
-    // high on the player.
+    // Something an attack touches: an ARC or a wall of ice by its index or a player by its target id, where, how far along the
+    // attack, and how high on the player.
     private sealed record Touch(Vector3D Impact, Vector3D Normal, double Distance)
     {
         public int? Arc { get; init; }
 
         public ulong Player { get; init; }
+
+        public int? Wall { get; init; }
 
         public double HeightFraction { get; init; }
     }

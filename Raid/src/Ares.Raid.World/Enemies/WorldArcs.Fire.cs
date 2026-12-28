@@ -71,6 +71,9 @@ public sealed partial class WorldArcs
     /// <summary>Where the bullets that fly into a player land; without, they land nowhere.</summary>
     public Action<ArcBulletHit>? BulletLanded { get; init; }
 
+    /// <summary>Where the bullets that hit the world land, once they get there.</summary>
+    public Action<ArcWeapon, ArcBulletImpact>? WorldStruck { get; init; }
+
     /// <summary>The raid's fire patterns to log, each once its firing ended.</summary>
     public EventLog<ArcShotLogEntry> ShotEvents { get; } = [];
 
@@ -240,6 +243,7 @@ public sealed partial class WorldArcs
             else if (flight is { Ended: true, Impact: { } impact })
             {
                 _motions[arc.Index].FireLog.Add(new ArcImpactMessage(firedAt + impact.Seconds, impact, weapon.Ability.ProjectileClass));
+                WorldStruck?.Invoke(weapon, impact);
             }
         }
 

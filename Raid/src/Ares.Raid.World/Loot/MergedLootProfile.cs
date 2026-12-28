@@ -128,23 +128,32 @@ public sealed record MergedLootProfile(
     /// <param name="weight">The weight of an item.</param>
     /// <param name="random">The random numbers.</param>
     /// <returns>The drawn item.</returns>
-    internal static T Pick<T>(IReadOnlyList<T> items, Func<T, double> weight, Random random)
+    internal static T Pick<T>(ReadOnlySpan<T> items, Func<T, double> weight, Random random)
     {
-        double[] weights = [.. items.Select(weight)];
-        if (Array.TrueForAll(weights, value => value.Equals(weights[0])))
+        double first = weight(items[0]);
+        (double total, bool even) = (0, true);
+        foreach (T item in items)
         {
-            return items[random.Next(items.Count)];
+            double value = weight(item);
+            total += value;
+            even &= value.Equals(first);
         }
 
-        double roll = random.NextDouble() * weights.Sum();
-        for (int index = 0; index < items.Count; index++)
+        if (even)
         {
-            if (roll < weights[index])
+            return items[random.Next(items.Length)];
+        }
+
+        double roll = random.NextDouble() * total;
+        foreach (T item in items)
+        {
+            double value = weight(item);
+            if (roll < value)
             {
-                return items[index];
+                return item;
             }
 
-            roll -= weights[index];
+            roll -= value;
         }
 
         return items[^1];

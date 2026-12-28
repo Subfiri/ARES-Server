@@ -14,7 +14,7 @@ public sealed partial class SharedLogTests : IDisposable
     private const string Raid = "0a1b2c3d-1111-2222-3333-444455556666";
 
     // Names of objects in the code that no log holds: tokens, stored documents and answers to the game.
-    private static readonly HashSet<string> s_notLogged = [.. "aud exp iat iss jti nbf sub requester since state_ settings inventory loadout skills quests _id played_at".Split(' ')];
+    private static readonly HashSet<string> s_notLogged = [.. "aud exp iat iss jti nbf sub requester since state_ settings inventory loadout skills quests _id played_at hash".Split(' ')];
 
     private static readonly JsonSerializerOptions s_relaxed = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -223,15 +223,28 @@ public sealed partial class SharedLogTests : IDisposable
     [Fact]
     public void Every_field_the_servers_log_is_known()
     {
-        // The tests run from Host/tests/Ares.Host.Tests/bin/<configuration>/<framework>.
-        string root = Path.GetFullPath("../../../../../..", AppContext.BaseDirectory);
+        string root = FindSourceDirectory();
         string[] sources = [Path.Combine(root, "Host/src"), Path.Combine(root, "Raid/src"), Path.Combine(root, "Common/src")];
-        Assert.SkipUnless(sources.All(Directory.Exists), "The source code is not there.");
         SortedSet<string> unknown = [.. sources.SelectMany(folder => Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .SelectMany(file => FieldPattern().Matches(File.ReadAllText(file))).Select(match => match.Groups["field"].Value)
             .Where(field => SharedLogFields.Of(field) is null && !s_notLogged.Contains(field))];
         Assert.Empty(unknown);
+    }
+
+    // The tests run from a folder below the source code, or below the folder that holds it when the build output is elsewhere.
+    private static string FindSourceDirectory()
+    {
+        for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            string[] candidates = [directory.FullName, Path.Combine(directory.FullName, "ARES-Server")];
+            if (candidates.FirstOrDefault(candidate => Directory.Exists(Path.Combine(candidate, "Host/src"))) is { } found)
+            {
+                return found;
+            }
+        }
+
+        throw new DirectoryNotFoundException("Could not find the source code of ARES-Server");
     }
 
     [GeneratedRegex("""\["(?<field>[a-z_][a-z0-9_]*)"\] = |[Ll]og\??\.Write\("(?<field>[a-z_][a-z0-9_]*)", |EventName = "(?<field>[a-z_][a-z0-9_]*)";""")]

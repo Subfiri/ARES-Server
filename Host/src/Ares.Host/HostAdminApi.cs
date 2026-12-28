@@ -40,7 +40,7 @@ internal sealed class HostAdminApi(HostConsole console, Action stop, JsonEventLo
             ["host_admin"] = HostCommands.Redact(line) ?? line,
             ["status"] = result.StatusCode,
             ["error"] = result.Reply.Error,
-            ["result"] = string.Join(" | ", result.Reply.Lines),
+            ["result"] = HostCommands.RedactReply(line, string.Join(" | ", result.Reply.Lines)),
         });
         return result;
     }

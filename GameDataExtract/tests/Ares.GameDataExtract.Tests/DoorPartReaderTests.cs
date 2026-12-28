@@ -81,6 +81,27 @@ public sealed class DoorPartReaderTests
         Assert.Null(Read(level, Frame));
     }
 
+    /// <summary>The boxes of an ice wall stay where they are; which of them is in the way changes.</summary>
+    [Fact]
+    public void An_ice_wall_has_boxes_for_when_it_is_whole_and_for_when_it_is_damaged()
+    {
+        CookedPackage level = Level(Track(M.ByPicker, Adds, mirrored: 0), blueprint: IceBlockerClasses.Blueprints[0], renamed: new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [Leaf] = IceBlockerClasses.WholeBox,
+            [Handle] = IceBlockerClasses.PanelBox,
+            [Frame] = IceBlockerClasses.HalfBox,
+        });
+
+        foreach ((string box, DoorPartKind kind) in ((string, DoorPartKind)[])[(Leaf, DoorPartKind.WholeIceWall), (Handle, DoorPartKind.WholeIceWall), (Frame, DoorPartKind.HalfIceWall)])
+        {
+            PlacedDoorPart part = Assert.NotNull(Read(level, box));
+            Assert.Equal(("Door_1", kind), (part.Door, part.Kind));
+            Assert.Equal(part.Placed, part.Moved);
+        }
+
+        Assert.Null(Read(level, "Mesh"));
+    }
+
     /// <summary>The scale curves end at 2, 1 and 0.5.</summary>
     [Fact]
     public void A_leaf_that_changes_its_size_takes_what_hangs_on_it_along()
@@ -122,9 +143,9 @@ public sealed class DoorPartReaderTests
         new(path => path == level.Name ? level : null, s_scripts.ToDictionary(PackageObjectIndex.FromScriptPath).GetValueOrDefault);
 
     /// <summary>A level with one door, or an actor of a Blueprint: its mesh at X 1000, on that the leaf and a frame, and on the leaf a handle.</summary>
-    private static CookedPackage Level(byte[] track, string animation = M.Component, string? blueprint = null)
+    private static CookedPackage Level(byte[] track, string animation = M.Component, string? blueprint = null, Dictionary<string, string>? renamed = null)
     {
-        IEnumerable<string> names = s_exports.Select(name => name == M.Component ? animation : name);
+        IEnumerable<string> names = s_exports.Select(name => name == M.Component ? animation : renamed?.GetValueOrDefault(name) ?? name);
         PackageObjectIndex level = PackageObjectIndex.FromExport(1);
         PackageObjectIndex door = PackageObjectIndex.FromExport(2);
         PackageObjectIndex button = PackageObjectIndex.FromScriptPath(DoorClasses.InteractionClass);

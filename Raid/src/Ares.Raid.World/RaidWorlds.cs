@@ -57,14 +57,17 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
         GameData = gameData ?? throw new ArgumentNullException(nameof(gameData));
         Clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _random = random ?? (() => RandomNumberGenerator.GetInt32(int.MaxValue));
-        if (lighting is not null && !gameData.Map.RaidLightings.Any(row => row.Tag == lighting))
+        if (lighting is not null && !gameData.Map.SelectableLightings.Any(row => row.Tag == lighting))
         {
             throw new ArgumentException("Not a lighting of this map.", nameof(lighting));
         }
 
         Condition = condition;
-        _lightings = gameData.Map.LightingsOf(condition ?? gameData.Map.Rounds[0]);
-        _lighting = _lightings.Any(choice => choice.Tag == lighting) ? lighting : null;
+        RoundConfiguration round = condition ?? gameData.Map.Rounds[0];
+        _lightings = gameData.Map.LightingsOf(round);
+        _lighting = lighting is not null && (!gameData.Map.HasRoundLightings(round) || _lightings.Any(choice => choice.Tag == lighting))
+            ? lighting
+            : null;
         Collision = trees ?? (collision is null ? null : new CollisionTrees(collision, arrivals is null ? null : ArrivalCollision.Without(arrivals, OtherShips(gameData.Data, condition))));
         LootRules = lootRules ?? LootSpawnRules.Of(gameData.Map, gameData.LootSpawn.Under(condition));
         ReplicationCatalog catalog = WorldImports.WithLevelScript(
@@ -82,7 +85,7 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
                 PowerGeneratorClasses.SwitchStateEnum, PowerGeneratorClasses.EnabledStateEnum, HarvesterClasses.LootStateEnum,
                 HarvesterCoreClasses.CoreStateEnum, HarvesterCoreClasses.BoxStateEnum, BeaconPanelClasses.StateEnum, EmperorBeaconClasses.BeaconStateEnum, EmperorBeaconClasses.DropStateEnum,
                 PointOfInterestClasses.LootValueEnum, MovableBridgeClasses.StateEnum, SupplyDepotClasses.HatchEnum, LandedProbeClasses.StateEnum, StepOnMineClasses.StateEnum,
-                SignalCircuitClasses.SignalStateEnum],
+                IceBlockerClasses.StateEnum, IceBlockerClasses.CollisionEnum, IceBlockerClasses.HealthChangeEnum, SignalCircuitClasses.SignalStateEnum],
             Imports.Classes.ToDictionary(entry => entry.Value, entry => entry.Key));
         MapPaths paths = new(gameData.Map);
         UnlockKeys keys = new(gameData.Data.Items);
@@ -113,6 +116,7 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
         SupplyDepots = SupplyDepotCatalog.Of(Replication, paths, gameData.Map);
         QuestObjects = new QuestObjectCatalog(Replication, paths, gameData.Map, gameData.QuestTargets);
         BirdFlocks = BirdFlockCatalog.Of(Replication, paths, gameData.Map);
+        IceBlockers = IceBlockerCatalog.Of(Replication, paths, gameData.Map);
     }
 
     /// <summary>Where the game loop's section times go.</summary>
@@ -203,6 +207,9 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
 
     /// <summary>How clients get the map's bridges that move and their levers, or null on a map without any.</summary>
     internal BridgeCatalog? Bridges { get; }
+
+    /// <summary>How clients get the map's walls of ice, or null on a map without any.</summary>
+    internal IceBlockerCatalog? IceBlockers { get; }
 
     /// <summary>Where those bridges lie on the ground of each body size, or null without them or without the map's collision.</summary>
     internal IReadOnlyDictionary<string, GroundDecks>? BridgeDecks { get; }

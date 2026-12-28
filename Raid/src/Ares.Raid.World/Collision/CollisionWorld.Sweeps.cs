@@ -183,12 +183,12 @@ public sealed partial class CollisionWorld
         _placementTree.Sweep(from, motion, extent, 1, ref placements);
         TileVisitor<SweepTest> tiles = new(this, placements.Test);
         _tileTree.Sweep(from, motion, extent, tiles.Test.Limit, ref tiles);
-        test = tiles.Test;
-        if (!test.Found)
-        {
-            return null;
-        }
+        return tiles.Test.Found ? Hit(tiles.Test, motion) : null;
+    }
 
+    // What a sweep that found something hit.
+    private CollisionHit Hit(in SweepTest test, Double3 motion)
+    {
         ShapeContact best = test.Best;
         Vector3D point = best.Point.ToVector3D();
         PhysicalSurfaceType surface = test.Kind == CollisionHitKind.HeightField

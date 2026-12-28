@@ -148,3 +148,6 @@ ARES doesn't give the extra random item that food can bring in the official game
 
 `inventory <account> add <name>` also takes the technical name of a station level. It builds the station, or sets the level
 of the one the player has. With the technical name of one of Scrappy's levels, it sets his level.
+
+`station <account>` lists the stations a player has. `station <account> set <technical-name>` builds a station or sets its
+level, like `inventory <account> add` does.

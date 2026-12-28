@@ -67,8 +67,9 @@ public sealed class WorkshopTests : IDisposable
         InventoryStore restarted = Create();
         Assert.Equal(8, stations.Length);
         Assert.Equal(stations.Select((station, slot) => new PlayerStation(station, slot)), restarted.Inventory.Workshop!.Stations);
-        Assert.Equal(stations.Skip(1).Reverse(), StationSlots(restarted).Select(slot => Child(restarted.Snapshot.Items, Assert.Single(slot.Slots)).GameAssetId));
-        Assert.DoesNotContain(restarted.Snapshot.Items, item => item.GameAssetId == stations[0]);
+        IReadOnlyList<InventoryItem> items = restarted.Snapshot.Items;
+        Assert.Equal(stations.Skip(1).Reverse(), StationSlots(restarted).Select(slot => Child(items, Assert.Single(slot.Slots)).GameAssetId));
+        Assert.DoesNotContain(items, item => item.GameAssetId == stations[0]);
     }
 
     [RealDataFact]
@@ -125,7 +126,8 @@ public sealed class WorkshopTests : IDisposable
         }
 
         InventoryStore restarted = Create();
-        Assert.Equal(Workshop.StationOrder, StationSlots(restarted).Select(slot => Child(restarted.Snapshot.Items, Assert.Single(slot.Slots)).GameAssetId));
+        IReadOnlyList<InventoryItem> items = restarted.Snapshot.Items;
+        Assert.Equal(Workshop.StationOrder, StationSlots(restarted).Select(slot => Child(items, Assert.Single(slot.Slots)).GameAssetId));
     }
 
     [RealDataFact]

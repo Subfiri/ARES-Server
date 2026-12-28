@@ -60,10 +60,10 @@ catch (Exception error) when (error is GameDataException or AresContentException
 }
 
 // The lightings a raid can use come from the map's data, so the option is checked once the data is loaded.
-if (configuration.Lighting is { } lighting && !raidData.Map.RaidLightings.Any(row => row.Tag == lighting))
+if (configuration.Lighting is { } lighting && !raidData.Map.SelectableLightings.Any(row => row.Tag == lighting))
 {
     Console.Error.WriteLine(RaidConfiguration.Usage);
-    Console.Error.WriteLine($"ARES-Raid: error: --lighting must be one of: {string.Join(", ", raidData.Map.RaidLightings.Select(row => row.Tag))}");
+    Console.Error.WriteLine($"ARES-Raid: error: --lighting must be one of: {string.Join(", ", raidData.Map.SelectableLightings.Select(row => row.Tag))}");
     return 2;
 }
 

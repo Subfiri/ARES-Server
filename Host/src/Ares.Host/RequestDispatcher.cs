@@ -45,13 +45,14 @@ public sealed class RequestDispatcher(HostSettings settings, BackendRoutes route
             return;
         }
 
+        string? clientAddress = context.Connection.RemoteIpAddress?.ToString();
         string contentType = request.ContentType ?? "";
         Dictionary<string, string>? form = null;
-        BackendRequest backend = new(method, path, request.Headers.Authorization.ToString() is { Length: > 0 } auth ? auth : null, body, null);
+        BackendRequest backend = new(method, path, request.Headers.Authorization.ToString() is { Length: > 0 } auth ? auth : null, body, null, clientAddress);
         if (backend.Json is null && contentType.StartsWith("application/x-www-form-urlencoded", StringComparison.Ordinal))
         {
             form = ParseForm(body);
-            backend = new BackendRequest(method, path, backend.Authorization, body, form);
+            backend = new BackendRequest(method, path, backend.Authorization, body, form, clientAddress);
         }
 
         if (path != PublicStatus.Path)

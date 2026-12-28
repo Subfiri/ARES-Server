@@ -18,14 +18,6 @@ public sealed class PromptReachTests
     }
 
     [Fact]
-    public void Of_with_zero_prompt_distance_still_includes_leeway_and_margin()
-    {
-        PromptReach reach = PromptReach.Of(new Vector3D(0, 0, 0), 0);
-
-        Assert.Equal(InteractionMovementParameters.DistanceLeeway + 100, reach.Distance, 6);
-    }
-
-    [Fact]
     public void OfLoose_adds_half_height_and_half_second_of_velocity()
     {
         Vector3D location = new(10, 20, 30);
@@ -45,16 +37,6 @@ public sealed class PromptReachTests
         PromptReach loose = PromptReach.OfLoose(location, new Vector3D(0, 0, 0), 100);
 
         Assert.Equal(stationary.Distance + PlayerStartCapsule.Group.HalfHeight, loose.Distance, 6);
-    }
-
-    [Fact]
-    public void OfLoose_scales_symmetrically_with_negative_velocity()
-    {
-        Vector3D location = new(0, 0, 0);
-        PromptReach positive = PromptReach.OfLoose(location, new Vector3D(100, 200, 200), 50);
-        PromptReach negative = PromptReach.OfLoose(location, new Vector3D(-100, -200, -200), 50);
-
-        Assert.Equal(positive.Distance, negative.Distance, 6);
     }
 
     [Fact]

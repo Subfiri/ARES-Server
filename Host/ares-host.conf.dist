@@ -160,6 +160,11 @@ party-confirm-seconds = 30
 # Most players one player can block: 0-10000.
 max-blocked-players = 100
 
+# ACCOUNTS
+# Self-registration via POST /ares/v1/register: off, invite (requires a one-time invite code created with
+# "invite create") or open.
+registration = off
+
 # CONSOLE AND LOGGING
 # auto, interactive, plain or json. auto selects interactive output in a terminal.
 console = auto

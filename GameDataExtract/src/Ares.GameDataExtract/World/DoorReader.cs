@@ -14,9 +14,9 @@ namespace Ares.GameDataExtract.World;
 /// Reads the regular doors placed in a map's persistent level and generated cells (<see cref="DoorPlacement"/>): actors
 /// of a Blueprint made directly of the door script class (<see cref="DoorClasses.ActorClass"/>) or of the metro stations'
 /// shutdown barriers (<see cref="DoorClasses.MetroBarrierClass"/>) or the Hidden Bunker's entrances
-/// (<see cref="DoorClasses.BunkerDoorClass"/>) or the Harvesters' doors (<see cref="DoorClasses.HarvesterDoorClass"/>), other than the puzzles'
-/// (<see cref="DoorClasses.PuzzleBlueprints"/>, <see cref="DoorClasses.PuzzleActorPrefix"/>), each with both
-/// <see cref="DoorClasses.InteractionComponents"/>. A door's
+/// (<see cref="DoorClasses.BunkerDoorClass"/>) or the Harvesters' doors (<see cref="DoorClasses.HarvesterDoorClass"/>), each with both
+/// <see cref="DoorClasses.InteractionComponents"/>. A puzzle's door (<see cref="DoorClasses.PuzzleBlueprints"/>,
+/// <see cref="DoorClasses.PuzzleActorPrefix"/>) is one of them only when a device of the map's tables powers it. A door's
 /// start flags (<see cref="DoorStartFlagMembers"/>) are the ones its header or its Blueprint defaults' headers list,
 /// then the class defaults (<see cref="DoorStartFlagMembers.Defaults"/>); its unlock items
 /// and exploit prevention area (<see cref="DoorUnlockMembers"/>) are those of the nearest object that lists them. Read
@@ -38,6 +38,7 @@ internal sealed class DoorReader
     private readonly DoorUnlockEventReader _unlockEvents;
     private readonly Dictionary<string, string?> _scriptClasses = new(StringComparer.Ordinal);
     private readonly List<DoorPlacement> _doors = [];
+    private readonly HashSet<(string Cell, string Actor)> _puzzleDoors = [];
 
     /// <summary>A reader over <paramref name="sources"/> that resolves components with <paramref name="components"/>.</summary>
     /// <exception cref="InvalidDataException">The door script's interaction-state enum differs.</exception>
@@ -59,9 +60,14 @@ internal sealed class DoorReader
             bool barrier = scriptClass == DoorClasses.MetroBarrierClass;
             bool bunker = scriptClass == DoorClasses.BunkerDoorClass;
             bool holds = scriptClass == DoorClasses.HarvesterDoorClass;
-            if (actor.Name.StartsWith(DoorClasses.PuzzleActorPrefix, StringComparison.Ordinal) || !(barrier || bunker || holds || scriptClass == DoorClasses.ActorClass))
+            if (!(barrier || bunker || holds || scriptClass == DoorClasses.ActorClass))
             {
                 continue;
+            }
+
+            if (IsPuzzleDoor(package, actor))
+            {
+                _puzzleDoors.Add((cell.PackageName, actor.Name));
             }
 
             string path = package.Header.ExportPath(actor.Index);
@@ -122,11 +128,14 @@ internal sealed class DoorReader
 
     /// <summary>The doors, ordered by cell and actor name (ordinal).</summary>
     /// <param name="areas">The map's exploit prevention areas.</param>
+    /// <param name="powered">The doors the devices of the map's tables power; the other doors of puzzles are left out, as nothing in the tables opens them.</param>
     /// <exception cref="InvalidDataException">A door names an area the map does not place.</exception>
-    public ImmutableArray<DoorPlacement> Build(ImmutableArray<ExploitPreventionAreaPlacement> areas)
+    public ImmutableArray<DoorPlacement> Build(ImmutableArray<ExploitPreventionAreaPlacement> areas, IEnumerable<PoweredDoor> powered)
     {
+        HashSet<(string, string)> unpowered = [.. _puzzleDoors.Except(powered.Select(door => (door.Cell, door.Actor)))];
+        DoorPlacement[] doors = [.. _doors.Where(door => !unpowered.Contains((door.Cell, door.Actor)))];
         HashSet<(string, string)> known = [.. areas.Select(area => (area.Cell, area.Actor))];
-        foreach (DoorPlacement door in _doors)
+        foreach (DoorPlacement door in doors)
         {
             if (door.ExploitPreventionArea is { } area && !known.Contains((door.ExploitPreventionAreaCell ?? door.Cell, area)))
             {
@@ -134,8 +143,12 @@ internal sealed class DoorReader
             }
         }
 
-        return [.. _doors.OrderBy(door => door.Cell, StringComparer.Ordinal).ThenBy(door => door.Actor, StringComparer.Ordinal)];
+        return [.. doors.OrderBy(door => door.Cell, StringComparer.Ordinal).ThenBy(door => door.Actor, StringComparer.Ordinal)];
     }
+
+    private bool IsPuzzleDoor(CookedPackage package, ZenExport actor) =>
+        actor.Name.StartsWith(DoorClasses.PuzzleActorPrefix, StringComparison.Ordinal)
+        || (_sources.Packages.Resolve(package, actor.Class) is { } type && DoorClasses.PuzzleBlueprints.Contains(type.Path, StringComparer.Ordinal));
 
     /// <summary>Where the door's buttons are; one that is held open has no others than its two open/close buttons.</summary>
     /// <exception cref="InvalidDataException">The door lacks a button, or its place does not decode.</exception>
@@ -256,7 +269,7 @@ internal sealed class DoorReader
         ]);
     }
 
-    /// <summary>The script class <paramref name="index"/> is a Blueprint of; none for a puzzle's Blueprint and for anything else.</summary>
+    /// <summary>The script class <paramref name="index"/> is a Blueprint of; none for anything else.</summary>
     private string? ScriptClass(CookedPackage package, PackageObjectIndex index)
     {
         if (_sources.Packages.Resolve(package, index) is not { } type)
@@ -269,7 +282,7 @@ internal sealed class DoorReader
             return known;
         }
 
-        string? scriptClass = DoorClasses.PuzzleBlueprints.Contains(type.Path, StringComparer.Ordinal) ? null : FirstScriptClass(type);
+        string? scriptClass = FirstScriptClass(type);
         _scriptClasses[type.Path] = scriptClass;
         return scriptClass;
     }

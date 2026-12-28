@@ -12,9 +12,9 @@ public sealed class ReplicationCatalogTests
     [Fact]
     public void Catalog_holds_every_class_and_property()
     {
-        // 243 classes with replication data plus the package, world and level classes.
-        Assert.Equal(246, Catalog.Classes.Count);
-        Assert.Equal(1926, Catalog.Properties.Count);
+        // 249 classes with replication data plus the package, world and level classes.
+        Assert.Equal(252, Catalog.Classes.Count);
+        Assert.Equal(1938, Catalog.Properties.Count);
         Assert.Equal(30, Catalog.ReferenceClasses.Count);
     }
 
@@ -35,6 +35,32 @@ public sealed class ReplicationCatalogTests
             (PropertyNames.LastStateChangeTime, 7),
         ];
         Assert.All(handles, expected => Assert.Equal(expected.Handle, signal.Command(expected.Path).Handle));
+    }
+
+    [Fact]
+    public void Ice_walls_and_their_health_component_have_the_games_checksum_and_handles()
+    {
+        Assert.Equal(2206514624U, Catalog.Class(ClassPaths.ActorHealthComponent).Checksum);
+        string[] walls = [ClassPaths.BpIceBlockerActorGvtDoorC, ClassPaths.BpIceBlockerActorRsrDoorC, ClassPaths.BpIceBlockerActorWrhDoorC];
+        Assert.All(walls, path => Assert.Equal(Catalog.Class(ClassPaths.IceBlockerActor).Checksum, Catalog.Class(path).Checksum));
+
+        (string Path, int Handle)[] handles =
+        [
+            (PropertyNames.CurrentIceBlockerState, 17),
+            (PropertyNames.CurrentCollisionBlockerType, 18),
+            (PropertyNames.CurrentIceCracksProgress, 19),
+            (PropertyNames.CurrentIceMeltingProgress, 20),
+        ];
+        Assert.All(walls, path =>
+        {
+            PropertyLayout wall = new(Catalog, path);
+            Assert.All(handles, expected => Assert.Equal(expected.Handle, wall.Command(expected.Path).Handle));
+            Assert.Equal(15, Catalog.FieldTable(path).Field(FunctionNames.MulticastOnHealthChanged).Index);
+        });
+
+        PropertyLayout health = new(Catalog, ClassPaths.ActorHealthComponent);
+        Assert.Equal(3, health.Command($"{PropertyNames.Armor}.{PropertyNames.Health}").Handle);
+        Assert.Equal(3, Catalog.FieldTable(ClassPaths.ActorHealthComponent).Field(FunctionNames.MulticastTakeDamage).Index);
     }
 
     [Fact]

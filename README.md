@@ -17,22 +17,6 @@
 
 </div>
 
-## Fork Notes (Subfiri) — Beta Branch
-
-> [!IMPORTANT]
-> **`main` is a beta branch** with early updates, tests, and fixes ahead of upstream [NobodyByName/ARES-Server](https://github.com/NobodyByName/ARES-Server).
-> This fork is used for testing, bug fixes, and preparing pull requests; all core architecture, protocol work, and the original documentation below belong to upstream.
-
-- **Companion tool — [ARES Item Giver](https://github.com/Subfiri/ARES-ItemGiver):** Standalone Python stdlib web UI for granting items via `ARES-Host`'s admin API (`POST /admin/command`). Supports local & remote mode, RU/EN toggle, Weapon Tier I–V & mods, plus `download_icons.py` for the 764-icon pack.
-- **Included in this beta branch (`main`):**
-  - Synced with upstream `main` (`20bbc5bd`, including merged PRs [#114](https://github.com/NobodyByName/ARES-Server/pull/114) and [#115](https://github.com/NobodyByName/ARES-Server/pull/115))
-  - [#116](https://github.com/NobodyByName/ARES-Server/pull/116) — `feat(host): ✨ Add optional --mods flag to inventory add`
-  - [#113](https://github.com/NobodyByName/ARES-Server/pull/113) — `feat(raid): ✨ Add power stations and signal drop zone circuits`
-  - [#43](https://github.com/NobodyByName/ARES-Server/pull/43) — `fix(raid): 🐛 keep character unsettled while heavy landing ticks remain`
-  - [#40](https://github.com/NobodyByName/ARES-Server/pull/40) — `fix(raid): 🐛 align bullet commit frame and widen shot match window`
-  - [#30](https://github.com/NobodyByName/ARES-Server/pull/30) — `feat(raid): ✨ Add server-side state and collision gating for Pendola Pass ice blockers`
-  - [#24](https://github.com/NobodyByName/ARES-Server/pull/24) — `feat(raid): ✨ Add configurable movement and shot validation`
-
 > [!NOTE]
 > **Unofficial project.** ARES is independent and is not affiliated with, endorsed by or sponsored by
 > Embark Studios. ARC Raiders and all related names and trademarks belong to their respective owners.

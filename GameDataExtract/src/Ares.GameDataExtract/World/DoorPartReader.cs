@@ -11,9 +11,9 @@ using M = Ares.Structs.Game.World.DoorAnimationMembers;
 
 namespace Ares.GameDataExtract.World;
 
-/// <summary>A placed component that comes, goes or moves with the state of a door or of a bridge.</summary>
-/// <param name="Door">Name of the actor of the door or bridge.</param>
-/// <param name="Kind">What it is of the door or bridge at its first place.</param>
+/// <summary>A placed component that comes, goes or moves with the state of a door, of a bridge or of an ice wall.</summary>
+/// <param name="Door">Name of the actor of the door, bridge or wall.</param>
+/// <param name="Kind">What it is of the door, bridge or wall at its first place.</param>
 /// <param name="Placed">Its first place in the world: where the level has a part of a door, and a bridge flat.</param>
 /// <param name="Moved">Where it is in the world once the door or bridge has moved: a leaf open, or shut for one placed open, and a bridge upright.</param>
 internal readonly record struct PlacedDoorPart(string Door, DoorPartKind Kind, Transform Placed, Transform Moved);
@@ -24,7 +24,8 @@ internal readonly record struct PlacedDoorPart(string Door, DoorPartKind Kind, T
 /// of the animation's curves. A door that can swing both ways is read the way it swings for
 /// <see cref="DoorSwingDirection.Forward"/>. The barrier of a metro station is placed open instead, and its own animation
 /// shuts it. A bridge that moves (<see cref="MovableBridgeClasses.Bridges"/>) lies flat where its animation starts and stands
-/// upright where that ends; levels place bridges either way.
+/// upright where that ends; levels place bridges either way. Of an ice wall (<see cref="IceBlockerClasses.Blueprints"/>) other
+/// boxes are in the way while it is whole than once it is damaged.
 /// </summary>
 internal sealed class DoorPartReader
 {
@@ -42,8 +43,8 @@ internal sealed class DoorPartReader
     }
 
     /// <summary>
-    /// What the component <paramref name="export"/>, placed at <paramref name="world"/>, is of a door or a bridge, or
-    /// <see langword="null"/> when it is of none or a part that never moves.
+    /// What the component <paramref name="export"/>, placed at <paramref name="world"/>, is of a door, a bridge or an ice wall,
+    /// or <see langword="null"/> when it is of none or a part that never moves.
     /// </summary>
     /// <exception cref="InvalidDataException">The component's tags or the door's animation do not decode, or a track works in a way no known door uses.</exception>
     public PlacedDoorPart? Read(CookedPackage package, ZenExport export, Transform world)
@@ -57,6 +58,16 @@ internal sealed class DoorPartReader
         if (PoweredActors.Is(package, actor.Class, MovableBridgeClasses.Bridges))
         {
             return Moving(MovableBridgeClasses.Animation, DoorPartKind.FlatBridge, Animated(MovableBridgeClasses.Animation, atEnd: false));
+        }
+
+        if (PoweredActors.Is(package, actor.Class, IceBlockerClasses.Blueprints))
+        {
+            return export.Name switch
+            {
+                IceBlockerClasses.WholeBox or IceBlockerClasses.PanelBox => new PlacedDoorPart(actor.Name, DoorPartKind.WholeIceWall, world, world),
+                IceBlockerClasses.HalfBox => new PlacedDoorPart(actor.Name, DoorPartKind.HalfIceWall, world, world),
+                _ => null,
+            };
         }
 
         if (DoorClasses.InteractionComponents.Any(button => package.Child(actor.Index, button) is null))

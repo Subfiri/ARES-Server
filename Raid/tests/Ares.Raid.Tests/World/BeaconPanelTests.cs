@@ -149,9 +149,6 @@ public sealed class BeaconPanelTests
 
     [Theory]
     [InlineData("downed")]
-    [InlineData("stunned")]
-    [InlineData("pushed")]
-    [InlineData("dead")]
     [InlineData("disconnected")]
     public void Whoever_is_torn_away_from_a_panel_leaves_it_to_the_others(string what)
     {

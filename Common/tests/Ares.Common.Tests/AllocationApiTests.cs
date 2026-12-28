@@ -373,9 +373,10 @@ public sealed class AllocationApiTests : IAsyncLifetime
         }
     }
 
+    // With time enough for a computer that runs every test at once.
     private SessionAllocatorClient Client(string token)
     {
-        return new SessionAllocatorClient(new Uri("http://localhost"), token, _app!.GetTestServer().CreateHandler());
+        return new SessionAllocatorClient(new Uri("http://localhost"), token, _app!.GetTestServer().CreateHandler(), TimeSpan.FromMinutes(1));
     }
 
     private sealed class FakeRaid : IAllocationService

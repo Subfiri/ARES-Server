@@ -69,9 +69,6 @@ public sealed class PowerStationStates
     /// <summary>Number of power stations the map has.</summary>
     public int Count => _states.Length;
 
-    /// <summary>Number of stations whose slots are all filled.</summary>
-    public int Powered => Enumerable.Range(0, _states.Length).Count(index => _states[index].Full(_stations[index].Slots));
-
     /// <summary>A station's state.</summary>
     public PowerStationState Get(int station) => _states[station];
 

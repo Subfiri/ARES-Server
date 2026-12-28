@@ -60,10 +60,9 @@ public sealed class LootContentRolls
 
     private readonly Dictionary<LootTypeEntry, ItemDefinition[]> _typeItems;
 
-    // What a raid's thousands of containers would each work out again: the profile and the table pool items of each kind
-    // of container (tag and class), and the items that never share a container with an item. Filled as they are needed.
-    private readonly ConcurrentDictionary<(string? Tag, string Class), MergedLootProfile> _profiles = new();
-    private readonly ConcurrentDictionary<(string Tag, string Class), PoolItem[]> _profileCandidates = new();
+    // What a raid's thousands of containers would each work out again: what each kind of container (tag and class) draws
+    // from, and the items that never share a container with an item. Filled as they are needed.
+    private readonly ConcurrentDictionary<(string? Tag, string Class), ContainerKind> _kinds = new();
     private readonly ConcurrentDictionary<ItemDefinition, HashSet<ItemDefinition>> _avoided = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Prepares the pools from the game data and the loot settings.</summary>
@@ -159,7 +158,7 @@ public sealed class LootContentRolls
     public MergedLootProfile Profile(string? containerTag, string containerClass)
     {
         ArgumentNullException.ThrowIfNull(containerClass);
-        return _profiles.GetOrAdd((containerTag, containerClass), kind => MergedLootProfile.Resolve(_settings.Profiles, kind.Tag, kind.Class));
+        return KindOf(containerTag, containerClass).Profile;
     }
 
     /// <summary>
@@ -216,44 +215,46 @@ public sealed class LootContentRolls
     {
         ArgumentNullException.ThrowIfNull(containerClass);
         ArgumentNullException.ThrowIfNull(random);
-        MergedLootProfile profile = Profile(containerTag, containerClass);
-        if (TypePool(containerTag, containerClass) is { } type)
+        ContainerKind kind = KindOf(containerTag, containerClass);
+        MergedLootProfile profile = kind.Profile;
+        if (kind.TypePool is { } type)
         {
-            return RollType(type, profile, slotCount, random);
+            return RollType(type, kind, slotCount, random);
         }
 
-        if (containerTag is null || FindTablePool(containerTag) is not { } pool)
+        if (kind.TablePool is not { } pool)
         {
             return new LootContents(null, []);
         }
 
-        List<PoolItem> available = [.. _profileCandidates.GetOrAdd((containerTag, containerClass), kind => ProfileCandidates(kind.Tag, profile))];
-        if (available.Count == 0)
+        if (kind.Candidates.Length == 0)
         {
             return new LootContents(pool.Pool.Name, []);
         }
 
+        // The candidates that still fit are kept at the front, in pool order.
+        PoolItem[] available = [.. kind.Candidates];
+        PoolItem[] inTier = new PoolItem[available.Length];
+        int left = available.Length;
         List<LootStack> drawn = [];
         LootRange? stacks = profile.Stacks ?? pool.Pool.Stacks;
         int stackTarget = Math.Min(stacks is { } range ? Uniform(range, random) : Target(random), slotCount);
         int firstTier = profile.FirstStackTier is { } first ? TierNamed(first.Tier) : _firstTier;
-        while (drawn.Count < stackTarget && available.Count > 0)
+        while (drawn.Count < stackTarget && left > 0)
         {
-            int tier = drawn.Count == 0 && firstTier >= 0 && available.Exists(entry => entry.Tier == firstTier)
-                ? firstTier
-                : PickTier([.. available.Select(entry => entry.Tier).Distinct().Order()], value, profile, random);
+            ReadOnlySpan<PoolItem> open = available.AsSpan(0, left);
+            int tier = drawn.Count == 0 && firstTier >= 0 && HasTier(open, firstTier) ? firstTier : PickTier(open, value, profile, random);
             if (tier < 0)
             {
                 break;
             }
 
-            PoolItem[] inTier = [.. available.Where(entry => entry.Tier == tier)];
-            PoolItem picked = MergedLootProfile.Pick(inTier, entry => entry.Multiplier, random);
+            PoolItem picked = MergedLootProfile.Pick(InTier(open, tier, inTier), item => item.Multiplier, random);
             drawn.Add(new LootStack(picked.Item, Amount(picked.Item, picked.StackSize, random), Uniform(picked.Durability, random) / 100.0));
-            available.RemoveAll(entry => !Fits(entry.Item, picked.Item));
+            left = KeepFitting(available.AsSpan(0, left), picked.Item);
         }
 
-        if ((pool.Pool.ExtraStack || profile.SetsExtraStack) && ExtraStack(drawn, slotCount, profile, random) is { } extra)
+        if ((pool.Pool.ExtraStack || profile.SetsExtraStack) && ExtraStack(drawn, slotCount, kind, random) is { } extra)
         {
             drawn.Add(extra);
         }
@@ -290,23 +291,17 @@ public sealed class LootContentRolls
         return new LootContents(table, [new LootStack(item, Amount(item, drawn.StackSize, random), Uniform(drawn.Durability, random) / 100.0)]);
     }
 
-    // A type pool's stacks: its entries' items and the profile's added items (an entry of weight 1 each), filtered and
-    // weighted by the profile; then the extra stack when a profile sets it.
-    private LootContents RollType(LootTypePool type, MergedLootProfile profile, int slotCount, Random random)
+    // A type pool's stacks from the kind's entries; then the extra stack when a profile sets it.
+    private LootContents RollType(LootTypePool type, ContainerKind kind, int slotCount, Random random)
     {
-        DrawEntry[] entries =
-        [
-            .. type.Entries.Select(entry => Entry(entry, profile)),
-            .. profile.Add.Select(add => new DrawEntry(1, [.. AddedItems(add).Where(profile.Keeps)], add.Amount)),
-        ];
         List<LootStack> stacks = [];
-        int target = Math.Min(Uniform(profile.Stacks ?? type.Stacks, random), slotCount);
-        while (stacks.Count < target && Draw(entries, stacks, false, profile, random) is { } stack)
+        int target = Math.Min(Uniform(kind.Profile.Stacks ?? type.Stacks, random), slotCount);
+        while (stacks.Count < target && Draw(kind.TypeEntries, stacks, false, random) is { } stack)
         {
             stacks.Add(stack);
         }
 
-        if (profile.SetsExtraStack && ExtraStack(stacks, slotCount, profile, random) is { } extra)
+        if (kind.Profile.SetsExtraStack && ExtraStack(stacks, slotCount, kind, random) is { } extra)
         {
             stacks.Add(extra);
         }
@@ -315,22 +310,16 @@ public sealed class LootContentRolls
     }
 
     // The extra stack, when the container has a free slot and the chance roll succeeds.
-    private LootStack? ExtraStack(List<LootStack> drawn, int slotCount, MergedLootProfile profile, Random random) =>
-        drawn.Count < slotCount && random.NextDouble() < (profile.ExtraStackChance ?? _settings.ExtraStack.Chance)
-            ? Draw([.. (profile.ExtraStackEntries ?? _settings.ExtraStack.Entries).Select(entry => Entry(entry, profile))], drawn, true, profile, random)
+    private LootStack? ExtraStack(List<LootStack> drawn, int slotCount, ContainerKind kind, Random random) =>
+        drawn.Count < slotCount && random.NextDouble() < (kind.Profile.ExtraStackChance ?? _settings.ExtraStack.Chance)
+            ? Draw(kind.ExtraEntries, drawn, true, random)
             : null;
-
-    private DrawEntry Entry(LootTypeEntry entry, MergedLootProfile profile) => new(entry.Weight, [.. _typeItems[entry].Where(profile.Keeps)], entry.StackSize);
 
     // One stack from weighted entries: an entry that still has an item not in the container, then one of its items by
     // the profile's multiplier. Null when no entry has one left.
-    private LootStack? Draw(IReadOnlyList<DrawEntry> entries, List<LootStack> present, bool avoidGroups, MergedLootProfile profile, Random random)
+    private LootStack? Draw(DrawEntry[] entries, List<LootStack> present, bool avoidGroups, Random random)
     {
-        DrawEntry[] open =
-        [
-            .. entries.Select(entry => entry with { Items = [.. entry.Items.Where(item => avoidGroups ? Fits(item, present) : present.TrueForAll(stack => !ReferenceEquals(stack.Item, item)))] })
-                .Where(entry => entry.Items.Count > 0 && entry.Weight > 0),
-        ];
+        DrawEntry[] open = present.Count == 0 ? entries : [.. entries.Select(Left).Where(entry => entry.Items.Length > 0)];
         if (open.Length == 0)
         {
             return null;
@@ -349,33 +338,101 @@ public sealed class LootContentRolls
             roll -= entry.Weight;
         }
 
-        ItemDefinition item = MergedLootProfile.Pick(chosen.Items, profile.Multiplier, random);
+        ItemDefinition item = MergedLootProfile.Pick(chosen.Items, choice => choice.Multiplier, random).Item;
         return new LootStack(item, Amount(item, chosen.AmountRange, random), 1);
+
+        // The entry itself while it keeps all its items, as most do.
+        DrawEntry Left(DrawEntry entry) => Array.TrueForAll(entry.Items, Open) ? entry : entry with { Items = Array.FindAll(entry.Items, Open) };
+
+        bool Open(ItemChoice choice) => avoidGroups ? Fits(choice.Item, present) : present.TrueForAll(stack => !ReferenceEquals(stack.Item, choice.Item));
     }
 
-    // A tier (by position) by weight among those present; the area's loot value and the profile scale the weights.
-    // Tiers weighing 0 are never picked; -1 when no tier present weighs more than 0.
-    private int PickTier(IReadOnlyList<int> tiers, PointOfInterestLootValue value, MergedLootProfile profile, Random random)
+    private static bool HasTier(ReadOnlySpan<PoolItem> items, int tier)
     {
-        double[] weights = [.. tiers.Select(tier => Weight(tier, value) * profile.TierMultiplier(_settings.Tiers[tier].Name))];
-        double total = weights.Sum();
+        foreach (PoolItem item in items)
+        {
+            if (item.Tier == tier)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The items of a tier, in their order, written to the start of a buffer.
+    private static ReadOnlySpan<PoolItem> InTier(ReadOnlySpan<PoolItem> items, int tier, PoolItem[] buffer)
+    {
+        int count = 0;
+        foreach (PoolItem item in items)
+        {
+            if (item.Tier == tier)
+            {
+                buffer[count++] = item;
+            }
+        }
+
+        return buffer.AsSpan(0, count);
+    }
+
+    // A tier (by position) by weight among those of the items; the area's loot value and the profile scale the weights.
+    // Tiers weighing 0 are never picked; -1 when no tier present weighs more than 0.
+    private int PickTier(ReadOnlySpan<PoolItem> items, PointOfInterestLootValue value, MergedLootProfile profile, Random random)
+    {
+        Span<bool> present = stackalloc bool[_settings.Tiers.Count];
+        foreach (PoolItem item in items)
+        {
+            present[item.Tier] = true;
+        }
+
+        Span<double> weights = stackalloc double[present.Length];
+        double total = 0;
+        int last = -1;
+        for (int tier = 0; tier < present.Length; tier++)
+        {
+            weights[tier] = present[tier] ? Weight(tier, value) * profile.TierMultiplier(_settings.Tiers[tier].Name) : 0;
+            total += weights[tier];
+            last = weights[tier] > 0 ? tier : last;
+        }
+
         if (total <= 0)
         {
             return -1;
         }
 
         double roll = random.NextDouble() * total;
-        for (int index = 0; index < tiers.Count; index++)
+        for (int tier = 0; tier < present.Length; tier++)
         {
-            if (roll < weights[index])
+            if (!present[tier])
             {
-                return tiers[index];
+                continue;
             }
 
-            roll -= weights[index];
+            if (roll < weights[tier])
+            {
+                return tier;
+            }
+
+            roll -= weights[tier];
         }
 
-        return tiers[Array.FindLastIndex(weights, weight => weight > 0)];
+        return last;
+    }
+
+    // Moves the items that fit next to one just drawn to the front, in their order, and returns how many there are.
+    private int KeepFitting(Span<PoolItem> items, ItemDefinition drawn)
+    {
+        HashSet<ItemDefinition> avoided = Avoided(drawn);
+        int kept = 0;
+        foreach (PoolItem item in items)
+        {
+            if (!ReferenceEquals(item.Item, drawn) && !avoided.Contains(item.Item))
+            {
+                items[kept++] = item;
+            }
+        }
+
+        return kept;
     }
 
     private double Weight(int tier, PointOfInterestLootValue value) =>
@@ -444,6 +501,28 @@ public sealed class LootContentRolls
 
     // Position of a tier by name, or -1 for none.
     private int TierNamed(string? name) => name is null ? -1 : _settings.Tiers.ToList().FindIndex(tier => tier.Name == name);
+
+    private ContainerKind KindOf(string? containerTag, string containerClass) => _kinds.GetOrAdd((containerTag, containerClass), PrepareKind);
+
+    // What the containers of a kind draw from, filtered and weighted by their profile: the stacks of a type pool from its
+    // entries and the profile's added items (an entry of weight 1 each), the others from their table pool's candidates.
+    private ContainerKind PrepareKind((string? Tag, string Class) kind)
+    {
+        MergedLootProfile profile = MergedLootProfile.Resolve(_settings.Profiles, kind.Tag, kind.Class);
+        LootTypePool? type = TypePool(kind.Tag, kind.Class);
+        PreparedPool? table = type is null && kind.Tag is not null ? FindTablePool(kind.Tag) : null;
+        return new ContainerKind(profile, type,
+            type is null ? [] : Entries([.. type.Entries.Select(Entry), .. profile.Add.Select(add => new DrawEntry(1, Choices(AddedItems(add)), add.Amount))]),
+            table,
+            table is null ? [] : ProfileCandidates(kind.Tag!, profile),
+            Entries((profile.ExtraStackEntries ?? _settings.ExtraStack.Entries).Select(Entry)));
+
+        DrawEntry Entry(LootTypeEntry entry) => new(entry.Weight, Choices(_typeItems[entry]), entry.StackSize);
+
+        ItemChoice[] Choices(IEnumerable<ItemDefinition> items) => [.. items.Where(profile.Keeps).Select(item => new ItemChoice(item, profile.Multiplier(item)))];
+
+        static DrawEntry[] Entries(IEnumerable<DrawEntry> entries) => [.. entries.Where(entry => entry.Items.Length > 0 && entry.Weight > 0)];
+    }
 
     // The items an add brings: by name any given item, by drop tag those without a root excluded drop tag.
     private IEnumerable<ItemDefinition> AddedItems(LootProfileAdd add) => (add.Match.DropTag is null ? _plainItems : _items).Where(add.Match.Matches);
@@ -534,7 +613,13 @@ public sealed class LootContentRolls
     private sealed record PoolItem(ItemDefinition Item, int Tier, LootRange StackSize, LootRange Durability, double Multiplier = 1);
 
     // Weighted items a stack may come from, with their amount range.
-    private sealed record DrawEntry(double Weight, IReadOnlyList<ItemDefinition> Items, LootRange AmountRange);
+    private sealed record DrawEntry(double Weight, ItemChoice[] Items, LootRange AmountRange);
+
+    // An item with its profile's weight factor.
+    private readonly record struct ItemChoice(ItemDefinition Item, double Multiplier);
+
+    // What the containers of one tag and class draw from; a type pool goes before a table pool, and a kind may have neither.
+    private sealed record ContainerKind(MergedLootProfile Profile, LootTypePool? TypePool, DrawEntry[] TypeEntries, PreparedPool? TablePool, PoolItem[] Candidates, DrawEntry[] ExtraEntries);
 
     private sealed record PreparedPool(LootTablePool Pool, IReadOnlyList<PoolItem> Items);
 }

@@ -61,8 +61,14 @@ internal sealed class HostHarness : IAsyncLifetime
     public static HostHarness SyntheticWith(IReadOnlyList<string>? mapConditions, TimeProvider time) =>
         new(SyntheticHost.Data, synthetic: true) { MapConditions = mapConditions, Time = time };
 
+    /// <summary>A harness like <see cref="Synthetic()"/> with self-registration mode configured.</summary>
+    public static HostHarness SyntheticWith(RegistrationMode registration) =>
+        new(SyntheticHost.Data, synthetic: true) { Registration = registration };
+
     // None unless a test asks for them.
     private IReadOnlyList<string>? MapConditions { get; init; } = [];
+
+    private RegistrationMode Registration { get; init; } = RegistrationMode.Off;
 
     /// <summary>The Host's clock.</summary>
     public TimeProvider Time { get; private init; } = TimeProvider.System;
@@ -88,6 +94,8 @@ internal sealed class HostHarness : IAsyncLifetime
     public PlayerRegistry Players => App.Services.GetRequiredService<PlayerRegistry>();
 
     public SocialService Social => App.Services.GetRequiredService<SocialService>();
+
+    public InviteDirectory Invites => App.Services.GetRequiredService<InviteDirectory>();
 
     /// <summary>The inventory catalogue the Host serves.</summary>
     public InventoryCatalog Catalog => App.Services.GetRequiredService<InventoryCatalog>();
@@ -123,6 +131,7 @@ internal sealed class HostHarness : IAsyncLifetime
                 StashUpgrades = StashUpgradePrices.Of(ShippedContent.Value.Stash),
                 RouteDelayScale = 0,
                 MapConditions = MapConditions,
+                Registration = Registration,
             },
             Content = ShippedContent.Value,
             Bind = IPAddress.Loopback,

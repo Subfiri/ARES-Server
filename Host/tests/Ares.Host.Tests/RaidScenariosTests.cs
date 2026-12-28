@@ -65,16 +65,19 @@ public sealed class RaidScenariosTests
             [
                 new LightingScenario("Lighting.Day", 2, [map.GameMode.LocationTag], "/Game/Day", 1),
                 new LightingScenario("Lighting.Night", 0, [map.GameMode.LocationTag], "/Game/Night", 2),
+                new LightingScenario("Lighting.Haze", 0, [map.GameMode.LocationTag], "/Game/Haze", 4),
                 new LightingScenario("Lighting.Elsewhere", 1, ["GameMode.Location.Elsewhere"], "/Game/Elsewhere", 3),
             ],
+            RoundLightingGroups = [new RoundLightingGroup("RoundConfigurationLighting.Night", [new WeightedLighting("Lighting.Night", 1)])],
         }).Build();
 
         RaidScenarios scenarios = RaidScenarios.Of(data, MapConditionPlan.None);
-        Assert.Equal(["Lighting.Day", "Lighting.Elsewhere"], scenarios.Find("TheDam")!.Lightings);
+        Assert.Equal(["Lighting.Day", "Lighting.Haze", "Lighting.Elsewhere"], scenarios.Find("TheDam")!.Lightings);
 
         scenarios.RequireLighting("Lighting.Day");
+        scenarios.RequireLighting("Lighting.Haze");
         CommandLineException error = Assert.Throws<CommandLineException>(() => scenarios.RequireLighting("Lighting.Night"));
-        Assert.Contains("no offered map has Lighting.Night; they have Lighting.Day, Lighting.Elsewhere", error.Message, StringComparison.Ordinal);
+        Assert.Contains("no offered map has Lighting.Night; they have Lighting.Day, Lighting.Elsewhere, Lighting.Haze", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -23,12 +23,13 @@ public sealed class DoorReaderTests
     private const string Window = "/Game/Doors/BP_Window";
     private const string Harvester = "/Game/Doors/BP_Harvester";
     private const string Other = "/Game/Doors/BP_Other";
+    private const string Puzzle = "/Game/Pioneer/Interactables/Doors/BP_InteractiveDoor_RootCellar_Carry_01";
     private const string OtherClass = "/Script/Angelscript.SimpleDoorActor";
     private const string GeneratedClass = "/Script/Engine.BlueprintGeneratedClass";
     private const string World = "Map";
     private const string Area = "Area_1";
 
-    private static readonly string[] s_blueprints = [Window, Harvester, Other];
+    private static readonly string[] s_blueprints = [Window, Harvester, Other, Puzzle];
     private static readonly string[] s_classes = [DoorClasses.ActorClass, DoorClasses.HarvesterDoorClass, OtherClass];
     private static readonly string[] s_scripts = [.. s_classes, .. s_classes.Select(path => path.Replace(".", ".Default__", StringComparison.Ordinal)), GeneratedClass, DoorClasses.InteractionClass];
 
@@ -41,12 +42,28 @@ public sealed class DoorReaderTests
     {
         ImmutableArray<DoorPlacement> doors = Read([], Level(Cell,
             ("StaticMeshActor_1", Window, Block((DoorStartFlagMembers.StartAsOpened, [1]))),
-            ("BP_InteractiveDoor_FloodedPowerhousePuzzle_01_C_1", Window, Block()),
             ("BP_Window_C_1", Other, Block())));
 
         DoorPlacement door = Assert.Single(doors);
         Assert.Equal((Cell, "StaticMeshActor_1", true, false, true), (door.Cell, door.Actor, door.StartAsOpened, door.StartAsLocked, door.StartAsPowered));
         Assert.Null(door.ExploitPreventionArea);
+    }
+
+    [Theory]
+    [InlineData($"{DoorClasses.PuzzleActorPrefix}01_C_", Window)]
+    [InlineData("Door_", Puzzle)]
+    public void A_door_of_a_puzzle_is_listed_only_when_a_device_powers_it(string name, string blueprint)
+    {
+        CookedPackage[] levels =
+        [
+            Level(Cell, ($"{name}1", blueprint, Block()), ($"{name}2", blueprint, Block()), ("Window_1", Window, Block())),
+            Level(OtherCell, ($"{name}1", blueprint, Block())),
+        ];
+
+        ImmutableArray<DoorPlacement> doors = Read([], levels, Block(), new PoweredDoor(Cell, $"{name}1", OpensWithPower: true));
+
+        Assert.Equal([(Cell, $"{name}1"), (Cell, "Window_1")], doors.Select(door => (door.Cell, door.Actor)));
+        Assert.Equal((Cell, "Window_1"), Assert.Single(Read([], levels, Block()).Select(door => (door.Cell, door.Actor))));
     }
 
     [Fact]
@@ -123,13 +140,14 @@ public sealed class DoorReaderTests
 
     private static ImmutableArray<DoorPlacement> Read(ImmutableArray<ExploitPreventionAreaPlacement> areas, CookedPackage level, byte[] defaults) => Read(areas, [level], defaults);
 
-    private static ImmutableArray<DoorPlacement> Read(ImmutableArray<ExploitPreventionAreaPlacement> areas, CookedPackage[] levels, byte[] defaults)
+    private static ImmutableArray<DoorPlacement> Read(ImmutableArray<ExploitPreventionAreaPlacement> areas, CookedPackage[] levels, byte[] defaults, params PoweredDoor[] powered)
     {
         Dictionary<string, CookedPackage> packages = new(StringComparer.Ordinal)
         {
             [Window] = Blueprint(Window, DoorClasses.ActorClass, defaults),
             [Harvester] = Blueprint(Harvester, DoorClasses.HarvesterDoorClass, Block()),
             [Other] = Blueprint(Other, OtherClass, Block()),
+            [Puzzle] = Blueprint(Puzzle, DoorClasses.ActorClass, Block()),
         };
         Dictionary<PackageObjectIndex, string> scripts = s_scripts.ToDictionary(PackageObjectIndex.FromScriptPath);
         PackageCache cache = new(packages.GetValueOrDefault, scripts.GetValueOrDefault);
@@ -139,7 +157,7 @@ public sealed class DoorReaderTests
             reader.ReadLevel(new MapCell(level.Name, level.Name == LayeredCell ? [Layer] : []), level);
         }
 
-        return reader.Build(areas);
+        return reader.Build(areas, powered);
     }
 
     /// <summary>A Blueprint of <paramref name="script"/> that declares no member, its defaults and an item class.</summary>

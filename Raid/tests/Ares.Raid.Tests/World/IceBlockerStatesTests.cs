@@ -1,474 +1,202 @@
-using System.Numerics;
 using Ares.Common.Maps;
 using Ares.Raid.World.Actors;
-using Ares.Raid.World.Collision;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Characters;
+using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.World;
-using static Ares.Raid.Tests.World.Collision.SyntheticMaps;
 
 namespace Ares.Raid.Tests.World;
 
-/// <summary>Server-side state, damage/melting, refreeze, collision gating, reset, and diagnostics for Pendola Pass ice blockers.</summary>
+/// <summary>How the walls of ice break, burn and freeze again.</summary>
 public sealed class IceBlockerStatesTests
 {
-    private const string Cell = "/Game/Pioneer/Maps/FrozenTrail_01/FrozenTrail_01_P/_Generated_/CellA";
+    private const double Delay = IceBlockerClasses.DefaultRefreezeDelay;
+    private const double FlashFreezeDelay = IceBlockerClasses.DefaultFlashFreezeRefreezeDelay;
+    private const double Step = IceBlockerClasses.DefaultRefreezeAmount;
+    private const double Interval = IceBlockerClasses.DefaultRefreezeInterval;
+
+    private static readonly IceBlockerView s_whole = new(100, IceBlockerState.Complete, IceBlockerCollision.Full, 1, 1, IceBlockerHealthChange.Heal);
+
+    [Theory]
+    [InlineData(ArcDamageType.Blunt, 40, 90)]
+    [InlineData(ArcDamageType.Melee, 40, 80)]
+    [InlineData(ArcDamageType.Thermal, 40, 30)]
+    [InlineData(ArcDamageType.Explosive, 40, 60)]
+    [InlineData(ArcDamageType.Shock, 40, 60)]
+    public void A_wall_resists_each_kind_of_damage_in_its_own_way(ArcDamageType type, double damage, double left)
+    {
+        IceBlockerStates walls = new([Wall(), Wall("Other")]);
+        Assert.Equal(s_whole, walls.View(0));
+
+        Assert.True(walls.Hurt(0, type, damage, 0));
+
+        // Fire melts the wall and everything else cracks it.
+        double share = left / 100;
+        bool fire = type == ArcDamageType.Thermal;
+        Assert.Equal(new IceBlockerView(left, IceBlockerState.Damaged, share > 0.5 ? IceBlockerCollision.Full : IceBlockerCollision.Half, fire ? 1 : share, fire ? share : 1,
+            fire ? IceBlockerHealthChange.Fire : IceBlockerHealthChange.Physical), walls.View(0));
+        Assert.Equal(s_whole, walls.View(1));
+    }
 
     [Fact]
-    public void Starts_all_fourteen_walls_intact_and_blocking()
+    public void A_wall_blocks_with_its_upper_part_from_half_its_health_down_and_not_at_all_without_any()
     {
-        IceBlockerStates states = new(PendolaWalls());
+        IceBlockerStates walls = new([Wall()]);
+        Assert.True(walls.Hurt(0, ArcDamageType.Explosive, 49, 0));
+        Assert.Equal(IceBlockerCollision.Full, walls.View(0).Collision);
+        Assert.Empty(walls.TakeGone());
 
-        Assert.Equal(IceBlockerStates.PendolaWallCount, states.Count);
-        Assert.Equal(14, states.BlockingCount);
-        Assert.Equal(0, states.ClearedCount);
-        Assert.All(Enumerable.Range(0, states.Count), index =>
-        {
-            Assert.Equal(IceBlockerState.Intact, states.StateOf(index));
-            Assert.Equal(IceBlockerRules.Default.MaxHealth, states.HealthOf(index));
-            Assert.Equal(1.0, states.BlockFractionOf(index));
-            Assert.Equal(0.0, states.RefreezeRemainingOf(index));
-            Assert.True(states.IsBlocking(index));
-        });
+        Assert.True(walls.Hurt(0, ArcDamageType.Explosive, 1, 0));
+        Assert.Equal(IceBlockerCollision.Half, walls.View(0).Collision);
+        Assert.Equal([(0, DoorPartKind.WholeIceWall)], walls.TakeGone());
+        Assert.Empty(walls.TakeGone());
+
+        Assert.True(walls.Hurt(0, ArcDamageType.Explosive, 1000, 0));
+        Assert.Equal(new IceBlockerView(0, IceBlockerState.Destroyed, IceBlockerCollision.None, 0, 0, IceBlockerHealthChange.Physical), walls.View(0));
+        Assert.Equal([(0, DoorPartKind.HalfIceWall)], walls.TakeGone());
+        Assert.False(walls.Hurt(0, ArcDamageType.Explosive, 1000, 0));
     }
 
     [Theory]
-    [InlineData(0.0, 2.0, 25.0, 0.5, 0.5, 0.5, 420.0)]
-    [InlineData(-10.0, 2.0, 25.0, 0.5, 0.5, 0.5, 420.0)]
-    [InlineData(double.NaN, 2.0, 25.0, 0.5, 0.5, 0.5, 420.0)]
-    [InlineData(100.0, double.PositiveInfinity, 25.0, 0.5, 0.5, 0.5, 420.0)]
-    [InlineData(100.0, -0.5, 25.0, 0.5, 0.5, 0.5, 420.0)]
-    [InlineData(100.0, 2.0, -5.0, 0.5, 0.5, 0.5, 420.0)]
-    [InlineData(100.0, 2.0, double.NaN, 0.5, 0.5, 0.5, 420.0)]
-    [InlineData(100.0, 2.0, 25.0, -0.1, 0.5, 0.5, 420.0)]
-    [InlineData(100.0, 2.0, 25.0, 0.5, double.NaN, 0.5, 420.0)]
-    [InlineData(100.0, 2.0, 25.0, 0.5, 0.5, 0.0, 420.0)]
-    [InlineData(100.0, 2.0, 25.0, 0.5, 0.5, 1.1, 420.0)]
-    [InlineData(100.0, 2.0, 25.0, 0.5, 0.5, 0.5, -1.0)]
-    public void Rules_reject_invalid_values(
-        double maxHealth,
-        double fireMultiplier,
-        double meltPerSecond,
-        double bluntMultiplier,
-        double meleeMultiplier,
-        double damagedThreshold,
-        double refreezeDelay) =>
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new IceBlockerRules(maxHealth, fireMultiplier, meltPerSecond, bluntMultiplier, meleeMultiplier, damagedThreshold, refreezeDelay));
-
-    [Fact]
-    public void Finds_walls_by_id_and_actor()
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(double.NaN)]
+    public void What_is_no_damage_leaves_a_wall_whole(double damage)
     {
-        IceBlockerStates states = new(PendolaWalls());
-
-        Assert.Equal(3, states.FindById("ice-3"));
-        Assert.Equal(7, states.FindByActor(Cell, "IceBlockerActor_7"));
-        Assert.Equal(-1, states.FindById("missing"));
-        Assert.Equal(-1, states.FindByActor(Cell, "MissingActor"));
-    }
-
-    [Theory]
-    [InlineData(IceBlockerDamageKind.Physical)]
-    [InlineData(IceBlockerDamageKind.Explosive)]
-    public void Non_fire_damage_enters_damaged_at_half_health_and_breaks_at_zero(IceBlockerDamageKind kind)
-    {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], IceBlockerRules.Default);
-
-        IceBlockerHitOutcome aboveHalf = states.ApplyDamage(0, 40, kind);
-        Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Intact, IceBlockerState.Intact, 60, false), aboveHalf);
-        Assert.Equal(1.0, states.BlockFractionOf(0));
-
-        IceBlockerHitOutcome atHalf = states.ApplyDamage(0, 10, kind);
-        Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Intact, IceBlockerState.Damaged, 50, false), atHalf);
-        Assert.Equal(0.5, states.BlockFractionOf(0));
-        Assert.True(states.IsBlocking(0));
-        Assert.Empty(states.TakeGone());
-
-        IceBlockerHitOutcome broken = states.ApplyDamage(0, 80, kind);
-        Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Damaged, IceBlockerState.Broken, 0, true), broken);
-        Assert.Equal(0.0, states.BlockFractionOf(0));
-        Assert.False(states.IsBlocking(0));
-        Assert.Equal(0, states.BlockingCount);
-        Assert.Equal(1, states.ClearedCount);
-        Assert.Equal(IceBlockerRules.DefaultRefreezeDelaySeconds, states.RefreezeRemainingOf(0));
-        Assert.Equal([0], states.TakeGone());
-        Assert.Empty(states.TakeGone());
-    }
-
-    [Theory]
-    [InlineData(IceBlockerDamageKind.Blunt)]
-    [InlineData(IceBlockerDamageKind.Melee)]
-    public void Blunt_and_melee_damage_are_resisted(IceBlockerDamageKind kind)
-    {
-        IceBlockerStates states = new(
-            [new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)],
-            new IceBlockerRules(bluntDamageMultiplier: 0.25, meleeDamageMultiplier: 0.25));
-
-        IceBlockerHitOutcome hit = states.ApplyDamage(0, 40, kind);
-        Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Intact, IceBlockerState.Intact, 90, false), hit);
+        IceBlockerStates walls = new([Wall()]);
+        Assert.False(walls.Hurt(0, ArcDamageType.Explosive, damage, 0));
+        Assert.Equal(s_whole, walls.View(0));
     }
 
     [Fact]
-    public void Fire_damage_scales_by_multiplier_and_melts_the_wall()
+    public void A_broken_wall_freezes_again_step_by_step()
     {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], new IceBlockerRules(fireDamageMultiplier: 2.5));
+        IceBlockerStates walls = new([Wall()]);
+        Assert.True(walls.Hurt(0, ArcDamageType.Explosive, 100, 10));
+        walls.Advance(10 + Delay - 0.1);
+        Assert.Equal(IceBlockerState.Destroyed, walls.View(0).State);
 
-        IceBlockerHitOutcome partial = states.ApplyDamage(0, 20, IceBlockerDamageKind.Fire);
-        Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Intact, IceBlockerState.Damaged, 50, false), partial);
-        Assert.Equal(0.5, states.BlockFractionOf(0));
-        Assert.True(states.IsBlocking(0));
+        walls.Advance(10 + Delay);
+        Assert.Equal((IceBlockerState.Resetting, 0.0, IceBlockerCollision.None), Shown(walls));
 
-        IceBlockerHitOutcome melted = states.ApplyDamage(0, 20, IceBlockerDamageKind.Fire);
-        Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Damaged, IceBlockerState.Melted, 0, true), melted);
-        Assert.False(states.IsBlocking(0));
-        Assert.Equal([0], states.TakeGone());
+        // A step after each interval, also when several pass at once. The upper part is there from the first one on.
+        walls.Advance(10 + Delay + Interval);
+        Assert.Equal(new IceBlockerView(Step, IceBlockerState.Resetting, IceBlockerCollision.Half, Step / 100, Step / 100, IceBlockerHealthChange.Heal), walls.View(0));
+        const double Half = 10 + Delay + (50 / Step * Interval);
+        walls.Advance(Half);
+        Assert.Equal((IceBlockerState.Resetting, 50.0, IceBlockerCollision.Half), Shown(walls));
+        _ = walls.TakeGone();
+        walls.Advance(Half + Interval);
+        Assert.Equal((IceBlockerState.Resetting, 50 + Step, IceBlockerCollision.Full), Shown(walls));
+
+        // What rested on the upper part rests on the whole wall now, but it is another body.
+        Assert.Equal([(0, DoorPartKind.HalfIceWall)], walls.TakeGone());
+
+        walls.Advance(Half + (50 / Step * Interval));
+        Assert.Equal(s_whole, walls.View(0));
+        walls.Advance(Half + 1000);
+        Assert.Equal(s_whole, walls.View(0));
     }
 
     [Fact]
-    public void Continuous_melting_clears_a_wall_over_time()
+    public void Damage_starts_the_wait_anew_and_stops_a_wall_that_freezes_again()
     {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 2)], IceBlockerRules.Default);
+        IceBlockerStates walls = new([Wall()]);
+        Assert.True(walls.Hurt(0, ArcDamageType.Explosive, 60, 0));
+        Assert.True(walls.Hurt(0, ArcDamageType.Explosive, 10, 100));
+        walls.Advance(Delay + 99);
+        Assert.Equal((IceBlockerState.Damaged, 30.0, IceBlockerCollision.Half), Shown(walls));
+        walls.Advance(100 + Delay + Interval);
+        Assert.Equal((IceBlockerState.Resetting, 30 + Step, IceBlockerCollision.Half), Shown(walls));
 
-        IceBlockerHitOutcome first = states.Melt(0, 1.5);
-        Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Intact, IceBlockerState.Intact, 62.5, false), first);
+        Assert.True(walls.Hurt(0, ArcDamageType.Thermal, 4, 101 + Delay));
+        walls.Advance(100 + (2 * Delay));
+        Assert.Equal((IceBlockerState.Damaged, 23 + Step, IceBlockerCollision.Half), Shown(walls));
+    }
 
-        IceBlockerHitOutcome half = states.Melt(0, 0.5);
-        Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Intact, IceBlockerState.Damaged, 50.0, false), half);
+    /// <summary>The cracks of a wall do not come back worse when it heals, and heal no further than its health does.</summary>
+    [Fact]
+    public void A_wall_looks_no_worse_than_its_health_while_it_freezes_again()
+    {
+        IceBlockerStates walls = new([Wall()]);
+        Assert.True(walls.Hurt(0, ArcDamageType.Explosive, 20, 0));
+        Assert.True(walls.Hurt(0, ArcDamageType.Thermal, 20, 0));
+        Assert.Equal((45.0, 0.8, 0.45), (walls.View(0).Health, walls.View(0).Cracks, walls.View(0).Melting));
 
-        IceBlockerHitOutcome second = states.Melt(0, 3.0);
-        Assert.Equal(new IceBlockerHitOutcome(true, IceBlockerState.Damaged, IceBlockerState.Melted, 0, true), second);
-        Assert.Equal([2], states.TakeGone());
+        walls.Advance(Delay + (40 / Step * Interval));
+        Assert.Equal((85.0, 0.85, 0.85), (walls.View(0).Health, walls.View(0).Cracks, walls.View(0).Melting));
     }
 
     [Fact]
-    public void Cleared_wall_refreezes_after_seven_minutes_by_default()
+    public void In_a_flash_freeze_a_wall_freezes_again_sooner()
     {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], IceBlockerRules.Default);
+        bool[] cold = [false];
+        IceBlockerStates walls = new([Wall(), Wall("Outside") with { Location = new Vector3D(5000, 0, 0) }], place => cold[0] && place.X < 1000);
+        Assert.True(walls.Hurt(0, ArcDamageType.Explosive, 100, 0));
+        Assert.True(walls.Hurt(1, ArcDamageType.Explosive, 100, 0));
+        walls.Advance(100);
 
-        Assert.True(states.ApplyDamage(0, 100).JustCleared);
-        Assert.Equal(420.0, states.RefreezeRemainingOf(0));
+        // One that comes over a wall that waits already leaves it the shorter wait, and no more once it is over.
+        cold[0] = true;
+        walls.Advance(101);
+        walls.Advance(110);
+        cold[0] = false;
+        walls.Advance(101 + FlashFreezeDelay - 1);
+        Assert.Equal(IceBlockerState.Destroyed, walls.View(0).State);
+        walls.Advance(101 + FlashFreezeDelay);
+        Assert.Equal((IceBlockerState.Resetting, IceBlockerState.Destroyed), (walls.View(0).State, walls.View(1).State));
 
-        Assert.Empty(states.Advance(419.0));
-        Assert.Equal(IceBlockerState.Broken, states.StateOf(0));
-        Assert.Equal(1.0, states.RefreezeRemainingOf(0));
+        // One that comes just before the wait is over anyway does not lengthen it.
+        IceBlockerStates late = new([Wall()], _ => cold[0]);
+        Assert.True(late.Hurt(0, ArcDamageType.Explosive, 60, 0));
+        late.Advance(Delay - 5);
+        cold[0] = true;
+        late.Advance(Delay - 4);
+        late.Advance(Delay);
+        Assert.Equal(IceBlockerState.Resetting, late.View(0).State);
 
-        Assert.Equal([0], states.Advance(1.0));
-        Assert.Equal(IceBlockerState.Intact, states.StateOf(0));
-        Assert.Equal(100.0, states.HealthOf(0));
-        Assert.Equal(1.0, states.BlockFractionOf(0));
-        Assert.Equal(0.0, states.RefreezeRemainingOf(0));
-        Assert.Empty(states.TakeGone());
+        // Damage while there is one starts the shorter wait.
+        Assert.True(late.Hurt(0, ArcDamageType.Explosive, 10, 1000));
+        late.Advance(1000 + FlashFreezeDelay - 1);
+        Assert.Equal(IceBlockerState.Damaged, late.View(0).State);
+        late.Advance(1000 + FlashFreezeDelay);
+        Assert.Equal(IceBlockerState.Resetting, late.View(0).State);
     }
 
     [Fact]
-    public void Repeated_hits_and_melts_after_clearing_are_ignored()
+    public void A_wall_on_fire_melts_until_the_fire_goes_out()
     {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], new IceBlockerRules(50));
+        BurningEffect fire = BurningEffects.IncendiaryRounds;
+        double period = fire.Definition.Period;
+        double seconds = Assert.NotNull(fire.Definition.Duration);
+        double burn = fire.Damage * (1 - IceBlockerClasses.DefaultFireResistAmount);
+        IceBlockerStates walls = new([Wall()]);
+        walls.Ignite(0, fire, 0);
+        walls.Advance(period / 2);
+        Assert.Equal(s_whole, walls.View(0));
+        walls.Advance(period);
+        Assert.Equal(100 - burn, walls.View(0).Health, 1e-6);
 
-        Assert.True(states.ApplyDamage(0, 50).JustCleared);
-        Assert.Equal([0], states.TakeGone());
+        // Another round halfway through a period keeps it burning in the same rhythm.
+        walls.Ignite(0, fire, 1.5 * period);
+        walls.Advance(2 * period);
+        Assert.Equal(100 - (2 * burn), walls.View(0).Health, 1e-6);
+        walls.Advance(seconds + 100);
+        Assert.Equal(100 - (Math.Floor((seconds / period) + 1.5 + 1e-6) * burn), walls.View(0).Health, 1e-6);
+        Assert.Equal((IceBlockerHealthChange.Fire, 1.0), (walls.View(0).Change, walls.View(0).Cracks));
 
-        IceBlockerHitOutcome afterDamage = states.ApplyDamage(0, 100);
-        Assert.Equal(new IceBlockerHitOutcome(false, IceBlockerState.Broken, IceBlockerState.Broken, 0, false), afterDamage);
-
-        IceBlockerHitOutcome afterFire = states.ApplyDamage(0, 100, IceBlockerDamageKind.Fire);
-        Assert.Equal(new IceBlockerHitOutcome(false, IceBlockerState.Broken, IceBlockerState.Broken, 0, false), afterFire);
-
-        IceBlockerHitOutcome afterMelt = states.Melt(0, 10);
-        Assert.Equal(new IceBlockerHitOutcome(false, IceBlockerState.Broken, IceBlockerState.Broken, 0, false), afterMelt);
-        Assert.Empty(states.TakeGone());
+        // A broken wall has nothing left to burn.
+        Assert.True(walls.Hurt(0, ArcDamageType.Explosive, 100, 200));
+        walls.Ignite(0, fire, 200);
+        walls.Advance(300);
+        Assert.Equal(0, walls.View(0).Health);
     }
 
-    [Fact]
-    public void Non_positive_and_non_finite_inputs_do_not_change_state()
-    {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0")], IceBlockerRules.Default);
+    private static (IceBlockerState State, double Health, IceBlockerCollision Collision) Shown(IceBlockerStates walls) => (walls.View(0).State, walls.View(0).Health, walls.View(0).Collision);
 
-        Assert.False(states.ApplyDamage(0, 0).Applied);
-        Assert.False(states.ApplyDamage(0, -10).Applied);
-        Assert.False(states.ApplyDamage(0, double.NaN).Applied);
-        Assert.False(states.ApplyDamage(0, double.PositiveInfinity).Applied);
-        Assert.False(states.Melt(0, 0).Applied);
-        Assert.False(states.Melt(0, -1).Applied);
-        Assert.False(states.Melt(0, double.NaN).Applied);
-        Assert.Empty(states.Advance(0));
-        Assert.Empty(states.Advance(-10));
-        Assert.Empty(states.Advance(double.NaN));
-
-        Assert.Equal(IceBlockerState.Intact, states.StateOf(0));
-        Assert.Equal(100, states.HealthOf(0));
-    }
-
-    [Fact]
-    public void Unlinked_blockers_do_not_emit_gone_placements()
-    {
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-unlinked", Cell, "IceBlockerActor_Unlinked")]);
-
-        Assert.True(states.ApplyDamage(0, 200).JustCleared);
-        Assert.Empty(states.TakeGone());
-    }
-
-    [Fact]
-    public void Reset_and_snapshot_reflect_current_state()
-    {
-        IceBlockerStates states = new(
-            [
-                new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0),
-                new IceBlockerPlacement("ice-1", Cell, "IceBlockerActor_1", 1),
-            ],
-            IceBlockerRules.Default);
-
-        states.ApplyDamage(0, 50);
-        states.ApplyDamage(1, 100);
-
-        IReadOnlyList<IceBlockerSnapshot> beforeReset = states.Snapshot();
-        Assert.Equal(0.5, beforeReset[0].DamageFraction, 6);
-        Assert.Equal(0.5, beforeReset[0].BlockFraction, 6);
-        Assert.True(beforeReset[0].IsBlocking);
-        Assert.Equal(0.0, beforeReset[0].RefreezeRemainingSeconds, 6);
-        Assert.Equal(1.0, beforeReset[1].DamageFraction, 6);
-        Assert.Equal(0.0, beforeReset[1].BlockFraction, 6);
-        Assert.False(beforeReset[1].IsBlocking);
-        Assert.Equal(IceBlockerState.Broken, beforeReset[1].State);
-        Assert.Equal(420.0, beforeReset[1].RefreezeRemainingSeconds, 6);
-
-        states.Reset(1);
-        Assert.Equal(IceBlockerState.Intact, states.StateOf(1));
-        Assert.Equal(100, states.HealthOf(1));
-        Assert.Equal(0.0, states.RefreezeRemainingOf(1));
-        Assert.Empty(states.TakeGone());
-
-        states.ResetAll();
-        Assert.Equal(2, states.BlockingCount);
-        Assert.Equal(0, states.ClearedCount);
-        Assert.Equal(IceBlockerState.Intact, states.StateOf(0));
-        Assert.Equal(100, states.HealthOf(0));
-    }
-
-    [Fact]
-    public void Collision_world_blocks_until_ice_wall_is_broken_or_melted_and_restores_on_refreeze()
-    {
-        MapCollisionBuilder builder = Builder();
-        int cell = builder.AddCell(Cell, []);
-        int wall = builder.AddBody(Body("ice-wall", boxes: [Box(new Vector3(10, 100, 100))]));
-        builder.AddPlacement(wall, cell, At(0, 0, 0), PlacementFlags.BlocksPawn);
-        builder.AddPlacement(wall, cell, At(0, 2000, 0), PlacementFlags.BlocksPawn);
-        MapCollision map = builder.Build();
-
-        IceBlockerStates states = new([new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", 0)], IceBlockerRules.Default);
-        CollisionWorld world = new(map)
-        {
-            IceBlockers = new IceBlockerCollision(map, states),
-        };
-
-        Assert.True(Blocked(world, 0));
-        Assert.True(Blocked(world, 2000));
-
-        states.ApplyDamage(0, 50);
-        Assert.True(Blocked(world, 0));
-        Assert.Empty(world.TakeGone());
-
-        states.ApplyDamage(0, 30, IceBlockerDamageKind.Fire);
-        Assert.False(Blocked(world, 0));
-        Assert.True(Blocked(world, 2000));
-        Assert.Equal([0], world.TakeGone());
-        Assert.Empty(world.TakeGone());
-
-        Assert.Equal([0], states.Advance(IceBlockerRules.DefaultRefreezeDelaySeconds));
-        Assert.True(Blocked(world, 0));
-    }
-
-    [Fact]
-    public void Builds_state_and_rules_from_extracted_ice_blocker_rows()
-    {
-        IceBlocker[] rows =
-        [
-            new(
-                Cell,
-                "IceBlockerActor_0",
-                new Vector3D(10, 20, 30),
-                BluntResistAmount: 0.4,
-                MeleeResistAmount: 0.3,
-                FireResistAmount: -0.75,
-                RefreezeDelay: 300.0,
-                RefreezeAmount: 10.0,
-                RefreezeInterval: 5.0,
-                FlashFreezeRefreezeDelay: 60.0,
-                CollisionBoxWhole: new IceBlockerBox(new Vector3D(10, 20, 30), default, new Vector3D(50, 100, 150)),
-                CollisionBoxHalf: new IceBlockerBox(new Vector3D(10, 20, 15), default, new Vector3D(50, 100, 75)),
-                CurrentIceBlockerState: IceBlockerInitialState.Complete),
-            new(
-                Cell,
-                "IceBlockerActor_1",
-                new Vector3D(40, 50, 60),
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                IceBlockerInitialState.Damaged),
-        ];
-
-        IceBlockerStates states = IceBlockerStates.FromExtracted(rows);
-
-        Assert.Equal(2, states.Count);
-        Assert.Equal(IceBlockerState.Intact, states.StateOf(0));
-        Assert.Equal(IceBlockerState.Damaged, states.StateOf(1));
-        Assert.Equal(0.5, states.BlockFractionOf(1));
-        Assert.Equal(88.0, states.ApplyDamage(0, 20, IceBlockerDamageKind.Blunt).HealthRemaining, 6);
-        Assert.Equal(74.0, states.ApplyDamage(0, 20, IceBlockerDamageKind.Melee).HealthRemaining, 6);
-        Assert.Equal(56.5, states.ApplyDamage(0, 10, IceBlockerDamageKind.Fire).HealthRemaining, 6);
-        Assert.Equal(IceBlockerState.Melted, states.ApplyDamage(0, 50, IceBlockerDamageKind.Fire).NewState);
-        Assert.Equal(300.0, states.RefreezeRemainingOf(0), 6);
-    }
-
-    [Fact]
-    public void Class_defaults_apply_one_minus_resist_uniformly()
-    {
-        IceBlocker row = new(
-            Cell,
-            "IceBlockerActor_Default",
-            new Vector3D(10, 20, 30),
-            BluntResistAmount: null,
-            MeleeResistAmount: null,
-            FireResistAmount: null,
-            RefreezeDelay: null,
-            RefreezeAmount: null,
-            RefreezeInterval: null,
-            FlashFreezeRefreezeDelay: null,
-            CollisionBoxWhole: null,
-            CollisionBoxHalf: null,
-            CurrentIceBlockerState: null);
-
-        IceBlockerStates states = IceBlockerStates.FromExtracted([row]);
-        Assert.Equal(0.25, IceBlockerRules.Default.BluntDamageMultiplier, 6);
-        Assert.Equal(0.5, IceBlockerRules.Default.MeleeDamageMultiplier, 6);
-        Assert.Equal(1.75, IceBlockerRules.Default.FireDamageMultiplier, 6);
-
-        Assert.Equal(95.0, states.ApplyDamage(0, 20, IceBlockerDamageKind.Blunt).HealthRemaining, 6);
-        Assert.Equal(85.0, states.ApplyDamage(0, 20, IceBlockerDamageKind.Melee).HealthRemaining, 6);
-        Assert.Equal(50.0, states.ApplyDamage(0, 20, IceBlockerDamageKind.Fire).HealthRemaining, 6);
-    }
-
-    [Fact]
-    public void Negative_fire_resist_uses_one_minus_resist_multiplier()
-    {
-        IceBlocker row = new(
-            Cell,
-            "IceBlockerActor_NegFire",
-            new Vector3D(10, 20, 30),
-            BluntResistAmount: 0.75,
-            MeleeResistAmount: 0.5,
-            FireResistAmount: -0.75,
-            RefreezeDelay: 420.0,
-            RefreezeAmount: null,
-            RefreezeInterval: null,
-            FlashFreezeRefreezeDelay: null,
-            CollisionBoxWhole: null,
-            CollisionBoxHalf: null,
-            CurrentIceBlockerState: IceBlockerInitialState.Complete);
-
-        IceBlockerStates states = IceBlockerStates.FromExtracted([row]);
-        IceBlockerHitOutcome hit = states.ApplyDamage(0, 20, IceBlockerDamageKind.Fire);
-        Assert.True(hit.Applied);
-        Assert.Equal(65.0, hit.HealthRemaining, 6);
-    }
-
-    [Fact]
-    public void FindNearestBlocking_returns_closest_blocking_wall_in_range()
-    {
-        IceBlockerStates states = new([
-            new IceBlockerPlacement("ice-0", Cell, "IceBlockerActor_0", Location: new Vector3D(0, 0, 0)),
-            new IceBlockerPlacement("ice-1", Cell, "IceBlockerActor_1", Location: new Vector3D(100, 0, 0)),
-            new IceBlockerPlacement("ice-2", Cell, "IceBlockerActor_2", Location: null),
-        ]);
-
-        Assert.Equal(0, states.FindNearestBlocking(new Vector3D(20, 0, 0), 250.0));
-        Assert.Equal(1, states.FindNearestBlocking(new Vector3D(90, 0, 0), 250.0));
-        Assert.Equal(-1, states.FindNearestBlocking(new Vector3D(500, 0, 0), 100.0));
-
-        states.ApplyDamage(0, 100.0);
-        Assert.Equal(1, states.FindNearestBlocking(new Vector3D(20, 0, 0), 250.0));
-    }
-
-    [Fact]
-    public void FromExtracted_links_placements_from_matching_cell_and_location()
-    {
-        MapCollisionBuilder builder = Builder();
-        int cell = builder.AddCell(Cell, []);
-        int otherCell = builder.AddCell("Other_Cell", []);
-        int body = builder.AddBody(Body("ice-wall", boxes: [Box(new Vector3(50, 50, 50))]));
-        builder.AddPlacement(body, cell, At(100, 200, 300), PlacementFlags.BlocksPawn);
-        builder.AddPlacement(body, cell, At(500, 200, 300), PlacementFlags.BlocksPawn);
-        builder.AddPlacement(body, otherCell, At(900, 200, 300), PlacementFlags.BlocksPawn);
-        MapCollision map = builder.Build();
-
-        IceBlocker[] rows =
-        [
-            new(Cell, "Ice_Direct", new Vector3D(102, 200, 300), null, null, null, null, null, null, null, null, null, null),
-            new(Cell, "Ice_BoxCenter", new Vector3D(0, 0, 0), null, null, null, null, null, null, null,
-                new IceBlockerBox(new Vector3D(500, 201, 300), default, new Vector3D(50, 50, 50)), null, null),
-            new(Cell, "Ice_WrongCell", new Vector3D(900, 200, 300), null, null, null, null, null, null, null, null, null, null),
-        ];
-
-        IceBlockerStates states = IceBlockerStates.FromExtracted(rows, map: map);
-        Assert.Equal(0, states.Placements[0].Placement);
-        Assert.Equal(1, states.Placements[1].Placement);
-        Assert.Equal(-1, states.Placements[2].Placement);
-
-        IceBlockerCollision collision = new(map, states);
-        Assert.True(collision.Stands(0));
-        states.ApplyDamage(0, 100.0);
-        Assert.False(collision.Stands(0));
-        Assert.True(collision.Stands(1));
-    }
-
-    [Fact]
-    public void FromExtracted_applies_each_wall_its_own_rules()
-    {
-        IceBlocker[] rows =
-        [
-            new(Cell, "Ice_0", new Vector3D(0, 0, 0), BluntResistAmount: 0.8, MeleeResistAmount: 0.2, FireResistAmount: -0.5, RefreezeDelay: 120.0, null, null, null, null, null, null),
-            new(Cell, "Ice_1", new Vector3D(100, 0, 0), BluntResistAmount: 0.1, MeleeResistAmount: 0.6, FireResistAmount: -1.0, RefreezeDelay: 300.0, null, null, null, null, null, null),
-        ];
-
-        IceBlockerStates states = IceBlockerStates.FromExtracted(rows);
-
-        Assert.Equal(0.2, states.RulesOf(0).BluntDamageMultiplier, 6);
-        Assert.Equal(0.9, states.RulesOf(1).BluntDamageMultiplier, 6);
-        Assert.Equal(1.5, states.RulesOf(0).FireDamageMultiplier, 6);
-        Assert.Equal(2.0, states.RulesOf(1).FireDamageMultiplier, 6);
-
-        Assert.Equal(96.0, states.ApplyDamage(0, 20.0, IceBlockerDamageKind.Blunt).HealthRemaining, 6);
-        Assert.Equal(82.0, states.ApplyDamage(1, 20.0, IceBlockerDamageKind.Blunt).HealthRemaining, 6);
-
-        states.ApplyDamage(0, 200.0, IceBlockerDamageKind.Fire);
-        states.ApplyDamage(1, 200.0, IceBlockerDamageKind.Fire);
-        IReadOnlyList<int> refrozen = states.Advance(150.0);
-        Assert.Equal([0], refrozen);
-        Assert.Equal(IceBlockerState.Intact, states.StateOf(0));
-        Assert.Equal(IceBlockerState.Melted, states.StateOf(1));
-        Assert.Equal(150.0, states.RefreezeRemainingOf(1), 6);
-    }
-
-    [Fact]
-    public void Network_actor_lookup_matches_only_registered_actor()
-    {
-        IceBlockerStates states = new(PendolaWalls());
-        states.RegisterNetworkActor(3, 42UL);
-
-        Assert.Equal(3, states.FindByNetworkActor(42UL));
-        Assert.Equal(-1, states.FindByNetworkActor(0UL));
-        Assert.Equal(-1, states.FindByNetworkActor(99UL));
-        Assert.Throws<ArgumentOutOfRangeException>(() => states.RegisterNetworkActor(99, 1UL));
-    }
-
-    private static IceBlockerPlacement[] PendolaWalls() =>
-        [.. Enumerable.Range(0, IceBlockerStates.PendolaWallCount).Select(index => new IceBlockerPlacement($"ice-{index}", Cell, $"IceBlockerActor_{index}", index))];
-
-    private static bool Blocked(CollisionWorld world, double y) =>
-        world.Raycast(new Vector3D(-200, y, 0), Vector3.UnitX, 400, PlacementFlags.BlocksPawn) is not null;
+    /// <summary>A wall with what the class of all walls says.</summary>
+    /// <param name="actor">Its name.</param>
+    /// <returns>The wall.</returns>
+    internal static IceBlocker Wall(string actor = "Wall") => new("/Game/Cell", actor, default, IceBlockerClasses.DefaultMaxHealth, IceBlockerClasses.DefaultBluntResistAmount,
+        IceBlockerClasses.DefaultMeleeResistAmount, IceBlockerClasses.DefaultFireResistAmount, Delay, FlashFreezeDelay, Step, Interval);
 }

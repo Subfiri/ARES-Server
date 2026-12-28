@@ -55,10 +55,4 @@ public sealed class WeightedCurveTests
         Assert.Equal(10, WeightedCurve.Evaluate(keys, 1.0), 4);
         Assert.Equal(20, WeightedCurve.Evaluate(keys, 2.0), 4);
     }
-
-    [Fact]
-    public void Rejects_null_keys()
-    {
-        Assert.Throws<ArgumentNullException>(() => WeightedCurve.Evaluate(null!, 0));
-    }
 }

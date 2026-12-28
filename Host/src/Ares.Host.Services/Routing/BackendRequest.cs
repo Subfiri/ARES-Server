@@ -8,13 +8,15 @@ namespace Ares.Host.Services.Routing;
 public sealed class BackendRequest
 {
     /// <summary>Creates a request from its raw parts.</summary>
-    public BackendRequest(string method, string path, string? authorization, byte[] body, IReadOnlyDictionary<string, string>? form)
+    public BackendRequest(string method, string path, string? authorization, byte[] body, IReadOnlyDictionary<string, string>? form,
+        string? clientAddress = null)
     {
         Method = method;
         Path = path;
         Authorization = authorization;
         Body = body;
         Form = form;
+        ClientAddress = clientAddress;
         try
         {
             using JsonDocument document = JsonDocument.Parse(body);
@@ -37,6 +39,9 @@ public sealed class BackendRequest
 
     /// <summary>The raw request body.</summary>
     public ReadOnlyMemory<byte> Body { get; }
+
+    /// <summary>The remote client IP address, if known.</summary>
+    public string? ClientAddress { get; }
 
     /// <summary>The signed-in player, set by the dispatcher for routes that require identity, where it is never null.</summary>
     public PlayerServices? Player { get; set; }

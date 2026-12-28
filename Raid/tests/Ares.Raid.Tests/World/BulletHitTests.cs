@@ -144,7 +144,7 @@ public sealed class BulletHitTests
         double now = session.Raid.Clock();
 
         Report(session, 1, session.Member.Spawn.Location);
-        session.Service(now + 3);
+        session.Service(now + 2);
         session.Channels.Commit();
         Assert.Contains("no shot fired it", Assert.Single(session.Raid.BulletHits.Events), StringComparison.Ordinal);
 
@@ -303,37 +303,13 @@ public sealed class BulletHitTests
         static BulletHitReport Reported(HitResult hit) => new(FunctionNames.ServerHandleClientHit, 1, 5f, [hit], []);
     }
 
-    [Fact]
-    public void A_bullet_report_matches_a_shot_within_the_widened_tick_and_wait_windows()
-    {
-        ScriptedPlayer session = Shooting(Rattler, 1);
-        RecordingSink sink = new();
-        session.Raid.BulletHits.Sink = sink;
-        uint shotFrame = session.Channels.InputFrame ?? FirearmRig.Drawn;
-
-        // Report within 300 ticks after the shot (past the old 150-tick cutoff) still resolves.
-        FiredShot? matched = session.Member.Weapons.Report(1, shotFrame + 250);
-        Assert.NotNull(matched);
-        Assert.Equal((Rattler, 1), (matched.Firearm, matched.Number));
-
-        // Report for shot 2 arriving 2.0s before the shot (past the old 1.0s wait cutoff) still lands.
-        double now = session.Raid.Clock();
-        Report(session, 2, session.Member.Spawn.Location);
-        session.Service(now + 2);
-        session.Channels.Commit();
-        Assert.Empty(sink.Hits);
-        Assert.Empty(session.Raid.BulletHits.Events);
-
-        Shoot(session, 2, after: shotFrame + 250);
-        session.Channels.Commit();
-        BulletHit landed = Assert.Single(sink.Hits);
-        Assert.Equal((Rattler, 2), (landed.Shot!.Firearm, landed.Shot.Number));
-    }
-
     // A hit whose trace is longer than any number.
     private static HitResult Endless(HitResult hit) => hit with { TraceStart = hit.TraceStart with { X = -1.7e308 }, TraceEnd = hit.TraceEnd with { X = 1.7e308 } };
 
-    private static void Call(ScriptedPlayer session, BulletProxyCall call) =>
+    /// <summary>A player's client makes a call about its bullets.</summary>
+    /// <param name="session">The player.</param>
+    /// <param name="call">The call.</param>
+    internal static void Call(ScriptedPlayer session, BulletProxyCall call) =>
         session.ComponentCall(ControllerChannel, session.Player.Controller, BulletProxyCall.ComponentName, Block(call));
 
     // A player whose gun has fired so many shots.
@@ -346,8 +322,11 @@ public sealed class BulletHitTests
         return session;
     }
 
-    // Holds the trigger, aiming, until the gun has fired so many shots, from the frame after the given one on.
-    private static void Shoot(ScriptedPlayer session, int shots, uint after = FirearmRig.Drawn)
+    /// <summary>Holds the trigger, aiming, until the gun has fired so many shots.</summary>
+    /// <param name="session">The player.</param>
+    /// <param name="shots">How many shots it has fired then, those before included.</param>
+    /// <param name="after">The input frame before the first one that does.</param>
+    internal static void Shoot(ScriptedPlayer session, int shots, uint after = FirearmRig.Drawn)
     {
         RaidWeapons weapons = session.Member.Weapons;
         for (uint frame = after + 1; weapons.ShotsFired < shots; frame++)

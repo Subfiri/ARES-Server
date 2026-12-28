@@ -177,7 +177,8 @@ internal sealed partial class CollisionSummary
         if (_doorParts.Count > 0)
         {
             int barricades = _doorParts.GetValueOrDefault(DoorPartKind.Barricade);
-            output.WriteLine(string.Create(culture, $"Parts of doors: {barricades:N0} of barricades, {_doorParts.Values.Sum() - barricades:N0} that move"));
+            int ice = _doorParts.GetValueOrDefault(DoorPartKind.WholeIceWall) + _doorParts.GetValueOrDefault(DoorPartKind.HalfIceWall);
+            output.WriteLine(string.Create(culture, $"Parts of doors: {barricades:N0} of barricades, {_doorParts.Values.Sum() - barricades - ice:N0} that move, {ice:N0} of ice"));
         }
 
         if (PlayerChannelMismatches > 0)

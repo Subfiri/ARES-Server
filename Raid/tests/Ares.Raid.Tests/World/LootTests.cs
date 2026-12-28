@@ -1,5 +1,6 @@
 using Ares.Common.Game.Skills;
 using Ares.Raid.World.Loot;
+using Ares.Raid.World.Players;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
@@ -200,6 +201,59 @@ public sealed class LootTests
         // Nearest first.
         double[] distances = [.. spawned.Select(guid => Distance(session.Raid.Loot.Containers.Single(container => container.Guid == guid).Location, spawn))];
         Assert.True(distances.Take(8).Max() <= distances.Skip(8).Min());
+    }
+
+    // What a client has is kept in pages: containers on both sides of a border, and one behind the last page of the map.
+    [Fact]
+    public void A_client_forgets_only_the_container_whose_channel_failed_and_still_gets_one_spawned_later()
+    {
+        ScriptedPlayer session = new();
+        session.Possess();
+        LootContainer[] relevant = [.. session.Raid.Loot.Relevant(session.Member.Spawn.Location)];
+        (LootContainer last, LootContainer first) = relevant
+            .SelectMany(container => relevant.Where(next => next.Index == container.Index + 1), static (container, next) => (container, next))
+            .First(static pair => pair.next.Index % PlayerLoot.KnownPageSize == 0);
+        double at = 100;
+        Deliver(() => !session.Channels.HasLoot(first.Index));
+
+        // Its channel is still open: the client lost the container with it.
+        int channel = Assert.Single(session.Sent, bunch => OpensLoot(session, bunch, first)).Channel;
+        session.Channels.ActorChannelFailed(channel);
+        Deliver(() => session.Channels.LootWaiting > 0 || session.Channels.LootChannelsInUse > 0);
+
+        Assert.True(session.Channels.HasLoot(last.Index));
+        Assert.False(session.Channels.HasLoot(first.Index));
+        Assert.Equal(relevant.Length - 1, session.Channels.LootReady);
+        Assert.Equal(relevant.Length, Spawns());
+
+        // The first container of a page that no other container has started yet.
+        int added = 0;
+        LootContainer? spawned = null;
+        while (spawned is null || spawned.Index % PlayerLoot.KnownPageSize != 0)
+        {
+            spawned = session.Raid.Loot.Spawn(last.Class, session.Member.Spawn.Location, last.Rotation);
+            Assert.NotNull(spawned);
+            added++;
+        }
+
+        Deliver(() => session.Channels.LootWaiting > 0 || session.Channels.LootChannelsInUse > 0);
+
+        Assert.True(session.Channels.HasLoot(spawned.Index));
+        Assert.False(session.Channels.HasLoot(first.Index));
+        Assert.Equal(relevant.Length - 1 + added, session.Channels.LootReady);
+        Assert.Equal(relevant.Length + added, Spawns());
+        return;
+
+        // Every container goes out once, also those next to the forgotten one.
+        int Spawns() => session.Sent.Count(bunch => bunch.Opened && bunch.Channel >= FirstLootChannel(session) && bunch.Channel < FirstLootChannel(session) + ChannelLayout.LootChannels);
+
+        void Deliver(Func<bool> waits)
+        {
+            for (int step = 0; step < 400 && waits(); step++)
+            {
+                session.Service(at += 0.3);
+            }
+        }
     }
 
     [Fact]

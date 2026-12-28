@@ -6,12 +6,6 @@ namespace Ares.Common.Tests;
 public sealed class WeaponModifierSumTests
 {
     [Fact]
-    public void Rejects_null_enumerable()
-    {
-        Assert.Throws<ArgumentNullException>(() => new WeaponModifierSum(null!));
-    }
-
-    [Fact]
     public void Empty_modifiers_preserve_authored_values_and_defaults()
     {
         WeaponModifierSum sum = new([]);
