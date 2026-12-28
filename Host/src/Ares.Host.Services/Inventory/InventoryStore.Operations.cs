@@ -53,12 +53,15 @@ public sealed partial class InventoryStore
             // Moves into or out of the workshop place stations, those of the customization branches equip cosmetics; the others
             // place owned item stacks.
             CosmeticBranches cosmetics = _projection.Cosmetics;
+            ItemSkinBranches itemSkins = _projection.ItemSkins;
             WorkshopBranch workshop = _projection.Workshop;
             ILookup<bool, SetItemParents> stationMoves = parentMoves.ToLookup(move => workshop.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && workshop.Contains(move.ParentInstanceIds[0])));
-            ILookup<bool, SetItemParents> cosmeticMoves = stationMoves[false].ToLookup(move => cosmetics.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && cosmetics.Contains(move.ParentInstanceIds[0])));
+            ILookup<bool, SetItemParents> skinMoves = stationMoves[false].ToLookup(move => itemSkins.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && itemSkins.Contains(move.ParentInstanceIds[0])));
+            ILookup<bool, SetItemParents> cosmeticMoves = skinMoves[false].ToLookup(move => cosmetics.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && cosmetics.Contains(move.ParentInstanceIds[0])));
             SetItemParents[] equips = [.. cosmeticMoves[true]];
+            SetItemParents[] skinEquips = [.. skinMoves[true]];
             // A raid reservation freezes the carried loadout; the look is not part of it, so a batch of equips alone stays allowed.
-            if (_state.RaidTicketId is not null && equips.Length != operations.Count)
+            if (_state.RaidTicketId is not null && (equips.Length + skinEquips.Length) != operations.Count)
             {
                 return ServiceReply.Error(409, "inventory_reserved_for_raid");
             }
@@ -82,6 +85,17 @@ public sealed partial class InventoryStore
                     }
 
                     applied = applied with { Inventory = applied.Inventory with { Cosmetics = looks } };
+                }
+
+                bool skinEquipped = false;
+                if (skinEquips.Length > 0)
+                {
+                    if (itemSkins.Equip(applied.Inventory.EquippedItemSkins, skinEquips, displaced, out skinEquipped) is not { } nextSkins)
+                    {
+                        return ServiceReply.Error(400, "invalid_inventory_move");
+                    }
+
+                    applied = applied with { Inventory = applied.Inventory with { EquippedItemSkins = nextSkins } };
                 }
 
                 bool arranged = false;
@@ -108,7 +122,7 @@ public sealed partial class InventoryStore
                 }
 
                 candidate = placed;
-                changed = applied.Changed || moved || equipped || arranged;
+                changed = applied.Changed || moved || equipped || skinEquipped || arranged;
             }
             catch (Exception error) when (error is InvalidDataException or InvalidOperationException or OverflowException)
             {

@@ -114,6 +114,9 @@ public sealed class RaidItems
     /// <summary>The shared item definitions.</summary>
     public LoadoutDefinitions Definitions { get; }
 
+    /// <summary>Weapon/item skin catalog loaded from game data (<c>item-skins.json</c> / <c>item-skin-slots.json</c>).</summary>
+    public ItemSkinCatalog ItemSkins { get; }
+
     /// <summary>The standard loadout frame's branch of each equipment place.</summary>
     public LoadoutBranches LoadoutBranches { get; }
 

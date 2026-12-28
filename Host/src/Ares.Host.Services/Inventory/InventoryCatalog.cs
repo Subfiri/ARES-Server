@@ -54,6 +54,7 @@ public sealed class InventoryCatalog
     /// <param name="stashUpgrades">The stash upgrade prices, for the tiers of <paramref name="content"/>.</param>
     /// <param name="envoyRotation">When the Nomadic Envoys' weekly offers change; null for <see cref="EnvoyRotation.Default"/>.</param>
     /// <param name="skillResetCoins">Coins a skill tree reset costs per point spent.</param>
+    /// <param name="itemSkins">Optional weapon/item skin catalog loaded from game data; null for empty.</param>
     /// <exception cref="AresContentException">
     /// The content does not fit the game data or the prices, an unlock item or workshop definition is also a game data item, an
     /// offer requires an item that is not served, costs or gives an item players cannot hold, or accepts an item players cannot
@@ -61,7 +62,7 @@ public sealed class InventoryCatalog
     /// players to an area the game does not have.
     /// </exception>
     public InventoryCatalog(GameDataSet data, AresContent content, StashUpgradePrices stashUpgrades, EnvoyRotation? envoyRotation = null,
-        long skillResetCoins = HostSettings.DefaultSkillResetCoins)
+        long skillResetCoins = HostSettings.DefaultSkillResetCoins, ItemSkinCatalog? itemSkins = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(content);
@@ -151,6 +152,8 @@ public sealed class InventoryCatalog
         }
 
         CosmeticRules = new CosmeticRules(data, content);
+        ItemSkins = itemSkins ?? ItemSkinCatalog.Empty;
+        ItemSkinRules = new ItemSkinRules(ItemSkins);
         _cosmeticRewards = CosmeticRules.Grantable.ToDictionary(item => item.AssetId);
         _displayTags = data.Items.DisplayTags;
         // What Scrappy finds, and what a raider crafts and salvages during a raid, are served as offers but never sold.
@@ -173,6 +176,12 @@ public sealed class InventoryCatalog
             .. structures.Select(definition => definition.Upgrade is { } upgrade ? definition with { Upgrades = [upgrade] } : definition),
             .. Skills.Descriptions,
         ];
+        HashSet<long> existingItemIds = [.. _servedItems.Select(item => item.GameAssetId)];
+        ItemDescription[] skinDescriptions = [.. ItemSkinDescriptions.Of(ItemSkins, existingItemIds)];
+        if (skinDescriptions.Length > 0)
+        {
+            _servedItems = [.. _servedItems, .. skinDescriptions];
+        }
         UnlockItems = [.. content.UnlockItems.Select(item => item.GameAssetId)];
         RecipeUnlocks = [.. content.RecipeUnlocks.Select(item => item.GameAssetId)];
         Levels = new LevelTracks(content.Experience.Levels, data.Experience.ItemAssetId, Skills.LevelReward);
@@ -437,6 +446,12 @@ public sealed class InventoryCatalog
     /// <summary>The customization trees of the inventory and the cosmetics a new inventory starts with.</summary>
     internal CosmeticRules CosmeticRules { get; }
 
+    /// <summary>Weapon/item skin catalog (skins, slots, recipes, unlocks).</summary>
+    public ItemSkinCatalog ItemSkins { get; }
+
+    /// <summary>Weapon/item skin validation and lookup rules.</summary>
+    public ItemSkinRules ItemSkinRules { get; }
+
     /// <summary>The slots of a player's stash and carried containers.</summary>
     public InventoryCapacities Capacities(PlayerInventory inventory)
     {
@@ -462,7 +477,7 @@ public sealed class InventoryCatalog
     internal bool IsCurrency(string name) => _currencies.Contains(name);
 
     /// <summary>Whether <paramref name="assetId"/> is an unlock item or a recipe unlock, owned once and in no container.</summary>
-    internal bool IsUnlock(long assetId) => UnlockItems.Contains(assetId) || RecipeUnlocks.Contains(assetId);
+    internal bool IsUnlock(long assetId) => UnlockItems.Contains(assetId) || RecipeUnlocks.Contains(assetId) || ItemSkins.Unlocks.Any(u => u.AssetId == assetId);
 
     internal long FrameAssetId(PlayerLoadoutState loadout) => Items.FrameAssetId(loadout.Augment is { } augment ? AssetId(augment.Type) : null);
 

@@ -521,12 +521,18 @@ public sealed partial class InventoryStore
             if (freeLoadout is not null)
             {
                 PlayerInventory synthetic = new(_state.Revision, new PlayerStash(0, []), freeLoadout);
-                PlayerLoadout free = WithQuests(InventorySnapshots.Loadout(InventoryProjection.Create(Catalog, _userId, synthetic).Snapshot, _state.Skills, recipeUnlocks));
+                PlayerLoadout free = WithQuests(InventorySnapshots.Loadout(InventoryProjection.Create(Catalog, _userId, synthetic).Snapshot, _state.Skills, recipeUnlocks)) with
+                {
+                    EquippedItemSkins = _state.EquippedItemSkins,
+                };
                 Save(_state with { RaidTicketId = ticketId }, new InventoryReservation(ticketId, free, IsFreeLoadout: true) { FreeLoadoutState = freeLoadout });
                 return free;
             }
 
-            PlayerLoadout loadout = WithQuests(InventorySnapshots.Loadout(_projection.Snapshot, _state.Skills, recipeUnlocks));
+            PlayerLoadout loadout = WithQuests(InventorySnapshots.Loadout(_projection.Snapshot, _state.Skills, recipeUnlocks)) with
+            {
+                EquippedItemSkins = _state.EquippedItemSkins,
+            };
             Save(_state with { RaidTicketId = ticketId }, new InventoryReservation(ticketId, loadout));
             return loadout;
         }
