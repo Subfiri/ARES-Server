@@ -264,11 +264,11 @@ public sealed class MapConditionTests
     }
 
     [Fact]
-    public void Ceasefire_stops_damage_from_other_players_but_not_self_or_environment()
+    public void Players_who_may_not_hurt_others_still_hurt_themselves_and_so_does_the_environment()
     {
         ScriptedPlayer victim = new();
         RaidPlayer member = victim.Member;
-        PlayerDamageLog log = new(victim.Raid.Experience, ceasefire: true);
+        PlayerDamageLog log = new(victim.Raid.Experience, (attacker, hurt) => attacker == hurt.Id);
         PlayerHit hit = new([new PlayerDamagePart(ArcDamageType.Blunt, 25)], ArmorZone.Body);
         PlayerHitSource shown = new(0, null, null, new Vector3D(0, 0, 0), new Vector3D(0, 0, 0), new Vector3D(0, 0, 0), default);
 

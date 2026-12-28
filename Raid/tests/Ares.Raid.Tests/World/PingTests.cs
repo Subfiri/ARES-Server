@@ -1,3 +1,5 @@
+using Ares.Common.Game.Players;
+using Ares.Common.GameData;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Pings;
@@ -5,6 +7,7 @@ using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game;
+using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Pings;
@@ -315,6 +318,24 @@ public sealed class PingTests
     }
 
     [Fact]
+    public void A_ping_on_a_raider_hatch_is_placed_at_the_hatch_not_at_the_players_view()
+    {
+        ScriptedRaiders raid = Party(out ScriptedPlayer maker, out ScriptedPlayer mate);
+        Hatch hatch = maker.Raid.Hatches.Hatches[0];
+        Ask(maker, new NewPingRequest(default, new Vector3D(0, 0, 1), PingSpace.Actor, new PingAnchor(new NetObjectReference(hatch.Guid)),
+            PingBroadcast.Squad, null, "", null, PingIntent.Pin));
+        raid.Run(1);
+        Ping pinned = Spawned(mate);
+        Assert.Equal((PingIntent.Pin, hatch.Placement.Location), (pinned.Intent, pinned.Position));
+
+        Ask(maker, new NewPingRequest(default, new Vector3D(0, 0, 1), PingSpace.Component, new PingAnchor(new NetObjectReference(hatch.Extraction)),
+            PingBroadcast.Squad, null, "", null, PingIntent.Default));
+        raid.Run(1);
+        Ping component = Calls(mate).Last(call => call.Ping is not null).Ping!;
+        Assert.Equal((PingIntent.Location, hatch.Placement.Location), (component.Intent, component.Position));
+    }
+
+    [Fact]
     public void An_unknown_target_is_never_passed_on()
     {
         ScriptedRaiders raid = Party(out ScriptedPlayer maker, out ScriptedPlayer mate);
@@ -377,6 +398,78 @@ public sealed class PingTests
     {
         Assert.SkipWhen(TestGameData.Data.PingInfos.Count == 0, "The game data was extracted before it had what pings show");
         Assert.All(Arcs.All, arc => Assert.True(TestGameData.Data.PingInfos.TryGetValue(arc.Class.Class, out PingInfo? info) && info.Title is not null, arc.Name));
+    }
+
+    [Fact]
+    public void A_ping_on_a_dead_raider_uses_dead_raider_identity()
+    {
+        ScriptedRaiders raid = Party(out ScriptedPlayer maker, out ScriptedPlayer mate);
+        ScriptedPlayer stranger = raid.Join(50);
+        raid.StandAt(stranger, maker.Member.Spawn.Location with { X = maker.Member.Spawn.Location.X + 600 });
+        raid.Run(Settled);
+        Vector3D at = stranger.Member.Spawn.Location;
+        PlayerHitSource shown = new(maker.Player.Pawn, null, null, at, at, default, TestGameData.Data.Names.BulletDamageTag);
+        stranger.Raid.PlayerDamage.Apply(stranger.Member, new PlayerHit(ArcDamageType.Thermal, 1000, ArmorZone.Body), "test", shown, attacker: maker.Member.Id);
+        while (stranger.Member.Vitals.Status != PlayerStateStatus.Dead)
+        {
+            stranger.Raid.PlayerDamage.Apply(stranger.Member, new PlayerHit(ArcDamageType.Thermal, 50, ArmorZone.Body), "test", shown, attacker: maker.Member.Id);
+        }
+        raid.Run(1);
+
+        Ask(maker, On(new NetObjectReference(stranger.Player.Pawn), null));
+        raid.Run(1);
+
+        Ping ping = Spawned(mate);
+        Assert.Equal((PingCategory.None, true, false), (ping.Information.Category, ping.OnStranger, ping.RequiresSight));
+        Assert.Equal([Tag(GameNames.PingTags.EnemyRaider), Tag(GameNames.PingTags.Dead)], ping.Tags);
+        PingInfo deadInfo = TestGameData.Data.PingInfos[GameNames.DeadRaiderClass];
+        Assert.Equal(deadInfo.Icon, ping.Information.Icon);
+        Assert.Equal(new StringTableText(deadInfo.Title!.Table, deadInfo.Title.Key), ping.Information.Description);
+    }
+
+    [Fact]
+    public void Non_squad_raiders_hear_global_ping_lines_once_and_never_squad_lines()
+    {
+        ScriptedRaiders raid = Party(out ScriptedPlayer maker, out ScriptedPlayer mate);
+        ScriptedPlayer stranger = raid.Join(50);
+        raid.StandAt(stranger, maker.Member.Spawn.Location with { X = maker.Member.Spawn.Location.X + 600 });
+        raid.Run(Settled);
+
+        Vector3D place = maker.Member.Spawn.Location with { X = maker.Member.Spawn.Location.X + 900 };
+        Ask(maker, At(place) with { Broadcast = PingBroadcast.Squad });
+        raid.Run(1);
+        Assert.Empty(Calls(stranger));
+
+        Ask(maker, At(place) with { Broadcast = PingBroadcast.Global, Intent = PingIntent.Avoid });
+        raid.Run(2);
+        PingCall heard = Assert.Single(Calls(stranger));
+        Assert.Equal(FunctionNames.ClientMakeDialogueOnlyPing, heard.Function);
+        Assert.NotNull(heard.Dialogue);
+        Assert.Equal((2, maker.Player.Pawn, maker.Player.Squad, place), (heard.Dialogue.PingId, heard.Dialogue.Pinger, heard.Dialogue.PingerSquad, heard.Dialogue.Position));
+        Assert.Equal(Tag("DialogueIntent.Ping.Avoid"), heard.Dialogue.Intent);
+        Assert.Contains(Tag(GameNames.PingTags.Global), heard.Dialogue.ParameterTags);
+        Assert.Empty(stranger.Channels.PingsShown);
+
+        // Global reply is also heard once by nearby non-squad raiders.
+        Ask(mate, Reply(maker, mate, 2, PingIntent.Accept) with { Broadcast = PingBroadcast.Global });
+        raid.Run(2);
+        List<PingCall> strangerCalls = Calls(stranger);
+        Assert.Equal(2, strangerCalls.Count);
+        Assert.Equal(FunctionNames.ClientMakeDialogueOnlyPing, strangerCalls[1].Function);
+        Assert.Equal(mate.Player.Pawn, strangerCalls[1].Dialogue!.Pinger);
+        Assert.Equal(Tag("DialogueIntent.Ping.Accept"), strangerCalls[1].Dialogue!.Intent);
+        Assert.Equal((heard.Dialogue.Object, heard.Dialogue.PingedActor), (strangerCalls[1].Dialogue!.Object, strangerCalls[1].Dialogue!.PingedActor));
+        Assert.Equal(heard.Dialogue.ParameterTags, strangerCalls[1].Dialogue!.ParameterTags);
+    }
+
+    [Fact]
+    public void Every_kind_of_ping_has_a_line_the_game_knows()
+    {
+        GameplayTagTable known = TestGameData.Data.GameplayTags;
+        PingIntent[] intents = Enum.GetValues<PingIntent>();
+        string[] names = [GameNames.PingTags.Global, .. intents.Select(PingIntents.DialogueIntentTag), .. intents.Select(PingIntents.DialogueItemTag).OfType<string>()];
+        Assert.All(names, name => Assert.True(known.Find(name) is not null, name));
+        Assert.Equal(PingIntents.DialogueIntentTag(PingIntent.NeedAmmo), PingIntents.DialogueIntentTag(PingIntent.NeedShieldRecharger));
     }
 
     private static ScriptedRaiders Party(out ScriptedPlayer first, out ScriptedPlayer second)

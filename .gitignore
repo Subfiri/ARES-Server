@@ -12,5 +12,9 @@ archive-keys.txt
 operator-token
 identity-key
 
-# Operator-specific Host configuration (the reference template is tracked).
+# Operator-specific Host configuration (the reference template is tracked), changes to the content, and what Host
+# writes at every start.
 ares-host.conf
+my-changes/
+/plugins/
+ares-host.run/

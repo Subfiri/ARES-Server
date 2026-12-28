@@ -25,6 +25,9 @@ public sealed class GiantWalkingTests
     private const float RockHalf = 1000;
     private const float RockHeight = 450;
 
+    // How deep the hollow is that its feet stand around, in centimetres.
+    private const double HollowDepth = 300;
+
     private static readonly ArcPerception s_calm = new(ArcAiState.Idle, 0, null, false, null, double.NegativeInfinity, null, false);
 
     private static ArcWalkingProfile Profile => (ArcWalkingProfile)ShippedContent.Value.ArcProfiles[Arcs.Queen].Movement!;
@@ -220,6 +223,33 @@ public sealed class GiantWalkingTests
     }
 
     [Fact]
+    public void Without_legs_it_lies_on_the_ground_below_it_even_in_a_hollow_its_feet_stood_around()
+    {
+        ArcWalking walker = new(Profile, GiantShape.Walker, new Vector3D(0, 0, Profile.Height), 0, Hollow(), null, null, 1) { Settles = true };
+        Pass(1, 60);
+        Assert.InRange(walker.Pose.Location.Z, Profile.Height - 30, Profile.Height + 30);
+
+        for (int leg = 0; leg < walker.Stride.Legs.Count; leg++)
+        {
+            walker.Stride.Lose(leg);
+        }
+
+        Pass(60, 60 + (30 * 10));
+        Assert.InRange(walker.Pose.Location.Z, Profile.Belly - HollowDepth - 5, Profile.Belly - HollowDepth + 5);
+        Assert.InRange(walker.Stride.Velocity.Length(), 0, 1);
+        Assert.True(walker.Stride.Still);
+        return;
+
+        void Pass(int from, int to)
+        {
+            for (int step = from; step < to; step++)
+            {
+                walker.Advance(step * Step, s_calm, false);
+            }
+        }
+    }
+
+    [Fact]
     public void Armour_that_breaks_falls_off_its_leg_and_clients_are_told_where_it_lies()
     {
         ArcWalking walker = Giant();
@@ -284,6 +314,132 @@ public sealed class GiantWalkingTests
         IReadOnlyList<ArcPartPose> Shown() => ArcPartPoses.FromValue(yard.Arcs.State(yard.Arc)[QueenArc.PartPosesSlot].Value).Parts;
     }
 
+    [Fact]
+    public void A_large_part_nothing_is_found_in_falls_from_where_it_sat_turned_as_it_was()
+    {
+        Quaternion turn = ArcHoverMath.FromRotator(new Rotator(40, 120, 10));
+        ArcWalking walker = Giant(WithCover(turn));
+        Vector3D before = walker.PartLocation(GiantShape.KneeCover)!.Value;
+        Assert.Equal([QueenArc.HeadPartId], Sent(walker).Select(part => part.PartId));
+
+        walker.Broke(part => part != GiantShape.KneeCover, part => part == GiantShape.KneeCover);
+        ArcPartPose off = Sent(walker)[^1];
+        Assert.Equal((GiantShape.KneeCover, ArcPartPose.OnBody), (off.PartId, off.State));
+        Assert.InRange(ArcRoutes.Distance(before, off.Location), 0, 1);
+
+        // It turned with the upper part of its leg since the reference pose.
+        ArcWalkerBody upper = GiantShape.Walker.Bodies.Single(body => body.PartId == GiantShape.UpperLeg);
+        Quaternion expected = ArcHoverMath.Multiply(walker.Stride.Poses[0].Upper, ArcHoverMath.Multiply(ArcHoverMath.Inverse(upper.Rotation), turn));
+        (double x, double y, double z, double w) = PendulumRotations.Components(off.Rotation, ArcPartPoses.RotationField);
+        Assert.Equal(1, Math.Abs((x * expected.X) + (y * expected.Y) + (z * expected.Z) + (w * expected.W)), 0.001);
+
+        for (int step = 1; step < 30 * 5; step++)
+        {
+            walker.Advance(step * Step, s_calm, false);
+        }
+
+        Assert.InRange(Sent(walker)[^1].Location.Z, 0, 100);
+        Assert.True(walker.Lies(GiantShape.KneeCover));
+        Assert.False(walker.Lies(GiantShape.UpperArmour));
+    }
+
+    [Fact]
+    public void A_large_part_nothing_is_found_in_stays_on_the_wreck()
+    {
+        ArcWalking walker = Giant(WithCover(Quaternion.Identity));
+        walker.Broke(_ => false, _ => true);
+        int[] sent = [.. Sent(walker).Select(part => part.PartId)];
+        Assert.Contains(GiantShape.UpperArmour, sent);
+        Assert.DoesNotContain(GiantShape.KneeCover, sent);
+    }
+
+    [Theory]
+    [InlineData("LowerLeg_01_Insides_01_L_03", 52)]
+    [InlineData("Head_01_Armor_03_R_01", 1)]
+    public void A_raids_matriarch_loses_her_covers_and_shots_at_one_on_the_ground_do_nothing(string bone, int below)
+    {
+        WalkerYard yard = new(Arcs.Matriarch, shutIn: false);
+        ArcHealth health = yard.Arcs.Health(yard.Arc)!;
+        int part = health.Model.Parts.Single(each => each.Bone == bone).PartId;
+        if (TestGameData.Data.ArcWalkers.ByClass[Arcs.Matriarch.Class.Class].Carried.All(carried => carried.PartId != part))
+        {
+            Assert.Skip("The game data was extracted before it had the large parts of walkers");
+        }
+
+        yard.Run(1);
+        Assert.Equal(part, yard.Arcs.Break(yard.Arc, bone));
+        Assert.Contains(Shown(), pose => pose.PartId == part);
+
+        // Shots on their way still count for what it sat on.
+        double before = health.Health[below];
+        Shoot(bone);
+        Assert.True(health.Health[below] < before);
+
+        yard.Run(5);
+        Assert.InRange(Shown().Single(pose => pose.PartId == part).Location.Z, WalkerYard.FloorHeight, WalkerYard.FloorHeight + 100);
+        double[] left = [.. health.Health];
+        Shoot(bone);
+        Assert.Equal(left, health.Health);
+
+        // What was under the cover of the knee takes damage.
+        const string WeakPoint = "LowerLeg_01_Weakpoint_01_L_03";
+        int weak = health.Model.Parts.Single(each => each.Bone == WeakPoint).PartId;
+        Shoot(WeakPoint);
+        Assert.True(health.Health[weak] < left[weak]);
+
+        return;
+
+        void Shoot(string at) => yard.Arcs.Shoot(yard.Arc, at, ArcDamageSamples.FerroI, 3000, yard.Pose.Location, 7);
+
+        IReadOnlyList<ArcPartPose> Shown() => ArcPartPoses.FromValue(yard.Arcs.State(yard.Arc)[Arcs.Matriarch.PartPosesSlot!.Value].Value).Parts;
+    }
+
+    // The giant with a large part on the upper part of its front left leg, turned this way in the reference pose.
+    private static ArcWalker WithCover(Quaternion turn)
+    {
+        ArcWalkerPart armour = GiantShape.Walker.Carried.Single(part => part.PartId == GiantShape.UpperArmour);
+        return GiantShape.Walker with { Carried = [.. GiantShape.Walker.Carried, armour with { PartId = GiantShape.KneeCover, Rotation = turn, Empty = true }] };
+    }
+
+    /// <summary>Clients show a core that came loose only where they are told it is.</summary>
+    [Theory]
+    [InlineData("queen")]
+    [InlineData("matriarch")]
+    public void The_core_of_a_dead_giant_stays_in_her_head_and_comes_down_with_her_and_her_head_plates(string name)
+    {
+        ArcClass type = Arcs.Find(name)!;
+        WalkerYard yard = new(type, shutIn: false);
+        int[] plates = [.. TestGameData.Data.ArcWalkers.ByClass[type.Class.Class].Carried.Where(part => part is { Empty: true, BodyPartId: QueenArc.HeadPartId }).Select(part => part.PartId)];
+        yard.Run(1);
+        Assert.DoesNotContain(Shown(), part => part.PartId is QueenArc.FramePartId or QueenArc.CorePartId);
+        Vector3D inside = Inside();
+
+        Assert.True(yard.Arcs.Kill(yard.Arc));
+        yard.Run(10);
+        Assert.True(yard.Arcs.WreckAtRest(yard.Arc));
+        Assert.InRange(ArcRoutes.Distance(inside, Inside()), 0, 5);
+        Assert.InRange(ArcRoutes.Distance(yard.Arcs.WreckLocation(yard.Arc, 0), Place(QueenArc.CorePartId)), 0, 2);
+        Assert.InRange(ArcRoutes.Distance(yard.Pose.Location, Place(QueenArc.FramePartId)), 0, 2);
+        Assert.DoesNotContain(Shown(), part => plates.Contains(part.PartId));
+        return;
+
+        IReadOnlyList<ArcPartPose> Shown() => ArcPartPoses.FromValue(yard.Arcs.State(yard.Arc)[QueenArc.PartPosesSlot].Value).Parts;
+
+        Vector3D Place(int id)
+        {
+            ArcPartPose part = Assert.Single(Shown(), part => part.PartId == id);
+            Assert.Equal(ArcPartPose.OnBody, part.State);
+            return part.Location;
+        }
+
+        // Where the core is from the middle of her body.
+        Vector3D Inside()
+        {
+            (Vector3D core, Vector3D body) = (yard.Arcs.PartPlace(yard.Arc, QueenArc.CorePartId), yard.Pose.Location);
+            return new Vector3D(core.X - body.X, core.Y - body.Y, core.Z - body.Z);
+        }
+    }
+
     // Level ground with a flat rock across the way along X.
     private static CollisionWorld Rock()
     {
@@ -293,6 +449,19 @@ public sealed class GiantWalkingTests
         builder.AddPlacement(builder.AddBody(SyntheticMaps.Body("/Game/Test/SM_Floor.SM_Floor", boxes: [SyntheticMaps.Box(new Vector3(30000, 30000, 10))])), cell, SyntheticMaps.At(0, 0, -10), solid);
         builder.AddPlacement(builder.AddBody(SyntheticMaps.Body("/Game/Test/SM_Rock.SM_Rock", boxes: [SyntheticMaps.Box(new Vector3(RockHalf, 2500, RockHeight / 2))])), cell,
             SyntheticMaps.At(RockAhead, 0, RockHeight / 2), solid);
+        return new CollisionWorld(builder.Build());
+    }
+
+    // Level ground with a hollow along X between where the feet of its left and its right side stand.
+    private static CollisionWorld Hollow()
+    {
+        MapCollisionBuilder builder = SyntheticMaps.Builder();
+        int cell = builder.AddCell("/Game/Cell", []);
+        PlacementFlags solid = CollisionChannelMask.Of(GameCollisionChannels.Minion);
+        int block = builder.AddBody(SyntheticMaps.Body("/Game/Test/SM_Block.SM_Block", boxes: [SyntheticMaps.Box(new Vector3(30000, 10000, 500))]));
+        builder.AddPlacement(block, cell, SyntheticMaps.At(0, -10500, -500), solid);
+        builder.AddPlacement(block, cell, SyntheticMaps.At(0, 10500, -500), solid);
+        builder.AddPlacement(block, cell, SyntheticMaps.At(0, 0, -500 - HollowDepth), solid);
         return new CollisionWorld(builder.Build());
     }
 
@@ -315,5 +484,5 @@ public sealed class GiantWalkingTests
         ArcPartPoses.FromValue(PendulumCodec.Default.Value(ArcPartPoses.DescriptorId, walker.PartPoses([]).Values())).Parts;
 
     // On level ground, facing along X.
-    private static ArcWalking Giant() => new(Profile, GiantShape.Walker, new Vector3D(0, 0, Profile.Height), 0, null, null, null, 1) { LowerLegs = QueenArc.Class.Feet!.LowerLegs };
+    private static ArcWalking Giant(ArcWalker? walker = null) => new(Profile, walker ?? GiantShape.Walker, new Vector3D(0, 0, Profile.Height), 0, null, null, null, 1) { LowerLegs = QueenArc.Class.Feet!.LowerLegs };
 }

@@ -3,13 +3,15 @@ using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Replication;
+using Ares.Structs.Game.Enemies;
 
 namespace Ares.Raid.World.Players;
 
 /// <summary>
-/// The ground ARCs set on fire as one player sees it (<see cref="WorldArcs.Fires"/>): each patch within the
-/// distance its ARC is shown from opens on a channel of its own, then tells of every flame it has, and of each new one as it
-/// settles. The channel closes when the patch is out.
+/// The ground ARCs set on fire as one player sees it (<see cref="WorldArcs.Fires"/>): each patch within
+/// <see cref="ArcFirePatches.NetCullDistance"/>, and scorched ground within the distance its ARC is shown from, opens on a
+/// channel of its own, then tells of every flame it has, and of each new one as it settles. The channel closes when the
+/// patch is out.
 /// </summary>
 internal sealed class PlayerFirePatches : IPlayerFamily
 {
@@ -74,7 +76,7 @@ internal sealed class PlayerFirePatches : IPlayerFamily
         foreach (WorldArcFire patch in patches)
         {
             if (_links.Contains(patch.Number) || _failed.Contains(patch.Number)
-                || ArcRoutes.Distance(patch.Location, player.RelevancePosition) > patch.Arc.Class.NetCullDistance)
+                || ArcRoutes.Distance(patch.Location, player.RelevancePosition) > (patch.Look.IsWorldItem ? ArcFirePatches.NetCullDistance : patch.Arc.Class.NetCullDistance))
             {
                 continue;
             }

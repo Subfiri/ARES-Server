@@ -1,10 +1,12 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Ares.Common.Control;
 using Ares.Common.Control.Server;
 using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Plugins;
 using Ares.Structs.Backend.Progression;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -362,6 +364,30 @@ public sealed class AllocationApiTests : IAsyncLifetime
         return await http.PostAsync(AllocationApi.SettlePath, content, TestContext.Current.CancellationToken);
     }
 
+    [Fact]
+    public async Task What_plugins_add_has_room_of_its_own_in_a_response_and_leaves_no_trace_without_them()
+    {
+        RaidResult plain = Result();
+        Assert.DoesNotContain("plugins", JsonSerializer.Serialize(plain, AllocationApi.JsonOptions), StringComparison.OrdinalIgnoreCase);
+
+        // As much as a result can have, for more bytes than a response without plugins may have.
+        Dictionary<string, JsonElement> added = [];
+        foreach (string plugin in new[] { "a", "b", "c" })
+        {
+            PluginResults.Add(added, plugin, JsonValue.Create(new string('x', PluginResults.MaximumBytes - 2)));
+        }
+
+        using SessionAllocatorClient client = Client(Token);
+        _raid.Results = [.. Enumerable.Range(0, 24).Select(_ => plain with { Plugins = added })];
+        Allocation reserved = (await client.ReserveAsync(new AllocationRequest(s_ticket, "TheDam", [42]), TestContext.Current.CancellationToken))!;
+        Assert.Equal(24, reserved.Results!.Count);
+        Assert.Equal(added["c"].GetString(), reserved.Results[23].Plugins!["c"].GetString());
+
+        _raid.Results = [.. Enumerable.Range(0, 48).Select(_ => plain with { Plugins = added })];
+        await Assert.ThrowsAsync<AllocationUnavailableException>(() =>
+            client.ReserveAsync(new AllocationRequest(s_ticket, "TheDam", [42]), TestContext.Current.CancellationToken));
+    }
+
     private sealed class StubHandler(HttpStatusCode status) : HttpMessageHandler
     {
         public string? Path { get; private set; }
@@ -393,6 +419,8 @@ public sealed class AllocationApiTests : IAsyncLifetime
 
         public bool MatchLookupOnly { get; set; }
 
+        public IReadOnlyList<RaidResult>? Results { get; set; }
+
         public void Forget()
         {
             _allocation = null;
@@ -417,7 +445,7 @@ public sealed class AllocationApiTests : IAsyncLifetime
                 AllocationStates.Available, ServerInitializationStates.Ready, 2.0,
                 new GameServerEndpoint("raid", "127.0.0.1", 7777, "", Proxy, "LOCAL"),
                 [.. request.PartyMemberIds.Select(id => new PlayerRoute(id, Convert.ToBase64String(BitConverter.GetBytes(id).Concat(new byte[8]).ToArray())))],
-                OmitLoadouts ? null : request.Loadouts?.Select(InventorySnapshots.Receipt).ToArray());
+                OmitLoadouts ? null : request.Loadouts?.Select(InventorySnapshots.Receipt).ToArray(), Results);
             return AllocationResult.Success(_allocation);
         }
 

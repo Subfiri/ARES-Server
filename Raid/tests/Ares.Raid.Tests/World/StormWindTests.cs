@@ -119,7 +119,11 @@ public sealed class StormWindTests
         Drain(true, 20, 30);
         Assert.Equal(shield - (10 * s_steady.ShieldDrain), player.Vitals.Shield.Health, Precision);
         player.Sheltered = false;
-        Drain(true, 30, 2000);
+        player.Invulnerable = true;
+        Drain(true, 30, 40);
+        Assert.Equal(shield - (10 * s_steady.ShieldDrain), player.Vitals.Shield.Health, Precision);
+        player.Invulnerable = false;
+        Drain(true, 40, 2000);
         Assert.Equal((0, health), (player.Vitals.Shield.Health, player.Vitals.Health));
         return;
 

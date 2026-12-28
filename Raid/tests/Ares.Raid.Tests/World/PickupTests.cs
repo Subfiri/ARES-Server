@@ -304,6 +304,29 @@ public sealed class PickupTests
         Assert.Single(session.ItemObjectBlocks(), block => block.Item.ClassGuid == session.Raid.Imports.Classes[TestGameData.Items.FerroI.ItemClass]);
     }
 
+    /// <summary>The client sees the durability in steps, or nothing for full; the raid keeps it exactly.</summary>
+    [Theory]
+    [InlineData(0, -128)]
+    [InlineData(0.123456789, -97)]
+    [InlineData(1, null)]
+    public void A_worn_gun_on_the_ground_shows_its_durability_and_keeps_it_when_picked_up(double durability, int? shown)
+    {
+        ScriptedPlayer session = new();
+        Vector3D at = session.Member.Spawn.Location;
+        RaidInventory inventory = session.Member.Inventory;
+        (uint frame, double time) = Ready(session, at);
+        session.Sent.Clear();
+        ContainerItem gun = new(TestGameData.Items.FerroIIndex, Guid.NewGuid(), 1, durability);
+        WorldPickup pickup = session.Raid.Pickups.Drop(1, 0, gun, At(at), 1);
+        (frame, _) = Stand(session, frame, time, at, 3);
+        PickupProperties opened = OpenProperties(session, session.Sent.First(bunch => Spawns(bunch, pickup)), pickup);
+        Assert.Equal(shown, opened.Item!.QuantizedDurability);
+
+        session.Input(frame, frame + 3, pickup.Interaction, pickup.Interaction, at);
+        ContainerItem taken = Assert.Single(inventory.Containers.SelectMany(container => container.Items).OfType<ContainerItem>(), item => item.Id == gun.Id);
+        Assert.Equal(durability, taken.Durability);
+    }
+
     [Fact]
     public void The_first_of_two_players_grabbing_a_pickup_gets_it_and_the_other_sees_it_destroyed()
     {

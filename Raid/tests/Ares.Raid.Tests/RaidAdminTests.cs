@@ -2,6 +2,7 @@ using Ares.Common.Control;
 using Ares.Common.Control.Server;
 using Ares.Raid.Tests.World;
 using Ares.Raid.World.Loot;
+using Ares.Raid.World.Players;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
@@ -39,6 +40,8 @@ public sealed class RaidAdminTests
     [InlineData("extract", "Alice")]
     [InlineData("vanish", "Alice")]
     [InlineData("vanish", "42", "OFF")]
+    [InlineData("god", "Alice")]
+    [InlineData("God", "42", "OFF")]
     [InlineData("damage", "42", "10")]
     [InlineData("damage", "Alice", "2.5", "thermal")]
     [InlineData("heal", "42")]
@@ -95,6 +98,9 @@ public sealed class RaidAdminTests
     [InlineData("extract", "42", "now")]
     [InlineData("vanish")]
     [InlineData("vanish", "42", "maybe")]
+    [InlineData("god")]
+    [InlineData("god", "42", "maybe")]
+    [InlineData("god", "42", "on", "now")]
     [InlineData("damage", "42")]
     [InlineData("damage", "42", "0")]
     [InlineData("damage", "42", "10", "laser")]
@@ -140,6 +146,9 @@ public sealed class RaidAdminTests
         Assert.Equal(("Alice", 2), (shoot.Player, shoot.ArcIndex!.Value));
         Assert.Equal(("Alice", (bool?)null), RaidAdmin.Parse(TestGameData.Loot, new AdminCommand("vanish", ["Alice"])).Request! is { } toggle ? (toggle.Player, toggle.Vanished) : default);
         Assert.Equal(("42", (bool?)true), RaidAdmin.Parse(TestGameData.Loot, new AdminCommand("vanish", ["42", "On"])).Request! is { } on ? (on.Player, on.Vanished) : default);
+        AdminRequest god = RaidAdmin.Parse(TestGameData.Loot, new AdminCommand("god", ["Alice"])).Request!;
+        Assert.Equal(("Alice", (bool?)true), (god.Player, god.GodMode));
+        Assert.False(RaidAdmin.Parse(TestGameData.Loot, new AdminCommand("god", ["42", "Off"])).Request!.GodMode);
         AdminRequest damage = RaidAdmin.Parse(TestGameData.Loot, new AdminCommand("damage", ["42", "12.5"])).Request!;
         Assert.Equal(("42", (double?)12.5, (ArcDamageType?)ArcDamageType.Blunt), (damage.Player, damage.Amount, damage.DamageType));
         AdminRequest shock = RaidAdmin.Parse(TestGameData.Loot, new AdminCommand("damage", ["42", "1", "SHOCK"])).Request!;
@@ -276,6 +285,58 @@ public sealed class RaidAdminTests
         Assert.Equal((409, "player_dead"), (killAgain.StatusCode, killAgain.Reply.Error));
         Assert.Equal((409, "player_not_downed"), (reviveDead.StatusCode, reviveDead.Reply.Error));
         Assert.True(session.Member.Vitals.IsDead);
+    }
+
+    [Fact]
+    public async Task Heal_refuses_a_player_who_is_downed_or_dead()
+    {
+        ScriptedPlayer session = new();
+        session.Possess();
+        RaidAdmin admin = AdminCommands.For(session);
+
+        _ = await AdminCommands.Run(admin, "down", "42");
+        AdminResult downed = await AdminCommands.Run(admin, "heal", "42");
+        bool stayedDown = session.Member.Vitals.IsDbno;
+        _ = await AdminCommands.Run(admin, "kill", "42");
+        AdminResult dead = await AdminCommands.Run(admin, "heal", "42", "20");
+
+        Assert.True(stayedDown);
+        Assert.Equal((409, "player_downed", "The player is downed: revive them first."), (downed.StatusCode, downed.Reply.Error, Assert.Single(downed.Reply.Lines)));
+        Assert.Equal((409, "player_dead"), (dead.StatusCode, dead.Reply.Error));
+    }
+
+    [Fact]
+    public async Task God_says_what_is_on_and_the_damage_down_and_kill_commands_still_work()
+    {
+        ScriptedPlayer session = new();
+        session.Possess();
+        RaidAdmin admin = AdminCommands.For(session);
+        PlayerVitals vitals = session.Member.Vitals;
+        const string On = "42 is in god mode: nothing hurts, pushes or stuns them, except the damage, down and kill commands.";
+        Assert.False(session.Member.Invulnerable);
+
+        AdminResult on = await AdminCommands.Run(admin, "god", "42");
+        Assert.True(session.Member.Invulnerable);
+        AdminResult again = await AdminCommands.Run(admin, "god", "42", "on");
+        Assert.True(session.Member.Invulnerable);
+        AdminResult damage = await AdminCommands.Run(admin, "damage", "42", "30");
+        AdminResult down = await AdminCommands.Run(admin, "down", "42");
+        AdminResult whileDown = await AdminCommands.Run(admin, "god", "42", "on");
+        Assert.True(vitals.IsDbno);
+        AdminResult off = await AdminCommands.Run(admin, "god", "42", "off");
+        Assert.False(session.Member.Invulnerable);
+        _ = await AdminCommands.Run(admin, "god", "42", "on");
+        AdminResult kill = await AdminCommands.Run(admin, "kill", "42");
+        AdminResult dead = await AdminCommands.Run(admin, "god", "42", "on");
+
+        Assert.Equal((200, On), (on.StatusCode, Assert.Single(on.Reply.Lines)));
+        Assert.Equal((200, On), (again.StatusCode, Assert.Single(again.Reply.Lines)));
+        Assert.Equal("42 took 30 Blunt damage on the body: health 100 -> 70, shield 0 -> 0.", Assert.Single(damage.Reply.Lines));
+        Assert.Equal($"42 is down with {vitals.DbnoMaxHealth:0.###} downed health: in god mode they stay down until revived.", Assert.Single(down.Reply.Lines));
+        Assert.Equal([On, "They are still down: revive gets them up."], whileDown.Reply.Lines);
+        Assert.Equal((200, "42 is no longer in god mode."), (off.StatusCode, Assert.Single(off.Reply.Lines)));
+        Assert.Equal((200, "42 is dead."), (kill.StatusCode, Assert.Single(kill.Reply.Lines)));
+        Assert.Equal((409, "player_dead"), (dead.StatusCode, dead.Reply.Error));
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 # Structs
 
-[Back to ARES-Server](../README.md) · [Contributing](../CONTRIBUTE.md)
+[Back to ARES-Server](../README.md) · [Contributing](../CONTRIBUTING.md)
 
 ARC Raiders' formats and protocol as C# types, for the game build the [ARES-Server README](../README.md#requirements) names.
 It is a library of its own: it uses no other ARES component and no packages, and touches no files, network or clock, so any

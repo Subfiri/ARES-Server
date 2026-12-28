@@ -16,4 +16,9 @@
     <InternalsVisibleTo Include="Ares.Raid.Tests" />
   </ItemGroup>
 
+  <!-- For plugins that change ARES's methods. Loaded only for those. -->
+  <ItemGroup>
+    <PackageReference Include="Lib.Harmony" />
+  </ItemGroup>
+
 </Project>

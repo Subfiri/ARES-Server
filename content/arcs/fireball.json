@@ -126,7 +126,7 @@
       "hitDelaySeconds": 0.1,
       "sightLossSeconds": 0.5
     },
-    "aim": { "height": 90, "turnRate": 90, "stampPerSecond": 32 },
+    "aim": { "height": 90, "turnRate": 90, "stampPerSecond": 30 },
     "target": { "radius": 35, "halfHeight": 90 },
     "burn": { "shieldBypass": 0 },
     "groundFire": {

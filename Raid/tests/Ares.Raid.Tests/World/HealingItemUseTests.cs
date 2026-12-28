@@ -228,6 +228,67 @@ public sealed class HealingItemUseTests
     }
 
     [Fact]
+    public void Running_repair_lifts_the_forced_walk_of_a_shield_recharger_only_for_an_eligible_shield()
+    {
+        HealingItemDefinition recharger = Shield();
+        long rechargerAsset = TestGameData.Data.Items.ByTechnicalName[recharger.TechnicalName].AssetId;
+        RaidInventory equippedShield = new(TestGameData.Items, AddBeltItem(ShieldTests.WithShield(WeaponTests.WithWeapons()), 0, rechargerAsset, 2));
+        ContainerItem?[] equippedSlots = [.. equippedShield.Containers[equippedShield.Loadout].Items];
+        Guid equippedId = equippedShield.Containers[equippedShield.Belt].Items[0]!.Id;
+        Dictionary<Guid, ulong> equippedObjects = new()
+        {
+            [equippedSlots[InventoryBlackboard.Firearm1Slot]!.Id] = Ferro,
+            [equippedSlots[InventoryBlackboard.UnarmedSlot]!.Id] = Unarmed,
+            [equippedId] = Healing,
+        };
+        RaidWeapons shieldWeapons = new(equippedShield, TestGameData.Data, () => new RaiderVitals(100, 100, false, 10, 40, false, false))
+        {
+            CanMobileRepair = true,
+        };
+        Assert.True(equippedShield.ShieldType?.AllowMobileRepair);
+        Draw(shieldWeapons, equippedObjects);
+        shieldWeapons.Apply(new WeaponInput(Start, Press, Healing, 1), equippedObjects);
+        Assert.Equal(new ItemUseState(equippedId, true, null), shieldWeapons.UseState);
+        Assert.True(shieldWeapons.HeldItem.ShieldRecharger);
+        Assert.True(shieldWeapons.HeldItem.AllowMobileRepair);
+        HeldItemState shieldState = HeldItemMovement.Step(default, shieldWeapons.HeldItem with { FireDown = true, AllowPrimary = true },
+            Start * PawnBlackboard.TickSeconds, PawnBlackboard.TickSeconds);
+        Assert.False(shieldState.ForceWalk);
+        Assert.Equal(42, shieldState.UseSprintBlockTimer);
+        Assert.False(HeldItemMovement.AllowsSprint(shieldState, null, sprintPressed: true));
+
+        // Without an eligible shield equipped, Running Repair does not lift the forced walk.
+        (RaidInventory noShieldInventory, _, Dictionary<Guid, ulong> noShieldObjects, _, Guid noShieldId) = Prepare(Shield, 2);
+        RaidWeapons noShieldWeapons = new(noShieldInventory, TestGameData.Data, () => new RaiderVitals(100, 100, false, 10, 40, false, false))
+        {
+            CanMobileRepair = true,
+        };
+        Assert.False(noShieldInventory.ShieldType?.AllowMobileRepair == true);
+        Draw(noShieldWeapons, noShieldObjects);
+        noShieldWeapons.Apply(new WeaponInput(Start, Press, Healing, 1), noShieldObjects);
+        Assert.Equal(new ItemUseState(noShieldId, true, null), noShieldWeapons.UseState);
+        Assert.True(noShieldWeapons.HeldItem.ShieldRecharger);
+        Assert.False(noShieldWeapons.HeldItem.AllowMobileRepair);
+        HeldItemState noShieldState = HeldItemMovement.Step(default, noShieldWeapons.HeldItem with { FireDown = true, AllowPrimary = true },
+            Start * PawnBlackboard.TickSeconds, PawnBlackboard.TickSeconds);
+        Assert.True(noShieldState.ForceWalk);
+        Assert.Equal(42, noShieldState.UseSprintBlockTimer);
+        Assert.False(HeldItemMovement.AllowsSprint(noShieldState, null, sprintPressed: true));
+
+        (RaidInventory bandageInventory, _, Dictionary<Guid, ulong> bandageObjects, _, _) = Prepare(Bandage, 2);
+        RaidWeapons bandageWeapons = new(bandageInventory, TestGameData.Data) { CanMobileRepair = true };
+        Draw(bandageWeapons, bandageObjects);
+        bandageWeapons.Apply(new WeaponInput(Start, Press, Healing, 1), bandageObjects);
+        Assert.False(bandageWeapons.HeldItem.ShieldRecharger);
+        Assert.False(bandageWeapons.HeldItem.AllowMobileRepair);
+        HeldItemState bandageState = HeldItemMovement.Step(default, bandageWeapons.HeldItem with { FireDown = true, AllowPrimary = true },
+            Start * PawnBlackboard.TickSeconds, PawnBlackboard.TickSeconds);
+        Assert.True(bandageState.ForceWalk);
+        Assert.Equal(42, bandageState.UseSprintBlockTimer);
+        Assert.False(HeldItemMovement.AllowsSprint(bandageState, null, sprintPressed: true));
+    }
+
+    [Fact]
     public void Putting_the_item_away_cancels_the_use()
     {
         (RaidInventory inventory, RaidWeapons weapons, Dictionary<Guid, ulong> objects, _, Guid id) = Prepare(Bandage, 3);

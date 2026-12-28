@@ -249,7 +249,8 @@ public sealed class ArcThrusterLossTests
         Run(flight, 0, 3);
 
         Assert.True(flight.UpsideDown);
-        Assert.Equal(180, flight.Tilt, 1);
+        // Its back is not quite flat.
+        Assert.InRange(flight.Tilt, 175, 180);
         Assert.InRange(flight.UpsideDownSeconds, 3 - (2 * Step), 3);
         Assert.InRange(flight.StuckSeconds, 2, 3);
     }

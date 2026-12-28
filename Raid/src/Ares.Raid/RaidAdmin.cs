@@ -33,6 +33,7 @@ namespace Ares.Raid;
 /// <param name="Part">The part to break: a bone name or a part id.</param>
 /// <param name="Alertness">The alertness to hold the ARC at, or its release.</param>
 /// <param name="Vanished">Whether <c>vanish</c> hides the player (true) or shows them (false); null toggles.</param>
+/// <param name="GodMode">Whether <c>god</c> turns god mode on for the player or off.</param>
 /// <param name="Amount">The damage of <c>damage</c>, or the health <c>heal</c> gives (null heals to full).</param>
 /// <param name="DamageType">The damage type of <c>damage</c>.</param>
 /// <param name="Item">Technical name of the item <c>spawn-item</c> spawns.</param>
@@ -41,7 +42,7 @@ namespace Ares.Raid;
 /// <param name="Lift">How far and how fast <c>arc-lift</c> carries the ARC.</param>
 public sealed record AdminRequest(string Name, string? Player = null, Vector3D? Position = null, double? YawDegrees = null,
     int? Container = null, int? FreeStanding = null, LootContainerClass? Class = null, ArcClass? Arc = null, double? DistanceMetres = null, string? Spawner = null,
-    int? ArcIndex = null, string? Part = null, ArcAlertWord? Alertness = null, bool? Vanished = null, double? Amount = null,
+    int? ArcIndex = null, string? Part = null, ArcAlertWord? Alertness = null, bool? Vanished = null, bool? GodMode = null, double? Amount = null,
     ArcDamageType? DamageType = null, string? Item = null, int? Quantity = null, double? Seconds = null, ArcLiftOrder? Lift = null);
 
 /// <summary>What <c>arc-alert</c> holds an ARC at: an alertness, or released to its own.</summary>
@@ -219,6 +220,10 @@ public sealed class RaidAdmin : IAdminService
                 return (new AdminRequest(AdminApi.Vanish, words[0]), []);
             case (AdminApi.Vanish, 2) when OnOff(words[1]) is { } on:
                 return (new AdminRequest(AdminApi.Vanish, words[0], Vanished: on), []);
+            case (AdminApi.God, 1):
+                return (new AdminRequest(AdminApi.God, words[0], GodMode: true), []);
+            case (AdminApi.God, 2) when OnOff(words[1]) is { } godMode:
+                return (new AdminRequest(AdminApi.God, words[0], GodMode: godMode), []);
             case (AdminApi.Damage, 2 or 3) when Positive(words[1]) is { } damage:
                 return words.Length == 2 || DamageType(words[2]) is not null
                     ? (new AdminRequest(AdminApi.Damage, words[0], Amount: damage, DamageType: words.Length == 3 ? DamageType(words[2]) : ArcDamageType.Blunt), [])
@@ -328,6 +333,7 @@ public sealed class RaidAdmin : IAdminService
                 AdminApi.ArcShoot => ShootArc(target, request.ArcIndex!.Value),
                 AdminApi.Extract => Extract(target),
                 AdminApi.Vanish => Vanish(target, request.Vanished),
+                AdminApi.God => God(target, request.GodMode!.Value),
                 AdminApi.Damage => Damage(target, request.Amount!.Value, request.DamageType!.Value),
                 AdminApi.Heal => Heal(target, request.Amount),
                 AdminApi.Down => Down(target),
@@ -511,6 +517,20 @@ public sealed class RaidAdmin : IAdminService
             : Refused(refusal);
     }
 
+    private static AdminResult God(PlayerChannels player, bool on)
+    {
+        AdminRefusal refusal = player.God(on, out bool downed);
+        if (refusal != AdminRefusal.None)
+        {
+            return Refused(refusal);
+        }
+
+        string state = on
+            ? $"{player.UserId} is in god mode: nothing hurts, pushes or stuns them, except the damage, down and kill commands."
+            : $"{player.UserId} is no longer in god mode.";
+        return AdminResult.Success(on && downed ? [state, "They are still down: revive gets them up."] : [state]);
+    }
+
     private static AdminResult Damage(PlayerChannels player, double amount, ArcDamageType type)
     {
         AdminRefusal refusal = player.Damage(amount, type, out PlayerDamageOutcome? outcome);
@@ -530,10 +550,10 @@ public sealed class RaidAdmin : IAdminService
 
     private static AdminResult Down(PlayerChannels player)
     {
-        AdminRefusal refusal = player.Down(out double dbnoHealth);
+        AdminRefusal refusal = player.Down(out double dbnoHealth, out bool invulnerable);
+        string fate = invulnerable ? "in god mode they stay down until revived" : "they bleed out unless revived";
         return refusal == AdminRefusal.None
-            ? AdminResult.Success([string.Create(CultureInfo.InvariantCulture,
-                $"{player.UserId} is down with {dbnoHealth:0.###} downed health: they bleed out unless revived.")])
+            ? AdminResult.Success([string.Create(CultureInfo.InvariantCulture, $"{player.UserId} is down with {dbnoHealth:0.###} downed health: {fate}.")])
             : Refused(refusal);
     }
 
@@ -580,6 +600,7 @@ public sealed class RaidAdmin : IAdminService
         AdminRefusal.NotAlive => AdminResult.Failure(StatusCodes.Status409Conflict, "player_not_alive", ["The player is downed or dead already."]),
         AdminRefusal.Dead => AdminResult.Failure(StatusCodes.Status409Conflict, "player_dead", ["The player is dead already."]),
         AdminRefusal.NotDowned => AdminResult.Failure(StatusCodes.Status409Conflict, "player_not_downed", ["The player is not downed."]),
+        AdminRefusal.Downed => AdminResult.Failure(StatusCodes.Status409Conflict, "player_downed", ["The player is downed: revive them first."]),
         _ => AdminResult.Failure(StatusCodes.Status409Conflict, "no_container_ids", ["The raid has no ids left for another container."]),
     };
 

@@ -21,7 +21,7 @@ namespace Ares.Common.Game.Content;
 /// stash and loadout structures, recycling yields, the trader offers, the Nomadic Envoys' weekly offers, the unlock items, item quality levels and the skill tree), and how loot spawns,
 /// what it holds, the per-container loot rules, what breaches give, the cosmetics a new account owns and its starting look, where ARCs spawn, how they move, how they take damage, how they perceive players and fire at them, how players take damage, how a downed raider's flare flies, and the size of the bushes
 /// and tree canopies that hide players from them. It lives in one folder, the content folder (<c>content-dir</c>, which Host passes to every Raid it starts):
-/// ARES ships it as <c>content/</c>, as close to the official game as known, and an operator edits it in place. Every
+/// ARES ships it as <c>content/</c>, as close to the official game as known; <see cref="ContentLayers"/> puts an operator's changes on top. Every
 /// file must be there. Every file is JSON (the backend's wire format where the backend serves it). Host and Raid load it once at startup; it is independent of the game data, against
 /// which <see cref="ItemContent"/> and <see cref="ItemDefinitions"/> resolve it. Files that belong to one map are in a folder of that map and are
 /// read with its game data (<see cref="ArcSpawners"/>).

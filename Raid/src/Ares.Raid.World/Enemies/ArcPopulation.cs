@@ -1,3 +1,4 @@
+using System.Globalization;
 using Ares.Common.Game.Enemies;
 using Ares.Raid.World.Collision;
 using Ares.Structs.Core.Geometry;
@@ -68,6 +69,9 @@ public sealed record ArcPopulationData(ArcPopulationSettings Settings, IReadOnly
 /// </summary>
 public sealed partial class ArcPopulation
 {
+    /// <summary>Name of the log line of each ARC that comes from a spawner.</summary>
+    public const string SpawnedEventName = "raid_arc_spawned";
+
     // Raid events that spawners wait for. A spawner that waits for any other never opens.
     private const string LateJoinsClosed = "BackfillDisabled";
     private const string DelayedWave = "BackfillDisabledWithDelay";
@@ -387,9 +391,13 @@ public sealed partial class ArcPopulation
             return;
         }
 
+        // One that never lived before is new, also when it was left out of its group's arrival.
+        string back = member is { DiedAt: not null, OutSince: { } died } ? string.Create(CultureInfo.InvariantCulture, $"back after {now - died:0.0} s") : "new";
         (member.State, member.OutSince, member.DiedAt) = (ArcMemberState.Living, null, null);
         Count(arc, member);
         _known = arc.Index + 1;
+        _arcs.DamageEvents.Add(new ArcDamageLogEntry(SpawnedEventName, string.Create(CultureInfo.InvariantCulture,
+            $"arc #{arc.Index} {kind.Class.Name} {back} at {now:0.0} s from {spawner.Spawner.Class}, budget {BudgetUsed} of {Budget}")));
     }
 
     // Takes a spawner's ARCs out of the queue. Unless none of its group has come yet, those that never came respawn like the

@@ -11,7 +11,8 @@ which tables fill which container, so three files decide that:
 | [`loot-contents.json`](#what-it-holds) | What it holds. |
 | [`loot-rules.json`](#rules-for-chosen-containers) | Exceptions for the containers you choose. **Start here for small changes.** |
 
-[ARES-Editor](https://github.com/NobodyByName/ARES-Editor) edits all three and shows the result on a 3D map.
+[ARES-Editor](https://github.com/NobodyByName/ARES-Editor) edits all three and shows the result on a 3D map. It saves into the folder of `content-dir`, not into
+[`my-changes/`](my-changes.md).
 
 A **loose item socket** is a spot where a single item can lie in the open, such as on a table.
 
@@ -273,10 +274,12 @@ A list has these fields:
 | `guaranteed` | Items that are always there. |
 | `extraStacks` | How many more stacks: a random number from `min` to `max`. |
 | `extra` | The items those stacks are drawn from, each at most once. `weight` (1 when left out) makes one more or less likely. |
-| `otherParts` | Only for an ARC whose wreck is searched part by part, such as the Bastion with 17: the list each part gets but the first, its head. Left out, they get `default`. |
+| `otherParts` | Only for an ARC whose wreck is searched part by part, such as the Bastion with 17: the list each part gets but the first, its head or core. Left out, they get `default`. |
 
 Each item has an `item` (technical name) and an `amount`, a random number from `min` to `max` (1 when left out).
 Two players can search two parts of the same wreck at once, and the wreck goes once all of its parts are empty.
+A part that breaks off such an ARC, a leg for example, can be searched where it lies while the ARC lives on. It holds what it would in the wreck, and what
+was taken from it is gone from the wreck too.
 
 ## Breaches
 

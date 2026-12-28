@@ -6,7 +6,8 @@
 words. Items, goals and quests appear as numeric ids, the way the game's backend names them.
 
 A quest opens once every quest before it is completed. The player accepts it from its trader, and hands it in there once its
-goals are done. Every account starts with the quests that nothing comes before, whatever its level.
+goals are done. Every account starts with the quests that nothing comes before, whatever its level. A quest can also open with
+something the player does in a raid, such as going to a place, see [below](#hidden-quests).
 
 ## Quests
 
@@ -23,6 +24,7 @@ goals are done. Every account starts with the quests that nothing comes before, 
 | `rootObjectiveGameAssetId` | The goal or group everything starts at. |
 | `questObjectiveNodes` | The goals and groups, see [below](#goals). |
 | `mapIds`, `imageId`, `voiceOver`, `onOpenVideoTag`, `onClaimVideoTag` | What the menu shows and plays with it. |
+| `hidden`, `autoAccept`, `autoComplete` | All `true` for a [hidden quest](#hidden-quests), else left out. |
 
 Rewards are items, coins, Raider Tokens, experience (item `1672558715`), cosmetics and unlock items. A cosmetic or unlock the player has
 already isn't given again. Without room in the stash for the reward, the quest stays as it is until there is.
@@ -44,6 +46,55 @@ already isn't given again. Without room in the stash for the reward, the quest s
 `Deliver` goals take the items from what the player owns, stash first, when the quest is completed. `Obtain` goals only want
 the player to own them. The other goals count in raids, except the ones marked `notCounted`, see
 [below](#not-like-the-official-game).
+
+### Hidden quests
+
+A hidden quest never shows in the game. It runs from the moment it opens and completes itself after the raid in which its goals
+are done. A quest that names it in its `questEdges` stays away from the player until then.
+
+"The First Nomads" opens this way: the hidden quest before it, `270411957`, asks for a visit to the sphere in the Hidden Bunker
+of the Spaceport.
+
+```json
+{
+  "gameAssetId": 270411957,
+  "ownerGameAssetId": 0,
+  "hidden": true,
+  "autoAccept": true,
+  "autoComplete": true,
+  "questEdges": [],
+  "acceptRewardPackage": {"rewardedItems": []},
+  "completeRewardPackage": {"rewardedItems": []},
+  "rootObjectiveGameAssetId": 819093792,
+  "questObjectiveNodes": [
+    {
+      "gameAssetId": 819093792,
+      "kind": "ATOMIC",
+      "childGameAssetIds": [],
+      "action": {
+        "type": "VisitPOI",
+        "amount": 1,
+        "mapIds": [594749606],
+        "parameters": [
+          {"name": "POIVolume", "value": "622524548"},
+          {"name": "ExtractionRequired", "value": "false"},
+          {"name": "SquadMatesCount", "value": "true"}
+        ]
+      }
+    }
+  ]
+}
+```
+
+- `POIVolume` is the area, by its `assetId` in `quest-targets.json` of the [game data](../game-data.md). Host doesn't start with
+  an area the game doesn't have, in any quest.
+- `ExtractionRequired` `false` counts the visit even when the player doesn't get out of the raid.
+- `SquadMatesCount` `true` counts it for the whole squad when one of them goes there.
+
+A hidden quest can't give rewards yet, and its goals must be ones that raids count. It needs a title too, for the console.
+
+To offer "The First Nomads" from the start, change it in [my-changes](my-changes.md):
+`[{"gameAssetId": 848824044, "questEdges": []}]`.
 
 ## Texts
 
@@ -82,8 +133,11 @@ To translate the quests, add another language next to `en`, with the same ids: `
   nobody gets the reward for them.
 - Objects of quests don't change when a player uses them: recordings, for example, stay silent.
 - Daily, weekly, mastery, project and Outpost quests are missing.
-- Some quests officially open only after a number of raids, or once the player has found a place. In ARES they only wait for
-  the quests before them.
+- Some quests officially open only after a number of raids. In ARES they only wait for the quests before them. For "The First
+  Nomads", officially, the visit to the sphere only counts from 18 raids on; in ARES it counts from the first. "Nothing
+  Ventured" officially also waits until the player has damaged a Queen or a Matriarch.
+- A visit that opens a quest shows its effect after the raid: the trader offers the quest when the player is back in the menu.
+  That the official game doesn't say so earlier is a guess.
 - "Bombing Run" and "The Right Tool" don't give their emotes: in ARES every player has the same eight and can't own others
   yet.
 
@@ -97,6 +151,9 @@ If a quest can't be finished for any other reason, `quest <account> complete <qu
 | `quest <account> accept <quest>` | Accepts a quest for the player, even one that isn't open yet. |
 | `quest <account> complete <quest>` | Completes a quest, whatever its goals: gives its reward and takes no items. |
 | `quest <account> reset <quest>` | Starts a quest over. The player keeps what it gave. `reset all` starts every quest over. |
+
+`list` shows hidden quests too. To open "The First Nomads" for a player by hand, use `quest <account> complete 270411957`.
+To take it away from a player who hasn't been at the sphere, `reset` it.
 
 A quest is named by its id or its English title. None of them but `list` work while the player is in a raid. The player sees
 the change when they next return to the menu.

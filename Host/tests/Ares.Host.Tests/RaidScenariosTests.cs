@@ -95,6 +95,10 @@ public sealed class RaidScenariosTests
         Assert.DoesNotContain("--map-condition", dam);
         Assert.Equal((GameNames.Maps.Dam, "TheDam", "Lighting.Day"), (After(dam, "--map"), After(dam, "--scenario"), After(dam, "--lighting")));
         Assert.Equal("0.5", After(dam, "--gear-wear-rate"));
+
+        // Only plugins with code for raids add an argument.
+        Assert.DoesNotContain("--plugins-dir", dam);
+        Assert.Equal([.. dam, "--plugins-dir", "copies"], RaidProcesses.Arguments(launch with { PluginsDirectory = "copies" }, new RaidScenario(menu, GameNames.Maps.Dam, ["Lighting.Day"]), null, 7777, 17778));
         return;
 
         static string After(IReadOnlyList<string> arguments, string option) => arguments[arguments.ToList().IndexOf(option) + 1];

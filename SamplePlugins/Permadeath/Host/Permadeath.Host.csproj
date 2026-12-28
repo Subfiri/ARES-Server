@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Permadeath</RootNamespace>
+    <!-- Puts the libraries the plugin uses next to its DLL. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- Some libraries of Host ask for other versions of .NET's own libraries than this project. Host sorts that out when it runs. -->
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Host is a web server, so its plugins can use what comes with one. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="../Shared.cs" />
+    <None Include="../plugin.json;../settings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- ARES's own DLLs. Private="false" keeps them out of the plugin's folder: Host has them already. -->
+  <ItemGroup Condition="'$(AresHost)' != ''">
+    <Reference Include="$(AresHost)/Ares.*.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Only for building the samples with ARES's source. A plugin of your own doesn't need this. -->
+  <ItemGroup Condition="'$(AresHost)' == ''">
+    <ProjectReference Include="../../../Host/src/Ares.Host.Services/Ares.Host.Services.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

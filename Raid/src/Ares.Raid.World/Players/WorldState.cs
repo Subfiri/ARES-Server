@@ -402,7 +402,8 @@ public sealed partial class WorldState
 
     /// <summary>
     /// Another player's character as an observer sees it: a simulated proxy linked to its player state, with its
-    /// aim pitch; its movement arrives in blackboard frames.
+    /// aim pitch; its movement arrives in blackboard frames. The client compares squads through the last relevant player state
+    /// when it offers the revive or the knockout of a downed character.
     /// </summary>
     /// <param name="other">The observed player.</param>
     /// <param name="pitch">Aim pitch, compressed (see <see cref="CompressedPitch"/>).</param>
@@ -418,6 +419,7 @@ public sealed partial class WorldState
             [PropertyNames.ReplicateMovement] = false,
             [PropertyNames.Hidden] = false,
             [PropertyNames.RemoteViewPitch16] = pitch,
+            [PropertyNames.LastRelevantPlayerState] = other.PlayerState,
         }, Objects([other.PlayerState]));
     }
 

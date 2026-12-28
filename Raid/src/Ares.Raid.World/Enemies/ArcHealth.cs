@@ -138,7 +138,8 @@ public sealed class ArcHealth
         }
 
         outcome.ApplyTo(_health);
-        if (damageEvent.Instigator != 0)
+        // Parts that go along with another are the ARC's own doing, not a pawn's.
+        if (damageEvent.Instigator != 0 && outcome.Changes.Any(change => change.Reason != ArcDamageReason.ChainDestroyed))
         {
             LastInstigator = damageEvent.Instigator;
         }

@@ -118,7 +118,7 @@ public sealed partial class HostDatabase : IDisposable
         return document;
     }
 
-    /// <summary>Removes an account with its game data and raid reservations.</summary>
+    /// <summary>Removes an account with its game data, its raid reservations and what plugins keep for it.</summary>
     internal bool DeleteAccount(long userId)
     {
         string id = PlayerId(userId);
@@ -130,6 +130,7 @@ public sealed partial class HostDatabase : IDisposable
                 bool deleted = _accounts.DeleteOne(transaction, new BsonDocument("_id", id), cancellationToken: cancellationToken).DeletedCount == 1;
                 _reservations.DeleteMany(transaction, new BsonDocument("playerId", id), cancellationToken: cancellationToken);
                 DeleteSocial(transaction, id, cancellationToken);
+                DeletePluginPlayerData(transaction, id, cancellationToken);
                 return deleted;
             });
         });

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Quests;
@@ -5,6 +6,7 @@ using Ares.Common.Game.Skills;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Healing;
 using Ares.Raid.World.Inventory;
+using Ares.Raid.World.Journeys;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Quests;
 using Ares.Structs.Game;
@@ -21,6 +23,7 @@ public sealed class RaidPlayer
     private const double SecondsHurtLately = 5;
 
     private bool _left;
+    private bool _hasPluginResults;
     private bool _departed;
     private bool _connected;
     private PlayerMotion? _motion;
@@ -66,11 +69,18 @@ public sealed class RaidPlayer
         DownedRegeneration = Skills.Has(GameNames.SkillTags.FullBodyTourniquet) ? new DownedHealthRegeneration(Vitals) : null;
         Healing = new PlayerHealing(id, Vitals, gameData.Data.Items, healingLog);
         bool canBash = Skills.Has(GameNames.SkillTags.FirearmBash);
+        bool canMobileRepair = Skills.Has(GameNames.SkillTags.MobileRepair);
         double equipMultiplier = Skills.Has(GameNames.SkillTags.Quickdraw) ? RaidWeapons.DefaultQuickdrawEquipMultiplier : 1;
-        Weapons = new RaidWeapons(Inventory, gameData.Data, ItemVitals) { CanBash = canBash, EquipTimeMultiplier = equipMultiplier };
+        Weapons = new RaidWeapons(Inventory, gameData.Data, ItemVitals)
+        {
+            CanBash = canBash,
+            CanMobileRepair = canMobileRepair,
+            EquipTimeMultiplier = equipMultiplier,
+        };
         _newWeapons = last => new RaidWeapons(Inventory, gameData.Data, ItemVitals)
         {
             CanBash = canBash,
+            CanMobileRepair = canMobileRepair,
             EquipTimeMultiplier = equipMultiplier,
             DefibTargetVitals = last.DefibTargetVitals,
             Fired = last.Fired,
@@ -134,9 +144,12 @@ public sealed class RaidPlayer
     // The hardest push since the character's movement last took one.
     private Push _push = Push.None;
 
-    /// <summary>Something pushes the character: an ARC's blast or charge, another player's ability. The hardest push of a tick counts.</summary>
+    /// <summary>
+    /// Something pushes the character: an ARC's blast or charge, another player's ability. The hardest push of a tick counts;
+    /// none moves an <see cref="Invulnerable"/> character.
+    /// </summary>
     /// <param name="push">The push.</param>
-    public void Shove(Push push) => _push = _push.Or(push);
+    public void Shove(Push push) => _push = Invulnerable ? Push.None : _push.Or(push);
 
     // Raid clock from which on the body of a walking ARC can hit the character again.
     private double _bumpedUntil = double.NegativeInfinity;
@@ -214,6 +227,9 @@ public sealed class RaidPlayer
     /// <summary>The quests the player is on, which the raid counts until the player's raid ends (<see cref="End"/>).</summary>
     public PlayerQuests Quests { get; }
 
+    /// <summary>The player's way through the raid and what happened to them on it, for their end-of-round screen.</summary>
+    internal PlayerJourney Journey { get; } = new();
+
     /// <summary>How the player's character searches containers, from its skills.</summary>
     public LootRevealModifiers LootReveal { get; set; }
 
@@ -273,6 +289,21 @@ public sealed class RaidPlayer
     }
 
     /// <summary>
+    /// An operator made the character invulnerable (<see cref="PlayerVitals.Invulnerable"/>): no hit takes its health or wears
+    /// its shield, nothing pushes, stuns, gasses or grabs it, and downed it neither bleeds out nor can be knocked out. ARCs and
+    /// raiders still attack it, and an operator's own damage, down and kill still work.
+    /// </summary>
+    public bool Invulnerable
+    {
+        get => Vitals.Invulnerable;
+        internal set
+        {
+            Vitals.Invulnerable = value;
+            _push = value ? Push.None : _push;
+        }
+    }
+
+    /// <summary>
     /// The character is in a pod of a MultiProbe capsule, where nothing hurts it: guess 10
     /// (docs/content-files/extraction-capsules.md), which the operator can turn off.
     /// </summary>
@@ -325,7 +356,29 @@ public sealed class RaidPlayer
         Gas.Close();
         Grabs.Close();
         Cold?.Close();
+        if (!Left)
+        {
+            LeftAt = _clock();
+        }
+
         Volatile.Write(ref _left, true);
+    }
+
+    /// <summary>Raid clock at which the player left the raid; zero until they have (<see cref="Left"/>).</summary>
+    internal double LeftAt { get; private set; }
+
+    /// <summary>Whether the plugins were asked what they add to the player's result.</summary>
+    internal bool HasPluginResults => Volatile.Read(ref _hasPluginResults);
+
+    // Called once by the game loop, after the player left: nothing else changes the result then.
+    internal void AddPluginResults(IReadOnlyDictionary<string, JsonElement>? results)
+    {
+        if (results is not null && End is { } end)
+        {
+            Volatile.Write(ref _end, end with { Plugins = results });
+        }
+
+        Volatile.Write(ref _hasPluginResults, true);
     }
 
     // A server error dropped the player: unless their raid had ended before, what is left of the kit they brought comes home.
@@ -519,4 +572,7 @@ public sealed record PlayerRaidEnd(string Outcome, IReadOnlyList<CarriedItem> It
 
     /// <summary>The goals of the player's quests that got further, as far as they keep it.</summary>
     public IReadOnlyList<QuestProgress> Quests { get; init; } = [];
+
+    /// <summary>What plugins add for their halves in Host, by plugin id (<see cref="Ares.Raid.World.Plugins.RaidPlugin.ResultFor"/>); null for nothing.</summary>
+    public IReadOnlyDictionary<string, JsonElement>? Plugins { get; init; }
 }

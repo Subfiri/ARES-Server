@@ -42,6 +42,9 @@ public static class MatriarchArc
         WindDownFailed: new CapabilityStatePath([10, 1]),
         Idle: new CapabilityStatePath([10, 20]));
 
+    // Of each leg the upper and the lower half and the armor on both.
+    private static readonly int[] s_legParts = [30, 33, 38, 40, 41, 44, 49, 51, 52, 55, 60, 62, 63, 66, 71, 73, 74, 77, 82, 84, 85, 88, 93, 95];
+
     /// <summary>The Matriarch.</summary>
     public static ArcClass Class { get; } = new(
         "matriarch",
@@ -49,14 +52,14 @@ public static class MatriarchArc
         "DA_EnemyType_Spearmint",
         QueenArc.Blackboard,
         ArcAttributeSets.ThreePartSets,
-        30000,
+        100000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [MatriarchMissiles.StateMachineClass] = MatriarchMissiles.States })
     {
         GroundAgent = GroundAgents.Giant,
         PartPosesSlot = QueenArc.PartPosesSlot,
         Feet = new ArcFeetSlots(QueenArc.FeetSlot, QueenArc.StepCycleSlot, [66, 33, 44, 77, 88, 55]),
         HeadPartId = HeadPartId,
-        SearchedPart = ("Core", CorePartId),
+        SearchedPart = (LeaperArc.CorePartKind, CorePartId),
         Stomp = new ArcAbility(StompCapabilityId, LeaperArc.ShockwaveStates),
         Shield = new ArcAbility(ShieldCapabilityId, s_abilityStates),
         // As the Queen, which is a guess.
@@ -67,8 +70,8 @@ public static class MatriarchArc
             ("closeRange", new ArcAbility(CloseRangeCallCapabilityId, s_abilityStates)),
             ("intimidating", new ArcAbility(IntimidatingCallCapabilityId, s_abilityStates)),
         ], FramePartId),
-        // Of each leg the upper and the lower half and the armor on both.
-        OtherSearchedParts = [30, 33, 38, 40, 41, 44, 49, 51, 52, 55, 60, 62, 63, 66, 71, 73, 74, 77, 82, 84, 85, 88, 93, 95],
+        OtherSearchedParts = s_legParts,
+        OtherSearchedKinds = QueenArc.LegPartKinds(s_legParts, "Scavenge Part - LEG"),
 
         // The weak point of each leg takes the lower half of the leg along.
         ChainedParts = new Dictionary<int, IReadOnlyList<int>> { [39] = [33], [50] = [44], [61] = [55], [72] = [66], [83] = [77], [94] = [88] },

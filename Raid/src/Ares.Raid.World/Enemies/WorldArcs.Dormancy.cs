@@ -24,6 +24,12 @@ public sealed partial class WorldArcs
     /// <summary>Whether ARCs that no player is near sleep; without, every ARC of the raid is always awake.</summary>
     public bool Dormancy { get; set; }
 
+    /// <summary>
+    /// Where the players in the raid are, vanished ones too: ARCs do not perceive those, but their clients show the ARCs all
+    /// the same. Without, where the players are that ARCs perceive (<see cref="Players"/>).
+    /// </summary>
+    public Func<IReadOnlyList<Vector3D>>? PlayerLocations { get; init; }
+
     /// <summary>Whether an ARC sleeps because no player is near it.</summary>
     /// <param name="arc">The ARC.</param>
     public bool Sleeps(WorldArc arc)
@@ -41,7 +47,7 @@ public sealed partial class WorldArcs
         }
 
         _dormancyAt = now;
-        IReadOnlyList<ArcSensedPlayer> players = Players?.Invoke() ?? [];
+        IReadOnlyList<Vector3D> players = LocatePlayers();
         for (int index = 0; index < _arcs.Count; index++)
         {
             if (_arcs[index].Destroyed)
@@ -66,11 +72,14 @@ public sealed partial class WorldArcs
     private static bool Stirred(ArcMotion motion) =>
         motion.Senses?.Perception is { } perception && (perception.Alertness != ArcAiState.Idle || perception.Stimulus is not null);
 
-    private bool Near(WorldArc arc, ArcMotion motion, IReadOnlyList<ArcSensedPlayer> players)
+    // Where the players are, whether ARCs perceive them or not.
+    private IReadOnlyList<Vector3D> LocatePlayers() => PlayerLocations?.Invoke() ?? [.. (Players?.Invoke() ?? []).Select(static player => player.Location)];
+
+    private bool Near(WorldArc arc, ArcMotion motion, IReadOnlyList<Vector3D> players)
     {
         Vector3D at = Pose(arc).Location;
         double reach = !IsWreck(arc) && motion.Awareness?.DormantDistance is { } own ? own : arc.Class.NetCullDistance + DormancyMargin;
-        return players.Any(player => ArcRoutes.Distance(at, player.Location) <= reach);
+        return players.Any(player => ArcRoutes.Distance(at, player) <= reach);
     }
 
     // Wakes an ARC that sleeps once it noticed something or something pushed it. Whether it sleeps on.

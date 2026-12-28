@@ -34,8 +34,8 @@ change to the room or its stations in the game first.
 **Keep the room (`-725542566`).** The game has no 3D scene for the room with 8 slots (`-159098122`): its menus work, but no
 station stands in the workshop.
 
-In an `upgrade`, `cost` is the price Host charges and `costPackage` is the same price for the game client. **Change them
-together**: Host refuses to start when they differ. An empty price can't be bought in the game's menus.
+In an `upgrade`, `cost` is the price Host charges and `costPackage` is the same price for the game client. In
+[`my-changes/`](my-changes.md) set only `cost`: the other follows. Host refuses to start when they differ. An empty price can't be bought in the game's menus.
 
 ## Recipes
 

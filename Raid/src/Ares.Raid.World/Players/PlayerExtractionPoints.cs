@@ -124,6 +124,7 @@ internal sealed class PlayerExtractionPoints : ITimedFamily
             && raid.ExtractionStates.Call(called.Point.Index, called.Button, player.Member.Id, raid.WorldSeconds(now)) is { } call)
         {
             Calls++;
+            RaidWorld.Summoned(player.Member, called.Point, call.EndsAt(called.Point.Model));
             player.ExtendFrameHold(now + (call.EndsAt(called.Point.Model) - call.PressedAt) + PlayerChannels.BreachEndingSeconds);
         }
         else if ((request.Request & PendulumInput.PressRequest) != 0 && _descent is null && Descendable(player, request.Target) is { } descend

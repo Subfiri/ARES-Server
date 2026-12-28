@@ -139,8 +139,14 @@ public sealed partial class PlayerVitals
 
         if (outcome.DurabilityLost > 0 && _inventory.Shield is { } struck)
         {
+            // A shield whose durability runs out breaks with whatever health it had left.
             changed |= _inventory.WearShield(outcome.DurabilityLost);
-            outcome = outcome with { DurabilityLost = struck.Durability - (_inventory.Shield?.Durability ?? 0) };
+            outcome = outcome with
+            {
+                CurrentShieldHealth = _inventory.ShieldHealth,
+                ShieldHealthForfeited = outcome.CurrentShieldHealth - _inventory.ShieldHealth,
+                DurabilityLost = struck.Durability - (_inventory.Shield?.Durability ?? 0),
+            };
         }
 
         if (outcome.RawDamage > 0 && taken is not null)

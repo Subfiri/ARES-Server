@@ -11,6 +11,14 @@
   </ItemGroup>
 
   <!--
+    Plugins whose DLL has one of these names can use what is internal in the servers and in Common (docs/plugins.md). Two
+    names, because the halves of a plugin for both servers lie in the same folder.
+  -->
+  <ItemGroup Condition="'$(AresIsTest)' != 'true' and ('$(AresComponent)' == 'Common' or '$(AresComponent)' == 'Host' or '$(AresComponent)' == 'Raid')">
+    <InternalsVisibleTo Include="AresHostPlugin;AresRaidPlugin" />
+  </ItemGroup>
+
+  <!--
     Component boundaries: a project may reference projects of its own component and of the
     components in AresAllowedComponents only. Structs may not use third-party packages.
   -->
@@ -31,7 +39,7 @@
           Condition="'$(AresAllowPackages)' != 'true' and '%(PackageReference.IsImplicitlyDefined)' != 'true'" />
     </ItemGroup>
     <Error Condition="'$(AresComponent)' == ''"
-           Text="$(MSBuildProjectName) is not inside a component folder (Structs, Common, Host, Raid or GameDataExtract)." />
+           Text="$(MSBuildProjectName) is not inside a component folder (Structs, Common, Host, Raid, GameDataExtract or SamplePlugins)." />
     <Error Condition="'@(_AresDisallowedReference)' != ''"
            Text="$(MSBuildProjectName) ($(AresComponent)) may not reference: @(_AresDisallowedReference->'%(RelativePath)', ', '). Allowed components: '$(AresAllowedComponents)'." />
     <Error Condition="'@(_AresThirdPartyPackage)' != ''"

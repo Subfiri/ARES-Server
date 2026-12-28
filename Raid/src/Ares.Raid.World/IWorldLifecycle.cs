@@ -52,6 +52,12 @@ public interface IWorldLifecycle
     /// <returns>Whether the player has left.</returns>
     bool HasLeft(string matchId, long player);
 
+    /// <summary>Whether <see cref="Result"/> of a player who has left is complete. Right away without plugins that add to it, else a moment later.</summary>
+    /// <param name="matchId">Match id.</param>
+    /// <param name="player">User id of a player who has left.</param>
+    /// <returns>Whether the result can go to Host.</returns>
+    bool HasFinalResult(string matchId, long player);
+
     /// <summary>How a player's raid ended and what they carry home, once they have left the world.</summary>
     /// <param name="matchId">Match id.</param>
     /// <param name="player">User id.</param>

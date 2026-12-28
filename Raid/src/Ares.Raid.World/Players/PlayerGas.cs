@@ -5,7 +5,7 @@ namespace Ares.Raid.World.Players;
 /// <summary>
 /// The gas a character breathed (<see cref="GassedEffects.StaminaDrain"/>): it takes stamina every period and keeps the character
 /// from sprinting until it wears off. Breathing it again while it lasts makes it last longer and leaves its period as it is.
-/// Going down, dying and leaving the raid end it. Times are the raid's world time, in seconds.
+/// Going down, dying, becoming invulnerable and leaving the raid end it. Times are the raid's world time, in seconds.
 /// </summary>
 public sealed class PlayerGas
 {
@@ -24,11 +24,12 @@ public sealed class PlayerGas
     private bool _closed;
 
     /// <summary>Creates the state of a character that breathed none.</summary>
-    /// <param name="vitals">The character's vitals: only one that is up breathes gas.</param>
+    /// <param name="vitals">The character's vitals: only one that <see cref="PlayerVitals.CanBeAffected"/> breathes gas.</param>
     public PlayerGas(PlayerVitals vitals)
     {
         _vitals = vitals ?? throw new ArgumentNullException(nameof(vitals));
         _vitals.StatusChanged += _ => End();
+        _vitals.MadeInvulnerable += End;
     }
 
     /// <summary>The character breathes gas now.</summary>
@@ -37,7 +38,7 @@ public sealed class PlayerGas
     {
         lock (_lock)
         {
-            if (_closed || _vitals.Status != PlayerStateStatus.Alive)
+            if (_closed || !_vitals.CanBeAffected)
             {
                 return;
             }

@@ -1,5 +1,7 @@
 using Ares.Common.Game.Inventory;
+using Ares.Raid.World.Journeys;
 using Ares.Raid.World.Players;
+using Ares.Raid.World.Plugins;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
@@ -8,6 +10,7 @@ using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
+using Ares.Structs.Net.Replication;
 using Ares.Structs.Net.Session;
 
 namespace Ares.Raid.Tests.World;
@@ -198,6 +201,33 @@ public sealed class KnockoutTests
         Assert.Equal((1, 0), (mate.Channels.Revives, mate.Channels.InterruptedRevives));
         Assert.Contains(mate.Sent, bunch => Same(bunch, Bunches.Actor(ChannelLayout.Pawn, state.InteractorCall(mate.Player,
             FunctionNames.ClientEndInteractionSuccessfullyImplementation, interactions.Revive, DownedProtocol.InteractionClass).Write)));
+
+        // It is on both their journeys, without an item.
+        JourneyRevive noted = Assert.Single(leader.Member.Journey.Revives);
+        Assert.Equal((leader.Member.Id, mate.Member.Id, 0L), (noted.Revived, noted.Reviver, noted.ItemAssetId));
+        Assert.Same(noted, Assert.Single(mate.Member.Journey.Revives));
+    }
+
+    /// <summary>The client offers the revive when the squads match, and holds it only when it knows for how long.</summary>
+    [Fact]
+    public void A_squadmate_s_client_learns_whose_character_it_sees_and_how_long_its_revive_takes()
+    {
+        ScriptedPlayer leader = new(party: [42, 43]);
+        leader.Possess();
+        ScriptedPlayer mate = new(leader, 43, reserved: true);
+        mate.Possess();
+        (_, double at) = leader.Settle(30, 101);
+        (_, at) = mate.Settle(30, at);
+        Run(leader, mate, at);
+
+        WorldState state = leader.Raid.State;
+        PropertyCodec codec = new(new ValueCodec(GameReplication.Catalog, [KnownEnums.NetRole], state.Objects([leader.Player.PlayerState])));
+        Dictionary<string, object?> shown = codec.Decode(new PropertyLayout(GameReplication.Catalog, PlayerClasses.Pawn.Class), state.ObservedPawnProperties(leader.Player));
+        Assert.Equal((leader.Player.PlayerState, leader.Player.PlayerState), (shown[PropertyNames.PlayerState], shown[PropertyNames.LastRelevantPlayerState]));
+
+        double seconds = Assert.NotNull(leader.Member.Vitals.ReviveSeconds);
+        Assert.Contains(mate.Sent, bunch => Same(bunch, Bunches.Actor(PawnChannel(leader),
+            state.DownedInteractionContent(state.DownedInteractionsOf(leader.Player).Revive, false, CurrentInteractionState.Disabled, seconds).Write)));
     }
 
     [Fact]
@@ -318,9 +348,9 @@ public sealed class KnockoutTests
     }
 
     // Two settled players outside each other's squad, each seeing the other; the first is downed and both clients were shown it.
-    private static (ScriptedPlayer Victim, ScriptedPlayer Attacker, double At) Downed()
+    internal static (ScriptedPlayer Victim, ScriptedPlayer Attacker, double At) Downed(RaidPlugins? plugins = null)
     {
-        ScriptedPlayer victim = new(loadout: InventoryTests.StandardLoadout());
+        ScriptedPlayer victim = new(loadout: InventoryTests.StandardLoadout(), plugins: plugins);
         ScriptedPlayer attacker = new(victim, 43);
         victim.Possess();
         attacker.Possess();
@@ -343,7 +373,7 @@ public sealed class KnockoutTests
     }
 
     // The attacker stays put for some steps of 0.2 s, both players served.
-    private static double Hold(ScriptedPlayer victim, ScriptedPlayer attacker, ref uint frame, double at, int steps)
+    internal static double Hold(ScriptedPlayer victim, ScriptedPlayer attacker, ref uint frame, double at, int steps)
     {
         Vector3D there = attacker.Channels.InputPosition ?? victim.Member.Motion!.Motion.Position;
         for (int step = 0; step < steps; step++)

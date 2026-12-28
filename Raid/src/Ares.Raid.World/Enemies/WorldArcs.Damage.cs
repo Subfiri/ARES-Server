@@ -105,7 +105,8 @@ public sealed partial class WorldArcs
     /// <summary>
     /// A projectile of a gun hits an ARC on a bone (<see cref="ArcDamageCalculator.Shoot"/>): the hit part and the parts
     /// it passes damage on to lose health, a broken thruster stops pushing (the ARC is then in its hit flight for good) and
-    /// a broken frame kills it. A hit on a part already broken lands on what that part sat on. A wreck, a bone of no part and an unknown shot take no damage.
+    /// a broken frame kills it. A hit on a part already broken lands on what that part sat on, until it lies on the ground.
+    /// Such a part, a wreck, a bone of no part and an unknown shot take no damage.
     /// </summary>
     /// <param name="arc">The ARC.</param>
     /// <param name="bone">The bone the hit names.</param>
@@ -119,7 +120,8 @@ public sealed partial class WorldArcs
         ArgumentNullException.ThrowIfNull(bone);
         ArcMotion motion = _motions[arc.Index];
         if (_arcs[arc.Index].Destroyed || motion.Health is not { Life: not ArcLife.Dead } health
-            || shot is null || ArcDamageCalculator.HitPart(health.Model, bone) is not { } part)
+            || shot is null || ArcDamageCalculator.HitPart(health.Model, bone) is not { } part
+            || (health.IsBroken(part.PartId) && motion.Ground?.Lies(part.PartId) == true))
         {
             return;
         }
@@ -249,12 +251,13 @@ public sealed partial class WorldArcs
         HashSet<int> hung = [.. _builds[arc.Class].Profile.Staggers.Count == 0 ? [] : health.Model.Parts.Select(part => part.PartId).Where(part => Attached(health, part))];
         ArcDamageEvent damageEvent = new(ArcDamageEntry.EventIdFlag | _eventCounter, Math.Max(0, now - _worldStart), impact, instigator, type);
         health.Apply(outcome, damageEvent);
-        if (outcome.FrameDestroyed && arc.Class.WreckPartId is { } root
-            && outcome.Changes.FirstOrDefault(change => change.PartId == root && change.Reason == ArcDamageReason.GroupDestroyed) is { } fallen)
+        if (outcome.FrameDestroyed && arc.Class.WreckPartId is { } root && !health.IsBroken(root))
         {
-            // The part its wreck's piece names goes with the frame, by the ARC itself.
-            ArcPartChange chained = fallen with { Change = 0, Taken = 0, Reason = ArcDamageReason.ChainDestroyed };
-            health.Apply(new ArcDamageOutcome(0, 0, ArcDamageSeverity.Normal, [chained], false), damageEvent with { Instigator = OwnInstigator(arc) });
+            // The part its wreck's piece names goes with the frame, by the ARC itself. The frame hangs from it, so a client only
+            // lets it fall and be searched when it is told that it broke too.
+            ArcPartChange chained = new(root, 0, 0, 0, ArcDamageReason.ChainDestroyed, ArcDamageSeverity.Normal, Propagated: false);
+            health.Apply(new ArcDamageOutcome(0, 0, ArcDamageSeverity.Normal, [chained], false),
+                damageEvent with { Instigator = OwnInstigator(arc), DamageType = ArcDamageType.Blunt });
         }
 
         ArcDamageModel model = health.Model;
@@ -306,6 +309,8 @@ public sealed partial class WorldArcs
         }
         else
         {
+            LoseParts(arc, health);
+
             // What breaks on a leg that already lies on the ground staggers it no more.
             Stagger(arc, motion, broken.Where(part => hung.Contains(part.PartId)), now);
         }

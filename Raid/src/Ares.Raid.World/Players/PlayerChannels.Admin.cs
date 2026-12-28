@@ -8,6 +8,7 @@ using Ares.Raid.World.Loot;
 using Ares.Raid.World.Movement;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Loot;
@@ -268,6 +269,30 @@ public sealed partial class PlayerChannels
     }
 
     /// <summary>
+    /// Makes the player's character invulnerable or ends it (<see cref="RaidPlayer.Invulnerable"/>). One who is downed stays
+    /// down until revived.
+    /// </summary>
+    /// <param name="on">Whether nothing hurts the character from now on.</param>
+    /// <param name="downed">Whether the character is downed.</param>
+    /// <returns>Why it could not, or <see cref="AdminRefusal.None"/>.</returns>
+    public AdminRefusal God(bool on, out bool downed)
+    {
+        downed = _member.Vitals.IsDbno;
+        if (_member.Departed)
+        {
+            return AdminRefusal.Departed;
+        }
+
+        if (_member.Vitals.IsDead)
+        {
+            return AdminRefusal.Dead;
+        }
+
+        _member.Invulnerable = on;
+        return AdminRefusal.None;
+    }
+
+    /// <summary>
     /// Makes an ARC fire one full pattern at this player's character now, whatever its alertness (see
     /// <see cref="WorldArcs.ForceFire"/>).
     /// </summary>
@@ -297,7 +322,7 @@ public sealed partial class PlayerChannels
     /// Deals damage to the character's body as any hit does (through <see cref="RaidWorld.PlayerDamage"/>, which logs it):
     /// the shield mitigates it and takes its share, and the last health downs the character (or, when damage is not lethal,
     /// health stops at the rules' health floor). The client is shown it as a hit from no one, coming from and landing where
-    /// the character is.
+    /// the character is. It hurts an invulnerable character too.
     /// </summary>
     /// <param name="amount">The damage before the shield and the player damage multiplier.</param>
     /// <param name="type">The damage type.</param>
@@ -314,11 +339,12 @@ public sealed partial class PlayerChannels
 
         PlayerHit hit = new(type, amount, ArmorZone.Body, _raid.GameData.PlayerHitZones.ZoneMultiplier(ArmorZone.Body));
         Vector3D at = RelevancePosition;
-        outcome = _raid.PlayerDamage.Apply(_member, hit, "operator", new PlayerHitSource(0, null, null, at, at, default, _raid.GameData.Data.Names.BulletDamageTag));
+        outcome = _raid.PlayerDamage.Apply(_member, hit, "operator", new PlayerHitSource(0, null, null, at, at, default, _raid.GameData.Data.Names.BulletDamageTag),
+            PlayerDeathCause.Operator);
         return AdminRefusal.None;
     }
 
-    /// <summary>Heals the character (<see cref="PlayerVitals.Heal"/>).</summary>
+    /// <summary>Heals the character (<see cref="PlayerVitals.Heal"/>), which must be up.</summary>
     /// <param name="amount">Health to give; null heals to full health.</param>
     /// <param name="healed">The health given.</param>
     /// <param name="health">The character's health afterwards.</param>
@@ -327,6 +353,11 @@ public sealed partial class PlayerChannels
     {
         PlayerVitals vitals = _member.Vitals;
         AdminRefusal refusal = VitalsRefusal();
+        if (refusal == AdminRefusal.None && vitals.Status != PlayerStateStatus.Alive)
+        {
+            refusal = vitals.IsDead ? AdminRefusal.Dead : AdminRefusal.Downed;
+        }
+
         healed = refusal == AdminRefusal.None ? vitals.Heal(amount ?? vitals.MaxHealth) : 0;
         health = vitals.Health;
         return refusal;
@@ -334,12 +365,14 @@ public sealed partial class PlayerChannels
 
     /// <summary>
     /// Downs the character with its full downed health (<see cref="PlayerVitals.Down"/>), whether or not damage is lethal:
-    /// it bleeds out unless revived.
+    /// it bleeds out unless revived, or lies there until then when it is invulnerable.
     /// </summary>
     /// <param name="dbnoHealth">The character's downed health afterwards.</param>
+    /// <param name="invulnerable">Whether the character is invulnerable.</param>
     /// <returns>Why it could not, or <see cref="AdminRefusal.None"/>.</returns>
-    public AdminRefusal Down(out double dbnoHealth)
+    public AdminRefusal Down(out double dbnoHealth, out bool invulnerable)
     {
+        invulnerable = _member.Invulnerable;
         AdminRefusal refusal = VitalsRefusal();
         if (refusal == AdminRefusal.None && !_member.Vitals.Down())
         {

@@ -160,9 +160,10 @@ public sealed class ShieldTests
         return codec.Decode(new PropertyLayout(GameReplication.Catalog, ClassPaths.HealthComponent), content);
     }
 
-    internal static PlayerLoadout WithShield(long? augment = null, bool inBackpack = false)
+    internal static PlayerLoadout WithShield(long? augment = null, bool inBackpack = false) => WithShield(InventoryTests.StandardLoadout(augment), inBackpack);
+
+    internal static PlayerLoadout WithShield(PlayerLoadout loadout, bool inBackpack = false)
     {
-        PlayerLoadout loadout = InventoryTests.StandardLoadout(augment);
         InventoryItem branch = loadout.Items.Single(item => TestGameData.Items.Definitions.StandardBranch(item.GameAssetId) == (inBackpack ? TestGameData.Loadout.Branches.Backpack : TestGameData.Loadout.Branches.Shield));
         InventoryItem container = loadout.Items.Single(item => item.InstanceId == branch.Slots[0]);
         string slot = container.Slots[inBackpack ? 5 : 0];

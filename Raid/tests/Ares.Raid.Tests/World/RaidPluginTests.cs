@@ -1,0 +1,314 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Plugins;
+using Ares.Common.Logging;
+using Ares.Raid.World;
+using Ares.Raid.World.Actors;
+using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Players;
+using Ares.Raid.World.Plugins;
+using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.World;
+using Ares.Structs.Net.GameplayTags;
+using Ares.Structs.Net.Replication;
+using PveOnly;
+using static Ares.Raid.Tests.World.FirearmRig;
+
+namespace Ares.Raid.Tests.World;
+
+/// <summary>What the code of plugins can do in a raid, and that a raid without a say of theirs stays as it is.</summary>
+public sealed class RaidPluginTests : IDisposable
+{
+    private const string Incendiary = "DA_Item_AssaultRifle_LowTier_01_IncendiaryRounds";
+
+    private readonly StringWriter _log = new();
+
+    public void Dispose() => _log.Dispose();
+
+    [Fact]
+    public void A_plugin_that_overrides_every_hook_and_changes_nothing_leaves_a_raid_as_it_is()
+    {
+        ChangesNothing plugin = new();
+
+        Assert.Equal(RaidSessionTests.ReferenceTrace, RaidSessionTests.PlayReference(new ScriptedPlayer(plugins: Plugins(plugin))));
+        Assert.Equal(RaidSessionTests.PlayReference(new ScriptedPlayer(), ticks: true), RaidSessionTests.PlayReference(new ScriptedPlayer(plugins: Plugins(plugin)), ticks: true));
+
+        // A hook that is added belongs into the plugin above too.
+        MethodInfo[] hooks = [.. typeof(RaidPlugin).GetMethods().Where(method => method.IsVirtual && method.DeclaringType == typeof(RaidPlugin))];
+        Assert.NotEmpty(hooks);
+        Assert.All(hooks, hook => Assert.Equal(typeof(ChangesNothing), typeof(ChangesNothing).GetMethod(hook.Name)!.DeclaringType));
+        Assert.Equal((1, 11), (plugin.Started, plugin.Ticks));
+        Assert.Empty(_log.ToString());
+    }
+
+    [Fact]
+    public void The_sample_is_loaded_and_keeps_players_from_hurting_each_other()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "ares-raid-plugins-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string installed = Path.Combine(folder, "pve-only");
+            Directory.CreateDirectory(installed);
+            foreach (string file in new[] { Path.GetFileName(typeof(PveOnlyPlugin).Assembly.Location), PluginManifest.FileName })
+            {
+                File.Copy(Path.Combine(AppContext.BaseDirectory, file), Path.Combine(installed, file));
+            }
+
+            RaidPlugins plugins = RaidPlugins.Load(InstalledPlugins.Load(folder, []), new JsonEventLog(_log));
+            plugins.Start(TestGameData.Raid);
+            Assert.Equal(["pve-only"], plugins.Ids);
+
+            (ScriptedPlayer shooter, ScriptedPlayer victim) = Pair(plugins);
+            Assert.Equal(0, shooter.Raid.ApplyPlayerBullet(Shot(shooter, victim))!.RawDamage);
+            Assert.Empty(victim.Member.Burning.Burns);
+            Assert.True(victim.Member.Vitals.IsFullHealth);
+
+            // Not even with their own hands on a downed raider, and what they do to themselves still counts.
+            Assert.False(KnocksOut(plugins));
+            Assert.True(victim.Raid.CanHurt(victim.Member.Id, victim.Member));
+
+            shooter.Worlds.Tick(shooter.Now);
+            Assert.Contains("\"plugin\":\"pve-only\"", _log.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(true)]
+    public void Players_hurt_each_other_without_a_plugin_that_says_no(bool? answer)
+    {
+        RaidPlugins? plugins = answer is null ? null : Plugins(new Says(answer));
+        (ScriptedPlayer shooter, ScriptedPlayer victim) = Pair(plugins);
+
+        Assert.True(shooter.Raid.ApplyPlayerBullet(Shot(shooter, victim))!.RawDamage > 0);
+        Assert.Single(victim.Member.Burning.Burns);
+        Assert.True(KnocksOut(plugins));
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void In_a_ceasefire_only_a_plugin_can_let_players_hurt_each_other(bool? answer, bool hurts)
+    {
+        // A query for any of one tag.
+        GameplayTagQuery query = new([RoundConfigurationAssets.CeasefireContentTag], [0, 1, 1, 1, 0]);
+        RoundConfiguration ceasefire = TestGameData.Raid.Map.Rounds[0] with { ContentQuery = query };
+        (ScriptedPlayer shooter, ScriptedPlayer victim) = Pair(Plugins(new Says(answer)), ceasefire);
+        Assert.True(shooter.Raid.Ceasefire);
+
+        Assert.Equal(hurts, shooter.Raid.ApplyPlayerBullet(Shot(shooter, victim))!.RawDamage > 0);
+        Assert.Equal(hurts, victim.Member.Burning.IsBurning);
+        Assert.Equal(hurts, shooter.Raid.CanHurt(shooter.Member.Id, victim.Member));
+        Assert.True(shooter.Raid.CanHurt(victim.Member.Id, victim.Member));
+
+        // One who is not of the raid cannot be asked about.
+        Assert.False(shooter.Raid.CanHurt(99, victim.Member));
+    }
+
+    [Fact]
+    public void The_last_plugin_with_an_answer_wins_and_the_log_says_so_once()
+    {
+        (ScriptedPlayer shooter, ScriptedPlayer victim) = Pair(Plugins(new Says(false), new Says(true), new Says(null), new Throws()));
+
+        Assert.True(shooter.Raid.CanHurt(shooter.Member.Id, victim.Member));
+        Assert.True(shooter.Raid.CanHurt(shooter.Member.Id, victim.Member));
+
+        string[] lines = _log.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(2, lines.Length);
+        Assert.Contains("\"plugin\":\"Says-1\",\"hook\":\"CanHurt\",\"overruled_plugin\":\"Says-0\"", lines[0], StringComparison.Ordinal);
+        Assert.Contains("\"plugin\":\"Throws-3\",\"hook\":\"CanHurt\"", lines[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Plugins_are_told_of_deaths_and_damaged_arcs()
+    {
+        ChangesNothing plugin = new();
+        ScriptedPlayer session = new(plugins: Plugins(new Throws(), plugin));
+        WorldArcs arcs = session.Raid.Arcs;
+        WorldArc arc = arcs.Spawn(Arcs.Rocketeer, new Vector3D(0, 0, 30000), default)!;
+        Assert.True(arcs.Kill(arc));
+        Assert.True(session.Member.Vitals.Kill(PlayerDeathCause.Damage));
+
+        Assert.True(Assert.Single(plugin.Damaged).Destroyed);
+        Assert.Equal((session.Member, PlayerDeathCause.Damage), (Assert.Single(plugin.Died).Player, plugin.Died[0].Death.Cause));
+        Assert.True(session.Member.Vitals.IsDead);
+    }
+
+    [Fact]
+    public void Plugins_add_to_a_result_once_the_character_is_dead_and_never_change_the_rest_of_it()
+    {
+        ChangesNothing counts = new();
+        JsonObject sent = new() { ["kills"] = 3 };
+        JsonValue tooLarge = JsonValue.Create(new string('x', PluginResults.MaximumBytes));
+        ScriptedPlayer session = new(loadout: InventoryTests.StandardLoadout(), plugins: Plugins(new Throws(), new Sends(tooLarge), new Sends(sent), counts));
+        session.Possess();
+        string matchId = session.Raid.MatchId;
+        session.Raid.Tick(session.Now);
+        Assert.Empty(counts.Results);
+
+        session.Worlds.Leave(matchId, [42]);
+        PlayerRaidEnd without = session.Worlds.Result(matchId, 42)!;
+        Assert.False(session.Worlds.HasFinalResult(matchId, 42));
+        session.Raid.Tick(session.Now + 0.1);
+        session.Raid.Tick(session.Now + 0.2);
+
+        Assert.True(session.Worlds.HasFinalResult(matchId, 42));
+        Assert.Equal([(session.Member, true)], counts.Results);
+        PlayerRaidEnd result = session.Worlds.Result(matchId, 42)!;
+        Assert.Equal(without, result with { Plugins = null });
+        KeyValuePair<string, JsonElement> added = Assert.Single(result.Plugins!);
+        Assert.Equal(("Sends-2", """{"kills":3}"""), (added.Key, added.Value.GetRawText()));
+        Assert.Contains("\"plugin\":\"Sends-1\",\"hook\":\"ResultFor\"", _log.ToString(), StringComparison.Ordinal);
+        Assert.Contains("the most is 4096", _log.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_result_does_not_wait_long_for_plugins_and_not_at_all_without_them()
+    {
+        ScriptedPlayer hangs = new(plugins: Plugins(new ChangesNothing()));
+        ScriptedPlayer without = new();
+        Assert.All([hangs, without], session =>
+        {
+            session.Possess();
+            session.Worlds.Leave(session.Raid.MatchId, [42]);
+        });
+
+        Assert.True(without.Worlds.HasFinalResult(without.Raid.MatchId, 42));
+        Assert.False(hangs.Worlds.HasFinalResult(hangs.Raid.MatchId, 42));
+        hangs.Now += 6;
+        Assert.True(hangs.Worlds.HasFinalResult(hangs.Raid.MatchId, 42));
+        Assert.Equal(RaidOutcomes.Lost, hangs.Worlds.Result(hangs.Raid.MatchId, 42)!.Outcome);
+    }
+
+    [Fact]
+    public void What_a_plugin_throws_while_the_server_starts_names_it() =>
+        Assert.StartsWith("plugin Throws-0: OnStarted threw InvalidOperationException: on purpose",
+            Assert.Throws<PluginException>(() => Plugins(new Throws()).Start(TestGameData.Raid)).Message, StringComparison.Ordinal);
+
+    private RaidPlugins Plugins(params RaidPlugin[] plugins)
+    {
+        for (int place = 0; place < plugins.Length; place++)
+        {
+            plugins[place].Plugin = new NamedContext($"{plugins[place].GetType().Name}-{place}");
+        }
+
+        return new RaidPlugins(plugins, new JsonEventLog(_log));
+    }
+
+    private static (ScriptedPlayer Shooter, ScriptedPlayer Victim) Pair(RaidPlugins? plugins, RoundConfiguration? condition = null)
+    {
+        ScriptedPlayer shooter = new(loadout: Loadout(Incendiary, 60), condition: condition, plugins: plugins);
+        shooter.Possess();
+        ScriptedPlayer victim = new(shooter, 43);
+        victim.Possess();
+        return (shooter, victim);
+    }
+
+    // An incendiary round, which hurts and burns.
+    private static BulletHit Shot(ScriptedPlayer shooter, ScriptedPlayer victim)
+    {
+        Vector3D at = victim.Member.Spawn.Location;
+        HitResult result = new()
+        {
+            BlockingHit = true,
+            Location = at,
+            ImpactPoint = at,
+            TraceStart = at with { X = at.X - 300 },
+            TraceEnd = at with { X = at.X + 1000 },
+            BoneName = new NetworkName("spine_03", 0),
+        };
+        return new BulletHit(shooter.Member.Id, FunctionNames.ServerHandleClientHitOnPawn, 1, BulletHitTarget.Player, victim.Player.Pawn, null, result, 19000, at, 0, victim.Member.Id)
+        {
+            Shot = InHand(Armed(Incendiary, 20).Inventory),
+        };
+    }
+
+    // Whether a raider can start to knock out a downed one of another squad.
+    private static bool KnocksOut(RaidPlugins? plugins)
+    {
+        (ScriptedPlayer victim, ScriptedPlayer attacker, double at) = KnockoutTests.Downed(plugins);
+        ulong knockout = victim.Raid.State.DownedInteractionsOf(victim.Player).Knockout;
+        uint frame = attacker.Channels.InputFrame!.Value;
+        attacker.Input(frame, frame + 1, knockout, knockout, victim.Member.Motion!.Motion.Position);
+        frame++;
+        _ = KnockoutTests.Hold(victim, attacker, ref frame, at, 2);
+        return victim.Member.Vitals.Knockout is not null;
+    }
+
+    private sealed class ChangesNothing : RaidPlugin
+    {
+        public int Started { get; private set; }
+
+        public int Ticks { get; private set; }
+
+        public List<(RaidPlayer Player, PlayerDeath Death)> Died { get; } = [];
+
+        public List<ArcDamageTaken> Damaged { get; } = [];
+
+        public override void OnStarted(RaidGameData gameData)
+        {
+        }
+
+        public override void OnRaidStarted(RaidWorld raid) => Started++;
+
+        public override void OnTick(RaidWorld raid, double now) => Ticks++;
+
+        public override bool? CanHurt(RaidWorld raid, RaidPlayer attacker, RaidPlayer victim) => null;
+
+        public override void OnPlayerDied(RaidWorld raid, RaidPlayer player, PlayerDeath death) => Died.Add((player, death));
+
+        public override void OnArcDamaged(RaidWorld raid, ArcDamageTaken damage) => Damaged.Add(damage);
+
+        public List<(RaidPlayer Player, bool Dead)> Results { get; } = [];
+
+        public override JsonNode? ResultFor(RaidWorld raid, RaidPlayer player)
+        {
+            Results.Add((player, player.Vitals.IsDead));
+            return null;
+        }
+    }
+
+    private sealed class Sends(JsonNode value) : RaidPlugin
+    {
+        public override JsonNode ResultFor(RaidWorld raid, RaidPlayer player) => value;
+    }
+
+    private sealed class Says(bool? answer) : RaidPlugin
+    {
+        public override bool? CanHurt(RaidWorld raid, RaidPlayer attacker, RaidPlayer victim) => answer;
+    }
+
+    private sealed class Throws : RaidPlugin
+    {
+        public override void OnStarted(RaidGameData gameData) => throw new InvalidOperationException("on purpose");
+
+        public override bool? CanHurt(RaidWorld raid, RaidPlayer attacker, RaidPlayer victim) => throw new InvalidOperationException("on purpose");
+
+        public override void OnPlayerDied(RaidWorld raid, RaidPlayer player, PlayerDeath death) => throw new InvalidOperationException("on purpose");
+
+        public override void OnArcDamaged(RaidWorld raid, ArcDamageTaken damage) => throw new InvalidOperationException("on purpose");
+
+        public override JsonNode ResultFor(RaidWorld raid, RaidPlayer player) => throw new InvalidOperationException("on purpose");
+    }
+
+    private sealed class NamedContext(string id) : IPluginContext
+    {
+        public string Id => id;
+
+        public void Log(string message)
+        {
+        }
+
+        public T Settings<T>()
+            where T : class => throw new NotSupportedException();
+    }
+}

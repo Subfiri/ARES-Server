@@ -135,21 +135,20 @@ public sealed class WorldMinesTests
     }
 
     [Fact]
-    public void A_disarmed_mine_stays_until_damage_breaks_it_and_never_bursts()
+    public void A_disarmed_mine_is_gone_and_never_bursts()
     {
         WorldMines mines = Raid();
         Place(mines);
         Assert.True(mines.Disarm(0, 4));
+        Assert.Equal((MinePhase.Disarmed, true), (mines.All[0].Phase, mines.All[0].Gone));
+        Assert.Empty(mines.Live);
+
         Assert.False(mines.Disarm(0, 4));
+        Assert.False(mines.Hit(0, 10, Stranger, 4));
         _near.Add(Beside(Stranger));
         mines.Advance(5);
-        Assert.Equal((MinePhase.Disarmed, true, false), (mines.All[0].Phase, mines.All[0].Stands, mines.All[0].Gone));
-
-        Assert.True(mines.Hit(0, 10, Stranger, 6));
-        mines.Advance(10);
-        Assert.Equal((MinePhase.Removed, true), (mines.All[0].Phase, mines.All[0].Gone));
+        Assert.Equal(MinePhase.Disarmed, mines.All[0].Phase);
         Assert.Empty(_bursts);
-        Assert.Empty(mines.Live);
     }
 
     [Fact]
@@ -177,7 +176,7 @@ public sealed class WorldMinesTests
     }
 
     [Fact]
-    public void A_disarmed_mine_gives_way_first_and_one_that_was_set_off_never()
+    public void A_disarmed_mine_does_not_count_and_one_that_was_set_off_never_gives_way()
     {
         WorldMines mines = Raid(most: 3);
         Place(mines);

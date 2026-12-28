@@ -77,20 +77,25 @@ internal static class QuestContent
             throw invalid($"must have an English title in {AresContent.QuestTextsFile}");
         }
 
-        if (new[] { quest.AcceptRewardPackage, quest.CompleteRewardPackage, quest.OptionalsCompleteRewardPackage }
-            .Any(package => package?.RewardedItems?.Any(item => item.GameAssetId == 0 || item.Amount <= 0) == true))
+        QuestRewardPackage?[] rewards = [quest.AcceptRewardPackage, quest.CompleteRewardPackage, quest.OptionalsCompleteRewardPackage];
+        if (rewards.Any(package => package?.RewardedItems?.Any(item => item.GameAssetId == 0 || item.Amount <= 0) == true))
         {
             throw invalid("must give positive amounts of items");
         }
 
-        if (new[] { quest.AcceptRewardPackage, quest.CompleteRewardPackage, quest.OptionalsCompleteRewardPackage }.Any(package => package?.RandomRewards.Pools is [_, ..]))
+        if (rewards.Any(package => package?.RandomRewards.Pools is [_, ..]))
         {
             throw invalid("has random rewards, which are not supported yet");
         }
 
-        if (quest.AutoAccept || quest.AutoComplete)
+        if (quest.AutoAccept != quest.Hidden || quest.AutoComplete != quest.Hidden)
         {
-            throw invalid("sets autoAccept or autoComplete, which is not supported yet: players accept and complete every quest themselves");
+            throw invalid("must set all of hidden, autoAccept and autoComplete, or none: players accept and complete every quest they see themselves");
+        }
+
+        if (quest.Hidden && rewards.Any(package => package?.RewardedItems is [_, ..]))
+        {
+            throw invalid("is hidden and has rewards, which is not supported yet");
         }
 
         Dictionary<int, QuestObjectiveNode> nodes = quest.QuestObjectiveNodes.ToDictionary(node => node.GameAssetId);
@@ -141,6 +146,12 @@ internal static class QuestContent
             if (node.NotCounted && action is not { CountsOwnedItems: false })
             {
                 throw invalid($"goal {id} is notCounted, which only a goal that counts in raids can be");
+            }
+
+            // Only a raid completes a hidden quest.
+            if (quest.Hidden && (node.NotCounted || action is { CountsOwnedItems: true }))
+            {
+                throw invalid($"is hidden, but raids don't count its goal {id}");
             }
 
             QuestGoal goal = new(id, kind, action, [.. node.ChildGameAssetIds.Select(Goal)], node.RequiredCount,

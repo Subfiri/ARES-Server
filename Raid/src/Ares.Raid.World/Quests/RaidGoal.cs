@@ -58,7 +58,6 @@ public enum PhotoDirection
 public sealed record RaidGoal(int Id, RaidGoalKind Kind, int Amount)
 {
     private const string TargetParameter = "Target";
-    private const string PlaceParameter = "POIVolume";
     private const string PartParameter = "ConstructablePart";
     private const string SquadParameter = "SquadMatesCount";
     private const string NoSquadDamageParameter = "ExcludeSquadDamage";
@@ -126,7 +125,7 @@ public sealed record RaidGoal(int Id, RaidGoalKind Kind, int Amount)
         RaidGoal read = new(goal.Id, RaidGoalKind.None, action.Amount)
         {
             Target = action.Number(TargetParameter),
-            Place = action.Number(PlaceParameter),
+            Place = action.Number(QuestParameters.Area),
             Item = action.Number(QuestParameters.Item),
             SquadCounts = action.Flag(SquadParameter),
             NotCounted = goal.NotCounted,

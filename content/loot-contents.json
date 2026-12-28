@@ -399,6 +399,7 @@
     {
       "name": "RaiderAmmo",
       "classes": [
+        "/Game/Pioneer/Environment/Props/Raider/AmmoBox_01/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_Dynamic.BP_SocketContainer_Raider_AmmoBox_01_Lid_A_Dynamic_C",
         "/Game/Pioneer/Environment/Props/Raider/AmmoBox_01/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier.BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier_C",
         "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_AmmoBox.BP_BuriedDetectableItem_AmmoBox_C",
         "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_AmmoBox_Frozen.BP_BuriedDetectableItem_AmmoBox_Frozen_C"

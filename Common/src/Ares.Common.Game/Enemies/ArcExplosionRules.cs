@@ -87,6 +87,17 @@ public static class ArcExplosionRules
         return [.. health.Select((left, part) => left <= 0 ? 0 : covered ? share : part == model.FramePartId ? share * rules.LargeArcBlastShare : 0)];
     }
 
+    /// <summary>The shares the parts of an ARC larger than the blast take of a round that explodes on one of them: that part takes the whole share.</summary>
+    /// <param name="health">The current health of every part, by part id.</param>
+    /// <param name="partId">The part the round hit.</param>
+    /// <param name="share">The share of the blast's damage for the ARC's distance (see <see cref="Share"/>).</param>
+    /// <returns>The share each part takes, by part id.</returns>
+    public static IReadOnlyList<double> Struck(IReadOnlyList<double> health, int partId, double share)
+    {
+        ArgumentNullException.ThrowIfNull(health);
+        return [.. health.Select((left, part) => part == partId && left > 0 ? share : 0)];
+    }
+
     /// <summary>What a blast does to an ARC in its reach.</summary>
     /// <param name="rules">The damage rules.</param>
     /// <param name="model">The ARC's damage model.</param>

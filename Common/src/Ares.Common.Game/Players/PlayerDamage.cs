@@ -122,8 +122,11 @@ public sealed record PlayerDamageOutcome(
     /// <summary>The health the player actually lost.</summary>
     public double HealthDealt => PreviousHealth - CurrentHealth;
 
-    /// <summary>The shield health the shield actually lost.</summary>
-    public double ShieldDamage => PreviousShieldHealth - CurrentShieldHealth;
+    /// <summary>The shield health that was left when the shield's durability ran out: gone with the shield, but no damage.</summary>
+    public double ShieldHealthForfeited { get; init; }
+
+    /// <summary>The shield health the hit took.</summary>
+    public double ShieldDamage => PreviousShieldHealth - CurrentShieldHealth - ShieldHealthForfeited;
 
     /// <summary>Whether the hit broke the shield: it had health and has none left.</summary>
     public bool ShieldBroke => PreviousShieldHealth > 0 && CurrentShieldHealth <= 0;

@@ -441,6 +441,9 @@ public abstract class OperatorConsole : IDisposable
     /// <returns>The masked line, or null.</returns>
     protected virtual string? Redact(string line) => null;
 
+    /// <summary>The names of all commands, those of every console included. The commands are settled once this is read.</summary>
+    protected IEnumerable<string> CommandNames => AllCommands.Select(command => command.Name);
+
     private IReadOnlyList<ConsoleCommand> AllCommands => field ??=
     [
         new ConsoleCommand("help", ["help    Show commands"], (_, _, reply) => ShowHelp(reply), MaximumWords: 1),

@@ -297,6 +297,11 @@ public sealed class WorldPings
         bool stranger = !_raid.AreFriends(pinged, player.Id);
         PlayerStateStatus status = _raid.Player(pinged)?.Vitals.Status ?? PlayerStateStatus.Dead;
         bool dead = status == PlayerStateStatus.Dead;
+        if (dead && _data.PingInfos.GetValueOrDefault(GameNames.DeadRaiderClass) is { } deadInfo)
+        {
+            info = deadInfo;
+        }
+
         List<string> tags = [stranger ? GameNames.PingTags.EnemyRaider : GameNames.PingTags.Squadmate];
         switch (status)
         {

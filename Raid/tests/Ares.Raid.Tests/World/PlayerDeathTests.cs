@@ -70,7 +70,7 @@ public sealed class PlayerDeathTests
         WorldState state = session.Raid.State;
         Assert.True(session.Member.Vitals.Kill());
         session.Sent.Clear();
-        for (int step = 0; step < 3; step++)
+        for (int step = 0; step < 5; step++)
         {
             session.Service(at += 0.05);
         }
@@ -84,6 +84,7 @@ public sealed class PlayerDeathTests
             FunctionNames.ClientClearReconnectData,
             FunctionNames.ClientStartEndOfRoundTransition,
             FunctionNames.ReceiveEndOfRoundJourneySummary,
+            FunctionNames.ReceiveEndOfRoundJourneyData,
             FunctionNames.EndOfRoundJourneyDataTransferComplete,
         ], calls.Select(call => call.Name));
         Assert.Equal(false, calls[1].Parameters[PropertyNames.PlayerWon]);

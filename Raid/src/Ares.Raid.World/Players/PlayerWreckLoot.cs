@@ -17,10 +17,10 @@ using Ares.Structs.Game.Replication;
 namespace Ares.Raid.World.Players;
 
 /// <summary>
-/// The destroyed ARCs as one player searches them: a press on the search interaction of a wreck's part lines the character up,
-/// opens the part's items as a world container among the player's own, under the id the ARC's blackboard names, and opens the
-/// client's loot screen. The items the player has not seen in it are revealed one by one (<see cref="LootReveal"/>), after
-/// a delay when nobody searched the part before. The player takes and leaves items with the ordinary inventory requests.
+/// The destroyed ARCs, and the parts that broke off large ones, as one player searches them: a press on the search
+/// interaction of such a part lines the character up, opens the part's items as a world container among the player's own,
+/// under the id the ARC's blackboard names, and opens the client's loot screen. The items the player has not seen in it are
+/// revealed one by one (<see cref="LootReveal"/>), after a delay when nobody searched the part before. The player takes and leaves items with the ordinary inventory requests.
 /// Closing the looting menu or walking away closes the part, which keeps what was left inside. One player at a time
 /// searches a part; each reveals its items on their own.
 /// </summary>
@@ -106,7 +106,7 @@ internal sealed class PlayerWreckLoot
             double distance = DistanceTo(player, press.Wreck);
             string? reason = player.InteractionRunning ? "interaction_running"
                 : distance > MaxPressDistance ? "too_far"
-                : !raid.Arcs.WreckSearchable(press.Wreck.Arc) ? "not_searchable"
+                : !raid.Arcs.PartSearchable(press.Wreck.Arc, press.Wreck.Index) ? "not_searchable"
                 : !player.Member.Inventory.CanOpen(loot.Items(press.Wreck.Part)) ? "inventory_cannot_open"
                 : !loot.TryHold(press.Wreck.Part, player.Member.Id, player.Member.LootReveal.Volume) ? "hold_refused"
                 : null;

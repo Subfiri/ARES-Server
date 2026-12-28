@@ -54,11 +54,13 @@ public sealed record LocalizationResponse([property: JsonPropertyName("entries")
 /// <summary>A text of the backend in the language of the client.</summary>
 /// <param name="Namespace">What it is about, see <see cref="LocalizationNamespaces"/>: each has its own string table in the client.</param>
 /// <param name="Key">The key definitions name it by.</param>
-/// <param name="Source">The text.</param>
+/// <param name="Source">The original text, which <paramref name="Value"/> translates.</param>
+/// <param name="Value">The text the client shows, also when it is the original one. Without it the client shows nothing.</param>
 public sealed record LocalizationEntry(
     [property: JsonPropertyName("namespace")] string Namespace,
     [property: JsonPropertyName("key")] string Key,
-    [property: JsonPropertyName("source")] string Source);
+    [property: JsonPropertyName("source")] string Source,
+    [property: JsonPropertyName("value")] string Value);
 
 /// <summary>Values of <see cref="LocalizationEntry.Namespace"/>.</summary>
 public static class LocalizationNamespaces

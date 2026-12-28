@@ -124,8 +124,8 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
     {
         while (round.Path.Fly(now - round.FiredAt, out (Vector3D From, Vector3D To) stretch))
         {
-            (int? Arc, ulong? Player, ArcCapsuleEntry Entry)? next = Met(round, stretch, targets, bodies);
-            if (arcs.EntersDome(Before(round, stretch), next?.Entry.Point ?? stretch.To) is { } dome)
+            RoundEnd? next = Met(round, stretch, targets, bodies);
+            if (arcs.EntersDome(Before(round, stretch), next?.Point ?? stretch.To) is { } dome)
             {
                 // It is gone there, without going off.
                 arcs.Deflect(dome.Arc, dome.Place, now);
@@ -139,8 +139,8 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
             }
 
             Vector3D direction = round.Path.Velocity;
-            double at = round.FiredAt + round.Path.Stop(met.Entry.Point);
-            End(round, at, new RoundEnd(met.Entry.Point, met.Entry.Normal, direction, met.Arc, met.Player, met.Entry.HeightFraction), now);
+            double at = round.FiredAt + round.Path.Stop(met.Point);
+            End(round, at, met with { Direction = direction }, now);
             return;
         }
 
@@ -158,14 +158,22 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
         return stretch.From == round.From ? stretch.From : (from - ((Double3.From(stretch.To) - from).Normalized() * DomeStep)).ToVector3D();
     }
 
-    // The first ARC or player a round meets on a stretch of its path.
-    private (int? Arc, ulong? Player, ArcCapsuleEntry Entry)? Met(Round round, (Vector3D From, Vector3D To) stretch, IReadOnlyList<ArcSensedPlayer> targets, ArcBlastBody[] bodies)
+    // The first ARC or player a round meets on a stretch of its path: an ARC where it touches one of its parts, or the ball
+    // around it where the shapes of its parts are not known.
+    private RoundEnd? Met(Round round, (Vector3D From, Vector3D To) stretch, IReadOnlyList<ArcSensedPlayer> targets, ArcBlastBody[] bodies)
     {
-        (int? Arc, ulong? Player, ArcCapsuleEntry Entry)? nearest = null;
+        RoundEnd? nearest = null;
         double distance = double.PositiveInfinity;
         foreach (ArcBlastBody body in bodies)
         {
-            Take(body.Index, null, body.Centre, body.Radius + round.Launched.Radius, body.Radius + round.Launched.Radius);
+            if (body.Hull is not { } hull)
+            {
+                Take(body.Index, null, body.Centre, body.Radius + round.Launched.Radius, body.Radius + round.Launched.Radius);
+            }
+            else if (hull.Meet(stretch.From, stretch.To, round.Launched.Radius) is { } part)
+            {
+                Near(new RoundEnd(part.Point.ToVector3D(), part.Normal.ToVector3D(), default, body.Index, null, 0) { PartId = part.PartId });
+            }
         }
 
         foreach (ArcSensedPlayer player in targets)
@@ -183,9 +191,17 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
 
         void Take(int? arc, ulong? player, Vector3D centre, double radius, double halfHeight)
         {
-            if (ArcGunnery.CapsuleEntry(stretch.From, stretch.To, centre, radius, halfHeight) is { } entry && ArcRoutes.Distance(stretch.From, entry.Point) is var along && along < distance)
+            if (ArcGunnery.CapsuleEntry(stretch.From, stretch.To, centre, radius, halfHeight) is { } entry)
             {
-                (nearest, distance) = ((arc, player, entry), along);
+                Near(new RoundEnd(entry.Point, entry.Normal, default, arc, player, entry.HeightFraction));
+            }
+        }
+
+        void Near(RoundEnd end)
+        {
+            if (ArcRoutes.Distance(stretch.From, end.Point) is var along && along < distance)
+            {
+                (nearest, distance) = (end, along);
             }
         }
     }
@@ -197,7 +213,7 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
         Double3 direction = Double3.From(end.Direction);
         Vector3 unit = direction.LengthSquared() > 0 ? direction.Normalized().ToVector3() : default;
         Feed.Add(new ArcImpactMessage(at, new ArcBulletImpact(end.Point, Double3.From(end.Normal).ToVector3(), unit, at - round.FiredAt), shown));
-        string struck = end.Arc is { } arc ? $"arc #{arc}" : end.Player is { } player ? $"player 0x{player:x}" : "the world";
+        string struck = end.Arc is { } arc ? $"arc #{arc}{(end.PartId is { } part ? $" part {part}" : "")}" : end.Player is { } player ? $"player 0x{player:x}" : "the world";
         _events.Add(string.Create(CultureInfo.InvariantCulture,
             $"{round.Shot.Firearm} of {round.Shooter.Id} hit {struck} at ({end.Point.X:0}, {end.Point.Y:0}, {end.Point.Z:0}) after {at - round.FiredAt:0.00} s"));
         if (explodes)
@@ -221,7 +237,7 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
                 continue;
             }
 
-            ArcBlastHits? hits = arcs.Explode(Explosion(round, effect, area), origin, round.Shooter, now);
+            ArcBlastHits? hits = arcs.Explode(Explosion(round, effect, area), origin, round.Shooter, now, end is { Arc: { } arc, PartId: { } part } ? (arc, part) : null);
             foreach ((ulong target, _, PlayerHit hit, Vector3D toward) in hits?.Players ?? [])
             {
                 playerHit(new RoundPlayerHit(round.Shooter, round.Shot, round.Projectile.ProjectileClass, target, hit, true, origin, origin,
@@ -238,5 +254,9 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
     private sealed record Round(RoundShooter Shooter, FiredShot Shot, FirearmProjectile Projectile, LaunchedProjectile Launched, Vector3D From, double FiredAt, BulletPath Path);
 
     // Where a round ended: on an ARC (its index), a player (their target component) or the world.
-    private readonly record struct RoundEnd(Vector3D Point, Vector3D Normal, Vector3D Direction, int? Arc, ulong? Player, double HeightFraction);
+    private readonly record struct RoundEnd(Vector3D Point, Vector3D Normal, Vector3D Direction, int? Arc, ulong? Player, double HeightFraction)
+    {
+        // The part of the ARC it hit, where the shapes of its parts are known.
+        public int? PartId { get; init; }
+    }
 }

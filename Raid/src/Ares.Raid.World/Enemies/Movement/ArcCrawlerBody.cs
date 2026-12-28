@@ -69,6 +69,9 @@ internal sealed class ArcCrawlerBody(ArcCrawlingProfile profile, CollisionWorld?
     private const double HoverSlack = 5;
     private const double HoverSettled = 0.01;
 
+    // A hovering body that leans is there when this near, in degrees.
+    private const double LeanSettled = 0.02;
+
     // How far below the place it spawns at the ground may be, in centimetres: some spawners hang metres above it.
     private const double PlaceDepth = 2000;
 
@@ -189,9 +192,24 @@ internal sealed class ArcCrawlerBody(ArcCrawlingProfile profile, CollisionWorld?
         if (Stance == ArcCrawlerStance.Walking)
         {
             FollowGround(step);
+            if (profile.Lean is { } lean)
+            {
+                Tilted(Leaned(lean, step, distance > Reached ? way * (1 / distance) : default, top));
+            }
         }
 
         Turned(before, step);
+    }
+
+    // Its up as it leans over on its way, the further the faster it means to go, or comes upright without one.
+    private Double3 Leaned(ArcHoverLeanProfile lean, double step, Double3 way, double top)
+    {
+        double share = profile.ChaseSpeed > profile.IdleSpeed ? Math.Clamp((top - profile.IdleSpeed) / (profile.ChaseSpeed - profile.IdleSpeed), 0, 1) : 0;
+        Double3 over = way == default
+            ? ArcHoverMath.Up
+            : ArcHoverMath.RotateAngleAxis(ArcHoverMath.Up, lean.Slowest + ((lean.Fastest - lean.Slowest) * share), Double3.Cross(ArcHoverMath.Up, way));
+        double off = ArcHoverMath.Angle(Up, over);
+        return ArcHoverMath.Toward(Up, over, off <= LeanSettled ? off : Math.Min(off * Math.Min(1, step / lean.SettleSeconds), lean.Rate * step), Ahead);
     }
 
     // Puts its middle above where it stands; one that hovers gets to its height a share at a time, and tilts.

@@ -1,13 +1,16 @@
 using Ares.Common.Game.Content;
+using Ares.Host.Services.Plugins;
 
 namespace Ares.Host.Services.Inventory;
 
 /// <summary>Builds free-loadout states from validated <see cref="FreeLoadoutRules"/>.</summary>
-public sealed class FreeLoadoutConfig(FreeLoadoutRules rules)
+/// <param name="rules">The kits.</param>
+/// <param name="plugins">The plugins, which may change a loadout.</param>
+public sealed class FreeLoadoutConfig(FreeLoadoutRules rules, HostPlugins? plugins = null)
 {
     /// <summary>
     /// Builds a fresh, isolated <see cref="PlayerLoadoutState"/> of one kit, picked using <paramref name="nextInt"/>, with newly generated
-    /// instance IDs.
+    /// instance IDs, and has the plugins change it.
     /// </summary>
     public PlayerLoadoutState BuildLoadoutState(DateTimeOffset now, Func<int, int>? nextInt = null)
     {
@@ -16,7 +19,7 @@ public sealed class FreeLoadoutConfig(FreeLoadoutRules rules)
 
         FreeLoadoutKit kit = rules.RollKit(nextInt);
 
-        return new PlayerLoadoutState(
+        PlayerLoadoutState loadout = new(
             Augment: CreateItem(rules.Augment, 1),
             Shield: CreateItem(rules.Shield, 1),
             MainWeapon: CreateItem(kit.Weapon, 1),
@@ -24,6 +27,7 @@ public sealed class FreeLoadoutConfig(FreeLoadoutRules rules)
             Backpack: CreateContainer(kit.Backpack),
             QuickUse: CreateContainer(kit.QuickUse),
             SafePockets: new PlayerItemContainer([]));
+        return plugins?.ChangeFreeLoadout(loadout, now) ?? loadout;
 
         PlayerItemContainer CreateContainer(IReadOnlyList<FreeLoadoutItem> items) =>
             new([.. items.Select((item, slot) => CreateItem(item.Item, item.Quantity, slot))]);

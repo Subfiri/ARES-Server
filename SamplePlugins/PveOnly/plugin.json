@@ -1,0 +1,7 @@
+{
+  "id": "pve-only",
+  "name": "PvE only",
+  "version": "1.0.0",
+  "hooks": 1,
+  "raid": "PveOnly.dll"
+}

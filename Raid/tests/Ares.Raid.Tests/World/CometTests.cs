@@ -202,6 +202,42 @@ public sealed class CometTests
     }
 
     [Fact]
+    public void Its_halves_roll_against_each_other_to_turn_it()
+    {
+        Yard yard = new();
+        yard.Run(1);
+        Assert.InRange(yard.Transform.LeftTurn, -1, 1);
+
+        // It spawned looking along X and has to turn right by about 50 degrees.
+        yard.Player(s_feet with { X = s_place.X + 800, Y = s_place.Y + 950 });
+        yard.Fight();
+        yard.Run(1.5);
+        ArcHeadTransform turned = yard.Transform;
+        Assert.InRange(turned.Head.Yaw, 40, 60);
+        Assert.InRange(turned.LeftTurn, (-2 * turned.Head.Yaw) - 2.5, (-2 * turned.Head.Yaw) + 2.5);
+    }
+
+    [Fact]
+    public void Its_transform_tells_where_its_head_looks_alive_and_dead()
+    {
+        Yard yard = new();
+        yard.Run(1);
+        yard.Player(s_feet);
+        yard.Fight();
+        yard.Run(1);
+        Rotator facing = Assert.Single(ArcPartFacing.Read(yard.Arcs.State(yard.Arc)[CometArc.Class.Blackboard.TurretAimSlot].Value)).Rotation;
+        ArcHeadTransform transform = yard.Transform;
+
+        Assert.InRange(ArcRoutes.Distance(yard.Pose.Location, transform.Location), 0, 0.2);
+        Assert.InRange(Math.Abs(Math.IEEERemainder(facing.Yaw - transform.Head.Yaw, 360)), 0, 0.8);
+        Assert.InRange(facing.Pitch - transform.Head.Pitch, -0.8, 0.8);
+
+        yard.Arcs.Kill(yard.Arc);
+        yard.Run(1);
+        Assert.Equal(ArcHeadTransform.DescriptorId, yard.Arcs.State(yard.Arc)[CometArc.TransformSlot].DescriptorId);
+    }
+
+    [Fact]
     public void Its_charge_hurts_the_player_it_hits()
     {
         ScriptedPlayer session = new();
@@ -291,6 +327,8 @@ public sealed class CometTests
         public double Now => _frame * Step;
 
         public ArcPose Pose => Arcs.Pose(Arc);
+
+        public ArcHeadTransform Transform => ArcHeadTransform.Read(Arcs.State(Arc)[CometArc.TransformSlot].Value);
 
         public void Fight() => Assert.True(Arcs.ForceAlertness(Arc, new ArcForcedAlertness(ArcAiState.Combat, Target)));
 

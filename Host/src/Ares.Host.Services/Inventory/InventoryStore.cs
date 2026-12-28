@@ -6,6 +6,7 @@ using Ares.Common.Game.Skills;
 using Ares.Common.Logging;
 using Ares.Host.Services.Content;
 using Ares.Host.Services.Persistence;
+using Ares.Host.Services.Plugins;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Game.Cosmetics;
 
@@ -57,17 +58,20 @@ public sealed partial class InventoryStore
     private readonly long _userId;
     private readonly InventoryRules _rules;
     private readonly JsonEventLog? _log;
+    private readonly HostPlugins? _plugins;
     private long _version;
     private PlayerInventory _state;
     private InventoryProjection _projection;
 
     /// <summary>
     /// Opens the inventory of player <paramref name="userId"/>, served with the definitions and stash upgrade prices of
-    /// <paramref name="catalog"/>. <paramref name="log"/> gets what was left out because the content no longer has it.
+    /// <paramref name="catalog"/>. <paramref name="log"/> gets what was left out because the content no longer has it;
+    /// <paramref name="plugins"/> change what the player owns after a raid.
     /// </summary>
-    public InventoryStore(HostDatabase database, long userId, InventoryCatalog catalog, JsonEventLog? log = null)
+    public InventoryStore(HostDatabase database, long userId, InventoryCatalog catalog, JsonEventLog? log = null, HostPlugins? plugins = null)
     {
         _log = log;
+        _plugins = plugins;
         _database = database;
         _userId = userId;
         Catalog = catalog;
@@ -108,45 +112,49 @@ public sealed partial class InventoryStore
         lock (_lock)
         {
             Refresh();
-            PlayerInventory candidate = _state;
-            if (candidate.Stash.ContainerAssetId == 0)
-            {
-                IReadOnlyList<OwnedItem> contents = candidate.Stash.Items.Count == 0
-                    ? [new OwnedItem(Guid.NewGuid().ToString("D"), ItemTechnicalNames.RubberDuck, 1,
-                        OwnedItem.FullDurability, OwnedItem.FullDurability, "ares-initial", now.ToUnixTimeMilliseconds())]
-                    : candidate.Stash.Items;
-                candidate = candidate with { Stash = new PlayerStash(Catalog.FirstStashContainerAssetId, contents) };
-            }
-
-            if (candidate.Stash.BonusContainerAssetId == 0)
-            {
-                candidate = candidate with { Stash = candidate.Stash with { BonusContainerAssetId = Catalog.FirstBonusContainerAssetId } };
-            }
-
-            if (candidate.Cosmetics is null)
-            {
-                candidate = candidate with { Cosmetics = Catalog.CosmeticRules.Initial };
-            }
-
-            candidate = candidate with
-            {
-                Workshop = candidate.Workshop ?? new PlayerWorkshop([.. Catalog.Workshop.StartingStations.Select((station, slot) => new PlayerStation(station, slot))]),
-                Scrappy = candidate.Scrappy ?? new PlayerScrappy(Catalog.Scrappy.Levels[0], [], []),
-                Skills = Catalog.Skills.Tree.Fit(candidate.Skills),
-            };
-
-            // Every account owns every unlock item: officially they are rewards of player levels, quests and the outpost, of which
-            // ARES grants only those of quests.
-            if (Catalog.UnlockItems.Except(candidate.Unlocks).ToList() is [_, ..] missing)
-            {
-                candidate = candidate with { Unlocks = [.. candidate.Unlocks, .. missing] };
-            }
-
+            PlayerInventory candidate = WithLayout(_state, now);
             if (candidate != _state)
             {
                 Save(candidate with { Revision = checked(_state.Revision + 1) });
             }
         }
+    }
+
+    // The inventory with what every account has and this one lacks; the same one when it lacks nothing.
+    private PlayerInventory WithLayout(PlayerInventory inventory, DateTimeOffset now)
+    {
+        PlayerInventory candidate = inventory;
+        if (candidate.Stash.ContainerAssetId == 0)
+        {
+            IReadOnlyList<OwnedItem> contents = candidate.Stash.Items.Count == 0
+                ? [new OwnedItem(Guid.NewGuid().ToString("D"), ItemTechnicalNames.RubberDuck, 1,
+                    OwnedItem.FullDurability, OwnedItem.FullDurability, "ares-initial", now.ToUnixTimeMilliseconds())]
+                : candidate.Stash.Items;
+            candidate = candidate with { Stash = new PlayerStash(Catalog.FirstStashContainerAssetId, contents) };
+        }
+
+        if (candidate.Stash.BonusContainerAssetId == 0)
+        {
+            candidate = candidate with { Stash = candidate.Stash with { BonusContainerAssetId = Catalog.FirstBonusContainerAssetId } };
+        }
+
+        if (candidate.Cosmetics is null)
+        {
+            candidate = candidate with { Cosmetics = Catalog.CosmeticRules.Initial };
+        }
+
+        candidate = candidate with
+        {
+            Workshop = candidate.Workshop ?? new PlayerWorkshop([.. Catalog.Workshop.StartingStations.Select((station, slot) => new PlayerStation(station, slot))]),
+            Scrappy = candidate.Scrappy ?? new PlayerScrappy(Catalog.Scrappy.Levels[0], [], []),
+            Skills = Catalog.Skills.Tree.Fit(candidate.Skills),
+        };
+
+        // Every account owns every unlock item: officially they are rewards of player levels, quests and the outpost, of which
+        // ARES grants only those of quests.
+        return Catalog.UnlockItems.Except(candidate.Unlocks).ToList() is [_, ..] missing
+            ? candidate with { Unlocks = [.. candidate.Unlocks, .. missing] }
+            : candidate;
     }
 
     /// <summary>The player's current owned-item state.</summary>
@@ -538,15 +546,15 @@ public sealed partial class InventoryStore
     private void Save(PlayerInventory candidate, InventoryReservation? reservation = null) =>
         Save(candidate, InventoryProjection.Create(Catalog, _userId, candidate), reservation);
 
+    private static byte[] Serialize(PlayerInventory inventory)
+    {
+        byte[] serialized = JsonSerializer.SerializeToUtf8Bytes(inventory, SerializationOptions);
+        return serialized.Length <= 1048576 ? serialized : throw new InvalidDataException("Inventory save is too large");
+    }
+
     private void Save(PlayerInventory candidate, InventoryProjection projection, InventoryReservation? reservation = null)
     {
-        byte[] serialized = JsonSerializer.SerializeToUtf8Bytes(candidate, SerializationOptions);
-        if (serialized.Length > 1048576)
-        {
-            throw new InvalidDataException("Inventory save is too large");
-        }
-
-        using JsonDocument document = JsonDocument.Parse(serialized);
+        using JsonDocument document = JsonDocument.Parse(Serialize(candidate));
         _database.SaveInventory(Catalog, _userId, candidate, _version, reservation, _state.RaidTicketId, document.RootElement);
         _version = checked(_version + 1);
         _state = candidate;

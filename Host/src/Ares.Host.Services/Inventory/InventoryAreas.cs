@@ -3,7 +3,7 @@ namespace Ares.Host.Services.Inventory;
 /// <summary>The owned items of each inventory area of a player's state.</summary>
 internal static class InventoryAreas
 {
-    internal static bool UsesSlots(InventoryArea area) => area is InventoryArea.Backpack or InventoryArea.QuickUse or InventoryArea.SafePockets;
+    internal static bool UsesSlots(InventoryArea area) => area is InventoryArea.Backpack or InventoryArea.QuickUse or InventoryArea.SafePockets or InventoryArea.Auxiliary;
 
     internal static IReadOnlyList<OwnedItem> Items(PlayerInventory inventory, InventoryArea area) => area switch
     {
@@ -11,6 +11,7 @@ internal static class InventoryAreas
         InventoryArea.Backpack => inventory.Loadout.Backpack.Items,
         InventoryArea.QuickUse => inventory.Loadout.QuickUse.Items,
         InventoryArea.SafePockets => inventory.Loadout.SafePockets.Items,
+        InventoryArea.Auxiliary => inventory.Loadout.Auxiliary.Items,
         InventoryArea.Augment => Single(inventory.Loadout.Augment),
         InventoryArea.Shield => Single(inventory.Loadout.Shield),
         InventoryArea.MainWeapon => Single(inventory.Loadout.MainWeapon),
@@ -28,6 +29,7 @@ internal static class InventoryAreas
             InventoryArea.Backpack => inventory with { Loadout = loadout with { Backpack = new PlayerItemContainer(items) } },
             InventoryArea.QuickUse => inventory with { Loadout = loadout with { QuickUse = new PlayerItemContainer(items) } },
             InventoryArea.SafePockets => inventory with { Loadout = loadout with { SafePockets = new PlayerItemContainer(items) } },
+            InventoryArea.Auxiliary => inventory with { Loadout = loadout with { Auxiliary = new PlayerItemContainer(items) } },
             InventoryArea.Augment => inventory with { Loadout = loadout with { Augment = items.SingleOrDefault() } },
             InventoryArea.Shield => inventory with { Loadout = loadout with { Shield = items.SingleOrDefault() } },
             InventoryArea.MainWeapon => inventory with { Loadout = loadout with { MainWeapon = items.SingleOrDefault() } },

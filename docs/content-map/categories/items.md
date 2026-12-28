@@ -12,7 +12,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-4-0-0"></a>Adrenaline Shot | Present | Gives stamina at once and for ten seconds after. Not yet shown in a live run. Waiting on: [Crafting](core-mechanics.md#content-root-0-5-5), [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
+| <a id="content-root-4-0-0"></a>Adrenaline Shot | Almost complete | Gives stamina at once and for ten seconds after. Waiting on: [Crafting](core-mechanics.md#content-root-0-5-5), [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-0-1"></a>Surge Shield Recharger | Almost complete | Waiting on: [Crafting](core-mechanics.md#content-root-0-5-5), [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-0-2"></a>Agave Juice | Present | Can be carried, but not used in a raid yet. Waiting on: [Healing and shield recharging](core-mechanics.md#content-root-0-3-11). |
 | <a id="content-root-4-0-3"></a>Fruit Mix | Present | Can be carried, but not used in a raid yet. Waiting on: [Healing and shield recharging](core-mechanics.md#content-root-0-3-11). |
@@ -37,7 +37,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-1-2"></a>Blaze Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-3"></a>Firecracker | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-4"></a>Cloud of Renewal | Present | Part of the augment Tactical Mk. 3 (Healing), whose skill is missing. Waiting on: [Augment skills](core-mechanics.md#content-root-0-3-14). |
-| <a id="content-root-4-1-5"></a>Heavy Fuze Grenade | Present | Thrown, bounces and goes off after its time. It rolls on after it lands, and it doesn't push anyone away yet. Not yet shown in a live run. |
+| <a id="content-root-4-1-5"></a>Heavy Fuze Grenade | Working | Thrown, bounces and goes off after its time. It rolls on after it lands, and it doesn't push anyone away yet. A right click cancels the throw, which is not yet shown in a live run. |
 | <a id="content-root-4-1-6"></a>Seeker Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-7"></a>Wolfpack | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-8"></a>Smoke Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
@@ -63,10 +63,10 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-4-2-0"></a>Explosive Mine | Present | Raiders put it down; it jumps and bursts when a foe or an ARC comes near, or when it is shot. How much it slows down in the air is a guess. Not yet checked in a live run. |
-| <a id="content-root-4-2-1"></a>Jolt Mine | Present | Raiders put it down; its burst stuns the raiders and ARCs near it. That it stuns every ARC as a whole and equally long is a guess, and an ARC does not show that it is stunned. Not yet shown in a live run. |
-| <a id="content-root-4-2-2"></a>Pulse Mine | Present | Raiders put it down; its burst pushes the raiders and ARCs near it away and hurts nobody. That walls shield from it is a guess. Not yet shown in a live run. |
-| <a id="content-root-4-2-3"></a>Gas Mine | Present | Raiders put it down; its burst leaves a cloud of gas that takes the stamina of every raider in it and keeps them from sprinting. That the gas reaches through walls is a guess. Not yet shown in a live run. |
+| <a id="content-root-4-2-0"></a>Explosive Mine | Working | Raiders put it down; it jumps up and bursts when a foe or an ARC comes near, which is not yet shown in a live run, or when it is shot. Disarming it leaves its item in its place to pick up, which is not yet shown in a live run. How much it slows down in the air is a guess. |
+| <a id="content-root-4-2-1"></a>Jolt Mine | Working | Raiders put it down; it jumps up, and its burst stuns the raiders and ARCs near it. Disarming it leaves its item in its place to pick up, which is not yet shown in a live run. That it stuns every ARC as a whole and equally long is a guess, and an ARC does not show that it is stunned. Its effect on ARCs, and that it goes off when one comes near, are not yet shown in a live run. |
+| <a id="content-root-4-2-2"></a>Pulse Mine | Working | Raiders put it down; it jumps up, and its burst pushes the raiders and ARCs near it away and hurts nobody. Disarming it leaves its item in its place to pick up, which is not yet shown in a live run. That walls shield from it is a guess. Its effect on ARCs, and that it goes off when one comes near, are not yet shown in a live run. |
+| <a id="content-root-4-2-3"></a>Gas Mine | Working | Raiders put it down; it jumps up, and its burst leaves a cloud of gas that takes the stamina of every raider in it and keeps them from sprinting. Disarming it leaves its item in its place to pick up, which is not yet shown in a live run. That the gas reaches through walls is a guess. That it goes off when a foe or an ARC comes near is not yet shown in a live run. |
 | <a id="content-root-4-2-4"></a>Blaze Grenade Trap | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
 | <a id="content-root-4-2-5"></a>Smoke Grenade Trap | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
 | <a id="content-root-4-2-6"></a>Gas Grenade Trap | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
@@ -96,8 +96,8 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | Content | Status | Details |
 | --- | --- | --- |
 | <a id="content-root-4-4-0"></a>Photoelectric Cloak | Present | Hides you from ARC sight while it is on and uses up gadget power. Not tried in a raid yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
-| <a id="content-root-4-4-1"></a>Basic Camera | Present | Takes photos, zooms and turns around for selfies; photos count for quests. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
-| <a id="content-root-4-4-2"></a>Advanced Camera | Present | Works like the Basic Camera, with focus and aperture set by hand. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-1"></a>Basic Camera | Working | Takes photos, zooms and turns around for selfies. Photos count for quests, which is not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-2"></a>Advanced Camera | Working | Works like the Basic Camera, with focus and aperture set by hand. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-3"></a>Binoculars | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-4"></a>Noisemaker | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
 | <a id="content-root-4-4-5"></a>Acoustic Guitar | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
@@ -105,7 +105,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-4-7"></a>Recorder | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-8"></a>Harmonica | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-9"></a>Shaker | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
-| <a id="content-root-4-4-10"></a>Grappling Hook | Present | Can be drawn, aimed, thrown, climbed and swung on, and others see the hook and its rope; not yet shown in a live run. The server does not wrap the rope around edges, and others don't see the swing's pose. The wear per hook is a guess. Waiting on: [Durability and repair](core-mechanics.md#content-root-0-3-13). |
+| <a id="content-root-4-4-10"></a>Grappling Hook | Working | Can be drawn, aimed, thrown, cancelled, climbed and swung on. Others see the hook and its rope, which is not yet shown in a live run. The server does not wrap the rope around edges, and others don't see the swing's pose. The wear per hook is a guess. Waiting on: [Durability and repair](core-mechanics.md#content-root-0-3-13). |
 | <a id="content-root-4-4-11"></a>Integrated Binoculars | Present | Part of an augment; it cannot be used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10), [Augment skills](core-mechanics.md#content-root-0-3-14). |
 | <a id="content-root-4-4-12"></a>Dockmaster's Detector | Present | Finds buried loot while it is on, which takes gadget power and wears it. How its signal grows is a guess. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-13"></a>Mountaineer’s Detector | Present | Finds buried loot like the Dockmaster's, and also shows the way; how it does is a guess. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |

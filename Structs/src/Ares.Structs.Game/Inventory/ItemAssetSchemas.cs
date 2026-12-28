@@ -1,4 +1,6 @@
 using Ares.Structs.Core.Assets;
+using Ares.Structs.Game.Loot;
+using Ares.Structs.Game.World;
 
 namespace Ares.Structs.Game.Inventory;
 
@@ -114,6 +116,12 @@ public static class ItemAssetSchemas
     ]);
 
     /// <summary>
+    /// <c>FPartDamageEventCallback</c> (native delegate): the listener bound to a part damage event trigger, stored as an
+    /// object reference and function name.
+    /// </summary>
+    public static StructSchema PartDamageEventCallback { get; } = StructSchema.NativeStruct("PartDamageEventCallback", NativeLayout.Delegate);
+
+    /// <summary>
     /// The native classes and structs the item data asset script classes chain to or hold, by name with prefix (the
     /// natives of <see cref="Scripts.ScriptTypeSchemas"/>).
     /// </summary>
@@ -124,5 +132,8 @@ public static class ItemAssetSchemas
         ["UDataAsset"] = DataAsset,
         ["FWeaponStatModifier"] = WeaponStatModifier,
         ["FGameplayAttribute"] = GameplayAttribute,
+        ["FPartDamageEventCallback"] = PartDamageEventCallback,
+        [LootContainerBlueprintMembers.ComponentSelectionStruct] = LootContainerBlueprintMembers.ComponentSelection,
+        [FrigateMembers.EffectHandleName] = FrigateMembers.EffectHandle,
     };
 }

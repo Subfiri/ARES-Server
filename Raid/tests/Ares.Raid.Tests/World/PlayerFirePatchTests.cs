@@ -66,6 +66,21 @@ public sealed class PlayerFirePatchTests
     }
 
     [Fact]
+    public void A_patch_is_seen_from_farther_away_than_its_arc()
+    {
+        (ScriptedPlayer session, WorldArc arc, double at) = Ready(15000, hasArc: false);
+        Kill(session, arc);
+        for (int step = 0; step < 20; step++)
+        {
+            Advance(session, at += Step);
+        }
+
+        Assert.False(session.Channels.HasArc(arc.Index));
+        Assert.Equal(1, session.Channels.FirePatchChannelsInUse);
+        Assert.Contains(session.Sent, bunch => bunch.Opened && session.Raid.Channels.FirePatches.Contains(bunch.Channel));
+    }
+
+    [Fact]
     public void The_calls_have_the_bits_the_client_reads()
     {
         (ScriptedPlayer session, WorldArc arc, double at) = Ready(2000);
@@ -168,8 +183,8 @@ public sealed class PlayerFirePatchTests
         Assert.Equal("fireball 0 scorched ground", Assert.Single(session.Member.Burning.Burns).Source.Name);
     }
 
-    // A client with a Fireball on a floor some way from its player.
-    private static (ScriptedPlayer Session, WorldArc Arc, double At) Ready(double away)
+    // A client with a Fireball on a floor some way from its player, or one too far away for the client to have it.
+    private static (ScriptedPlayer Session, WorldArc Arc, double At) Ready(double away, bool hasArc = true)
     {
         Vector3D feet = new ScriptedPlayer().Member.Spawn.Location;
         MapCollisionBuilder builder = SyntheticMaps.Builder();
@@ -184,7 +199,7 @@ public sealed class PlayerFirePatchTests
             Advance(session, at += Step);
         }
 
-        Assert.True(session.Channels.HasArc(arc.Index));
+        Assert.Equal(hasArc, session.Channels.HasArc(arc.Index));
         session.Sent.Clear();
         return (session, arc, at);
     }

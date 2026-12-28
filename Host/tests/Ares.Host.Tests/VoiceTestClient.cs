@@ -17,7 +17,6 @@ namespace Ares.Host.Tests;
 /// </summary>
 internal sealed class VoiceTestClient : IAsyncDisposable
 {
-    private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(10);
     private static readonly string[] s_joinOptions = ["subscribe", "dtx", "speaking_self_only", "ras_csrc", "reserved_audio_streams"];
 
     private readonly TcpClient _tcp;
@@ -95,7 +94,7 @@ internal sealed class VoiceTestClient : IAsyncDisposable
     /// <summary>Waits for the next message of <paramref name="type"/> matching <paramref name="match"/>; earlier other messages stay queued.</summary>
     public async Task<JsonElement> WaitForAsync(string type, Func<JsonElement, bool>? match = null)
     {
-        using CancellationTokenSource timeout = new(s_timeout);
+        using CancellationTokenSource timeout = new(Waiting.Limit);
         while (true)
         {
             lock (_messages)
@@ -130,7 +129,7 @@ internal sealed class VoiceTestClient : IAsyncDisposable
         _server = new IPEndPoint(IPAddress.Parse(JoinResponse.GetProperty("ipv4").GetString()!), JoinResponse.GetProperty("udp_port").GetInt32());
         _dtls = new DtlsSrtp(DtlsCertificate.Create(TimeProvider.System), datagram => _udp.SendTo(datagram, _server));
         _ = _udp.SendTo(BindingRequest($"{ice.GetProperty("ufrag").GetString()}:client", useCandidate: true), _server);
-        Assert.True(_stun.TryTake(out byte[]? response, s_timeout), "no STUN answer");
+        Assert.True(_stun.TryTake(out byte[]? response, Waiting.Limit), "no STUN answer");
         Assert.True(IntegrityMatches(response, ice.GetProperty("pwd").GetString()!));
         Assert.Equal(_udp.LocalEndPoint, MappedAddress(response));
     }
@@ -151,8 +150,8 @@ internal sealed class VoiceTestClient : IAsyncDisposable
         _socket.Abort();
         _tcp.Dispose();
         _serverTcp.Dispose();
-        await Task.WhenAny(_serve, Task.Delay(s_timeout));
-        await Task.WhenAny(Closed, Task.Delay(s_timeout));
+        await Task.WhenAny(_serve, Task.Delay(Waiting.Limit));
+        await Task.WhenAny(Closed, Task.Delay(Waiting.Limit));
         _socket.Dispose();
         _stop.Dispose();
         _arrived.Dispose();

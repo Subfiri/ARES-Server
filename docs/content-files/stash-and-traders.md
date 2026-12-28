@@ -32,7 +32,7 @@ display tag (`itemTags`). An item's worth scales with its durability, as when se
 | Field | Meaning |
 | --- | --- |
 | `cost` | The price Host charges: item amounts, or a [scrap value](#paying-in-scrap-value). |
-| `costPackage` | The same price for the game client. **Change it together with `cost`**: Host refuses to start when they differ. Empty for a scrap value. |
+| `costPackage` | The same price for the game client. In [`my-changes/`](my-changes.md) set only `cost`: this one follows. A new offer needs both, and Host refuses to start when they differ. Empty for a scrap value. |
 | `rewardPackage` | What the player gets. |
 | `requiredItems` | Items the player must own to buy it, such as a trader tier. |
 | `limited.maxAmount` | Stock per player. 0 is unlimited. |

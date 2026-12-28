@@ -44,6 +44,19 @@ public sealed class ArcWalkersTests
         Assert.Throws<GameDataException>(() => new ArcWalkers([walker with { Carried = [armor with { BodyPartId = 2 }] }], damage));
     }
 
+    [Fact]
+    public void A_walker_with_a_shape_that_is_not_on_it_is_refused()
+    {
+        ArcWalker walker = Walker();
+        ArcBodyShape shape = new(1, 1, [new Vector3D(0, 0, 0), new Vector3D(100, 0, 0), new Vector3D(0, 20, 0)]);
+
+        Assert.Empty(new ArcWalkers([walker with { Shapes = null }], Damage()).ByClass[Arc].Shapes);
+        Assert.Equal([shape], new ArcWalkers([walker with { Shapes = [shape] }], Damage()).ByClass[Arc].Shapes);
+        Assert.Throws<GameDataException>(() => new ArcWalkers([walker with { Shapes = [shape with { PartId = 2 }] }], Damage()));
+        Assert.Throws<GameDataException>(() => new ArcWalkers([walker with { Shapes = [shape with { BodyPartId = 2 }] }], Damage()));
+        Assert.Throws<GameDataException>(() => new ArcWalkers([walker with { Shapes = [shape with { Points = [] }] }], Damage()));
+    }
+
     private static ArcWalker Walker()
     {
         ArcJointFrame frame = new(default, new Vector3D(1, 0, 0), new Vector3D(0, 1, 0));

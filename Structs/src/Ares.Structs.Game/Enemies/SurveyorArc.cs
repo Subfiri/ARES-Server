@@ -67,7 +67,7 @@ public static class SurveyorArc
             new PendulumVariable(TransformSlot, 29, 1, ArcGroundTransform.DescriptorId, []),
         ]),
         ArcAttributeSets.TwoPartSets,
-        30000,
+        50000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal))
     {
         TurretAimKind = 0,

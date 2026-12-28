@@ -113,6 +113,15 @@ public readonly record struct HeldItemInput(HeldItemMovementParameters Item)
     /// </summary>
     public bool ReloadBlocksSprint { get; init; }
 
+    /// <summary>Whether the character has Running Repair (<c>CharacterSkillEffect.MobileRepair</c>).</summary>
+    public bool AllowMobileRepair { get; init; }
+
+    /// <summary>Whether the held item is a shield recharger (<c>UShieldRepairItem</c>), eligible for Running Repair.</summary>
+    public bool ShieldRecharger { get; init; }
+
+    /// <summary>Whether Running Repair lifts the forced walk of this item; its sprint block stays.</summary>
+    public bool MobileRepairActive => AllowMobileRepair && ShieldRecharger;
+
     /// <summary>Whether the primary control fires: held and not blocked.</summary>
     public bool PrimaryHeld => FireDown && !FireBlocked;
 
@@ -191,7 +200,7 @@ public static class HeldItemMovement
     {
         bool zoom = Aims(previous.Zoom, time - previous.ZoomEndedAt, input);
         bool secondaryUse = zoom || (input.SecondaryHeld && (input.SecondaryBeingUsed || input.AllowSecondary));
-        bool primaryWalk = input.Item.WalkOnPrimaryUse
+        bool primaryWalk = input.Item.WalkOnPrimaryUse && !input.MobileRepairActive
             && (input.UseDecidesWalk ? input.BeingUsed : input.PrimaryHeld && (input.BeingUsed || input.AllowPrimary));
         bool primaryTag = input.Weapon ? input.Fired || input.Firing : input.BeingUsed;
         return new HeldItemState
@@ -271,7 +280,8 @@ public static class HeldItemMovement
         {
             timer = 0;
         }
-        else if (input.Item.BlockSprintDuringPrimaryUse && (input.PrimaryUseBuffered || input.Fired || input.BeingUsed || input.SecondaryBeingUsed))
+        else if (input.Item.BlockSprintDuringPrimaryUse
+            && (input.PrimaryUseBuffered || input.Fired || input.BeingUsed || input.SecondaryBeingUsed))
         {
             // The timer is one byte: a longer block wraps around.
             timer = TimeUnits(input.Item.BlockPrimaryUseAfterSprintSeconds + HeldItemMovementParameters.SprintBlockAfterUseExtraSeconds) & byte.MaxValue;

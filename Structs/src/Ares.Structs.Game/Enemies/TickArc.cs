@@ -33,7 +33,7 @@ public static class TickArc
             new PendulumVariable(TransformSlot, 21, 1, ArcSurfaceTransform.DescriptorId, []),
         ]),
         ArcAttributeSets.OnePartSet,
-        30000,
+        7500,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal))
     {
         TurretAimKind = 0,

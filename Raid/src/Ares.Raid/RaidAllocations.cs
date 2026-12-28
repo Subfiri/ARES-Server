@@ -395,7 +395,7 @@ public sealed class RaidAllocations : IAllocationService, IRouteResolver
 
         Expire(matchId, item, now);
         Collect(matchId, item);
-        if (Array.TrueForAll(item.Seats, seat => seat.Expired || seat.Left))
+        if (Array.TrueForAll(item.Seats, seat => seat.Left ? seat.Collected : seat.Expired))
         {
             item.Finished = now;
         }
@@ -445,17 +445,18 @@ public sealed class RaidAllocations : IAllocationService, IRouteResolver
         }
     }
 
-    // Each player's result is taken once, when the world reports them gone; one who never connected has none.
+    // Each player's result is taken once, when the world reports them gone and has the whole result; one who never connected has none.
     private void Collect(string matchId, Reservation item)
     {
         foreach (Seat seat in item.Seats)
         {
-            if (seat.Left || !_worlds.HasLeft(matchId, seat.UserId))
+            seat.Left = seat.Left || _worlds.HasLeft(matchId, seat.UserId);
+            if (!seat.Left || seat.Collected || !_worlds.HasFinalResult(matchId, seat.UserId))
             {
                 continue;
             }
 
-            seat.Left = true;
+            seat.Collected = true;
             AddResult(matchId, item, seat.UserId);
         }
     }
@@ -469,7 +470,13 @@ public sealed class RaidAllocations : IAllocationService, IRouteResolver
         }
 
         long revision = item.Loadouts.FirstOrDefault(loadout => loadout.UserId == player)?.Revision ?? 0;
-        item.Results.Add(new RaidResult(item.TicketId, player, revision, end.Outcome, end.Items) { Experience = end.Experience, Seconds = end.Seconds, Quests = end.Quests });
+        item.Results.Add(new RaidResult(item.TicketId, player, revision, end.Outcome, end.Items)
+        {
+            Experience = end.Experience,
+            Seconds = end.Seconds,
+            Quests = end.Quests,
+            Plugins = end.Plugins,
+        });
     }
 
     // Settlement lists come from JSON, so a missing one must be rejected rather than trusted to be present.
@@ -516,7 +523,10 @@ public sealed class RaidAllocations : IAllocationService, IRouteResolver
         /// <summary>Whether the credential went unused past its deadline; the player cannot come back.</summary>
         public bool Expired { get; set; }
 
-        /// <summary>Whether the player left the raid; their result was taken then.</summary>
+        /// <summary>Whether the player left the raid.</summary>
         public bool Left { get; set; }
+
+        /// <summary>Whether the result of the player who left was taken.</summary>
+        public bool Collected { get; set; }
     }
 }

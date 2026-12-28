@@ -289,3 +289,13 @@ resharper_unused_member_global_highlighting = none
 resharper_member_can_be_private_global_highlighting = none
 resharper_unused_method_return_value_global_highlighting = none
 resharper_unused_type_global_highlighting = none
+
+# Hooks for plugins: their parameters are for the plugins that override them, whether ARES has such a plugin or not.
+[**/Plugins/{HostPlugin,RaidPlugin}.cs]
+resharper_unused_parameter_global_highlighting = none
+
+# Sample plugins: a server loads the plugin's class by reflection, the settings are read from JSON, and Harmony finds the patches.
+[SamplePlugins/**.cs]
+resharper_unused_member_local_highlighting = none
+resharper_class_never_instantiated_global_highlighting = none
+resharper_unused_type_global_highlighting = none

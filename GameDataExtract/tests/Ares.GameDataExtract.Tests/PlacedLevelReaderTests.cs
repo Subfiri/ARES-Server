@@ -9,7 +9,7 @@ using static Ares.GameDataExtract.Tests.PropertyBlocks;
 
 namespace Ares.GameDataExtract.Tests;
 
-/// <summary>The levels a map places as a whole, read from a made-up persistent level, and where that puts what they hold.</summary>
+/// <summary>The levels a map places as a whole, read from made-up levels, and where that puts what they hold.</summary>
 public sealed class PlacedLevelReaderTests
 {
     private const string Map = "/Game/Maps/Test";
@@ -35,6 +35,15 @@ public sealed class PlacedLevelReaderTests
     [Fact]
     public void A_level_placed_twice_is_refused() =>
         Assert.Contains("more than once", Assert.Throws<InvalidDataException>(() => Read(MapWith((Cave, CaveWorld), (Cave, CaveWorld)))).Message, StringComparison.Ordinal);
+
+    [Fact]
+    public void The_levels_of_the_cells_are_read_once_each()
+    {
+        Dictionary<string, CookedPackage> cells = new() { ["/One"] = MapWith((Tower, TowerWorld)), ["/Two"] = MapWith(), ["/Three"] = MapWith((Cave, CaveWorld), (Tower, TowerWorld)) };
+        PackageCache packages = new(cells.GetValueOrDefault, _ => null);
+
+        Assert.Equal([new PlacedLevel(Cave, CaveWorld), new PlacedLevel(Tower, TowerWorld)], PlacedLevelReader.ReadCells(packages, [.. cells.Keys, "/Missing"]));
+    }
 
     [Fact]
     public void What_a_placed_level_holds_is_where_the_map_puts_it()

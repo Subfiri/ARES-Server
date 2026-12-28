@@ -20,6 +20,9 @@ public static class ArcFirePatches
     /// <summary>The call that tells clients of a flame.</summary>
     public const string AddFlame = FunctionNames.MulticastAddFire;
 
+    /// <summary>Distance within which a patch is relevant to a player, in centimetres (<c>AWorldItem</c>).</summary>
+    public const double NetCullDistance = 20000;
+
     /// <summary>Most flames of a patch.</summary>
     public const int MaxFlames = 12;
 

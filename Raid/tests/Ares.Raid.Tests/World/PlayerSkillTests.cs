@@ -89,6 +89,7 @@ public sealed class PlayerSkillTests
         StaminaProfile stamina = skilled.Member.Stamina;
         Assert.Equal(125f, stamina.Maximum);
         Assert.Equal((float)Skill(GameNames.SkillTags.StaminaRegenWeightBuffer).LevelValues[^1], stamina.RechargeWeightBuffer);
+        Assert.Equal(Skill(GameNames.SkillTags.CrouchedStaminaRegenMultiplier).LevelValues[^1], stamina.CrouchedRechargeMultiplier);
         Assert.Equal(Skill(GameNames.SkillTags.ExhaustedStateExitThreshold).LevelValues[^1], stamina.ExhaustedExitThreshold);
         Assert.Equal(Skill(GameNames.SkillTags.TraversalStaminaCost).LevelValues[^1], stamina.TraversalCostMultiplier);
         Assert.Equal(Skill(GameNames.SkillTags.DodgeRollStaminaCost).LevelValues[^1], stamina.DodgeRollCostMultiplier);

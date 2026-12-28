@@ -1,6 +1,7 @@
 using System.Globalization;
 using Ares.Common.Game.Content;
 using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Players;
 using Ares.Common.Game.Quests;
 using Ares.Common.GameData;
 using Ares.Common.Testing;
@@ -9,18 +10,21 @@ using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Inventory;
+using Ares.Raid.World.Journeys;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Quests;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
+using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.Pings;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
+using Ares.Structs.Net.Control;
 using Ares.Structs.Net.Replication;
 using Ares.Structs.Net.Session;
 
@@ -64,6 +68,8 @@ public sealed class RaidQuestPlayTests
     private const int Demolition = 6;
     private const int GrenadeWasp = 61;
     private const int OtherwiseWasp = 62;
+    private const int Secret = 7;
+    private const int FindYard = 71;
 
     // More goals than a client's four lists hold, and more objects for one goal than it takes as usable.
     private const int Laps = (4 * PropertyCodec.MaxArrayElements) + 8;
@@ -239,6 +245,35 @@ public sealed class RaidQuestPlayTests
         Assert.False(player.Raid.Quests.Counts(player.Member.Id));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_hidden_quest_counts_without_a_word_to_the_client_and_whoever_of_the_squad_goes_there(bool squadmate)
+    {
+        ScriptedRaiders raid = Party([Secret, Errand], out ScriptedPlayer player, out ScriptedPlayer mate);
+        Assert.Equal([UseRadio, GoToYard, UseSwitch], List(Assert.Single(Told(player)), PropertyNames.BoolObjectiveKeys));
+        player.Sent.Clear();
+
+        raid.StandAt(squadmate ? mate : player, YardPlace);
+        raid.Run(1);
+
+        Assert.Equal((1, 1), player.Member.Quests.Amount(FindYard));
+        Assert.Empty(Told(player));
+        Assert.True(player.Member.Vitals.Kill());
+        Assert.Equal([new QuestProgress(Secret, FindYard, 1)], player.Member.End!.Quests);
+    }
+
+    [Fact]
+    public void A_client_whose_only_quest_is_hidden_is_told_of_none()
+    {
+        ScriptedRaiders raid = Party([Secret], out ScriptedPlayer player, out _);
+        raid.StandAt(player, YardPlace);
+        raid.Run(1);
+
+        Assert.Equal((1, 1), player.Member.Quests.Amount(FindYard));
+        Assert.Empty(Told(player));
+    }
+
     [Fact]
     public void Shots_at_an_arc_count_as_damage_as_broken_parts_and_as_a_kill()
     {
@@ -259,6 +294,38 @@ public sealed class RaidQuestPlayTests
         Assert.Equal((1, 1), quests.Amount(KillWasp));
         Assert.InRange(quests.Amount(DamageWasps).Total, 1, frame);
         Assert.InRange(quests.Amount(BreakThrusters).Total, 1, 4);
+
+        // The hits are on the player's journey too: all of the ARC's health, dealt with the gun in hand, the last one deadly.
+        IReadOnlyList<JourneyArcHit> hits = player.Member.Journey.ArcHits;
+        Assert.All(hits, hit => Assert.Equal(new JourneyArc(arc.Index, WaspId), hit.Arc));
+        Assert.All(hits, hit => Assert.NotEqual(0, hit.ItemAssetId));
+        Assert.Equal(quests.Amount(DamageWasps).Total, hits.Sum(hit => hit.Damage), 1.0);
+        Assert.Equal([true], hits.Where(hit => hit.Destroyed).Select(hit => hit == hits[^1]));
+    }
+
+    [Fact]
+    public void A_raider_who_bleeds_out_was_killed_by_the_arc_that_downed_them()
+    {
+        ScriptedRaiders raid = Party([Hunt], out ScriptedPlayer player, out _);
+        WorldArc arc = Wasp(raid, player);
+        Vector3D at = player.Member.Spawn.Location;
+        PlayerHitSource source = new(0, arc.Index, null, at with { X = at.X + 500 }, at, default, TestGameData.Data.Names.BulletDamageTag);
+        PlayerHit hit = new([new PlayerDamagePart(ArcDamageType.ArmorBypass, 60)], null);
+
+        _ = player.Raid.PlayerDamage.Apply(player.Member, hit, "wasp", source);
+        _ = player.Raid.PlayerDamage.Apply(player.Member, hit, "wasp", source);
+        Assert.True(player.Member.Vitals.IsDbno);
+        Assert.True(player.Member.Vitals.Kill(PlayerDeathCause.BledOut));
+
+        PlayerJourney journey = player.Member.Journey;
+        Assert.Equal([new JourneyArc(arc.Index, WaspId), new JourneyArc(arc.Index, WaspId)], journey.Hits.Select(taken => taken.Arc!.Value));
+        Assert.Equal([PlayerStateStatus.Alive, PlayerStateStatus.Dbno], journey.Hits.Select(taken => taken.After));
+        Assert.All(journey.Hits, taken => Assert.Null(taken.By));
+        Assert.Same(journey.Hits[1], journey.DownedBy);
+        Assert.Null(journey.Death?.Killer);
+        Dictionary<string, object?> kill = PlayerJourneyTests.Entries(JourneyReport.Of(player.Raid, player.Member), PropertyNames.PlayerKilledArray).Single();
+        Assert.Equal(UniqueNetId.Empty, kill[PropertyNames.InstigatorId]);
+        Assert.Equal(new Dictionary<string, object?> { [PropertyNames.SpawnId] = arc.Index, [PropertyNames.AssetId] = WaspId }, kill[PropertyNames.ConstructId]);
     }
 
     [Fact]
@@ -479,6 +546,7 @@ public sealed class RaidQuestPlayTests
                 TestQuests.Group(60, QuestObjectiveNodeKinds.AllOf, GrenadeWasp, OtherwiseWasp),
                 TestQuests.Goal(GrenadeWasp, QuestActionTypes.KillEnemy, 1, (QuestGoals.Target, wasp), (QuestParameters.Item, Grenade.AssetId.ToString(CultureInfo.InvariantCulture))),
                 TestQuests.Goal(OtherwiseWasp, QuestActionTypes.KillEnemy, 1, (QuestGoals.Target, wasp), (QuestParameters.Item, TestGameData.RubberDuck.AssetId.ToString(CultureInfo.InvariantCulture)))),
+            TestQuests.HiddenQuest(Secret, [], TestQuests.Goal(FindYard, QuestActionTypes.VisitPoi, 1, (QuestGoals.Place, "5"), (QuestGoals.Squad, QuestGoals.Yes))),
             TestQuests.Quest(Marathon, [],
             [
                 TestQuests.Group(40, QuestObjectiveNodeKinds.AllOf, [.. Enumerable.Range(FirstLap, Laps)]),

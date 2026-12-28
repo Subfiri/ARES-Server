@@ -25,10 +25,20 @@ public sealed class ArcShootingContentTests : IDisposable
         Assert.Equal((1.5, 2.2, 1.87, true, 45.0), (wasp.FirstDelayMinSeconds, wasp.FirstDelayMaxSeconds, wasp.ReengageSeconds, wasp.SightRequired, wasp.MaxTiltDegrees));
         Assert.Equal((0.4, 0.37), (wasp.WindUpExtraSeconds, wasp.WindDownExtraSeconds));
         Assert.Equal((false, false, 0.5), (wasp.InterruptOnSightLossInWindUp, wasp.InterruptOnSightLossInBurst, wasp.SightLossGraceSeconds));
-        Assert.Equal((100.0, 1.0, true, 32.0), (wasp.AimHeight, wasp.SpreadDegrees, wasp.TrackInBurst, wasp.AimStampPerSecond));
+        Assert.Equal((100.0, 1.0, true, 30.0), (wasp.AimHeight, wasp.SpreadDegrees, wasp.TrackInBurst, wasp.AimStampPerSecond));
         Assert.Equal((35.0, 90.0, 13000.0, 5000.0), (wasp.TargetRadius, wasp.TargetHalfHeight, wasp.BulletEffectRange, wasp.ImpactEffectRange));
         Assert.Equal(45.0, wasp.MaxFacingDegrees);
         Assert.Equal(ArcShootingProfile.AnyFacingDegrees, ShippedContent.Value.ArcProfiles[Arcs.Turret].Shooting!.MaxFacingDegrees);
+    }
+
+    // At any other rate an aim's time runs away from the raid's, by more the longer the raid lasts.
+    [Fact]
+    public void Every_shipped_aim_is_stamped_in_steps_of_the_raids_time()
+    {
+        ArcProfile[] profiles = [.. ShippedContent.Value.ArcProfiles.Values];
+        Assert.All(profiles.Select(profile => profile.Shooting).OfType<ArcShootingProfile>(), shooting => Assert.Equal(ArcPartFacing.StampsPerSecond, shooting.AimStampPerSecond));
+        Assert.All(profiles.Select(profile => profile.Flame).OfType<ArcFlameProfile>(), flame => Assert.Equal(ArcPartFacing.StampsPerSecond, flame.AimStampPerSecond));
+        Assert.All(profiles.Select(profile => profile.Reinforcement).OfType<ArcReinforcementProfile>(), caller => Assert.Equal(ArcPartFacing.StampsPerSecond, caller.Scan.StampPerSecond));
     }
 
     [Theory]

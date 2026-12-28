@@ -20,6 +20,13 @@ public static partial class MapTables
     /// <param name="mapName">The map's world name.</param>
     public static string PlacedLevels(string mapName) => GameDataFiles.MapFile(mapName, "placed-levels.json");
 
+    /// <summary>
+    /// The levels the map's cells place as a whole (<see cref="PlacedLevel"/>), each once, ordered by package (ordinal): the
+    /// Frigate, in the data layer of its map condition. Missing on a map without any.
+    /// </summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string CellLevels(string mapName) => GameDataFiles.MapFile(mapName, "cell-levels.json");
+
     /// <summary>The map's runtime data layers (<see cref="DataLayer"/>), ordered by name (ordinal).</summary>
     /// <param name="mapName">The map's world name.</param>
     public static string DataLayers(string mapName) => GameDataFiles.MapFile(mapName, "data-layers.json");

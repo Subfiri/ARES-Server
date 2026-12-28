@@ -112,15 +112,23 @@ public sealed class ArcRigidBody
         _velocity *= Math.Max(0, 1 - (_linearDamping * seconds));
         _angularVelocity *= Math.Max(0, 1 - (_angularDamping * seconds));
         _position += _velocity * seconds;
-        Quaternion spin = ArcHoverMath.Multiply(new Quaternion(_angularVelocity.X, _angularVelocity.Y, _angularVelocity.Z, 0), _orientation);
+        Turn(_angularVelocity, seconds);
+        _force = default;
+        _torque = default;
+    }
+
+    /// <summary>Turns it as an angular velocity does in a short time.</summary>
+    /// <param name="angularVelocity">The angular velocity in world space, in radians per second.</param>
+    /// <param name="seconds">The time, in seconds.</param>
+    internal void Turn(Double3 angularVelocity, double seconds)
+    {
+        Quaternion spin = ArcHoverMath.Multiply(new Quaternion(angularVelocity.X, angularVelocity.Y, angularVelocity.Z, 0), _orientation);
         double half = seconds / 2;
         _orientation = ArcHoverMath.Normalize(new Quaternion(
             _orientation.X + (spin.X * half),
             _orientation.Y + (spin.Y * half),
             _orientation.Z + (spin.Z * half),
             _orientation.W + (spin.W * half)));
-        _force = default;
-        _torque = default;
     }
 
     /// <summary>Adds a force at a world location for the next step (a force and the torque about its centre of mass).</summary>
@@ -138,7 +146,7 @@ public sealed class ArcRigidBody
     }
 
     /// <summary>Multiplies a world-space vector by its world-space inverse inertia tensor.</summary>
-    private Double3 ApplyInverseInertia(Double3 value)
+    internal Double3 ApplyInverseInertia(Double3 value)
     {
         Double3 local = ArcHoverMath.RotateInverse(_orientation, value);
         return ArcHoverMath.Rotate(_orientation, new Double3(local.X / _inertia.X, local.Y / _inertia.Y, local.Z / _inertia.Z));

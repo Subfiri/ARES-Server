@@ -23,7 +23,7 @@ public sealed partial class RaidWeapons
     /// <summary>The fire buffer after a frame's item update.</summary>
     /// <param name="Buffered">Whether a press waits for the item in hand.</param>
     /// <param name="Start">The latest frame that buffered the control, or null before any.</param>
-    /// <param name="Secondary">Whether a press of the secondary control is held; a camera takes it but no gun does, and its release ends it.</param>
+    /// <param name="Secondary">Whether a press of the secondary control is held; a camera or a throwable takes it but no gun does, and its release ends it.</param>
     /// <param name="SecondaryStart">The latest frame that held such a press, or null before any.</param>
     private readonly record struct FireBuffer(bool Buffered, uint? Start, bool Secondary = false, uint? SecondaryStart = null);
 
@@ -39,11 +39,12 @@ public sealed partial class RaidWeapons
             _buffer = _buffer with { Buffered = false };
         }
 
-        // Only the aim presses of guns and cameras are kept, and those made while the hand switches, when no item takes them:
-        // what the other items do with theirs is not simulated.
+        // Only the secondary presses of guns, cameras and throwables are kept, and those made while the hand switches, when no
+        // item takes them: what the other items do with theirs is not simulated.
         HandState hand = State(frame);
         bool aimHeld = input.AnySecondaryDown && (input.AnySecondaryPressed || _buffer.Secondary)
-            && (hand.Phase != WeaponProtocol.EquipPhaseIdle || hand.Current.Node is { Camera: not null } || Active(Equipped(), _selected) is not null);
+            && (hand.Phase != WeaponProtocol.EquipPhaseIdle || hand.Current.Node is { Camera: not null } || UseInHand(hand) is { Throwable: not null }
+                || Active(Equipped(), _selected) is not null);
         _buffer = _buffer with { Secondary = aimHeld, SecondaryStart = aimHeld ? frame : _buffer.SecondaryStart };
     }
 

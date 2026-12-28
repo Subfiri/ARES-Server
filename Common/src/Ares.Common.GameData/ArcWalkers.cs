@@ -57,8 +57,13 @@ public sealed class ArcWalkers
             throw new GameDataException($"The feet of the ARC walker {walker.ArcClass} hurt no one, or less the faster they are");
         }
 
+        if (walker.Shapes.FirstOrDefault(IsStray) is { } loose)
+        {
+            throw new GameDataException($"A shape of the part {loose.PartId} of the ARC walker {walker.ArcClass} has no corners, or is not a part of it or sits on no body");
+        }
+
         if (walker.BodyHit is { } hit && (hit.Shares.Count == 0 || hit.Shapes.Count == 0 || !(hit.Damage.Amount >= 0) || !(hit.ImmuneSeconds > 0) || !Enum.IsDefined(hit.Push) || !Enum.IsDefined(hit.HardPush)
-            || hit.Shapes.Any(shape => shape.PartId < 0 || shape.PartId >= model.Parts.Count || !known.Contains(shape.BodyPartId) || shape.Points.Count == 0)))
+            || hit.Shapes.Any(IsStray)))
         {
             throw new GameDataException($"What the ARC walker {walker.ArcClass} does to players it runs into has no time or shapes, damage below zero, or a shape on no body");
         }
@@ -67,5 +72,9 @@ public sealed class ArcWalkers
         {
             throw new GameDataException($"The ARC walker {walker.ArcClass} has no feet");
         }
+
+        return;
+
+        bool IsStray(ArcBodyShape shape) => shape.PartId < 0 || shape.PartId >= model.Parts.Count || !known.Contains(shape.BodyPartId) || shape.Points.Count == 0;
     }
 }

@@ -46,7 +46,7 @@ public sealed class VoiceServerTests
 
         byte[] speech = [.. Enumerable.Range(0, 120).Select(value => (byte)value)];
         first.SendMedia(firstKeys.Outbound.Protect(VoiceMediaTests.RtpPacket(first.AudioSsrc, 1000, speech)));
-        byte[] heard = secondKeys.Inbound.Unprotect(second.ReceiveMedia(TimeSpan.FromSeconds(5)) ?? throw new TimeoutException("no media"))
+        byte[] heard = secondKeys.Inbound.Unprotect(second.ReceiveMedia(Waiting.Limit) ?? throw new TimeoutException("no media"))
             ?? throw new InvalidOperationException("forwarded packet did not authenticate");
         Assert.Equal(second.ReservedSsrcs[0], Rtp.Ssrc(heard));
         Assert.Equal(first.AudioSsrc, BinaryPrimitives.ReadUInt32BigEndian(heard.AsSpan(12)));
@@ -56,13 +56,16 @@ public sealed class VoiceServerTests
 
         // The next packet continues the reserved stream's numbering.
         first.SendMedia(firstKeys.Outbound.Protect(VoiceMediaTests.RtpPacket(first.AudioSsrc, 1001, speech, timestamp: 1920)));
-        byte[] next = secondKeys.Inbound.Unprotect(second.ReceiveMedia(TimeSpan.FromSeconds(5))!)!;
+        byte[] next = secondKeys.Inbound.Unprotect(second.ReceiveMedia(Waiting.Limit)!)!;
         Assert.Equal((ushort)(Rtp.Sequence(heard) + 1), Rtp.Sequence(next));
         Assert.Equal(Rtp.Timestamp(heard) + 960, Rtp.Timestamp(next));
 
         await second.SendAsync(new { type = "block", sender_token = "1", block = true });
         await second.SendTextAsync(" ");
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+
+        // The server reads the messages in order and answers this one, so the block counts by then.
+        await second.SendAsync(new { type = "subscribe", sender_token = "2", audio = true, data = false, video = false, message_id = 0 });
+        _ = await second.WaitForAsync("audio_only", message => message.GetProperty("user_token").GetString() == "2");
         first.SendMedia(firstKeys.Outbound.Protect(VoiceMediaTests.RtpPacket(first.AudioSsrc, 1002, speech)));
         Assert.Null(second.ReceiveMedia(TimeSpan.FromMilliseconds(400)));
 
@@ -72,7 +75,7 @@ public sealed class VoiceServerTests
         await first.SendAsync(new { type = "subscribe", sender_token = "1", audio = true, data = false, video = false, message_id = 0 });
         _ = await first.WaitForAsync("audio_only", message => message.GetProperty("user_token").GetString() == "1");
         first.SendMedia(firstKeys.Outbound.Protect(VoiceMediaTests.RtpPacket(first.AudioSsrc, 1003, speech)));
-        byte[] echo = firstKeys.Inbound.Unprotect(first.ReceiveMedia(TimeSpan.FromSeconds(5)) ?? throw new TimeoutException("no echo"))!;
+        byte[] echo = firstKeys.Inbound.Unprotect(first.ReceiveMedia(Waiting.Limit) ?? throw new TimeoutException("no echo"))!;
         Assert.Equal(first.ReservedSsrcs[0], Rtp.Ssrc(echo));
         Assert.Equal(first.AudioSsrc, BinaryPrimitives.ReadUInt32BigEndian(echo.AsSpan(12)));
 
@@ -89,7 +92,7 @@ public sealed class VoiceServerTests
         await using VoiceTestClient client = await VoiceTestClient.ConnectAsync(server);
 
         await client.SendJoinAsync("not-issued", "1");
-        await client.Closed.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await client.Closed.WaitAsync(Waiting.Limit, TestContext.Current.CancellationToken);
         Assert.Contains("voice_join_rejected", output.ToString(), StringComparison.Ordinal);
     }
 }

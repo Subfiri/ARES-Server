@@ -57,7 +57,7 @@ public sealed record DynamicActorExport(ulong Guid) : ObjectExport(Guid)
 /// <summary>A default subobject of a spawned actor, found by name inside it (never loaded).</summary>
 /// <param name="Guid">Dynamic id (even, 2 or more).</param>
 /// <param name="OuterGuid">The spawned actor's id.</param>
-/// <param name="Path">Subobject name (letters, digits, underscores and spaces).</param>
+/// <param name="Path">Subobject name (letters, digits, underscores, spaces, plus and minus signs).</param>
 /// <param name="Checksum">Network checksum of the subobject's class.</param>
 public sealed record StableSubobjectExport(ulong Guid, ulong OuterGuid, string Path, uint Checksum) : ObjectExport(Guid)
 {
@@ -68,7 +68,7 @@ public sealed record StableSubobjectExport(ulong Guid, ulong OuterGuid, string P
     public override void Validate()
     {
         if (Guid < 2 || NetGuid.IsStatic(Guid) || OuterGuid < 2 || NetGuid.IsStatic(OuterGuid) || OuterGuid == Guid
-            || Path.Length == 0 || !Path.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or ' '))
+            || Path.Length == 0 || !Path.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or ' ' or '+' or '-'))
         {
             throw new InvalidPacketException("Invalid stable subobject export");
         }

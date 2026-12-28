@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
 using Ares.Common.GameData;
+using Ares.Common.Logging;
 using Ares.Common.Maps;
 using Ares.Raid.Transport;
 using Ares.Raid.World.Actors;
@@ -9,6 +10,7 @@ using Ares.Raid.World.Collision;
 using Ares.Raid.World.Loot;
 using Ares.Raid.World.Navigation;
 using Ares.Raid.World.Players;
+using Ares.Raid.World.Plugins;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
@@ -48,10 +50,12 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
     /// <param name="wallClock">The time of day in seconds, which goes on while the machine sleeps; the system's by default.</param>
     /// <param name="arrivals">The shapes of what comes down during raids, or null when the operator has none.</param>
     /// <param name="trees">Search trees built before, to share between world hosts, in place of <paramref name="collision"/> and <paramref name="arrivals"/>; null builds them.</param>
+    /// <param name="plugins">The code of the plugins, which belongs to the raid of this server; none by default.</param>
     public RaidWorlds(RaidGameData gameData, Func<double> clock, string? lighting = null, Func<int>? random = null, LootSpawnRules? lootRules = null,
         MapCollision? collision = null, LoopProfile? profile = null, RoundConfiguration? condition = null, Func<double>? wallClock = null, MapCollision? arrivals = null,
-        CollisionTrees? trees = null)
+        CollisionTrees? trees = null, RaidPlugins? plugins = null)
     {
+        Plugins = plugins ?? new RaidPlugins([], new JsonEventLog(TextWriter.Null));
         WallClock = wallClock ?? (() => (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds);
         Profile = profile ?? new LoopProfile();
         GameData = gameData ?? throw new ArgumentNullException(nameof(gameData));
@@ -85,7 +89,8 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
                 PowerGeneratorClasses.SwitchStateEnum, PowerGeneratorClasses.EnabledStateEnum, HarvesterClasses.LootStateEnum,
                 HarvesterCoreClasses.CoreStateEnum, HarvesterCoreClasses.BoxStateEnum, BeaconPanelClasses.StateEnum, EmperorBeaconClasses.BeaconStateEnum, EmperorBeaconClasses.DropStateEnum,
                 PointOfInterestClasses.LootValueEnum, MovableBridgeClasses.StateEnum, SupplyDepotClasses.HatchEnum, LandedProbeClasses.StateEnum, StepOnMineClasses.StateEnum,
-                IceBlockerClasses.StateEnum, IceBlockerClasses.CollisionEnum, IceBlockerClasses.HealthChangeEnum, SignalCircuitClasses.SignalStateEnum],
+                IceBlockerClasses.StateEnum, IceBlockerClasses.CollisionEnum, IceBlockerClasses.HealthChangeEnum, SignalCircuitClasses.SignalStateEnum,
+                JourneyProtocol.RelationEnum, JourneyProtocol.ExtractionPointEventEnum, JourneyProtocol.BodyLocationEnum],
             Imports.Classes.ToDictionary(entry => entry.Value, entry => entry.Key));
         MapPaths paths = new(gameData.Map);
         UnlockKeys keys = new(gameData.Data.Items);
@@ -121,6 +126,8 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
 
     /// <summary>Where the game loop's section times go.</summary>
     public LoopProfile Profile { get; }
+
+    internal RaidPlugins Plugins { get; }
 
     /// <summary>The prepared raid, if any.</summary>
     public RaidWorld? Current
@@ -334,6 +341,15 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
         lock (_lock)
         {
             return _current?.MatchId == matchId && _current.Player(player) is { Left: true };
+        }
+    }
+
+    /// <inheritdoc />
+    public bool HasFinalResult(string matchId, long player)
+    {
+        lock (_lock)
+        {
+            return _current?.MatchId == matchId && _current.Player(player) is { Left: true } member && _current.HasFinalResult(member);
         }
     }
 

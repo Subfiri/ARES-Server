@@ -59,7 +59,7 @@ public static class FireballArc
             new PendulumVariable(AnimationsSlot, 21, 1, ArcAnimations.DescriptorId, ArcAnimations.Unplayed(AnimationCount).Values()),
         ]),
         ArcAttributeSets.OnePartSet,
-        30000,
+        10000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal))
     {
         TurretAimKind = 0,

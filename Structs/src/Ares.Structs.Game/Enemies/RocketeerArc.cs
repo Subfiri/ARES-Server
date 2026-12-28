@@ -38,7 +38,7 @@ public static class RocketeerArc
             new PendulumVariable(9, 31, 1, 33, []),
         ]),
         ArcAttributeSets.TwoPartSets,
-        30000,
+        60000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [RocketeerLauncher.StateMachineClass] = RocketeerLauncher.States })
     {
         Pieces =

@@ -59,6 +59,7 @@ public static class ClassPaths
     public const string DbnoFlareLauncher = "/Script/Angelscript.DBNOFlareLauncher";
     public const string DeployableItem = "/Script/Angelscript.DeployableItem";
     public const string DeployableTransmitter = "/Script/Angelscript.DeployableTransmitter";
+    public const string DeterministicMovableActor = "/Script/Angelscript.DeterministicMovableActor";
     public const string DistantArcActivityManager = "/Script/Angelscript.DistantArcActivityManager";
     public const string DoorBase = "/Script/Angelscript.DoorBase";
     public const string DownloadInteractionProximityItem = "/Script/Angelscript.DownloadInteractionProximityItem";
@@ -79,6 +80,8 @@ public static class ClassPaths
     public const string FirearmItem = "/Script/Angelscript.FirearmItem";
     public const string FlashFreeze = "/Script/Angelscript.FlashFreeze";
     public const string FlashFreezeArea = "/Script/Angelscript.FlashFreezeArea";
+    public const string Frigate = "/Script/Angelscript.Frigate";
+    public const string FrigatePose = "/Script/Angelscript.FrigatePose";
     public const string FrigateRoundManager = "/Script/Angelscript.FrigateRoundManager";
     public const string GadgetItem = "/Script/Angelscript.GadgetItem";
     public const string GameModeAnnouncementComponent = "/Script/Angelscript.GameModeAnnouncementComponent";
@@ -190,6 +193,7 @@ public static class ClassPaths
     public const string StepOnMine = "/Script/Angelscript.StepOnMine";
     public const string SupplyStation = "/Script/Angelscript.SupplyStation";
     public const string SyncedEmoteInteraction = "/Script/Angelscript.SyncedEmoteInteraction";
+    public const string TaggingComponent = "/Script/Angelscript.TaggingComponent";
     public const string TarragonBouncingGrenadeWorldItem = "/Script/Angelscript.TarragonBouncingGrenadeWorldItem";
     public const string TetherSystem = "/Script/Angelscript.TetherSystem";
     public const string TransmitterDebris = "/Script/Angelscript.TransmitterDebris";
@@ -334,6 +338,7 @@ public static class StructPaths
     public const string ItemContainerComponentSoundData = "/Script/Angelscript.ItemContainerComponentSoundData";
     public const string ItemLootedEventEord = "/Script/Angelscript.ItemLootedEventEORD";
     public const string LaunchableSpawnOrchestratorInfo = "/Script/Angelscript.LaunchableSpawnOrchestratorInfo";
+    public const string LoadoutSnapshot = "/Script/Angelscript.LoadoutSnapshot";
     public const string MlLevelInstanceReplicatedData = "/Script/Angelscript.MLLevelInstanceReplicatedData";
     public const string MainMissionAnnouncement = "/Script/Angelscript.MainMissionAnnouncement";
     public const string MasteryObjectiveAnnouncementInfoData = "/Script/Angelscript.MasteryObjectiveAnnouncementInfoData";
@@ -345,6 +350,9 @@ public static class StructPaths
     public const string PingBackupPositionUpdate = "/Script/Angelscript.PingBackupPositionUpdate";
     public const string PingBackupPositionUpdates = "/Script/Angelscript.PingBackupPositionUpdates";
     public const string PingInformation = "/Script/Angelscript.PingInformation";
+    public const string PioneerFlatItemTree = "/Script/Angelscript.PioneerFlatItemTree";
+    public const string PioneerInventoryItemData = "/Script/Angelscript.PioneerInventoryItemData";
+    public const string PioneerInventorySlotData = "/Script/Angelscript.PioneerInventorySlotData";
     public const string PioneerPing = "/Script/Angelscript.PioneerPing";
     public const string PlayableAreaLimiterArray = "/Script/Angelscript.PlayableAreaLimiterArray";
     public const string PlayerDamagedInfoEord = "/Script/Angelscript.PlayerDamagedInfoEORD";

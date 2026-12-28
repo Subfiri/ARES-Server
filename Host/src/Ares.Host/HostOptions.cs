@@ -86,6 +86,11 @@ internal static class HostOptions
         "Folder with the game data written by ARES-GameDataExtract; required, Host and every raid load it");
     internal static HostOption ContentDirectory { get; } = new("content-dir", "<dir>",
         "Folder with the ARES content files (ARES ships content/), passed to every raid", "content");
+    internal static HostOption ChangesDirectory { get; } = new("my-changes-dir", "<dir>",
+        "Folder with your changes to the content files; ARES never writes to it", "my-changes");
+    internal static HostOption PluginsDirectory { get; } = new("plugins-dir", "<dir>",
+        "Folder with the plugins, each in a folder of its own; ARES never writes to it", "plugins");
+    internal static HostOption PluginsOff { get; } = new("plugins-off", "<list>", "Ids of the plugins to leave out, comma-separated", DefaultNote: "none");
     internal static HostOption StashUpgradeCoins { get; } = new("stash-upgrade-coins", "<list>", "Coin price of each stash upgrade, comma-separated from the first",
         DefaultNote: "the game's prices");
     internal static HostOption BonusStashUpgradeValue { get; } = new("bonus-stash-upgrade-value", "<list>",
@@ -130,7 +135,7 @@ internal static class HostOptions
     internal static IReadOnlyList<HostOption> Settings { get; } =
     [
         Port, Bind, PublicOrigin, AllowNetworkClients, MongoDbUri, MongoDbUriFile, MongoDbDatabase, RaidExecutable, SessionControlTokenFile,
-        RaidPlayers, RaidFillSeconds, RaidStartAttempts, RaidPort, RaidControlPort, AdminPort, RaidMaps, MapConditions, RaidLighting, LootCullDistance, ExtractionSeconds, ExtractionReadySeconds, ExploitTrapResetSeconds, HatchOpenSeconds, OverweightSlowdownPercent, ShieldSkillSlowdownPercent, GearWearRate, RaidStartElapsedSeconds, GameDataDirectory, ContentDirectory, StashUpgradeCoins, BonusStashUpgradeValue, EnvoyRotationStart, EnvoyRotationDays, SkillResetCoins, ClientFeatureFlags, VoicePort, VoiceAddress, VoiceUrl, PartyMaxSize, PartyConfirmSeconds, MaxBlockedPlayers, Registration, AuthKeyFile,
+        RaidPlayers, RaidFillSeconds, RaidStartAttempts, RaidPort, RaidControlPort, AdminPort, RaidMaps, MapConditions, RaidLighting, LootCullDistance, ExtractionSeconds, ExtractionReadySeconds, ExploitTrapResetSeconds, HatchOpenSeconds, OverweightSlowdownPercent, ShieldSkillSlowdownPercent, GearWearRate, RaidStartElapsedSeconds, GameDataDirectory, ContentDirectory, ChangesDirectory, PluginsDirectory, PluginsOff, StashUpgradeCoins, BonusStashUpgradeValue, EnvoyRotationStart, EnvoyRotationDays, SkillResetCoins, ClientFeatureFlags, VoicePort, VoiceAddress, VoiceUrl, PartyMaxSize, PartyConfirmSeconds, MaxBlockedPlayers, Registration, AuthKeyFile,
         ArchiveKeysFile, ServerName, Motd, GameBuildId, RaidCapacity, LogFile, Console,
     ];
 

@@ -8,9 +8,10 @@ namespace Ares.Raid.World.Actors;
 
 /// <summary>
 /// The Frigate a map condition brings to a raid (<see cref="RoundConfiguration.Frigate"/>): which of the map's places it
-/// stays over, and when it comes down there. Clients load the ship as a level of its own and see it from its arrival on.
-/// Once it has come down it is solid (<see cref="Arrival"/>), with its doors and hatches as its level has them. The server
-/// knows no more of it: nothing aboard does anything.
+/// stays over, and when it comes down there. The ship is a level of its own: most maps place it, far from where it stays,
+/// and clients have it with the map; on the others they are told to load it. They see it from its arrival on. Once
+/// it has come down it is solid (<see cref="Arrival"/>), with its doors and hatches as its level has them. The server knows no
+/// more of it: nothing aboard does anything.
 /// </summary>
 public sealed class RoundFrigate
 {
@@ -20,21 +21,27 @@ public sealed class RoundFrigate
     private readonly FrigateArrival _arrival;
     private bool _stands;
 
-    private RoundFrigate(FrigateArrival arrival, string level, FrigatePose pose)
+    private RoundFrigate(FrigateArrival arrival, string level, ImmutableArray<PlacedLevel> placed, FrigatePose pose)
     {
         _arrival = arrival;
         Level = level;
-        LevelPackage = LevelPackageOf(arrival, level);
+        LevelPackage = LevelPackageOf(arrival, level, placed);
         Pose = pose;
     }
 
     /// <summary>The place the ship stays over.</summary>
     public FrigatePose Pose { get; }
 
-    /// <summary>Name the clients give the ship's level when they load it.</summary>
+    /// <summary>Whether the map places the ship. A client told to load it as well would have two, and hide only the map's until the arrival.</summary>
+    public bool Placed => LevelPackage == LevelFile;
+
+    /// <summary>Name the clients give the ship's level when they are told to load it.</summary>
     public string Level { get; }
 
-    /// <summary>Package of the ship's level as the clients loaded it, which they name when they report it.</summary>
+    /// <summary>
+    /// The raid's name of the ship's level: the package the clients load it as, or <see cref="LevelFile"/> when the map
+    /// places it, as each client then has it under a name of its own.
+    /// </summary>
     public string LevelPackage { get; }
 
     /// <summary>Package the clients load the ship's level from.</summary>
@@ -55,13 +62,14 @@ public sealed class RoundFrigate
     /// <summary>The Frigate of a raid.</summary>
     /// <param name="round">The raid's round configuration.</param>
     /// <param name="poses">The places of the map it can stay over.</param>
+    /// <param name="placed">The levels the cells of the map place.</param>
     /// <param name="seed">The raid's seed.</param>
     /// <returns>The ship, or null when the round brings none or the map has no place for it.</returns>
-    public static RoundFrigate? Of(RoundConfiguration round, ImmutableArray<FrigatePose> poses, int seed)
+    public static RoundFrigate? Of(RoundConfiguration round, ImmutableArray<FrigatePose> poses, ImmutableArray<PlacedLevel> placed, int seed)
     {
         ArgumentNullException.ThrowIfNull(round);
         return LevelOf(round) is { } level && !poses.IsDefaultOrEmpty
-            ? new RoundFrigate(round.Frigate!, level, poses[new Random(seed ^ PoseSalt).Next(poses.Length)])
+            ? new RoundFrigate(round.Frigate!, level, placed, poses[new Random(seed ^ PoseSalt).Next(poses.Length)])
             : null;
     }
 
@@ -73,14 +81,18 @@ public sealed class RoundFrigate
             ? $"{Last(manager.Class, '.')}_0_{Last(arrival.Level, '/')}"
             : null;
 
-    /// <summary>The package of the ship's level once a client has loaded it: named after the level, in the folder it was loaded from.</summary>
+    /// <summary>
+    /// The raid's name of the ship's level (<see cref="LevelPackage"/>). A client that is told to load it names it after the
+    /// level, in the folder it was loaded from.
+    /// </summary>
     /// <param name="arrival">The ship.</param>
     /// <param name="level">The level's name (<see cref="LevelOf"/>).</param>
+    /// <param name="placed">The levels the cells of the map place.</param>
     /// <returns>The package.</returns>
-    public static string LevelPackageOf(FrigateArrival arrival, string level)
+    public static string LevelPackageOf(FrigateArrival arrival, string level, ImmutableArray<PlacedLevel> placed)
     {
         ArgumentNullException.ThrowIfNull(arrival);
-        return arrival.Level[..(arrival.Level.LastIndexOf('/') + 1)] + level;
+        return placed.Any(own => own.Package == arrival.Level) ? arrival.Level : arrival.Level[..(arrival.Level.LastIndexOf('/') + 1)] + level;
     }
 
     /// <summary>Sets the time of the arrival. Call it every tick once the raid has started.</summary>

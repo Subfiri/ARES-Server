@@ -10,7 +10,9 @@ namespace Ares.Raid.Tests;
 public sealed class ArchitectureTests
 {
     private static readonly string[] s_expected = ["Ares.Raid.Transport", "Ares.Raid.World", "ARES-Raid"];
-    private static readonly string[] s_allowedPrefixes = ["System", "netstandard", "mscorlib", "Microsoft.", "Ares.Structs.", "Ares.Common", "Ares.Raid", "ARES-Raid"];
+
+    // 0Harmony is Harmony, which plugins change methods of ARES with.
+    private static readonly string[] s_allowedPrefixes = ["System", "netstandard", "mscorlib", "Microsoft.", "Ares.Structs.", "Ares.Common", "Ares.Raid", "ARES-Raid", "0Harmony"];
 
     public static TheoryData<string> Assemblies => new(s_expected);
 

@@ -146,7 +146,7 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
     }
 
     // Fails for a mine that is not standing any more.
-    bool IHeldDevices<int>.Ended(IPlayerChannelsContext player, int device, uint frame) => player.Raid.Mines.Disarm(device, _followed);
+    bool IHeldDevices<int>.Ended(IPlayerChannelsContext player, int device, uint frame) => player.Raid.Disarm(device, player.Member.Id, _followed);
 
     /// <inheritdoc />
     public void Service(IPlayerChannelsContext player, ReliableSender sender, double now)
@@ -285,7 +285,7 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
             {
                 Stage = ActorChannelStage.Open,
                 Key = sender.Queue(Bunch.InteractionBunch(mine, link.Channel)),
-                Shown = mine.Phase == MinePhase.Disarmed ? MinePhase.Disarmed : MinePhase.Standing,
+                Shown = MinePhase.Standing,
             };
         }
 
@@ -294,7 +294,12 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
             RaidMine mine = Mine(index);
             if (mine.Gone)
             {
-                sender.Queue(Bunch.EndBunch(mine, link.Channel));
+                // The game gives no reason for one that was disarmed: it only makes way for its item.
+                if (mine.Phase != MinePhase.Disarmed)
+                {
+                    sender.Queue(Bunch.EndBunch(mine, link.Channel));
+                }
+
                 return Close(sender, link, Bunches.Destroyed);
             }
 
@@ -319,11 +324,6 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
         // Shows what a mine does now. One that flies already was set off before.
         private MineLink Show(ReliableSender sender, RaidMine mine, MineLink link)
         {
-            if (mine.Phase == MinePhase.Disarmed)
-            {
-                return link with { Shown = mine.Phase, Key = sender.Queue(Bunch.InteractionBunch(mine, link.Channel)) };
-            }
-
             ReliableKey? key = link.Shown == MinePhase.Standing ? ShowSetOff(sender, mine, link.Channel) : link.Key;
             return mine.Phase == MinePhase.Flying
                 ? link with { Shown = mine.Phase, Key = sender.Queue(Bunch.JumpBunch(mine, link.Channel)), MovedAt = now }

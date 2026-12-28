@@ -35,6 +35,7 @@ public sealed class WorldImports
     private readonly Dictionary<string, ulong> _animations = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ulong> _sounds = new(StringComparer.Ordinal);
     private readonly List<(GlobalActor Actor, ulong Guid)> _globalActors = [];
+    private readonly Dictionary<FrigatePose, ulong> _frigatePoses = [];
 
     /// <summary>Builds the exports.</summary>
     /// <param name="catalog">Replication schemas.</param>
@@ -145,9 +146,17 @@ public sealed class WorldImports
         // A level loaded under another name keeps the name of its world.
         if (RoundFrigate.LevelOf(condition) is { } shipLevel && condition?.Frigate is { } frigate)
         {
-            FrigateShip = Add(Level(RoundFrigate.LevelPackageOf(frigate, shipLevel), frigate.Level[(frigate.Level.LastIndexOf('/') + 1)..]), frigate.Ship, MapObjectChecksum, noLoad: true);
+            FrigateShip = Add(Level(RoundFrigate.LevelPackageOf(frigate, shipLevel, map.CellLevels), frigate.Level[(frigate.Level.LastIndexOf('/') + 1)..]), frigate.Ship, MapObjectChecksum, noLoad: true);
             (string descentPackage, string descentName) = Split(frigate.Descent);
             FrigateDescent = Add(Add(0, descentPackage, package), $"Default__{descentName}", UncheckedChecksum);
+            foreach (IGrouping<string, FrigatePose> cell in map.FrigatePoses.GroupBy(pose => pose.Cell, StringComparer.Ordinal))
+            {
+                ulong cellLevel = Level(cell.Key);
+                foreach (FrigatePose pose in cell)
+                {
+                    _frigatePoses[pose] = Add(cellLevel, pose.Actor, MapObjectChecksum, noLoad: true);
+                }
+            }
         }
 
         Exports = new ObjectExports(_records);
@@ -304,8 +313,11 @@ public sealed class WorldImports
     /// <summary>The id of <see cref="PlayableArea"/>.</summary>
     public ulong PlayableAreaGuid { get; }
 
-    /// <summary>The Frigate in its level, which the clients load apart from the map; 0 without one.</summary>
+    /// <summary>The Frigate in its level, which is apart from the map's; 0 without one.</summary>
     public ulong FrigateShip { get; }
+
+    /// <summary>The actors that mark the places the Frigate can stay over; empty without one.</summary>
+    public IReadOnlyDictionary<FrigatePose, ulong> FrigatePoses => _frigatePoses;
 
     /// <summary>The class default of the actor that flies the Frigate down; 0 without one.</summary>
     public ulong FrigateDescent { get; }

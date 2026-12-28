@@ -1,3 +1,5 @@
+using Ares.Structs.Game.Inventory;
+
 namespace Ares.Raid.World.Inventory;
 
 /// <summary>Supported server-side gadgets with extracted definitions in <c>gadget-items.json</c>.</summary>
@@ -29,7 +31,7 @@ public sealed record GadgetDefinition(
     string? GrantedAbility = null,
     bool UseDynamicActivationCost = false,
     bool UseActivationDelay = false,
-    double ActivationDelaySeconds = 0.35,
+    double ActivationDelaySeconds = GadgetItemDefaults.ActivationDelay,
     bool ShouldAutomaticallyConsumeActivationCost = true,
     bool CancelAbilityOnStopUse = false,
     bool StopUsingItemWhenAbilityEnds = true);

@@ -74,7 +74,7 @@ public sealed class AdminApiTests : IAsyncLifetime
     public void Every_command_has_a_usage_line_and_the_vitals_commands_name_their_player_first()
     {
         Assert.All(AdminApi.Commands, command => Assert.Contains(AdminApi.Usage, line => line.StartsWith(command + " ", StringComparison.Ordinal)));
-        Assert.All((string[])[AdminApi.Damage, AdminApi.Heal, AdminApi.Down, AdminApi.Kill, AdminApi.Revive],
+        Assert.All((string[])[AdminApi.God, AdminApi.Damage, AdminApi.Heal, AdminApi.Down, AdminApi.Kill, AdminApi.Revive],
             command => Assert.Equal(0, AdminApi.PlayerArgument[command]));
         Assert.Equal(["Blunt", "Explosive", "Thermal", "Shock", "Melee", "ArmorBypass", "ArmorOnly"], AdminApi.DamageTypes);
     }

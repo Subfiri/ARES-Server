@@ -5,6 +5,7 @@ using Ares.Common.CommandLine;
 using Ares.Common.Endpoints;
 using Ares.Common.Game;
 using Ares.Common.Game.Content;
+using Ares.Common.Game.Plugins;
 using Ares.Common.Ipfs;
 using Ares.Common.Security;
 using Ares.Host.Services;
@@ -51,8 +52,20 @@ public sealed record HostConfiguration
     /// </summary>
     public string? GameDataDirectory { get; private init; }
 
-    /// <summary>The ARES content Host serves, from the content folder (<c>content-dir</c>).</summary>
+    /// <summary>The ARES content Host serves, from the content folder (<c>content-dir</c>) with the plugins' and the operator's changes (<c>my-changes-dir</c>) on top.</summary>
     public required AresContent Content { get; init; }
+
+    /// <summary>How <see cref="Content"/> was merged, or null when it was loaded as it is.</summary>
+    public ContentLayers? ContentLayers { get; init; }
+
+    /// <summary>
+    /// The operator's plugins (<c>plugins-dir</c>, <c>plugins-off</c>). Their content is part of <see cref="Content"/>. When one has code,
+    /// these are the copies in the <see cref="RunFolder"/>.
+    /// </summary>
+    public InstalledPlugins Plugins { get; init; } = new([], []);
+
+    /// <summary>The folder with the merged content and the copies of the plugins. Host keeps it for itself until it is disposed.</summary>
+    public RunFolder? RunFolder { get; private init; }
 
     /// <summary>Optional structured log file, independent of terminal output.</summary>
     public string? LogFile { get; private init; }
@@ -85,6 +98,20 @@ public sealed record HostConfiguration
         }
 
         HostConfigurationFile file = HostConfigurationFile.Load(arguments, workingDirectory ?? Environment.CurrentDirectory);
+        RunFolder runFolder = new(file.Path);
+        try
+        {
+            return Read(file, runFolder, archiveKeysSha256);
+        }
+        catch
+        {
+            runFolder.Dispose();
+            throw;
+        }
+    }
+
+    private static HostConfiguration Read(HostConfigurationFile file, RunFolder runFolder, string archiveKeysSha256)
+    {
         int port = file.GetInt32(HostOptions.Port);
         string bindText = file.GetString(HostOptions.Bind)!;
         bool allowNetwork = file.GetBoolean(HostOptions.AllowNetworkClients);
@@ -115,6 +142,9 @@ public sealed record HostConfiguration
         int raidStartElapsedSeconds = file.GetInt32(HostOptions.RaidStartElapsedSeconds);
         string? gameDataDirectory = file.GetPath(HostOptions.GameDataDirectory);
         string? contentDirectory = file.GetPath(HostOptions.ContentDirectory);
+        string? changesDirectory = OperatorFolder(file, HostOptions.ChangesDirectory);
+        string? pluginsDirectory = OperatorFolder(file, HostOptions.PluginsDirectory);
+        string[] pluginsOff = (file.GetString(HostOptions.PluginsOff) ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         string? authKeyFile = file.GetPath(HostOptions.AuthKeyFile);
         IReadOnlyList<string> archiveKeySources = file.GetSources(HostOptions.ArchiveKeysFile) is { Count: > 0 } sources
             ? sources
@@ -252,11 +282,22 @@ public sealed record HostConfiguration
             throw new CommandLineException("A non-loopback --public-origin requires --allow-network-clients");
         }
 
-        AresContent content = AresContent.Load(contentDirectory);
+        (InstalledPlugins plugins, ContentLayers layers) = ReadLayers(contentDirectory, pluginsDirectory, pluginsOff, changesDirectory, runFolder);
+        AresContent content = layers.Load();
         RaidSettings raidSettings = ReadRaidSettings(lootCullDistance, extractionSeconds, extractionReadySeconds, exploitTrapResetSeconds, hatchOpenSeconds,
             overweightSlowdownPercent, shieldSkillSlowdownPercent, gearWearRate, raidStartElapsedSeconds);
         RaidLaunch? raids = ReadRaidLaunch(raidExecutable, controlTokenFile, raidCapacity, raidPlayers, raidFillSeconds, raidPort, raidControlPort, raidLighting,
             raidSettings, gameDataDirectory, content.Directory, bind, originUri.Host, port);
+        if (plugins.On.Any(plugin => plugin.Manifest.HasSource))
+        {
+            plugins = PluginCompiler.Compile(plugins, Path.GetDirectoryName(raids?.Executable));
+        }
+
+        if (raids is not null && plugins.On.Any(plugin => plugin.Manifest.Raid is not null))
+        {
+            raids = raids with { PluginsDirectory = runFolder.Plugins, HasPatches = plugins.On.Any(HarmonyUse.InRaids) };
+        }
+
         StashUpgradePrices stashUpgrades = ReadStashUpgrades(content.Stash, stashUpgradeCoins, bonusStashUpgradeValue);
         EnvoyRotation envoyRotation = ReadEnvoyRotation(envoyRotationStart, envoyRotationDays);
         byte[]? identityKey = authKeyFile is null ? null : ReadIdentityKey(authKeyFile);
@@ -306,10 +347,43 @@ public sealed record HostConfiguration
             Raids = raids,
             GameDataDirectory = gameDataDirectory is null ? null : Path.GetFullPath(gameDataDirectory),
             Content = content,
+            ContentLayers = layers,
+            Plugins = plugins,
+            RunFolder = runFolder,
         };
     }
 
+    // Finds the plugins and copies those to run, and lists what is merged into the content. Takes the run folder if one of the two writes to it.
+    private static (InstalledPlugins Plugins, ContentLayers Layers) ReadLayers(string? contentDirectory, string? pluginsDirectory, string[] pluginsOff,
+        string? changesDirectory, RunFolder runFolder)
+    {
+        InstalledPlugins installed = InstalledPlugins.Load(pluginsDirectory, pluginsOff);
+        ContentLayer? own = changesDirectory is null ? null : new ContentLayer("my-changes", changesDirectory) { OtherFolder = PluginCopies.ChangesFolder };
+        List<ContentLayer> changes = [.. installed.On.Select(plugin => plugin.Content)];
+        if (own is not null)
+        {
+            changes.Add(own);
+        }
+
+        runFolder.Take(installed.On.Any(plugin => plugin.Manifest.HasCode)
+            || changes.Any(layer => Directory.Exists(layer.Directory) && Directory.EnumerateFiles(layer.Directory, "*.json", SearchOption.AllDirectories).Any()));
+        return (PluginCopies.Write(installed, own, runFolder.Plugins), new ContentLayers(contentDirectory, changes, runFolder.Content));
+    }
+
     private static string? EmptyToNull(string? value) => value == "" ? null : value;
+
+    // A folder of the operator's. At its default place it may be missing, but one somebody named and that is not there is a mistake.
+    private static string? OperatorFolder(HostConfigurationFile file, HostOption option)
+    {
+        if (file.GetPath(option) is not { } path)
+        {
+            return null;
+        }
+
+        string folder = Path.GetFullPath(path);
+        return Directory.Exists(folder) || file.GetString(option) == option.Default ? folder
+            : throw new AresContentException($"The folder {folder} ({option.Key}) does not exist.");
+    }
 
     // An IPv4 literal, or a name resolved once at startup.
     private static IPAddress ReadVoiceAddress(string host)

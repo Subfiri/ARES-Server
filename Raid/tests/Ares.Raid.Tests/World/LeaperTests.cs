@@ -193,6 +193,13 @@ public sealed class LeaperTests
         Assert.Empty(yard.Blasts);
         Assert.True(yard.Arcs.WreckAtRest(yard.Arc));
         Assert.InRange(yard.Height, 0, 120);
+
+        // Clients show its body and its core only where they are told these are.
+        IReadOnlyList<ArcPartPose> parts = ArcPartPoses.FromValue(yard.Arcs.State(yard.Arc)[LeaperArc.PartPosesSlot].Value).Parts;
+        Assert.InRange(ArcRoutes.Distance(yard.Pose.Location, Assert.Single(parts, part => part.PartId == LeaperArc.FramePartId).Location), 0, 2);
+        Vector3D core = Assert.Single(parts, part => part.PartId == LeaperArc.CorePartId).Location;
+        Assert.InRange(core.Z - WalkerYard.FloorHeight, 0, 120);
+        Assert.InRange(ArcRoutes.Distance(core, yard.Arcs.WreckLocation(yard.Arc, 0)), 0, 2);
     }
 
     [Fact]

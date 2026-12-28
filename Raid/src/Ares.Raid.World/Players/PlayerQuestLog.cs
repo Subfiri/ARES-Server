@@ -12,7 +12,7 @@ internal sealed class PlayerQuestLog : IPlayerFamily
 {
     private ReliableKey? _naming;
 
-    // What the client was last sent of each goal, in the order of PlayerQuests.Goals; replaced, never changed.
+    // What the client was last sent of each goal, in the order of PlayerQuests.Shown; replaced, never changed.
     private (int Total, int Secured)[]? _shown;
     private int _revision;
 
@@ -26,7 +26,7 @@ internal sealed class PlayerQuestLog : IPlayerFamily
     public void Service(IPlayerChannelsContext player, ReliableSender sender, double now)
     {
         PlayerQuests quests = player.Member.Quests;
-        if (player.Phase != DeliveryPhase.Possessed || quests.Goals.IsEmpty || (_shown is not null && _revision == quests.Revision))
+        if (player.Phase != DeliveryPhase.Possessed || quests.Shown.IsEmpty || (_shown is not null && _revision == quests.Revision))
         {
             return;
         }
@@ -44,12 +44,12 @@ internal sealed class PlayerQuestLog : IPlayerFamily
         }
 
         _revision = quests.Revision;
-        if (state.QuestAmounts(player.Player, quests.Goals, _shown) is not { } progress)
+        if (state.QuestAmounts(player.Player, quests.Shown, _shown) is not { } progress)
         {
             return;
         }
 
         sender.Queue(Bunches.Actor(ChannelLayout.Controller, progress.Write));
-        _shown = [.. quests.Goals.Select(goal => (goal.Total, goal.Secured))];
+        _shown = [.. quests.Shown.Select(goal => (goal.Total, goal.Secured))];
     }
 }

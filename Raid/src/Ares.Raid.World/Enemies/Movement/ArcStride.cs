@@ -535,6 +535,12 @@ internal sealed partial class ArcStride
 
         double share = 1 - Math.Exp(-seconds / SettleSeconds);
         (double floor, double ahead, double right) = Plane();
+        if (Limp is { Speed: 0 } || Legless)
+        {
+            // Too few legs are left to stand on: the ground below it holds it, wherever its feet were.
+            floor = Top(Location, _spot?.Place.Z ?? _floor) ?? floor;
+        }
+
         // The floor below the middle moves on with the slope, and settles on what the feet say.
         _height += (Rides() - _height) * share;
         _floor += ((_ahead * Double3.Dot(_level, Forward(_yaw))) + (_right * Double3.Dot(_level, Forward(_yaw + 90)))) * seconds;

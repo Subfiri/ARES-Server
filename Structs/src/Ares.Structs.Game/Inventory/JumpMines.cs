@@ -21,9 +21,6 @@ public static class JumpMines
     /// <summary>Why a mine that burst is destroyed (<c>EWorldItemTriggerTypes</c>): <c>Manual</c>, its own trigger.</summary>
     public const ulong Burst = 2;
 
-    /// <summary>Why a mine that broke is destroyed: <c>GameplayTag</c>, for its health.</summary>
-    public const ulong Broken = 3;
-
     /// <summary>Why a mine the server took away is destroyed: <c>NUM_TYPES</c>, for no trigger.</summary>
     public const ulong TakenAway = 5;
 

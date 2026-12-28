@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Plugins;
 using Ares.Common.GameData;
 using Ares.Common.Logging;
 using Ares.Host.Services.Accounts;
@@ -35,6 +36,8 @@ public sealed class ConsoleTests
     [InlineData("raid 0a arc-k", "raid 0a arc-kill")]
     [InlineData("raid 0a arc-s", "raid 0a arc-shoot")]
     [InlineData("raid 0a spawn-arc w", "raid 0a spawn-arc wasp")]
+    [InlineData("raid 0a g", "raid 0a god")]
+    [InlineData("raid 0a god tester of", "raid 0a god tester off")]
     [InlineData("raid list sp", "raid list sp")]
     [InlineData("raid notanid sp", "raid notanid sp")]
     public void Completion_uses_the_command_context(string input, string expected)
@@ -650,6 +653,24 @@ public sealed class ConsoleTests
         console.ExecuteCommand("account delete ALICE", () => { });
         Assert.Contains("Account Alice and its player data deleted.", output.ToString(), StringComparison.Ordinal);
         Assert.Single(new AccountDirectory(database.Store, TimeProvider.System).List());
+    }
+
+    [Fact]
+    public void Plugins_are_listed_in_load_order_with_the_ones_that_are_off()
+    {
+        using TestDatabase database = new();
+        using StringWriter output = new();
+        using HostConsole console = new("plain", output);
+        using PlayerRegistry players = AttachSynthetic(console, database);
+        console.ExecuteCommand("plugins", () => { });
+        Assert.Contains("No plugins are installed.", output.ToString(), StringComparison.Ordinal);
+
+        InstalledPlugin[] on = [new(new PluginManifest("zebra", "First", "1.2"), ""), new(new PluginManifest("apple", "Second", "3"), "")];
+        console.Attach(new HostServices(new AccountDirectory(database.Store, TimeProvider.System), players, null, Plugins: new InstalledPlugins(on, ["pear"]),
+            RaidPatches: new Dictionary<string, string> { ["zebra"] = "Some.Method" }));
+        console.ExecuteCommand("plugins", () => { });
+
+        Assert.Matches(@"(?s)2 plugin\(s\) loaded, 1 off:.*zebra: First 1\.2.*changes in raids: Some\.Method.*apple: Second 3.*pear: off", output.ToString());
     }
 
     // Attaches Host services that serve the real catalogue (a real-data test).

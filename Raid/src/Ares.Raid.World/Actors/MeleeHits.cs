@@ -3,6 +3,7 @@ using Ares.Common.Game.Players;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
@@ -115,7 +116,7 @@ public sealed class MeleeHits(RaidWorld raid)
     {
         foreach (ArcBlastBody body in raid.Arcs.Bodies.ToArray())
         {
-            if (Meet(body.Centre, body.Radius, body.Radius) is { } touch)
+            if ((body.Hull is { } hull ? MeetPart(hull) : Meet(body.Centre, body.Radius, body.Radius)) is { } touch)
             {
                 yield return touch with { Arc = body.Index };
             }
@@ -141,6 +142,20 @@ public sealed class MeleeHits(RaidWorld raid)
         }
 
         yield break;
+
+        // Where the sphere meets a part of an ARC; null when it does not, or when the attacker cannot see it.
+        Touch? MeetPart(ArcHull hull)
+        {
+            if (hull.Meet(from, to, radius) is not { } part)
+            {
+                return null;
+            }
+
+            Double3 impact = part.Point - (part.Normal * radius);
+            return eye is null || Sees(eye.Value, impact, [])
+                ? new Touch(impact.ToVector3D(), part.Normal.ToVector3D(), (part.Point - Double3.From(from)).Length())
+                : null;
+        }
 
         // Where the sphere meets an upright capsule; null when it does not, or when the attacker cannot see it.
         Touch? Meet(Vector3D middle, double ownRadius, double halfHeight)

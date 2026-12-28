@@ -241,6 +241,39 @@ public sealed class PlayerHitTests
     }
 
     [Fact]
+    public void A_hit_that_takes_the_shields_last_durability_breaks_it_with_the_charge_it_had_left()
+    {
+        ScriptedPlayer session = new(loadout: ShieldTests.WithShield());
+        Vector3D at = session.Member.Spawn.Location;
+        (uint frame, double time) = Ready(session, at);
+        PlayerVitals vitals = session.Member.Vitals;
+        Assert.True(vitals.WearShield(session.Member.Inventory.Shield!.Durability - 0.005));
+        (frame, time) = Stand(session, frame, time, at, 0.3);
+        Assert.Equal(40, vitals.Shield.Health);
+
+        session.Sent.Clear();
+        Assert.Equal(AdminRefusal.None, session.Channels.Damage(5, ArcDamageType.Blunt, out PlayerDamageOutcome? outcome));
+        Assert.True(outcome!.ShieldBroke);
+        // The charge that goes with the shield is no damage of the hit.
+        Assert.Equal((40.0, 0.0, 35.0, 5.0), (outcome.PreviousShieldHealth, outcome.CurrentShieldHealth, outcome.ShieldHealthForfeited, outcome.ShieldDamage));
+        Assert.Equal(0.005, outcome.DurabilityLost, 1e-9);
+        Assert.Equal(default, vitals.Shield);
+        Stand(session, frame, time, at, 0.3);
+
+        ActorContentBlock gone = s_codec.Encode(new PropertyLayout(GameReplication.Catalog, ClassPaths.HealthComponent), new Dictionary<string, object?>
+        {
+            [$"{PropertyNames.Armor}.{PropertyNames.Health}"] = 0.0,
+            [$"{PropertyNames.Armor}.{PropertyNames.CurrentMaxArmor}"] = 0.0,
+        });
+        ActorContentBlock broke = WorldState.Merge(gone, HealthComponentCalls.Block([new ArmorBreakCall(NetObjectReference.None).ToPayload()]));
+        Assert.Equal(Hex(broke), Hex(VitalsBunches(session)[^1].Content.Content));
+
+        // Broken already, it does not break again.
+        Assert.Equal(AdminRefusal.None, session.Channels.Damage(5, ArcDamageType.Blunt, out outcome));
+        Assert.False(outcome!.ShieldBroke);
+    }
+
+    [Fact]
     public void Operator_damage_shows_a_hit_from_no_one_and_healing_only_the_health()
     {
         ScriptedPlayer session = new(loadout: InventoryTests.StandardLoadout());

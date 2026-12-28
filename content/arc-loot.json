@@ -115,7 +115,18 @@
         { "item": "DA_Item_Salvage_Mat_ArcMechanism" },
         { "item": "DA_Item_Salvage_Mat_HeavyGunParts" },
         { "item": "DA_Item_Salvage_Mat_Damaged_Bison_Part" }
-      ]
+      ],
+      "otherParts": {
+        "guaranteed": [],
+        "extraStacks": { "min": 1, "max": 1 },
+        "extra": [
+          { "item": "DA_Item_Salvage_Mat_ARC_Metal", "weight": 4, "amount": { "min": 1, "max": 2 } },
+          { "item": "DA_Item_Salvage_GunParts", "weight": 2 },
+          { "item": "DA_Item_Salvage_Mat_ArcMechanism" },
+          { "item": "DA_Item_Salvage_Mat_ArcCircuitBoard" },
+          { "item": "DA_Item_Salvage_AdvancedARCPowercell", "weight": 0.5 }
+        ]
+      }
     },
     "DA_EnemyType_Chonk": {
       "guaranteed": [

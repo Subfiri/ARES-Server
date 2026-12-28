@@ -327,7 +327,7 @@ public sealed class MultiProbeTests
         raid.Run(Raiders.Model.Abort.EndsAt(0) + 1);
         Assert.True(player.Member.Seated);
 
-        player.Member.Vitals.HoldBleed(false);
+        player.Member.Vitals.HoldBleed(BleedHolds.Seat, false);
         raid.Run(5);
         Assert.True(player.Member.Vitals.DbnoHealth < left);
     }

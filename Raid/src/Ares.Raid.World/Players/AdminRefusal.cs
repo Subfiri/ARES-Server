@@ -71,4 +71,7 @@ public enum AdminRefusal
 
     /// <summary>The character is not downed.</summary>
     NotDowned,
+
+    /// <summary>The character is downed.</summary>
+    Downed,
 }

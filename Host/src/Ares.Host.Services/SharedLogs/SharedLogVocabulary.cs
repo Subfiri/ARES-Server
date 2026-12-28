@@ -35,18 +35,18 @@ internal static partial class SharedLogVocabulary
         device deviceid did different digits dir direct direction directory disconnected display dist distance distinct dns do document does door doubles
         down downed downloaded dtls dumb duplicate duration dynamic each earlier early edges edit effect effects either elapsed element elements elevator
         eligible embark embedded emote empty emulation emulator enable enabled encoded encoding encrypted encryption end endian endpoint ends enemy engine
-        enough entrance entries entry enum enums environment envoy equipment equipped error etag even event every exactly exceeded exception executable
-        exhausted exist existing exists expected expects expeditions experience expired exploit export exported exports expression external extract
+        enough entrance entries entry enum enums environment envoy equipment equipped error etag even event every exactly exceeded except exception
+        executable exhausted exist existing exists expected expects expeditions experience expired exploit export exported exports expression external extract
         extracted extracting extraction failed failures fallback falling false faster feature feet fewer field fields file files fill fingerprint finish
         finite fire firearm fires firing first fit flag flags flare flies flying folder follow follows foot for form format forwarded found fragmented frame
         free fresh friend friends friendship frigate from front frozen ftue full function game gamedata gameplay gameserver gate gear get gets give given
         gives go goes got gracefully grant granted graph grenades grid ground group guid gun half handle hands handshake hardware harvester has hatch have
         head header heading heal healed healing health heartbeat height held hello help hex hide highest his history hit hold holding holds homing host http
-        https hud hurt hyphens ice id ide identity idle ids if ignoring implemented import imported imports in inbox include incoming incompatible index
+        https hud hurt hurts hyphensice id ide identity idle ids if ignoring implemented import imported imports in inbox include incoming incompatible index
         infinite info initial initialization input install installed instance integer integers interaction interactive interval into invalid invariant
         inventory invite ip is issuer it item items its join joinable json jump keep keepalive key keys kill kind knee knockback known lacks landing
         language large larger last latest launch launched launcher launches lay layer layers layout leader leaderboard league least leave left leg length
-        less lethal letters level levels lifetime lift lifted lighting limit limited limiter limits line link linked list listed listening lists little live
+        less let lethal letters level levels lifetime lift lifted lighting limit limited limiter limits line link linked list listed listening lists little live
         load loaded loadout loadouts loads local locale localizations localized log login logs lonewolf long longer look lookup loopback loot looting lost
         lower lowercase machine magnitude main make malformed manifest many map mapped marker mask mastery match matched matches matching matchmaking
         material materials maximum media member members membership menu merging mesh meshes message messages met metadata metres misplaced missiles missing
@@ -60,7 +60,7 @@ internal static partial class SharedLogVocabulary
         pivot place placement placements plain platform platforms playable played player players playing playtest pocket point points polling polygon
         polygons pool pools port ports position positive possessed possession post power powers prediction preferred prefixed prelude presence prevention
         previous price prices private probe product profile profiles projectile projectiles projects proof property protobuf provider proximity proxy public
-        purchase purpose pushes put quantity quantized quaternion query quests queue queued quick quoted radius raid raider raiders raids range rank ranks
+        purchase purpose push pushes put quantity quantized quaternion query quests queue queued quick quoted radius raid raider raiders raids range rank ranks
         rate reachable reached reaches reactions read readable reader readiness ready reason receipt receive received recently recipe recipients reconcile
         record recursive reference referenced references refresh refund region rejected release reliable remaining remove removed rename renamed reopen
         reopened repair repeated replace replaced replay replicated replication replied reply report request requested requests required requires reroll
@@ -71,18 +71,18 @@ internal static partial class SharedLogVocabulary
         service session set setting settings settlement several sha shape shapes share shared shares shells shield shields shift shipped shoot show shows
         sign signature signed since sits size skill skills skin skip slot slowdown social something sound source spaceport spaces sparse spawn spawned
         spawner spawners spend spent split spot squad squads srtp ssrc stable stably stack stacks stand standing stands start started starter starting
-        starts stash state stateful stateless states static station stations stats status stays steam step still stock stop stopping store stored straight
-        stream streamer string strings struct structs structure style subcommands subject subobject subobjects subscribe such support supported surface
+        starts stash state stateful stateless states static station stations stats status stay stays steam step still stock stop stopping store stored
+        straight stream streamer string strings struct structs structure stun stuns stylesubcommands subject subobject subobjects subscribe such support supported surface
         surrender switch sync synced tab table tables tag tags take taken takes target targeting targets technical telemetry teleport teleporting tenancy
         term terminal termination terminator text texts than that the their them then there these they third thirdparty this those through thruster tick
         ticket tides tier tiers tile time timed times timestamp title to toggles token tokens too took total trader traffic trail trailing transaction
-        transactions transform trap travel tree triangle triangles true truncated try tweakables twice two type types unavailable unban unbanned
+        transactions transform trap travel tree triangle triangles true truncated try turn tweakables twice two type types unavailable unban unbanned
         unbreakable unclosed undefined underscores unexpected unimplemented unique unknown unless unlimited unlock unlocks unmapped unordered unreliable
         unreliably unsupported unterminated until up update updated updates upgrade upgrades uptime uri url urlencoded usable usage use used user userid
         using utc utf valid value values vanish vanished variant vc vector vectors velocity verified version vertices video view viewport visibility
         visible voice wait walk wallet warning was way ways weapon wear welcome went were what when where whether which while who whole width window wire
-        with within without won word words workshop world would wrapper wreck wrecked write writes written wrong ws www yaw yet your zero zones
-        ammo animations anybrain areas assets attacks augments beacons bodies boolean bull burst capsules carryable carryables carrying cells contents
+        with within without won word words work workshop world would wrapper wreck wrecked write writes written wrong ws www yaw yet your zero zones
+        ammo animations anybrain areas assets attack attacks augments beacons bodies boolean bull burst capsules carryable carryables carrying cells contents
         curve defaults definitions distant dodge emotes emperor explosions firearms flames gadgets grappling groups harvesters heavy impacts including
         indoor infos interact interest ladder landings limiters logic melee mines models paths ping population poses quality quilkin rams recovery
         recycling repairs rolls rules rush salvage snap spline spread sprint storm streaming tagged volumes walkers weapons

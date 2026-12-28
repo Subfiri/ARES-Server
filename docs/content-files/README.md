@@ -3,8 +3,8 @@
 [Back to ARES-Server](../../README.md) · [Game data](../game-data.md) · [Content map](../content-map/README.md) (what works)
 
 Some data ARES needs isn't in the installed game: trader offers, loot odds, ARC behaviour, experience and more. ARES
-ships it as JSON files in `content/`, next to ARES-Host, as close to the official game as known. Edit those files to
-change your server.
+ships it as JSON files in `content/`, next to ARES-Host, as close to the official game as known. To change your server, put
+the values that differ in [`my-changes/`](my-changes.md), a folder of your own that no update touches.
 
 ## I want to change…
 
@@ -101,19 +101,19 @@ Each map has its own folder in `content/maps/`, by its world name:
 
 ## Making a change
 
-1. Back up the file.
-2. Edit it.
-3. Restart Host. Host and every Raid read the files once, when they start.
+1. Make a file with the same name in `my-changes/` and write only the values that differ.
+   [Your changes](my-changes.md) shows how, with examples.
+2. Restart Host. Host and every Raid read the files once, when they start.
 
-To keep the files somewhere else, set `content-dir` in `ares-host.conf` (default `content`). Host passes the folder to
-every Raid it starts.
+Don't edit `content/` itself: the next update replaces it. If you keep a complete copy of your own, set `content-dir` in
+`ares-host.conf` to it (default `content`). You then have to bring it up to date with every update yourself.
 
 ## If Host refuses to start
 
 Host and Raid check every file and stop with exit code 2 when something is wrong. The error names the file and the
-problem. The usual causes:
+problem; for one of your changes it names [your file](my-changes.md#when-host-refuses-to-start). The usual causes:
 
-- A file is missing: all 69 must be there, the 21 in `arcs/` and the seven in `maps/` included.
+- A file of `content/` is missing: all 69 must be there, the 21 in `arcs/` and the seven in `maps/` included.
 - The folder holds a `.json` file that isn't a content file. Give backups another extension, such as `loot-rules.json.bak`.
 - The JSON is broken. Comments and trailing commas aren't allowed.
 - A field is misspelled, unknown or missing.

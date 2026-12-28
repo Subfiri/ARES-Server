@@ -33,6 +33,9 @@ public static class LightningStormMembers
     /// <summary><c>FossilizedItemDataAsset</c>.</summary>
     public const string Fossil = "FossilizedItemDataAsset";
 
+    /// <summary><c>FossilizedLightningComponentClass</c>.</summary>
+    public const string FossilGlow = "FossilizedLightningComponentClass";
+
     /// <summary><c>LightningStrikeAnticipationDelay</c>.</summary>
     public const string Warning = "LightningStrikeAnticipationDelay";
 

@@ -238,3 +238,57 @@ public sealed record Ping(
         };
     }
 }
+
+/// <summary>A ping's spoken line for a player outside the maker's squad (<c>FDialoguePing</c>).</summary>
+/// <param name="PingId">Its number in the raid.</param>
+/// <param name="Intent">The dialogue intent tag for the line.</param>
+/// <param name="Object">The dialogue object tag for what was pinged.</param>
+/// <param name="Position">Where it is, in centimetres.</param>
+/// <param name="Pinger">The speaker's character.</param>
+/// <param name="PingedActor">The target actor if the listener has it, else 0.</param>
+/// <param name="PingerSquad">The speaker's squad.</param>
+/// <param name="ParameterTags">Additional tags that shape the line.</param>
+public sealed record DialoguePing(
+    int PingId,
+    NetGameplayTag? Intent,
+    NetGameplayTag? Object,
+    Vector3D Position,
+    ulong Pinger,
+    ulong PingedActor,
+    ulong PingerSquad,
+    IReadOnlyList<NetGameplayTag> ParameterTags)
+{
+    /// <summary>Writes the dialogue ping.</summary>
+    /// <param name="writer">Destination.</param>
+    /// <param name="tagCount">Tags in the game's network tag list.</param>
+    public void Write(BitWriter writer, int tagCount)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        writer.WriteBits((uint)PingId, 32);
+        PingWire.WriteTag(writer, Intent, tagCount);
+        PingWire.WriteTag(writer, Object, tagCount);
+        PingWire.WriteVector(writer, Position);
+        NetGuid.Write(writer, Pinger);
+        NetGuid.Write(writer, PingedActor);
+        NetGuid.Write(writer, PingerSquad);
+        PingWire.WriteTags(writer, ParameterTags);
+    }
+
+    /// <summary>Reads a dialogue ping.</summary>
+    /// <param name="reader">Source.</param>
+    /// <param name="tagCount">Tags in the game's network tag list.</param>
+    /// <returns>The dialogue ping.</returns>
+    public static DialoguePing Read(BitReader reader, int tagCount)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        return new DialoguePing(
+            (int)(uint)reader.ReadBits(32),
+            PingWire.ReadTag(reader, tagCount),
+            PingWire.ReadTag(reader, tagCount),
+            PingWire.ReadVector(reader),
+            NetGuid.Read(reader),
+            NetGuid.Read(reader),
+            NetGuid.Read(reader),
+            PingWire.ReadTags(reader, tagCount));
+    }
+}

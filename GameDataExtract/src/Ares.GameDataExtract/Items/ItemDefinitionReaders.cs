@@ -49,7 +49,8 @@ internal static class ItemDefinitionReaders
                     ChargeUpNumber(chargeUp, "ArmorPerSecond", ShieldItemDefaults.ChargeUpArmorPerSecond),
                     ChargeUpNumber(chargeUp, "ReceivePeriod", ShieldItemDefaults.ChargeUpReceivePeriod),
                     ChargeUpNumber(chargeUp, "InitialExtraDelay", ShieldItemDefaults.ChargeUpInitialExtraDelay)),
-                speeds.Run, speeds.Sprint);
+                speeds.Run, speeds.Sprint,
+                sources.Flag(values, script, "bAllowMobileRepair", ShieldItemDefaults.AllowMobileRepair));
         })];
     }
 

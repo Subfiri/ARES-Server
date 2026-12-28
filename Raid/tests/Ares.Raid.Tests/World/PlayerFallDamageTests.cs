@@ -64,6 +64,19 @@ public sealed class PlayerFallDamageTests
     }
 
     [Fact]
+    public void An_invulnerable_player_lands_heavily_from_a_fatal_fall_unhurt()
+    {
+        (ScriptedPlayer session, uint frame, double at) = Settled();
+        session.Member.Invulnerable = true;
+        (_, _, HeavyLandingState? landing) = Drop(session, frame, at, 3600);
+
+        Assert.True(FallDamage.Land(landing!.Value.FallHeight, landing.Value.ImpactVerticalSpeed, 100, FallDamageModifiers.None).Fatal);
+        Assert.Empty(session.Raid.PlayerDamage.Events);
+        Assert.Equal((PlayerStateStatus.Alive, 100.0), (session.Member.Vitals.Status, session.Member.Vitals.Health));
+        Assert.Null(session.Channels.SimulatedCharacter?.Downed);
+    }
+
+    [Fact]
     public void A_forty_metre_fall_the_client_reports_all_the_way_down_downs_a_player_at_full_health()
     {
         // The client reports every position of the fall: the re-seeds that follow it keep the fall's speed, and the floor

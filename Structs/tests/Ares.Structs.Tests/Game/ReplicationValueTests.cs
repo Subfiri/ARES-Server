@@ -397,7 +397,7 @@ public sealed class ReplicationValueTests
         (NetField questField, ActorFieldPayload questPayload) = Assert.Single(codec.ReadFields(ClassPaths.EndOfRoundComponent, quest, RpcDirection.Client));
         Assert.Equal((3, 1L), (questField.Index, questPayload.PayloadBits));
 
-        // The inventory parameter's members are not known: it can only be sent as not present.
+        // The inventory can be sent as not present, but not without its members.
         ActorContentBlock inventory = codec.Call(ClassPaths.EndOfRoundComponent, FunctionNames.ClientFinalizeInventory,
             new Dictionary<string, object?> { [PropertyNames.InData] = null }, RpcDirection.Client);
         Assert.Equal((2, 1L), (codec.ReadFields(ClassPaths.EndOfRoundComponent, inventory, RpcDirection.Client)[0].Field.Index,

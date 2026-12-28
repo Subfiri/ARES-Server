@@ -52,7 +52,7 @@ speed and range) comes from the game data. To change how much damage players tak
 | `aim.height` | Height above the target's feet it aims at. |
 | `aim.spreadDegrees` | How far bullets stray from the aim. 0 is perfect. |
 | `aim.trackInBurst` | `true`: aims every shot anew. `false`: the whole burst goes where it first aimed. |
-| `aim.stampPerSecond` | Technical: rate of the turret aim's time stamp. Leave it. |
+| `aim.stampPerSecond` | Technical: rate of the turret aim's time stamp. It must be 30, the game's own: at any other rate the aim's time runs away from the raid's. |
 | `target.radius`, `target.halfHeight` | Size of the capsule around the target that counts as a hit. |
 | `audience.bulletEffectRange` | Players this close to the muzzle see the bullets. |
 | `audience.impactEffectRange` | Players this close to an impact see it. |
@@ -142,7 +142,7 @@ burns. How many there are and how long they burn is fixed.
 | `timing.sightLossSeconds` | Stops the attack once it has not seen its target for this long. Left out: never. |
 | `aim.height` | Height above the target's feet it aims at. |
 | `aim.turnRate` | How fast the flame follows its target, in degrees per second. An estimate. |
-| `aim.stampPerSecond` | Technical: rate of the turret aim's time stamp. Leave it. |
+| `aim.stampPerSecond` | Technical: rate of the turret aim's time stamp. It must be 30, the game's own: at any other rate the aim's time runs away from the raid's. |
 | `target.radius`, `target.halfHeight` | Size of the capsule around a player that a flame must touch. |
 | `burn.shieldBypass` | Extra damage each tick of the burn deals past the shield, ten times a second. An estimate, off at 0. |
 | `groundFire.ballRadius` | Radius of the balls that spread the fire a dead Fireball leaves, in centimetres. An estimate. |
@@ -523,7 +523,7 @@ alert, call and arrival as a `raid_arc_call` event.
 | `preferParentPropagation` | The same, for parts the game marks as preferring their parent. Armor keeps its own values. |
 | `ineffectiveShare` | A hit counts as ineffective when at most this share of its damage gets through. |
 | `maxFalloff` | Highest multiplier a firearm's distance curve can give. |
-| `largeArcBlastShare` | Share of a launcher round's damage that an ARC larger than the blast takes, on its frame. An estimate: at 0.7, a Rocketeer takes 10 Hullcracker rounds. Smaller ARCs take the full damage on every part. |
+| `largeArcBlastShare` | Share of a launcher round's damage that an ARC larger than the blast takes, on its frame. An estimate: at 0.7, a Rocketeer takes 10 Hullcracker rounds. Smaller ARCs take the full damage on every part. On a walking ARC the part the round hits takes its full damage instead. |
 | `meleeFrameShare` | Share of a melee hit's damage that an ARC's frame takes, before its `melee` resistance. An estimate: the server does not know which part the weapon struck. |
 
 Per ARC, `damage` in its own file:

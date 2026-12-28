@@ -57,7 +57,7 @@ public static class BombardierArc
             new PendulumVariable(BastionArc.AnimationsSlot, 36, 1, ArcAnimations.DescriptorId, []),
         ]),
         ArcAttributeSets.TwoPartSets,
-        30000,
+        60000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [BombardierMortar.StateMachineClass] = BombardierMortar.States })
     {
         GroundAgent = GroundAgents.Large,

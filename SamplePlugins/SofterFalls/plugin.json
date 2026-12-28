@@ -1,0 +1,7 @@
+{
+  "id": "softer-falls",
+  "name": "Softer falls",
+  "version": "1.0.0",
+  "hooks": 1,
+  "raid": "SofterFalls.dll"
+}

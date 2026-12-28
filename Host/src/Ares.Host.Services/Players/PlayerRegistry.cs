@@ -5,6 +5,7 @@ using Ares.Host.Services.Identity;
 using Ares.Host.Services.Inventory;
 using Ares.Host.Services.Matchmaking;
 using Ares.Host.Services.Persistence;
+using Ares.Host.Services.Plugins;
 using Ares.Host.Services.Social;
 using Ares.Structs.Backend.Progression;
 
@@ -14,11 +15,12 @@ namespace Ares.Host.Services.Players;
 public sealed class PlayerServices : IDisposable
 {
     internal PlayerServices(Account account, HostDatabase database, InventoryCatalog catalog, RaidScenarios scenarios, RaidFleet? raids, JsonEventLog log,
-        TimeProvider time, PartyDirectory parties, PartyMatches matches, Action wentOffline, FreeLoadoutConfig? freeLoadout = null, Func<int, int>? freeLoadoutRng = null)
+        TimeProvider time, PartyDirectory parties, PartyMatches matches, Action wentOffline, FreeLoadoutConfig? freeLoadout = null, Func<int, int>? freeLoadoutRng = null,
+        HostPlugins? plugins = null)
     {
         Account = account;
         Settings = new AccountStore(database, account.UserId);
-        Inventory = new InventoryStore(database, account.UserId, catalog, log);
+        Inventory = new InventoryStore(database, account.UserId, catalog, log, plugins);
         Inventory.InitializeLayout(time.GetUtcNow());
         Profiles = new ProfileFactory(() => Account, time);
         Gate = new BackendGate();
@@ -65,7 +67,7 @@ public sealed class PlayerServices : IDisposable
 /// </summary>
 public sealed class PlayerRegistry(HostDatabase database, AccountDirectory accounts, InventoryCatalog catalog, RaidScenarios scenarios, RaidFleet? raids,
     JsonEventLog log, TimeProvider time, int maxPartySize = RaidScenarios.RegularSquad, int partyConfirmSeconds = HostSettings.DefaultPartyConfirmSeconds,
-    FreeLoadoutConfig? freeLoadout = null, Func<int, int>? freeLoadoutRng = null) : IDisposable
+    FreeLoadoutConfig? freeLoadout = null, Func<int, int>? freeLoadoutRng = null, HostPlugins? plugins = null) : IDisposable
 {
     private readonly Dictionary<long, PlayerServices> _players = [];
     private readonly Lock _lock = new();
@@ -271,7 +273,7 @@ public sealed class PlayerRegistry(HostDatabase database, AccountDirectory accou
             {
                 _social.Parties.Disconnect(userId);
                 WentOffline?.Invoke(userId);
-            }, freeLoadout, freeLoadoutRng);
+            }, freeLoadout, freeLoadoutRng, plugins);
             _players.Add(userId, player);
             return player;
         }

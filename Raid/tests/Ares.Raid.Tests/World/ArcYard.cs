@@ -4,6 +4,7 @@ using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Loot;
 using Ares.Raid.World.Navigation;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.World;
 
@@ -32,6 +33,9 @@ internal sealed class ArcYard
 
     /// <summary>The players the ARCs can notice; none by default.</summary>
     public Func<IReadOnlyList<ArcSensedPlayer>>? Players { get; init; }
+
+    /// <summary>Where all players are, those too the ARCs cannot notice; without, where <see cref="Players"/> are.</summary>
+    public Func<IReadOnlyList<Vector3D>>? PlayerLocations { get; init; }
 
     /// <summary>Share of their normal sight range ARCs keep at a raid clock reading; without, 1.</summary>
     public Func<double, double>? SightScale { get; init; }
@@ -84,6 +88,7 @@ internal sealed class ArcYard
         return new WorldArcs(raid.State.Replication, raid.Imports, builds, Game.ArcDamage, Collision)
         {
             Players = Players,
+            PlayerLocations = PlayerLocations,
             SightScale = SightScale,
             HearingScale = HearingScale,
             Dormancy = Dormancy,

@@ -228,6 +228,42 @@ public sealed class RoundLightningTests
         Assert.True(session.Raid.Pickups.All[before].Destroyed);
     }
 
+    [Fact]
+    public void The_fossilized_lightning_carries_its_glow_component_when_configured()
+    {
+        const string GlowClass = "/Game/Pioneer/MapConditions/ElectromagneticStorm/BP_FossilizedLightningGlow.BP_FossilizedLightningGlow_C";
+        string fossil = TestGameData.Data.MapConditions[StormCondition].Lightning!.Fossil!;
+        ScriptedPlayer withGlow = Start(s_direct with { PlayerChance = 0, Fossil = fossil, FossilGlow = GlowClass, FossilEverySeconds = 1, FossilSeconds = 30 }, out double at);
+        int before = withGlow.Raid.Pickups.All.Count;
+        for (int step = 0; withGlow.Raid.Pickups.All.Count == before; step++)
+        {
+            Assert.True(step < 200);
+            withGlow.Service(at += 0.05);
+        }
+
+        WorldPickup glowing = withGlow.Raid.Pickups.All[before];
+        Assert.NotNull(glowing.ComponentClass);
+        Assert.Equal(glowing.Guid + 6, glowing.ExtraComponent);
+
+        WorldPickup plain = glowing with { ComponentClass = null };
+        ChannelBunch glowingBunch = withGlow.Raid.Pickups.InteractionBunch(glowing, 7);
+        ChannelBunch plainBunch = withGlow.Raid.Pickups.InteractionBunch(plain, 7);
+        Assert.True(glowingBunch.PayloadBits > plainBunch.PayloadBits);
+
+        ChannelBunch export = withGlow.Raid.Pickups.ExportBunch([withGlow.Raid.Pickups.Archetype, glowing.DataAsset, glowing.ComponentClass!.Value]);
+        Assert.True(export.PayloadBits > 0);
+
+        ScriptedPlayer withoutGlow = Start(s_direct with { PlayerChance = 0, Fossil = fossil, FossilGlow = null, FossilEverySeconds = 1, FossilSeconds = 30 }, out double plainAt);
+        int plainBefore = withoutGlow.Raid.Pickups.All.Count;
+        for (int step = 0; withoutGlow.Raid.Pickups.All.Count == plainBefore; step++)
+        {
+            Assert.True(step < 200);
+            withoutGlow.Service(plainAt += 0.05);
+        }
+
+        Assert.Null(withoutGlow.Raid.Pickups.All[plainBefore].ComponentClass);
+    }
+
     // A raider who stands in a raid with the lightning, with the time of the next service.
     private static ScriptedPlayer Start(LightningStorm lightning, out double at)
     {

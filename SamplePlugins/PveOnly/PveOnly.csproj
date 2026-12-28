@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Puts the libraries the plugin uses next to its DLL. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- ARES's own DLLs. Private="false" keeps them out of the plugin's folder: Raid has them already. -->
+  <ItemGroup Condition="'$(AresRaid)' != ''">
+    <Reference Include="$(AresRaid)/Ares.*.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Only for building the samples with ARES's source. A plugin of your own doesn't need this. -->
+  <ItemGroup Condition="'$(AresRaid)' == ''">
+    <ProjectReference Include="../../Raid/src/Ares.Raid.World/Ares.Raid.World.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

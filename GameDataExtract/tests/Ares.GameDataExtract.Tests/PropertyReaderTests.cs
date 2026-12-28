@@ -329,6 +329,27 @@ public sealed class PropertyReaderTests
     }
 
     [Fact]
+    public void Native_delegate_structs_decode_object_and_function_and_zero_to_null()
+    {
+        StructSchema schema = new("Holder",
+        [
+            new PropertyField("Callback", PropertyType.StructOf(StructSchema.NativeStruct("PartDamageEventCallback", NativeLayout.Delegate))),
+            new PropertyField("Empty", PropertyType.StructOf(StructSchema.NativeStruct("PartDamageEventCallback", NativeLayout.Delegate))),
+        ]);
+        byte[] block =
+        [
+            .. PropertyBlocks.Fragment(0, 2, zeroes: true, last: true), 0b10,
+            .. BitConverter.GetBytes(3), .. BitConverter.GetBytes((long)Name("Alpha")),
+        ];
+
+        PropertyBag bag = Read(block, schema, out int end);
+
+        Assert.Equal(new DelegateValue(new ObjectReference(3), "Alpha"), bag.Get<DelegateValue>("Callback"));
+        Assert.Equal(new DelegateValue(new ObjectReference(0), CookedPackage.NoneName), bag.Get<DelegateValue>("Empty"));
+        Assert.Equal(block.Length, end);
+    }
+
+    [Fact]
     public void A_bag_over_its_archetype_merges_structs_and_replaces_other_values()
     {
         StructSchema inner = new("Inner", [new PropertyField("X", PropertyType.Int32), new PropertyField("Y", PropertyType.Int32)]);

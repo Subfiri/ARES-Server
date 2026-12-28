@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Ares.Common.Control;
 using Ares.Common.Control.Server;
+using Ares.Common.Game.Plugins;
 using Ares.Common.Logging;
 using Ares.Common.Terminal;
 using Ares.Structs.Core;
@@ -27,7 +28,24 @@ internal sealed class HostConsole : OperatorConsole, ILoggerProvider
 
     /// <summary>Gives the commands the services they act on, once Host is built.</summary>
     /// <param name="services">The services.</param>
-    public void Attach(HostServices services) => _commands.Services = services;
+    /// <exception cref="PluginException">A plugin's command has a name that does not work or is taken.</exception>
+    public void Attach(HostServices services)
+    {
+        _commands.Services = services;
+        string[] names = [.. CommandNames];
+        foreach ((string plugin, ConsoleCommand command) in services.PluginCommands ?? [])
+        {
+            if (string.IsNullOrEmpty(command.Name) || command.Name.Any(char.IsWhiteSpace))
+            {
+                throw new PluginException($"plugin {plugin}: \"{command.Name}\" cannot be the name of a console command. It must be one word.");
+            }
+
+            if (names.Count(name => name.Equals(command.Name, StringComparison.OrdinalIgnoreCase)) != 1)
+            {
+                throw new PluginException($"plugin {plugin}: the console command {command.Name} exists already, in ARES or in another plugin.");
+            }
+        }
+    }
 
     public ILogger CreateLogger(string categoryName) => new ServiceLogger(Log, categoryName);
 

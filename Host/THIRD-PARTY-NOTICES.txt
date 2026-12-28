@@ -24,6 +24,7 @@ SimpleBase 4.0.2 -- Apache-2.0
 murmurhash 1.0.2 -- Apache-2.0
 Microsoft.Extensions.DependencyInjection / .DependencyInjection.Abstractions /
   Microsoft.Extensions.Logging.Abstractions 11.0.1 -- MIT
+Microsoft.CodeAnalysis / Microsoft.CodeAnalysis.CSharp 5.13.0 -- MIT
 
 The following license and notice texts are reproduced from the corresponding
 upstream repositories. MongoDB.Driver and MongoDB.Bson share the same license
@@ -46,6 +47,7 @@ https://github.com/ssg/SimpleBase/tree/4.0.2
 https://github.com/darrenkopp/murmurhash-net
 https://github.com/dotnet/runtime/tree/v11.0.1 (third-party notices of the .NET
   libraries: THIRD-PARTY-NOTICES.TXT there and in each Microsoft.Extensions package)
+https://github.com/dotnet/roslyn
 
 ==============================================================================
 MongoDB.Driver / LICENSE.md
@@ -1261,6 +1263,7 @@ If the Work includes a "NOTICE" text file as part of its distribution, then any 
 
 ==============================================================================
 Microsoft.Extensions (dotnet/runtime) / LICENSE.TXT
+Microsoft.CodeAnalysis (dotnet/roslyn) / License.txt (the same text)
 ==============================================================================
 
 The MIT License (MIT)

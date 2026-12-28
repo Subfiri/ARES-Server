@@ -10,6 +10,7 @@
       { "speed": 0.6, "turnRate": 0.7 },
       { "speed": 0.35, "turnRate": 0.5 }
     ],
+    "lean": { "slowest": 5, "fastest": 12, "settleSeconds": 0.8, "rate": 34.4 },
     "idleSpeed": 150,
     "alertSpeed": 300,
     "chaseSpeed": 789,

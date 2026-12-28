@@ -5,7 +5,14 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>ARES-Host</AssemblyName>
     <Description>ARES-Host is the ARC Raiders backend: sign-in, main menu, party, matchmaking and raid assignment.</Description>
+    <!-- The compiler's messages in thirteen more languages would add 6.6 MB. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+
+  <!-- Compiles plugins that come as source code. Loaded only for those. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Ares.Host.Tests" />

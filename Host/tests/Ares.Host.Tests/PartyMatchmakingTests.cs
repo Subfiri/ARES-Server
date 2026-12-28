@@ -160,12 +160,7 @@ public sealed class PartyMatchmakingTests : IAsyncLifetime
 
         string next = await _host.StartMatch(leaderBearer);
         await _host.Post("/v1/shared/social/party/leave", new { }, memberBearer);
-        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(5));
-        while (matches.Find(next) is not null)
-        {
-            await Task.Delay(10, timeout.Token);
-        }
+        await Waiting.Until(() => matches.Find(next) is null);
 
         Assert.Equal("FAILED", (await Status(next, leaderBearer)).GetProperty("matchState").GetString());
     }

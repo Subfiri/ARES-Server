@@ -13,7 +13,7 @@ public enum PlayerDeathCause : byte
     /// <summary>The bleed took the last downed health.</summary>
     BledOut = 1,
 
-    /// <summary>An operator killed the character.</summary>
+    /// <summary>An operator killed the character, outright or with damage.</summary>
     Operator = 2,
 
     /// <summary>The player left the raid without extracting: their character was killed where it stood.</summary>
@@ -35,6 +35,20 @@ public enum PlayerDeathCause : byte
     TimeExpired = 8,
 }
 
+/// <summary>What holds the bleed of a downed character; it runs again once nothing does.</summary>
+[Flags]
+public enum BleedHolds
+{
+    /// <summary>Nothing: a downed character bleeds.</summary>
+    None = 0,
+
+    /// <summary>The seat of an extraction capsule's pod.</summary>
+    Seat = 1,
+
+    /// <summary>An operator made the character invulnerable (<see cref="PlayerVitals.Invulnerable"/>).</summary>
+    Invulnerable = 2,
+}
+
 /// <summary>A character's death.</summary>
 /// <param name="At">The raid's world time of the death, in seconds.</param>
 /// <param name="Cause">What ended the character's life.</param>
@@ -54,7 +68,7 @@ public sealed partial class PlayerVitals
     private readonly DownedModifiers _downedModifiers;
     private readonly Func<double>? _clock;
     private PlayerDownedState? _downed;
-    private bool _bleedHeld;
+    private BleedHolds _bleedHolds;
     private bool _dbnoBleedBlocked;
 
     /// <summary>Raised when the character's life state changed (it went down, died or was revived), after the change.</summary>
@@ -65,6 +79,33 @@ public sealed partial class PlayerVitals
     /// player's round and their body) starts from it.
     /// </summary>
     public event Action<PlayerDeath>? Died;
+
+    /// <summary>Raised when the character becomes <see cref="Invulnerable"/>, which ends what stuns, gasses or holds it.</summary>
+    public event Action? MadeInvulnerable;
+
+    /// <summary>
+    /// The character is invulnerable: the raid's hits take nothing (<see cref="PlayerDamageLog"/>), nothing that affects it
+    /// besides damage starts (<see cref="CanBeAffected"/>), and downed it neither bleeds nor is knocked out.
+    /// </summary>
+    public bool Invulnerable
+    {
+        get => Volatile.Read(ref field);
+        internal set
+        {
+            Volatile.Write(ref field, value);
+            HoldBleed(BleedHolds.Invulnerable, value);
+            if (!value)
+            {
+                return;
+            }
+
+            Knockout = null;
+            MadeInvulnerable?.Invoke();
+        }
+    }
+
+    /// <summary>Whether something can stun, gas or grab the character: it is up and not <see cref="Invulnerable"/>.</summary>
+    public bool CanBeAffected => Status == PlayerStateStatus.Alive && !Invulnerable;
 
     /// <summary>The character's life state: <see cref="PlayerStateStatus.Alive"/>, <see cref="PlayerStateStatus.Dbno"/> or <see cref="PlayerStateStatus.Dead"/>.</summary>
     public PlayerStateStatus Status { get; private set; } = PlayerStateStatus.Alive;
@@ -143,24 +184,25 @@ public sealed partial class PlayerVitals
         downed.SetCrawling(crawling, now);
     }
 
-    /// <summary>Holds the bleed of the character from now on while it is downed, also when it only goes down later, or lets it run again.</summary>
-    /// <param name="held">Whether the bleed is held.</param>
-    public void HoldBleed(bool held)
+    /// <summary>
+    /// Holds the bleed of the character from now on while it is downed, also when it only goes down later, or stops holding
+    /// it: the bleed runs again once nothing else holds it.
+    /// </summary>
+    /// <param name="by">What holds the bleed.</param>
+    /// <param name="held">Whether it holds it.</param>
+    public void HoldBleed(BleedHolds by, bool held)
     {
         double now = Now();
         Advance(now);
-        if (held == _bleedHeld)
+        bool before = _bleedHolds != BleedHolds.None;
+        _bleedHolds = held ? _bleedHolds | by : _bleedHolds & ~by;
+        bool after = _bleedHolds != BleedHolds.None;
+        if (after == before || !IsDbno || _downed is not { } downed)
         {
             return;
         }
 
-        _bleedHeld = held;
-        if (!IsDbno || _downed is not { } downed)
-        {
-            return;
-        }
-
-        if (held)
+        if (after)
         {
             downed.AddBleedBlock(now);
         }
@@ -329,7 +371,7 @@ public sealed partial class PlayerVitals
     private void GoDown(double at, double dbnoHealth, PlayerDeathCause cause, long? attacker = null)
     {
         _downed = new PlayerDownedState(_downedData!, _downedSettings, at, dbnoHealth, _downedModifiers.BleedRate);
-        if (_bleedHeld)
+        if (_bleedHolds != BleedHolds.None)
         {
             _downed.AddBleedBlock(at);
         }

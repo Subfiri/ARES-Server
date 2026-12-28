@@ -34,5 +34,10 @@ public static class ExtractionShutdowns
     /// <returns>The text.</returns>
     public static LocalizedText WarningText(string titleKey) => new OrderedFormatText(
         new StringTableText(GameModeTexts, "ID_GAMEMODE_EXTRACTION_POINT_CLOSING_IN_FORMAT"),
-        [new StringTableText(ExtractionPointTexts, titleKey), new InvariantText("{0}")]);
+        [NameOf(titleKey), new InvariantText("{0}")]);
+
+    /// <summary>An extraction point's name, which the client shows in its own language.</summary>
+    /// <param name="titleKey">The name's key in their string table (<see cref="ExtractionPointPlacement.TitleKey"/>).</param>
+    /// <returns>The text.</returns>
+    public static LocalizedText NameOf(string titleKey) => new StringTableText(ExtractionPointTexts, titleKey);
 }

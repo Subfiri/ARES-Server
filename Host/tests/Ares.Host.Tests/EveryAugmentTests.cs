@@ -37,6 +37,9 @@ public sealed class EveryAugmentTests : IDisposable
             // Every place of the frame is served, the Auxiliary grenade place of the tiers above 1 included.
             InventoryItem selected = SelectedFrameItem(store);
             Assert.Equal(((StructuralItemSlots)TestCatalog.Definitions.ByAsset[frame].SlotConfig!).SlotAssetIds.Count, selected.Slots.Count);
+            IReadOnlyList<long> extra = TestCatalog.Definitions.ExtraBranches(frame);
+            int expectedAux = extra.Count > 0 ? TestCatalog.Definitions.ContainerSlots(frame, extra[0]) : 0;
+            Assert.Equal(expectedAux, TestCatalog.Real.LoadoutCapacity(store.Inventory.Loadout, InventoryArea.Auxiliary));
 
             Assert.True(PutAway(store, augment.InstanceId) == 200, name);
             Assert.Null(store.Inventory.Loadout.Augment);
@@ -142,6 +145,120 @@ public sealed class EveryAugmentTests : IDisposable
             TestCatalog.Definitions.ContainerSlots(TestCatalog.AugmentFrames[TestCatalog.Asset(name)], TestCatalog.Branches.SafePockets);
 
         static OwnedItem Duck() => new(Guid.NewGuid().ToString("D"), ItemTechnicalNames.RubberDuck, 1, OwnedItem.FullDurability, OwnedItem.FullDurability, "initial", 0);
+    }
+
+    [Fact]
+    public void Every_augment_auxiliary_slot_holds_allowed_items_and_persists_through_raid()
+    {
+        InventoryStore store = new(_database.Store, TestDatabase.UserId, TestCatalog.Real);
+        string[] withAux = [.. Augments.Where(name => TestCatalog.Definitions.ExtraBranches(TestCatalog.AugmentFrames[TestCatalog.Asset(name)]).Count > 0)];
+        Assert.NotEmpty(withAux);
+
+        foreach (string name in withAux)
+        {
+            long frame = TestCatalog.AugmentFrames[TestCatalog.Asset(name)];
+            long auxBranch = TestCatalog.Definitions.ExtraBranches(frame)[0];
+            ItemSlotArray auxLayout = TestCatalog.Definitions.Container(frame, auxBranch);
+            SingleItemSlot auxSlotDef = (SingleItemSlot)TestCatalog.Definitions.ByAsset[auxLayout.SlotAssetId].SlotConfig!;
+            long allowedAsset = auxSlotDef.AllowedSlotAssetIds.First(TestCatalog.Definitions.SupportsCarriedItem);
+            string allowedType = TestCatalog.Real.TechnicalName(allowedAsset);
+
+            OwnedItem augment = Augment(name);
+            OwnedItem grenade = new(Guid.NewGuid().ToString("D"), allowedType, 1, OwnedItem.FullDurability, OwnedItem.FullDurability, "initial", 0);
+            OwnedItem metal = new(Guid.NewGuid().ToString("D"), ItemTechnicalNames.MetalParts, 1, OwnedItem.FullDurability, OwnedItem.FullDurability, "initial", 0);
+            store.Import(PlayerInventory.Empty with
+            {
+                Stash = new PlayerStash(TestCatalog.StashContainer, [grenade, metal]),
+                Loadout = PlayerInventory.Empty.Loadout with { Augment = augment },
+            }, store.Inventory.Revision);
+
+            // Locate the selected frame's Auxiliary slot 0 in the snapshot.
+            IReadOnlyList<InventoryItem> items = store.Snapshot.Items;
+            InventoryItem frameItem = items.Single(item => item.InstanceId == items.Single(node => node.GameAssetId == TestCatalog.FrameSlot).Slots[0]);
+            InventoryItem auxBranchNode = items.Single(item => frameItem.Slots.Contains(item.InstanceId) && item.GameAssetId == auxBranch);
+            InventoryItem auxContainerNode = items.Single(item => item.InstanceId == auxBranchNode.Slots[0]);
+            string auxSlotId = auxContainerNode.Slots[0];
+
+            // Disallowed items are rejected; allowed items move into Auxiliary.
+            Assert.DoesNotContain(TestCatalog.Asset(ItemTechnicalNames.MetalParts), auxSlotDef.AllowedSlotAssetIds);
+            Assert.Equal(400, Move(store, metal.InstanceId, auxSlotId));
+            Assert.Equal(200, Move(store, grenade.InstanceId, auxSlotId));
+            Assert.Equal(grenade.InstanceId, store.Inventory.Loadout.Auxiliary.Items.Single().InstanceId);
+            Assert.Equal(0, store.Inventory.Loadout.Auxiliary.Items.Single().Slot);
+
+            // Auxiliary item is reserved in the raid handoff and comes home on extraction.
+            string ticket = Guid.NewGuid().ToString("D");
+            PlayerLoadout loadout = store.Reserve(ticket);
+            Assert.Contains(loadout.Items, item => item.InstanceId == grenade.InstanceId);
+
+            InventoryItem broughtAug = loadout.Items.Single(item => item.InstanceId == augment.InstanceId);
+            InventoryItem broughtGrenade = loadout.Items.Single(item => item.InstanceId == grenade.InstanceId);
+            RaidResult extracted = new(ticket, TestDatabase.UserId, store.Snapshot.Revision, RaidOutcomes.Extracted,
+                [new CarriedItem(CarriedPlaces.Augment, 0, broughtAug), new CarriedItem(CarriedPlaces.Auxiliary, 0, broughtGrenade)]);
+            Assert.Equal(RaidSettlement.Saved, store.Settle(extracted, DateTimeOffset.UnixEpoch));
+            Assert.Equal(grenade.InstanceId, store.Inventory.Loadout.Auxiliary.Items.Single().InstanceId);
+
+            // On a lost raid, Auxiliary items are lost.
+            string lostTicket = Guid.NewGuid().ToString("D");
+            PlayerLoadout lostLoadout = store.Reserve(lostTicket);
+            RaidResult lost = new(lostTicket, TestDatabase.UserId, lostLoadout.Revision, RaidOutcomes.Lost, []);
+            Assert.Equal(RaidSettlement.Saved, store.Settle(lost, DateTimeOffset.UnixEpoch));
+            Assert.Empty(store.Inventory.Loadout.Auxiliary.Items);
+        }
+    }
+
+    [Fact]
+    public void Removing_or_swapping_augment_with_item_in_auxiliary_slot_requires_moving_it_out()
+    {
+        InventoryStore store = new(_database.Store, TestDatabase.UserId, TestCatalog.Real);
+        string withAuxName = Augments.First(name => TestCatalog.Definitions.ExtraBranches(TestCatalog.AugmentFrames[TestCatalog.Asset(name)]).Count > 0);
+        string withoutAuxName = Augments.First(name => TestCatalog.Definitions.ExtraBranches(TestCatalog.AugmentFrames[TestCatalog.Asset(name)]).Count == 0);
+        long frame = TestCatalog.AugmentFrames[TestCatalog.Asset(withAuxName)];
+        long auxBranch = TestCatalog.Definitions.ExtraBranches(frame)[0];
+        ItemSlotArray auxLayout = TestCatalog.Definitions.Container(frame, auxBranch);
+        SingleItemSlot auxSlotDef = (SingleItemSlot)TestCatalog.Definitions.ByAsset[auxLayout.SlotAssetId].SlotConfig!;
+        string allowedType = TestCatalog.Real.TechnicalName(auxSlotDef.AllowedSlotAssetIds.First(TestCatalog.Definitions.SupportsCarriedItem));
+
+        OwnedItem augWithAux = Augment(withAuxName);
+        OwnedItem augWithoutAux = Augment(withoutAuxName);
+        OwnedItem grenade = new(Guid.NewGuid().ToString("D"), allowedType, 1, OwnedItem.FullDurability, OwnedItem.FullDurability, "initial", 0);
+        store.Import(PlayerInventory.Empty with
+        {
+            Stash = new PlayerStash(TestCatalog.StashContainer, [augWithoutAux, grenade]),
+            Loadout = PlayerInventory.Empty.Loadout with { Augment = augWithAux },
+        }, store.Inventory.Revision);
+
+        IReadOnlyList<InventoryItem> items = store.Snapshot.Items;
+        InventoryItem frameItem = items.Single(item => item.InstanceId == items.Single(node => node.GameAssetId == TestCatalog.FrameSlot).Slots[0]);
+        InventoryItem auxBranchNode = items.Single(item => frameItem.Slots.Contains(item.InstanceId) && item.GameAssetId == auxBranch);
+        string auxSlotId = items.Single(item => item.InstanceId == auxBranchNode.Slots[0]).Slots[0];
+        Assert.Equal(200, Move(store, grenade.InstanceId, auxSlotId));
+
+        // Taking off the augment alone leaves the Auxiliary item without a container, so it is refused.
+        Assert.Equal(400, PutAway(store, augWithAux.InstanceId));
+        Assert.Equal(augWithAux.InstanceId, store.Inventory.Loadout.Augment?.InstanceId);
+        Assert.Equal(grenade.InstanceId, store.Inventory.Loadout.Auxiliary.Items.Single().InstanceId);
+
+        // Swapping to an augment without an Auxiliary slot alone is also refused.
+        string augmentSlotId = store.Snapshot.Items.Single(item => item.GameAssetId == TestCatalog.AugmentContentSlot).InstanceId;
+        string stashSlotId = store.Snapshot.Items.Single(item => item.GameAssetId == TestCatalog.StashContainer).Slots[0];
+        int swapAlone = store.Commit(new InventoryOperationsRequest([
+            new SetItemParents(augWithAux.InstanceId, [stashSlotId]),
+            new SetItemParents(augWithoutAux.InstanceId, [augmentSlotId]),
+        ], Guid.NewGuid().ToString("D")), DateTimeOffset.UnixEpoch).StatusCode;
+        Assert.Equal(400, swapAlone);
+        Assert.Equal(augWithAux.InstanceId, store.Inventory.Loadout.Augment?.InstanceId);
+        Assert.Equal(grenade.InstanceId, store.Inventory.Loadout.Auxiliary.Items.Single().InstanceId);
+
+        // Moving the grenade out to stash in the same batch as removing the augment succeeds.
+        int removeBoth = store.Commit(new InventoryOperationsRequest([
+            new SetItemParents(grenade.InstanceId, [stashSlotId]),
+            new SetItemParents(augWithAux.InstanceId, [stashSlotId]),
+        ], Guid.NewGuid().ToString("D")), DateTimeOffset.UnixEpoch).StatusCode;
+        Assert.Equal(200, removeBoth);
+        Assert.Null(store.Inventory.Loadout.Augment);
+        Assert.Empty(store.Inventory.Loadout.Auxiliary.Items);
+        Assert.Contains(store.Inventory.Stash.Items, item => item.InstanceId == grenade.InstanceId);
     }
 
     private static OwnedItem Augment(string type) => new(Guid.NewGuid().ToString("D"), type, 1, OwnedItem.FullDurability, OwnedItem.FullDurability, "initial", 0);

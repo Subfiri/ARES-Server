@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Plugins;
 using Ares.Structs.Net.Replication;
 
 namespace Ares.Common.Control;
@@ -147,8 +148,14 @@ public static class AllocationApi
     /// <summary>Appearance update endpoint path.</summary>
     public const string AppearancePath = "/allocations/appearance";
 
-    /// <summary>Largest request or response body, in bytes.</summary>
+    /// <summary>Largest request, and largest response without what plugins add to it, in bytes.</summary>
     public const int MaximumBodyBytes = 262144;
+
+    /// <summary>
+    /// Largest response, in bytes: what plugins add to the results of a party has room of its own, for more players than a party holds, so it
+    /// cannot make a response too large.
+    /// </summary>
+    public const int MaximumResponseBytes = MaximumBodyBytes + (16 * PluginResults.MaximumPlayerBytes);
 
     /// <summary>camelCase JSON; missing or null required members are rejected.</summary>
     public static JsonSerializerOptions JsonOptions { get; } = new()

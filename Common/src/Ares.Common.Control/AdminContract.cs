@@ -69,6 +69,9 @@ public static class AdminApi
     /// <summary>Hides a player from ARCs and from the other players, or shows them again.</summary>
     public const string Vanish = "vanish";
 
+    /// <summary>Keeps a player from losing health or shield to anything but an operator's commands, or ends it.</summary>
+    public const string God = "god";
+
     /// <summary>Deals damage of a damage type to a player's body, through their shield as any hit.</summary>
     public const string Damage = "damage";
 
@@ -109,8 +112,8 @@ public static class AdminApi
     public const string Busy = "raid_busy";
 
     /// <summary>Command names.</summary>
-    public static IReadOnlyList<string> Commands { get; } = [Players, Teleport, TeleportToLoot, SpawnLoot, SpawnItem, SpawnArc, SpawnArcAt, DespawnArcs, ArcBreak, ArcKill, ArcAlert, ArcShoot, ArcLift, Extract, Vanish, Damage, Heal, Down, Kill,
-        Revive, TimeLeft];
+    public static IReadOnlyList<string> Commands { get; } = [Players, Teleport, TeleportToLoot, SpawnLoot, SpawnItem, SpawnArc, SpawnArcAt, DespawnArcs, ArcBreak, ArcKill, ArcAlert, ArcShoot, ArcLift, Extract, Vanish, God, Damage, Heal, Down,
+        Kill, Revive, TimeLeft];
 
     /// <summary>Commands that act on one player, and where the player is among their arguments.</summary>
     public static IReadOnlyDictionary<string, int> PlayerArgument { get; } = new Dictionary<string, int>(StringComparer.Ordinal)
@@ -124,6 +127,7 @@ public static class AdminApi
         [ArcShoot] = 1,
         [Extract] = 0,
         [Vanish] = 0,
+        [God] = 0,
         [Damage] = 0,
         [Heal] = 0,
         [Down] = 0,
@@ -152,8 +156,9 @@ public static class AdminApi
         "arc-lift <arc> <metres> [m/s] [metres-ahead]  Carry an ARC straight up (at 3 m/s by default), then ahead, and back down to where it was, as a platform to stand on",
         "extract <player>  Extract a player on the spot: they keep their whole loadout, as after an elevator",
         "vanish <player> [on|off]  Hide a player from ARCs and other players, or show them again (toggles without on/off)",
+        "god <player> [on|off]  Let nothing hurt, push or stun a player until the raid ends, or turn that off (on without on/off); ARCs and raiders still attack them, and damage, down and kill still work",
         $"damage <player> <amount> [type]  Deal damage to a player's body, through their shield (type {string.Join(", ", DamageTypes)}; Blunt by default)",
-        "heal <player> [amount]  Heal a player by an amount, or to full health",
+        "heal <player> [amount]  Heal a player who is up by an amount, or to full health",
         "down <player>  Down a player with full downed health, even when damage is not lethal: they bleed out unless revived",
         "kill <player>  Kill a player on the spot, even when damage is not lethal",
         "revive <player>  Revive a downed player",

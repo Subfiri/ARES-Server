@@ -132,6 +132,9 @@ public sealed partial class PlayerHealing
         };
     }
 
+    /// <summary>Called with every heal an item gave the character and the health they gained.</summary>
+    internal Action<HealingItemDefinition, double>? Healed { get; set; }
+
     /// <summary>The heals over time running, oldest first.</summary>
     public IReadOnlyList<HealOverTimeRun> HealsOverTime => _heals;
 
@@ -217,7 +220,7 @@ public sealed partial class PlayerHealing
                 break;
             }
             case HealingEffectKind.Health:
-                LogUse(item, _vitals.Heal(item.Amount), before);
+                LogUse(item, Heal(item, item.Amount), before);
                 break;
             case HealingEffectKind.Shield when item.OverTime:
             {
@@ -360,6 +363,18 @@ public sealed partial class PlayerHealing
         CancelStamina();
     }
 
+    // Gives health back through an item; returns how much the character gained.
+    private double Heal(HealingItemDefinition item, double amount)
+    {
+        double healed = _vitals.Heal(amount);
+        if (healed > 0)
+        {
+            Healed?.Invoke(item, healed);
+        }
+
+        return healed;
+    }
+
     // Applies the heals due by the frame, none on the application frame and none once health is full; returns why the heal
     // ended, if it did.
     private string? Step(HealOverTimeRun run, uint frame)
@@ -369,7 +384,7 @@ public sealed partial class PlayerHealing
         while (run.Executed < due && !_vitals.IsFullHealth)
         {
             double previous = _vitals.Health;
-            run.Healed += _vitals.Heal(run.Heal.PerExecution);
+            run.Healed += Heal(run.Item, run.Heal.PerExecution);
             run.Executed++;
             _ticks.Enqueue(new HealTick(run.Heal.PerExecution, previous, _vitals.Health));
             if (_ticks.Count > TickCapacity)

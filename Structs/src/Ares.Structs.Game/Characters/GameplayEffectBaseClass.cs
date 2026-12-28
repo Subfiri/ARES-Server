@@ -14,6 +14,7 @@ public sealed record GameplayEffectBaseClass(GameplayEffectDurationPolicy Durati
     public static IReadOnlyDictionary<string, GameplayEffectBaseClass> ByPath { get; } = new Dictionary<string, GameplayEffectBaseClass>(StringComparer.Ordinal)
     {
         [GameplayEffectSchemas.GameplayEffectClass] = new(GameplayEffectDurationPolicy.Instant, []),
+        [GameplayEffectSchemas.ConstructableGameplayEffectClass] = new(GameplayEffectDurationPolicy.Instant, []),
         [CharacterSkillAssets.EffectClass] = new(GameplayEffectDurationPolicy.Infinite, [CharacterSkillAssets.EffectTag]),
         [CharacterSkillAssets.LevelableEffectClass] = new(GameplayEffectDurationPolicy.Infinite, [CharacterSkillAssets.EffectTag]),
     };

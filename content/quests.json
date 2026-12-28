@@ -15,13 +15,27 @@
     ]
   },
   {
+    "gameAssetId": 270411957,
+    "ownerGameAssetId": 0,
+    "hidden": true,
+    "autoAccept": true,
+    "autoComplete": true,
+    "questEdges": [],
+    "acceptRewardPackage": {"rewardedItems": []},
+    "completeRewardPackage": {"rewardedItems": []},
+    "rootObjectiveGameAssetId": 819093792,
+    "questObjectiveNodes": [
+      {"gameAssetId": 819093792, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 1, "mapIds": [594749606], "parameters": [{"name": "POIVolume", "value": "622524548"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "true"}], "type": "VisitPOI"}}
+    ]
+  },
+  {
     "gameAssetId": 848824044,
     "ownerGameAssetId": -284744277,
     "imageId": -1045822905,
     "mapIds": [594749606, 1519485851, -2024805679],
     "voiceOver": "NomadsOutskirtsBunker",
     "onClaimVideoTag": "UI.Video.QuestOutro.TheFirstNomads",
-    "questEdges": [],
+    "questEdges": [{"questGameAssetId": 270411957, "requiredState": "COMPLETED"}],
     "acceptRewardPackage": {"rewardedItems": []},
     "completeRewardPackage": {"rewardedItems": [{"gameAssetId": 637354931, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": -828273506, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": -1561038837, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1672558715, "amount": 8000, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
     "rootObjectiveGameAssetId": 902238665,

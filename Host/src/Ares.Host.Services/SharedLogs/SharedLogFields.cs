@@ -52,14 +52,14 @@ internal static class SharedLogFields
         account_register action addresses admin air alive allocated_mb angle_deg arc arc_channels arc_damage arc_failures arc_frames arcs arcs_ready area area_loot_values
         arrival_collision assigned_ssrc attempts audio_level audio_levels audio_ssrc average average_ms awareness backlog beacon_debris beacon_drops
         beacon_panels bird_flocks blackboard_frames breach_requests bridges bullet_hits bunker buried_loot buttons bytes cancelled_breaches cancelled_descents cause
-        class classes clearness client_ui_event clock collisions completed_descents connections containers count crashed_arcs crowded_out csrc_count cursor deaths
+        class classes clearness client_ui_event clock collisions completed_descents connections containers content_changes content_layer count crashed_arcs crowded_out csrc_count cursor deaths
         decided_by_rule declared_bytes delivered delivery departure descents distance_m door_breaches door_presses door_unlocks doors_held_open dtls_role
         dtls_started elevator_calls elevator_changes elevator_departures elevator_descents elevator_requests elevator_states elevators_ready
         emote_activations engaged error_code error_view experience explore extension_profile extraction_calls extraction_departures
         extraction_point_changes extraction_point_states extraction_points_ready extraction_requests extractor_version file fill_seconds finds
         fingerprint_matches first_byte flash_freezes food forced free_standing from from_target game_build game_data game_sign_in gc gen0 gen1 gen2
         grab_removals grounded harvester_core harvester_lockers hatch_exits hatch_states hatch_unlocks hatches_ready header_bytes height
-        height_fields held_back hidden_fields hidden_line hidden_lines high hits hook_throws http_error husks ice_walls identity_tokens ignored_door_requests input
+        height_fields held_back hidden_fields hidden_line hidden_lines high hits hook hook_throws http_error husks ice_walls identity_tokens ignored_door_requests input
         input_ahead_of_clock input_decode_error input_decode_failures input_equip_change input_equip_target input_frame input_position
         input_weapon_flags input_yaw_degrees interrupted interrupted_grab_removals interrupted_knockouts inventory_moves inventory_reservation issued
         items items_dropped kind knockouts ladders_in_progress ladders_ready landed_extractors landed_probes largest_oversized_bits largest_oversized_channel
@@ -68,13 +68,14 @@ internal static class SharedLogFields
         loop_ms loose loot_channel_opens loot_channels loot_failed loot_failures loot_ready loot_requests loot_value loot_waiting low map map_collision
         map_condition map_conditions_without_map maps matchmaking max max_attempts max_channel max_ms max_players max_send_wait_ms medium members
         milliseconds missing_door_keys missing_hatch_keys missing_items missing_settings modal mode moves_over_limit moving_ground navigation network_clients
-        network_version next node notified observed off offer offline oldest_pending_ms outcome oversized parent_area parts_destroyed payload_bytes
-        payload_type phase pickup_channels pickup_requests pickups_ready pickups_taken pid placed placements planned player_data player_phase
+        network_version next node notified observed off offer offline oldest_pending_ms outcome overruled_plugin oversized parent_area parts_destroyed patched_methods payload_bytes
+        payload_type phase pickup_channels pickup_requests pickups_ready pickups_taken pid placed placements planned player_data player_phase plugin plugin_check plugin_settings plugins
+        plugins_off plugins_with_code
         position_jump position_jumps position_reseed_detail position_reseed_kinds position_reseed_last position_reseed_worst position_reseeds
         power_circuits power_generators previous_navigation probe_states probe_use probes_ready purpose quest_goals quest_objects quick_item_frame_holds
         quick_item_last_hold quick_item_requests raid_appearance raid_arc_alertness raid_arc_back_out raid_arc_call raid_arc_damage raid_arc_died
         raid_arc_ground_fire raid_arc_inside raid_arc_jump raid_arc_laser raid_arc_leap raid_arc_missile raid_arc_part_destroyed raid_arc_ram raid_arc_shield
-        raid_arc_shockwave raid_arc_shot raid_arc_shotgun raid_arc_shrapnel raid_arc_staggered raid_arc_stomp raid_arc_throw_off raid_arc_wreck_press_rejected raid_bullet_hit raid_capacity raid_carry raid_clock_pause raid_event raid_landing raid_loot
+        raid_arc_shockwave raid_arc_shot raid_arc_shotgun raid_arc_shrapnel raid_arc_spawned raid_arc_staggered raid_arc_stomp raid_arc_throw_off raid_arc_wreck_press_rejected raid_bullet_hit raid_capacity raid_carry raid_clock_pause raid_event raid_landing raid_loot
         raid_loot_open raid_photo raid_pickup raid_player_damage raid_player_heal raid_player_life raid_players raid_results_unsettled raid_server raid_sky_lights
         raid_slot raid_weather receive refused_downed_interactions refused_interaction_requests refused_quest_change refused_skill_change refused_upgrade
         rejected_emote_calls rejected_inventory_log rejected_inventory_requests reload_log reloads_completed reported_speed requested round
@@ -83,7 +84,7 @@ internal static class SharedLogFields
         simulated_speed simulated_stance skipped_by_group_cap skipped_by_limiter skipped_by_roll skipped_class_disabled skipped_class_unsupported
         skipped_group_not_picked skipped_inactive_layer skipped_no_container_type skipped_no_place skipped_nothing_to_hold skipped_unsupported_class
         slope slope_degrees slot slow social_block social_friendship socket_error sockets source spawned spawned_by_loot_value spawners speed split
-        split_unreliable ssrc started state state_machine station_offer_path status supply_depots target time to total tower_boxes transport undecoded
+        split_unreliable ssrc started state state_machine station_offer_path status stuck_seconds supply_depots target time times to total tower_boxes transport undecoded
         unexpected_error unknown_interaction_requests unlock_requests unresolved untiered voice_bad_message voice_credentials
         voice_first_rtp voice_join voice_join_rejected voice_leave voice_media voice_media_error voice_server voice_session voice_stray_datagram
         voice_unknown_message world would_hit yaw_degrees zipline_attaches zipline_launchers ziplines_ready
@@ -109,7 +110,7 @@ internal static class SharedLogFields
         (SharedLogField.Trace, "exception"),
         (SharedLogField.Members, "not_sent placeholder_classes raid_traffic sections_ms unhandled_calls unreliable_not_sent"),
         (SharedLogField.SentMembers, "body_types nested_keys string_lengths"),
-        (SharedLogField.Hidden, "extension_hex mongodb_database quest_request_body raid_bullet_call_hex refused_batch_operations undecoded_batch_operation"),
+        (SharedLogField.Hidden, "extension_hex mongodb_database plugin_exception plugin_message quest_request_body raid_bullet_call_hex refused_batch_operations undecoded_batch_operation"),
     }.SelectMany(group => group.Names.Split([' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries), (group, name) => KeyValuePair.Create(name, group.Field)).ToFrozenDictionary();
 
     /// <summary>The names of all fields.</summary>

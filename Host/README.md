@@ -1,6 +1,6 @@
 # ARES-Host
 
-[Back to ARES-Server](../README.md) · [Contributing](../CONTRIBUTE.md)
+[Back to ARES-Server](../README.md) · [Contributing](../CONTRIBUTING.md)
 
 The backend the game signs in to: accounts, the main menu, friends and parties, voice chat, the inventory and matchmaking.
 It keeps players in MongoDB and starts a Raid process for each raid.
@@ -23,6 +23,7 @@ It keeps players in MongoDB and starts a Raid process for each raid.
 | `Social`, `Voice` | Friends, blocks, parties and chat; voice rooms and their audio |
 | `Persistence` | MongoDB |
 | `Content` | What the game expects besides items to reach its menu: settings, level groups, a new player's defaults |
+| `Plugins` | `HostPlugin`: what the code of a [plugin](../docs/plugins.md) can do in Host, and `HostPlugins`, which calls it |
 | `Status`, `Telemetry` | Server information for launchers; the game's telemetry calls |
 | `SharedLogs` | Copies of a log without personal data. `SharedLogFields` lists every field of the servers' logs and what it holds; a new field goes there |
 

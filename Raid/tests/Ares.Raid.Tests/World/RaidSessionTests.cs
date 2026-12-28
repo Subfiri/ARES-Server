@@ -33,30 +33,48 @@ public sealed class RaidSessionTests
     // the quest objects in the first levels, which are not for everyone, the zipline launcher in the first door's level, the bridges with their levers there, the supply depot there,
     // and the crashed ARC Couriers and Probes near the start. The channels and object ids leave room for the flooded powerhouse's
     // two doors, their exploit prevention area and their power station, whose level the player doesn't see.
-    private const string ReferenceTrace = "eb79cebe2aee66120ba3df6f71fdbdac89424084172f308e522eeef12c17cfdc";
+    internal const string ReferenceTrace = "e0a35c3d5c012833e4b2b808362f53e63f8520a5a1e370cdf8a2ca9f1b65059a";
 
     [Fact]
     public void A_scripted_session_sends_the_reference_bunches()
     {
         ScriptedPlayer session = new();
-        session.Possess();
-        foreach (double at in (double[])[100.0, 103.0, 106.0, 110.0, 121.0, 121.5, 122.0])
-        {
-            session.Service(at);
-        }
-
-        session.Input(30, 33, session.Door.Buttons[0]);
-        foreach (double at in (double[])[122.5, 123.0, 125.0, 125.5])
-        {
-            session.Service(at);
-        }
+        string trace = PlayReference(session);
 
         Assert.Equal(DeliveryPhase.Possessed, session.Channels.Phase);
         Assert.True(session.Player.PossessionAcknowledged);
         Assert.Equal((1, 0, 0), (session.Channels.DoorPresses, session.Channels.IgnoredDoorRequests, session.Channels.InputDecodeFailures));
         Assert.Equal(DoorOpenState.Open, session.Raid.DoorStates.Get(session.Door.Index).State.Open);
-        string trace = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', session.Trace) + "\n")));
         Assert.True(trace == ReferenceTrace, $"The trace is {trace}");
+    }
+
+    // Plays the session of the reference trace, with the raid's own ticks when asked to, and returns the trace of what the server sent.
+    internal static string PlayReference(ScriptedPlayer session, bool ticks = false)
+    {
+        session.Possess();
+        foreach (double at in (double[])[100.0, 103.0, 106.0, 110.0, 121.0, 121.5, 122.0])
+        {
+            Serve(at);
+        }
+
+        session.Input(30, 33, session.Door.Buttons[0]);
+        foreach (double at in (double[])[122.5, 123.0, 125.0, 125.5])
+        {
+            Serve(at);
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', session.Trace) + "\n")));
+
+        void Serve(double at)
+        {
+            if (ticks)
+            {
+                session.Now = at;
+                session.Worlds.Tick(at);
+            }
+
+            session.Service(at);
+        }
     }
 
     [Fact]

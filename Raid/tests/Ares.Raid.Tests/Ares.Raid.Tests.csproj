@@ -7,4 +7,23 @@
     <ProjectReference Include="../../../Common/tests/Ares.Common.Testing/Ares.Common.Testing.csproj" />
   </ItemGroup>
 
+  <!-- The sample plugin for raids. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../SamplePlugins/PveOnly/PveOnly.csproj" />
+  </ItemGroup>
+
+  <!-- The sample plugin that uses Harmony, in a folder of its own. Only a raid of its own loads it: its patch would reach every test here. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../SamplePlugins/SofterFalls/SofterFalls.csproj" ReferenceOutputAssembly="false" Private="false"
+                      OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" TargetPath="softer-falls/SofterFalls.dll" />
+    <Content Include="../../../SamplePlugins/SofterFalls/*.json" LinkBase="softer-falls" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The sample plugin for both servers, in a folder of its own as an operator installs it. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../SamplePlugins/Permadeath/Raid/Permadeath.Raid.csproj" ReferenceOutputAssembly="false" Private="false"
+                      OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" TargetPath="permadeath/Permadeath.Raid.dll" />
+    <Content Include="../../../SamplePlugins/Permadeath/*.json" LinkBase="permadeath" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

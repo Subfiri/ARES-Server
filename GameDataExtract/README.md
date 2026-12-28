@@ -1,6 +1,6 @@
 # ARES-GameDataExtract
 
-[Back to ARES-Server](../README.md) · [Running it](../docs/game-data.md) · [Contributing](../CONTRIBUTE.md)
+[Back to ARES-Server](../README.md) · [Running it](../docs/game-data.md) · [Contributing](../CONTRIBUTING.md)
 
 Reads an installed game and writes the game data files Host and Raid load. It only reads the install.
 

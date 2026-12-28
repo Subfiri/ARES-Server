@@ -161,7 +161,8 @@ internal sealed class PlayerBullets
             }
             else
             {
-                hits.AddNote(string.Create(CultureInfo.InvariantCulture, $"{report.Shooter} bullet {report.Projectile}: no shot fired it"));
+                string why = weapons.FromLauncher(report.Projectile) ? "a launcher's round, which the raid flies itself" : "no shot fired it";
+                hits.AddNote(string.Create(CultureInfo.InvariantCulture, $"{report.Shooter} bullet {report.Projectile}: {why}"));
             }
         }
 

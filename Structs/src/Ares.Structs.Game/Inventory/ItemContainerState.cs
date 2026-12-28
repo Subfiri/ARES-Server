@@ -164,8 +164,8 @@ public sealed record ItemContainerState(int Id, IReadOnlyList<ContainerItem?> It
         List<PendulumValue> values =
         [
             new PendulumIntegerValue(InventoryBlackboard.AmountField, (ulong)item.Amount),
-            new PendulumIntegerValue(InventoryBlackboard.QualityField, (ulong)item.Quality + 128),
-            new PendulumIntegerValue(InventoryBlackboard.DurabilityField, (ulong)Math.Round(item.Durability * InventoryBlackboard.DurabilityScale) + 128),
+            new PendulumIntegerValue(InventoryBlackboard.QualityField, SignedByte(checked((sbyte)item.Quality))),
+            new PendulumIntegerValue(InventoryBlackboard.DurabilityField, SignedByte(ItemDurability.Quantize(item.Durability))),
             new PendulumIntegerValue(InventoryBlackboard.AssetIndexField, item.AssetIndex),
             new PendulumIntegerValue(InventoryBlackboard.AmmoField, (ulong)item.AmmoInClip),
         ];
@@ -196,4 +196,6 @@ public sealed record ItemContainerState(int Id, IReadOnlyList<ContainerItem?> It
     }
 
     private static ulong Signed(int value) => (uint)value ^ 0x80000000U;
+
+    private static ulong SignedByte(sbyte value) => (ulong)(value - sbyte.MinValue);
 }

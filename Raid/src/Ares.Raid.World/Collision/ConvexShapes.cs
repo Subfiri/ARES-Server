@@ -151,6 +151,28 @@ internal readonly record struct TriangleShape(Double3 A, Double3 B, Double3 C) :
     public Double3 Maximum => Double3.Max(Double3.Max(A, B), C);
 }
 
+/// <summary>The convex shape around a few corners. It names no axes to push something out along: how deep something is inside it is not known.</summary>
+internal readonly record struct CornersShape(Double3[] Points) : IConvexShape
+{
+    public int PenetrationAxisCount => 0;
+
+    public Double3 Support(Double3 direction)
+    {
+        (Double3 farthest, double along) = (Points[0], double.NegativeInfinity);
+        foreach (Double3 point in Points)
+        {
+            if (Double3.Dot(point, direction) is var reach && reach > along)
+            {
+                (farthest, along) = (point, reach);
+            }
+        }
+
+        return farthest;
+    }
+
+    public int PenetrationAxes(Double3 segment, Span<Double3> axes) => 0;
+}
+
 /// <summary>
 /// Boxes, spheres and capsules of a placed body in the placement's frame: the placement's translation and rotation
 /// removed, its scale applied. They stay rigid under any scale. Centres scale with the full scale. A box keeps its

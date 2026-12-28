@@ -12,10 +12,32 @@ public sealed class ReplicationCatalogTests
     [Fact]
     public void Catalog_holds_every_class_and_property()
     {
-        // 249 classes with replication data plus the package, world and level classes.
-        Assert.Equal(252, Catalog.Classes.Count);
-        Assert.Equal(1938, Catalog.Properties.Count);
+        // 253 classes with replication data plus the package, world and level classes.
+        Assert.Equal(256, Catalog.Classes.Count);
+        Assert.Equal(1987, Catalog.Properties.Count);
         Assert.Equal(30, Catalog.ReferenceClasses.Count);
+    }
+
+    [Fact]
+    public void Remote_effect_calls_have_the_games_numbers()
+    {
+        string[] calls =
+        [
+            FunctionNames.ClientSpawnEffect,
+            FunctionNames.ClientSpawnEffectDataAsset,
+            FunctionNames.ClientSpawnMeleeHitEffect,
+            FunctionNames.ClientSpawnProjectileImpactDetonation,
+            FunctionNames.ClientSpawnSound,
+            FunctionNames.ClientSpawnSoundFromActor,
+            FunctionNames.ClientSpawnWeaponSound,
+            FunctionNames.ClientStopWeaponSound,
+        ];
+
+        NetFieldTable table = Catalog.FieldTable(ClassPaths.RemoteEffectPlayerProxy);
+
+        // The first two fields are the properties every component replicates.
+        Assert.Equal(Enumerable.Range(2, calls.Length), calls.Select(call => table.Field(call).Index));
+        Assert.Equal(2 + calls.Length, table.Count);
     }
 
     [Fact]

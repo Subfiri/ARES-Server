@@ -12,7 +12,10 @@ namespace Ares.Structs.Game.Enemies;
 /// <param name="Mode"><see cref="ArcTurretAim.Tracking"/> or <see cref="ArcTurretAim.Locked"/>.</param>
 /// <param name="AimPoint">The locked aim point, in centimetres.</param>
 /// <param name="UnknownOffsets">Three quantized values around <see cref="ArcTurretAim.NeutralOffset"/> that drift while the ARC aims.</param>
-/// <param name="UnknownStamp">A value that rises with time while the ARC aims (about 32 per second); 0 by default.</param>
+/// <param name="UnknownStamp">
+/// When this aim was set, in steps of the raid's world time (<see cref="ArcPartFacing.StampsPerSecond"/>); 0 by default. It is
+/// never ahead of the time clients are told.
+/// </param>
 /// <param name="Target">The target's <see cref="ArcAiState.TargetComponentName"/> component; 0 for none.</param>
 /// <param name="UnknownKind">A value each ARC class has its own of (<see cref="ArcClass.TurretAimKind"/>).</param>
 public sealed record ArcGunAim(int PartId, int Mode, Vector3D AimPoint, (int X, int Y, int Z) UnknownOffsets, int UnknownStamp, ulong Target, int UnknownKind = 1)

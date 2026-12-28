@@ -1,0 +1,8 @@
+{
+  "id": "permadeath",
+  "name": "Permadeath",
+  "version": "1.0.0",
+  "hooks": 1,
+  "host": "Permadeath.Host.dll",
+  "raid": "Permadeath.Raid.dll"
+}

@@ -434,7 +434,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
                 {
                     if (_member.Healing.CompleteDefib(use, target.Id, target.Vitals))
                     {
-                        _raid.Healed(_member, target.Id, use.Item.TechnicalName);
+                        _raid.Revived(_member, target, use.Item);
                     }
                 }
                 else

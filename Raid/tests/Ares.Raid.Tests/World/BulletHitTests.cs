@@ -136,6 +136,18 @@ public sealed class BulletHitTests
     }
 
     [Fact]
+    public void A_reported_hit_of_a_launchers_round_is_dropped_and_the_note_says_why()
+    {
+        ScriptedPlayer session = Shooting(LauncherTests.Hullcracker, 1);
+        double now = session.Raid.Clock();
+
+        Report(session, 1, session.Member.Spawn.Location);
+        session.Service(now + 2);
+        session.Channels.Commit();
+        Assert.Contains("the raid flies itself", Assert.Single(session.Raid.BulletHits.Events), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_hit_no_shot_explains_is_dropped()
     {
         ScriptedPlayer session = Shooting(Rattler, 0);

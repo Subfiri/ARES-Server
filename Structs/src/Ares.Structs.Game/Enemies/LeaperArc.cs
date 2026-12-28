@@ -12,6 +12,9 @@ public static class LeaperArc
     /// <summary>The core, which is searched once the Leaper is dead.</summary>
     public const int CorePartId = 1;
 
+    /// <summary>Kind of the core in the name of its search interaction (<see cref="Arcs.PartInteractionName"/>), the giants' too.</summary>
+    public const string CorePartKind = "Scavengeable Part - CORE";
+
     /// <summary>Slot of its legs (<see cref="ArcPartPoses"/>).</summary>
     public const int PartPosesSlot = 2;
 
@@ -33,6 +36,9 @@ public static class LeaperArc
         WindDown: new CapabilityStatePath([2, 19]),
         WindDownFailed: new CapabilityStatePath([2, 1]),
         Idle: new CapabilityStatePath([2, 34]));
+
+    // The lower halves of its legs, each searched on its own: front left, rear left, front right and rear right.
+    private static readonly int[] s_lowerLegParts = [23, 34, 45, 56];
 
     // Both jumps share their state machine's graph.
     private static readonly AbilityStates s_jumpStates = new(
@@ -65,12 +71,14 @@ public static class LeaperArc
             new PendulumVariable(8, 47, 1, ArcCombatRecord.DescriptorId, []),
         ]),
         ArcAttributeSets.OnePartSet,
-        30000,
+        60000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal))
     {
         GroundAgent = GroundAgents.Medium,
         PartPosesSlot = PartPosesSlot,
-        SearchedPart = ("Core", CorePartId),
+        SearchedPart = (CorePartKind, CorePartId),
+        OtherSearchedParts = s_lowerLegParts,
+        OtherSearchedKinds = s_lowerLegParts.ToDictionary(part => part, _ => "Scavenge+Leg"),
         Jumps = [new ArcAbility(0, s_jumpStates), new ArcAbility(4, s_jumpStates)],
         Shockwaves = [new ArcAbility(1, ShockwaveStates), new ArcAbility(2, ShockwaveStates)],
     };

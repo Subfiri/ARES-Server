@@ -15,6 +15,12 @@
     <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
+  <!-- A raid that uses Harmony runs without what is compiled ahead (RaidProcesses.StartInfo). -->
+  <ItemGroup>
+    <PublishReadyToRunExclude Include="0Harmony.dll" />
+    <None Include="../../THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!--
     The code a raid runs most is optimized from its first calls on, instead of once no new code has run for 100 ms.
     Development builds get this too: it needs no publish.

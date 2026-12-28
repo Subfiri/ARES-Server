@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Ares.Common.Control;
 using Ares.Common.Game;
+using Ares.Common.Game.Plugins;
 using Ares.Common.Logging;
 using Ares.Host.Services.Matchmaking;
 
@@ -38,7 +39,14 @@ public sealed record RaidLaunch(
     string? Lighting,
     RaidSettings Settings,
     string? GameDataDirectory,
-    string ContentDirectory);
+    string ContentDirectory)
+{
+    /// <summary>Absolute path of the folder with the copies of the plugins, or null when none has code for raids.</summary>
+    public string? PluginsDirectory { get; init; }
+
+    /// <summary>Whether a plugin changes ARES's methods in raids (<see cref="HarmonyUse"/>).</summary>
+    public bool HasPatches { get; init; }
+}
 
 /// <summary>Starts ARES-Raid as child processes and forwards their events to the Host log.</summary>
 internal sealed class RaidProcesses(RaidLaunch launch, RaidScenarios scenarios, JsonEventLog log) : IRaidStarter
@@ -50,19 +58,7 @@ internal sealed class RaidProcesses(RaidLaunch launch, RaidScenarios scenarios, 
         RaidScenario offered = scenarios.Find(queue.Scenario) ?? throw new AllocationUnavailableException($"Host does not offer the scenario {queue.Scenario}");
         int gamePort = launch.GamePort + slot;
         int controlPort = launch.ControlPort + slot;
-        ProcessStartInfo info = new(launch.Executable)
-        {
-            UseShellExecute = false,
-            // Kept open for the Raid's lifetime: it stops once the Host is gone.
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        foreach (string argument in Arguments(launch, offered, queue.MapCondition, gamePort, controlPort))
-        {
-            info.ArgumentList.Add(argument);
-        }
-
+        ProcessStartInfo info = StartInfo(launch, Arguments(launch, offered, queue.MapCondition, gamePort, controlPort));
         Process process = new() { StartInfo = info, EnableRaisingEvents = true };
         string? lastError = null;
         process.OutputDataReceived += (_, line) => Forward(slot, line.Data);
@@ -94,6 +90,31 @@ internal sealed class RaidProcesses(RaidLaunch launch, RaidScenarios scenarios, 
             () => Volatile.Read(ref lastError));
     }
 
+    /// <summary>What starts an ARES-Raid, with its input and output in Host's hands.</summary>
+    /// <param name="launch">How Host starts them.</param>
+    /// <param name="arguments">Its command line.</param>
+    internal static ProcessStartInfo StartInfo(RaidLaunch launch, IEnumerable<string> arguments)
+    {
+        ProcessStartInfo info = new(launch.Executable, arguments)
+        {
+            UseShellExecute = false,
+            // Kept open for the Raid's lifetime: it stops once the Host is gone.
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        if (!launch.HasPatches)
+        {
+            return info;
+        }
+
+        // A patch reaches neither the methods compiled ahead that have the old one inside them, nor always the one .NET makes when
+        // it optimizes a method again. So everything is compiled once, when it is first used: the raid starts later.
+        info.Environment["DOTNET_ReadyToRun"] = "0";
+        info.Environment["DOTNET_TieredCompilation"] = "0";
+        return info;
+    }
+
     /// <summary>The command line of an ARES-Raid.</summary>
     /// <param name="launch">How Host starts them.</param>
     /// <param name="scenario">The scenario of its raids.</param>
@@ -120,6 +141,7 @@ internal sealed class RaidProcesses(RaidLaunch launch, RaidScenarios scenarios, 
         .. launch.Lighting is not null && scenario.Lightings.Contains(launch.Lighting) ? ["--lighting", launch.Lighting] : Array.Empty<string>(),
         .. launch.GameDataDirectory is not null ? ["--game-data-dir", launch.GameDataDirectory] : Array.Empty<string>(),
         "--content-dir", launch.ContentDirectory,
+        .. launch.PluginsDirectory is { } plugins ? ["--plugins-dir", plugins] : Array.Empty<string>(),
     ];
 
     private static string Text(double value) => value.ToString(CultureInfo.InvariantCulture);

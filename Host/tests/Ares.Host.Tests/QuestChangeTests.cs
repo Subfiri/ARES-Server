@@ -13,6 +13,7 @@ using Ares.Host.Services.Players;
 using Ares.Structs.Backend;
 using Ares.Structs.Backend.Platform;
 using Ares.Structs.Backend.Progression;
+using Ares.Structs.Game.World;
 
 namespace Ares.Host.Tests;
 
@@ -233,6 +234,28 @@ public sealed class QuestChangeTests : IDisposable
         Assert.Contains("item 123", error.Message, StringComparison.Ordinal);
     }
 
+    [RealDataFact]
+    public void A_visit_to_an_area_the_game_does_not_have_stops_the_launch()
+    {
+        Assert.SkipWhen(TestCatalog.Data.QuestTargets.ById.Count == 0, "The game data has no quest targets.");
+        QuestTarget use = TestCatalog.Data.QuestTargets.ById.Values.First(target => target.Kind == QuestTargetKind.Interaction);
+        string directory = Path.Combine(_database.Directory, "content");
+        ShippedContent.CopyTo(directory);
+
+        Stops("123", (QuestParameters.Area, "123"));
+        Stops(use.AssetId.ToString(CultureInfo.InvariantCulture), (QuestParameters.Area, use.AssetId.ToString(CultureInfo.InvariantCulture)));
+        Stops("0");
+        return;
+
+        void Stops(string area, params IReadOnlyList<(string Name, string Value)> parameters)
+        {
+            TestQuests.Write(directory, TestQuests.HiddenQuest(First, [], TestQuests.Goal(PingGoal, QuestActionTypes.VisitPoi, 1, parameters)));
+            AresContent content = AresContent.Load(directory);
+            AresContentException error = Assert.Throws<AresContentException>(() => new InventoryCatalog(TestCatalog.Data, content, StashUpgradePrices.Of(content.Stash)));
+            Assert.Contains($"goal {PingGoal} to visit area {area}, which the game does not have", error.Message, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void The_client_gets_the_texts_of_its_language_and_english_for_the_rest()
     {
@@ -250,9 +273,28 @@ public sealed class QuestChangeTests : IDisposable
         Assert.Equal([("Hello", "Bonjour"), ("How are you?", "How are you?"), ("Wave", "Wave")], Texts("fr"));
         Assert.Equal([("Hello", "Hello"), ("How are you?", "How are you?"), ("Wave", "Wave")], Texts("de"));
         Assert.Equal(Texts("en"), Texts(null));
+        Assert.All(catalog.QuestLocalization("fr").Entries, entry => Assert.Equal(entry.Key, entry.Source));
         return;
 
-        IEnumerable<(string, string)> Texts(string? language) => catalog.QuestLocalization(language).Entries.Select(entry => (entry.Key, entry.Source));
+        IEnumerable<(string, string)> Texts(string? language) => catalog.QuestLocalization(language).Entries.Select(entry => (entry.Key, entry.Value));
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("de")]
+    public async Task Every_quest_text_reaches_the_client_with_all_the_fields_it_reads(string locale)
+    {
+        await using HostHarness host = HostHarness.Synthetic();
+        await host.InitializeAsync();
+        string bearer = await host.SignIn();
+
+        JsonElement response = await HostHarness.Json(await host.Post(PlatformPaths.Localizations, new { locale }, bearer));
+
+        JsonElement[] entries = [.. response.GetProperty("entries").EnumerateArray()];
+        Assert.NotEmpty(entries);
+        Assert.All(entries, entry => Assert.Equal(["namespace", "key", "source", "value"], entry.EnumerateObject().Select(field => field.Name)));
+        Assert.All(entries, entry => Assert.Equal("Quest", entry.GetProperty("namespace").GetString()));
+        Assert.All(entries, entry => Assert.False(string.IsNullOrEmpty(entry.GetProperty("value").GetString())));
     }
 
     [Fact]

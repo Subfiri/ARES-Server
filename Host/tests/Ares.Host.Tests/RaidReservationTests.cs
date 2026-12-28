@@ -105,13 +105,7 @@ public sealed class RaidReservationTests : IAsyncLifetime
         Assert.NotNull(store.ReservedTicketId);
         _host.Raid.Forget();
 
-        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        while (store.ReservedTicketId is not null)
-        {
-            await Task.Delay(50, timeout.Token);
-        }
-
+        await Waiting.Until(() => store.ReservedTicketId is null);
         store.AddItem(ItemTechnicalNames.CombatMk1, DateTimeOffset.UnixEpoch);
         Assert.Contains(store.Inventory.Stash.Items, item => item.Type == ItemTechnicalNames.CombatMk1);
     }

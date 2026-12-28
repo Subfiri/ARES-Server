@@ -28,6 +28,10 @@ ARES works with the unmodified game. Contributions that break these rules are no
 | Common | Structs | Logic that Host and Raid both use (identity tokens, the allocation contract, shared game rules and helpers). Code only one of them needs belongs in that component. |
 | Host | Structs, Common | Never references Raid; talks to it only through the allocation contract in Common. Secrets come from files, never from the command line, and are never logged. |
 | Raid | Structs, Common | Never references Host. Each raid owns its state and configuration; no mutable static state. |
+| SamplePlugins | Structs, Common, Host, Raid | Example [plugins](docs/plugins.md). Nothing references them but tests, and no release or default holds them. Each folder must also build on its own against an installed ARES. |
+
+ARES behaves like the official game. Rules it doesn't have, such as raids without PvP, belong in a [plugin](docs/plugins.md); ARES only
+offers the hook. A hook that is released keeps its name, parameters and meaning.
 
 Game names that code treats specially live in Structs (`GameNames`, resolved against the loaded game data
 at startup); ids and values come from the game data or Structs. The other components reference them instead
@@ -39,11 +43,32 @@ each component's `ArchitectureTests` check the compiled assemblies' references.
 1. For larger changes, open an issue first to agree on the approach.
 2. Fork the repository and work on a branch with focused commits.
 3. Run the checks below; all of them must pass.
-4. Open a pull request that says what changed and how you tested it. For tests with the game, give
-   the game build, the platform and the flow you followed.
+4. Open a pull request and fill in its description, see [Pull requests](#pull-requests). For tests with the
+   game, give the game build, the platform and the flow you followed.
 
 Tests with the game start from a fresh launch at the normal main menu and use normal Dam
 matchmaking. Direct-start URLs, scripted travel, map previews and client listen hosts do not count.
+
+## Pull requests
+
+- One topic per pull request. Two changes that work without each other are two pull requests.
+- At most 5 open at a time per person, drafts included.
+- More than about 1,000 added lines, tests not counted, need an issue first where the approach is agreed. Link it
+  in the description.
+- No game data typed out as code. ARES-GameDataExtract reads it from each operator's installation, see the
+  [client integrity rules](#client-integrity-rules).
+
+"Ready for review" means that you think it is finished: the description is filled in, the checks below pass, and you
+have read the whole change once yourself. Keep it a draft until then.
+
+A check looks at the description and at the size of the change once a pull request is ready for review. If something is
+missing, or CI or the check of the commit messages fails, it turns the pull request into a draft and says why in a
+comment. Edit the description or push a change, and the comment is updated; when nothing is left, mark the pull request
+as ready again, which runs all checks once more. The check can be wrong, most of all about game data. Say so in a
+comment, and a maintainer takes a look.
+
+Labels are set by themselves: the kind from the type in the title (as in [commit messages](#commit-messages)), the area
+from the changed files, and what is still open, such as `needs work` or `conflicts`.
 
 ## Commit messages
 
@@ -87,7 +112,8 @@ dotnet jb inspectcode ARES-Server.slnx --severity=HINT --no-build --format=Text 
 ```
 
 The inspections are ReSharper's, the ones Rider shows, and must report nothing, hints included
-(`artifacts/inspections.txt` lists no issue). CI runs the same checks on every pull request.
+(`artifacts/inspections.txt` lists no issue). CI runs the same checks on every pull request; drafts are only
+built and tested, without the inspections.
 
 Tests that need the real game data run when `ARES_GAMEDATA_DIR` names a folder written by
 ARES-GameDataExtract (see [docs/game-data.md](docs/game-data.md)); without it they are skipped, and the logic tests run on

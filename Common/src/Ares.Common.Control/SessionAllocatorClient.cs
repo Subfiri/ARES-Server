@@ -264,9 +264,13 @@ public sealed class SessionAllocatorClient : IDisposable
         while (total < buffer.Length && (read = await stream.ReadAsync(buffer.AsMemory(total), cancellationToken).ConfigureAwait(false)) > 0)
         {
             total += read;
+            if (total == AllocationApi.MaximumBodyBytes + 1)
+            {
+                Array.Resize(ref buffer, AllocationApi.MaximumResponseBytes + 1);
+            }
         }
 
-        return total <= AllocationApi.MaximumBodyBytes
+        return total <= AllocationApi.MaximumResponseBytes
             ? buffer[..total]
             : throw new InvalidDataException("Oversized allocation response");
     }

@@ -1,0 +1,73 @@
+{
+  "minAmmoStacks": 1,
+  "maxAmmoStacks": 3,
+  "quickUse": [
+    {
+      "chancePercent": 100,
+      "minQuantity": 2,
+      "maxQuantity": 3,
+      "items": [
+        { "item": "DA_Item_HealingHoT_Small", "weight": 5 },
+        { "item": "DA_Item_HealingHoT_Improvised", "weight": 3 },
+        { "item": "DA_Item_HealingHoT_Medium", "weight": 2 }
+      ]
+    },
+    {
+      "chancePercent": 100,
+      "minQuantity": 2,
+      "maxQuantity": 5,
+      "items": [
+        { "item": "DA_Item_Consumable_ShieldOverTimePack", "weight": 4 },
+        { "item": "DA_Item_Armorpack", "weight": 1 }
+      ]
+    },
+    {
+      "chancePercent": 50,
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "items": [
+        { "item": "DA_Item_SmokeGrenade", "weight": 1 },
+        { "item": "DA_Item_AdrenalinShot", "weight": 1 }
+      ]
+    }
+  ],
+  "weapons": [
+    { "item": "DA_Item_AssaultRifle_Bullpup_01", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_AssaultRifle_Burst_01", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_AssaultRifle_Heavy_01", "ammo": "DA_Item_HeavyAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_AssaultRifle_Heavy_01_Ascended", "ammo": "DA_Item_HeavyAmmo", "ammoPerStack": 40, "weight": 1 },
+    { "item": "DA_Item_AssaultRifle_LowTier_01", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_AssaultRifle_LowTier_01_Ascended", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 1 },
+    { "item": "DA_Item_AssaultRifle_Pneumatic_01", "ammo": "DA_Item_LightAmmo", "ammoPerStack": 50, "weight": 5 },
+    { "item": "DA_Item_AssaultRifle_Pneumatic_01_Ascended", "ammo": "DA_Item_LightAmmo", "ammoPerStack": 50, "weight": 1 },
+    { "item": "DA_Item_BattleRifle_BreachAction_01", "ammo": "DA_Item_HeavyAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_BattleRifle_EnergyBurst_01", "ammo": "DA_Item_EnergyAmmo", "ammoPerStack": 5, "weight": 5 },
+    { "item": "DA_Item_BattleRifle_EnergyBurst_01_Ascended", "ammo": "DA_Item_EnergyAmmo", "ammoPerStack": 5, "weight": 1 },
+    { "item": "DA_Item_BattleRifle_LeverAction_01", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_BattleRifle_LeverAction_01_Ascended", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 1 },
+    { "item": "DA_Item_BattleRifle_SemiAuto_Light_01", "ammo": "DA_Item_LightAmmo", "ammoPerStack": 50, "weight": 5 },
+    { "item": "DA_Item_HandCannon_DoubleAction_Snubnose_01", "ammo": "DA_Item_HeavyAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_HandCannon_SingleAction_01", "ammo": "DA_Item_HeavyAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_HandCannon_SingleAction_01_Ascended", "ammo": "DA_Item_HeavyAmmo", "ammoPerStack": 40, "weight": 1 },
+    { "item": "DA_Item_LMG_Medium_01", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_Pistol_01", "ammo": "DA_Item_LightAmmo", "ammoPerStack": 50, "weight": 5 },
+    { "item": "DA_Item_Pistol_01_Ascended", "ammo": "DA_Item_LightAmmo", "ammoPerStack": 50, "weight": 1 },
+    { "item": "DA_Item_Pistol_HighPower_01", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_Pistol_Silenced_01", "ammo": "DA_Item_LightAmmo", "ammoPerStack": 50, "weight": 5 },
+    { "item": "DA_Item_Pistol_Silenced_01_Ascended", "ammo": "DA_Item_LightAmmo", "ammoPerStack": 50, "weight": 1 },
+    { "item": "DA_Item_Shotgun_Energy_Adjustable_01", "ammo": "DA_Item_EnergyAmmo", "ammoPerStack": 5, "weight": 5 },
+    { "item": "DA_Item_Shotgun_PumpAction_01", "ammo": "DA_Item_ShotgunAmmo", "ammoPerStack": 20, "weight": 5 },
+    { "item": "DA_Item_Shotgun_PumpAction_01_Ascended", "ammo": "DA_Item_ShotgunAmmo", "ammoPerStack": 20, "weight": 1 },
+    { "item": "DA_Item_Shotgun_SemiAuto_01", "ammo": "DA_Item_ShotgunAmmo", "ammoPerStack": 20, "weight": 5 },
+    { "item": "DA_Item_SMG_01", "ammo": "DA_Item_LightAmmo", "ammoPerStack": 50, "weight": 5 },
+    { "item": "DA_Item_SMG_LowTier_01", "ammo": "DA_Item_LightAmmo", "ammoPerStack": 50, "weight": 5 },
+    { "item": "DA_Item_SMG_Medium_01", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_SMG_Medium_01_Ascended", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 1 },
+    { "item": "DA_Item_SniperRifle_BoltAction_Medium_01", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 5 },
+    { "item": "DA_Item_SniperRifle_BoltAction_Medium_01_Ascended", "ammo": "DA_Item_MediumAmmo", "ammoPerStack": 40, "weight": 1 },
+    { "item": "DA_Item_Special_BeamRifle_01", "ammo": "DA_Item_EnergyAmmo", "ammoPerStack": 5, "weight": 5 },
+    { "item": "DA_Item_Special_BeamRifle_01_Ascended", "ammo": "DA_Item_EnergyAmmo", "ammoPerStack": 5, "weight": 1 },
+    { "item": "DA_Item_Special_Railgun_01", "ammo": "DA_Item_EnergyAmmo", "ammoPerStack": 5, "weight": 5 },
+    { "item": "DA_Item_Special_Railgun_01_Ascended", "ammo": "DA_Item_EnergyAmmo", "ammoPerStack": 5, "weight": 1 }
+  ]
+}

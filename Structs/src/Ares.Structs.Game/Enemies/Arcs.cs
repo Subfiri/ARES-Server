@@ -1,5 +1,4 @@
 using System.Globalization;
-using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
@@ -103,12 +102,6 @@ public sealed record ArcClass(string Name, ArchetypeClass Class, string EnemyTyp
 
     /// <summary>Slot of its legs (<see cref="ArcPartPoses"/>), or null for an ARC without legs that the server moves.</summary>
     public int? PartPosesSlot { get; init; }
-
-    /// <summary>
-    /// How each part that can break off its head is turned against the head while it sits there, by part id. Clients are told
-    /// where these fall in <see cref="PartPosesSlot"/>, after its legs and its head; none for most ARCs.
-    /// </summary>
-    public IReadOnlyDictionary<int, Quaternion> HeadPartTurns { get; init; } = new Dictionary<int, Quaternion>();
 
     /// <summary>
     /// Where it tells clients about its feet, for a giant walking ARC whose legs they work out themselves; null for any other. Its

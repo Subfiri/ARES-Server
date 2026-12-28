@@ -13,7 +13,7 @@ using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Enemies.Abilities;
 
-/// <summary>An ARC a blast may reach, as the ball around its middle.</summary>
+/// <summary>An ARC a blast may reach, as the ball around its middle, or as the shapes of its parts where they are known (<see cref="Hull"/>).</summary>
 /// <param name="Index">Index in <see cref="WorldArcs.All"/>.</param>
 /// <param name="Centre">Its middle, in world centimetres.</param>
 /// <param name="Radius">Radius of the ball, in centimetres.</param>
@@ -21,6 +21,9 @@ public readonly record struct ArcBlastBody(int Index, Vector3D Centre, double Ra
 {
     /// <summary>Its velocity, in centimetres per second.</summary>
     public Vector3D Velocity { get; init; }
+
+    /// <summary>The shapes of its parts, which stand in for the ball; null for one whose shapes are not known.</summary>
+    internal ArcHull? Hull { get; init; }
 }
 
 /// <summary>A player a blast hits.</summary>
@@ -141,12 +144,32 @@ public sealed class ArcBlast(CollisionWorld? collision, PlayerStartCapsule stand
     // What the blast does to another ARC, or null when it does not reach it.
     private ArcBlastArcHit? ArcHit(ArcExplosion explosion, Double3 from, ArcBlastBody arc)
     {
-        Double3 centre = Double3.From(arc.Centre);
-        double nearest = Nearest(from, centre, arc.Radius, arc.Radius);
+        bool covered = explosion.Area is { Occluded: true, ByExposure: false };
+        if (Near(from, from + (ArcHoverMath.Up * explosion.RaisedBy), arc, explosion.Area.Radius, !covered) is not { } nearest)
+        {
+            return null;
+        }
+
         double share = ArcExplosionRules.Share(explosion.Area, nearest, nearest);
-        return share > 0
-            && (!explosion.Area.Occluded || explosion.Area.ByExposure || Reaches(from + (ArcHoverMath.Up * explosion.RaisedBy), centre, arc.Radius, arc.Radius, ArcExplosionDefaults.PartOcclusionTraceChannel, CollisionComplexity.Simple))
-                ? new ArcBlastArcHit(arc.Index, share, Direction(from, centre))
+        return share > 0 ? new ArcBlastArcHit(arc.Index, share, Direction(from, Double3.From(arc.Centre))) : null;
+    }
+
+    // How far an ARC is from a blast; null for one out of its reach or behind the world.
+    private double? Near(Double3 from, Double3 sight, ArcBlastBody arc, double radius, bool throughWalls)
+    {
+        if (arc.Hull is not { } hull)
+        {
+            Double3 centre = Double3.From(arc.Centre);
+            double nearest = Nearest(from, centre, arc.Radius, arc.Radius);
+            return nearest <= radius && (throughWalls || Reaches(sight, centre, arc.Radius, arc.Radius, ArcExplosionDefaults.PartOcclusionTraceChannel, CollisionComplexity.Simple))
+                ? nearest
+                : null;
+        }
+
+        IReadOnlyList<ArcHullPart> parts = hull.Within(from, radius);
+        return parts.Count > 0
+            && (throughWalls || collision is null || parts.Any(part => Clear(sight, part.Point, ArcExplosionDefaults.PartOcclusionTraceChannel, CollisionComplexity.Simple)))
+                ? parts.Min(part => part.Distance)
                 : null;
     }
 
@@ -182,10 +205,8 @@ public sealed class ArcBlast(CollisionWorld? collision, PlayerStartCapsule stand
                 .Select(player => new ReachedPlayer(player.Target, (player.Centre - from).ToVector3D())),
         ],
         [
-            .. arcs.Select(arc => (arc.Index, arc.Radius, Centre: Double3.From(arc.Centre)))
-                .Where(arc => Nearest(from, arc.Centre, arc.Radius, arc.Radius) <= radius
-                    && (throughWalls || Reaches(from, arc.Centre, arc.Radius, arc.Radius, ArcExplosionDefaults.PartOcclusionTraceChannel, CollisionComplexity.Simple)))
-                .Select(arc => new ReachedArc(arc.Index, (arc.Centre - from).ToVector3D())),
+            .. arcs.Where(arc => Near(from, from, arc, radius, throughWalls) is not null)
+                .Select(arc => new ReachedArc(arc.Index, (Double3.From(arc.Centre) - from).ToVector3D())),
         ]);
     }
 

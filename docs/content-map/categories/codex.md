@@ -17,7 +17,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-12-0-2"></a>Round history | Not implemented | The server keeps no such statistics yet. |
 | <a id="content-root-12-0-3"></a>Rank | Not implemented | The server keeps no such statistics yet. |
 | <a id="content-root-12-0-4"></a>Rounds played | Present | The server counts a player's raids and tells the game; not yet checked in the game. |
-| <a id="content-root-12-0-5"></a>Rounds extracted | Not implemented | The server keeps no such statistics yet. |
+| <a id="content-root-12-0-5"></a>Rounds extracted | Present | The server counts the raids a player extracts from and tells the game; not yet checked in the game. |
 
 <a id="content-root-12-1"></a>
 

@@ -43,6 +43,9 @@ internal sealed record MapExtraction
     /// <summary>The levels the map places as a whole.</summary>
     public required ImmutableArray<PlacedLevel> PlacedLevels { get; init; }
 
+    /// <summary>The levels the map's cells place as a whole.</summary>
+    public required ImmutableArray<PlacedLevel> CellLevels { get; init; }
+
     public required MapCollision Collision { get; init; }
 
     public required CollisionSummary Summary { get; init; }
@@ -98,6 +101,7 @@ internal sealed record MapExtraction
             LootAreas = MapWorldExtractor.ExtractLootAreas(packages, layouts, mapPackage, cells, dataLayers),
             Rules = gameplay ? MapRulesExtractor.Extract(packages, layouts, mapPackage, world.World, cells, dataLayers, placedLevels, RoundConfigurationAssets.Regular) : null,
             PlacedLevels = [.. placedLevels.Select(level => level.Level)],
+            CellLevels = PlacedLevelReader.ReadCells(packages, cells),
             CollisionTime = collisionTime,
             ReadTime = Stopwatch.GetElapsedTime(start),
         };
@@ -152,6 +156,11 @@ internal sealed record MapExtraction
         if (!PlacedLevels.IsEmpty)
         {
             writer.WriteTable(MapTables.PlacedLevels(Name), PlacedLevels, json.PlacedLevel);
+        }
+
+        if (!CellLevels.IsEmpty)
+        {
+            writer.WriteTable(MapTables.CellLevels(Name), CellLevels, json.PlacedLevel);
         }
 
         writer.WriteTable(MapTables.DataLayers(Name), World.DataLayers, json.DataLayer);

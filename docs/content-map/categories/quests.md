@@ -123,9 +123,9 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-10-3-25"></a>Off The Radar | Present |  |
 | <a id="content-root-10-3-26"></a>Our Presence up There | Present |  |
 | <a id="content-root-10-3-27"></a>Out of the Shadows | Present |  |
-| <a id="content-root-10-3-28"></a>Picking Up The Pieces | Present |  |
+| <a id="content-root-10-3-28"></a>Picking Up The Pieces | Done | Shows its title, text and goals, can be accepted with Shani's voice line, raids count its goals, and it can be handed in. |
 | <a id="content-root-10-3-29"></a>Reduced to Rubble | Present |  |
-| <a id="content-root-10-3-30"></a>The First Nomads | Present |  |
+| <a id="content-root-10-3-30"></a>The First Nomads | Working | Shani offers it after a raid in which the player or a squadmate was at the sphere in the Hidden Bunker of the Spaceport. Raids on Blue Gate and Stella Montis count its goals. When it is offered, finishing it and handing it in are not yet shown in a live run. |
 | <a id="content-root-10-3-31"></a>The Stench of Corruption | Present |  |
 | <a id="content-root-10-3-32"></a>The Trifecta | Present |  |
 | <a id="content-root-10-3-33"></a>Tracks of the Beast | Present |  |
@@ -285,14 +285,14 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-10-6-3-9"></a>POI BG Modified Wreck | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-3-10"></a>POI BG Research Center | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-3-11"></a>POI BG Traffic Tunnel | Present | Raids count the goals of quests here; not yet shown in a live run. |
-| <a id="content-root-10-6-3-12"></a>BG Security Wing | Present | Raids count the goals of quests here; not yet shown in a live run. |
+| <a id="content-root-10-6-3-12"></a>BG Security Wing | Almost complete | Raids count the goals of quests here. Waiting on: [Quests](core-mechanics.md#content-root-0-6-2). |
 | <a id="content-root-10-6-3-13"></a>BG Security Wing Strong Room | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-3-14"></a>Blue Gate Keeping An Eye Out Hideout | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-3-15"></a>BG Back Of Tunnel | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-3-16"></a>BG Home To Roost Locker Room | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-3-17"></a>Blue Gate Mantikor Office | Present | Raids count the goals of quests here; not yet shown in a live run. |
-| <a id="content-root-10-6-3-18"></a>Blue Gate Pilgrims Peak Antenna | Present | Raids count the goals of quests here; not yet shown in a live run. |
-| <a id="content-root-10-6-3-19"></a>Blue Gate Security Wing Control Room | Present | Raids count the goals of quests here; not yet shown in a live run. |
+| <a id="content-root-10-6-3-18"></a>Blue Gate Pilgrims Peak Antenna | Almost complete | Raids count the goals of quests here. Waiting on: [Quests](core-mechanics.md#content-root-0-6-2). |
+| <a id="content-root-10-6-3-19"></a>Blue Gate Security Wing Control Room | Almost complete | Raids count the goals of quests here. Waiting on: [Quests](core-mechanics.md#content-root-0-6-2). |
 | <a id="content-root-10-6-3-20"></a>Gondola Prototype Blue Gate | Present | Raids count the goals of quests here; not yet shown in a live run. |
 
 <a id="content-root-10-6-4"></a>
@@ -350,7 +350,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-10-6-6-2"></a>SM Assembly Control Rooms | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-6-3"></a>Stella Montis Security Checkpoint | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-6-4"></a>Stella Montis Security Checkpoint Control Room | Present | Raids count the goals of quests here; not yet shown in a live run. |
-| <a id="content-root-10-6-6-5"></a>Stella Montis Hidden Bunker Comms | Present | Raids count the goals of quests here; not yet shown in a live run. |
+| <a id="content-root-10-6-6-5"></a>Stella Montis Hidden Bunker Comms | Almost complete | Raids count the goals of quests here. Waiting on: [Quests](core-mechanics.md#content-root-0-6-2). |
 
 <a id="content-root-10-6-7"></a>
 
@@ -363,7 +363,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-10-6-7-2"></a>Broken Monument Hallowed Grounds | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-7-3"></a>Formicia Outpost | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-7-4"></a>Harvester | Not implemented | No trader quest is about this area. The codex entries, masteries or other quests that use it don't exist yet. |
-| <a id="content-root-10-6-7-5"></a>Highlighted Loot Area | Present | Raids count the goals of quests here; not yet shown in a live run. |
+| <a id="content-root-10-6-7-5"></a>Highlighted Loot Area | Working | Raids count the goals of quests here. Shown in a live run on Blue Gate, not yet on the other maps. |
 | <a id="content-root-10-6-7-6"></a>Offer Refuse Caches | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-7-7"></a>POI Alcantara | Present | Raids count the goals of quests here; not yet shown in a live run. |
 | <a id="content-root-10-6-7-8"></a>POI Practice Range | Not implemented | No trader quest is about this area. The codex entries, masteries or other quests that use it don't exist yet. |

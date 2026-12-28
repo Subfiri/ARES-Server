@@ -11,6 +11,7 @@ using Ares.Host.Services.Inventory;
 using Ares.Host.Services.Matchmaking;
 using Ares.Host.Services.Persistence;
 using Ares.Host.Services.Players;
+using Ares.Host.Services.Plugins;
 using Ares.Host.Services.Routing;
 using Ares.Host.Services.Social;
 using Ares.Host.Services.Voice;
@@ -33,24 +34,46 @@ public static class HostApplication
     /// <param name="configureBuilder">Optional builder customisation (tests use an in-memory server).</param>
     /// <param name="loggerProvider">Optional framework log destination.</param>
     /// <exception cref="AresContentException">The content does not fit the game data or the stash upgrade prices.</exception>
+    /// <exception cref="Ares.Common.Game.Plugins.PluginException">A plugin cannot be loaded, or threw while it started.</exception>
     public static WebApplication Build(HostConfiguration configuration, JsonEventLog log, GameDataSet gameData, TimeProvider? time = null,
         IRaidStarter? raidStarter = null, Action<WebApplicationBuilder>? configureBuilder = null, ILoggerProvider? loggerProvider = null)
     {
         ArgumentNullException.ThrowIfNull(gameData);
         time ??= TimeProvider.System;
         HostSettings settings = configuration.Settings;
-        InventoryCatalog catalog = new(gameData, configuration.Content, settings.StashUpgrades, settings.EnvoyRotation, settings.SkillResetCoins);
+        InventoryCatalog catalog;
+        try
+        {
+            catalog = CheckContent(configuration.Content, gameData, settings);
+        }
+        catch (AresContentException error) when (configuration.ContentLayers is { } layers)
+        {
+            throw layers.Explain(error, content => CheckContent(content, gameData, settings));
+        }
 
-        configuration.Content.CheckItems(gameData, catalog.Items);
+        if (configuration.Plugins is { On.Count: > 0 } or { Off.Count: > 0 })
+        {
+            // Only the ids: a name is its author's text, and a shared log holds this event.
+            log.Write(new JsonObject
+            {
+                ["plugins"] = string.Join(", ", configuration.Plugins.On.Select(plugin => plugin.Manifest.Id)),
+                ["plugins_off"] = string.Join(", ", configuration.Plugins.Off),
+                ["plugins_with_code"] = string.Join(", ", configuration.Plugins.On.Where(plugin => plugin.Manifest.HasCode).Select(plugin => plugin.Manifest.Id)),
+                ["plugin_settings"] = string.Join(", ", configuration.Plugins.On.Where(plugin => plugin.ChangedSettings > 0)
+                    .Select(plugin => $"{plugin.Manifest.Id}: {plugin.ChangedSettings}")),
+            });
+        }
 
-        // Every Raid reads these files; checking them here stops a bad one before the first raid.
-        _ = configuration.Content.LootSpawn(gameData);
-        _ = configuration.Content.LootContents(gameData);
-        _ = configuration.Content.LootRules(gameData, catalog.Items);
-        _ = configuration.Content.ArcLoot(gameData, catalog.Items);
-        _ = configuration.Content.ArcSpawners(gameData);
-        configuration.Content.FieldCrafting.Check(catalog.Items);
-        _ = configuration.Content.VisibilityBlockers(gameData);
+        HostPlugins plugins = HostPlugins.Load(configuration.Plugins, log);
+
+        foreach (IGrouping<string, ContentLayerFile> layer in (configuration.ContentLayers?.Files ?? []).GroupBy(file => file.Layer))
+        {
+            log.Write(new JsonObject
+            {
+                ["content_layer"] = layer.Key,
+                ["content_changes"] = string.Join(", ", layer.Select(file => $"{file.File}: {file.Changes}")),
+            });
+        }
 
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { Args = [] });
         builder.Logging.ClearProviders();
@@ -89,13 +112,19 @@ public static class HostApplication
             });
         }
 
-        raidStarter ??= configuration.Raids is { } launch ? new RaidProcesses(launch, scenarios, log) : null;
+        if (raidStarter is null && configuration.Raids is { } launch)
+        {
+            plugins.RaidPatches = RaidPluginCheck.Run(launch, scenarios, log);
+            raidStarter = new RaidProcesses(launch, scenarios, log);
+        }
+
         RaidFleet? raids = raidStarter is null ? null : new RaidFleet(raidStarter, settings.RaidCapacity, configuration.Raids?.Players ?? 1, time,
             settings.RaidStartAttempts);
         AccountDirectory accounts = new(database, time);
         InviteDirectory invites = new(database, time);
-        FreeLoadoutConfig freeLoadout = new(configuration.Content.FreeLoadout);
-        PlayerRegistry players = new(database, accounts, catalog, scenarios, raids, log, time, PartyMaxSize(settings, scenarios, log), settings.PartyConfirmSeconds, freeLoadout);
+        FreeLoadoutConfig freeLoadout = new(configuration.Content.FreeLoadout, plugins);
+        PlayerRegistry players = new(database, accounts, catalog, scenarios, raids, log, time, PartyMaxSize(settings, scenarios, log), settings.PartyConfirmSeconds, freeLoadout,
+            plugins: plugins);
         SocialService social = new(database, accounts, players, log, time, settings.MaxBlockedPlayers);
         players.WentOffline += social.ReportOffline;
         raids?.Placed += social.RecordRaid;
@@ -127,6 +156,7 @@ public static class HostApplication
         builder.Services.AddSingleton(configuration.Content);
         builder.Services.AddSingleton(catalog);
         builder.Services.AddSingleton(catalog.Items);
+        builder.Services.AddSingleton(plugins);
 
         builder.Services.AddSingleton(accounts);
         builder.Services.AddSingleton(invites);
@@ -181,7 +211,45 @@ public static class HostApplication
         }
 
         app.Run(dispatcher.HandleAsync);
+        StartPlugins(plugins, app, database, voice, raids, players);
         return app;
+    }
+
+    // Starts the plugins. When one throws, Host does not start, and nothing else would dispose the application and what it only
+    // disposes once it stopped.
+    private static void StartPlugins(HostPlugins plugins, WebApplication app, HostDatabase database, params IDisposable?[] parts)
+    {
+        try
+        {
+            plugins.Start(app.Services, id => new PluginStore(id, database));
+        }
+        catch
+        {
+            foreach (IDisposable? part in parts)
+            {
+                part?.Dispose();
+            }
+
+            ((IDisposable)app).Dispose();
+            throw;
+        }
+    }
+
+    // Builds the item catalogue, and checks the files every Raid reads too, so a bad one stops Host before the first raid.
+    private static InventoryCatalog CheckContent(AresContent content, GameDataSet gameData, HostSettings settings)
+    {
+        InventoryCatalog catalog = new(gameData, content, settings.StashUpgrades, settings.EnvoyRotation, settings.SkillResetCoins);
+        content.CheckItems(gameData, catalog.Items);
+        _ = content.LootSpawn(gameData);
+        _ = content.LootContents(gameData);
+        _ = content.LootRules(gameData, catalog.Items);
+        _ = content.ArcLoot(gameData, catalog.Items);
+        _ = content.ArcSpawners(gameData);
+        content.FieldCrafting.Check(catalog.Items);
+        _ = content.VisibilityBlockers(gameData);
+        content.CheckCarrying(gameData);
+        _ = MapConditionPlan.Of(gameData, content.MapConditions, settings.MapConditions);
+        return catalog;
     }
 
     // A raid refuses a party larger than its squads, so a larger setting is held to their size, and the log says so.

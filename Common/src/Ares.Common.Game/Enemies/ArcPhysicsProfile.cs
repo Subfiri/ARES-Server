@@ -79,6 +79,12 @@ public sealed record ArcPhysicsProfile(
     /// <summary>The bone of each thruster's part, in the order of <see cref="Thrusters"/>; empty when they are not named.</summary>
     public IReadOnlyList<string> ThrusterBones { get; init; } = [];
 
+    /// <summary>
+    /// The outermost points of its body, on which it lies once it is dead or has too few thrusters left to fly; empty when
+    /// they are not known, and it then lies on its collision sphere.
+    /// </summary>
+    public IReadOnlyList<Vector3D> Corners { get; init; } = [];
+
     /// <summary>Strongest force one thruster pushes with, in kg·cm/s², or null for no limit.</summary>
     public double? MaxThrusterForce { get; init; }
 

@@ -14,6 +14,9 @@ public static class GameplayEffectSchemas
     /// <summary>Script path of <c>UGameplayEffect</c>.</summary>
     public const string GameplayEffectClass = "/Script/GameplayAbilities.GameplayEffect";
 
+    /// <summary>Script path of <c>UConstructableGameplayEffect</c>.</summary>
+    public const string ConstructableGameplayEffectClass = "/Script/EmbarkConstructable.ConstructableGameplayEffect";
+
     /// <summary>Script path of <c>UAssetTagsGameplayEffectComponent</c>: the tags the effect itself has.</summary>
     public const string AssetTagsComponentClass = "/Script/GameplayAbilities.AssetTagsGameplayEffectComponent";
 
@@ -159,6 +162,14 @@ public static class GameplayEffectSchemas
         new PropertyField("Modifiers", PropertyType.ArrayOf(PropertyType.StructOf(ModifierInfo))),
     ]);
 
+    /// <summary>
+    /// <c>UConstructableGameplayEffect</c>: five members of its own (the fourth holds
+    /// tags such as how strong a stun is), followed by <see cref="GameplayEffect"/>.
+    /// </summary>
+    public static StructSchema ConstructableGameplayEffect { get; } = new(ConstructableGameplayEffectClass,
+        [null, null, null, new PropertyField("TagsGrantedToAffectedParts", PropertyType.StructOf(InheritedTagContainer)), null],
+        GameplayEffect);
+
     /// <summary><c>UAssetTagsGameplayEffectComponent</c>.</summary>
     public static StructSchema AssetTagsComponent { get; } = new("AssetTagsGameplayEffectComponent",
     [
@@ -233,6 +244,7 @@ public static class GameplayEffectSchemas
     public static IReadOnlyDictionary<string, StructSchema> ByPath { get; } = new Dictionary<string, StructSchema>(StringComparer.Ordinal)
     {
         [GameplayEffectClass] = GameplayEffect,
+        [ConstructableGameplayEffectClass] = ConstructableGameplayEffect,
         [AssetTagsComponentClass] = AssetTagsComponent,
         [TargetTagsComponentClass] = TargetTagsComponent,
         [TargetTagRequirementsComponentClass] = TargetTagRequirementsComponent,

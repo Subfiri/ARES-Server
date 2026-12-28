@@ -34,7 +34,6 @@ public sealed class AugmentSkillTests
 
     [Theory]
     [InlineData("DA_CharacterSkill_EmergencySmoke", -726496223L, "CharacterSkillEffect.EmergencySmoke")]
-    [InlineData("DA_CharacterSkill_MobileRepair", -1383736721L, "CharacterSkillEffect.MobileRepair")]
     [InlineData("DA_CharacterSkill_RevivalTopUp", 157122774L, "CharacterSkillEffect.RevivalTopUp")]
     public void Switched_augment_skills_load_with_expected_tags_and_remain_unapplied(string name, long assetId, string grantedTag)
     {
@@ -460,5 +459,26 @@ public sealed class AugmentSkillTests
         ScriptedPlayer withSkill = new(loadout: InventoryTests.StandardLoadout() with { Skills = skills });
         withSkill.Possess();
         Assert.Equal(RaidWeapons.DefaultQuickdrawEquipMultiplier, withSkill.Member.Weapons.EquipTimeMultiplier);
+    }
+
+    [Fact]
+    public void Raid_applies_mobile_repair_only_when_skill_is_equipped()
+    {
+        CharacterSkillDefinition? skill = TestGameData.Data.Skills.Find(-1383736721L);
+        Assert.NotNull(skill);
+        Assert.Equal("DA_CharacterSkill_MobileRepair", skill.Name);
+        Assert.Null(skill.LevelTag);
+        Assert.Equal([GameNames.SkillTags.MobileRepair], skill.Effect.GrantedTags);
+        Assert.Contains(GameNames.SkillTags.MobileRepair, AppliedSkills.Tags);
+        Assert.True(TestGameData.Raid.Skills.Contains(skill));
+
+        ScriptedPlayer withoutSkill = new(loadout: InventoryTests.StandardLoadout());
+        withoutSkill.Possess();
+        Assert.False(withoutSkill.Member.Weapons.CanMobileRepair);
+
+        SkillRank[] skills = [PlayerSkillTests.Highest(PlayerSkillTests.Skill(GameNames.SkillTags.MobileRepair))];
+        ScriptedPlayer withSkill = new(loadout: InventoryTests.StandardLoadout() with { Skills = skills });
+        withSkill.Possess();
+        Assert.True(withSkill.Member.Weapons.CanMobileRepair);
     }
 }

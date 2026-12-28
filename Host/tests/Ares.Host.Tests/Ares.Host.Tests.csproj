@@ -11,6 +11,33 @@
     <ProjectReference Include="../../../Common/src/Ares.Common.Control.Server/Ares.Common.Control.Server.csproj" />
   </ItemGroup>
 
+  <!-- The sample plugin for Host. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../SamplePlugins/ExtendedFreeLoadout/ExtendedFreeLoadout.csproj" />
+  </ItemGroup>
+
+  <!-- The sample plugin for both servers, in a folder of its own as an operator installs it. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../SamplePlugins/Permadeath/Host/Permadeath.Host.csproj" ReferenceOutputAssembly="false" Private="false"
+                      OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" TargetPath="permadeath/Permadeath.Host.dll" />
+    <Content Include="../../../SamplePlugins/Permadeath/*.json" LinkBase="permadeath" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The same samples as source code, which Host compiles, for itself and for the ARES-Raid it checks them with. -->
+  <ItemGroup>
+    <Content Include="../../../SamplePlugins/Permadeath/**/*.cs;../../../SamplePlugins/Permadeath/*.json" Exclude="../../../SamplePlugins/Permadeath/*/obj/**;../../../SamplePlugins/Permadeath/*/bin/**"
+             LinkBase="sources/permadeath" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../SamplePlugins/SofterFalls/*.cs;../../../SamplePlugins/SofterFalls/*.json" LinkBase="sources/softer-falls" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../../Raid/src/Ares.Raid/Ares.Raid.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="RaidServer" />
+  </ItemGroup>
+
+  <!-- Where that ARES-Raid is depends on how the solution is built, so the tests are told. -->
+  <Target Name="NameRaidDirectory" AfterTargets="ResolveProjectReferences" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyMetadata Include="RaidDirectory" Value="@(RaidServer->'%(RootDir)%(Directory)')" />
+    </ItemGroup>
+  </Target>
+
   <!-- The real game data tier and synthetic game data. -->
   <ItemGroup>
     <ProjectReference Include="../../../Common/tests/Ares.Common.Testing/Ares.Common.Testing.csproj" />

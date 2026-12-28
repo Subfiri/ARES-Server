@@ -8,6 +8,7 @@ using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.Scripts;
 
 namespace Ares.GameDataExtract.Tests;
 
@@ -234,8 +235,60 @@ public sealed class ItemReaderTests
         Assert.Equal([2, 4], stored.Apertures);
     }
 
-    private static ItemSources Sources() =>
-        new(new PackageCache(_ => null, _ => null), AssetRegistry.Parse(SyntheticLootScripts.EmptyRegistry()), ScriptLayouts.Current);
+    [Theory]
+    [InlineData("UGadgetItem", 50, 10, false, true)]
+    [InlineData("UBinocularItem", 50, 10, false, true)]
+    [InlineData("UCameraItem", 0, 0, false, true)]
+    [InlineData("UGrapplingHookItem", 50, 0, false, true)]
+    [InlineData("UMetalDetectorItem", 20, 1.25, false, true)]
+    [InlineData("UPoweredDescenderGadgetItem", 50, 12.5, true, true)]
+    [InlineData("USnaphookItem", 50, 0, false, true)]
+    [InlineData("UTetherLauncherGadget", 60, 0, false, false)]
+    public void A_gadget_takes_what_its_script_class_sets_for_the_members_it_does_not_store(
+        string scriptClass, double activationCost, double continuousCost, bool useActivationDelay, bool consumesCost)
+    {
+        Assert.Equal(new GadgetItemDefinition("DA_Gadget", "BP_Gadget_C", activationCost, continuousCost, null, false, useActivationDelay, 0.35, consumesCost),
+            GadgetItemReader.Definition(Sources(), "DA_Gadget", "BP_Gadget_C", scriptClass, UntypedBag.Of([]), null));
+    }
+
+    [Fact]
+    public void Gadget_members_replace_the_defaults_of_the_script_class()
+    {
+        PropertyBag values = UntypedBag.Of(new Dictionary<string, object>
+        {
+            ["ActivationCost"] = 55.0,
+            ["ContinuousCost"] = 15.0,
+            ["bUseDynamicActivationCost"] = true,
+            ["bUseActivationDelay"] = true,
+            ["ActivationDelay"] = 0.2,
+            ["bShouldAutomaticallyConsumeActivationCost"] = true,
+            ["bCancelAbilityOnStopUse"] = true,
+            ["bStopUsingItemWhenAbilityEnds"] = false,
+        });
+
+        Assert.Equal(new GadgetItemDefinition("DA_Gadget", "BP_Gadget_C", 55, 15, "GA_Gadget_C", true, true, 0.2, true, true, false),
+            GadgetItemReader.Definition(Sources(), "DA_Gadget", "BP_Gadget_C", "UTetherLauncherGadget", values, "GA_Gadget_C"));
+    }
+
+    [Fact]
+    public void The_defaults_of_every_gadget_script_class_are_known() =>
+        Assert.Equal(ScriptTypes.ByName.Keys.Where(name => ScriptLayouts.Current.Derives(name, "UGadgetItem")).Order(StringComparer.Ordinal),
+            GadgetItemDefaults.ByScriptClass.Keys.Order(StringComparer.Ordinal));
+
+    [Fact]
+    public void A_gadget_of_an_unknown_script_class_does_not_take_the_defaults_of_its_parent()
+    {
+        ScriptLayouts layouts = new(
+            new Dictionary<string, ScriptTypeDefinition>(ScriptTypes.ByName) { ["UNewCameraItem"] = new("UNewCameraItem", "UCameraItem", []) },
+            ScriptTypes.Enums);
+
+        Assert.Contains("UNewCameraItem",
+            Assert.Throws<InvalidDataException>(() => GadgetItemReader.Definition(Sources(layouts), "DA_New", "BP_New_C", "UNewCameraItem", UntypedBag.Of([]), null)).Message,
+            StringComparison.Ordinal);
+    }
+
+    private static ItemSources Sources(ScriptLayouts? layouts = null) =>
+        new(new PackageCache(_ => null, _ => null), AssetRegistry.Parse(SyntheticLootScripts.EmptyRegistry()), layouts ?? ScriptLayouts.Current);
 
     private static GameplayTagQuery Query(string[] tags, byte[] tokens)
     {

@@ -96,6 +96,52 @@ public sealed class ArcDamageTests
         Assert.Equal((applied + 1, events), (((ArcHitReactions)sink).Applied, arcs.DamageEvents.Count));
     }
 
+    [Theory]
+    [InlineData("pop")]
+    [InlineData("fireball")]
+    [InlineData("shredder")]
+    public void An_arc_whose_frame_hangs_from_a_root_breaks_the_root_itself_when_its_frame_breaks(string name)
+    {
+        ScriptedPlayer session = new(loadout: WeaponTests.WithWeapons());
+        session.Possess();
+        WorldArcs arcs = session.Raid.Arcs;
+        ArcClass type = Arcs.All.Single(candidate => candidate.Name == name);
+        int root = type.WreckPartId!.Value;
+        Vector3D feet = session.Member.Spawn.Location;
+        WorldArc arc = arcs.Spawn(type, feet with { Z = feet.Z + 300 }, default)!;
+        arcs.Advance(1000);
+        ArcHealth health = arcs.Health(arc)!;
+
+        Assert.True(arcs.Kill(arc));
+
+        ArcDamageEntry frame = health.Table.Entries.Single(entry => entry.AffectedPartId == health.Model.FramePartId);
+        ArcDamageEntry fallen = health.Table.Entries[^1];
+        Assert.Equal(new ArcDamageEntry(frame.ImpactLocation, 0, 1, 0, frame.ServerEventTime, frame.EventId, true, (byte)root, ArcDamageSeverity.Normal,
+            ArcDamageReason.ChainDestroyed, ArcDamageType.Blunt, 1, (uint)arc.Guid), fallen);
+        Assert.True(health.IsBroken(root));
+        Assert.Equal(ArcDebrisEntry.OfPart(root), health.Wreck!.Id);
+        Assert.Empty(health.TableBeforeDeath.Entries);
+    }
+
+    [Fact]
+    public void A_root_broken_before_the_frame_keeps_the_entry_of_its_own_break()
+    {
+        ScriptedPlayer session = new(loadout: WeaponTests.WithWeapons());
+        session.Possess();
+        WorldArcs arcs = session.Raid.Arcs;
+        Vector3D feet = session.Member.Spawn.Location;
+        WorldArc arc = arcs.Spawn(Arcs.Shredder, feet with { Z = feet.Z + 300 }, default)!;
+        arcs.Advance(1000);
+        ArcHealth health = arcs.Health(arc)!;
+
+        Assert.Equal(ShredderArc.RootPartId, arcs.Break(arc, "0"));
+        Assert.False(arcs.IsWreck(arc));
+        ArcDamageEntry broken = health.Table.Entries.Single(entry => entry.AffectedPartId == ShredderArc.RootPartId);
+        Assert.True(arcs.Kill(arc));
+
+        Assert.Equal(broken, health.Table.Entries.Single(entry => entry.AffectedPartId == ShredderArc.RootPartId));
+    }
+
     /// <summary>The client sends a bone whose name ends in a number as a text and that number.</summary>
     [Fact]
     public void Every_armor_plate_of_a_rocketeers_thrusters_takes_the_hits_on_it()

@@ -128,14 +128,17 @@ public sealed partial class WorldArcs
 
         ArcGround ground = movement switch
         {
-            ArcRollingProfile rolling => new ArcRolling(rolling, arc.Location, yaw, collision, PathsOf(arc.Class), seed, _now, arc.Class.Animations?.Sides ?? []),
+            ArcRollingProfile rolling => new ArcRolling(rolling, arc.Location, yaw, collision, PathsOf(arc.Class), seed, _now, arc.Class.Animations?.Sides ?? [])
+            {
+                TransformDescriptorId = arc.Class.Blackboard.InitialState.Single(variable => variable.Slot == arc.Class.Blackboard.TransformSlot).DescriptorId,
+            },
             ArcStandingProfile standing => new ArcStanding(standing, arc.Class.WreckBody, arc.Location, arc.Rotation, post, collision),
             ArcCrawlingProfile crawling => new ArcCrawling(crawling, arc.Class.WreckBody, arc.Location, yaw, collision, PathsOf(arc.Class), seed),
             ArcWalkingProfile walking when _builds[arc.Class].Walker is { } walker =>
                 new ArcWalking(walking, walker, arc.Location, yaw, collision, PathsOf(arc.Class), route, seed)
                 {
                     LowerLegs = arc.Class.Feet?.LowerLegs,
-                    HeadPartTurns = arc.Class.HeadPartTurns,
+                    CorePartId = arc.Class.SearchedPart is { Kind: LeaperArc.CorePartKind } core ? core.PartId : null,
                 },
             _ => throw new ArgumentException("Not a way to move on the ground", nameof(movement)),
         };

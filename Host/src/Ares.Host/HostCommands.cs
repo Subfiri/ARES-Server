@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Ares.Common.Control;
 using Ares.Common.Game.Enemies;
+using Ares.Common.Game.Plugins;
 using Ares.Common.Logging;
 using Ares.Common.Terminal;
 using Ares.Host.Services.Accounts;
@@ -10,6 +11,7 @@ using Ares.Host.Services.Inventory;
 using Ares.Host.Services.Matchmaking;
 using Ares.Host.Services.Persistence;
 using Ares.Host.Services.Players;
+using Ares.Host.Services.Plugins;
 using Ares.Host.Services.Social;
 using Ares.Host.Services.Voice;
 using Ares.Structs.Game.Enemies;
@@ -26,9 +28,12 @@ namespace Ares.Host;
 /// <param name="Social">Friends; null where the friend command is unavailable.</param>
 /// <param name="Voice">Host's voice server; null when voice chat is off.</param>
 /// <param name="Invites">One-time registration invites; null where the invite command is unavailable.</param>
+/// <param name="Plugins">The operator's plugins, which the console lists.</param>
+/// <param name="PluginCommands">The commands of the plugins, which come after ARES's own.</param>
+/// <param name="RaidPatches">The methods each plugin patches in raids, by its id, which the console lists.</param>
 internal sealed record HostServices(AccountDirectory Accounts, PlayerRegistry Players, RaidFleet? Raids, bool MenuInventorySync = false,
     IReadOnlyDictionary<string, IReadOnlyList<ArcSpawner>>? ArcSpawners = null, IReadOnlyList<string>? ArcParts = null, SocialService? Social = null, VoiceServer? Voice = null,
-    InviteDirectory? Invites = null);
+    InviteDirectory? Invites = null, InstalledPlugins? Plugins = null, IReadOnlyList<PluginCommand>? PluginCommands = null, IReadOnlyDictionary<string, string>? RaidPatches = null);
 
 /// <summary>A raid's reply to an admin command Host forwarded to it.</summary>
 /// <param name="StatusCode">HTTP status code of the raid's answer.</param>
@@ -101,7 +106,9 @@ internal sealed partial class HostCommands(JsonEventLog log)
         Friends,
         Invites,
         Voice,
+        Plugins,
         SharedLogs,
+        .. (Services?.PluginCommands ?? []).Select(command => command.Command),
     ];
 
     /// <summary>Help lines shown after the commands.</summary>
@@ -300,7 +307,7 @@ internal sealed partial class HostCommands(JsonEventLog log)
                 : [],
             AdminApi.ArcBreak when argument == 1 => Services?.ArcParts ?? [],
             AdminApi.ArcAlert when argument == 1 => ["idle", "alert", "combat", "release"],
-            AdminApi.Vanish when argument == 1 => ["on", "off"],
+            AdminApi.Vanish or AdminApi.God when argument == 1 => ["on", "off"],
             AdminApi.Damage when argument == 2 => AdminApi.DamageTypes,
             _ => AdminApi.PlayerArgument.TryGetValue(command, out int player) && player == argument && chosen is not null
                 ? chosen.Players.Select(PlayerName)

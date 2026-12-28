@@ -28,6 +28,13 @@
     <Project Path="Raid/src/Ares.Raid/Ares.Raid.csproj" />
     <Project Path="Raid/tests/Ares.Raid.Tests/Ares.Raid.Tests.csproj" />
   </Folder>
+  <Folder Name="/SamplePlugins/">
+    <Project Path="SamplePlugins/ExtendedFreeLoadout/ExtendedFreeLoadout.csproj" />
+    <Project Path="SamplePlugins/Permadeath/Host/Permadeath.Host.csproj" />
+    <Project Path="SamplePlugins/Permadeath/Raid/Permadeath.Raid.csproj" />
+    <Project Path="SamplePlugins/PveOnly/PveOnly.csproj" />
+    <Project Path="SamplePlugins/SofterFalls/SofterFalls.csproj" />
+  </Folder>
   <Folder Name="/GameDataExtract/">
     <Project Path="GameDataExtract/src/Ares.GameDataExtract/Ares.GameDataExtract.csproj" />
     <Project Path="GameDataExtract/tests/Ares.GameDataExtract.Tests/Ares.GameDataExtract.Tests.csproj" />

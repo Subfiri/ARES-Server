@@ -26,7 +26,15 @@ internal sealed record ArcCrawlingDocument(
     [property: JsonPropertyName("brokenThrusterMultipliers")] IReadOnlyList<ArcCrawlingMultipliersDocument>? BrokenThrusterMultipliers = null,
     [property: JsonPropertyName("eyeHeight")] double EyeHeight = 0,
     [property: JsonPropertyName("skirmish")] ArcSkirmishDocument? Skirmish = null,
-    [property: JsonPropertyName("tilt")] ArcHoverTiltDocument? Tilt = null);
+    [property: JsonPropertyName("tilt")] ArcHoverTiltDocument? Tilt = null,
+    [property: JsonPropertyName("lean")] ArcHoverLeanDocument? Lean = null);
+
+/// <summary>How a hovering ARC leans ahead as it moves (see <see cref="ArcHoverLeanProfile"/>).</summary>
+internal sealed record ArcHoverLeanDocument(
+    [property: JsonPropertyName("slowest")] double Slowest,
+    [property: JsonPropertyName("fastest")] double Fastest,
+    [property: JsonPropertyName("settleSeconds")] double SettleSeconds,
+    [property: JsonPropertyName("rate")] double Rate);
 
 /// <summary>How the body of a hovering ARC tilts (see <see cref="ArcHoverTiltProfile"/>).</summary>
 internal sealed record ArcHoverTiltDocument(
@@ -128,8 +136,14 @@ internal static class ArcCrawlingContent
             EyeHeight = row.EyeHeight,
             Skirmish = row.Skirmish is { } skirmish ? ArcSkirmishContent.Skirmish(name, skirmish, invalid) : null,
             Tilt = row.Tilt is { } tilt ? Tilt(name, tilt, row, invalid) : null,
+            Lean = row.Lean is { } lean ? Lean(name, lean, row, invalid) : null,
         };
     }
+
+    private static ArcHoverLeanProfile Lean(string name, ArcHoverLeanDocument lean, ArcCrawlingDocument row, Func<string, AresContentException> invalid) =>
+        row is { Hovers: true, Tilt: null } && lean is { Slowest: >= 0 and <= 45, Fastest: >= 0 and <= 45 } && Positive([lean.SettleSeconds, lean.Rate])
+            ? new ArcHoverLeanProfile(lean.Slowest, lean.Fastest, lean.SettleSeconds, lean.Rate)
+            : throw invalid($"{name} lean needs hovers and no tilt, slowest and fastest from 0 to 45, and settleSeconds and rate positive");
 
     private static ArcHoverTiltProfile Tilt(string name, ArcHoverTiltDocument tilt, ArcCrawlingDocument row, Func<string, AresContentException> invalid)
     {

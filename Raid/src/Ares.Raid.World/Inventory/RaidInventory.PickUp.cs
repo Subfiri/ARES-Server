@@ -4,8 +4,7 @@ namespace Ares.Raid.World.Inventory;
 
 /// <summary>
 /// Where an item goes that a player picks up or makes. The client counts every one of these places as room and lets a
-/// pickup fly to the character as soon as it fits, so a place the raid leaves out shows as an item that comes back. The
-/// extra slot of a higher augment tier (<see cref="Auxiliary"/>) still does: it takes nothing yet.
+/// pickup fly to the character as soon as it fits, so a place the raid leaves out shows as an item that comes back.
 /// </summary>
 public sealed partial class RaidInventory
 {
@@ -26,11 +25,13 @@ public sealed partial class RaidInventory
 
         List<ItemContainerState> updated = [.. Containers];
         int taken = item.Amount - Give(updated, item);
-        if (taken > 0)
+        if (taken <= 0)
         {
-            Commit([.. updated]);
+            return taken;
         }
 
+        Commit([.. updated]);
+        Taken?.Invoke(item, taken);
         return taken;
     }
 

@@ -61,7 +61,7 @@
     },
     "timing": { "windUpExtraSeconds": 0, "windDownExtraSeconds": 0 },
     "interrupt": { "onSightLossInWindUp": false, "onSightLossInBurst": false, "sightLossGraceSeconds": 4 },
-    "aim": { "height": 100, "spreadDegrees": 0, "trackInBurst": true, "stampPerSecond": 32 },
+    "aim": { "height": 100, "spreadDegrees": 0, "trackInBurst": true, "stampPerSecond": 30 },
     "target": { "radius": 35, "halfHeight": 90 },
     "audience": { "bulletEffectRange": 13000, "impactEffectRange": 5000 },
     "missiles": { "sockets": "Head_Dispenser", "speed": 2000 }
@@ -176,8 +176,7 @@
       "targetStickiness": 1.42
     },
     "groupShare": { "interval": 1, "range": 8000, "fillPerSecond": 80, "maxAge": 5 },
-    "distress": { "range": 5000, "awareness": 53 },
-    "dormantDistance": 20000
+    "distress": { "range": 5000, "awareness": 53 }
   },
   "staggers": [{ "partTags": ["Part.Decorator.ID.Leg"], "seconds": 5, "combatOnly": true }],
   "damage": {

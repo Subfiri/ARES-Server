@@ -235,8 +235,8 @@ internal sealed class PlayerObserved : IPlayerFamily
         };
     }
 
-    // The linked character gets its appearance and its attribute set, created with its health, weight and stamina values as every
-    // client has them.
+    // The linked character gets its appearance, its attribute set, created with its health, weight and stamina values as every
+    // client has them, and how long its revive is held: without that a squadmate's client takes the revive for a press.
     private static ObservedPlayer ShowObservedPawn(RaidWorld raid, ReliableSender sender, WorldPlayer other, RaidPlayer member, int channel, ObservedPlayer observed,
         PlayerMotion motion, PlayerAppearance? look)
     {
@@ -258,6 +258,8 @@ internal sealed class PlayerObserved : IPlayerFamily
                 sender.Queue(Bunches.Actor(channel, raid.State.AppearanceContent(other, look).Write)),
                 sender.Queue(Bunches.Actor(channel, raid.State.ObservedAttributeSetCreation(other, health, weight, stamina).Write)),
                 .. raid.State.RoundComponentCreation(other).Select(component => sender.Queue(Bunches.Actor(channel, component.Write))),
+                sender.Queue(Bunches.Actor(channel, raid.State.DownedInteractionContent(raid.State.DownedInteractionsOf(other).Revive, false,
+                    DownedInteractionStates.Disabled.Revive, member.Vitals.ReviveSeconds).Write)),
             ],
         };
     }

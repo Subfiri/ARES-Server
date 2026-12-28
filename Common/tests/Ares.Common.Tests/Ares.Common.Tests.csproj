@@ -12,4 +12,9 @@
     <ProjectReference Include="../Ares.Common.Testing/Ares.Common.Testing.csproj" />
   </ItemGroup>
 
+  <!-- The page whose examples the tests try. -->
+  <ItemGroup>
+    <Content Include="../../../docs/content-files/my-changes.md" LinkBase="docs" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

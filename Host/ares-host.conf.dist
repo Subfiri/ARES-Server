@@ -110,14 +110,22 @@ raid-start-elapsed-seconds = 0
 game-data-dir =
 
 # CONTENT
-# Folder with the ARES content files (see docs/content-files/README.md): stash.json, loadout.json,
-# item-recycling.json, trader-offers.json, envoy-offers.json, unlock-items.json, workshop.json,
-# workshop-offers.json, recipe-unlocks.json, item-upgrades.json, item-repairs.json, field-crafting.json,
-# field-salvage.json, item-quality-levels.json, loot-spawn.json,
-# loot-contents.json, loot-rules.json, cosmetics-seed.json, experience.json. ARES ships it
-# next to ARES-Host as content/, as close to the official game as known; edit the files there.
+# Folder with the ARES content files (see docs/content-files/README.md): prices, loot, ARC behaviour, quests
+# and more. ARES ships it next to ARES-Host as content/, as close to the official game as known.
+# An update of ARES replaces it: put your changes in the folder below instead of editing it.
 # Every file must be present. Host passes the folder to every raid it starts.
 content-dir = content
+# Folder with your changes to the content files (see docs/content-files/my-changes.md). A file in it has the
+# name of a content file and holds only the values that differ. ARES never writes to this folder, and an update
+# leaves it alone. No folder: no changes. With changes, Host merges them at every start into a folder of its own next
+# to this file (ares-host.run) and passes that one to the raids.
+my-changes-dir = my-changes
+# Folder with the plugins (see docs/plugins.md). Every folder in it is a plugin and is on. Your own changes above win
+# over them. A plugin with a DLL can do everything Host can: install one only if you trust its author.
+# ARES never writes to this folder. No folder: no plugins.
+plugins-dir = plugins
+# Ids of the plugins to leave out, separated by commas.
+plugins-off =
 
 # ECONOMY
 # Coin price of each stash upgrade (tier 2 to tier 12, 64 to 328 slots, 24 more each),

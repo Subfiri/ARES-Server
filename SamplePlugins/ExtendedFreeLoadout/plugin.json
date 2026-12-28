@@ -1,0 +1,7 @@
+{
+  "id": "extended-free-loadout",
+  "name": "Extended free loadout",
+  "version": "1.0.0",
+  "hooks": 1,
+  "host": "ExtendedFreeLoadout.dll"
+}

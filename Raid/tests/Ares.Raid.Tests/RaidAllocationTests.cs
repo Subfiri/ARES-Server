@@ -719,6 +719,31 @@ public sealed class RaidAllocationTests
         Assert.Equal([allocation.MatchId], _worlds.Released);
     }
 
+    [Fact]
+    public void A_result_waits_for_what_plugins_add_even_when_the_reservation_ends_meanwhile()
+    {
+        using JsonDocument value = JsonDocument.Parse("""{"cause": "Damage"}""");
+        RaidAllocations allocations = Allocations();
+        Allocation allocation = allocations.Reserve(Request()).Allocation!;
+        PlayerRaidEnd end = new(RaidOutcomes.Lost, []);
+        _worlds.Ends[42] = end;
+        _worlds.Unfinished.Add(42);
+        _worlds.Left.Add(42);
+        Assert.Null(allocations.Status(new AllocationStatusRequest(null, Ticket)).Allocation!.Results);
+        _now[0] = 500;
+        Assert.False(allocations.Closed);
+        Assert.Empty(_worlds.Released);
+
+        _worlds.Ends[42] = end with { Plugins = new Dictionary<string, JsonElement> { ["tested"] = value.RootElement } };
+        _worlds.Unfinished.Clear();
+        RaidResult result = Assert.Single(allocations.Status(new AllocationStatusRequest(null, Ticket)).Allocation!.Results!);
+
+        Assert.Equal("Damage", result.Plugins!["tested"].GetProperty("cause").GetString());
+        Assert.Equal(204, allocations.Settle(new AllocationSettleRequest(Ticket, allocation.MatchId, [42])).StatusCode);
+        Assert.True(allocations.Closed);
+        Assert.Equal([allocation.MatchId], _worlds.Released);
+    }
+
     private sealed class FakeWorlds : IWorldLifecycle
     {
         public List<string> Prepared { get; } = [];
@@ -784,6 +809,10 @@ public sealed class RaidAllocationTests
         public bool AcceptingPlayers(string matchId) => Prepared.Contains(matchId) && !Released.Contains(matchId);
 
         public bool HasLeft(string matchId, long player) => Left.Contains(player);
+
+        public HashSet<long> Unfinished { get; } = [];
+
+        public bool HasFinalResult(string matchId, long player) => !Unfinished.Contains(player);
 
         public Dictionary<long, PlayerRaidEnd> Ends { get; } = [];
 

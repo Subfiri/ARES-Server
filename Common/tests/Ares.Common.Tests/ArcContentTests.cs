@@ -322,6 +322,21 @@ public sealed class ArcContentTests : IDisposable
     }
 
     [Theory]
+    [InlineData("shredder", "\"slowest\": 5", "\"slowest\": 46")]
+    [InlineData("shredder", "\"fastest\": 12", "\"fastest\": -1")]
+    [InlineData("shredder", "\"settleSeconds\": 0.8", "\"settleSeconds\": 0")]
+    [InlineData("skulker", "\"tilt\": {", "\"lean\": { \"slowest\": 5, \"fastest\": 12, \"settleSeconds\": 0.8, \"rate\": 34.4 }, \"tilt\": {")]
+    public void A_lean_out_of_range_or_with_a_tilt_is_refused(string arc, string shipped, string replacement)
+    {
+        ShippedContent.CopyTo(_directory);
+        string path = Path.Combine(_directory, AresContent.ArcFile(Arcs.Find(arc)!));
+        string text = File.ReadAllText(path);
+        Assert.Contains(shipped, text, StringComparison.Ordinal);
+        File.WriteAllText(path, text.Replace(shipped, replacement, StringComparison.Ordinal));
+        Assert.Contains("lean needs", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("\"leastScore\": 0.05", "\"leastScore\": 0")]
     [InlineData("\"combatSeconds\": 4", "\"combatSeconds\": -4")]
     [InlineData("\"aimDegrees\": 45", "\"aimDegrees\": 181")]
@@ -567,6 +582,27 @@ public sealed class ArcContentTests : IDisposable
         string impacts = Path.Combine(_directory, AresContent.BulletImpactsFile);
         File.WriteAllText(impacts, File.ReadAllText(impacts).Replace("\"default\": \"verySmall\"", "\"default\": \"enormous\"", StringComparison.Ordinal));
         Assert.Contains("enormous", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_shipped_flying_arc_has_the_corners_it_lies_on()
+    {
+        IEnumerable<ArcMovementProfile> flights = ShippedContent.Value.ArcProfiles.Values.Select(profile => profile.Flight).OfType<ArcMovementProfile>();
+        Assert.All(flights, flight => Assert.NotEmpty(flight.Physics.Corners));
+    }
+
+    [Theory]
+    [InlineData("[[1, 2]]")]
+    [InlineData("[[10, 10, 10], [-10, -10, 10]]")]
+    public void Corners_that_are_no_body_are_refused(string corners)
+    {
+        ShippedContent.CopyTo(_directory);
+        string path = Path.Combine(_directory, AresContent.ArcFile(Arcs.Wasp));
+        JsonNode document = JsonNode.Parse(File.ReadAllText(path))!;
+        document["movement"]!["physics"]!["corners"] = JsonNode.Parse(corners);
+        File.WriteAllText(path, document.ToJsonString());
+
+        Assert.Contains("corners", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
     }
 
     [Fact]

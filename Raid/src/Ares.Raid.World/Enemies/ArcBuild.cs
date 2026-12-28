@@ -70,7 +70,7 @@ public sealed record ArcBuild
     public IReadOnlyList<ArcJump> Jumps { get; private init; } = [];
 
     /// <summary>Its body and joints, or null for an ARC that does not walk on legs.</summary>
-    public ArcWalker? Walker { get; private init; }
+    public ArcWalker? Walker { get; init; }
 
     /// <summary>Finds an ARC's own game data.</summary>
     /// <param name="data">The game data.</param>

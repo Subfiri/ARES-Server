@@ -8,6 +8,7 @@ using Ares.Raid.World.Actors;
 using Ares.Raid.World.Loot;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
+using Ares.Raid.World.Plugins;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
@@ -52,13 +53,13 @@ internal sealed class ScriptedPlayer
 
     public ScriptedPlayer(IReadOnlyList<CompactPlayerProfile>? profiles = null, PlayerLoadout? loadout = null, LootSpawnRules? lootRules = null,
         MapCollision? collision = null, PlayerAppearance? appearance = null, IReadOnlyList<long>? party = null, RaidGameData? gameData = null,
-        RoundConfiguration? condition = null, MapCollision? arrivals = null)
+        RoundConfiguration? condition = null, MapCollision? arrivals = null, RaidPlugins? plugins = null)
     {
         // Every socket gets a container by default, so the scripted raids always have the containers they search.
         gameData ??= TestGameData.Raid;
         Worlds = new RaidWorlds(gameData, () => _now[0], gameData.Map.WorldName == GameNames.Maps.Dam ? Lighting : null, () => Seed, lootRules ?? LootSpawnRules.EverySocket, collision,
             condition: condition, wallClock: () => _now[0] + ClockStoodStill, arrivals: arrivals,
-            trees: collision is null || arrivals is not null ? null : RealMaps.SharedTrees(collision));
+            trees: collision is null || arrivals is not null ? null : RealMaps.SharedTrees(collision), plugins: plugins);
         Principal = new SessionPrincipal(42, MatchId);
         // The rest of the party brings nothing.
         IReadOnlyList<PlayerLoadout>? loadouts = loadout is null ? null

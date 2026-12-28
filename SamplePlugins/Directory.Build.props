@@ -1,0 +1,10 @@
+<Project>
+  <!-- Only for building the samples with ARES. A plugin of your own needs nothing but its project file. -->
+  <PropertyGroup>
+    <AresComponent>SamplePlugins</AresComponent>
+    <!-- Components this one may depend on (semicolon-separated). -->
+    <AresAllowedComponents>Structs;Common;Host;Raid</AresAllowedComponents>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+  <Import Project="../Directory.Build.props" />
+</Project>

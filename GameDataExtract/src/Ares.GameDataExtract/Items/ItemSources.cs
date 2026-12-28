@@ -7,6 +7,7 @@ using Ares.GameDataExtract.Scripts;
 using Ares.Structs.Core.Assets;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Scripts;
+using Ares.Structs.Game.World;
 
 namespace Ares.GameDataExtract.Items;
 
@@ -27,6 +28,9 @@ internal sealed class ItemSources
     /// <summary>Registry tag of a persistence asset holding its asset id.</summary>
     private const string AssetIdTag = "AssetId";
 
+    /// <summary>Script path of <see cref="FrigateMembers.EffectHandle"/> (<c>FEmbarkFXHandle</c>).</summary>
+    private const string EffectHandleClass = "/Script/EmbarkFXDirector.EmbarkFXHandle";
+
     private readonly Dictionary<string, long> _persistenceIds;
 
     public ItemSources(PackageCache packages, AssetRegistry registry, ScriptLayouts layouts)
@@ -35,9 +39,12 @@ internal sealed class ItemSources
         Registry = registry;
         Layouts = layouts;
         Schemas = layouts.Schemas(ItemAssetSchemas.Natives);
-        Classes = new ClassSchemas(packages, path => path == ItemAssetSchemas.ProjectileMovementClass
-            ? ItemAssetSchemas.ProjectileMovement
-            : StateMachineStructs.ByPath.GetValueOrDefault(path) ?? Schemas.ForPath(path));
+        Classes = new ClassSchemas(packages, path => path switch
+        {
+            ItemAssetSchemas.ProjectileMovementClass => ItemAssetSchemas.ProjectileMovement,
+            EffectHandleClass => FrigateMembers.EffectHandle,
+            _ => StateMachineStructs.ByPath.GetValueOrDefault(path) ?? Schemas.ForPath(path),
+        });
         Defaults = new ObjectDefaults(packages, Classes.ForObject);
         _persistenceIds = registry.Assets
             .Where(asset => asset.ClassPath == PersistenceDataAssetClass)

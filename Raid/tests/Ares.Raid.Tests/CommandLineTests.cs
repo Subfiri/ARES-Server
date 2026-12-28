@@ -40,6 +40,11 @@ public sealed class CommandLineTests
             Assert.Equal(Path.GetFullPath("gamedata"), RaidConfiguration.Parse([.. required, "--game-data-dir", "gamedata"]).GameDataDirectory);
             Assert.Null(RaidConfiguration.Parse(required).ContentDirectory);
             Assert.Equal(Path.GetFullPath("content"), RaidConfiguration.Parse([.. required, "--content-dir", "content"]).ContentDirectory);
+            Assert.Null(RaidConfiguration.Parse(required).PluginsDirectory);
+            Assert.Equal(Path.GetFullPath("plugins"), RaidConfiguration.Parse([.. required, "--plugins-dir", "plugins"]).PluginsDirectory);
+            Assert.False(RaidConfiguration.Parse([.. required, "--plugins-dir", "plugins"]).CheckPlugins);
+            Assert.True(RaidConfiguration.Parse([.. required, "--plugins-dir", "plugins", "--check-plugins"]).CheckPlugins);
+            Assert.Throws<CommandLineException>(() => RaidConfiguration.Parse([.. required, "--check-plugins"]));
             Assert.Null(RaidConfiguration.Parse(required).MapCondition);
             Assert.Equal("NightRaid", RaidConfiguration.Parse([.. required, "--map-condition", "NightRaid"]).MapCondition);
             Assert.Equal(RaidSettings.Default, RaidConfiguration.Parse(required).Settings);

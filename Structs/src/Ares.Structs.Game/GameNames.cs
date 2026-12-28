@@ -221,6 +221,9 @@ public static partial class GameNames
         /// <summary>The skill that lets stamina recharge faster above the carrying limit (Stubborn Mule).</summary>
         public const string StaminaRegenWeightBuffer = "CharacterSkillData.StaminaRegenWeightBuffer";
 
+        /// <summary>The skill that lets stamina recharge faster while crouched (Crouched Stamina Regen).</summary>
+        public const string CrouchedStaminaRegenMultiplier = "CharacterSkillData.CrouchedStaminaRegenMultiplier";
+
         /// <summary>The skill that ends exhaustion at less stamina (Three Deep Breaths).</summary>
         public const string ExhaustedStateExitThreshold = "CharacterSkillData.ExhaustedStateExitThreshold";
 
@@ -358,6 +361,9 @@ public static partial class GameNames
 
         /// <summary>The skill that lets a character disarm the mines of others (Minesweeper).</summary>
         public const string MineDisarm = "CharacterSkillEffect.MineDisarm";
+
+        /// <summary>The augment skill that allows Shield Rechargers to be used while running (Running Repair).</summary>
+        public const string MobileRepair = "CharacterSkillEffect.MobileRepair";
     }
 
     /// <summary>Gameplay tags the character graph tracks that a server reads or sets, by tag name.</summary>

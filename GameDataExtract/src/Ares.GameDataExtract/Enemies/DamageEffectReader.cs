@@ -22,10 +22,6 @@ internal sealed class DamageEffectReader
     // The script effect that deals the damage another effect gives it, by damage tag.
     private const string TaggedDamageEffect = "/Script/Angelscript.PioneerSimpleTagOnlyDamageEffect";
 
-    // The effect the ARCs' own effects may derive from: it has five members of its own, whose names are not known, before those
-    // of the effect it derives from in turn. The fourth holds tags, such as how strong a stun is.
-    private const string ArcEffect = "/Script/EmbarkConstructable.ConstructableGameplayEffect";
-
     // The magnitude calculation that gives the share of its wanted speed an ARC has, 1 at most.
     private const string SpeedCalculation = "/Script/Angelscript.PioneerVelocityDamageModMagnitudeCalculation";
 
@@ -71,7 +67,8 @@ internal sealed class DamageEffectReader
     {
         [GameplayEffectSchemas.GameplayEffectClass] = s_effect,
         [DefaultDamageEffect] = s_effect,
-        [ArcEffect] = new StructSchema(ArcEffect, [null, null, null, new PropertyField("StatusTags", PropertyType.StructOf(GameplayEffectSchemas.InheritedTagContainer)), null], s_effect),
+        [GameplayEffectSchemas.ConstructableGameplayEffectClass] =
+            new StructSchema(GameplayEffectSchemas.ConstructableGameplayEffectClass, GameplayEffectSchemas.ConstructableGameplayEffect.Members, s_effect),
     };
 
     /// <summary>The damage type each attacker attribute deals.</summary>

@@ -39,9 +39,11 @@ internal sealed class InventoryProjection
 
         // The stock menu looks up the next frame and migrates items locally before committing
         // operations. The tree keeps every supported frame present, with independent permanent slot IDs.
+        long selectedFrame = catalog.FrameAssetId(inventory.Loadout);
         LoadoutContents contents = new(InventoryAreas.Items(inventory, InventoryArea.Augment).SingleOrDefault() is { } augment ? Item(catalog, augment) : null,
-            ((StructuralItemSlots)catalog.ByAsset[catalog.Items.StandardFrameAssetId].SlotConfig!).SlotAssetIds.ToDictionary(branch => branch,
-                branch => catalog.Branch(branch) is { } location ? Contents(location.Area) : []))
+            ((StructuralItemSlots)catalog.ByAsset[catalog.Items.StandardFrameAssetId].SlotConfig!).SlotAssetIds
+                .Concat(catalog.Items.ExtraBranches(selectedFrame))
+                .ToDictionary(branch => branch, branch => catalog.Branch(branch) is { } location ? Contents(location.Area) : []))
         {
             Mods = WeaponMods(),
         };
@@ -88,6 +90,13 @@ internal sealed class InventoryProjection
         {
             items.Add(new InventoryItem(StructuralId(userId, "raids-played"), SyncedLevelTrackingItems.RoundsPlayed, raids, [], OwnedItem.FullDurability,
                 OwnedItem.FullDurability, "", "ares-raids-played-" + raids.ToString(CultureInfo.InvariantCulture), 0));
+        }
+
+        // The raids extracted from, an item of the official inventory too.
+        if (inventory.KnownRaidsExtracted is > 0 and var extracted)
+        {
+            items.Add(new InventoryItem(StructuralId(userId, "raids-extracted"), SyncedLevelTrackingItems.RoundsExtracted, extracted, [], OwnedItem.FullDurability,
+                OwnedItem.FullDurability, "", "ares-raids-extracted-" + extracted.ToString(CultureInfo.InvariantCulture), 0));
         }
 
         items.AddRange(catalog.Skills.Items(userId, catalog.SkillPointsEarned(inventory.Experience), inventory.Skills));
@@ -261,6 +270,7 @@ internal sealed class InventoryProjection
                     Backpack.Items.Count: <= InventorySnapshots.MaximumItems,
                     QuickUse.Items.Count: <= InventorySnapshots.MaximumItems,
                     SafePockets.Items.Count: <= InventorySnapshots.MaximumItems,
+                    Auxiliary.Items.Count: <= InventorySnapshots.MaximumItems,
                 },
                 OperationReceipts.Count: <= 32,
             }
@@ -309,6 +319,11 @@ internal sealed class InventoryProjection
         if (inventory.RaidsPlayed is < 0 or > LevelTracks.MaximumAmount)
         {
             throw new InvalidDataException($"The raids played must be 0 to {LevelTracks.MaximumAmount}");
+        }
+
+        if (inventory.RaidsExtracted is < 0 or > LevelTracks.MaximumAmount)
+        {
+            throw new InvalidDataException($"The raids extracted from must be 0 to {LevelTracks.MaximumAmount}");
         }
 
         // Quests and goals the content no longer has are left out when they are shown, not refused here.

@@ -10,6 +10,7 @@ using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Replication;
+using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Assets;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
@@ -370,5 +371,67 @@ public sealed class GrenadeTests
         Assert.Single(detonated);
         Assert.True(live.Detonated);
         Assert.True(targetHealth < 100);
+    }
+
+    [Fact]
+    public void End_to_end_hold_release_from_auxiliary_slot_consumes_grenade()
+    {
+        long? augmentAsset = TestGameData.AssetId("DA_Item_Augment_Combat_T2");
+        Assert.SkipWhen(augmentAsset is null || TestGameData.Data.Items.Throwables.IsEmpty, "The game data has no Combat Mk. 2 augment or throwables.");
+        long frame = TestGameData.Data.Menu.Augments.FrameAssetIds[augmentAsset.Value];
+        long auxBranch = TestGameData.Items.Definitions.ExtraBranches(frame)[0];
+        ItemSlotArray auxLayout = TestGameData.Items.Definitions.Container(frame, auxBranch);
+        SingleItemSlot auxSlot = (SingleItemSlot)TestGameData.Items.Definitions.ByAsset[auxLayout.SlotAssetId].SlotConfig!;
+        ThrowableDefinition grenade = TestGameData.Data.Items.Throwables
+            .First(item => WorldGrenades.IsStandardTimed(item) && auxSlot.AllowedSlotAssetIds.Contains(item.AssetId));
+
+        const ulong Ferro = 10;
+        const ulong Unarmed = 20;
+        const ulong Held = 30;
+        const ulong Allowed = 1UL << WeaponProtocol.AllowPrimaryBit;
+        const ulong Hold = Allowed | (1UL << WeaponProtocol.FireDownBit);
+        const ulong Press = Hold | (1UL << WeaponProtocol.FirePressedBit);
+
+        RaidInventory inventory = new(TestGameData.Items, WeaponTests.WithWeapons(augmentAsset.Value));
+        ushort grenadeIndex = checked((ushort)TestGameData.Items.Definitions.UsableIndex(grenade.AssetId));
+        Guid id = Guid.NewGuid();
+        int loot = inventory.OpenWorldContainer([new ContainerItem(grenadeIndex, id, 1, 1)], TestGameData.Items.UnitWeights);
+        Assert.True(inventory.Apply(new InventoryCommand(
+            InventoryCommandType.SwapItems,
+            new ItemContainerSlot(new ItemContainerHandle(loot, 0), 0),
+            new ItemContainerSlot(new ItemContainerHandle(inventory.Auxiliary, 0), 0),
+            0,
+            new ItemContainerHandle(-1, ushort.MaxValue))));
+        Assert.Equal(id, inventory.Containers[inventory.Auxiliary].Items[0]!.Id);
+        Assert.Contains(inventory.Reachable, container => container.Id == inventory.Auxiliary);
+
+        ContainerItem?[] slots = [.. inventory.Containers[inventory.Loadout].Items];
+        Dictionary<Guid, ulong> objects = new()
+        {
+            [slots[InventoryBlackboard.Firearm1Slot]!.Id] = Ferro,
+            [slots[InventoryBlackboard.UnarmedSlot]!.Id] = Unarmed,
+            [id] = Held,
+        };
+        RaidWeapons weapons = new(inventory, TestGameData.Data);
+
+        // Draw the grenade from the Auxiliary slot into hand.
+        for (uint frameIndex = 30; frameIndex < 100; frameIndex++)
+        {
+            bool asked = frameIndex >= 40;
+            weapons.Apply(new WeaponInput(frameIndex, Allowed, asked ? Held : 0, asked ? (byte)1 : (byte)0), objects);
+        }
+
+        // Hold fire for 0.5s, then release.
+        uint releaseFrame = 100 + (uint)Math.Ceiling(0.5 / PawnBlackboard.TickSeconds);
+        for (uint frameIndex = 100; frameIndex < releaseFrame; frameIndex++)
+        {
+            weapons.Apply(new WeaponInput(frameIndex, frameIndex == 100 ? Press : Hold, Held, 1), objects);
+        }
+
+        weapons.Apply(new WeaponInput(releaseFrame, Allowed, Held, 1), objects);
+
+        ThrownGrenade released = Assert.Single(weapons.TakeThrownGrenades());
+        Assert.Equal(id, released.ItemId);
+        Assert.Null(inventory.Containers[inventory.Auxiliary].Items[0]);
     }
 }
