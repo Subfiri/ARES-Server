@@ -63,7 +63,6 @@ public sealed class CrashedArcQuestTests
         Assert.Equal((0, 0), player.Member.Quests.Amount(ProbeGoalId));
 
         // Completing the full 3s hold on the Probe counts goal 302501732.
-        At(raid, player, ProbeWreck);
         raid.Press(player, probeScan);
         raid.Run(2);
         Assert.Equal((0, 0), player.Member.Quests.Amount(ProbeGoalId));
@@ -72,6 +71,7 @@ public sealed class CrashedArcQuestTests
         Assert.Equal([courierScan], Offered(player));
 
         // Completing the full 3s hold on the Courier counts goal 630628537.
+        raid.Run(2);
         At(raid, player, CourierWreck);
         raid.Press(player, courierScan);
         raid.Run(2);
