@@ -77,6 +77,8 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
     private double _movedAt;
     private int _hits;
     private IReadOnlyList<double>? _delays;
+    private IReadOnlyList<ArcMultiTargetLaserSlot>? _multiSchedule;
+    private double _multiActiveAt;
 
     // The ground the beam scorches, the last place it did, and where it meets the ground now.
     private WorldScorch? _scorched;
@@ -123,13 +125,14 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
             Cool(now, arc, running.Laser, world);
             _runs = null;
             _delays = null;
+            _multiSchedule = null;
             ground.Aim = null;
             world.Log(EventName, arc, string.Create(CultureInfo.InvariantCulture, $"fired {_beams} of its {running.Laser.Name}, hurting players {_hits} times"), now);
         }
 
         if (situation is { Dead: false, Held: false, TargetVisible: true, Target: not 0, TargetLocation: { } feet } && Best(now, situation, Double3.From(feet), world) is { } best)
         {
-            Start(now, best, situation, world.Collision);
+            Start(now, best, situation, world.Collision, world.Players);
         }
     }
 
@@ -143,6 +146,7 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
 
         _met = null;
         _delays = null;
+        _multiSchedule = null;
         Cool(now, arc, laser, world);
     }
 
@@ -195,9 +199,18 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
         return 1 - Math.Clamp(Math.Atan2(way.Z, double.Hypot(way.X, way.Y)) * 180 / Math.PI / most, 0, 1);
     }
 
-    private void Start(double now, ArcLaserOption option, ArcSituation situation, CollisionWorld? collision)
+    private void Start(double now, ArcLaserOption option, ArcSituation situation, CollisionWorld? collision, IReadOnlyList<ArcSensedPlayer> players)
     {
-        (_runs, _beams, _hits, _waitsSince, _movedAt, _delays) = (option, 0, 0, null, now, null);
+        (_runs, _beams, _hits, _waitsSince, _movedAt, _delays, _multiSchedule, _multiActiveAt) = (option, 0, 0, null, now, null, null, now);
+        if (option.Laser.MultiTarget is { } multiTarget)
+        {
+            IEnumerable<ulong> candidates = players
+                .Where(player => player.Perceivable)
+                .Select(player => player.Target)
+                .Prepend(situation.Target);
+            _multiSchedule = ArcMultiTargetLaser.Schedule(multiTarget, candidates);
+        }
+
         _feet = Double3.From(situation.TargetLocation ?? situation.Location);
         _place = option.Laser.Chase is null ? Middle(_feet) : Grounded(_feet, collision);
         option.Run.Start(now, situation.Target, _feet.ToVector3D());
@@ -218,7 +231,31 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
         option.UsedAt = now;
         Double3 muzzle = Muzzle(option);
         int beamCount = _delays?.Count ?? laser.Beams;
-        if (run.Update(now, _beams >= beamCount && now - _beamAt >= laser.BeamSeconds - TimeTolerance))
+        if (_multiSchedule is { } schedule)
+        {
+            int targetCount = schedule.Count;
+            if (run.Update(now, _beams >= targetCount && now - _beamAt >= laser.BeamSeconds - TimeTolerance))
+            {
+                run.Works = true;
+                _multiActiveAt = now;
+                if (targetCount > 0 && schedule[0].FireOffsetSeconds <= TimeTolerance)
+                {
+                    AimAtTarget(schedule[0].Target, world.Players);
+                    Begin(now, option, muzzle, world.Collision);
+                }
+            }
+            else if (run.Acts && _beams < targetCount && now - _multiActiveAt >= schedule[_beams].FireOffsetSeconds - TimeTolerance)
+            {
+                AimAtTarget(schedule[_beams].Target, world.Players);
+                if (_beams > 0)
+                {
+                    run.Repeat(now);
+                }
+
+                Begin(now, option, muzzle, world.Collision);
+            }
+        }
+        else if (run.Update(now, _beams >= beamCount && now - _beamAt >= laser.BeamSeconds - TimeTolerance))
         {
             run.Works = true;
             if (laser.Pattern is { } pattern)
@@ -241,7 +278,7 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
             Begin(now, option, muzzle, world.Collision);
         }
 
-        if (run.Acts)
+        if (run.Acts && _beams > 0)
         {
             Move(now, laser, muzzle, world.Collision);
             Touch(now, arc, option, muzzle, world);
@@ -257,6 +294,19 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
 
         _movedAt = now;
         ground.Aim = run.WindsDown || run.Idle ? null : (run.Acts && laser.Beams == 1 ? _place : Middle(_feet)).ToVector3D();
+    }
+
+    private void AimAtTarget(ulong target, IReadOnlyList<ArcSensedPlayer> players)
+    {
+        foreach (ArcSensedPlayer player in players)
+        {
+            if (player.Target == target && player.Perceivable)
+            {
+                _feet = Double3.From(player.Location);
+                _place = Middle(_feet);
+                return;
+            }
+        }
     }
 
     // A beam goes out: one that sweeps does so from here on over where its target is now.
