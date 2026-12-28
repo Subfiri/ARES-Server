@@ -57,12 +57,22 @@ public sealed partial class RaidWorld
             ? body.Points.Max(point => ArcRoutes.Distance(point, body.CenterOfMass))
             : 0;
 
-    // Applies blast damage when a standard timed grenade's fuse expires.
+    // Applies blast damage, stun effects, and gas/smoke clouds when a throwable detonates.
     private void Detonate(RaidGrenade grenade)
     {
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
         {
             Hurt(grenade.Owner, grenade.Definition.TechnicalName, grenade.Location, blast.Area, damage, blast.HurtsOwner);
+        }
+
+        if (grenade.Definition.Blast is { Effects.Count: > 0 } shock)
+        {
+            Stun(grenade.Owner, grenade.Location, shock);
+        }
+
+        if (GasClouds.Of(grenade.Definition.ThrowActorClass) is { } cloud)
+        {
+            Gas.Spread(cloud, grenade.Location, grenade.DetonatedAt ?? WorldSeconds(Clock()));
         }
     }
 }
