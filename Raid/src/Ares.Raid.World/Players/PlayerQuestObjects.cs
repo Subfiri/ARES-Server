@@ -134,11 +134,18 @@ internal sealed class PlayerQuestObjects : ITimedFamily, IHeldDevices<ulong>
         _hold.Follow(player, this, now);
     }
 
-    BunkerInteraction IHeldDevices<ulong>.Interaction(IPlayerChannelsContext player, ulong device) => Find(player, device)!.Interaction.Interaction!.Value;
+    BunkerInteraction IHeldDevices<ulong>.Interaction(IPlayerChannelsContext player, ulong device) =>
+        Find(player, device)?.Interaction.Interaction
+        ?? throw new InvalidOperationException($"Quest object {device} has no active interaction.");
 
     bool IHeldDevices<ulong>.TryHold(IPlayerChannelsContext player, ulong device, double world)
     {
-        (_done, _followed) = (Find(player, device)!.Interaction.Interaction!.Value.EndsAt(world), world);
+        if (Find(player, device)?.Interaction.Interaction is not { } interaction)
+        {
+            return false;
+        }
+
+        (_done, _followed) = (interaction.EndsAt(world), world);
         return true;
     }
 

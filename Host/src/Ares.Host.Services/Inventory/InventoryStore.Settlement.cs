@@ -52,7 +52,8 @@ public sealed partial class InventoryStore
                 throw new InvalidDataException("The raid result belongs to another player");
             }
 
-            InventoryReservation reservation = _database.ReadReservation(Catalog, _userId, result.TicketId)!;
+            InventoryReservation reservation = _database.ReadReservation(Catalog, _userId, result.TicketId)
+                ?? throw new InvalidDataException($"Reservation {result.TicketId} is missing for player {_userId}");
             if (result.Revision != reservation.Loadout.Revision)
             {
                 throw new InvalidDataException("The raid result does not match the reserved loadout revision");
