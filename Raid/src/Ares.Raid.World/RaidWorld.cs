@@ -260,6 +260,7 @@ public sealed partial class RaidWorld
             (from, to, radius, owner) => HitBody(from, to, radius, owner, foesOnly: true) is not null);
         GrenadeBunches = new GrenadeBunches(replication, State, GameData.Data.Items.Throwables.Where(WorldGrenades.IsSupported));
         TriggerNades = new WorldTriggerNades(DetonateTriggerNade);
+        LaserTraps = new WorldLaserTraps(AreFriends, SpawnLaserTrapPayload);
         Gas = new WorldGasClouds(Dose);
         DoorBlockers = new WorldDoorBlockers();
         EmperorBeaconExports beaconExports = new(GameData.Data.Items.EmperorBeacons);
@@ -753,6 +754,7 @@ public sealed partial class RaidWorld
         RemoteFlareTraps.Advance(world);
         AdvanceBarricades(world);
         PlacedZiplines.Advance(world);
+        LaserTraps.Advance(world);
         Grenades.Tick(world);
         TriggerNades.Tick(world);
         Gas.Advance(world);
