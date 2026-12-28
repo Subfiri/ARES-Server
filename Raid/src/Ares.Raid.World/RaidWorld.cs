@@ -751,6 +751,7 @@ public sealed partial class RaidWorld
         PlacedZiplines.Advance(world);
         Grenades.Tick(world);
         TriggerNades.Tick(world);
+        AdvanceGrenadeEffects(world);
         Gas.Advance(world);
         Smoke.Advance(world);
         AdvancePlayers(now);

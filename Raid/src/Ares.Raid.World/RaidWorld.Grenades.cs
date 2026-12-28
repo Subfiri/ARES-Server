@@ -14,9 +14,27 @@ using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World;
 
+/// <summary>A server-side tether attached by a tether grenade to a raider or ARC.</summary>
+/// <param name="Target">The tethered raider's network target id or ARC <c>Guid</c>.</param>
+/// <param name="Anchor">World location where the tether grenade anchored, in centimetres.</param>
+/// <param name="RestLength">Tether rest length in centimetres (<c>RestLength</c>).</param>
+/// <param name="BreakLength">Distance beyond which the tether snaps, in centimetres (<c>BreakLength</c>).</param>
+/// <param name="ExpiresAt">Raid clock second when the tether expires (<c>TimeToLive</c>).</param>
+/// <param name="Springiness">Tether springiness factor (<c>Springiness</c>).</param>
+public sealed record ActiveTether(
+    ulong Target,
+    Vector3D Anchor,
+    double RestLength,
+    double BreakLength,
+    double ExpiresAt,
+    double Springiness);
+
 /// <content>Standard timed grenades thrown by raiders.</content>
 public sealed partial class RaidWorld
 {
+    private readonly Dictionary<ulong, double> _taggedUntil = [];
+    private readonly List<ActiveTether> _tethers = [];
+
     /// <summary>The standard timed grenades thrown by raiders. Used on the game loop only.</summary>
     public WorldGrenades Grenades { get; }
 
@@ -25,6 +43,17 @@ public sealed partial class RaidWorld
 
     /// <summary>What clients are sent about the grenades.</summary>
     public GrenadeBunches GrenadeBunches { get; }
+
+    /// <summary>Active server-side tethers created by tether grenades (client <c>TetherLink</c> replication is not wired yet).</summary>
+    public IReadOnlyList<ActiveTether> ActiveTethers => _tethers;
+
+    /// <summary>Whether <paramref name="target"/> is currently marked by a tagging grenade at <paramref name="worldNow"/>.</summary>
+    public bool IsTagged(ulong target, double worldNow) =>
+        _taggedUntil.TryGetValue(target, out double until) && worldNow < until;
+
+    /// <summary>When <paramref name="target"/>'s tagging mark expires on the raid clock, or null if not currently tagged.</summary>
+    public double? TaggedUntil(ulong target, double worldNow) =>
+        _taggedUntil.TryGetValue(target, out double until) && worldNow < until ? until : null;
 
     // Throws a standard timed grenade along the aim, from a little ahead of where a Grappling Hook leaves the raider too.
     internal void ThrowGrenade(RaidPlayer player, ThrownGrenade thrown, CameraView? view, double now)
@@ -106,7 +135,7 @@ public sealed partial class RaidWorld
         }
     }
 
-    // Applies blast damage, stuns and radial pushback when a throwable detonates.
+    // Applies blast damage, stuns, radial pushback, tagging marks, and tether links when a throwable detonates.
     private void Detonate(RaidGrenade grenade)
     {
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
@@ -123,6 +152,133 @@ public sealed partial class RaidWorld
         {
             Shove(grenade.Owner.Id, grenade.Location, push, throughWalls: grenade.Definition.Blast is { Area.Occluded: false });
         }
+
+        double now = grenade.DetonatedAt ?? WorldSeconds(Clock());
+        if (MatchesThrowActor(grenade.Definition.ThrowActorClass, LureTaggingGrenadeCatalog.TaggingGrenade.ActorPath)
+            && LureTaggingGrenadeCatalog.TaggingGrenade is { TagRange: { } tagRange, TagDurationSeconds: { } tagDuration })
+        {
+            TagAround(grenade.Location, tagRange, tagDuration, now);
+        }
+
+        if (MatchesThrowActor(grenade.Definition.ThrowActorClass, LureTaggingGrenadeCatalog.TetherGrenade.ActorPath)
+            && LureTaggingGrenadeCatalog.TetherGrenade is { NearbyRadius: { } nearbyRadius, TetherConfig: { } tetherConfig })
+        {
+            TetherAround(grenade.Location, nearbyRadius, tetherConfig, now);
+        }
+    }
+
+    // Prunes expired tagging marks and expired or snapped tethers on the raid clock.
+    internal void AdvanceGrenadeEffects(double worldNow)
+    {
+        if (_taggedUntil.Count > 0)
+        {
+            List<ulong>? expiredTags = null;
+            foreach ((ulong target, double until) in _taggedUntil)
+            {
+                if (worldNow >= until)
+                {
+                    (expiredTags ??= []).Add(target);
+                }
+            }
+
+            if (expiredTags is not null)
+            {
+                foreach (ulong target in expiredTags)
+                {
+                    _taggedUntil.Remove(target);
+                }
+            }
+        }
+
+        for (int i = _tethers.Count - 1; i >= 0; i--)
+        {
+            ActiveTether tether = _tethers[i];
+            if (worldNow >= tether.ExpiresAt)
+            {
+                _tethers.RemoveAt(i);
+                continue;
+            }
+
+            if (TargetPosition(tether.Target) is not { } position
+                || ArcRoutes.Distance(position, tether.Anchor) > tether.BreakLength)
+            {
+                _tethers.RemoveAt(i);
+            }
+        }
+    }
+
+    private static bool MatchesThrowActor(string? throwActorClass, string actorPackagePath) =>
+        !string.IsNullOrEmpty(throwActorClass)
+        && throwActorClass.StartsWith(actorPackagePath, StringComparison.Ordinal);
+
+    private void TagAround(Vector3D location, double range, double durationSeconds, double worldNow)
+    {
+        if (Arcs.Around(location, range, throughWalls: true) is not { } reach)
+        {
+            return;
+        }
+
+        double until = worldNow + durationSeconds;
+        foreach (ReachedPlayer player in reach.Players)
+        {
+            if (Unsheltered(player.Target) is not null)
+            {
+                _taggedUntil[player.Target] = _taggedUntil.TryGetValue(player.Target, out double existing)
+                    ? Math.Max(existing, until)
+                    : until;
+            }
+        }
+
+        foreach (ReachedArc arc in reach.Arcs)
+        {
+            ulong target = Arcs.All[arc.Index].Guid;
+            _taggedUntil[target] = _taggedUntil.TryGetValue(target, out double existing)
+                ? Math.Max(existing, until)
+                : until;
+        }
+    }
+
+    private void TetherAround(Vector3D anchor, double nearbyRadius, TetherConfigSpec config, double worldNow)
+    {
+        if (Arcs.Around(anchor, nearbyRadius, throughWalls: false) is not { } reach)
+        {
+            return;
+        }
+
+        double expiresAt = worldNow + config.TimeToLiveSeconds;
+        foreach (ReachedPlayer player in reach.Players)
+        {
+            if (Unsheltered(player.Target) is not null)
+            {
+                _tethers.RemoveAll(t => t.Target == player.Target);
+                _tethers.Add(new ActiveTether(player.Target, anchor, config.RestLength, config.BreakLength, expiresAt, config.Springiness));
+            }
+        }
+
+        foreach (ReachedArc arc in reach.Arcs)
+        {
+            ulong target = Arcs.All[arc.Index].Guid;
+            _tethers.RemoveAll(t => t.Target == target);
+            _tethers.Add(new ActiveTether(target, anchor, config.RestLength, config.BreakLength, expiresAt, config.Springiness));
+        }
+    }
+
+    private Vector3D? TargetPosition(ulong target)
+    {
+        if (PlayerOf(target) is { } player && player.Motion is { } motion)
+        {
+            return motion.Motion.Position;
+        }
+
+        foreach (WorldArc arc in Arcs.All)
+        {
+            if (arc.Guid == target)
+            {
+                return arc.Location;
+            }
+        }
+
+        return null;
     }
 
     // Applies blast damage and radial push when a Trigger 'Nade detonates, forwarding its item technical name for quest credit.

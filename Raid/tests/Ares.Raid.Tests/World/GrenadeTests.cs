@@ -787,4 +787,89 @@ public sealed class GrenadeTests
         Assert.Equal(TriggerNadePhase.DestroyedWithoutBlast, disarmed.Phase);
         Assert.Single(detonated);
     }
+
+    [Fact]
+    public void Tagging_grenade_detonation_tags_nearby_raider_for_10s_within_1500cm_and_expires()
+    {
+        ScriptedPlayer session = new();
+        session.Possess();
+        (_, double at) = session.Settle(30, 100);
+        session.Raid.Tick(at);
+        Vector3D atFeet = session.Member.Motion!.Motion.Position;
+        double worldAt = session.Raid.WorldSeconds(at);
+
+        LureTaggingGrenadeDefinition spec = LureTaggingGrenadeCatalog.TaggingGrenade;
+        ThrowableDefinition tagging = new(
+            spec.TechnicalName,
+            "/Game/Pioneer/Items/Throwable/TaggingGrenade/BP_Item_Throwable_TaggingGrenade.BP_Item_Throwable_TaggingGrenade_C",
+            0,
+            spec.ActorPath + ".BP_WItem_Throwable_TaggingGrenade_C",
+            RemoteTrigger: false,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Start",
+            FuseSeconds: 0.1);
+
+        Assert.Equal(3, spec.ServerTriggers[1].DelaySeconds);
+        ulong target = session.Player.AiTarget;
+        Assert.False(session.Raid.IsTagged(target, worldAt));
+        RaidGrenade thrown = session.Raid.Grenades.Throw(new RoundShooter(session.Member.Id, 0, 0, atFeet, false), tagging, atFeet, new Vector3D(1, 0, 0), radius: 0, now: worldAt);
+
+        double detonatedAt = at + 0.15;
+        session.Raid.Tick(detonatedAt);
+        double worldDetonated = session.Raid.WorldSeconds(detonatedAt);
+
+        Assert.True(thrown.Detonated);
+        Assert.True(session.Raid.IsTagged(target, worldDetonated));
+        Assert.Equal(10, spec.TagDurationSeconds);
+        Assert.Equal(1500, spec.TagRange);
+        Assert.True(session.Raid.IsTagged(target, worldDetonated + 9.0));
+
+        session.Raid.Tick(detonatedAt + 10.1);
+        Assert.False(session.Raid.IsTagged(target, session.Raid.WorldSeconds(detonatedAt + 10.1)));
+    }
+
+    [Fact]
+    public void Tether_grenade_detonation_attaches_nearby_raider_with_verified_config_and_expires_after_ttl()
+    {
+        ScriptedPlayer session = new();
+        session.Possess();
+        (_, double at) = session.Settle(30, 100);
+        session.Raid.Tick(at);
+        Vector3D atFeet = session.Member.Motion!.Motion.Position;
+        double worldAt = session.Raid.WorldSeconds(at);
+
+        LureTaggingGrenadeDefinition spec = LureTaggingGrenadeCatalog.TetherGrenade;
+        ThrowableDefinition tether = new(
+            spec.TechnicalName,
+            "/Game/Pioneer/Items/Throwable/TetherGrenade/BP_Item_Throwable_TetherGrenade.BP_Item_Throwable_TetherGrenade_C",
+            0,
+            spec.ActorPath + ".BP_WItem_Throwable_TetherGrenade_C",
+            RemoteTrigger: false,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Start",
+            FuseSeconds: 0.1);
+
+        Assert.Empty(session.Raid.ActiveTethers);
+        RaidGrenade thrown = session.Raid.Grenades.Throw(new RoundShooter(session.Member.Id, 0, 0, atFeet, false), tether, atFeet, new Vector3D(1, 0, 0), radius: 0, now: worldAt);
+
+        double detonatedAt = at + 0.15;
+        session.Raid.Tick(detonatedAt);
+
+        Assert.True(thrown.Detonated);
+        Ares.Raid.World.ActiveTether link = Assert.Single(session.Raid.ActiveTethers);
+        Assert.Equal(session.Player.AiTarget, link.Target);
+        Assert.Equal(50, link.RestLength);
+        Assert.Equal(1010, link.BreakLength);
+        Assert.Equal(0.75, link.Springiness);
+        Assert.Equal(850, spec.NearbyRadius);
+
+        session.Raid.Tick(detonatedAt + spec.TetherConfig!.TimeToLiveSeconds + 0.1);
+        Assert.Empty(session.Raid.ActiveTethers);
+    }
 }
