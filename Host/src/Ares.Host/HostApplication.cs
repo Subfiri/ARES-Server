@@ -39,7 +39,8 @@ public static class HostApplication
         ArgumentNullException.ThrowIfNull(gameData);
         time ??= TimeProvider.System;
         HostSettings settings = configuration.Settings;
-        InventoryCatalog catalog = new(gameData, configuration.Content, settings.StashUpgrades, settings.EnvoyRotation, settings.SkillResetCoins);
+        ItemSkinCatalog itemSkins = configuration.GameDataDirectory is { } gameDataDir ? ItemSkinCatalog.LoadFromDirectory(gameDataDir) : ItemSkinCatalog.Empty;
+        InventoryCatalog catalog = new(gameData, configuration.Content, settings.StashUpgrades, settings.EnvoyRotation, settings.SkillResetCoins, itemSkins);
 
         configuration.Content.CheckItems(gameData, catalog.Items);
 
@@ -126,6 +127,8 @@ public static class HostApplication
         builder.Services.AddSingleton(gameData);
         builder.Services.AddSingleton(configuration.Content);
         builder.Services.AddSingleton(catalog);
+        builder.Services.AddSingleton(itemSkins);
+        builder.Services.AddSingleton(new ItemSkinRules(itemSkins));
         builder.Services.AddSingleton(catalog.Items);
 
         builder.Services.AddSingleton(accounts);
