@@ -208,7 +208,7 @@ internal sealed class PlayerBullets
         (WorldArc? arc, long victim) = raid.HitBody(shooter, guid);
         BulletHitTarget target = arc is not null ? BulletHitTarget.Arc
             : victim != 0 ? BulletHitTarget.Player
-            : guid == 0 || NetGuid.IsStatic(guid) || known.Contains(guid) || raid.MineOf(guid, interaction: false) is not null || raid.Arcs.ShootableMissile(guid) is not null ? BulletHitTarget.World
+            : guid == 0 || NetGuid.IsStatic(guid) || known.Contains(guid) || raid.MineOf(guid, interaction: false) is not null || raid.BarricadeOf(guid) is not null || raid.Arcs.ShootableMissile(guid) is not null ? BulletHitTarget.World
             : BulletHitTarget.Unresolved;
         Vector3D? location = report.Actors.FirstOrDefault(entry => entry.Actor == actor)?.Location;
         return new BulletHit(shooter, report.Function, report.Id, target, guid, arc, hit, report.RangeLeft, location, now, victim) { OnIceWall = raid.IsIceWall(guid) };

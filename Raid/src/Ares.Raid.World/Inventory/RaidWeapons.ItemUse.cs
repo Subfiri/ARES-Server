@@ -52,6 +52,7 @@ public sealed partial class RaidWeapons
     private readonly List<PlacedMine> _placedMines = [];
     private readonly List<PlacedTrap> _placedTraps = [];
     private readonly List<PlacedBeacon> _placedBeacons = [];
+    private readonly List<PlacedBarricade> _placedBarricades = [];
     private readonly List<ThrownGrenade> _thrownGrenades = [];
     private readonly Dictionary<Guid, uint> _lastCompletion = [];
     private readonly Dictionary<int, HandItemUse?> _itemUses = [];
@@ -174,6 +175,15 @@ public sealed partial class RaidWeapons
         return placed;
     }
 
+    /// <summary>The barricades put down since the last call, oldest first.</summary>
+    /// <returns>The barricades.</returns>
+    public IReadOnlyList<PlacedBarricade> TakePlacedBarricades()
+    {
+        PlacedBarricade[] placed = [.. _placedBarricades];
+        _placedBarricades.Clear();
+        return placed;
+    }
+
     /// <summary>The standard timed grenades thrown since the last call, oldest first.</summary>
     /// <returns>The thrown grenades.</returns>
     public IReadOnlyList<ThrownGrenade> TakeThrownGrenades()
@@ -234,6 +244,7 @@ public sealed partial class RaidWeapons
             { Mine: { } mine } => placing?.Begin(mine, Height(held)),
             { Trap: { } trap } => placing?.Begin(trap, Height(held)),
             { Beacon: { } beacon } => placing?.Begin(beacon, Height(held)),
+            { Barricade: { } barricade } => placing?.Begin(barricade, Height(held)),
             _ => null,
         });
         held.Uses.Add(started);
@@ -267,6 +278,7 @@ public sealed partial class RaidWeapons
         ({ Mine: { } mine }, { Place: var place }, { } now) => now.StillAllowed(mine, Height(node), place),
         ({ Trap: { } trap }, { Place: var place }, { } now) => now.StillAllowed(trap, Height(node), place),
         ({ Beacon: { } beacon }, { Place: var place }, { } now) => now.StillAllowed(beacon, Height(node), place),
+        ({ Barricade: { } barricade }, { Place: var place }, { } now) => now.StillAllowed(barricade, Height(node), place),
         _ => !use.Item.PutsDown,
     };
 
@@ -307,6 +319,11 @@ public sealed partial class RaidWeapons
         if (item.Beacon is { } beacon && use.Placing is { Place: var site })
         {
             _placedBeacons.Add(new PlacedBeacon(beacon, site, frame));
+        }
+
+        if (item.Barricade is { } barricade && use.Placing is { Place: var spot })
+        {
+            _placedBarricades.Add(new PlacedBarricade(barricade, spot, frame));
         }
 
         CompletedItemUses++;

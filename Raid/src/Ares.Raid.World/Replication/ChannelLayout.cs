@@ -77,6 +77,9 @@ public sealed class ChannelLayout
     // Channels the mines raiders put down share; a mine holds one while the client has it, and the nearest get them.
     private const int MineChannels = 48;
 
+    // Channels the barricades raiders put down share; a barricade holds one while the client has it, and the nearest get them.
+    internal const int BarricadeChannels = 32;
+
     // Channels the mines from buried loot share; few come up near each other.
     private const int BuriedMineChannels = 16;
 
@@ -157,7 +160,8 @@ public sealed class ChannelLayout
         Extractors = new ChannelRange(Carryables.End, extractors);
         Generators = new ChannelRange(Extractors.End, generators);
         Mines = new ChannelRange(Generators.End, MineChannels);
-        Lockers = new ChannelRange(Mines.End, lockers);
+        Barricades = new ChannelRange(Mines.End, BarricadeChannels);
+        Lockers = new ChannelRange(Barricades.End, lockers);
         HarvesterCore = new ChannelRange(Lockers.End, harvesterBoxes > 0 ? 1 : 0);
         HarvesterBoxes = new ChannelRange(HarvesterCore.End, harvesterBoxes);
         HarvesterWeakPoints = new ChannelRange(HarvesterBoxes.End, harvesterWeakPoints);
@@ -262,6 +266,9 @@ public sealed class ChannelLayout
 
     /// <summary>The channels the mines raiders put down share.</summary>
     public ChannelRange Mines { get; }
+
+    /// <summary>The channels the barricades raiders put down share.</summary>
+    public ChannelRange Barricades { get; }
 
     /// <summary>The channels the clouds of gas share.</summary>
     public ChannelRange GasClouds { get; }

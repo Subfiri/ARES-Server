@@ -26,6 +26,9 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     /// <summary>The stationary deployable trap it puts down; null for an item that puts down none.</summary>
     public DeployableTrapDefinition? Trap { get; private init; }
 
+    /// <summary>The barricade it puts down; null for an item that puts down none.</summary>
+    public BarricadeDefinition? Barricade { get; private init; }
+
     /// <summary>The standard timed grenade it throws; null for items that throw none.</summary>
     public ThrowableDefinition? Throwable { get; private init; }
 
@@ -36,7 +39,7 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     public MetalDetector? Detector { get; private init; }
 
     /// <summary>Whether it puts something down.</summary>
-    public bool PutsDown => Mine is not null || Trap is not null || Beacon is not null;
+    public bool PutsDown => Mine is not null || Trap is not null || Beacon is not null || Barricade is not null;
 
     /// <summary>Whether the control was held long enough for the use to complete.</summary>
     /// <param name="frames">How many input frames ago it started.</param>
@@ -44,7 +47,7 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     public bool Completes(uint frames) => double.IsFinite(HoldDuration) && frames >= SimulationUnits.Frames(HoldDuration);
 
     /// <summary>Seconds between two uses of an item that puts something down or throws.</summary>
-    public double Cooldown => Mine?.Cooldown ?? Trap?.Cooldown ?? Beacon?.Cooldown ?? Throwable?.ThrowingDuration ?? 0;
+    public double Cooldown => Mine?.Cooldown ?? Trap?.Cooldown ?? Beacon?.Cooldown ?? Barricade?.Cooldown ?? Throwable?.ThrowingDuration ?? 0;
 
     /// <summary>Why the use ends when the control is released too early: the data of all that is put down says it is cancelled then.</summary>
     public ItemEndUseReason ReleaseReason => PutsDown ? ItemEndUseReason.Cancelled : ItemUseProtocol.InputReleasedEndUseReason;
@@ -76,6 +79,10 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
         { Beacon: { } beacon } => new HandItemUse(beacon.HoldDuration, beacon.ConsumedOnUse, beacon.WalkOnPrimaryUse, beacon.BlockSprintDuringPrimaryUse)
         {
             Beacon = beacon,
+        },
+        { Barricade: { } barricade } => new HandItemUse(barricade.HoldDuration, barricade.ConsumedOnUse, barricade.WalkOnPrimaryUse, barricade.BlockSprintDuringPrimaryUse)
+        {
+            Barricade = barricade,
         },
         { Detector: { } detector } => new HandItemUse(double.PositiveInfinity, false, detector.WalkOnPrimaryUse, false)
         {
@@ -159,6 +166,27 @@ public sealed class MinePlacing(CollisionWorld collision, CameraView view, Func<
         ArgumentNullException.ThrowIfNull(trap);
         return place.StillAllowed(collision, view.From, trap.Placement, height, characters());
     }
+
+    /// <summary>Begins to put a barricade down at the place the raider aims at.</summary>
+    /// <param name="barricade">The barricade.</param>
+    /// <param name="height">Its height, in centimetres.</param>
+    /// <returns>The place and the time, or null when the barricade cannot go there.</returns>
+    public MineBeingPlaced? Begin(BarricadeDefinition barricade, double height)
+    {
+        ArgumentNullException.ThrowIfNull(barricade);
+        return DeployPlacement.Find(collision, view.From, view.Aim, barricade.Placement, height, characters()) is { } place ? new MineBeingPlaced(world, place) : null;
+    }
+
+    /// <summary>Whether the barricade can still go where the raider began to put it down.</summary>
+    /// <param name="barricade">The barricade.</param>
+    /// <param name="height">Its height, in centimetres.</param>
+    /// <param name="place">The place found when they began.</param>
+    /// <returns>Whether it can.</returns>
+    public bool StillAllowed(BarricadeDefinition barricade, double height, DeployPlacement place)
+    {
+        ArgumentNullException.ThrowIfNull(barricade);
+        return place.StillAllowed(collision, view.From, barricade.Placement, height, characters());
+    }
 }
 
 /// <summary>A mine a raider put down, which the raid has yet to set up.</summary>
@@ -178,6 +206,12 @@ public sealed record PlacedTrap(DeployableTrapDefinition Trap, DeployPlacement P
 /// <param name="Place">Where it stands.</param>
 /// <param name="Frame">Input frame the hold ended on.</param>
 public sealed record PlacedBeacon(EmperorBeaconDefinition Beacon, DeployPlacement Place, uint Frame);
+
+/// <summary>A barricade a raider put down, which the raid has yet to set up.</summary>
+/// <param name="Barricade">The barricade.</param>
+/// <param name="Place">Where it stands.</param>
+/// <param name="Frame">Input frame the hold ended on.</param>
+public sealed record PlacedBarricade(BarricadeDefinition Barricade, DeployPlacement Place, uint Frame);
 
 /// <summary>A mine or an Emperor Beacon being put down, as its item shares it: the client shows it there while the control is held.</summary>
 /// <param name="StartedAt">When the hold began, on the raid world's clock in seconds.</param>

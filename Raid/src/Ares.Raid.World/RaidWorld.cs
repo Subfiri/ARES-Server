@@ -242,6 +242,8 @@ public sealed partial class RaidWorld
         MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines,
             GameData.Items.Traits.All.Where(item => item.Trap is not null).Select(item => item.Trap!));
         LaserTraps = new WorldLaserTraps(AreFriends, SpawnLaserTrapPayload);
+        Barricades = new WorldBarricades(ChannelLayout.BarricadeChannels, AreFriends);
+        BarricadeBunches = new BarricadeBunches(replication, State, [BarricadeDefaults.Create()]);
         Grenades = new WorldGrenades(Collision, Detonate);
         GrenadeBunches = new GrenadeBunches(replication, State, GameData.Data.Items.Throwables.Where(WorldGrenades.IsStandardTimed));
         PlacedZiplines = new WorldPlacedZiplines(16);

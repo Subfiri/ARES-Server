@@ -80,6 +80,8 @@ public sealed class RaidItems
             .ToDictionary(traits => checked((ushort)traits.UsableIndex), traits => traits.Healing!);
         Mines = Traits.All.Where(traits => traits.Mine is not null)
             .ToDictionary(traits => checked((ushort)traits.UsableIndex), traits => traits.Mine!);
+        Barricades = Traits.All.Where(traits => traits.Barricade is not null)
+            .ToDictionary(traits => checked((ushort)traits.UsableIndex), traits => traits.Barricade!);
         Carried = Definitions.CarriedItems.ToDictionary(item => checked((ushort)item.UsableIndex));
         QuickSlotItems = Carried.Where(item => ItemDataRules.GoesToQuickSlotsFirst(item.Value.Category, item.Value.ItemTypeTags)).Select(item => item.Key).ToHashSet();
         UnitWeights = Definitions.CarriedItems.ToDictionary(item => checked((ushort)item.UsableIndex), item => item.Weight);
@@ -209,6 +211,9 @@ public sealed class RaidItems
 
     /// <summary>The mines raiders put down, by usable index.</summary>
     public IReadOnlyDictionary<ushort, JumpMineDefinition> Mines { get; }
+
+    /// <summary>The barricades raiders put down, by usable index.</summary>
+    public IReadOnlyDictionary<ushort, BarricadeDefinition> Barricades { get; }
 
     /// <summary>The items players can carry in a raid (and so drop), by usable index.</summary>
     public IReadOnlyDictionary<ushort, ItemDefinition> Carried { get; }

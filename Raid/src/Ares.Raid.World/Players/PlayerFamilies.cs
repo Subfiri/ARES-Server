@@ -21,6 +21,7 @@ internal sealed class PlayerFamilies
             new PlayerPickups(raid.Channels.Pickups),
             new PlayerCarryables(raid.Channels.Carryables),
             new PlayerMines(raid.Channels.Mines),
+            new PlayerBarricades(raid.Channels.Barricades),
             new PlayerGrenades(raid.Channels.Grenades),
             new PlayerArcs(raid.Channels.Arcs),
             new PlayerExtractionPoints(raid.Channels.ExtractionPoints, raid.Extraction),

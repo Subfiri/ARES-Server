@@ -191,6 +191,7 @@ public sealed class WorldImports
             .Select(path => new ReferenceClass(path, ItemUseProtocol.EffectDataAssetNativeClass));
         IEnumerable<ReferenceClass> putDown = Unknown(gameData.Items.Mines.Values.Select(mine => mine.ItemClass)
                 .Concat(gameData.Items.Traits.All.Where(item => item.Trap is not null).Select(item => item.Trap!.ItemClass))
+                .Concat(gameData.Items.Barricades.Values.Select(barricade => barricade.ItemClass))
                 .Concat(gameData.Data.Items.EmperorBeacons.Select(beacon => beacon.ItemClass)))
             .Select(path => new ReferenceClass(path, ClassPaths.DeployableItem, catalog.Class(ClassPaths.DeployableItem).Checksum));
         IEnumerable<ReferenceClass> gadgets = Unknown(gameData.Items.Traits.All.Where(item => item.Detector is not null || item.Camera is not null || item.Throwable is not null || item.UsableIndex == gameData.Items.GrapplingHookIndex)
