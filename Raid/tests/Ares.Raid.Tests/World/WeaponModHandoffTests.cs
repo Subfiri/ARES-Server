@@ -161,9 +161,9 @@ public sealed class WeaponModHandoffTests
     }
 
     [Fact]
-    public void A_dead_raiders_body_holds_each_mod_of_a_picked_up_weapon_once()
+    public void A_dead_raiders_body_keeps_installed_mods_on_a_picked_up_weapon()
     {
-        (PlayerLoadout loadout, string weaponId, string modId, _, _) = ModdedLoadout();
+        (PlayerLoadout loadout, string weaponId, string modId, _, int modSlot) = ModdedLoadout();
         ScriptedPlayer session = new(loadout: loadout);
         WorldPickup pickup = Drop(session, session.Member.Inventory);
         RaidInventory dead = new(TestGameData.Items, InventoryTests.StandardLoadout());
@@ -171,10 +171,25 @@ public sealed class WeaponModHandoffTests
 
         IReadOnlyList<ContainerItem> body = dead.DeathDrops(TestGameData.Data.PlayerDowned, TestGameData.Data.Items, keepSafePocket: true);
 
-        // The mods lie on the body as items of their own, so the weapon carries none.
-        Assert.Null(Assert.Single(body, item => item.Id.ToString("D") == weaponId).Mods);
-        Assert.Single(body, item => item.Id.ToString("D") == modId);
+        // Installed mods stay on the weapon in their slot rather than lying on the body as separate items.
+        ContainerItem bodyGun = Assert.Single(body, item => item.Id.ToString("D") == weaponId);
+        Assert.Equal(modId, bodyGun.Mods![modSlot]!.Id.ToString("D"));
+        Assert.DoesNotContain(body, item => item.Id.ToString("D") == modId);
         Assert.Empty(dead.CarriedHome(RaidOutcomes.Lost));
+
+        // Looting the weapon off the body moves the weapon with its mod still installed.
+        RaidInventory looter = new(TestGameData.Items, InventoryTests.StandardLoadout());
+        int loot = looter.OpenWorldContainer([.. body], TestGameData.Items.UnitWeights);
+        int slot = Enumerable.Range(0, looter.LootItems.Count).First(i => looter.LootItems[i]?.Id.ToString("D") == weaponId);
+        int free = looter.Containers[looter.Backpack].Items.ToList().FindIndex(item => item is null);
+        Assert.True(looter.Apply(ShieldTests.Swap(loot, slot, looter.Backpack, free)));
+        IReadOnlyList<ContainerItem?> left = looter.CloseWorldContainer();
+
+        Assert.DoesNotContain(left, item => item?.Id.ToString("D") == modId);
+        Assert.Equal(modId, Assert.Single(ModsIn(looter)).Item.InstanceId);
+        CarriedItem home = Assert.Single(looter.CarriedHome(RaidOutcomes.Extracted), item => item.Mods.Count > 0);
+        Assert.Equal(weaponId, home.Item.InstanceId);
+        Assert.Equal(modSlot, Assert.Single(home.Mods).Slot);
     }
 
     [Fact]

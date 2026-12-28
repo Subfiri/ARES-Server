@@ -234,7 +234,9 @@ public sealed class ModFittingTests
         Assert.True(inventory.Apply(ShieldTests.Swap(inventory.Backpack, Carry(inventory, grip), ModsOf(gun), UnderBarrel)));
 
         IReadOnlyList<ContainerItem> body = inventory.DeathDrops(TestGameData.Data.PlayerDowned, TestGameData.Data.Items, keepSafePocket: true);
-        Assert.Single(body, item => item.Id == grip.Id);
+        ContainerItem bodyGun = Assert.Single(body, item => item.Id == gun.Id);
+        Assert.Equal([null, grip.Id, null], bodyGun.Mods!.Select(mod => mod?.Id));
+        Assert.DoesNotContain(body, item => item.Id == grip.Id);
 
         Assert.True(inventory.Apply(InventoryTests.Drop(inventory.Loadout, InventoryBlackboard.Firearm1Slot)));
         Assert.True(inventory.TryTakeDropped(out ContainerItem dropped));
