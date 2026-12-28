@@ -342,7 +342,7 @@ public sealed partial class RaidWeapons
             }
         }
 
-        _eras.Add(new Era(frame, settled, []));
+        AddEra(new Era(frame, settled, []));
         Version++;
     }
 

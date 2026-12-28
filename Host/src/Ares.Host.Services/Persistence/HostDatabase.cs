@@ -335,6 +335,11 @@ public sealed partial class HostDatabase : IDisposable
             ?? throw new InvalidDataException("Account document is missing");
         ValidateSection(document, section);
         BsonValue value = document[section];
+        if (section == "settings" && value.IsBsonDocument)
+        {
+            value = TransformPersistentPlayerKeys(value.AsBsonDocument, DecodePersistentKey);
+        }
+
         return (Decode<T>(value, options), document[section + "Version"].AsInt64);
     }
 
@@ -356,8 +361,35 @@ public sealed partial class HostDatabase : IDisposable
         }
     }
 
-    internal void Save<T>(long userId, string section, T state, long expectedVersion, JsonSerializerOptions options) =>
-        SaveDocument(userId, section, Encode(state, options), expectedVersion);
+    internal void Save<T>(long userId, string section, T state, long expectedVersion, JsonSerializerOptions options)
+    {
+        BsonDocument encoded = Encode(state, options);
+        if (section == "settings")
+        {
+            encoded = TransformPersistentPlayerKeys(encoded, EncodePersistentKey);
+        }
+
+        SaveDocument(userId, section, encoded, expectedVersion);
+    }
+
+    private static BsonDocument TransformPersistentPlayerKeys(BsonDocument settings, Func<string, string> transform)
+    {
+        if (!settings.TryGetValue("persistentPlayerKeys", out BsonValue? rawKeys) || rawKeys is not BsonDocument keys)
+        {
+            return settings;
+        }
+
+        BsonDocument rewritten = new(keys.Select(element => new BsonElement(transform(element.Name), element.Value)));
+        BsonDocument copy = (BsonDocument)settings.DeepClone();
+        copy["persistentPlayerKeys"] = rewritten;
+        return copy;
+    }
+
+    private static string EncodePersistentKey(string key) =>
+        key.StartsWith('$') || key.StartsWith('~') ? "~" + key : key;
+
+    private static string DecodePersistentKey(string key) =>
+        key.StartsWith("~$", StringComparison.Ordinal) || key.StartsWith("~~", StringComparison.Ordinal) ? key[1..] : key;
 
     private void SaveDocument(long userId, string section, BsonDocument encoded, long expectedVersion)
     {
