@@ -186,9 +186,13 @@ public sealed class ChannelLayout
         IceBlockers = new ChannelRange(Grenades.End, iceBlockers);
         PowerStations = new ChannelRange(IceBlockers.End, powerStations);
         SignalDevices = new ChannelRange(PowerStations.End, signalDevices);
+        PlacedZiplines = new ChannelRange(SignalDevices.End, PlacedZiplineChannels);
     }
 
     private const int GrenadeChannels = 16;
+
+    // Channels the player-placed ziplines share; each holds one while near a client.
+    private const int PlacedZiplineChannels = 16;
 
     /// <summary>Channel of an actor the raid's map condition adds (<see cref="Ares.Structs.Game.World.RoundConfiguration.Actors"/>).</summary>
     /// <param name="index">The actor's index, below the few channels there are before the doors'.</param>
@@ -357,6 +361,9 @@ public sealed class ChannelLayout
 
     /// <summary>The drop zones and relays of the map's signal circuits, one channel each.</summary>
     public ChannelRange SignalDevices { get; }
+
+    /// <summary>The channels the player-placed ziplines share.</summary>
+    public ChannelRange PlacedZiplines { get; }
 
     /// <summary>The place in the raid's player list of the player an observed-player channel belongs to.</summary>
     /// <param name="channel">Channel index.</param>

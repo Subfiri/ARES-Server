@@ -242,6 +242,8 @@ public sealed partial class RaidWorld
             GameData.Items.Traits.All.Where(item => item.Trap is not null).Select(item => item.Trap!));
         Grenades = new WorldGrenades(Collision, Detonate);
         GrenadeBunches = new GrenadeBunches(replication, State, GameData.Data.Items.Throwables.Where(WorldGrenades.IsStandardTimed));
+        PlacedZiplines = new WorldPlacedZiplines(16);
+        PlacedZiplineBunches = new PlacedZiplineBunches(replication);
         Gas = new WorldGasClouds(Dose);
         DoorBlockers = new WorldDoorBlockers();
         EmperorBeaconExports beaconExports = new(GameData.Data.Items.EmperorBeacons);
