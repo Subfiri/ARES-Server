@@ -363,7 +363,10 @@ public static class ZiplineMovement
     private static Vector3D Ride(ZiplineLine line, ZiplineTravelDirection direction, Vector3D velocity, double over, bool within, double seconds, out bool braking)
     {
         Vector3D along = line.LocalDirection(velocity);
-        double change = Math.Min(AccelerationFromPitch(velocity) * seconds, ZiplineParameters.MaximumSpeed - along.X);
+        double headroom = direction == ZiplineTravelDirection.Home
+            ? ZiplineParameters.MaximumSpeed + along.X
+            : ZiplineParameters.MaximumSpeed - along.X;
+        double change = Math.Min(AccelerationFromPitch(velocity) * seconds, Math.Max(0, headroom));
         if (direction == ZiplineTravelDirection.Home)
         {
             change = -change;

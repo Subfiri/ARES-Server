@@ -624,6 +624,23 @@ public sealed class PlayerDeathTests
         Assert.Null(looter.Member.Inventory.OpenLoot);
     }
 
+    [Fact]
+    public void Releasing_a_body_resets_its_search_sound()
+    {
+        PlayerBody body = new(0, [], 0);
+        Assert.True(body.TryOpen(10, 1, 1));
+        body.PlaySearch(10, ItemContainerSoundState.Opening, 0.5);
+        Assert.Equal((ItemContainerSoundState.Opening, 0.5), body.Sound);
+
+        body.Release(20);
+        Assert.Equal(10, body.Looter);
+        Assert.Equal((ItemContainerSoundState.Opening, 0.5), body.Sound);
+
+        body.Release(10);
+        Assert.Null(body.Looter);
+        Assert.Equal(PlayerBody.Silent, body.Sound);
+    }
+
     // The occupied slots of the body the looter has open.
     private static int[] Occupied(ScriptedPlayer looter)
     {
