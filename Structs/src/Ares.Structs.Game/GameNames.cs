@@ -221,6 +221,9 @@ public static partial class GameNames
         /// <summary>The skill that lets stamina recharge faster above the carrying limit (Stubborn Mule).</summary>
         public const string StaminaRegenWeightBuffer = "CharacterSkillData.StaminaRegenWeightBuffer";
 
+        /// <summary>The skill that lets stamina recharge faster while crouched (Crouched Stamina Regen).</summary>
+        public const string CrouchedStaminaRegenMultiplier = "CharacterSkillData.CrouchedStaminaRegenMultiplier";
+
         /// <summary>The skill that ends exhaustion at less stamina (Three Deep Breaths).</summary>
         public const string ExhaustedStateExitThreshold = "CharacterSkillData.ExhaustedStateExitThreshold";
 

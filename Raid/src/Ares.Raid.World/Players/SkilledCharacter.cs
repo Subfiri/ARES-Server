@@ -21,6 +21,7 @@ public static class SkilledCharacter
         {
             Maximum = skills.Has(GameNames.SkillTags.IncreasedMaxStamina) ? (float)StaminaParameters.IncreasedMaximumStamina : unskilled.Maximum,
             RechargeWeightBuffer = (float)skills.Attribute(PropertyNames.StaminaRechargeWeightBuffer, unskilled.RechargeWeightBuffer),
+            CrouchedRechargeMultiplier = skills.Value(GameNames.SkillTags.CrouchedStaminaRegenMultiplier) ?? unskilled.CrouchedRechargeMultiplier,
             TraversalCostMultiplier = skills.Value(GameNames.SkillTags.TraversalStaminaCost) ?? unskilled.TraversalCostMultiplier,
             DodgeRollCostMultiplier = skills.Value(GameNames.SkillTags.DodgeRollStaminaCost) ?? unskilled.DodgeRollCostMultiplier,
             MeleeCostMultiplier = skills.Value(GameNames.SkillTags.MeleeStaminaCost) ?? unskilled.MeleeCostMultiplier,
