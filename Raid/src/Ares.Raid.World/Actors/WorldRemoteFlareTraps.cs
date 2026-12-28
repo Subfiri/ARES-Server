@@ -64,23 +64,16 @@ public sealed record RaidRemoteFlareTrap(
 /// <param name="detonate">Called when a detonating trap completes its <c>OnDetonationStart</c> delay.</param>
 public sealed class WorldRemoteFlareTraps(Func<long, long, bool> friends, Action<RaidRemoteFlareTrap> detonate)
 {
-    /// <summary>Trigger step name for remote activation.</summary>
-    public const string RemoteUse = "WORLDITEM_RemoteUse";
+    private const string RemoteUse = "WORLDITEM_RemoteUse";
 
     /// <summary>Trigger step name for detonation start and its delay.</summary>
     public const string OnDetonationStart = "OnDetonationStart";
 
-    /// <summary>Trigger step name for flare effect spawn.</summary>
-    public const string OnEffectSpawn = "OnEffectSpawn";
+    private const string OnDetonationEnd = "OnDetonationEnd";
 
-    /// <summary>Trigger step name for detonation end.</summary>
-    public const string OnDetonationEnd = "OnDetonationEnd";
+    private const string OnDead = "OnDead";
 
-    /// <summary>Trigger step name for lethal damage.</summary>
-    public const string OnDead = "OnDead";
-
-    /// <summary>Trigger step name for disarming.</summary>
-    public const string OnDisarmed = "OnDisarmed";
+    private const string OnDisarmed = "OnDisarmed";
 
     private readonly List<RaidRemoteFlareTrap> _traps = [];
     private readonly List<int> _live = [];
@@ -105,10 +98,7 @@ public sealed class WorldRemoteFlareTraps(Func<long, long, bool> friends, Action
             && HasTrigger(definition, OnDetonationEnd);
     }
 
-    /// <summary>Whether a definition declares a trigger step with the given <c>OptionalName</c>.</summary>
-    /// <param name="definition">The trap definition.</param>
-    /// <param name="optionalName">The trigger step's <c>OptionalName</c>.</param>
-    public static bool HasTrigger(DeployableTrapDefinition definition, string optionalName)
+    private static bool HasTrigger(DeployableTrapDefinition definition, string optionalName)
     {
         ArgumentNullException.ThrowIfNull(definition);
         return definition.ServerTriggers.Any(step => step.OptionalName == optionalName);
@@ -225,11 +215,13 @@ public sealed class WorldRemoteFlareTraps(Func<long, long, bool> friends, Action
         foreach (int index in _live.ToArray())
         {
             RaidRemoteFlareTrap trap = _traps[index];
-            if (trap.Phase == RemoteFlareTrapPhase.Detonating && world >= trap.Since + trap.DetonationDelay)
+            if (trap.Phase != RemoteFlareTrapPhase.Detonating || world < trap.Since + trap.DetonationDelay)
             {
-                End(trap, RemoteFlareTrapPhase.Detonated, world);
-                detonate(_traps[index]);
+                continue;
             }
+
+            End(trap, RemoteFlareTrapPhase.Detonated, world);
+            detonate(_traps[index]);
         }
     }
 
