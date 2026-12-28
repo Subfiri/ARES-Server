@@ -71,7 +71,7 @@ public sealed class ScriptTypeSchemasTests
         Assert.Equal(NativeLayout.Unknown, types["Missing"].Struct!.Native);
         Assert.Equal("Missing", types["Missing"].Struct!.Name);
         Assert.Equal(PropertyType.MapOf(PropertyType.Name, PropertyType.SetOf(PropertyType.SoftObject)), types["Lookup"]);
-        Assert.Equal(("OnChanged", NativeLayout.None, 0), (types["Changed"].Struct!.Name, types["Changed"].Struct!.Native, types["Changed"].Struct!.ChainLength));
+        Assert.Equal(("OnChanged", NativeLayout.Delegate, 0), (types["Changed"].Struct!.Name, types["Changed"].Struct!.Native, types["Changed"].Struct!.ChainLength));
         Assert.Equal(("OnEnded", NativeLayout.Unknown), (types["Ended"].Struct!.Name, types["Ended"].Struct!.Native));
         Assert.Same(s_nativeStruct, types["Heard"].Struct);
         Assert.Equal(("TOptional", NativeLayout.Unknown), (types["Odd"].Struct!.Name, types["Odd"].Struct!.Native));
