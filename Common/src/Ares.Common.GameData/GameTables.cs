@@ -78,6 +78,9 @@ public static class GameTables
     /// <summary>Every mine that jumps at who comes near (<see cref="JumpMineDefinition"/>), ordered by technical name (ordinal).</summary>
     public const string JumpMines = "jump-mines.json";
 
+    /// <summary>Every remaining deployable trap (<see cref="DeployableTrapDefinition"/>), ordered by technical name (ordinal).</summary>
+    public const string DeployableTraps = "deployable-traps.json";
+
     /// <summary>Every throwable item (<see cref="ThrowableDefinition"/>), ordered by technical name (ordinal).</summary>
     public const string Throwables = "throwables.json";
 

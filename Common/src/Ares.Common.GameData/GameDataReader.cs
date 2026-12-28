@@ -53,6 +53,7 @@ internal static class GameDataReader
         GadgetItems = directory.Contains(GameTables.GadgetItems) ? directory.ReadTable(GameTables.GadgetItems, s_json.GadgetItemDefinition) : [],
         Cameras = directory.Contains(GameTables.Cameras) ? directory.ReadTable(GameTables.Cameras, s_json.CameraItemDefinition) : [],
         JumpMines = directory.Contains(GameTables.JumpMines) ? directory.ReadTable(GameTables.JumpMines, s_json.JumpMineDefinition) : [],
+        DeployableTraps = directory.Contains(GameTables.DeployableTraps) ? directory.ReadTable(GameTables.DeployableTraps, s_json.DeployableTrapDefinition) : [],
         Throwables = directory.Contains(GameTables.Throwables) ? directory.ReadTable(GameTables.Throwables, s_json.ThrowableDefinition) : [],
 
         // Data with map conditions has to have them, since one of the conditions is about nothing else.
