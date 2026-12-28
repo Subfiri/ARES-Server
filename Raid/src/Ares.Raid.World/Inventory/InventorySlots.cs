@@ -40,7 +40,7 @@ public sealed class InventorySlots
     public int ItemPosition(int slot)
     {
         int last = Array.FindLastIndex(_gunPages, pages => pages > 0);
-        int guns = last < 0 ? WeaponProtocol.FirstWeaponPosition : GunPosition(last) + _gunPages[last];
+        int guns = last < 0 ? WeaponProtocol.FirstWeaponPosition + 1 : GunPosition(last) + _gunPages[last];
         return guns + _items.TakeWhile(entry => entry.Slot != slot).Where(entry => !HoldsGun(entry.Slot)).Sum(entry => entry.Pages);
     }
 
