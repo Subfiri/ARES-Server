@@ -28,5 +28,8 @@ public static partial class GameNames
 
         /// <summary>The full smoke cloud a Smoke Grenade leaves (<c>VisionObstructingRadius</c> = 350 cm, <c>MaxEffectDuration</c> = 20 s).</summary>
         public const string SmokeGrenade = "/Game/Pioneer/Items/Throwable/SmokeGrenade/BP_WItem_SmokeGrenade_NEW.BP_WItem_SmokeGrenade_NEW_C";
+
+        /// <summary>The fire spread left by an Incendiary Grenade (<c>AreaSpreadRadius</c> = 750 cm, <c>ApplyGameplayEffectTickRate</c> = 0.5 s, <c>WithDelay</c> = 10 s).</summary>
+        public const string IncendiaryGrenade = "/Game/Pioneer/Items/Throwable/DoTGrenade/BP_WItem_IncendiaryGrenade.BP_WItem_IncendiaryGrenade_C";
     }
 }

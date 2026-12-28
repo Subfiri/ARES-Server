@@ -505,6 +505,43 @@ public sealed class GrenadeTests
     }
 
     [Fact]
+    public void Incendiary_grenade_detonation_spreads_fire_cloud_and_burns_nearby_raider_in_raid()
+    {
+        ScriptedPlayer session = new();
+        session.Possess();
+        (_, double at) = session.Settle(30, 100);
+        session.Raid.Tick(at);
+        Vector3D atFeet = session.Member.Motion!.Motion.Position;
+        double worldAt = session.Raid.WorldSeconds(at);
+
+        ThrowableDefinition incendiary = new(
+            "DA_Item_DoTGrenade",
+            "/Game/Pioneer/Items/Throwable/DoTGrenade/BP_Item_DoTGrenade.BP_Item_DoTGrenade_C",
+            0,
+            Ares.Structs.Game.GameNames.GasClouds.IncendiaryGrenade,
+            RemoteTrigger: false,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Start",
+            FuseSeconds: 0.1);
+
+        Assert.False(session.Member.Burning.IsBurning);
+        RaidGrenade thrown = session.Raid.Grenades.Throw(new RoundShooter(session.Member.Id, 0, 0, atFeet, false), incendiary, atFeet, new Vector3D(1, 0, 0), radius: 0, now: worldAt);
+        session.Raid.Tick(at + 0.15);
+
+        Assert.True(thrown.Detonated);
+        RaidGasCloud cloud = Assert.Single(session.Raid.Gas.Live);
+        Assert.Equal(Ares.Structs.Game.World.GasClouds.IncendiaryGrenade, cloud.Kind);
+        Assert.Equal(750, cloud.Kind.Radius);
+        Assert.Equal(0.5, cloud.Kind.DoseInterval);
+        Assert.Equal(10, cloud.Kind.Seconds);
+        Assert.Equal(Ares.Structs.Game.Characters.BurningEffects.Fire.Definition, cloud.Kind.Effect);
+        Assert.True(session.Member.Burning.IsBurning);
+    }
+
+    [Fact]
     public void Grenade_detonation_with_stun_effect_electrifies_nearby_raider_in_raid()
     {
         ScriptedPlayer session = new();
