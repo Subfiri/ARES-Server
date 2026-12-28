@@ -41,7 +41,7 @@ public sealed class SparksFlyQuestTests
             HurtsOwner = false,
         };
 
-        RoundShooter owner = new(player.Member.Id, 0, 0, at, false);
+        RoundShooter owner = new(player.Member.Id, checked((uint)player.Player.Pawn), player.Player.AiTarget, player.Member.Motion?.Motion.Position ?? at, player.Member.Vanished);
         RaidTriggerNade nade = player.Raid.TriggerNades.Place(owner, at, default, player.Raid.WorldSeconds(player.Now), lethal);
         Assert.True(player.Raid.TriggerNades.RemoteUse(nade.Index, player.Raid.WorldSeconds(player.Now)));
 
