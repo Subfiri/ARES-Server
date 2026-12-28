@@ -138,11 +138,16 @@ internal sealed class SpawnedActorChannels<TState>(ChannelRange channels)
             case ActorChannelStage.Closing:
                 _links.Remove(actor);
                 return;
+            case var _ when _failed.Contains(actor):
+                if (state is null)
+                {
+                    _links.Remove(actor);
+                }
+
+                return;
             case var _ when state is null:
                 link = link with { Stage = ActorChannelStage.Closing, Key = sender.Queue(Bunches.Close(link.Channel, Bunches.Destroyed)) };
                 break;
-            case var _ when _failed.Contains(actor):
-                return;
             case ActorChannelStage.Spawning when actors.ComponentExportBunch(actor) is { } names:
                 link = link with { Stage = ActorChannelStage.Naming, Key = sender.Queue(names) };
                 break;
