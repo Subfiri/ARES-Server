@@ -99,6 +99,7 @@ public sealed class AppliedSkills
         // Hurt characters.
         GameNames.SkillTags.DamageStaminaBoost,
         GameNames.SkillTags.ArmorBreakAdrenalineShot,
+        GameNames.SkillTags.EmergencySmoke,
         GameNames.SkillTags.HealthRegeneration,
         GameNames.SkillTags.HealthRegenerationBasic,
         GameNames.SkillTags.HealthRegenerationAdvanced,

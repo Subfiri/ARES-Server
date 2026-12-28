@@ -341,6 +341,9 @@ public static partial class GameNames
         /// <summary>The augment skill that grants a burst of stamina when the shield breaks (Emergency Adrenaline).</summary>
         public const string ArmorBreakAdrenalineShot = "CharacterSkillEffect.ArmorBreakAdrenalineShot";
 
+        /// <summary>The augment skill that deploys a small smoke cloud when the shield breaks (Emergency Smoke).</summary>
+        public const string EmergencySmoke = "CharacterSkillEffect.EmergencySmoke";
+
         /// <summary>The augment skill that speeds up equipping pistols and hand cannons (Quickdraw).</summary>
         public const string Quickdraw = "CharacterSkillEffect.Quickdraw";
 

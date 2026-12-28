@@ -22,5 +22,8 @@ public static partial class GameNames
     {
         /// <summary>The cloud a Gas Mine leaves.</summary>
         public const string GasMine = "/Game/Pioneer/Items/Deployables/JumpMine_StaminaDoT/BP_WItem_Spread_JumpMine_StaminaDoT.BP_WItem_Spread_JumpMine_StaminaDoT_C";
+
+        /// <summary>The small smoke cloud Emergency Smoke drops when a shield breaks.</summary>
+        public const string EmergencySmoke = "/Game/Pioneer/Items/Throwable/SmokeGrenade_Small/BP_WItem_Throwable_SmokeGrenade_Small.BP_WItem_Throwable_SmokeGrenade_Small_C";
     }
 }
