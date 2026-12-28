@@ -25,17 +25,24 @@ public sealed class MineBunches
     private readonly Dictionary<string, ulong> _archetypes = new(StringComparer.Ordinal);
     private readonly ObjectExports _exports;
 
-    /// <summary>Names the classes of the game's mines.</summary>
+    /// <summary>Names the classes of the game's mines and stationary deployable traps.</summary>
     /// <param name="replication">Replication context.</param>
     /// <param name="state">The raid's actors: the characters that put mines down.</param>
     /// <param name="mines">The game's mines.</param>
-    public MineBunches(ReplicationContext replication, WorldState state, IEnumerable<JumpMineDefinition> mines)
+    /// <param name="traps">Optional stationary deployable traps sharing this channel pool.</param>
+    public MineBunches(ReplicationContext replication, WorldState state, IEnumerable<JumpMineDefinition> mines, IEnumerable<DeployableTrapDefinition>? traps = null)
     {
         _replication = replication ?? throw new ArgumentNullException(nameof(replication));
         _state = state ?? throw new ArgumentNullException(nameof(state));
         ArgumentNullException.ThrowIfNull(mines);
         List<StaticObjectExport> records = [];
-        foreach (string path in mines.Select(mine => mine.ActorClass).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        IEnumerable<string> paths = mines.Select(mine => mine.ActorClass);
+        if (traps is not null)
+        {
+            paths = paths.Concat(traps.Select(trap => trap.ActorClass));
+        }
+
+        foreach (string path in paths.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
         {
             int dot = path.LastIndexOf('.');
             ulong package = FirstExportGuid + (2 * (ulong)records.Count);
@@ -73,7 +80,7 @@ public sealed class MineBunches
     public ulong Archetype(RaidMine mine)
     {
         ArgumentNullException.ThrowIfNull(mine);
-        return _archetypes[mine.Mine.ActorClass];
+        return _archetypes[mine.ActorClass];
     }
 
     /// <summary>Exports class defaults by name; the client loads them.</summary>

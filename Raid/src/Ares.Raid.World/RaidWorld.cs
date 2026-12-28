@@ -238,7 +238,8 @@ public sealed partial class RaidWorld
         PlaceCarryables(map, round, seed);
         CarryableBunches = new CarryableBunches(replication, State, Carryables);
         Mines = new WorldMines(Collision, GameData.Mines, MineVisitors, AreFriends, (from, to) => sight.Clearness(from, to, 0) > 0, Burst);
-        MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines);
+        MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines,
+            GameData.Items.Traits.All.Where(item => item.Trap is not null).Select(item => item.Trap!));
         Grenades = new WorldGrenades(Collision, Detonate);
         GrenadeBunches = new GrenadeBunches(replication, State, GameData.Data.Items.Throwables.Where(WorldGrenades.IsStandardTimed));
         Gas = new WorldGasClouds(Dose);

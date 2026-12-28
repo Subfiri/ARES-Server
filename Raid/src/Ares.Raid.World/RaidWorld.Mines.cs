@@ -43,6 +43,12 @@ public sealed partial class RaidWorld
         Mines.Place(PlacedBy(player.Id, placed.Place.Location), placed, WorldSeconds(now));
     }
 
+    // Sets up a stationary health-triggered deployable trap a raider put down.
+    internal void PutDown(RaidPlayer player, PlacedTrap placed, double now)
+    {
+        Mines.PlaceTrap(PlacedBy(player.Id, placed.Place.Location), placed, WorldSeconds(now));
+    }
+
     // The raider who put something down at a place, as they are now.
     private RoundShooter PlacedBy(long id, Vector3D place)
     {
@@ -90,22 +96,23 @@ public sealed partial class RaidWorld
     // What a mine does to those around it as it bursts.
     private void Burst(RaidMine mine)
     {
-        if (mine.Mine.Burst.Blast is { Damage: { } damage } blast)
+        JumpMineBurst burst = mine.BurstEffect;
+        if (burst.Blast is { Damage: { } damage } blast)
         {
-            Hurt(mine.Owner, mine.Mine.TechnicalName, mine.Location, blast.Area, damage, blast.HurtsOwner);
+            Hurt(mine.Owner, mine.TechnicalName, mine.Location, blast.Area, damage, blast.HurtsOwner);
         }
 
-        if (mine.Mine.Burst.Blast is { Effects.Count: > 0 } shock)
+        if (burst.Blast is { Effects.Count: > 0 } shock)
         {
             Stun(mine, shock);
         }
 
-        if (mine.Mine.Burst.Push is { } push)
+        if (burst.Push is { } push)
         {
             Shove(mine.Location, push, GameData.Mines.PushesThroughWalls);
         }
 
-        if (GasClouds.Of(mine.Mine.Burst.Leaves) is { } cloud)
+        if (GasClouds.Of(burst.Leaves) is { } cloud)
         {
             Gas.Spread(cloud, mine.Location, mine.Since);
         }

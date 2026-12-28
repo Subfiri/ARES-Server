@@ -23,6 +23,9 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     /// <summary>The mine it puts down; null for an item that puts down none.</summary>
     public JumpMineDefinition? Mine { get; private init; }
 
+    /// <summary>The stationary deployable trap it puts down; null for an item that puts down none.</summary>
+    public DeployableTrapDefinition? Trap { get; private init; }
+
     /// <summary>The standard timed grenade it throws; null for items that throw none.</summary>
     public ThrowableDefinition? Throwable { get; private init; }
 
@@ -33,7 +36,7 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     public MetalDetector? Detector { get; private init; }
 
     /// <summary>Whether it puts something down.</summary>
-    public bool PutsDown => Mine is not null || Beacon is not null;
+    public bool PutsDown => Mine is not null || Trap is not null || Beacon is not null;
 
     /// <summary>Whether the control was held long enough for the use to complete.</summary>
     /// <param name="frames">How many input frames ago it started.</param>
@@ -41,7 +44,7 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     public bool Completes(uint frames) => double.IsFinite(HoldDuration) && frames >= SimulationUnits.Frames(HoldDuration);
 
     /// <summary>Seconds between two uses of an item that puts something down or throws.</summary>
-    public double Cooldown => Mine?.Cooldown ?? Beacon?.Cooldown ?? Throwable?.ThrowingDuration ?? 0;
+    public double Cooldown => Mine?.Cooldown ?? Trap?.Cooldown ?? Beacon?.Cooldown ?? Throwable?.ThrowingDuration ?? 0;
 
     /// <summary>Why the use ends when the control is released too early: the data of all that is put down says it is cancelled then.</summary>
     public ItemEndUseReason ReleaseReason => PutsDown ? ItemEndUseReason.Cancelled : ItemUseProtocol.InputReleasedEndUseReason;
@@ -60,6 +63,11 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
         {
             Mine = mine,
         },
+        { Trap: { } trap } when ItemTraitsTable.IsHealthTriggeredTrap(trap) && (trap.Blast is not null || trap.Push is not null || GasClouds.Of(trap.Leaves) is not null) =>
+            new HandItemUse(trap.HoldDuration, trap.ConsumedOnUse, trap.WalkOnPrimaryUse, trap.BlockSprintDuringPrimaryUse)
+            {
+                Trap = trap,
+            },
         // Throwables charge while fire is held and leave when released; ThrowingDuration is the post-throw cooldown.
         { Throwable: { } throwable } when WorldGrenades.IsStandardTimed(throwable) => new HandItemUse(double.PositiveInfinity, true, false, false)
         {
@@ -130,6 +138,27 @@ public sealed class MinePlacing(CollisionWorld collision, CameraView view, Func<
         ArgumentNullException.ThrowIfNull(mine);
         return place.StillAllowed(collision, view.From, mine.Placement, height, characters());
     }
+
+    /// <summary>Begins to put a deployable trap down at the place the raider aims at.</summary>
+    /// <param name="trap">The trap.</param>
+    /// <param name="height">Its height, in centimetres.</param>
+    /// <returns>The place and the time, or null when the trap cannot go there.</returns>
+    public MineBeingPlaced? Begin(DeployableTrapDefinition trap, double height)
+    {
+        ArgumentNullException.ThrowIfNull(trap);
+        return DeployPlacement.Find(collision, view.From, view.Aim, trap.Placement, height, characters()) is { } place ? new MineBeingPlaced(world, place) : null;
+    }
+
+    /// <summary>Whether the trap can still go where the raider began to put it down.</summary>
+    /// <param name="trap">The trap.</param>
+    /// <param name="height">Its height, in centimetres.</param>
+    /// <param name="place">The place found when they began.</param>
+    /// <returns>Whether it can.</returns>
+    public bool StillAllowed(DeployableTrapDefinition trap, double height, DeployPlacement place)
+    {
+        ArgumentNullException.ThrowIfNull(trap);
+        return place.StillAllowed(collision, view.From, trap.Placement, height, characters());
+    }
 }
 
 /// <summary>A mine a raider put down, which the raid has yet to set up.</summary>
@@ -137,6 +166,12 @@ public sealed class MinePlacing(CollisionWorld collision, CameraView view, Func<
 /// <param name="Place">Where it stands.</param>
 /// <param name="Frame">Input frame the hold ended on.</param>
 public sealed record PlacedMine(JumpMineDefinition Mine, DeployPlacement Place, uint Frame);
+
+/// <summary>A stationary deployable trap a raider put down, which the raid has yet to set up.</summary>
+/// <param name="Trap">The trap.</param>
+/// <param name="Place">Where it stands.</param>
+/// <param name="Frame">Input frame the hold ended on.</param>
+public sealed record PlacedTrap(DeployableTrapDefinition Trap, DeployPlacement Place, uint Frame);
 
 /// <summary>An Emperor Beacon a raider set down, which the raid has yet to set up.</summary>
 /// <param name="Beacon">The beacon.</param>

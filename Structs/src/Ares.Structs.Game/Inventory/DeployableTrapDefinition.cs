@@ -24,6 +24,12 @@ namespace Ares.Structs.Game.Inventory;
 /// <param name="Blast">Damage/effect blast (<c>DamageWorldItemComponent</c>), when present and active.</param>
 /// <param name="Push">Radial force push (<c>RadialForceWorldItemComponent</c>), when present.</param>
 /// <param name="Leaves">Class path of the world item spawned by <c>SpawnWorldItemComponent.Server_WorldItemToSpawn</c>, when present.</param>
+/// <param name="ArmingTime">Seconds after placement before an emitter trap begins pulsing (<c>ArmingTime</c>), when present.</param>
+/// <param name="EffectApplicationInterval">Seconds between periodic emitter trap pulses (<c>EffectApplicationInterval</c>), when present.</param>
+/// <param name="ShouldTargetOwner">Whether an emitter trap targets its own owner (<c>bShouldTargetOwner</c>), when present.</param>
+/// <param name="SelfDamagePerZap">Damage an emitter trap deals to itself on each pulse (<c>SelfDamagePerZap</c>), when present.</param>
+/// <param name="ZapEffect">Asset path of the emitter trap's zap effect (<c>ZapEffect</c>), when present.</param>
+/// <param name="SelfDamageTargetType">Class path of the emitter trap's self-damage target type (<c>SelfDamageTargetType</c>), when present.</param>
 public sealed record DeployableTrapDefinition(
     string TechnicalName,
     string ItemClass,
@@ -41,7 +47,13 @@ public sealed record DeployableTrapDefinition(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? FriendlyFire = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JumpMineBlast? Blast = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JumpMinePush? Push = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Leaves = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Leaves = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? ArmingTime = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? EffectApplicationInterval = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ShouldTargetOwner = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? SelfDamagePerZap = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ZapEffect = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SelfDamageTargetType = null);
 
 /// <summary>One entry in a trap actor's <c>ServerTriggers</c> array.</summary>
 /// <param name="OptionalName">The step's <c>OptionalName</c>, when set.</param>

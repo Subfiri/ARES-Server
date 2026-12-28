@@ -90,6 +90,7 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
     /// <inheritdoc />
     public bool Usable(IPlayerChannelsContext player, ulong target) =>
         player.Phase == DeliveryPhase.Possessed && !_hold.Running && player.Raid.MineOf(target, interaction: true) is { Phase: MinePhase.Standing } mine
+        && (mine.Trap is not { } trap || trap.ServerTriggers.Any(step => string.Equals(step.OptionalName, "OnDisarmed", StringComparison.Ordinal)))
         && _links.TryGet(mine.Index, out MineLink link) && link.Stage == ActorChannelStage.Open && !_failed.Contains(mine.Index)
         && MayDisarm(player, mine);
 
