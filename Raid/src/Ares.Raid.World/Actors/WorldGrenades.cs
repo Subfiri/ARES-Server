@@ -108,6 +108,7 @@ public sealed class WorldGrenades(
     // body: the share of its spin it loses in a second, how fast it may spin at most, in radians per second, and how a solid ball's
     // mass is spread. The most it may spin is Unreal's default and not known for the game: without it, it would roll farther. No throw
     // was compared with the official game's.
+    private const double DefaultFuseSeconds = 3.0;
     private const double SpinDamping = 8;
     private const double MaxSpin = 20 * Math.PI;
     private const double SolidBall = 2.0 / 5;
@@ -208,7 +209,7 @@ public sealed class WorldGrenades(
         Rotator rotation = new(0, Math.Atan2(unit.Y, unit.X) * (180.0 / Math.PI), 0);
 
         bool impact = IsImpact(definition);
-        double fuseSeconds = impact ? double.PositiveInfinity : definition.FuseSeconds!.Value;
+        double fuseSeconds = impact ? double.PositiveInfinity : definition.FuseSeconds is > 0 ? definition.FuseSeconds.Value : DefaultFuseSeconds;
         RaidGrenade grenade = new(_all.Count, owner, definition, now, fuseSeconds, origin, rotation, velocity)
         {
             Ball = new BouncingBall(origin, velocity, radius, collision, Damping),
