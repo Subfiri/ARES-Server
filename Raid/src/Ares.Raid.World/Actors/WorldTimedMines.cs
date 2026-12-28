@@ -24,8 +24,9 @@ public enum TimedMinePhase
 /// <param name="Rotation">How it is oriented.</param>
 /// <param name="PlacedAt">Raid world time it was placed.</param>
 /// <param name="FuseSeconds">
-/// Optional fuse duration in seconds. <c>BP_WItem_TimedMine_Explosive_C</c> drives its countdown in Blueprint
-/// bytecode rather than in extracted <c>ServerTriggers</c>, so this stays <see langword="null"/> unless supplied.
+/// Optional fuse duration in seconds. Defaults to <see cref="WorldTimedMines.DefaultFuseSeconds"/> (<c>7.7s</c>),
+/// proven from <c>ExecuteUbergraph_BP_WItem_TimedMine_Explosive</c> bytecode; pass <see langword="null"/> for manual
+/// detonation only.
 /// </param>
 public sealed record RaidTimedMine(
     int Index,
@@ -56,17 +57,25 @@ public sealed record RaidTimedMine(
 }
 
 /// <summary>
-/// Server-side lifecycle for the timed explosive mine (<c>DA_Item_TimedMine_Explosive</c>), driven purely by the
-/// extracted <see cref="DeployableTrapDefinition"/> metadata. Because the Blueprint countdown
-/// (<c>IncrementBomb</c> / <c>OnDetonate_Server</c>) is not stored in <c>ServerTriggers</c> or CDO fields, no fuse
-/// delay is guessed: callers either pass an explicit <c>fuseSeconds</c> or call <see cref="Detonate"/> directly.
-/// Used on the game loop only.
+/// Server-side lifecycle for the timed explosive mine (<c>DA_Item_TimedMine_Explosive</c>), driven by the extracted
+/// <see cref="DeployableTrapDefinition"/> metadata and the Blueprint fuse constant <see cref="DefaultFuseSeconds"/>
+/// verified in <c>ExecuteUbergraph_BP_WItem_TimedMine_Explosive</c> (<c>HasAuthority</c> at <c>file+0x0BEC</c> calls
+/// <c>KismetSystemLibrary::Delay(7.7f)</c> at <c>file+0x0C08</c> with <c>Linkage=0x000F</c> resuming into
+/// <c>Detonate_Server</c> at <c>file+0x05FD</c>). Used on the game loop only.
 /// </summary>
 /// <param name="burst">Called when a timed mine detonates.</param>
 public sealed class WorldTimedMines(Action<RaidTimedMine> burst)
 {
     /// <summary>Technical name of the timed explosive mine item.</summary>
     public const string TechnicalName = "DA_Item_TimedMine_Explosive";
+
+    /// <summary>
+    /// Server fuse duration in seconds (<c>7.7f</c>) from <c>ExecuteUbergraph_BP_WItem_TimedMine_Explosive</c>
+    /// (<c>bc+0x061A / file+0x0C08: Delay(7.7f, Linkage=0x000F)</c> → <c>bc+0x000F / file+0x05FD: Detonate_Server</c>).
+    /// The looping <c>0.35s</c> <c>IncrementBomb</c> timer (<c>file+0x0CA0</c>) drives audio pitch (<c>1.0→1.2</c>)
+    /// and material/FX scalars (<c>BombProgress += 0.06</c>).
+    /// </summary>
+    public const double DefaultFuseSeconds = 7.7;
 
     private readonly List<RaidTimedMine> _mines = [];
     private readonly List<int> _live = [];
@@ -96,7 +105,10 @@ public sealed class WorldTimedMines(Action<RaidTimedMine> burst)
     /// <param name="location">Where it stands, in world centimetres.</param>
     /// <param name="rotation">How it is oriented.</param>
     /// <param name="now">Current raid world time.</param>
-    /// <param name="fuseSeconds">Optional fuse duration in seconds; <see langword="null"/> leaves detonation manual.</param>
+    /// <param name="fuseSeconds">
+    /// Optional fuse duration in seconds; defaults to <see cref="DefaultFuseSeconds"/> (<c>7.7s</c>), or pass
+    /// <see langword="null"/> for manual detonation only.
+    /// </param>
     /// <returns>The placed mine.</returns>
     public RaidTimedMine Place(
         DeployableTrapDefinition trap,
@@ -104,7 +116,7 @@ public sealed class WorldTimedMines(Action<RaidTimedMine> burst)
         Vector3D location,
         Rotator rotation,
         double now,
-        double? fuseSeconds = null)
+        double? fuseSeconds = DefaultFuseSeconds)
     {
         if (!IsTimedMine(trap))
         {

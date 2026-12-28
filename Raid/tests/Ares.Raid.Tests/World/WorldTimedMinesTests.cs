@@ -61,11 +61,31 @@ public sealed class WorldTimedMinesTests
     }
 
     [Fact]
+    public void Placed_mine_uses_verified_default_fuse_of_7_7_seconds()
+    {
+        List<RaidTimedMine> burst = [];
+        WorldTimedMines mines = new(burst.Add);
+        RaidTimedMine placed = mines.Place(TimedMineDefinition(), s_owner, s_origin, s_level, now: 10);
+
+        Assert.Equal(WorldTimedMines.DefaultFuseSeconds, placed.FuseSeconds);
+        Assert.Equal(7.7, placed.FuseSeconds);
+        Assert.Equal(17.7, placed.DetonatesAt);
+
+        mines.Step(17.6);
+        Assert.Empty(burst);
+
+        mines.Step(17.7);
+        Assert.Single(burst);
+        Assert.Equal(17.7, burst[0].Since);
+        Assert.Empty(mines.Live);
+    }
+
+    [Fact]
     public void Placed_mine_without_fuse_stays_standing_until_detonated()
     {
         List<RaidTimedMine> burst = [];
         WorldTimedMines mines = new(burst.Add);
-        RaidTimedMine placed = mines.Place(TimedMineDefinition(), s_owner, new Vector3D(10, 20, 30), s_level, now: 5);
+        RaidTimedMine placed = mines.Place(TimedMineDefinition(), s_owner, new Vector3D(10, 20, 30), s_level, now: 5, fuseSeconds: null);
 
         Assert.Null(placed.FuseSeconds);
         Assert.Null(placed.DetonatesAt);
