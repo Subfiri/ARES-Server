@@ -151,7 +151,7 @@ public sealed partial class RaidWorld
             (husk, container, place, random) => FillHatch(container.LootType, husk.Class, container.SlotCount, lootValues.At(place), random));
         CrashedArcs = CrashedArcs.Of(GameData.Data.CrashedArcs, map, round.ContentQuery, ActiveDataLayers, seed,
             (wreck, container, place, random) => FillHatch(container.LootType, wreck.Class, container.SlotCount, lootValues.At(place), random));
-        CrashedArcCatalog = CrashedArcs is null ? null : new CrashedArcCatalog(replication, CrashedArcs);
+        CrashedArcCatalog = CrashedArcs is null ? null : new CrashedArcCatalog(replication, CrashedArcs, GameData.QuestTargets);
         LandedProbes = GameData.ArcProbes.Landings
             ? LandedProbes.Of(GameData.Data.LandedProbes, map, round.ContentQuery, Timer, ActiveDataLayers, seed,
                 (probe, container, place, random) => FillHatch(container.LootType, probe.Class, container.SlotCount, lootValues.At(place), random))
