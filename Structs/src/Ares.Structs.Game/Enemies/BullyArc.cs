@@ -133,3 +133,102 @@ public static class BullyLauncher
         Idle: new CapabilityStatePath([0, 19]),
         Interrupted: new CapabilityStatePath([0, 29]));
 }
+
+/// <summary>
+/// Extracted runtime constants for the Bully (<c>C_Tarragon_01</c>) enrage trigger, fire patches, proximity burn, and
+/// self-destruct capability. Fields absent or undecoded from the cooked packages are intentionally omitted rather than guessed.
+/// </summary>
+public static class BullyEnrage
+{
+    /// <summary>Part id whose destruction enrages the Bully (<c>Part.Decorator.ID.Head</c>).</summary>
+    public const int EnragePartId = BullyArc.HeadPartId;
+
+    /// <summary><c>EAIEmotionalState::Enraged</c> value written by <c>EmotionalStateOnDamageEventDefinitions[0]</c>.</summary>
+    public const int EnragedEmotionalState = 1;
+
+    /// <summary>Capability id of <c>GA_Tarragon_FirePatches</c>.</summary>
+    public const byte FirePatchesCapabilityId = 4;
+
+    /// <summary>Class default archetype of <c>BP_WItem_Tarragon_IncendiarySpread</c>.</summary>
+    public const string FirePatchArchetype =
+        "/Game/Pioneer/Enemies/Tarragon/Capabilities/FirePatches/BP_WItem_Tarragon_IncendiarySpread.Default__BP_WItem_Tarragon_IncendiarySpread_C";
+
+    /// <summary>Muzzle socket name on <c>GA_Tarragon_FirePatches</c>.</summary>
+    public const string FirePatchMuzzleSocket = "FirePatchMuzzle";
+
+    /// <summary>Spawn location outward offset from the muzzle socket, in centimetres.</summary>
+    public const double FirePatchSpawnLocationOutOffset = 30;
+
+    /// <summary>Maximum flames in a Bully fire patch (<c>MaxParticles</c>).</summary>
+    public const int FirePatchMaxFlames = 8;
+
+    /// <summary>Lifetime of a Bully fire patch, in seconds (<c>Lifetime</c>).</summary>
+    public const double FirePatchSeconds = 6;
+
+    /// <summary>Interval between burn applications, in seconds (<c>ApplyGameplayEffectTickRate</c>).</summary>
+    public const double FirePatchBurnInterval = 0.5;
+
+    /// <summary>Minimum spread spawn speed, in cm/s (<c>SpreadSpawnSpeed.Min</c>).</summary>
+    public const double FirePatchMinThrowSpeed = 400;
+
+    /// <summary>Maximum muzzle speed, in cm/s (<c>MaxMuzzleSpeed</c>).</summary>
+    public const double FirePatchMaxThrowSpeed = 2000;
+
+    /// <summary>Minimum dispersion angle, in degrees (<c>MinDispersionAngleDeg</c>).</summary>
+    public const double FirePatchMinPitchDegrees = 75;
+
+    /// <summary>Maximum dispersion angle, in degrees (<c>MaxDispersionAngleDeg</c>).</summary>
+    public const double FirePatchMaxPitchDegrees = 85;
+
+    /// <summary>State machine wind-down time for fire patches, in seconds.</summary>
+    public const double FirePatchWindDownSeconds = 0.5;
+
+    /// <summary>Proximity burn radius during stampede ram, in centimetres (<c>ProximityEffectsRadius</c>).</summary>
+    public const double ProximityBurnRadius = 500;
+
+    /// <summary>Damage per tick of <c>GE_Tarragon_Stampede_Burning</c> (<c>Type = 2</c>).</summary>
+    public const double ProximityBurnDamage = 1.125;
+
+    /// <summary>Capability id of <c>GA_Tarragon_SelfDestruct_C</c>.</summary>
+    public const byte SelfDestructCapabilityId = 6;
+
+    /// <summary>Class path of the self-destruct state machine.</summary>
+    public const string SelfDestructStateMachineClass =
+        "/Game/Pioneer/Enemies/Tarragon/Capabilities/SelfDestruct/CSM_Tarragon_SelfDestruct.CSM_Tarragon_SelfDestruct_C";
+
+    /// <summary>Wind-up warning duration before self-destruct triggers, in seconds (<c>WindUpSeconds</c>).</summary>
+    public const double SelfDestructWindUpSeconds = 3;
+
+    /// <summary>Wind-down duration of the self-destruct state machine, in seconds (<c>WindDownSeconds</c>).</summary>
+    public const double SelfDestructWindDownSeconds = 2;
+
+    /// <summary>Number of activations in the self-destruct activation pattern.</summary>
+    public const int SelfDestructActivationCount = 3;
+
+    /// <summary>Time between self-destruct activations, in seconds.</summary>
+    public const double SelfDestructTimeBetweenActivations = 1;
+
+    /// <summary>Timer duration after activation before the explosion, in seconds (<c>TimerSeconds</c>).</summary>
+    public const double SelfDestructTimerSeconds = 0;
+
+    /// <summary>Ready delay before activation, in seconds (<c>ReadySeconds</c>).</summary>
+    public const double SelfDestructReadySeconds = 0;
+
+    /// <summary>Height above the Bully's origin where the explosion originates, in centimetres (<c>RaisedBy</c>).</summary>
+    public const double SelfDestructRaisedBy = 150;
+
+    /// <summary>Explosion radius, in centimetres (<c>Area.Radius</c>).</summary>
+    public const double SelfDestructRadius = 2500;
+
+    /// <summary>Explosion base damage (<c>GE_Shared_Shockwave_Damage_C.Amount</c>).</summary>
+    public const double SelfDestructDamage = 85;
+
+    /// <summary>Whether line-of-sight occlusion applies to the self-destruct blast (<c>Area.Occluded</c>).</summary>
+    public const bool SelfDestructOccluded = true;
+
+    /// <summary>Damage type id of <c>GE_Shared_Shockwave_Damage_C</c>.</summary>
+    public const int SelfDestructDamageType = 0;
+
+    /// <summary>Push strength step of the self-destruct blast (<c>Push.Steps[0].Strength</c>).</summary>
+    public const int SelfDestructPushStrength = 4;
+}

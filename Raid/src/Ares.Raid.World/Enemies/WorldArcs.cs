@@ -784,6 +784,9 @@ public sealed partial class WorldArcs
         // The self-destruct among them, and whether it blew itself up; none for an ARC that does not.
         public ArcSelfDestruct? SelfDestruct { get; init; }
 
+        // Enrage state for the Bully (Head break -> EAIEmotionalState::Enraged); null for other ARCs.
+        public BullyEnrageState? BullyEnrage { get; set; }
+
         public bool Exploded { get; set; }
 
         // Its lasers; none for an ARC without any.
