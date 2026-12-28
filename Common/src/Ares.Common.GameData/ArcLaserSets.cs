@@ -73,9 +73,12 @@ public sealed class ArcLaserSets
 
         if (laser is { Chase: not null, Swipe: not null } || !Fits(laser.Chase) || laser.Swipe?.Any(leg => !Positive(leg.Seconds) || !double.IsFinite(leg.From) || !double.IsFinite(leg.To)) == true
             || laser.Swipe is { Count: 0 }
-            || laser.Scorch is { } scorch && !(Positive(scorch.Radius) && Positive(scorch.Seconds) && scorch.MaxSlope is >= 0 and <= 90))
+            || laser.Scorch is { } scorch && !(Positive(scorch.Radius) && Positive(scorch.Seconds) && scorch.MaxSlope is >= 0 and <= 90)
+            || laser.Pattern is { } pattern && !(pattern.Kind == ArcActivationPatternKind.Procedural && Positive(pattern.TimeBetweenActivations)
+                && Positive(pattern.DesiredPatternDuration) && double.IsFinite(pattern.TimeBetweenActivationsRandomness) && pattern.TimeBetweenActivationsRandomness >= 0
+                && Enum.IsDefined(pattern.BurstType)))
         {
-            throw Invalid($"{where} needs either a chase or a sweep of positive speeds and times, and scorched ground of a positive size");
+            throw Invalid($"{where} needs either a chase or a sweep of positive speeds and times, scorched ground of a positive size and a procedural pattern of positive times");
         }
     }
 

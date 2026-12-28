@@ -6,6 +6,7 @@ using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Collision;
+using Ares.Structs.Game.Enemies;
 
 namespace Ares.Raid.World.Enemies.Abilities;
 
@@ -75,6 +76,7 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
     private double _speed;
     private double _movedAt;
     private int _hits;
+    private IReadOnlyList<double>? _delays;
 
     // The ground the beam scorches, the last place it did, and where it meets the ground now.
     private WorldScorch? _scorched;
@@ -120,6 +122,7 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
 
             Cool(now, arc, running.Laser, world);
             _runs = null;
+            _delays = null;
             ground.Aim = null;
             world.Log(EventName, arc, string.Create(CultureInfo.InvariantCulture, $"fired {_beams} of its {running.Laser.Name}, hurting players {_hits} times"), now);
         }
@@ -139,6 +142,7 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
         }
 
         _met = null;
+        _delays = null;
         Cool(now, arc, laser, world);
     }
 
@@ -193,7 +197,7 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
 
     private void Start(double now, ArcLaserOption option, ArcSituation situation, CollisionWorld? collision)
     {
-        (_runs, _beams, _hits, _waitsSince, _movedAt) = (option, 0, 0, null, now);
+        (_runs, _beams, _hits, _waitsSince, _movedAt, _delays) = (option, 0, 0, null, now, null);
         _feet = Double3.From(situation.TargetLocation ?? situation.Location);
         _place = option.Laser.Chase is null ? Middle(_feet) : Grounded(_feet, collision);
         option.Run.Start(now, situation.Target, _feet.ToVector3D());
@@ -213,16 +217,24 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
 
         option.UsedAt = now;
         Double3 muzzle = Muzzle(option);
-        if (run.Update(now, _beams >= laser.Beams && now - _beamAt >= laser.BeamSeconds - TimeTolerance))
+        int beamCount = _delays?.Count ?? laser.Beams;
+        if (run.Update(now, _beams >= beamCount && now - _beamAt >= laser.BeamSeconds - TimeTolerance))
         {
             run.Works = true;
+            if (laser.Pattern is { } pattern)
+            {
+                ProceduralActivation activation = ProceduralActivation.Pick(_random);
+                _delays = ProceduralPattern.Generate(pattern, activation).Delays;
+                log.Add(new ArcActivationMessage(now, new ProceduralActivationCall((byte)laser.CapabilityId, activation.CalculationData, activation.Seed)));
+            }
+
             Begin(now, option, muzzle, world.Collision);
         }
         else if (run.Primed)
         {
             Scatter(now, laser, muzzle, world.Collision);
         }
-        else if (run.Acts && _beams < laser.Beams && now - _beamAt >= laser.BeamGapSeconds - TimeTolerance)
+        else if (run.Acts && _beams < beamCount && now - _beamAt >= (_delays is not null ? _delays[_beams] : laser.BeamGapSeconds) - TimeTolerance)
         {
             Scatter(now, laser, muzzle, world.Collision);
             run.Repeat(now);

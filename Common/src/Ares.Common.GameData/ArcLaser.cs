@@ -69,6 +69,10 @@ public sealed record ArcLaser(
     /// <summary>The scorched ground the beam leaves; null for one that leaves none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArcLaserScorch? Scorch { get; init; }
+
+    /// <summary>The procedural pattern that spaces its beams; null for a fixed burst or a single duration beam.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArcActivationPattern? Pattern { get; init; }
 }
 
 /// <summary>How the place a beam is aimed at goes after its target: faster the farther the target is from the ARC.</summary>
