@@ -224,12 +224,15 @@ internal sealed class PlayerDeparture
         });
     }
 
-    // The extraction's end-of-round data once the client has the end-of-round component: quest progress, the experience
-    // earned, no reconnect, the transition, an empty journey.
+    // The extraction's end-of-round data once the client has the end-of-round component: the inventory (start-of-round loadout
+    // and full surviving carried items), quest progress, the experience earned, no reconnect, the transition, an empty journey.
     private static void ServiceExtraction(IPlayerChannelsContext player, ReliableSender sender)
     {
         RaidWorld raid = player.Raid;
-        sender.Queue(Bunches.Actor(ChannelLayout.Controller, raid.State.EndOfRoundCall(player.Player, FunctionNames.ClientFinalizeQuestProgress,
+        WorldState state = raid.State;
+        sender.Queue(Bunches.Actor(ChannelLayout.Controller, state.EndOfRoundCall(player.Player, FunctionNames.ClientFinalizeInventory,
+            new Dictionary<string, object?> { [PropertyNames.InData] = EndOfRoundInventory.ForExtraction(player) }).Write));
+        sender.Queue(Bunches.Actor(ChannelLayout.Controller, state.EndOfRoundCall(player.Player, FunctionNames.ClientFinalizeQuestProgress,
             new Dictionary<string, object?> { [PropertyNames.PlayerWon] = true }).Write));
         QueueExperience(player, sender);
         player.QueueControllerCall(sender, FunctionNames.ClientClearReconnectData, []);
@@ -239,7 +242,7 @@ internal sealed class PlayerDeparture
     }
 
     // The defeat's end of round once the client has the end-of-round component, in the order the game sends it: the
-    // inventory as the client's end-of-round screen reads it (left at its defaults: neither loadout is sent) and the lost
+    // inventory as the client's end-of-round screen reads it (start-of-round loadout and what survives defeat) and the lost
     // quest progress, the experience earned, no reconnect (unreliably), the lost transition; then the character's defeat (no
     // inventory, defeated, no weight, no shield capacity), an empty journey, and the player state's defeat with the round
     // finished. No extraction is announced, and the character stays in the raid as the player's body.
@@ -248,7 +251,7 @@ internal sealed class PlayerDeparture
         RaidWorld raid = player.Raid;
         WorldState state = raid.State;
         sender.Queue(Bunches.Actor(ChannelLayout.Controller, state.EndOfRoundCall(player.Player, FunctionNames.ClientFinalizeInventory,
-            new Dictionary<string, object?> { [PropertyNames.InData] = null }).Write));
+            new Dictionary<string, object?> { [PropertyNames.InData] = EndOfRoundInventory.ForDefeat(player) }).Write));
         LogLife(player, FunctionNames.ClientFinalizeInventory, at);
         sender.Queue(Bunches.Actor(ChannelLayout.Controller, state.EndOfRoundCall(player.Player, FunctionNames.ClientFinalizeQuestProgress,
             new Dictionary<string, object?> { [PropertyNames.PlayerWon] = false }).Write));
@@ -257,7 +260,7 @@ internal sealed class PlayerDeparture
         player.QueueControllerCall(sender, FunctionNames.ClientStartEndOfRoundTransition, new Dictionary<string, object?> { [PropertyNames.PlayerWon] = false });
         LogLife(player, FunctionNames.ClientStartEndOfRoundTransition, at);
         sender.Queue(Bunches.Actor(ChannelLayout.Pawn, state.DefeatContent(player.Player)));
-        player.QueueControllerCall(sender, FunctionNames.ReceiveEndOfRoundJourneySummary, new Dictionary<string, object?> { [PropertyNames.Summary] = null });
+        player.QueueControllerCall(sender, FunctionNames.ReceiveEndOfRoundJourneySummary, new Dictionary<string, object?> { [PropertyNames.Summary] = EndOfRoundJourney.ForSummary(player, won: false) });
         LogLife(player, FunctionNames.ReceiveEndOfRoundJourneySummary, at);
         player.QueueControllerCall(sender, FunctionNames.EndOfRoundJourneyDataTransferComplete, []);
         LogLife(player, FunctionNames.EndOfRoundJourneyDataTransferComplete, at);

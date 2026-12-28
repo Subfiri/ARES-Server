@@ -13,56 +13,20 @@ namespace Ares.Raid.World.Players;
 /// </summary>
 public sealed partial class WorldState
 {
-    // An inventory component's container handle once its containers are gone (FItemContainerHandle's invalid id and revision).
-    private const int NoContainer = -1;
-    private const ushort NoRevision = ushort.MaxValue;
-
     private readonly Dictionary<ulong, ulong> _bodyContainers = [];
 
     /// <summary>
-    /// The dead character's defeat on its own client, in one bunch of its channel: its inventory component without
-    /// containers or equipped armor, its life state defeated, no carried weight and no shield capacity.
+    /// The dead character's defeat on its own client, in one bunch of its channel: its life state defeated, keeping its
+    /// equipped armor, containers, carried weight and shield capacity intact until the client has captured its final
+    /// end-of-round inventory snapshot (<see cref="EndOfRoundInventory"/>).
     /// </summary>
     /// <param name="player">The player.</param>
     /// <returns>The content of the character's channel.</returns>
     public Action<BitWriter> DefeatContent(WorldPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        Dictionary<string, object?> inventory = new() { [PropertyNames.EquippedArmor] = 0UL };
-        foreach (string name in (string[])[PropertyNames.Loadout, PropertyNames.Backpack, PropertyNames.Belt, PropertyNames.SafePouch, PropertyNames.Auxiliary])
-        {
-            inventory[$"{name}.{PropertyNames.Id}"] = NoContainer;
-            inventory[$"{name}.{PropertyNames.Revision}"] = NoRevision;
-        }
-
-        StableSubobjectContent[] components =
-        [
-            new(player.Inventory, Replication.Encode(ClassPaths.InventoryComponent, inventory, Objects([]))),
-            NoWeightContent(player),
-            new(player.Health, Replication.Encode(ClassPaths.HealthComponent,
-                new Dictionary<string, object?> { [$"{PropertyNames.Armor}.{PropertyNames.CurrentMaxArmor}"] = 0.0 }, Objects([]))),
-        ];
         ActorContentBlock status = PawnStatusContent(PlayerStateStatus.Defeated);
-        return writer =>
-        {
-            status.Write(writer);
-            foreach (StableSubobjectContent component in components)
-            {
-                component.Write(writer);
-            }
-        };
-    }
-
-    /// <summary>No carried weight on a dead character's attribute set (on its own client or another one that has the set).</summary>
-    /// <param name="player">The dead player.</param>
-    /// <returns>The attribute set's content.</returns>
-    private StableSubobjectContent NoWeightContent(WorldPlayer player)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        Dictionary<string, object?> attributes = [];
-        SetAttribute(attributes, PropertyNames.Weight, 0);
-        int attributeSet = CharacterDefaults.AttributeSets.Select(set => set.Class).ToList().IndexOf(ClassPaths.PioneerCharacterAttributeSet);
-        return new StableSubobjectContent(player.AttributeSets[attributeSet], Replication.Encode(ClassPaths.PioneerCharacterAttributeSet, attributes, Objects([])));
+        return status.Write;
     }
 
     /// <summary>The network id of the character's item container (its body's loot), given on first use.</summary>

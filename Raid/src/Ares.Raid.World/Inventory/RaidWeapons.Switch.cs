@@ -207,12 +207,6 @@ public sealed partial class RaidWeapons
         {
             case { } from when now.Offhand is not null && Belt(wanted) is { } quick && QuickUseOf(quick.AssetIndex) is { } times:
             {
-                if (quick.AssetIndex == from.Asset)
-                {
-                    Swap(now, from, new Held(wanted, Allocate(wanted, quick.AssetIndex, start)), start);
-                    return;
-                }
-
                 // The item in hand is put away over its own put-away time, then the next one is drawn over its draw time.
                 Held drawn = new(wanted, Allocate(wanted, quick.AssetIndex, start));
                 legs.Add(new Leg(start, now.Current, drawn, drawn, Units(QuickUse(from.Asset).UnequipSeconds), Units(times.EquipSeconds), now.Offhand,
@@ -263,6 +257,7 @@ public sealed partial class RaidWeapons
     /// new one is in hand and still the target, the old one the item put away; from the next frame the new one is also the
     /// item put away and the old node is gone.
     /// </summary>
+#pragma warning disable IDE0051
     private void Swap(HandState now, ItemNode from, Held drawn, uint start)
     {
         foreach (ItemNode live in _nodes.Where(item => item.To is null && item != from && item != drawn.Node && item.From <= start))
@@ -274,6 +269,7 @@ public sealed partial class RaidWeapons
         AddEra(new Era(start, now with { Current = drawn, Target = drawn, PutAway = now.Current }, []));
         AddEra(new Era(start + 1, now with { Current = drawn, PutAway = drawn }, []));
     }
+#pragma warning restore IDE0051
 
     private void AddEra(Era era)
     {

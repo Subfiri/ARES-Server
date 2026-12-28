@@ -87,6 +87,7 @@ public sealed class RaidExperience(ExperienceRules rules, Func<long, RaidPlayer?
         if (dealt is { } lost)
         {
             attacker.Experience.Earn(ExperienceCategory.DamageArc, (int)(experience.DamagePerPoint * lost), popup: true);
+            attacker.Journey.RecordConstructDamage();
         }
 
         if (!destroyed)
@@ -95,6 +96,7 @@ public sealed class RaidExperience(ExperienceRules rules, Func<long, RaidPlayer?
         }
 
         attacker.Experience.Earn(ExperienceCategory.KillArc, experience.Kill, popup: true);
+        attacker.Journey.RecordKill();
         foreach (RaidPlayer helper in Helpers(attacker, attackers.All))
         {
             helper.Experience.Earn(ExperienceCategory.KillAssistArc, experience.KillAssist, popup: true);
@@ -136,6 +138,7 @@ public sealed class RaidExperience(ExperienceRules rules, Func<long, RaidPlayer?
         }
 
         attacker.Experience.Earn(ExperienceCategory.DamageRaider, (int)(_rules.Raiders.DamagePerPoint * damage), popup: false);
+        attacker.Journey.RecordPlayerDamage();
         if (!downed)
         {
             return;
@@ -145,6 +148,7 @@ public sealed class RaidExperience(ExperienceRules rules, Func<long, RaidPlayer?
         if (!DownedRecently(victim, attacker, assist: false, now))
         {
             attacker.Experience.Earn(ExperienceCategory.KillRaider, _rules.Raiders.Knockdown, popup: false);
+            attacker.Journey.RecordKill();
         }
 
         foreach (RaidPlayer helper in Helpers(attacker, attackers))
@@ -172,6 +176,10 @@ public sealed class RaidExperience(ExperienceRules rules, Func<long, RaidPlayer?
                 && (!repeated || experience.Repeats))
             {
                 by.Experience.Earn(experience.Category, experience.Amount, popup: true);
+                if (experience.Category == ExperienceCategory.Scavenge)
+                {
+                    by.Journey.RecordContainerOpened();
+                }
             }
         }
     }
