@@ -55,7 +55,7 @@ public sealed partial class RaidWorld
         }
 
         // What the map says of the object itself, and where it is; else the player stands at it.
-        QuestUse? placed = QuestObjects.Find(target);
+        QuestUse? placed = QuestObjects.Find(target) ?? CrashedArcCatalog?.FindQuestUse(target);
         HashSet<long> uses = [.. placed?.CountsAs ?? [], .. QuestObjects.Ids(interactions)];
         if (uses.Count > 0)
         {
