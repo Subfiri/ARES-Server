@@ -20,6 +20,33 @@ public sealed class GameplayEffectSchemaTests
         Assert.Equal(name, GameplayEffectSchemas.GameplayEffect.At(index).Field?.Name);
     }
 
+    [Theory]
+    [InlineData(3, "StatusTags")]
+    [InlineData(5, "DurationPolicy")]
+    [InlineData(6, "DurationMagnitude")]
+    [InlineData(8, "Period")]
+    [InlineData(9, "bExecutePeriodicEffectOnApplication")]
+    [InlineData(10, "PeriodicInhibitionPolicy")]
+    [InlineData(11, "Modifiers")]
+    public void ConstructableGameplayEffectMembersSitAtTheirChainIndices(int index, string name)
+    {
+        Assert.Equal(name, GameplayEffectSchemas.ConstructableGameplayEffect.At(index).Field?.Name);
+    }
+
+    [Fact]
+    public void ConstructableGameplayEffectUnknownPrefixMembersStayUnknownAndRegistered()
+    {
+        Assert.Null(GameplayEffectSchemas.ConstructableGameplayEffect.At(0).Field);
+        Assert.Null(GameplayEffectSchemas.ConstructableGameplayEffect.At(1).Field);
+        Assert.Null(GameplayEffectSchemas.ConstructableGameplayEffect.At(2).Field);
+        Assert.Null(GameplayEffectSchemas.ConstructableGameplayEffect.At(4).Field);
+        Assert.Same(GameplayEffectSchemas.ConstructableGameplayEffect, GameplayEffectSchemas.ByPath[GameplayEffectSchemas.ConstructableGameplayEffectClass]);
+
+        GameplayEffectBaseClass baseClass = GameplayEffectBaseClass.ByPath[GameplayEffectSchemas.ConstructableGameplayEffectClass];
+        Assert.Equal(GameplayEffectDurationPolicy.Instant, baseClass.DurationPolicy);
+        Assert.Empty(baseClass.AssetTags);
+    }
+
     [Fact]
     public void UnknownMembersStayUnknown()
     {
