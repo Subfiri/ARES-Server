@@ -243,6 +243,7 @@ public sealed partial class RaidWorld
         Grenades = new WorldGrenades(Collision, Detonate);
         GrenadeBunches = new GrenadeBunches(replication, State, GameData.Data.Items.Throwables.Where(WorldGrenades.IsStandardTimed));
         Gas = new WorldGasClouds(Dose);
+        DoorBlockers = new WorldDoorBlockers();
         EmperorBeaconExports beaconExports = new(GameData.Data.Items.EmperorBeacons);
         BeaconBunches = new BeaconBunches(replication, beaconExports, Beacons);
         BeaconDropBunches = new BeaconDropBunches(replication, beaconExports, Beacons);
