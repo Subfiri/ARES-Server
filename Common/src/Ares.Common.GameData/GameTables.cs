@@ -87,6 +87,9 @@ public static class GameTables
     /// <summary>Every remaining deployable trap (<see cref="DeployableTrapDefinition"/>), ordered by technical name (ordinal).</summary>
     public const string DeployableTraps = "deployable-traps.json";
 
+    /// <summary>Every door blocker item (<see cref="DoorBlockerDefinition"/>), ordered by technical name (ordinal).</summary>
+    public const string DoorBlockers = "door-blockers.json";
+
     /// <summary>Every throwable item (<see cref="ThrowableDefinition"/>), ordered by technical name (ordinal).</summary>
     public const string Throwables = "throwables.json";
 
