@@ -76,14 +76,25 @@ public sealed class ArcLaserSets
             || laser.Scorch is { } scorch && !(Positive(scorch.Radius) && Positive(scorch.Seconds) && scorch.MaxSlope is >= 0 and <= 90)
             || laser.Pattern is { } pattern && !(pattern.Kind == ArcActivationPatternKind.Procedural && Positive(pattern.TimeBetweenActivations)
                 && Positive(pattern.DesiredPatternDuration) && double.IsFinite(pattern.TimeBetweenActivationsRandomness) && pattern.TimeBetweenActivationsRandomness >= 0
-                && Enum.IsDefined(pattern.BurstType)))
+                && Enum.IsDefined(pattern.BurstType))
+            || !Fits(laser.MultiTarget))
         {
-            throw Invalid($"{where} needs either a chase or a sweep of positive speeds and times, scorched ground of a positive size and a procedural pattern of positive times");
+            throw Invalid($"{where} needs either a chase or a sweep of positive speeds and times, scorched ground of a positive size, a procedural pattern of positive times and valid multi-target timings");
         }
     }
 
     private static bool Fits(ArcLaserChase? chase) =>
         chase is null || (Positive(chase.NearSpeed) && Positive(chase.FarSpeed) && Positive(chase.MaxDistance) && chase.NearDistance >= 0 && chase.FarDistance >= chase.NearDistance);
+
+    private static bool Fits(ArcLaserMultiTarget? multiTarget) =>
+        multiTarget is null || (multiTarget.MaxNumTargets is null or > 0
+            && NonNegativeOrNull(multiTarget.TargetConeAngleDegrees)
+            && NonNegativeOrNull(multiTarget.TimeBetweenWindups)
+            && NonNegativeOrNull(multiTarget.TimeBetweenLastWindupAndFirstActivation)
+            && NonNegativeOrNull(multiTarget.TimeBetweenShots)
+            && NonNegativeOrNull(multiTarget.MinTargetClearShot));
+
+    private static bool NonNegativeOrNull(double? value) => value is null || (double.IsFinite(value.Value) && value.Value >= 0);
 
     private static bool Positive(double value) => value > 0 && double.IsFinite(value);
 
