@@ -241,6 +241,7 @@ public sealed partial class RaidWorld
         SoundTraps = new WorldSoundTraps(MineVisitors, AreFriends, _soundTrapAlarms.Add);
         MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines,
             GameData.Items.Traits.All.Where(item => item.Trap is not null).Select(item => item.Trap!));
+        LaserTraps = new WorldLaserTraps(AreFriends, SpawnLaserTrapPayload);
         Grenades = new WorldGrenades(Collision, Detonate);
         GrenadeBunches = new GrenadeBunches(replication, State, GameData.Data.Items.Throwables.Where(WorldGrenades.IsStandardTimed));
         PlacedZiplines = new WorldPlacedZiplines(16);
@@ -711,6 +712,7 @@ public sealed partial class RaidWorld
         Rounds.Advance(now);
         Mines.Advance(world);
         SoundTraps.Advance(world);
+        LaserTraps.Advance(world);
         Grenades.Tick(world);
         Gas.Advance(world);
         AdvancePlayers(now);
