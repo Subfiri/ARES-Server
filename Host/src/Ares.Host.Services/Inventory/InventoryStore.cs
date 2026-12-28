@@ -511,7 +511,9 @@ public sealed partial class InventoryStore
             Refresh();
             if (_state.RaidTicketId is { } existing)
             {
-                return existing == ticketId ? _database.ReadReservation(Catalog, _userId, existing)!.Loadout
+                return existing == ticketId
+                    ? (_database.ReadReservation(Catalog, _userId, existing)
+                        ?? throw new InvalidDataException($"Reservation {existing} is missing for player {_userId}")).Loadout
                     : throw new InvalidOperationException("The inventory is reserved for another ticket");
             }
 
