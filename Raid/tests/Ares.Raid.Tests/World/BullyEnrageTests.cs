@@ -89,5 +89,8 @@ public sealed class BullyEnrageTests
         Assert.Equal(2500.0, BullyEnrage.SelfDestructRadius);
         Assert.Equal(85.0, BullyEnrage.SelfDestructDamage);
         Assert.Equal(150.0, BullyEnrage.SelfDestructRaisedBy);
+        Assert.Equal(990000.0, BullyEnrage.SelfDestructShockwaveForce);
+        Assert.Equal(5.0, BullyEnrage.SelfDestructLaunchCharactersForce);
+        Assert.Equal(5.0, BullyEnrage.SelfDestructDirectionMultiplier);
     }
 }

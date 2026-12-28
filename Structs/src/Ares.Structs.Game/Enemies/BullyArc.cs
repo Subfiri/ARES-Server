@@ -231,4 +231,13 @@ public static class BullyEnrage
 
     /// <summary>Push strength step of the self-destruct blast (<c>Push.Steps[0].Strength</c>).</summary>
     public const int SelfDestructPushStrength = 4;
+
+    /// <summary>Shockwave force magnitude (<c>GA_Tarragon_SelfDestruct.Parameters.ShockwaveForce</c>).</summary>
+    public const double SelfDestructShockwaveForce = 990000;
+
+    /// <summary>Character launch force (<c>GA_Tarragon_SelfDestruct.Parameters.LaunchCharactersForce</c>).</summary>
+    public const double SelfDestructLaunchCharactersForce = 5;
+
+    /// <summary>Uniform character launch direction multiplier (<c>GA_Tarragon_SelfDestruct.Parameters.DirectionMultiplier</c>).</summary>
+    public const double SelfDestructDirectionMultiplier = 5;
 }
