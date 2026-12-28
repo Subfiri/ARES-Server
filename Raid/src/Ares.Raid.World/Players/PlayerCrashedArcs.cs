@@ -16,6 +16,11 @@ internal sealed class PlayerCrashedArcs(ChannelRange channels) : PlayerWrecks
     /// <inheritdoc />
     public override int Ready => _wrecks.Ready;
 
+    /// <summary>Whether the client has a crashed ARC wreck.</summary>
+    /// <param name="wreck">Wreck index.</param>
+    /// <returns>True once the client has it.</returns>
+    public bool HasWreck(int wreck) => _wrecks.Has(wreck);
+
     /// <inheritdoc />
     public override bool ChannelFailed(IPlayerChannelsContext player, int channel) => _wrecks.Failed(channel);
 

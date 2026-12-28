@@ -1386,8 +1386,8 @@
     "questObjectiveNodes": [
       {"gameAssetId": 386172361, "kind": "SEQUENCE", "childGameAssetIds": [485522059, 385418326]},
       {"gameAssetId": 485522059, "kind": "ALL_OF", "childGameAssetIds": [302501732, 630628537]},
-      {"gameAssetId": 302501732, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "1458132863"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "true"}], "type": "Interact"}},
-      {"gameAssetId": 630628537, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "-1706680108"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "true"}], "type": "Interact"}},
+      {"gameAssetId": 302501732, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "1458132863"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "true"}], "type": "Interact"}},
+      {"gameAssetId": 630628537, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "-1706680108"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "true"}], "type": "Interact"}},
       {"gameAssetId": 385418326, "kind": "ANY_OF", "childGameAssetIds": [364664969, 968334249, 449687809, 748910829], "hidden": true},
       {"gameAssetId": 364664969, "kind": "SEQUENCE", "childGameAssetIds": [587749617, 935833307, 827966999]},
       {"gameAssetId": 935833307, "kind": "ALL_OF", "childGameAssetIds": [433497709, 879591109, 347766763, 120061977], "hidden": true},

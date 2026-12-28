@@ -20,12 +20,10 @@ public sealed class ShippedQuestTests
     [
         246833053, // The Trifecta: destroy a Firefly's fuel tank
         287050823, // What Goes Around: destroy an ARC with a Fireball Burner
-        302501732, // To The Skies: scan a crashed ARC Probe
         429335775, // Disrupting the Frigate: loot its cargo
         514589778, // Boarding the Frigate: damage a Hydra
         557838337, // Disrupting the Frigate: destroy Vaporizers
         562853337, // A Prime Specimen: use a Deforester
-        630628537, // To The Skies: scan an ARC Courier
         679863162, // A Prime Specimen: loot a Deforester
         706797699, // Disrupting the Frigate: destroy its Power Cores
         726475207, // Boarding the Frigate: damage a Vaporizer
@@ -101,6 +99,8 @@ public sealed class ShippedQuestTests
                 .SelectMany(container => data.QuestTargets.Classes[container.Container.Class]).Where(use => !use.Limited).SelectMany(use => use.Quests),
             .. map.Husks?.Models.SelectMany(Searches) ?? [],
             .. data.CrashedArcs.Values.SelectMany(arc => Searches(arc.Husk)),
+            .. data.CrashedArcs.Values.Where(arc => data.QuestTargets.Classes.ContainsKey(arc.Husk.Class))
+                .SelectMany(arc => data.QuestTargets.Classes[arc.Husk.Class]).Where(use => use is { Limited: true, Interaction: not null }).SelectMany(use => use.Quests),
             .. data.LandedProbes.Values.SelectMany(probe => Searches(probe.Probe.Husk)),
             .. map.SupplyDepots is { } depots ? depots.Deliveries.Concat(depots.Container.Interactions) : [],
             GameNames.Interactions.BreachDoor, GameNames.Interactions.RetrieveBunkerData, GameNames.Interactions.PowerHarvesterCore, GameNames.Interactions.LootRaider,

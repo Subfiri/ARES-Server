@@ -201,6 +201,14 @@ public sealed partial class PlayerChannels
     /// <returns>True once the container's state reached the client.</returns>
     public bool HasLoot(int container) => _families.Of<PlayerLoot>().Has(container);
 
+    /// <summary>Whether this client has a crashed ARC wreck.</summary>
+    /// <param name="wreck">Wreck index.</param>
+    /// <returns>True once the wreck's state reached the client.</returns>
+    public bool HasCrashedArc(int wreck) => _families.Of<PlayerCrashedArcs>().HasWreck(wreck);
+
+    /// <summary>Crashed ARC wrecks whose state reached the client.</summary>
+    public int CrashedArcsReady => _families.Of<PlayerCrashedArcs>().Ready;
+
     /// <summary>Loot channels open now (or on the way): containers being delivered or updated.</summary>
     public int LootChannelsInUse => _families.Of<PlayerLoot>().ChannelsInUse;
 

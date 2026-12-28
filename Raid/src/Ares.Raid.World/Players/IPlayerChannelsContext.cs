@@ -95,6 +95,14 @@ internal interface IPlayerChannelsContext
     /// <returns>True once it does.</returns>
     bool HasLoot(int container);
 
+    /// <summary>Whether the client has a crashed ARC wreck.</summary>
+    /// <param name="wreck">Wreck index.</param>
+    /// <returns>True once it does.</returns>
+    bool HasCrashedArc(int wreck);
+
+    /// <summary>Crashed ARC wrecks whose state reached the client.</summary>
+    int CrashedArcsReady { get; }
+
     /// <summary>Which opening of another player's character the client has: one closed and opened again has another number.</summary>
     /// <param name="player">User id.</param>
     /// <returns>The number, or null while the client does not have the character.</returns>
