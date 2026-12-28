@@ -214,12 +214,6 @@ public sealed partial class RaidWeapons
         {
             case { } from when now.Offhand is not null && Belt(wanted) is { } quick && QuickUseOf(quick.AssetIndex) is { } times:
             {
-                if (quick.AssetIndex == from.Asset)
-                {
-                    Swap(now, from, new Held(wanted, Allocate(wanted, quick.AssetIndex, start)), start);
-                    return;
-                }
-
                 // The item in hand is put away over its own put-away time, then the next one is drawn over its draw time.
                 Held drawn = new(wanted, Allocate(wanted, quick.AssetIndex, start));
                 legs.Add(new Leg(start, now.Current, drawn, drawn, Units(QuickUse(from.Asset).UnequipSeconds), Units(times.EquipSeconds), now.Offhand,
