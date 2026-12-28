@@ -70,9 +70,9 @@ public sealed partial class InventoryStore
         }
     }
 
-    // Every transaction of a saved inventory.
+    // Every transaction of a saved inventory whose offer still exists in the catalog.
     private IEnumerable<OfferTransaction> Transactions(PlayerInventory inventory) =>
-        inventory.OfferTransactions.Select(Transaction).Concat(inventory.Scrappy is { } scrappy ? Transactions(scrappy) : []);
+        inventory.OfferTransactions.Select(Transaction).OfType<OfferTransaction>().Concat(inventory.Scrappy is { } scrappy ? Transactions(scrappy) : []);
 
     // The transactions a batch created and updated, from the inventory before and after it. A batch never removes one.
     private OfferChanges ChangedTransactions(PlayerInventory before, PlayerInventory after)
@@ -89,9 +89,13 @@ public sealed partial class InventoryStore
 
     // The wire transaction. Its id derives from the player and the offer, and its owner id from the player and the offer's
     // owner, so every offer of one trader shares it.
-    private OfferTransaction Transaction(PlayerOfferTransaction transaction)
+    private OfferTransaction? Transaction(PlayerOfferTransaction transaction)
     {
-        OfferDescription offer = Catalog.Offer(transaction.OfferId)!;
+        if (Catalog.Offer(transaction.OfferId) is not { } offer)
+        {
+            return null;
+        }
+
         return new OfferTransaction(transaction.Amount, offer.DurationInSeconds, offer.OfferId,
             InventoryProjection.StructuralId(_userId, "offer-owners/" + offer.OwnerGameAssetId.ToString(CultureInfo.InvariantCulture)), transaction.StartTime,
             InventoryProjection.StructuralId(_userId, "offer-transactions/" + offer.OfferId.ToString(CultureInfo.InvariantCulture)));
