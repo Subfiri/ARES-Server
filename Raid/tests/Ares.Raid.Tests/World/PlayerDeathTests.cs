@@ -113,6 +113,63 @@ public sealed class PlayerDeathTests
     }
 
     [Fact]
+    public void Defeat_finalizes_inventory_with_start_loadout_and_only_safe_pocket_at_end()
+    {
+        (ScriptedPlayer session, double at) = Ready();
+        RaidInventory inventory = session.Member.Inventory;
+        Assert.True(inventory.Apply(Move(inventory.Backpack, 3, inventory.SafePouch, 0, 1)));
+
+        Assert.True(session.Member.Vitals.Kill());
+        session.Sent.Clear();
+        for (int step = 0; step < 3; step++)
+        {
+            session.Service(at += 0.05);
+        }
+
+        Dictionary<string, object?> parameters = DepartureTests.Calls(session)
+            .Single(call => call.Name == EndOfRound + FunctionNames.ClientFinalizeInventory).Parameters;
+        Dictionary<string, object?> inData = Assert.IsType<Dictionary<string, object?>>(parameters[PropertyNames.InData]);
+        Dictionary<string, object?> start = Assert.IsType<Dictionary<string, object?>>(inData["LoadoutStartOfRound"]);
+        Dictionary<string, object?> end = Assert.IsType<Dictionary<string, object?>>(inData["LoadoutEndOfRound"]);
+
+        // Start-of-round snapshot reflects the player's entered loadout.
+        Assert.Equal(inventory.FrameAssetId, start["LoadoutFrameItemAssetId"]);
+        Assert.Equal(inventory.AugmentAssetId ?? 0L, start["AugmentItemAssetId"]);
+        Assert.NotEmpty(Assert.IsType<object[]>(start["Items"]));
+        Assert.NotEmpty(Assert.IsType<object[]>(start["BackpackIndices"]));
+        Assert.Equal(inventory.MaxWeight, start["MaxLoadoutWeight"]);
+
+        // End-of-round snapshot on defeat clears equipped/lost containers, respects the augment break rule,
+        // and keeps only the Safe Pocket item.
+        Assert.Equal(inventory.FrameAssetId, end["LoadoutFrameItemAssetId"]);
+        Assert.Equal(0L, end["AugmentItemAssetId"]);
+        Assert.Equal(-1, end["Weapon0Index"]);
+        Assert.Equal(-1, end["Weapon1Index"]);
+        Assert.Equal(-1, end["ArmorIndex"]);
+        Assert.Empty(Assert.IsType<object[]>(end["BackpackIndices"]));
+        Assert.Empty(Assert.IsType<object[]>(end["BeltIndices"]));
+        Assert.Empty(Assert.IsType<object[]>(end["AuxiliaryIndices"]));
+        Assert.Equal(inventory.Items.Definitions.MaximumWeight(null), end["MaxLoadoutWeight"]);
+
+        object[] safeIndices = Assert.IsType<object[]>(end["SafePocketIndices"]);
+        Assert.Equal([0], safeIndices);
+        object[] endTrees = Assert.IsType<object[]>(end["Items"]);
+        Dictionary<string, object?> pocketTree = Assert.IsType<Dictionary<string, object?>>(Assert.Single(endTrees));
+        Dictionary<string, object?> pocketItem = Assert.IsType<Dictionary<string, object?>>(Assert.Single(Assert.IsType<object[]>(pocketTree["Items"])));
+        long expectedAssetId = session.Member.End!.Items.Single().Item.GameAssetId;
+        Assert.Equal(expectedAssetId, pocketItem["ItemAssetId"]);
+        Assert.Equal(1L, pocketItem["Amount"]);
+        Assert.True((double)end["LoadoutWeight"]! >= 0.0);
+
+        // DefeatContent only marks the pawn defeated and must not wipe armor/weight/containers before final snapshot.
+        WorldState state = session.Raid.State;
+        ChannelBunch defeatBunch = Bunches.Actor(ChannelLayout.Pawn, state.DefeatContent(session.Player));
+        ChannelBunch statusOnlyBunch = Bunches.Actor(ChannelLayout.Pawn, state.PawnStatusContent(PlayerStateStatus.Defeated).Write);
+        Assert.Equal(statusOnlyBunch.PayloadBits, defeatBunch.PayloadBits);
+        Assert.Equal(statusOnlyBunch.Payload, defeatBunch.Payload);
+    }
+
+    [Fact]
     public void Surrendering_kills_the_player_up_or_downed_and_their_round_ends_as_a_defeat()
     {
         (ScriptedPlayer session, double at) = Ready();
