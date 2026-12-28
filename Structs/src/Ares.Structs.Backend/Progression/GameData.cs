@@ -259,4 +259,32 @@ public static class SyncedLevelTrackingItems
     public const long RoundsPlayed = -1869396984;
 }
 
+/// <summary>
+/// Persistence currency asset ids for Reward Pass and expedition progression tracks decoded from the game Paks
+/// (<c>DA_Persistence_Currency_*</c> assets).
+/// </summary>
+public static class RewardPassTrackingItems
+{
+    /// <summary><c>DA_Persistence_Currency_BattlePassPoints</c> (<c>Online.Item.CraftingPart.Currency.BattlePassPoints</c>).</summary>
+    public const long BattlePassPoints = 1979925731;
+
+    /// <summary><c>DA_Persistence_Currency_BaseRewardPassPoints</c> (<c>Online.Item.CraftingPart.Currency.BaseRewardPassPoints</c>).</summary>
+    public const long BaseRewardPassPoints = -1430705425;
+
+    /// <summary><c>DA_Persistence_Currency_LegacyRewardPassPoints</c> (<c>Online.Item.CraftingPart.Currency.LegacyRewardPassPoints</c>).</summary>
+    public const long LegacyRewardPassPoints = -691510602;
+
+    /// <summary><c>DA_Persistence_Currency_FrozenTrailRewardPassPoints</c> (<c>Online.Item.CraftingPart.Currency.FrozenTrailRewarPassPoints</c>).</summary>
+    public const long FrozenTrailRewardPassPoints = -1739142570;
+
+    /// <summary><c>DA_Persistence_Currency_FlickeringFlamesRewardPassPoints</c> (<c>Online.Item.CraftingPart.Currency.FlickeringFlameslRewarPassPoints</c>).</summary>
+    public const long FlickeringFlamesRewardPassPoints = -1416133629;
+
+    /// <summary><c>DA_Persistence_Currency_MilestonePoints</c> (<c>Online.Item.CraftingPart.Currency.MilestonePoints</c>).</summary>
+    public const long MilestonePoints = 1210921538;
+
+    /// <summary><c>DA_Persistence_Currency_ExpeditionReward</c> (<c>Online.Item.CraftingPart.Currency.ExpeditionReward</c>).</summary>
+    public const long ExpeditionReward = -265967374;
+}
+
 public sealed record UnknownTrackingPlayerStat;
