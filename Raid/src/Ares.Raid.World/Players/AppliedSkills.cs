@@ -51,6 +51,7 @@ public sealed class AppliedSkills
         GameNames.SkillTags.IncreasedMaxStamina,
         GameNames.SkillTags.StaminaRegenWeightBuffer,
         GameNames.SkillTags.CrouchedStaminaRegenMultiplier,
+        GameNames.SkillTags.HealingStaminaRegenMultiplier,
         GameNames.SkillTags.ExhaustedStateExitThreshold,
         GameNames.SkillTags.TraversalStaminaCost,
         GameNames.SkillTags.DodgeRollStaminaCost,

@@ -32,6 +32,18 @@ public static class SkilledCharacter
         };
     }
 
+    /// <summary>The stamina recharge multiplier while a heal over time is running.</summary>
+    /// <param name="skills">The player's skills.</param>
+    /// <param name="healing">Whether a heal over time is currently active on the character.</param>
+    /// <returns>The multiplier to apply to <see cref="StaminaProfile.RechargeMultiplier"/>.</returns>
+    public static double StaminaRechargeMultiplier(CharacterSkills skills, bool healing)
+    {
+        ArgumentNullException.ThrowIfNull(skills);
+        return healing && skills.Value(GameNames.SkillTags.HealingStaminaRegenMultiplier) is { } healingMultiplier
+            ? healingMultiplier
+            : 1;
+    }
+
     /// <summary>How the character moves.</summary>
     /// <param name="skills">The player's skills.</param>
     /// <returns>The movement skills.</returns>
