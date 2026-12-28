@@ -11,7 +11,7 @@
 [![Game: ARC Raiders](https://img.shields.io/badge/game-ARC%20Raiders-738456)](#requirements)
 [![Chat on Fluxer](https://img.shields.io/badge/chat-Fluxer-4641d9)](https://fluxer.gg/8OkAz5OZ)
 
-<a href="https://nobodybyname.github.io/ARES-Server/content-map/"><img src="docs/content-map/overview.svg" alt="ARES content map: every map, ARC, item, mechanic and trader, coloured by status" width="820"></a>
+<a href="docs/fork-content-map.md"><img src="docs/fork-content-map.svg" alt="Subfiri/ARES-Server fork content map: every map, ARC, item, mechanic and trader, coloured by fork status" width="820"></a>
 
 [Content progress](#content-progress) · [How it fits together](#how-it-fits-together) · [Status](#status) · [Getting started](#getting-started) · [Documentation](#documentation) · [Contributing](#contributing)
 

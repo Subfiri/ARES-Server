@@ -1,5 +1,9 @@
 # Fork Content Map (Subfiri)
 
+![Subfiri/ARES-Server fork content map](fork-content-map.svg)
+
+_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (101 tiles updated relative to upstream `8ba59a87`, including `#769` Reward Pass tracking items, `#770` Bully enrage/fire/self-destruct, and `#771` DeadEye multi-target laser)._
+
 This file is the fork-owned overlay tracking `Subfiri/ARES-Server` gameplay work, open PRs authored by `Subfiri` on `NobodyByName/ARES-Server`, merge-order stacks, verified `null`/absent game-data notes, paused cosmetic/UI extraction batches, and remaining upstream `Not implemented` gaps.
 
 It lives outside `docs/content-map/` so future upstream syncs never conflict with upstream's generated content-map files.
