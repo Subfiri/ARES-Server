@@ -8,6 +8,7 @@ using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
 
 namespace Ares.Raid.Tests.Quests;
@@ -69,8 +70,13 @@ public sealed class DoorUnlockQuestTests
     private static Door OpenDoor(ScriptedPlayer session)
     {
         Door door = Assert.Single(session.Raid.Doors.Doors);
-        session.Possess();
-        session.ReportVisible((door.Cell, true, false));
+        session.Flush("start");
+        session.Call(FunctionNames.ServerNotifyHasLoadedInitialLevels, []);
+        session.Flush("initial levels loaded");
+        session.Call(FunctionNames.ServerAcknowledgePossession, new Dictionary<string, object?> { [PropertyNames.P] = session.Player.Pawn });
+        session.ReportVisible((session.Raid.GameData.Map.MapPackage, true, true), (door.Cell, true, false));
+        session.Flush("possession and visibility");
+        session.Input(0, 30);
         foreach (double at in (double[])[100.0, 106.0, 121.0, 121.5, 122.0, 122.5, 123.0])
         {
             session.Service(at);
