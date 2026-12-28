@@ -142,7 +142,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | Content | Status | Details |
 | --- | --- | --- |
 | <a id="content-root-10-4-0"></a>A Better Use | Present | Raids can't count all of its goals yet; those count as done. |
-| <a id="content-root-10-4-1"></a>Armored Transports | Present | Raids can't count all of its goals yet; those count as done. |
+| <a id="content-root-10-4-1"></a>Armored Transports | Present | Door unlock counts quest interactions from `QuestTargets.Classes`; not yet verified in a live raid or confirmed in extracted Blue Gate `doors.json`. |
 | <a id="content-root-10-4-2"></a>Back on Top | Present |  |
 | <a id="content-root-10-4-3"></a>Broken Monument | Present |  |
 | <a id="content-root-10-4-4"></a>Collision Course | Present |  |

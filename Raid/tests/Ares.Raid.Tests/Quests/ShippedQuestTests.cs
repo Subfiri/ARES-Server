@@ -33,7 +33,6 @@ public sealed class ShippedQuestTests
         826225862, // Sparks Fly: destroy an ARC with a sticky grenade
         864787274, // Disrupting the Frigate: open its cargo
         912001812, // A Better Use: loot a Supply Drop
-        929107940, // Armored Transports: open an armored patrol car
         991756828, // A Better Use: call a Supply Drop
     ];
 
