@@ -133,7 +133,7 @@ internal sealed class DeployableTrapReader(ItemSources sources, ItemClasses clas
         }
 
         PropertyBag values = _blueprints.ScriptMembers(component);
-        if (values.Get<string>(ActivationMember) == NoTrigger || Class(component, TargetType) is not { } area)
+        if ((values.Contains(ActivationMember) && values.Get<string>(ActivationMember) == NoTrigger) || Class(component, TargetType) is not { } area)
         {
             return null;
         }
