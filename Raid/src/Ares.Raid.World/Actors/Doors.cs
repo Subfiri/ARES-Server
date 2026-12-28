@@ -18,7 +18,11 @@ namespace Ares.Raid.World.Actors;
 /// <param name="Unlock">Its unlock button component when the door starts locked with unlock items, else null.</param>
 /// <param name="Keys">The items its unlock button asks for.</param>
 /// <param name="Area">Its locked room's exploit prevention area actor, or null.</param>
-public sealed record Door(int Index, string Cell, ulong Guid, IReadOnlyList<ulong> Buttons, ulong Breach, ulong? Unlock, IReadOnlyList<DoorKey> Keys, ulong? Area);
+public sealed record Door(int Index, string Cell, ulong Guid, IReadOnlyList<ulong> Buttons, ulong Breach, ulong? Unlock, IReadOnlyList<DoorKey> Keys, ulong? Area)
+{
+    /// <summary>Blueprint class path of the door actor, or null when game data did not list one.</summary>
+    public string? Class { get; init; }
+}
 
 /// <summary>A locked room's exploit prevention area, replicated with its own cell, which need not be its doors'.</summary>
 /// <param name="Index">Index in <see cref="DoorCatalog.Areas"/>.</param>
@@ -128,7 +132,10 @@ public sealed class DoorCatalog
             return new Door(index, placement.Cell, actor, [.. DoorClasses.InteractionComponents.Select(name => paths.MapObject(actor, name))],
                 placement.Held is null ? paths.MapObject(actor, DoorClasses.BreachInteractionComponent) : 0,
                 lockedWithKeys ? paths.MapObject(actor, DoorClasses.UnlockInteractionComponent) : null, keys.Of(placement.UnlockItems, $"Door {placement.Actor}"),
-                placement.ExploitPreventionArea is { } area ? paths.MapObject(paths.Level(placement.ExploitPreventionAreaCell ?? placement.Cell), area) : null);
+                placement.ExploitPreventionArea is { } area ? paths.MapObject(paths.Level(placement.ExploitPreventionAreaCell ?? placement.Cell), area) : null)
+            {
+                Class = placement.Class,
+            };
         }
     }
 

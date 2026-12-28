@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Ares.Common.Game.Enemies;
 using Ares.Raid.Transport;
 using Ares.Raid.World.Actors;
@@ -375,7 +376,18 @@ internal sealed class PlayerDoors : ITimedFamily
             player.InventoryChangedAt(frame);
         }
 
-        return player.Raid.DoorStates.Unlock(door.Index);
+        bool unlocked = player.Raid.DoorStates.Unlock(door.Index);
+        if (unlocked && door.Unlock is { } target && door.Class is { } cls
+            && player.Raid.GameData.QuestTargets.Classes.TryGetValue(cls, out ImmutableArray<QuestInteraction> uses))
+        {
+            string[] interactions = [.. uses.Where(use => !use.Limited && use.Component == DoorClasses.UnlockInteractionComponent).SelectMany(use => use.Quests).Distinct(StringComparer.Ordinal)];
+            if (interactions.Length > 0)
+            {
+                player.Raid.Interacted(player.Member, target, interactions, first: true);
+            }
+        }
+
+        return unlocked;
     }
 
     private bool Replicated(IPlayerChannelsContext player, Door door) =>
