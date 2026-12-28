@@ -2,7 +2,7 @@
 
 ![Subfiri/ARES-Server fork content map](fork-content-map.svg)
 
-_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (101 tiles updated relative to upstream `8ba59a87`, including `#769` Reward Pass tracking items, `#770` Bully enrage/fire/self-destruct, and `#771` DeadEye multi-target laser)._
+_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (102 tiles updated relative to upstream `8ba59a87`, including `#769` Reward Pass tracking items, `#770` Bully enrage/fire/self-destruct, `#771` DeadEye multi-target laser, and `#772` Noisemaker/SoundTrap; see also `#773` XP/score persistence IDs and `#774` `FEmbarkComponentSelection`)._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
 
 This file is the fork-owned overlay tracking `Subfiri/ARES-Server` gameplay work, open PRs authored by `Subfiri` on `NobodyByName/ARES-Server`, merge-order stacks, verified `null`/absent game-data notes, paused cosmetic/UI extraction batches, and remaining upstream `Not implemented` gaps.
 
