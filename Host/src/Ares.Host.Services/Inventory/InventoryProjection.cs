@@ -90,6 +90,13 @@ internal sealed class InventoryProjection
                 OwnedItem.FullDurability, "", "ares-raids-played-" + raids.ToString(CultureInfo.InvariantCulture), 0));
         }
 
+        // The raids extracted from, which the client reads for the Codex player stats.
+        if (inventory.KnownRaidsExtracted is > 0 and var extracted)
+        {
+            items.Add(new InventoryItem(StructuralId(userId, "raids-extracted"), SyncedLevelTrackingItems.RoundsExtracted, extracted, [], OwnedItem.FullDurability,
+                OwnedItem.FullDurability, "", "ares-raids-extracted-" + extracted.ToString(CultureInfo.InvariantCulture), 0));
+        }
+
         items.AddRange(catalog.Skills.Items(userId, catalog.SkillPointsEarned(inventory.Experience), inventory.Skills));
         Cosmetics = new CosmeticBranches(catalog.CosmeticRules, inventory.Cosmetics, Structure);
         items.AddRange(Cosmetics.Items);
