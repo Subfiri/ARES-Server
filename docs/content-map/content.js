@@ -10131,8 +10131,7 @@ globalThis.AresContent = {
             {
               "name": "Sparks Fly",
               "technical": "Quest_SnapBlastHornet",
-              "status": "present",
-              "note": "Its optional goal, a kill with a sticky grenade, can't be done yet."
+              "status": "present"
             },
             {
               "name": "Test Case",
