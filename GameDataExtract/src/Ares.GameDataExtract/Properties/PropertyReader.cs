@@ -236,6 +236,8 @@ internal static class PropertyReader
                 return tags;
             case NativeLayout.RichCurveKey:
                 return ReadCurveKey(ref reader);
+            case NativeLayout.Delegate:
+                return ReadDelegate(package, ref reader);
             case NativeLayout.MulticastDelegate:
                 return ReadMulticastDelegate(package, ref reader);
             case NativeLayout.Nothing:
@@ -294,6 +296,7 @@ internal static class PropertyReader
             NativeLayout.SoftObjectPath => SoftObjectPath.Null,
             NativeLayout.GameplayTagContainer => Array.Empty<string>(),
             NativeLayout.RichCurveKey => new FloatCurveKey(0, 0, CurveInterpolation.Linear, 0, 0),
+            NativeLayout.Delegate => new DelegateValue(new ObjectReference(0), CookedPackage.NoneName),
             NativeLayout.MulticastDelegate => Array.Empty<object>(),
             NativeLayout.Nothing => Array.Empty<byte>(),
             _ => throw new InvalidDataException($"Struct {schema.Name} has no known layout"),
