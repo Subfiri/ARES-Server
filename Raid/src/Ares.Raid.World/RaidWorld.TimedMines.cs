@@ -1,5 +1,4 @@
 using Ares.Raid.World.Actors;
-using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Inventory;
@@ -22,8 +21,11 @@ public sealed partial class RaidWorld
     // What a timed mine does to those around it when its fuse expires or it is detonated.
     private void BurstTimedMine(RaidTimedMine mine)
     {
-        Double3 up = Double3.From(mine.Rotation.Rotate(new Vector3D(0, 0, 1)));
-        Vector3D origin = (Double3.From(mine.Location) + (up * TimedMineClearance)).ToVector3D();
+        Vector3D up = mine.Rotation.Rotate(new Vector3D(0, 0, 1));
+        Vector3D origin = new(
+            mine.Location.X + (up.X * TimedMineClearance),
+            mine.Location.Y + (up.Y * TimedMineClearance),
+            mine.Location.Z + (up.Z * TimedMineClearance));
         JumpMineBurst burst = mine.BurstEffect;
         if (burst.Blast is { Damage: { } damage } blast)
         {
