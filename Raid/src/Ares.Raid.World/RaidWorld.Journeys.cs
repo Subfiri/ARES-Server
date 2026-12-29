@@ -57,7 +57,7 @@ public sealed partial class RaidWorld
     {
         player.Inventory.Taken = (item, amount) => player.Journey.Add(new JourneyLoot(WorldSeconds(Clock()),
             GameData.Data.Items.All[item.AssetIndex].AssetId, item.Id, amount, RootOf(player)));
-        player.Healing.Healed = (item, amount) => NoteHeal(player, item, amount);
+        player.Healing.Healed = (item, amount) => NoteHeal(player, player.Id, item.TechnicalName, amount);
         player.Vitals.StatusChanged += status =>
         {
             if (status == PlayerStateStatus.Alive)
@@ -71,6 +71,7 @@ public sealed partial class RaidWorld
     // Notes where the players are, and which raiders of other squads are close to them.
     private void AdvanceJourneys(double now)
     {
+        Sprays.NoteHeals(now);
         IReadOnlyList<RaidPlayer> players = Players;
         foreach (RaidPlayer player in players)
         {
@@ -131,13 +132,25 @@ public sealed partial class RaidWorld
         }
     }
 
-    // Notes a heal, which is a hit of the player's own that takes less than nothing.
-    private void NoteHeal(RaidPlayer player, HealingItemDefinition item, double amount)
+    /// <summary>
+    /// Notes a heal, which is a hit the player took that takes less than nothing. One another raider gave also counts for that raider's
+    /// quests.
+    /// </summary>
+    /// <param name="player">The player healed.</param>
+    /// <param name="by">User id of who used the item.</param>
+    /// <param name="item">Technical name of the item.</param>
+    /// <param name="amount">The health given.</param>
+    internal void NoteHeal(RaidPlayer player, long by, string item, double amount)
     {
         PlayerVitals vitals = player.Vitals;
         Vector3D place = RootOf(player);
-        player.Journey.Add(new JourneyHit(WorldSeconds(Clock()), null, player.Id, player.Id, place, place, -amount, -amount, vitals.Health, vitals.MaxHealth,
-            ShieldOf(player), AssetIdOf(item.TechnicalName), vitals.Status, vitals.Status, vitals.Status), own: true);
+        RaidPlayer? healer = by == player.Id ? player : Player(by);
+        player.Journey.Add(new JourneyHit(WorldSeconds(Clock()), null, by, player.Id, place, healer is null ? place : RootOf(healer), -amount, -amount,
+            vitals.Health, vitals.MaxHealth, ShieldOf(player), AssetIdOf(item), vitals.Status, vitals.Status, healer?.Vitals.Status ?? PlayerStateStatus.Alive), own: true);
+        if (healer is not null && by != player.Id)
+        {
+            Healed(healer, player.Id, item);
+        }
     }
 
     // Notes a player's hit on an ARC. Where exactly it landed is not kept, so it stands at the ARC's place.

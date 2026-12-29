@@ -22,7 +22,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-0-7"></a>Sterilized Bandage | Almost complete | Waiting on: [Crafting](core-mechanics.md#content-root-0-5-5), [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-0-8"></a>Bandage | Almost complete | Waiting on: [Crafting](core-mechanics.md#content-root-0-5-5), [Recycling](core-mechanics.md#content-root-0-5-2), [Crafting in raids](core-mechanics.md#content-root-0-5-4), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-0-9"></a>Vita Shot | Almost complete | Waiting on: [Crafting](core-mechanics.md#content-root-0-5-5), [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
-| <a id="content-root-4-0-10"></a>Vita Spray | Present | Can be carried, but not used in a raid yet. Waiting on: [Healing and shield recharging](core-mechanics.md#content-root-0-3-11). |
+| <a id="content-root-4-0-10"></a>Vita Spray | Present | Heals who holds it, and with its secondary use the raiders in front of them, also those of other squads. It wears until it is empty. Not yet shown in a live run. Waiting on: [Healing and shield recharging](core-mechanics.md#content-root-0-3-11). |
 | <a id="content-root-4-0-11"></a>Integrated Defibrillator | Present | Part of an augment. Revives the nearest downed raider within reach. Not yet shown in a live run. Waiting on: [Downed state and revives](core-mechanics.md#content-root-0-1-8), [Augment skills](core-mechanics.md#content-root-0-3-14). |
 | <a id="content-root-4-0-12"></a>Integrated Shield Recharger | Almost complete | Waiting on: [Augment skills](core-mechanics.md#content-root-0-3-14). |
 
@@ -36,8 +36,8 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-1-1"></a>Crash Mat | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-2"></a>Blaze Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-3"></a>Firecracker | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
-| <a id="content-root-4-1-4"></a>Cloud of Renewal | Present | Part of the augment Tactical Mk. 3 (Healing), whose skill is missing. Waiting on: [Augment skills](core-mechanics.md#content-root-0-3-14). |
-| <a id="content-root-4-1-5"></a>Heavy Fuze Grenade | Working | Thrown, bounces and goes off after its time. It rolls on after it lands, and it doesn't push anyone away yet. A right click cancels the throw, which is not yet shown in a live run. |
+| <a id="content-root-4-1-4"></a>Cloud of Renewal | Present | Part of the augment Tactical Mk. 3 (Healing): the cloud of its skill. Not yet shown in a live run. |
+| <a id="content-root-4-1-5"></a>Heavy Fuze Grenade | Working | Thrown, bounces and goes off after its time. It rolls on after it lands. A right click cancels the throw, and it pushes away who is near; neither is shown in a live run yet. |
 | <a id="content-root-4-1-6"></a>Seeker Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-7"></a>Wolfpack | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-8"></a>Smoke Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
@@ -46,7 +46,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-1-11"></a>Green Light Stick | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-12"></a>Red Light Stick | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-13"></a>Yellow Light Stick | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
-| <a id="content-root-4-1-14"></a>Light Impact Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
+| <a id="content-root-4-1-14"></a>Light Impact Grenade | Present | Thrown, goes off on impact, hurts players and ARCs, and pushes them away. Not yet shown in a live run. |
 | <a id="content-root-4-1-15"></a>Shrapnel Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-16"></a>Li'l Smoke Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-17"></a>Gas Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
@@ -55,7 +55,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-1-20"></a>Trailblazer | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-21"></a>Lure Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-22"></a>Unkown item | Present | Not an item players carry: the game files list it among the missiles that ARCs fire. |
-| <a id="content-root-4-1-23"></a>Volcanic Rock | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
+| <a id="content-root-4-1-23"></a>Volcanic Rock | Present | Thrown and pushes back on impact. Not yet shown in a live run. |
 
 <a id="content-root-4-2"></a>
 
@@ -81,13 +81,13 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | Content | Status | Details |
 | --- | --- | --- |
 | <a id="content-root-4-3-0"></a>Remote Raider Flare | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
-| <a id="content-root-4-3-1"></a>Barricade Kit | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
+| <a id="content-root-4-3-1"></a>Barricade Kit | Present | Raiders put it up, and one next to another lines up with it. It stands in the way of raiders, ARCs, their sight and their shots until bullets or explosions break it; none of this is shown in a live run yet. ARCs don't plan a way around it. That blows, flames and lasers leave it alone and that a raid has 32 at most are guesses. It can't be folded up again yet. |
 | <a id="content-root-4-3-2"></a>Door Blocker | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
 | <a id="content-root-4-3-3"></a>Surge Coil | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
 | <a id="content-root-4-3-4"></a>Fireworks Box | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
 | <a id="content-root-4-3-5"></a>Emperor Beacon | Present | Raiders set it down under open sky in a Redirection raid. Its drop lands 22 seconds later, hurts and pushes who is below, and can be breached and searched. What is inside is a guess, and that it can't be set down in other raids is a choice of ARES. Debris hits around it before that, and its large pieces can be searched. From where it falls, what is in it and that an empty piece goes away are guesses. Not yet shown in a live run. |
 | <a id="content-root-4-3-6"></a>White Flag | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
-| <a id="content-root-4-3-7"></a>Zipline | Present | Can be carried, but not placed yet, so raids have none to find. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
+| <a id="content-root-4-3-7"></a>Zipline | Present | Raiders put it up between a place in front of them and one up to 60 metres away, and everyone can ride it for the rest of the raid, unless what an anchor stands on moves or breaks. Not yet shown in a live run. The free loadouts hand it out, but raids have none to find. |
 
 <a id="content-root-4-4"></a>
 
@@ -109,9 +109,9 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-4-11"></a>Integrated Binoculars | Present | Part of an augment; it cannot be used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10), [Augment skills](core-mechanics.md#content-root-0-3-14). |
 | <a id="content-root-4-4-12"></a>Dockmaster's Detector | Present | Finds buried loot while it is on, which takes gadget power and wears it. How its signal grows is a guess. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-13"></a>Mountaineer’s Detector | Present | Finds buried loot like the Dockmaster's, and also shows the way; how it does is a guess. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
-| <a id="content-root-4-4-14"></a>Powered Descender | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-14"></a>Powered Descender | Present | While its control is held in the air it keeps a fall from getting faster, for gadget power, and it wears. Shots at it do not take power from it yet. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-15"></a>Snap Hook | Almost complete | Raid leaves out the hook's own spread, so a frame sent with the hook in hand makes the client settle its spread at rest again. Waiting on: [Durability and repair](core-mechanics.md#content-root-0-3-13), [Crafting](core-mechanics.md#content-root-0-5-5), [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
-| <a id="content-root-4-4-16"></a>Flame Spray | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-4-4-16"></a>Flame Spray | Present | Burns the raiders and ARCs in front of who sprays it, unless a wall stands between them. It wears until it is empty. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-17"></a>Tether Launcher | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 
 <a id="content-root-4-5"></a>
@@ -525,7 +525,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-9-9"></a>Fossilized Lightning | Almost complete | Waiting on: [Crafting](core-mechanics.md#content-root-0-5-5), [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-9-10"></a>Roots | Almost complete | Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-9-11"></a>Assorted Seeds | Almost complete | Waiting on: [Crafting in raids](core-mechanics.md#content-root-0-5-4). |
-| <a id="content-root-4-9-12"></a>Snowball | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
+| <a id="content-root-4-9-12"></a>Snowball | Present | Thrown and pushes back on impact. Not yet shown in a live run. |
 
 <a id="content-root-4-10"></a>
 

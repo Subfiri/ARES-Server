@@ -43,7 +43,7 @@ public static class GadgetItemDefaults
         ["UCameraItem"] = new(ActivationCost: 0, ContinuousCost: 0),
         ["UGrapplingHookItem"] = new(ContinuousCost: 0),
         [MetalDetectorDefaults.ScriptClass] = new(MetalDetectorDefaults.ActivationCost, MetalDetectorDefaults.PowerPerSecond),
-        ["UPoweredDescenderGadgetItem"] = new(ContinuousCost: 12.5, UseActivationDelay: true),
+        [PoweredDescender.ScriptClass] = new(ContinuousCost: 12.5, UseActivationDelay: true),
         ["USnaphookItem"] = new(ContinuousCost: 0),
         ["UTetherLauncherGadget"] = new(ActivationCost: 60, ContinuousCost: 0, ShouldAutomaticallyConsumeActivationCost: false),
     };

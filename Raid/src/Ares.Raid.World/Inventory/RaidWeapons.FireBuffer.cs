@@ -39,11 +39,12 @@ public sealed partial class RaidWeapons
             _buffer = _buffer with { Buffered = false };
         }
 
-        // Only the secondary presses of guns, cameras and throwables are kept, and those made while the hand switches, when no
-        // item takes them: what the other items do with theirs is not simulated.
+        // Only the secondary presses of guns, cameras, throwables and items with a secondary use are kept, and those made while the
+        // hand switches, when no item takes them: what the other items do with theirs is not simulated.
         HandState hand = State(frame);
         bool aimHeld = input.AnySecondaryDown && (input.AnySecondaryPressed || _buffer.Secondary)
-            && (hand.Phase != WeaponProtocol.EquipPhaseIdle || hand.Current.Node is { Camera: not null } || UseInHand(hand) is { Throwable: not null }
+            && (hand.Phase != WeaponProtocol.EquipPhaseIdle || hand.Current.Node is { Camera: not null }
+                || UseInHand(hand) is { Throwable: not null } or { HasSecondary: true }
                 || Active(Equipped(), _selected) is not null);
         _buffer = _buffer with { Secondary = aimHeld, SecondaryStart = aimHeld ? frame : _buffer.SecondaryStart };
     }

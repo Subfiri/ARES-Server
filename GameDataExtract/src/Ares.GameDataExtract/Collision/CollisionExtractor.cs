@@ -212,12 +212,13 @@ internal sealed partial class CollisionExtractor
                 return;
             }
 
-            // The same body once more, where the door or bridge has it in its other state.
+            // The same body once more, where the door, bridge or lift has it in its other state.
             _builder.AddPlacement(bodyIndex, cellIndex, part.Moved, flags, surface, materialSurfaces);
             _builder.MakeDoorPart(part.Door, part.Kind switch
             {
                 DoorPartKind.ClosedLeaf => DoorPartKind.OpenLeaf,
                 DoorPartKind.FlatBridge => DoorPartKind.RaisedBridge,
+                DoorPartKind.LoweredLift => DoorPartKind.RaisedLift,
                 _ => DoorPartKind.ClosedLeaf,
             });
         }

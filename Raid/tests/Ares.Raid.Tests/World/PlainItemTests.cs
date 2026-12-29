@@ -40,6 +40,46 @@ public sealed class PlainItemTests
     }
 
     [Fact]
+    public void The_backpack_takes_every_carried_item_and_the_safe_pocket_all_but_weapons_and_armor()
+    {
+        RaidInventory inventory = new(TestGameData.Items, new PlayerLoadout(43, 0, []));
+
+        Assert.Empty(TestGameData.Items.Definitions.CarriedItems.Where(item => !Takes(item, inventory.Backpack)).Select(item => item.TechnicalName));
+        Assert.Empty(TestGameData.Items.Definitions.CarriedItems
+            .Where(item => Takes(item, inventory.SafePouch) == item.Category is ItemCategory.Launcher or ItemCategory.Rifle or ItemCategory.Armor).Select(item => item.TechnicalName));
+        return;
+
+        bool Takes(ItemDefinition item, int container)
+        {
+            int loot = inventory.OpenWorldContainer([new ContainerItem(Index(item), Guid.NewGuid(), 1, 1)], TestGameData.Items.UnitWeights);
+            bool taken = inventory.Apply(Swap(loot, 0, container, 0));
+            _ = taken && inventory.Apply(Swap(container, 0, loot, 0));
+            inventory.CloseWorldContainer();
+            return taken;
+        }
+    }
+
+    [Fact]
+    public void Every_blueprint_stencil_and_furniture_design_found_in_a_container_comes_home()
+    {
+        ItemDefinition[] recipes = [.. TestGameData.Data.Items.All.Where(item => item.Category == ItemCategory.Recipe)];
+        Assert.Contains(recipes, item => item.ItemTypeTags.Contains("Inventory.ItemType.Recipe"));
+        Assert.Contains(recipes, item => item.ItemTypeTags.Contains("Inventory.ItemType.Recipe.ItemSkin"));
+        Assert.Contains(recipes, item => item.ItemTypeTags.Contains("Inventory.ItemType.Recipe.OutpostFurniture"));
+        Assert.All(recipes, recipe => Assert.Equal([(CarriedPlaces.Backpack, recipe.AssetId)], Home(recipe)));
+        return;
+
+        static IEnumerable<(string Place, long Asset)> Home(ItemDefinition recipe)
+        {
+            RaidInventory inventory = new(TestGameData.Items, new PlayerLoadout(43, 0, []));
+            int loot = inventory.OpenWorldContainer([new ContainerItem(Index(recipe), Guid.NewGuid(), 1, 1)], TestGameData.Items.UnitWeights);
+            _ = inventory.Apply(Swap(loot, 0, inventory.Backpack, 0));
+            inventory.CloseWorldContainer();
+            return inventory.CarriedHome(RaidOutcomes.Extracted).Select(item => (item.Place, item.Item.GameAssetId));
+        }
+    }
+
+    [Fact]
     public void A_brought_catalogue_item_keeps_its_identity_in_the_backpack()
     {
         ItemDefinition shot = TestGameData.Data.Items.ByTechnicalName["DA_Item_AdrenalinShot"];

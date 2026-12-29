@@ -27,6 +27,9 @@ public sealed partial class RaidWorld
     /// <summary>The Frigate of the round's map condition, null without any. Advanced on the game loop only.</summary>
     public RoundFrigate? Frigate { get; }
 
+    /// <summary>The cannon of the raid's Frigate, null until the ship has come down.</summary>
+    public WorldArc? FrigateCannon { get; private set; }
+
     /// <summary>The Hidden Bunker's antennas and entrance, or null in a raid without it.</summary>
     public HiddenBunkerStates? Bunker { get; }
 
@@ -44,6 +47,16 @@ public sealed partial class RaidWorld
 
     /// <summary>How clients get the extractors, or null on a map none lands on.</summary>
     public LandedExtractorCatalog? ExtractorCatalog { get; }
+
+    // Moves the Frigate on. Its cannon is there once it has come down; game data from before ARES read the cannon has none.
+    private void AdvanceFrigate(double now, double world)
+    {
+        Frigate?.Advance(world, Timer.Elapsed(now));
+        if (FrigateCannon is null && Frigate is { Cannon: { } mount } && Frigate.Landed(world) && GameData.ArcBuilds.ContainsKey(FrigateCannonArc.Class))
+        {
+            FrigateCannon = Arcs.SpawnMounted(FrigateCannonArc.Class, mount.Location, mount.Rotation);
+        }
+    }
 
     // Whether the capsule of a player who is alive and still in the raid touches a sphere.
     private static bool Touches(RaidPlayer player, Double3 centre, double radius)

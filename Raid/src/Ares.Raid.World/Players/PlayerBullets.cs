@@ -195,7 +195,7 @@ internal sealed class PlayerBullets
         for (int order = 0; order < report.Hits.Count && shot.Behind(order) is { } dealt; order++)
         {
             hits.Add(report.Hits[order] with { Shot = dealt });
-            if (report.Hits[order].OnIceWall)
+            if (report.Hits[order].OnWall)
             {
                 return;
             }
@@ -209,10 +209,10 @@ internal sealed class PlayerBullets
         (WorldArc? arc, long victim) = raid.HitBody(shooter, guid);
         BulletHitTarget target = arc is not null ? BulletHitTarget.Arc
             : victim != 0 ? BulletHitTarget.Player
-            : guid == 0 || NetGuid.IsStatic(guid) || known.Contains(guid) || raid.MineOf(guid, interaction: false) is not null || raid.Arcs.ShootableMissile(guid) is not null ? BulletHitTarget.World
+            : guid == 0 || NetGuid.IsStatic(guid) || known.Contains(guid) || raid.MineOf(guid, interaction: false) is not null || raid.BarricadeOf(guid) is not null || raid.Arcs.ShootableMissile(guid) is not null ? BulletHitTarget.World
             : BulletHitTarget.Unresolved;
         Vector3D? location = report.Actors.FirstOrDefault(entry => entry.Actor == actor)?.Location;
-        return new BulletHit(shooter, report.Function, report.Id, target, guid, arc, hit, report.RangeLeft, location, now, victim) { OnIceWall = raid.IsIceWall(guid) };
+        return new BulletHit(shooter, report.Function, report.Id, target, guid, arc, hit, report.RangeLeft, location, now, victim) { OnWall = raid.IsIceWall(guid) || raid.BarricadeOf(guid) is not null };
     }
 
     private void Count(BulletHit hit)

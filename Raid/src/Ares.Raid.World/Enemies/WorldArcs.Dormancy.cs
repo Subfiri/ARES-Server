@@ -65,7 +65,7 @@ public sealed partial class WorldArcs
 
     // Whether an ARC has nothing to do but its idle movement: a wreck once it lies still, with its pieces.
     private bool AtEase(WorldArc arc, ArcMotion motion) => IsWreck(arc)
-        ? WreckAtRest(arc) && motion.Pieces is not { Moving: true }
+        ? WreckAndPartsAtRest(arc)
         : motion is { Forced: null, Lift: null, Helpless: false, Engaged: null, Hit: null, SelfDestruct: null or { CurrentLeap: null }, Left: null, Pieces: not { Moving: true } } && !Stirred(motion) && !Acts(motion);
 
     // Whether an ARC noticed something; one without senses never does.

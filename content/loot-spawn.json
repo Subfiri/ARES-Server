@@ -1,7 +1,10 @@
 {
   "chances": {
     "Socket.LootContainer": 0.1,
+    "Socket.LootContainer.Nature.Apricot": 0.25,
     "Socket.LootContainer.Nature.Candleberries": 0.25,
+    "Socket.LootContainer.Nature.Lemon": 0.25,
+    "Socket.LootContainer.Nature.Olive": 0.25,
     "Loot.Container.CodePrinter": 1,
     "Loot.Container.SnowPile": 1,
     "Loot.Container.SnowPileBlizzard": 1

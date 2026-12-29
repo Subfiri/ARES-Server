@@ -54,6 +54,23 @@ public sealed class GameStartTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_running_game_that_signs_in_again_misses_nothing_sent_since_its_last_poll()
+    {
+        (Account friend, _) = await _host.CreateAccount(FriendName);
+        string game = await _host.SignIn();
+        _ = await _host.Post("/v1/shared/social/party/v2/create", new { }, game);
+        JsonElement polled = await HostHarness.Json(await _host.Post("/v1/shared/notifications", new { fromNotificationId = "0" }, game));
+        string cursor = polled.GetProperty("nextFromNotificationId").GetString()!;
+        _ = _host.Social.RequestFriends(friend, Tester);
+
+        string signedInAgain = await _host.SignIn();
+        HttpResponseMessage next = await _host.Post("/v1/shared/notifications", new { fromNotificationId = cursor }, signedInAgain);
+
+        string received = await next.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Single(SocialHarness.Named(received, SocialFriendListUpdateNotification.Discriminator));
+    }
+
+    [Fact]
     public async Task A_restarted_game_gets_no_party_arranged_by_its_previous_game()
     {
         string quittingGame = await _host.SignIn();

@@ -16,11 +16,13 @@ public sealed partial class CharacterSimulation
     /// <param name="given">Stamina the character is given on the tick, apart from its recharge.</param>
     /// <param name="melee">The attack of the melee item in hand, or null; what it blocks, it blocks from the next tick on.</param>
     /// <param name="bash">The bash of the gun in hand, or null; it blocks from the next tick on too.</param>
+    /// <param name="descender">The Powered Descender in use, or null; what it blocks, it blocks from the next tick on.</param>
     /// <returns>The resulting character state.</returns>
     public CharacterState StepStamina(CharacterState before, MovementInput movement, VaultState? vaulted, StaminaProfile profile, float given = 0,
-        MeleeMovement? melee = null, BashMovement? bash = null)
+        MeleeMovement? melee = null, BashMovement? bash = null, DescenderUse? descender = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
+        DescenderUse? working = descender?.Works(State.Frame) == true ? descender : null;
         double flow = FlowState.Drained(before);
         // A zipline's rider holds on to the line: neither falling nor hanging on a rope, it recharges nothing.
         CharacterStance stance = State.Zipline is not null ? CharacterStance.Uncontrolled : State.Stance;
@@ -40,6 +42,8 @@ public sealed partial class CharacterSimulation
             MeleeAttacking = melee is { BlocksActions: true } || bash is { Running: true },
             Bashing = bash is { Running: true },
             BashAvailable = bash is { Available: true },
+            DescenderWorks = working is not null,
+            DescenderBlocksVaults = working is { } use && DescenderBlocksVaults(use, before),
         };
         return State;
     }

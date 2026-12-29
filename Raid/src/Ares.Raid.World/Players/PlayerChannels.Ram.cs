@@ -22,7 +22,11 @@ public sealed partial class PlayerChannels
         _pushedBy = ram.StartFrame;
         if (impact.Arc is not { } index)
         {
-            _raid.PlayerOf(impact.Player)?.Shove(new Push(_raid.GameData.BullRush.Raider.Of(ram.Weak), impact.Direction));
+            if (_raid.PlayerOf(impact.Player) is { } rammed && _raid.CanHinder(_member.Id, rammed))
+            {
+                rammed.Shove(new Push(_raid.GameData.BullRush.Raider.Of(ram.Weak), impact.Direction));
+            }
+
             return;
         }
 

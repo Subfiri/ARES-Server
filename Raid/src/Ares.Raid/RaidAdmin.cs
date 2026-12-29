@@ -588,6 +588,7 @@ public sealed class RaidAdmin : IAdminService
         AdminRefusal.Busy => AdminResult.Failure(StatusCodes.Status409Conflict, "player_busy", ["The player is breaching, searching, looting or holding an elevator switch."]),
         AdminRefusal.OutOfRange => AdminResult.Failure(StatusCodes.Status400BadRequest, "position_out_of_range", ["The position is outside the map's range."]),
         AdminRefusal.NoArcIds => AdminResult.Failure(StatusCodes.Status409Conflict, "no_arc_ids", ["The raid has spawned as many ARCs as it can."]),
+        AdminRefusal.NoArcData => AdminResult.Failure(StatusCodes.Status409Conflict, "no_arc_data", ["The game data does not hold that ARC; extract the game data again."]),
         AdminRefusal.NoSuchSpawner => AdminResult.Failure(StatusCodes.Status404NotFound, "no_such_spawner", ["The map has no ARC spawner with that id."]),
         AdminRefusal.SpawnerLacksArc => AdminResult.Failure(StatusCodes.Status409Conflict, "spawner_lacks_arc", ["That spawner's enemy table has no such ARC."]),
         AdminRefusal.NoSuchArc => AdminResult.Failure(StatusCodes.Status404NotFound, "no_such_arc", ["The raid has no ARC with that number, or it was despawned."]),

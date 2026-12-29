@@ -14,7 +14,7 @@ namespace Ares.Raid.World.Players;
 /// </summary>
 internal sealed class PlayerBridges : ITimedFamily, IHeldDevices<int>
 {
-    private PlacedDeviceChannels<BridgeState> _bridges;
+    private PlacedDeviceChannels<PlatformState> _bridges;
     private PlacedDeviceChannels<BridgeLeverState> _levers;
     private DeviceHold<int> _hold = new();
 
@@ -23,7 +23,7 @@ internal sealed class PlayerBridges : ITimedFamily, IHeldDevices<int>
     /// <param name="levers">The channels of their levers.</param>
     public PlayerBridges(ChannelRange bridges, ChannelRange levers)
     {
-        _bridges = new PlacedDeviceChannels<BridgeState>(bridges);
+        _bridges = new PlacedDeviceChannels<PlatformState>(bridges);
         _levers = new PlacedDeviceChannels<BridgeLeverState>(levers);
     }
 

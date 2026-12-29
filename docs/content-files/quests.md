@@ -117,8 +117,15 @@ To offer "The First Nomads" from the start, change it in [my-changes](my-changes
 A goal's `title` is its line, its `description` what the game shows with the mouse on it, and its line when it has no title.
 `{0}` stands for the goal's amount.
 
-To translate the quests, add another language next to `en`, with the same ids: `de`, `es`, `fr`, `it`, `ja`, `ko-KR`, `pl`,
-`pt-BR`, `ru`, `tr`, `zh-Hans` or `zh-Hant`. Whatever you leave out shows in English.
+The file has the official texts in all of the game's languages: `en`, `de`, `es`, `fr`, `it`, `ja`, `ko-KR`, `pl`, `pt-BR`,
+`ru`, `tr`, `uk`, `zh-Hans` and `zh-Hant`. Players get those of the language their game is in, from the next time they sign
+in. What a language leaves out shows in English, so a quest of your own only needs English texts.
+
+Some languages change a word with the amount. `{0}|plural(one=машину,few=машины,many=машин,other=машины)` picks the word that
+goes with `{0}`.
+
+To change one line, name only that line in [my-changes](my-changes.md):
+`{"fr": {"560330958": {"title": "Ramasser les morceaux"}}}`.
 
 ## Not like the official game
 

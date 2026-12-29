@@ -126,6 +126,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         _effects = new ShownEffects(raid.State, player);
         _families = new PlayerFamilies(raid);
         _popupsSent = member.Experience.PopupsEnd;
+        _healingCloudSequence = member.RevivalCloud?.EffectSequence ?? 0;
         member.Weapons.DefibTargetVitals = item => DefibTarget(item)?.Healing.Vitals ?? new RaiderVitals(1, 1, false, 0, 0, false, false);
     }
 
@@ -432,10 +433,13 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
             {
                 if (use.Item.Kind == HealingEffectKind.Revive && DefibTarget(use.Item) is { } target)
                 {
-                    if (_member.Healing.CompleteDefib(use, target.Id, target.Vitals))
+                    if (!_member.Healing.CompleteDefib(use, target.Id, target.Vitals))
                     {
-                        _raid.Revived(_member, target, use.Item);
+                        continue;
                     }
+
+                    _raid.Revived(_member, target, use.Item);
+                    target.RevivalCloud?.Trigger(target.Vitals, _raid.WorldSeconds(now), target.Motion?.Motion.Position);
                 }
                 else
                 {
@@ -444,6 +448,16 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
             }
 
             foreach (PlacedMine placed in _member.Weapons.TakePlacedMines())
+            {
+                _raid.PutDown(_member, placed, now);
+            }
+
+            foreach (PlacedBarricade placed in _member.Weapons.TakePlacedBarricades())
+            {
+                _raid.PutDown(_member, placed, now);
+            }
+
+            foreach (PutUpZipline placed in _member.Weapons.TakePutUpZiplines())
             {
                 _raid.PutDown(_member, placed, now);
             }

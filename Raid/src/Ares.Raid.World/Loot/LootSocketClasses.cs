@@ -57,8 +57,8 @@ public static class LootSocketClasses
     }
 
     /// <summary>
-    /// The container class with a class path that the server serves: one whose container facts decode and that ARES
-    /// supports (<see cref="LootContainerSupport"/>).
+    /// The container class with a class path that the server serves: one whose container facts decode, that ARES supports
+    /// (<see cref="LootContainerSupport"/>) and that the game data tells enough about (see <see cref="LacksPlaces"/>).
     /// </summary>
     /// <param name="loot">The loot definitions.</param>
     /// <param name="classPath">The container's class path.</param>
@@ -66,7 +66,16 @@ public static class LootSocketClasses
     public static LootContainerClass? Served(LootData loot, string classPath)
     {
         ArgumentNullException.ThrowIfNull(loot);
-        return LootContainerSupport.IsSupported(classPath) ? loot.FindContainerClass(classPath) : null;
+        return loot.FindContainerClass(classPath) is { } type && IsServed(type) ? type : null;
+    }
+
+    /// <summary>Whether a container class drops its contents from places that the game data, being older than those, does not hold.</summary>
+    /// <param name="type">The class.</param>
+    /// <returns>True when the server cannot serve it with this game data.</returns>
+    public static bool LacksPlaces(LootContainerClass type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        return type is { Acquisition: LootAcquisitionMethod.Dispenser, DispenserLocations: null };
     }
 
     /// <summary>Every container class the server serves (<see cref="Served"/>), ordered by class path.</summary>
@@ -75,7 +84,7 @@ public static class LootSocketClasses
     public static IReadOnlyList<LootContainerClass> ServedClasses(LootData loot)
     {
         ArgumentNullException.ThrowIfNull(loot);
-        return [.. loot.ContainerClasses.Where(type => LootContainerSupport.IsSupported(type.Container.Class))];
+        return [.. loot.ContainerClasses.Where(IsServed)];
     }
 
     /// <summary>
@@ -92,4 +101,6 @@ public static class LootSocketClasses
         return loot.ContainerTypes.FirstOrDefault(type => type.Classes.Concat(type.Variants.SelectMany(variant => variant.Classes))
             .Any(candidate => string.Equals(candidate.Class, classPath, StringComparison.Ordinal)))?.Tag;
     }
+
+    private static bool IsServed(LootContainerClass type) => LootContainerSupport.IsSupported(type.Container.Class) && !LacksPlaces(type);
 }

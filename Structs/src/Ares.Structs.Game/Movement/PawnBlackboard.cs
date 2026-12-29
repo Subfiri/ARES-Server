@@ -168,6 +168,9 @@ public static class PawnBlackboard
     /// <summary>Map condition (<see cref="ActionMapConditionField"/>) of a wind storm: the client lets its wind push the character.</summary>
     public const ulong WindStormMapCondition = 1;
 
+    /// <summary>Map condition (<see cref="ActionMapConditionField"/>) of a round with the Frigate: the client lets the wind on the ship push the character.</summary>
+    public const ulong FrigateMapCondition = 2;
+
     /// <summary>Packed flags of the action state (the persistent action layer's bools).</summary>
     public const int ActionFlagsField = 25;
 

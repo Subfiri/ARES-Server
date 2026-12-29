@@ -228,7 +228,7 @@ public sealed class RaidPlayer
     /// <summary>The small smoke cloud a character drops when its shield breaks (Emergency Smoke); null without the skill for it.</summary>
     public ShieldBreakSmoke? ShieldBreakSmoke { get; }
 
-    /// <summary>The healing cloud a character releases when it revives a raider (Cloud of Renewal); null without the skill for it.</summary>
+    /// <summary>The healing cloud a character releases when it is revived (Cloud of Renewal); null without the skill for it.</summary>
     public RevivalHealingCloud? RevivalCloud { get; }
 
     /// <summary>The health that comes back to the badly hurt character on its own; null without the skill for it.</summary>

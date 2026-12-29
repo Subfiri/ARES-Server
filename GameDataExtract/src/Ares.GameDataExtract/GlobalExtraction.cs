@@ -144,7 +144,7 @@ internal sealed record GlobalExtraction
         {
             ItemTables items = Assets.Items;
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"Item tables: {items.UsableItems.Length:N0} usable items, {items.ItemValues.Length:N0} item values, {items.WorldItemList.Length:N0} world item classes, {items.Firearms.Length:N0} firearms, {items.WeaponMods.Length:N0} weapon mods, {items.Shields.Length:N0} shields, {items.HealingItems.Length:N0} healing items, {items.JumpMines.Length:N0} mines, {items.Throwables.Length:N0} throwables, {items.Augments.Length:N0} augments, {items.LoadoutFrames.Length:N0} loadout frames, {Assets.Cosmetics.Length:N0} cosmetic items, {Assets.Emotes.Emotes.Count:N0} emotes, {Assets.Skills.Length:N0} character skills, {Assets.Carryables.Length:N0} classes of carried objects, {Assets.MapConditions.Length:N0} map conditions"));
+                $"Item tables: {items.UsableItems.Length:N0} usable items, {items.ItemValues.Length:N0} item values, {items.WorldItemList.Length:N0} world item classes, {items.Firearms.Length:N0} firearms, {items.WeaponMods.Length:N0} weapon mods, {items.Shields.Length:N0} shields, {items.HealingItems.Length:N0} healing items, {items.JumpMines.Length:N0} mines, {items.Barricades.Length:N0} barricades, {items.DeployableZiplines.Length:N0} ziplines, {items.Throwables.Length:N0} throwables, {items.Augments.Length:N0} augments, {items.LoadoutFrames.Length:N0} loadout frames, {Assets.Cosmetics.Length:N0} cosmetic items, {Assets.Emotes.Emotes.Count:N0} emotes, {Assets.Skills.Length:N0} character skills, {Assets.Carryables.Length:N0} classes of carried objects, {Assets.MapConditions.Length:N0} map conditions"));
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                 $"ARC tables: {Assets.ArcDamage.Length:N0} damage models, {Assets.ArcWeapons.Sets.Length:N0} weapon sets, {Assets.EnemyTables.Length:N0} enemy tables, {Assets.ArcSpawnCosts.Length:N0} spawn costs"));
             foreach (SkippedArcCapability skipped in Assets.ArcWeapons.Skipped.Concat(Assets.ArcExplosions.Skipped).Concat(Assets.ArcFlames.Skipped)
@@ -266,7 +266,11 @@ internal sealed record GlobalExtraction
         writer.WriteTable(GameTables.GadgetItems, items.GadgetItems, json.GadgetItemDefinition);
         writer.WriteTable(GameTables.Cameras, items.Cameras, json.CameraItemDefinition);
         writer.WriteTable(GameTables.JumpMines, items.JumpMines, json.JumpMineDefinition);
+        writer.WriteTable(GameTables.Barricades, items.Barricades, json.BarricadeDefinition);
+        writer.WriteTable(GameTables.DeployableZiplines, items.DeployableZiplines, json.DeployableZiplineDefinition);
         writer.WriteTable(GameTables.Throwables, items.Throwables, json.ThrowableDefinition);
+        writer.WriteTable(GameTables.HealthSprays, items.HealthSprays, json.HealthSprayDefinition);
+        writer.WriteTable(GameTables.FlameSprays, items.FlameSprays, json.FlameSprayDefinition);
         writer.WriteTable(GameTables.EmperorBeacons, items.EmperorBeacons, json.EmperorBeaconDefinition);
         writer.WriteTable(GameTables.BuriedLoot, [items.BuriedLoot], json.BuriedLoot);
         writer.WriteTable(GameTables.MeleeAttacks, items.MeleeAttacks, json.MeleeAttackDefinition);

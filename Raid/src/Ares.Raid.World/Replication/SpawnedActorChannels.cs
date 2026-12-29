@@ -50,6 +50,10 @@ internal interface ISpawnedActors<in TState>
 internal sealed class SpawnedActorChannels<TState>(ChannelRange channels)
     where TState : struct, IEquatable<TState>
 {
+    // Actors whose names for their components may wait for the client at the same time. All names share the control channel, whose
+    // queue has an end, and a client that takes long to load may have dozens of actors to get at once.
+    private const int MaxNaming = 8;
+
     private readonly Dictionary<int, Link> _links = [];
     private readonly HashSet<int> _failed = [];
     private ReliableKey[]? _exports;
@@ -148,6 +152,8 @@ internal sealed class SpawnedActorChannels<TState>(ChannelRange channels)
             case var _ when state is null:
                 link = link with { Stage = ActorChannelStage.Closing, Key = sender.Queue(Bunches.Close(link.Channel, Bunches.Destroyed)) };
                 break;
+            case var _ when _failed.Contains(actor) || (link.Stage == ActorChannelStage.Spawning && Naming(sender) >= MaxNaming):
+                return;
             case ActorChannelStage.Spawning when actors.ComponentExportBunch(actor) is { } names:
                 link = link with { Stage = ActorChannelStage.Naming, Key = sender.Queue(names) };
                 break;
@@ -176,6 +182,9 @@ internal sealed class SpawnedActorChannels<TState>(ChannelRange channels)
 
         _links[actor] = link;
     }
+
+    // Actors whose names the client has yet to confirm.
+    private int Naming(ReliableSender sender) => _links.Values.Count(link => link.Stage == ActorChannelStage.Naming && sender.Pending(link.Key));
 
     // Opens a channel for an actor the client does not have, once it has what the actor is spawned from.
     private void Spawn(ReliableSender sender, ISpawnedActors<TState> actors, int actor, TState? state)

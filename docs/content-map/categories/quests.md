@@ -25,11 +25,11 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-10-0-10"></a>Paving the Way | Present |  |
 | <a id="content-root-10-0-11"></a>Safe Passage | Present |  |
 | <a id="content-root-10-0-12"></a>Shoring Up Defenses | Present |  |
-| <a id="content-root-10-0-13"></a>Sparks Fly | Present | Server-side Trigger 'Nade detonation credits its optional sticky grenade goal; live remote-throw input isn't wired yet. |
+| <a id="content-root-10-0-13"></a>Sparks Fly | Present | Its optional goal, a kill with a sticky grenade, can't be done yet. |
 | <a id="content-root-10-0-14"></a>Test Case | Present |  |
 | <a id="content-root-10-0-15"></a>The Clean Dream | Present |  |
 | <a id="content-root-10-0-16"></a>The League | Present |  |
-| <a id="content-root-10-0-17"></a>To The Skies | Present |  |
+| <a id="content-root-10-0-17"></a>To The Skies | Present | Raids can't count all of its goals yet; those count as done. |
 | <a id="content-root-10-0-18"></a>What Goes Around | Present | Raids can't count all of its goals yet; those count as done. |
 
 <a id="content-root-10-1"></a>
@@ -142,7 +142,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | Content | Status | Details |
 | --- | --- | --- |
 | <a id="content-root-10-4-0"></a>A Better Use | Present | Raids can't count all of its goals yet; those count as done. |
-| <a id="content-root-10-4-1"></a>Armored Transports | Present | Door unlock counts quest interactions from `QuestTargets.Classes`; not yet verified in a live raid or confirmed in extracted Blue Gate `doors.json`. |
+| <a id="content-root-10-4-1"></a>Armored Transports | Present | Raids can't count all of its goals yet; those count as done. |
 | <a id="content-root-10-4-2"></a>Back on Top | Present |  |
 | <a id="content-root-10-4-3"></a>Broken Monument | Present |  |
 | <a id="content-root-10-4-4"></a>Collision Course | Present |  |

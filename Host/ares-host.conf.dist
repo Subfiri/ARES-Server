@@ -165,6 +165,9 @@ voice-url =
 party-max-size =
 # Seconds party members have to confirm the matchmaking ticket their leader started; then it is cancelled: 5-600.
 party-confirm-seconds = 30
+# Seconds without any sign of a player's game (it sends one every 10 seconds, also while it loads) until the player counts as
+# offline and leaves a party shared with others: 15-600.
+offline-after-seconds = 30
 # Most players one player can block: 0-10000.
 max-blocked-players = 100
 

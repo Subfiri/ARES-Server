@@ -58,11 +58,11 @@ public sealed class LootRulesContentTests : IDisposable
         Assert.Contains(AresContent.LootRulesFile, AresContent.FileNames);
         LootRules rules = ShippedContent.Value.LootRules(Data, Definitions);
 
-        // Every shipped rule fills the props of container tags by group, and only that.
+        // Every shipped rule fills the props of container tags or named containers by group, and only that.
         Assert.All(rules.Rules, rule =>
         {
-            Assert.Equal((0, (double?)null, (LootList?)null), (rule.Containers.Count, rule.SpawnChance, rule.Loot));
-            Assert.NotEmpty(rule.Tags);
+            Assert.Equal(((double?)null, (LootList?)null), (rule.SpawnChance, rule.Loot));
+            Assert.True(rule.Tags.Count > 0 != rule.Containers.Count > 0, rule.Name);
             Assert.True(Weights(rule).Sum(entry => entry.Weight) > 0, rule.Name);
         });
 

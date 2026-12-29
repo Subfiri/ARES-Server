@@ -15,6 +15,9 @@ public sealed record ArcProfile
     /// <summary>When and how it fires its weapon, or null for an ARC without a gun.</summary>
     public ArcShootingProfile? Shooting { get; init; }
 
+    /// <summary>Its barrage, or null for an ARC that does not shell the ground.</summary>
+    public ArcBarrageProfile? Barrage { get; init; }
+
     /// <summary>When and how it uses its flamethrower, or null for an ARC without one.</summary>
     public ArcFlameProfile? Flame { get; init; }
 

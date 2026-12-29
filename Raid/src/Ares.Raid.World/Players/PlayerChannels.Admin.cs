@@ -216,6 +216,11 @@ public sealed partial class PlayerChannels
             return AdminRefusal.NotPossessed;
         }
 
+        if (!_raid.GameData.ArcBuilds.ContainsKey(type))
+        {
+            return AdminRefusal.NoArcData;
+        }
+
         Vector3D feet = CharacterPosition ?? _member.Spawn.Location;
         double yaw = CharacterYaw ?? (_member.Spawn.Yaw * Math.PI / 180);
         IArcMovement? movement = _raid.GameData.ArcPopulation.MovementOf(type);

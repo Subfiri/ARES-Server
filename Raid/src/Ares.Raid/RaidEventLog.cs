@@ -167,6 +167,7 @@ internal sealed class RaidEventLog(JsonEventLog log, Func<RaidWorld?> currentRai
                 ["skipped_inactive_layer"] = loot.InactiveLayer,
                 ["skipped_no_container_type"] = loot.NoContainerType,
                 ["skipped_unsupported_class"] = loot.Unsupported,
+                ["skipped_facing_prop"] = loot.Facing,
                 ["skipped_by_roll"] = loot.SkippedByRoll,
                 ["skipped_by_group_cap"] = loot.SkippedByGroupCap,
                 ["skipped_by_limiter"] = loot.SkippedByLimiter,

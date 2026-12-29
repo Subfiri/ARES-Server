@@ -1,3 +1,4 @@
+using System.Globalization;
 using Ares.Raid.World.Loot;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Game.Enemies;
@@ -27,8 +28,20 @@ public sealed partial class WorldArcs
     /// <summary>Event name logged when a wreck search press is dropped or refused.</summary>
     public const string WreckPressRejectedEventName = "raid_arc_wreck_press_rejected";
 
+    /// <summary>Event name logged when a player opens a part of a wreck.</summary>
+    public const string WreckOpenedEventName = "raid_arc_wreck_opened";
+
     /// <summary>What the wrecks hold; without it, wrecks cannot be searched.</summary>
     public ArcWreckLoot? WreckLoot { get; init; }
+
+    /// <summary>Logs that a player opened a part of a wreck, with what killed the ARC.</summary>
+    /// <param name="arc">The ARC.</param>
+    /// <param name="index">Which of its searched parts.</param>
+    /// <param name="member">The player's number in the raid.</param>
+    /// <param name="distance">How far the player stands from the part, in centimetres.</param>
+    internal void LogWreckOpened(WorldArc arc, int index, long member, double distance) =>
+        DamageEvents.Add(new ArcDamageLogEntry(WreckOpenedEventName, string.Create(CultureInfo.InvariantCulture,
+            $"player {member} {Describe(arc)} part {SearchedPartId(arc, index)} distance {distance:0} cause {_motions[arc.Index].DiedOf?.ToString() ?? "alive"}")));
 
     /// <summary>A part of an ARC's wreck players search.</summary>
     /// <param name="arc">The ARC.</param>

@@ -174,6 +174,12 @@ public readonly record struct CharacterState(uint Frame, Vector3D Position, bool
     public CharacterWind? Wind { get; init; }
 
     /// <summary>
+    /// The velocity of the wind on the Frigate where the tick moved the character, zero where none blows, or null in a raid
+    /// without a Frigate that has come down.
+    /// </summary>
+    public Vector3D? ShipWind { get; init; }
+
+    /// <summary>
     /// Whether the character's capsule is the crouched one, which it is in a slide too. A downed character can lie on it while
     /// its movement state stands.
     /// </summary>
@@ -192,6 +198,12 @@ public readonly record struct CharacterState(uint Frame, Vector3D Position, bool
 
     /// <summary>Whether a bash of the gun in hand could start.</summary>
     public bool BashAvailable { get; init; }
+
+    /// <summary>Whether a Powered Descender in use works, which keeps gadget power from recharging.</summary>
+    public bool DescenderWorks { get; init; }
+
+    /// <summary>Whether that descender keeps the character from vaulting on the next tick.</summary>
+    public bool DescenderBlocksVaults { get; init; }
 
     /// <summary>The graph-state flags the simulation decides (<see cref="GraphStateFlags.Simulated"/>).</summary>
     /// <param name="data">The game data: the graph state tag bits.</param>
@@ -236,6 +248,7 @@ public readonly record struct CharacterState(uint Frame, Vector3D Position, bool
             : 0;
         flags |= MeleeAttacking ? groups.MeleeAttacking : 0;
         flags |= Bashing ? tags.AbilityBlockInputSprintFirearmBash.Mask : 0;
+        flags |= (DescenderWorks ? tags.AttributePowerBlockRechargePendulumItem.Mask : 0) | (DescenderBlocksVaults ? tags.AbilityBlockVaultPendulumItem.Mask : 0);
         flags |= SnapHook.Pull is not null ? groups.SnapHookPulling : 0;
         flags |= GrapplingHook.SwingTags;
         return flags | (Ladder is not null ? LadderFlags : LadderFollowedTicks > 0 ? groups.LadderState : 0);

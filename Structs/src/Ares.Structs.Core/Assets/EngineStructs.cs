@@ -12,11 +12,17 @@ public static class EngineStructs
     /// <summary><c>FVector2D</c>: two doubles.</summary>
     public static StructSchema Vector2D { get; } = StructSchema.NativeStruct("Vector2D", NativeLayout.Vector2D);
 
+    /// <summary><c>FIntVector2</c>: two four-byte integers.</summary>
+    public static StructSchema IntVector2 { get; } = StructSchema.NativeStruct("IntVector2", NativeLayout.IntVector2);
+
     /// <summary><c>FRotator</c>: three doubles.</summary>
     public static StructSchema Rotator { get; } = StructSchema.NativeStruct("Rotator", NativeLayout.Rotator);
 
     /// <summary><c>FQuat</c>: four doubles.</summary>
     public static StructSchema Quat { get; } = StructSchema.NativeStruct("Quat", NativeLayout.Quat);
+
+    /// <summary><c>FSphere</c>: its centre and radius, four doubles.</summary>
+    public static StructSchema Sphere { get; } = StructSchema.NativeStruct("Sphere", NativeLayout.Sphere);
 
     /// <summary><c>FLinearColor</c>: four floats.</summary>
     public static StructSchema LinearColor { get; } = StructSchema.NativeStruct("LinearColor", NativeLayout.LinearColor);
@@ -123,8 +129,10 @@ public static class EngineStructs
         ["/Script/CoreUObject.Vector"] = Vector,
         ["/Script/CoreUObject.Vector3f"] = Vector3F,
         ["/Script/CoreUObject.Vector2D"] = Vector2D,
+        ["/Script/CoreUObject.IntVector2"] = IntVector2,
         ["/Script/CoreUObject.Rotator"] = Rotator,
         ["/Script/CoreUObject.Quat"] = Quat,
+        ["/Script/CoreUObject.Sphere"] = Sphere,
         ["/Script/CoreUObject.LinearColor"] = LinearColor,
         ["/Script/CoreUObject.Guid"] = Guid,
         ["/Script/CoreUObject.SoftObjectPath"] = SoftObjectPath,

@@ -98,6 +98,50 @@ public static class ArcExplosionRules
         return [.. health.Select((left, part) => part == partId && left > 0 ? share : 0)];
     }
 
+    // The most parts of an ARC one application of a spray reaches.
+    private const int MostSprayedParts = 25;
+
+    /// <summary>
+    /// The shares the parts of an ARC take of a spray that reaches them: together the more the more there are, by a logarithm, and the
+    /// nearest three times as much as the farthest, but none more than the whole damage. Of very many only the nearest take any.
+    /// </summary>
+    /// <param name="health">The current health of every part, by part id.</param>
+    /// <param name="parts">The parts it reaches, nearest first.</param>
+    /// <param name="logBase">The base of the logarithm.</param>
+    /// <returns>The share each part takes, by part id.</returns>
+    public static IReadOnlyList<double> Sprayed(IReadOnlyList<double> health, IReadOnlyList<int> parts, double logBase)
+    {
+        ArgumentNullException.ThrowIfNull(health);
+        ArgumentNullException.ThrowIfNull(parts);
+        int[] reached = [.. parts.Where(part => health[part] > 0).Take(MostSprayedParts)];
+        double each = SprayedEach(reached.Length, logBase);
+        double[] shares = new double[health.Count];
+        for (int place = 0; place < reached.Length; place++)
+        {
+            shares[reached[place]] = Math.Min(each * (1.5 - (place / Math.Max(reached.Length - 1.0, 1))), 1);
+        }
+
+        return shares;
+    }
+
+    /// <summary>
+    /// The shares the parts of an ARC take of a spray when it is not known where they are: every unbroken part the same, together as much
+    /// as if it reached them all.
+    /// </summary>
+    /// <param name="health">The current health of every part, by part id.</param>
+    /// <param name="logBase">The base of the logarithm.</param>
+    /// <returns>The share each part takes, by part id.</returns>
+    public static IReadOnlyList<double> Sprayed(IReadOnlyList<double> health, double logBase)
+    {
+        ArgumentNullException.ThrowIfNull(health);
+        int unbroken = health.Count(part => part > 0);
+        int reached = Math.Min(unbroken, MostSprayedParts);
+        return [.. health.Select(part => part > 0 ? SprayedEach(reached, logBase) * reached / unbroken : 0)];
+    }
+
+    // What a part takes on average of a spray that reaches this many.
+    private static double SprayedEach(int parts, double logBase) => parts == 0 ? 0 : (Math.Log(parts, logBase) + 1) / parts;
+
     /// <summary>What a blast does to an ARC in its reach.</summary>
     /// <param name="rules">The damage rules.</param>
     /// <param name="model">The ARC's damage model.</param>

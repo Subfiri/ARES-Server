@@ -57,7 +57,7 @@ public sealed partial class CharacterSimulation
         {
             KnockbackLevel level = _data.Movement.KnockbackLevels[knockback.Level];
             finished = step >= KnockbackMovement.FinishStep(level, knockback.Side);
-            velocity = Blend(State.Velocity, KnockbackMovement.Velocity(level, knockback, step, seconds),
+            velocity = Blend(State.Velocity, InShipWind(KnockbackMovement.Velocity(level, knockback, step, seconds), airborne, seconds),
                 Math.Min(1, knockback.Ticks / (double)KnockbackParameters.EntryTicks));
             if (_world is not null && body is { } begun)
             {
@@ -155,7 +155,7 @@ public sealed partial class CharacterSimulation
             body = body with { Airborne = true, Jumping = false, Landing = false, LandingTicks = 0, Velocity = velocity };
         }
 
-        BodyState moved = BodyMotion.Move(_world, body, body.Velocity, seconds);
+        BodyState moved = BodyMotion.Move(_world, body, ShipWindMovement.Thrown(body.Velocity, ShipWindNow, begun is { Airborne: true }, seconds), seconds);
         return (moved, moved.Velocity);
     }
 
@@ -182,7 +182,8 @@ public sealed partial class CharacterSimulation
         int since = (int)(frame - left);
         Vector3D animated = knockback.Push.Throws
             ? KnockbackMovement.Launch(knockback.Push) with { Z = 0 }
-            : KnockbackMovement.Velocity(_data.Movement.KnockbackLevels[knockback.Level], knockback, knockback.Ticks + 1 + since, seconds);
+            : InShipWind(KnockbackMovement.Velocity(_data.Movement.KnockbackLevels[knockback.Level], knockback, knockback.Ticks + 1 + since, seconds),
+                State.Body is { Airborne: true }, seconds);
         return Blend(animated, velocity, since / (double)KnockbackParameters.ExitTicks);
     }
 }

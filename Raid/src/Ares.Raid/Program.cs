@@ -224,6 +224,33 @@ if (raidData.Data.Movement.KnockbackLevels.IsEmpty)
     log.Write(new JsonObject { ["warning"] = "nothing pushes players: the game data holds no knockback levels", ["file"] = GameTables.KnockbackLevels });
 }
 
+if (raidData.LacksDescenderThrust)
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "Powered Descenders can be carried but not used: the game data does not hold their thrust; extract the game data again",
+        ["file"] = GameTables.GadgetItems,
+    });
+}
+
+if (raidData.Data.Items.DeployableZiplines.IsEmpty)
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "Ziplines can be carried but not put up: the game data does not hold them; extract the game data again",
+        ["file"] = GameTables.DeployableZiplines,
+    });
+}
+
+if (raidData.LacksFrigateWind(condition))
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "no wind blows on the Frigate: the game data does not hold it; extract the game data again",
+        ["file"] = GameTables.MapConditions,
+    });
+}
+
 if (raidData.LacksTowerBoxes(condition))
 {
     log.Write(new JsonObject
@@ -233,12 +260,39 @@ if (raidData.LacksTowerBoxes(condition))
     });
 }
 
+if (raidData.LacksFrigateCannon(condition))
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "the Frigate has no cannon: the game data does not hold it; extract the game data again",
+        ["file"] = GameTables.MapConditions,
+    });
+}
+
+if (raidData.LacksFruitPlaces)
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "the fruit trees bear nothing: the game data does not hold where their fruit falls from; extract the game data again",
+        ["file"] = GameTables.LootContainerClasses,
+    });
+}
+
 if (raidData.LacksFlashFreezes)
 {
     log.Write(new JsonObject
     {
         ["warning"] = "the map has no flash freezes: the game data does not hold them; extract the game data again",
         ["file"] = MapTables.FlashFreezes(raidData.Map.WorldName),
+    });
+}
+
+if (raidData.LacksSpawnedHusks)
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "raids have only the wrecks of Rocketeers and Wasps the map itself places: the game data does not hold those of the spawners; extract the game data again",
+        ["file"] = GameTables.CrashedArcs,
     });
 }
 

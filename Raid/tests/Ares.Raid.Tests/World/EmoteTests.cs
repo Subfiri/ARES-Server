@@ -1,4 +1,5 @@
 using Ares.Common.GameData;
+using Ares.Common.Testing;
 using Ares.Raid.World;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
@@ -212,6 +213,22 @@ public sealed class EmoteTests
         Assert.Equal(first.Raid.GameData.Emotes.List[index], first.Member.Emote!.Emote);
         Assert.DoesNotContain(first.Channels.IgnoredCalls, call => call.Key.StartsWith("emote:undecodable", StringComparison.Ordinal));
         Assert.False(first.Channels.IgnoredCalls.ContainsKey(FunctionNames.ServerTryActivateAbilityWithEventData));
+    }
+
+    [Fact]
+    public void Raid_emotes_stay_on_the_default_wheel_instead_of_adding_every_emote()
+    {
+        EmoteCatalog catalog = new SyntheticGameData().With(content =>
+        {
+            EmoteTable table = content.Emotes;
+            EmoteDefinition first = table.Emotes[0];
+            EmoteDefinition extra = first with { AssetId = 8_000_003, TechnicalName = "DA_Emote_Synthetic_Extra", ObjectPath = "/Game/Synthetic/DA_Emote_Synthetic_Extra.DA_Emote_Synthetic_Extra" };
+            return content with { Emotes = table with { Emotes = [.. table.Emotes.Append(extra).OrderBy(e => e.TechnicalName, StringComparer.Ordinal)], DefaultWheel = [table.Emotes[0].AssetId] } };
+        }).Build().Emotes;
+
+        RaidEmotes raidEmotes = new(catalog);
+
+        Assert.Equal(["DA_Emote_Synthetic_Bow"], raidEmotes.List.Select(emote => emote.TechnicalName));
     }
 
     [Fact]

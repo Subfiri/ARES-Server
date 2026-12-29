@@ -11,11 +11,11 @@ using M = Ares.Structs.Game.World.DoorAnimationMembers;
 
 namespace Ares.GameDataExtract.World;
 
-/// <summary>A placed component that comes, goes or moves with the state of a door, of a bridge or of an ice wall.</summary>
-/// <param name="Door">Name of the actor of the door, bridge or wall.</param>
-/// <param name="Kind">What it is of the door, bridge or wall at its first place.</param>
-/// <param name="Placed">Its first place in the world: where the level has a part of a door, and a bridge flat.</param>
-/// <param name="Moved">Where it is in the world once the door or bridge has moved: a leaf open, or shut for one placed open, and a bridge upright.</param>
+/// <summary>A placed component that comes, goes or moves with the state of a door, of a bridge, of a lift or of an ice wall.</summary>
+/// <param name="Door">Name of the actor of the door, bridge, lift or wall.</param>
+/// <param name="Kind">What it is of the door, bridge, lift or wall at its first place.</param>
+/// <param name="Placed">Its first place in the world: where the level has a part of a door, a bridge flat, and a lift down.</param>
+/// <param name="Moved">Where it is in the world once the door, bridge or lift has moved: a leaf open, or shut for one placed open, a bridge upright, and a lift up.</param>
 internal readonly record struct PlacedDoorPart(string Door, DoorPartKind Kind, Transform Placed, Transform Moved);
 
 /// <summary>
@@ -24,11 +24,14 @@ internal readonly record struct PlacedDoorPart(string Door, DoorPartKind Kind, T
 /// of the animation's curves. A door that can swing both ways is read the way it swings for
 /// <see cref="DoorSwingDirection.Forward"/>. The barrier of a metro station is placed open instead, and its own animation
 /// shuts it. A bridge that moves (<see cref="MovableBridgeClasses.Bridges"/>) lies flat where its animation starts and stands
-/// upright where that ends; levels place bridges either way. Of an ice wall (<see cref="IceBlockerClasses.Blueprints"/>) other
+/// upright where that ends; levels place bridges either way. A lift (<see cref="MovableLiftClasses.Lifts"/>) is down and up
+/// there in the same way. Of an ice wall (<see cref="IceBlockerClasses.Blueprints"/>) other
 /// boxes are in the way while it is whole than once it is damaged.
 /// </summary>
 internal sealed class DoorPartReader
 {
+    private const int LocationDigits = 4;
+
     private static readonly PropertyBag s_noPicker = new(LootContainerBlueprintMembers.ComponentSelection, []);
 
     private readonly MapRuleSources _sources;
@@ -43,7 +46,7 @@ internal sealed class DoorPartReader
     }
 
     /// <summary>
-    /// What the component <paramref name="export"/>, placed at <paramref name="world"/>, is of a door, a bridge or an ice wall,
+    /// What the component <paramref name="export"/>, placed at <paramref name="world"/>, is of a door, a bridge, a lift or an ice wall,
     /// or <see langword="null"/> when it is of none or a part that never moves.
     /// </summary>
     /// <exception cref="InvalidDataException">The component's tags or the door's animation do not decode, or a track works in a way no known door uses.</exception>
@@ -57,7 +60,12 @@ internal sealed class DoorPartReader
         ZenExport actor = package.Exports[export.Outer.ExportIndex];
         if (PoweredActors.Is(package, actor.Class, MovableBridgeClasses.Bridges))
         {
-            return Moving(MovableBridgeClasses.Animation, DoorPartKind.FlatBridge, Animated(MovableBridgeClasses.Animation, atEnd: false));
+            return Moving(MovableBridgeClasses.Animation, DoorPartKind.FlatBridge, Animated(package, actor, export, MovableBridgeClasses.Animation, atEnd: false) ?? world);
+        }
+
+        if (PoweredActors.Is(package, actor.Class, MovableLiftClasses.Lifts))
+        {
+            return Moving(MovableLiftClasses.Animation, DoorPartKind.LoweredLift, Animated(package, actor, export, MovableLiftClasses.Animation, atEnd: false) ?? world);
         }
 
         if (PoweredActors.Is(package, actor.Class, IceBlockerClasses.Blueprints))
@@ -85,23 +93,36 @@ internal sealed class DoorPartReader
         // The part at its first place, with where an animation of its actor moves it to; null when it stays.
         PlacedDoorPart? Moving(string animation, DoorPartKind kind, Transform placed)
         {
-            Transform moved = Animated(animation, atEnd: true);
+            Transform moved = Animated(package, actor, export, animation, atEnd: true) ?? world;
             return moved == placed ? null : new PlacedDoorPart(actor.Name, kind, placed, moved);
-        }
-
-        // Where an animation of the actor has the part at its start or its end.
-        Transform Animated(string animation, bool atEnd)
-        {
-            (CookedPackage, int, bool) key = (package, actor.Index, atEnd);
-            IReadOnlyDictionary<int, RelativePlace> places = _movedPlaces.TryGetValue(key, out IReadOnlyDictionary<int, RelativePlace>? known)
-                ? known
-                : (_movedPlaces[key] = MovedPlaces(package, actor, package.Child(actor.Index, animation), atEnd));
-            return places.Count == 0 ? world : _scenes.WorldTransform(package, export, places);
         }
     }
 
+    /// <summary>Where a component of a placed actor is in the world while an animation of that actor is at its start and at its end, rounded.</summary>
+    /// <param name="component">The component.</param>
+    /// <param name="animation">Name of the component that moves the actor's parts.</param>
+    /// <exception cref="InvalidDataException">The animation does not decode, or a track works in a way no known door uses.</exception>
+    public (Vector3D Start, Vector3D End) Places(ExportRef component, string animation)
+    {
+        ZenExport actor = component.Package.Exports[component.Export.Outer.ExportIndex];
+        return (Place(atEnd: false), Place(atEnd: true));
+
+        Vector3D Place(bool atEnd) => DecimalRounding.Round(
+            (Animated(component.Package, actor, component.Export, animation, atEnd) ?? _scenes.WorldTransform(component.Package, component.Export)).Translation, LocationDigits);
+    }
+
+    // Where an animation of the actor has a component at its start or its end; null when it moves nothing.
+    private Transform? Animated(CookedPackage package, ZenExport actor, ZenExport component, string animation, bool atEnd)
+    {
+        (CookedPackage, int, bool) key = (package, actor.Index, atEnd);
+        IReadOnlyDictionary<int, RelativePlace> places = _movedPlaces.TryGetValue(key, out IReadOnlyDictionary<int, RelativePlace>? known)
+            ? known
+            : (_movedPlaces[key] = MovedPlaces(package, actor, package.Child(actor.Index, animation), atEnd));
+        return places.Count == 0 ? null : _scenes.WorldTransform(package, component, places);
+    }
+
     /// <summary>
-    /// The seconds a door takes to open or to close, or a bridge to move: the latest key of the curves of its animation, over
+    /// The seconds a door takes to open or to close, or a bridge or a lift to move: the latest key of the curves of its animation, over
     /// that animation's play speed.
     /// </summary>
     /// <param name="sources">What the level refers to.</param>

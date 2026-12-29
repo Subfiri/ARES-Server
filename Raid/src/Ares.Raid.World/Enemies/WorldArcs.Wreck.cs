@@ -31,6 +31,10 @@ public sealed partial class WorldArcs
     /// <param name="arc">The ARC.</param>
     public bool WreckAtRest(WorldArc arc) => IsWreck(arc) && _motions[arc.Index] is { Hit: not { AtRest: false }, Ground: not { AtRest: false } };
 
+    /// <summary>Whether an ARC is a wreck at rest whose loose parts lie still too.</summary>
+    /// <param name="arc">The ARC.</param>
+    public bool WreckAndPartsAtRest(WorldArc arc) => WreckAtRest(arc) && _motions[arc.Index].Pieces is not { Moving: true };
+
     /// <summary>Lets the wrecks, the parts that came off ARCs, the sleeping balls and the crawling ARCs fall that were on placed bodies that are gone.</summary>
     /// <param name="gone">The bodies (<see cref="Collision.DoorCollision.TakeGone"/>).</param>
     /// <param name="now">Raid clock, in seconds.</param>
@@ -94,7 +98,14 @@ public sealed partial class WorldArcs
     public Vector3D WreckLocation(WorldArc arc, int index)
     {
         ArgumentNullException.ThrowIfNull(arc);
-        return (arc.Class.OtherSearchedParts.Count > 0 ? _motions[arc.Index].Ground?.PartMiddle(SearchedPartId(arc, index)) : null) ?? WreckLocation(arc);
+        if (arc.Class.OtherSearchedParts.Count == 0)
+        {
+            return WreckLocation(arc);
+        }
+
+        ArcMotion motion = _motions[arc.Index];
+        int part = SearchedPartId(arc, index);
+        return motion.Ground?.PartMiddle(part) ?? motion.Pieces?.Middle(part) ?? WreckLocation(arc);
     }
 
     /// <summary>Where a part of an ARC is.</summary>

@@ -31,6 +31,7 @@ namespace Ares.Common.Game.Content;
 /// <param name="Staggers">Which parts make it stagger when they break, for an ARC that does.</param>
 /// <param name="Lasers">When it fires which of its lasers, for an ARC with any.</param>
 /// <param name="Shield">When it puts up its shield, for an ARC with one.</param>
+/// <param name="Barrage">Its barrage, for a standing ARC that shells the ground instead of shooting at a target.</param>
 internal sealed record ArcDocument(
     [property: JsonPropertyName("awareness")] ArcAwarenessDocument Awareness,
     [property: JsonPropertyName("damage")] ArcDamageProfileDocument Damage,
@@ -56,7 +57,8 @@ internal sealed record ArcDocument(
     [property: JsonPropertyName("throwOff")] ArcThrowOffDocument? ThrowOff = null,
     [property: JsonPropertyName("staggers")] IReadOnlyList<ArcStaggerDocument>? Staggers = null,
     [property: JsonPropertyName("lasers")] ArcLaserDocument? Lasers = null,
-    [property: JsonPropertyName("shield")] ArcShieldDocument? Shield = null)
+    [property: JsonPropertyName("shield")] ArcShieldDocument? Shield = null,
+    [property: JsonPropertyName("barrage")] ArcBarrageDocument? Barrage = null)
 {
     /// <summary>What is wrong with the sections it has, or null when they go together.</summary>
     [JsonIgnore]
@@ -68,8 +70,9 @@ internal sealed record ArcDocument(
         { Crawling.Skirmish: null, Shooting: not null } => "has crawling with shooting, which needs a skirmish",
         { Crawling.Skirmish: not null, Shooting: null } => "has a skirmish, which needs shooting",
         { Crawling: not null, Shooting: not null } and ({ Pounce: not null } or { Shrapnel: not null }) => "has shooting and another weapon, but an ARC uses one",
-        { Shooting: null, Flame: null, SelfDestruct: null, Reinforcement: null, Pounce: null, Ram: null, Shrapnel: null, Shockwaves: null, Jump: null, Stomp: null, Trample: null } =>
-            "needs shooting, flame, ram, selfDestruct, reinforcement, pounce, shrapnel, shockwaves, jump, stomp or trample",
+        { Barrage: not null } and ({ Standing: null } or { Shooting: not null }) => "has barrage, which needs standing and goes with no shooting",
+        { Shooting: null, Flame: null, SelfDestruct: null, Reinforcement: null, Pounce: null, Ram: null, Shrapnel: null, Shockwaves: null, Jump: null, Stomp: null, Trample: null, Barrage: null } =>
+            "needs shooting, flame, ram, selfDestruct, reinforcement, pounce, shrapnel, shockwaves, jump, stomp, trample or barrage",
         { Jump: not null, Walking: null } => "has jump, which needs walking",
         { Stomp: not null, Walking: null } => "has stomp, which needs walking",
         { Lasers: not null } and ({ Walking: null } or { Walking.Head: null } or { Shooting: null }) => "has lasers, which need walking with a head, and shooting",
@@ -86,7 +89,7 @@ internal sealed record ArcDocument(
         { Ram: not null, Rolling: null, Walking: null } => "has ram, which needs rolling or walking",
         { Ram.Gait: null, Rolling: not null } => "has ram without a gait",
         { Ram.Gait: not null, Rolling: null } or { Ram.AwayDistance: > 0, Rolling: null } => "has ram with a gait or awayDistance, which need rolling",
-        { Standing: not null, Shooting: null } => "has standing, which needs shooting",
+        { Standing: not null, Shooting: null, Barrage: null } => "has standing, which needs shooting or barrage",
         _ => null,
     };
 

@@ -117,12 +117,13 @@ public sealed class GrenadeBunches
 
     /// <summary>Tells a client that the grenade exploded so it plays its detonation effects.</summary>
     /// <param name="channel">Channel index.</param>
+    /// <param name="impact">Whether it went off on impact rather than on its fuse.</param>
     /// <returns>The bunch.</returns>
-    public ChannelBunch ExplodeBunch(int channel) =>
+    public ChannelBunch ExplodeBunch(int channel, bool impact = false) =>
         Bunches.Actor(channel, _replication.Calls().Call(
             ClassPaths.GrenadeWorldItem,
             ArcGrenades.Destroy,
-            new Dictionary<string, object?> { [PropertyNames.DestructionTriggerType] = ArcGrenades.Exploded },
+            new Dictionary<string, object?> { [PropertyNames.DestructionTriggerType] = impact ? ArcGrenades.Impact : ArcGrenades.Exploded },
             RpcDirection.Multicast));
 
     private static RepMovement Movement(RaidGrenade grenade) =>

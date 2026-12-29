@@ -9,11 +9,12 @@ namespace Ares.GameDataExtract.Items;
 /// Reads the gadget items of the catalogue (<see cref="GadgetItemDefinition"/>): every item whose class derives from
 /// <c>UGadgetItem</c>, with its <c>ActivationCost</c>, <c>ContinuousCost</c>, <c>GrantedAbility</c>, activation
 /// delay/cost flags, and <c>UGameplayAbilityItem</c> stop/cancel flags, or what its script class sets where its chain
-/// stores none (<see cref="GadgetItemDefaults"/>).
+/// stores none (<see cref="GadgetItemDefaults"/>). A Powered Descender comes with its thrust and wear (<see cref="PoweredDescender"/>).
 /// </summary>
 internal static class GadgetItemReader
 {
     private const string GadgetScriptClass = "UGadgetItem";
+    private const string DataAssetScript = "UItemDataAsset";
     private const string ActivationCostMember = "ActivationCost";
     private const string ContinuousCostMember = "ContinuousCost";
     private const string GrantedAbilityMember = "GrantedAbility";
@@ -32,8 +33,35 @@ internal static class GadgetItemReader
     [
         .. items.Where(item => sources.Derives(item.Class.ScriptClass, GadgetScriptClass))
             .OrderBy(item => item.Row.TechnicalName, StringComparer.Ordinal)
-            .Select(item => Definition(sources, item.Row.TechnicalName, item.Class.Path, item.Class.ScriptClass, classes.Defaults(item.Class), GrantedAbility(sources, item.Class))),
+            .Select(item =>
+            {
+                PropertyBag values = classes.Defaults(item.Class);
+                return Definition(sources, item.Row.TechnicalName, item.Class.Path, item.Class.ScriptClass, values, GrantedAbility(sources, item.Class)) with
+                {
+                    Descender = item.Class.ScriptClass == PoweredDescender.ScriptClass ? Descender(sources, values, item.Values) : null,
+                };
+            }),
     ];
+
+    /// <summary>What a Powered Descender does while it is used.</summary>
+    /// <param name="sources">The item sources.</param>
+    /// <param name="values">The resolved class default object of its item class.</param>
+    /// <param name="asset">The members of its item asset.</param>
+    /// <exception cref="InvalidDataException">A member holds a value of the wrong type.</exception>
+    public static PoweredDescender Descender(ItemSources sources, PropertyBag values, PropertyBag asset)
+    {
+        PoweredDescender defaults = PoweredDescender.Default;
+        return new PoweredDescender(
+            Number("BaseUpwardsVelocity", defaults.UpwardsAcceleration),
+            Number("MaxUpwardsVelocity", defaults.MaxUpwardsAcceleration),
+            Number("UpwardsVelocityIncrement", defaults.UpwardsAccelerationPerSecond),
+            Number("SlowRampVelocityThreshold", defaults.SlowFallVelocity),
+            Number("SlowRampMultiplier", defaults.SlowFallShare),
+            Number("SidewaysVelocityIncrement", defaults.SidewaysAcceleration),
+            sources.Number(asset, DataAssetScript, "DurabilityConsumedPerSecondWhileUsed", defaults.WearPerSecond));
+
+        double Number(string member, double fallback) => sources.Number(values, PoweredDescender.ScriptClass, member, fallback);
+    }
 
     /// <summary>
     /// A gadget from the resolved class default object <paramref name="values"/> of its item class and the class path of the

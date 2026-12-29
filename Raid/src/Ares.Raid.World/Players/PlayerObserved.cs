@@ -159,6 +159,7 @@ internal sealed class PlayerObserved : IPlayerFamily
                 observed = ShowHits(player, sender, other, member.Hits, pawnChannel, observed);
                 observed = ShowEmote(raid, sender, other, member.Emote, pawnChannel, observed);
                 observed = ShowFieldWork(raid, sender, other, member.FieldWork, pawnChannel, observed);
+                observed = ShowHealingCloud(raid, sender, member.RevivalCloud, pawnChannel, observed);
                 observed = ShowGadgetAbility(raid, sender, other, member.Weapons.ActiveGadget?.GrantedAbility, pawnChannel, observed);
                 observed = observed with { Life = ObservedLife.Show(raid, sender, other, member, pawnChannel, observed.Life, raid.WorldSeconds(now)) };
                 observed = observed with { Hands = observed.Hands.Show(raid, sender, other, member.Id, pawnChannel) };
@@ -250,6 +251,7 @@ internal sealed class PlayerObserved : IPlayerFamily
             HitCursor = member.Hits.End,
             // What the character crafted, salvaged and repaired before it showed up is not played again.
             FieldWork = member.FieldWork with { Crafting = false },
+            HealingCloudSequence = member.RevivalCloud?.EffectSequence ?? 0,
             Life = ObservedLife.Opened(health, weight),
             Hands = ShownHands.Opened(raid.Carryables.Hands(member.Id)),
             Stamina = new ShownStamina(stamina),
@@ -399,6 +401,18 @@ internal sealed class PlayerObserved : IPlayerFamily
 
         sender.Queue(Bunches.Actor(channel, raid.State.FieldWorkChange(other, observed.FieldWork, state, raid.GameData.FieldWork.CraftingTag)));
         return observed with { FieldWork = state };
+    }
+
+    // Plays Cloud of Renewal's healing cloud effect on this observed pawn whenever its owner triggers a new cloud.
+    private static ObservedPlayer ShowHealingCloud(RaidWorld raid, ReliableSender sender, RevivalHealingCloud? cloud, int channel, ObservedPlayer observed)
+    {
+        if (cloud is null || cloud.EffectSequence == observed.HealingCloudSequence)
+        {
+            return observed;
+        }
+
+        sender.Queue(Bunches.Actor(channel, raid.State.HealingCloudEffectCall(cloud.LastEffectDuration).Write));
+        return observed with { HealingCloudSequence = cloud.EffectSequence };
     }
 
     // Grants or clears an active gadget's GrantedAbility on the observed character's ability system so other players see
@@ -592,6 +606,8 @@ internal sealed class PlayerObserved : IPlayerFamily
         public PlayerEmote? Emote { get; init; }
 
         public FieldWorkState FieldWork { get; init; } = FieldWorkState.None;
+
+        public int HealingCloudSequence { get; init; }
 
         public string? GadgetAbility { get; init; }
 

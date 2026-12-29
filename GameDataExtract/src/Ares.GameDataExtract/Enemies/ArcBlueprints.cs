@@ -6,7 +6,7 @@ using Ares.Structs.Core.Assets;
 
 namespace Ares.GameDataExtract.Enemies;
 
-/// <summary>A static mesh part of an ARC's style, which no bone of its skeletal mesh is.</summary>
+/// <summary>A static mesh or a proxy without any that is a part of an ARC's style, which no bone of its skeletal mesh is.</summary>
 /// <param name="Name">The name of its component.</param>
 /// <param name="Tags">Its tags.</param>
 /// <param name="Socket">The socket or bone of the skeletal mesh it is attached to; null when the style names none.</param>
@@ -22,6 +22,7 @@ internal sealed class ArcBlueprints
     public const string SkeletalMeshClass = "/Script/Engine.SkeletalMesh";
 
     private const string StaticMeshPartClass = "/Script/Angelscript.StaticMeshStyleComponent";
+    private const string ProxyPartClass = "/Script/EmbarkConstructable.ConstructableStyleProxyComponent";
     private const string PartTagsMember = "PartTags";
     private const string DefaultPrefix = "Default__";
     private const string TemplateSuffix = "_GEN_VARIABLE";
@@ -29,6 +30,10 @@ internal sealed class ArcBlueprints
 
     /// <summary>The native base class of a static mesh style component, whose first member holds its part's tags.</summary>
     private static readonly StructSchema s_staticMeshPart = new("ConstructableStaticMeshStyleComponent",
+        [new PropertyField(PartTagsMember, PropertyType.StructOf(EngineStructs.GameplayTagContainer))]);
+
+    /// <summary>The native class of a style proxy component, whose first member holds its part's tags too; no script class adds to it.</summary>
+    private static readonly StructSchema s_proxyPart = new("ConstructableStyleProxyComponent",
         [new PropertyField(PartTagsMember, PropertyType.StructOf(EngineStructs.GameplayTagContainer))]);
 
     private readonly ItemSources _sources;
@@ -189,7 +194,8 @@ internal sealed class ArcBlueprints
 
     /// <summary>
     /// The static mesh parts of a style: the static mesh style components of the style class and its parent
-    /// Blueprint classes, which are parts beside the skeletal mesh's bones. A component a class overrides counts once.
+    /// Blueprint classes, which are parts beside the skeletal mesh's bones. A style proxy component, which has tags and a
+    /// place but no mesh, counts like one. A component a class overrides counts once.
     /// </summary>
     /// <exception cref="InvalidDataException">A component's tags or its place do not decode.</exception>
     public IReadOnlyList<StaticPart> StaticParts(ExportRef styleClass)
@@ -198,9 +204,12 @@ internal sealed class ArcBlueprints
         Dictionary<string, IReadOnlyList<string>> tags = new(StringComparer.Ordinal);
         foreach (ExportRef type in ClassChain(styleClass))
         {
-            foreach (ZenExport export in type.Package.Exports.Where(export => _sources.Packages.ScriptPath(export.Class) == StaticMeshPartClass && !tags.ContainsKey(export.Name)))
+            foreach (ZenExport export in type.Package.Exports.Where(export => !tags.ContainsKey(export.Name)))
             {
-                tags[export.Name] = PartTags(new ExportRef(type.Package, export));
+                if (_sources.Packages.ScriptPath(export.Class) is (StaticMeshPartClass or ProxyPartClass) and var kind)
+                {
+                    tags[export.Name] = PartTags(new ExportRef(type.Package, export), kind == ProxyPartClass ? static _ => s_proxyPart : Scripted);
+                }
             }
 
             foreach (PropertyBag node in ConstructionNodes.Read(type.Package))
@@ -215,15 +224,16 @@ internal sealed class ArcBlueprints
         return [.. tags.Select(part => Part(part.Key.EndsWith(TemplateSuffix, StringComparison.Ordinal) ? part.Key[..^TemplateSuffix.Length] : part.Key, part.Value))];
 
         StaticPart Part(string name, IReadOnlyList<string> own) => new(name, own, sockets.GetValueOrDefault(name));
+
+        StructSchema Scripted(ExportRef component) => _sources.ChainOf(component) is var script ? new StructSchema(script.Name, script.Members, s_staticMeshPart) : s_staticMeshPart;
     }
 
-    /// <summary>The tags the static mesh style component <paramref name="component"/> or its nearest archetype storing any gives its part.</summary>
-    private string[] PartTags(ExportRef component)
+    /// <summary>The tags the style component <paramref name="component"/> or its nearest archetype storing any gives its part.</summary>
+    private string[] PartTags(ExportRef component, Func<ExportRef, StructSchema> schemaOf)
     {
         foreach (ExportRef archetype in _sources.Defaults.Archetypes(component))
         {
-            StructSchema script = _sources.ChainOf(archetype);
-            PropertyBag own = PropertyReader.ReadPrefix(archetype.Package, CookedPackage.StartOf(archetype.Export), new StructSchema(script.Name, script.Members, s_staticMeshPart), out _);
+            PropertyBag own = PropertyReader.ReadPrefix(archetype.Package, CookedPackage.StartOf(archetype.Export), schemaOf(archetype), out _);
             if (own.Contains(PartTagsMember))
             {
                 return own.Get<string[]>(PartTagsMember);

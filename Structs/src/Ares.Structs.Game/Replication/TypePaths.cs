@@ -22,10 +22,13 @@ public static class ClassPaths
     public const string BpPowerStationC = "/Game/Pioneer/Environment/Props/Interactables/PowerStation_01/BP_PowerStation.BP_PowerStation_C";
     public const string BpPowerStationCleanC = "/Game/Pioneer/Environment/Props/Interactables/PowerStation_01/BP_PowerStation_Clean.BP_PowerStation_Clean_C";
     public const string BpFlashFreezeLightC = "/Game/Pioneer/GameMode/DynamicEvents/BP_FlashFreezeLight.BP_FlashFreezeLight_C";
+    public const string BpSignalButtonC = "/Game/Pioneer/Interactables/Puzzles/BP_SignalButton.BP_SignalButton_C";
     public const string BpSignalDropzoneC = "/Game/Pioneer/Interactables/Puzzles/BP_SignalDropzone.BP_SignalDropzone_C";
     public const string BpSignalMultiDropzoneC = "/Game/Pioneer/Interactables/Puzzles/BP_SignalMultiDropzone.BP_SignalMultiDropzone_C";
+    public const string BpSignalRelayQuadC = "/Game/Pioneer/Interactables/Puzzles/BP_SignalRelay_Quad.BP_SignalRelay_Quad_C";
     public const string BpSignalRelayTripleC = "/Game/Pioneer/Interactables/Puzzles/BP_SignalRelay_Triple.BP_SignalRelay_Triple_C";
     public const string BpPickupBaseC = "/Game/Pioneer/Items/BP_PickupBase.BP_PickupBase_C";
+    public const string BpWItemDeployableBarricadeC = "/Game/Pioneer/Items/Deployables/DeployableBarricade/BP_WItem_DeployableBarricade.BP_WItem_DeployableBarricade_C";
     public const string BpItemBattleRifleBreachAction01C = "/Game/Pioneer/Items/Firearms/BattleRifle_BreachAction_01/BP_Item_BattleRifle_BreachAction_01.BP_Item_BattleRifle_BreachAction_01_C";
     public const string BpUnarmedItemC = "/Game/Pioneer/Items/Misc/Unarmed/BP_UnarmedItem.BP_UnarmedItem_C";
     public const string BpMobilityGadgetSnapHookC = "/Game/Pioneer/Items/MobilityGadgets/SnapHook/BP_MobilityGadget_SnapHook.BP_MobilityGadget_SnapHook_C";
@@ -37,6 +40,7 @@ public static class ClassPaths
     public const string AnnouncementHandlerComponent = "/Script/Angelscript.AnnouncementHandlerComponent";
     public const string AutobotModule = "/Script/Angelscript.AutobotModule";
     public const string AutobotModuleMovement = "/Script/Angelscript.AutobotModuleMovement";
+    public const string BarricadeWorldItem = "/Script/Angelscript.BarricadeWorldItem";
     public const string BaseInteractionComponent = "/Script/Angelscript.BaseInteractionComponent";
     public const string BlizzardWind = "/Script/Angelscript.BlizzardWind";
     public const string BlizzardWindCharacterComponent = "/Script/Angelscript.BlizzardWindCharacterComponent";
@@ -182,11 +186,13 @@ public static class ClassPaths
     public const string SalvageExtractionPointMetro = "/Script/Angelscript.SalvageExtractionPoint_Metro";
     public const string SalvageExtractionPointMinor = "/Script/Angelscript.SalvageExtractionPoint_Minor";
     public const string SequencePuzzleRelay = "/Script/Angelscript.SequencePuzzleRelay";
+    public const string SignalButton = "/Script/Angelscript.SignalButton";
     public const string SignalComponent = "/Script/Angelscript.SignalComponent";
     public const string SignalDropzone = "/Script/Angelscript.SignalDropzone";
     public const string SignalRelay = "/Script/Angelscript.SignalRelay";
     public const string SimpleDoorActor = "/Script/Angelscript.SimpleDoorActor";
     public const string SimpleLootActivity = "/Script/Angelscript.SimpleLootActivity";
+    public const string SkeletalMeshStyleWorldItem = "/Script/Angelscript.SkeletalMeshStyleWorldItem";
     public const string SnaphookItem = "/Script/Angelscript.SnaphookItem";
     public const string SpawnOrchestrator = "/Script/Angelscript.SpawnOrchestrator";
     public const string StandardInteractionComponent = "/Script/Angelscript.StandardInteractionComponent";

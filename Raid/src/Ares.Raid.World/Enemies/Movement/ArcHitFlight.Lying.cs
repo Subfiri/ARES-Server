@@ -14,7 +14,8 @@ public sealed partial class ArcHitFlight
     // Fewer working thrusters than this cannot hold it up and level.
     private const int ThrustersToFly = 3;
 
-    private readonly ArcBodyCorners? _corners;
+    // Those of its whole body, and once it has no power those of its wreck.
+    private ArcBodyCorners? _corners;
 
     // Whether it can only fall and lie.
     private bool Falls => !_controller.Powered || _thrusters.Count - _controller.BrokenThrusters < ThrustersToFly;

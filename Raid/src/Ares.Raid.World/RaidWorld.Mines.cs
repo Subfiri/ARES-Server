@@ -30,11 +30,19 @@ public sealed partial class RaidWorld
     /// <summary>What clients are sent about the mines.</summary>
     public MineBunches MineBunches { get; }
 
-    // Where a raider who looks somewhere can put a mine or a beacon down; null while the client says no view, or in a raid without
-    // collision. A beacon goes nowhere in a raid that opens none of its panels, or that has as many as clients can be shown.
-    internal MinePlacing? PlacingFor(CameraView? view, double now) => view is { } looks && Collision is not null
+    // Where a raider who looks somewhere can put a mine, a barricade, a zipline or a beacon down; null while the client says no view, or in
+    // a raid without collision. A beacon goes nowhere in a raid that opens none of its panels, or that has as many as clients can be shown,
+    // a zipline nowhere while the client does not say where the raider stands. No anchor of one stands on the Frigate.
+    internal MinePlacing? PlacingFor(CameraView? view, double now, Vector3D? feet = null) => view is { } looks && Collision is not null
         ? new MinePlacing(Collision, looks, StandingRaiders, WorldSeconds(now),
             BeaconPanels is { Opens: true } && Beacons.All.Count < Channels.BeaconDrops.Count ? Beacons.Standing(WorldSeconds(now)) : null)
+        {
+            Barricades = [.. Barricades.Live],
+            Arcs = ArcIn,
+            Feet = feet,
+            ArcBetween = ArcBetween,
+            NoAnchorOn = Frigate?.Arrival.Package,
+        }
         : null;
 
     // Sets up a mine a raider put down.
@@ -126,7 +134,7 @@ public sealed partial class RaidWorld
 
         if (mine.Mine.Burst.Push is { } push)
         {
-            Shove(mine.Location, push, GameData.Mines.PushesThroughWalls);
+            Shove(mine.Owner.Id, mine.Location, push, GameData.Mines.PushesThroughWalls);
         }
 
         if (GasClouds.Of(mine.Mine.Burst.Leaves) is { } cloud)
@@ -144,7 +152,7 @@ public sealed partial class RaidWorld
         double now = Clock();
         foreach (ReachedPlayer reached in raiders ? reach?.Players ?? [] : [])
         {
-            if (Unsheltered(reached.Target) is { } player && (blast.HurtsOwner || player.Id != owner.Id))
+            if (Unsheltered(reached.Target) is { } player && (blast.HurtsOwner || player.Id != owner.Id) && CanHinder(owner.Id, player))
             {
                 player.Electrification.Electrify(WorldSeconds(now), ElectrifiedEffects.JoltMineStun);
             }
@@ -158,7 +166,7 @@ public sealed partial class RaidWorld
     }
 
     // Pushes everyone around a mine or a drop away from it, its owner and their squad too. An ARC does not learn from it whose it was.
-    private void Shove(Vector3D place, JumpMinePush push, bool throughWalls)
+    private void Shove(long owner, Vector3D place, JumpMinePush push, bool throughWalls)
     {
         double radius = ForceMagnitudes.Radius(push.Reach);
         if (Arcs.Around(place, radius, throughWalls) is not { } reach)
@@ -169,7 +177,10 @@ public sealed partial class RaidWorld
         BlastPush strength = push.Weakens ? BlastPush.Even(radius, push.Force, ForceMagnitude.VerySmall) : new BlastPush(radius, [new BlastPushStep(double.PositiveInfinity, push.Force)]);
         foreach (ReachedPlayer reached in reach.Players)
         {
-            Unsheltered(reached.Target)?.Shove(new Push(strength.At(Double3.From(reached.Way).Length()), reached.Way));
+            if (Unsheltered(reached.Target) is { } player && CanHinder(owner, player))
+            {
+                player.Shove(new Push(strength.At(Double3.From(reached.Way).Length()), reached.Way));
+            }
         }
 
         foreach (ReachedArc reached in reach.Arcs)

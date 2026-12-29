@@ -85,6 +85,12 @@ public sealed record ArcPhysicsProfile(
     /// </summary>
     public IReadOnlyList<Vector3D> Corners { get; init; } = [];
 
+    /// <summary>
+    /// The outermost points of what is left of its body once it is dead and its loose parts came off, on which its wreck
+    /// lies; empty when that lies on <see cref="Corners"/> too.
+    /// </summary>
+    public IReadOnlyList<Vector3D> WreckCorners { get; init; } = [];
+
     /// <summary>Strongest force one thruster pushes with, in kg·cm/s², or null for no limit.</summary>
     public double? MaxThrusterForce { get; init; }
 

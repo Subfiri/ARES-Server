@@ -100,8 +100,10 @@ public sealed record LootContainer(int Index, LootContainerSource Source, Vector
         return rules.RevealDelaySeconds(Id, Tag is null ? [] : [Tag]) ?? Class.OpenDelaySeconds;
     }
 
-    // A place seen from the container, in the world.
-    private Vector3D At(Vector3D place)
+    /// <summary>A place given relative to the container, in the world.</summary>
+    /// <param name="place">The place, seen from the container.</param>
+    /// <returns>Its world location.</returns>
+    public Vector3D At(Vector3D place)
     {
         Vector3D offset = Rotation.Rotate(place);
         return new Vector3D(Location.X + offset.X, Location.Y + offset.Y, Location.Z + offset.Z);

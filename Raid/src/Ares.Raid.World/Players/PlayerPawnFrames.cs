@@ -358,13 +358,20 @@ internal sealed partial class PlayerPawnFrames
             WorldActor pawn = raid.State.Actor(actors.Pawn);
             double yaw = pawn.Rotation.Yaw * Math.PI / 180;
             long timeOffset = TimeOffsetAt(raid, frame, now);
-            PawnMotion spawned = new(pawn.Location, Yaw: yaw) { Cold = cold, Grabbed = grabbed, Wind = raid.Hazards.WindOn(pawn.Location, raid.WorldSeconds(now)) };
+            PawnMotion spawned = new(pawn.Location, Yaw: yaw)
+            {
+                Cold = cold,
+                Grabbed = grabbed,
+                Wind = raid.Hazards.WindOn(pawn.Location, raid.WorldSeconds(now)),
+                OnFrigateRound = raid.Frigate?.WindOn(pawn.Location, raid.WorldSeconds(now), null) is not null,
+            };
             state = PawnBlackboardFrames.State(raid.GameData.Data, frame, spawned, focus, member.Inventory.InitialBlackboard, member.Weapons.Variables(frame, weaponObjects),
                 timeOffset, emptySlots: member.Weapons.EmptyItemSlots(frame), skills: member.Skills.InFrames);
             Movement = new PlayerMovement(raid.GameData.Data, raid.GameData.Map, frame, pawn.Location, yaw, raid.Collision, stamina: member.Stamina, left: member.StaminaLeft,
                 skills: SkilledCharacter.Movement(member.Skills))
             {
                 Wind = raid.Hazards.Wind,
+                Frigate = raid.Frigate,
                 RamTargets = sweep => raid.MeleeHits.Rammed(member, sweep),
                 TimeOffset = timeOffset,
             };

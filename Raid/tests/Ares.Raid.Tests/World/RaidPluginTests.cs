@@ -7,10 +7,12 @@ using Ares.Common.Logging;
 using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Plugins;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
 using Ares.Structs.Net.GameplayTags;
@@ -112,6 +114,47 @@ public sealed class RaidPluginTests : IDisposable
 
         // One who is not of the raid cannot be asked about.
         Assert.False(shooter.Raid.CanHurt(99, victim.Member));
+
+        // The ceasefire alone keeps nobody from pushing another.
+        Assert.Equal(answer != false, shooter.Raid.CanHinder(shooter.Member.Id, victim.Member));
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Mines_push_and_stun_others_unless_a_plugin_says_no(bool? answer, bool hinders)
+    {
+        JumpMineDefinition? pushing = TestGameData.Data.Items.JumpMines.FirstOrDefault(mine => mine.Burst.Push is not null);
+        JumpMineDefinition? stunning = TestGameData.Data.Items.JumpMines.FirstOrDefault(mine => mine.Burst.Blast is { Damage: null, Effects.Count: > 0 });
+        Assert.SkipWhen(pushing is null || stunning is null, "The game data has no mine that pushes or none that stuns.");
+        (ScriptedPlayer shooter, ScriptedPlayer victim) = Pair(Plugins(new Says(answer)));
+        (_, double at) = victim.Settle(30, 100);
+        Vector3D feet = victim.Member.Spawn.Location;
+        foreach (JumpMineDefinition kind in new[] { pushing, stunning })
+        {
+            Vector3D place = feet with { X = feet.X + 200 };
+            RoundShooter owner = new(shooter.Member.Id, checked((uint)shooter.Player.Pawn), 0, place, false);
+            RaidMine mine = shooter.Raid.Mines.Place(owner, new PlacedMine(kind, new DeployPlacement(place, default), 0), shooter.Raid.WorldSeconds(at));
+            Pass(8, () => false);
+            Assert.True(shooter.Raid.Mines.Hit(mine.Index, 1000, shooter.Member.Id, shooter.Raid.WorldSeconds(at)));
+            Pass(40, () => shooter.Raid.Mines.All[mine.Index].Gone);
+            Assert.True(shooter.Raid.Mines.All[mine.Index].Gone);
+        }
+
+        Assert.Equal(hinders, victim.Member.TakePush().Counts);
+        Assert.Equal(hinders, victim.Member.Electrification.IsStunned(shooter.Raid.WorldSeconds(at)));
+        Assert.True(shooter.Raid.CanHinder(victim.Member.Id, victim.Member));
+        return;
+
+        // Only the shooter's client is served, so that the push stays with the victim.
+        void Pass(int steps, Func<bool> done)
+        {
+            for (int step = 0; step < steps && !done(); step++)
+            {
+                shooter.Service(at += 0.05);
+            }
+        }
     }
 
     [Fact]

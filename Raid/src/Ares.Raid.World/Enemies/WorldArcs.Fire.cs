@@ -185,6 +185,11 @@ public sealed partial class WorldArcs
             return LaserAim(arc, laser);
         }
 
+        if (_motions[arc.Index] is { Ground: ArcStanding { Shells: { } next } } shelling && shelling.Abilities.OfType<ArcBarraging>().FirstOrDefault() is { } barrage)
+        {
+            return IsWreck(arc) ? ArcTurretAim.None : BarrageAim(arc, barrage, next);
+        }
+
         if (_motions[arc.Index].Gun is not { Fires: true, Control: var control })
         {
             return _motions[arc.Index] is { Ground: ArcStanding standing, Gun: { } resting } && !IsWreck(arc) ? RestingAim(arc, standing, resting.Control) : ArcTurretAim.None;
@@ -194,6 +199,14 @@ public sealed partial class WorldArcs
         int mode = control.Locked ? ArcTurretAim.Locked : ArcTurretAim.Tracking;
         return new ArcTurretAim([.. control.Weapon.PartIds.Select(part => new ArcGunAim(part, mode, control.AimPoint,
             (ArcTurretAim.NeutralOffset, ArcTurretAim.NeutralOffset, ArcTurretAim.NeutralOffset), control.Stamp, target, arc.Class.TurretAimKind))]);
+    }
+
+    // Its gun turns to the next place of its barrage, and stays on the last one afterwards.
+    private ArcTurretAim BarrageAim(WorldArc arc, ArcBarraging barrage, Vector3D place)
+    {
+        int stamp = AimStamp(ArcPartFacing.StampsPerSecond, rests: barrage.Idle);
+        return new ArcTurretAim([new ArcGunAim(arc.Class.BarrageAimPartId, ArcTurretAim.Locked, place,
+            (ArcTurretAim.NeutralOffset, ArcTurretAim.NeutralOffset, ArcTurretAim.NeutralOffset), stamp, 0, arc.Class.TurretAimKind)]);
     }
 
     // Its laser follows the target by itself, or points at the place the beam is to go.

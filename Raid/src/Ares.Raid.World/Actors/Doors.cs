@@ -331,9 +331,8 @@ public sealed class DoorStates
     // The doors of a data layer the raid does not use: no client has them.
     private readonly HashSet<int> _absent = [];
 
-    // The entrances of the Hidden Bunker by their main door, and all their doors.
+    // The entrances of the Hidden Bunker by their main door.
     private readonly Dictionary<int, BunkerDoors> _entrances;
-    private readonly HashSet<int> _bunker;
 
     // The main doors that open by themselves: nobody unlocks them.
     private readonly HashSet<int> _automatic = [];
@@ -368,7 +367,6 @@ public sealed class DoorStates
         }
 
         _entrances = BunkerDoors.All(placements).ToDictionary(entrance => entrance.Main);
-        _bunker = [.. _entrances.Values.SelectMany(entrance => entrance.Secondary.Append(entrance.Main))];
     }
 
     /// <summary>Whether anyone is in the way of a closing door (<see cref="DoorPlacement.StopsClosing"/>); without it nobody is.</summary>
@@ -453,14 +451,14 @@ public sealed class DoorStates
     public bool HeldBy(int index, long player) => _holds.TryGetValue(index, out (long Player, double EndsAt) hold) && hold.Player == player;
 
     /// <summary>
-    /// Whether a door's unlock button works: the door is locked, has unlock items and its room's area does not fire. A door
-    /// of the Hidden Bunker also needs power, and nobody unlocks its entrance once that opens by itself: a key would be taken
-    /// for a door that stays shut, or that opens without one.
+    /// Whether a door's unlock button works: the door is locked, has unlock items and power, and its room's area does not fire.
+    /// Nobody unlocks an entrance of the Hidden Bunker once that opens by itself. Otherwise a key would be taken for a door that
+    /// stays shut, or that opens without one.
     /// </summary>
     /// <param name="index">Door index.</param>
     /// <returns>True while the door waits for its unlock items.</returns>
     public bool Unlockable(int index) => Present(index) && _states[index].State.Lock == DoorLockState.Locked && HasUnlock(index) && !_guarded.Contains(index)
-        && !_automatic.Contains(index) && !(_bunker.Contains(index) && _states[index].State.Power == DoorPowerState.Unpowered);
+        && !_automatic.Contains(index) && _states[index].State.Power != DoorPowerState.Unpowered;
 
     /// <summary>Marks whether a door's room fires its exploit prevention area, which keeps the door from being unlocked.</summary>
     /// <param name="index">Door index.</param>

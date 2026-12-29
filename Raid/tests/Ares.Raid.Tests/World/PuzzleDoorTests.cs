@@ -5,10 +5,11 @@ using Ares.Raid.World.Actors;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game;
 using Ares.Structs.Game.World;
+using Ares.Structs.Net.Session;
 
 namespace Ares.Raid.Tests.World;
 
-/// <summary>The locked doors that fuel cells open, on the maps that have them: the Dam's flooded powerhouse and the Blue Gate's fort.</summary>
+/// <summary>The locked doors that fuel cells open, on the maps that have them: the Dam's flooded powerhouse and the Blue Gate's fort, and the Blue Gate's hatch that hidden buttons open.</summary>
 public sealed class PuzzleDoorTests
 {
     [Fact]
@@ -42,13 +43,13 @@ public sealed class PuzzleDoorTests
     {
         ScriptedRaiders raid = Raid(GameNames.Maps.BlueGate, map => !map.SignalCircuits.IsEmpty);
         RaidWorld world = raid.First.Raid;
-        SignalCircuit circuit = Assert.Single(world.GameData.Map.SignalCircuits, candidate => candidate.Relay is not null);
+        SignalCircuit circuit = Assert.Single(world.GameData.Map.SignalCircuits, candidate => candidate.Relay is not null && !candidate.Dropzones.IsEmpty);
         int[] doors = Doors(world, circuit.Doors);
         Assert.Single(doors);
 
         DoorState[] before = States(world);
         SignalCircuitStates circuits = world.SignalCircuits!;
-        int[] boxes = [.. Enumerable.Range(0, circuits.Count - 1).Where(device => circuit.Dropzones.Contains(circuits.Dropzone(device)))];
+        int[] boxes = [.. Enumerable.Range(0, world.GameData.Map.SignalCircuits.Sum(candidate => candidate.Dropzones.Length)).Where(device => circuit.Dropzones.Contains(circuits.Dropzone(device)))];
         Assert.Equal(3, boxes.Length);
         foreach (int box in boxes)
         {
@@ -63,6 +64,90 @@ public sealed class PuzzleDoorTests
 
         AssertOpened(raid, doors, before);
     }
+
+    [Fact]
+    public void The_fourth_button_opens_the_cellar_hatch_of_the_Blue_Gate_and_no_other_door()
+    {
+        ScriptedRaiders raid = Raid(GameNames.Maps.BlueGate, map => map.SignalCircuits.Any(candidate => candidate.Buttons is not null));
+        ScriptedPlayer player = raid.First;
+        RaidWorld world = player.Raid;
+        SignalCircuit circuit = Assert.Single(world.GameData.Map.SignalCircuits, candidate => candidate.Buttons is not null);
+        int[] doors = Doors(world, circuit.Doors);
+        int hatch = Assert.Single(doors);
+        SignalCircuitStates circuits = world.SignalCircuits!;
+        int[] buttons = [.. Enumerable.Range(circuits.PlacedCount, circuits.Count - circuits.PlacedCount)];
+        Assert.Equal(4, buttons.Length);
+        int relay = Enumerable.Range(0, circuits.PlacedCount).Single(device => circuits.Get(device).Required == 4);
+        SignalCircuitCatalog catalog = world.SignalCircuitCatalog!;
+
+        DoorState[] before = States(world);
+        AssertNobodyOpens(raid, doors);
+        Assert.Equal((0, SignalState.Inactive), (circuits.Get(relay).Progress, circuits.Get(relay).State));
+        for (int pressed = 0; pressed < buttons.Length; pressed++)
+        {
+            int button = buttons[pressed];
+            Assert.Equal(DoorPowerState.Unpowered, world.DoorStates.Get(hatch).State.Power);
+            raid.StandAt(player, circuits.Prompt(button));
+            raid.Run(2);
+            raid.Press(player, catalog.Interaction(button));
+            // The end of the press is shown for a while, in which nobody moves the player.
+            raid.Run(circuits.Interaction(button).EndsAt(0) + 3);
+            Assert.Equal((true, SignalState.Active), (circuits.Get(button).Satisfied, circuits.Get(button).State));
+            Assert.Equal(pressed + 1, circuits.Get(relay).Progress);
+        }
+
+        Assert.Equal(SignalState.Active, circuits.Get(relay).State);
+        AssertOpened(raid, doors, before);
+    }
+
+    [Fact]
+    public void A_client_gets_a_button_once_it_is_near_and_every_press_from_then_on()
+    {
+        ScriptedRaiders raid = Raid(GameNames.Maps.BlueGate, map => map.SignalCircuits.Any(candidate => candidate.Buttons is not null));
+        ScriptedPlayer player = raid.First;
+        RaidWorld world = player.Raid;
+        (SignalCircuitStates circuits, SignalCircuitCatalog catalog) = (world.SignalCircuits!, world.SignalCircuitCatalog!);
+        int button = circuits.PlacedCount;
+        int channel = world.Channels.SignalDevices.Channel(button);
+        Vector3D place = circuits.ButtonPlace(button).Location;
+        raid.StandAt(player, place with { X = place.X + SignalCircuitClasses.ButtonCullDistance + 1000 });
+        raid.Run(1);
+        Assert.DoesNotContain(player.Sent, bunch => bunch.Channel == channel);
+
+        raid.StandAt(player, circuits.Prompt(button));
+        raid.Run(1);
+        SignalDevice idle = circuits.Get(button);
+        ChannelBunch open = Assert.Single(player.Sent, bunch => bunch.Channel == channel && bunch.Opened);
+        Assert.Equal(catalog.ButtonOpenBunch(button, circuits.ButtonPlace(button), channel, open.Sequence!.Value).Payload, open.Payload);
+        Assert.Equal(1, Count(player, catalog.ButtonStateBunch(button, channel, idle)));
+
+        raid.Press(player, catalog.Interaction(button));
+        raid.Run(circuits.Interaction(button).EndsAt(0) + 0.5);
+        Assert.Equal(1, Count(player, catalog.ButtonStateBunch(button, channel, circuits.Get(button))));
+
+        // A player who comes later gets the button as it is by then.
+        ScriptedPlayer later = raid.Join(player.Member.Id + 1);
+        raid.StandAt(later, circuits.Prompt(button));
+        raid.Run(1);
+        Assert.Equal((0, 1), (Count(later, catalog.ButtonStateBunch(button, channel, idle)), Count(later, catalog.ButtonStateBunch(button, channel, circuits.Get(button)))));
+    }
+
+    [Fact]
+    public void The_lamps_of_the_hatch_are_off_when_a_client_gets_them()
+    {
+        ScriptedRaiders raid = Raid(GameNames.Maps.BlueGate, map => map.SignalCircuits.Any(candidate => candidate.Buttons is not null));
+        ScriptedPlayer player = raid.First;
+        (SignalCircuitStates circuits, SignalCircuitCatalog catalog) = (player.Raid.SignalCircuits!, player.Raid.SignalCircuitCatalog!);
+        int relay = Enumerable.Range(0, circuits.PlacedCount).Single(device => circuits.Get(device).Required == 4);
+        int channel = player.Raid.Channels.SignalDevices.Channel(relay);
+        player.ReportVisible((catalog.Cell(relay), true, false));
+        raid.Run(1);
+        ChannelBunch open = Assert.Single(player.Sent, bunch => bunch.Channel == channel && bunch.Opened);
+        Assert.Equal(catalog.OpenBunch(relay, channel, open.Sequence!.Value, new SignalDevice(Required: 4)).Payload, open.Payload);
+    }
+
+    private static int Count(ScriptedPlayer player, ChannelBunch expected) => player.Sent.Count(bunch =>
+        bunch.Channel == expected.Channel && bunch.PayloadBits == expected.PayloadBits && bunch.Payload.AsSpan().SequenceEqual(expected.Payload));
 
     // A raid on a map, with one player in it.
     private static ScriptedRaiders Raid(string name, Predicate<MapData> powers)
@@ -102,8 +187,7 @@ public sealed class PuzzleDoorTests
             raid.StandAt(player, place);
             player.ReportVisible((door.Cell, true, false));
             raid.Run(1);
-            Assert.Null(door.Unlock);
-            foreach (ulong button in (ulong[])[.. door.Buttons, door.Breach])
+            foreach (ulong button in (ulong[])[.. door.Buttons, door.Breach, .. door.Unlock is { } unlock ? (ulong[])[unlock] : []])
             {
                 // The press gets as far as the door, which ignores it.
                 int ignored = player.Channels.IgnoredDoorRequests;

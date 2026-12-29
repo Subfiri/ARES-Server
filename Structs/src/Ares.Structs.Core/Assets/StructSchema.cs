@@ -15,11 +15,17 @@ public enum NativeLayout
     /// <summary>Two doubles.</summary>
     Vector2D,
 
+    /// <summary>Two four-byte integers.</summary>
+    IntVector2,
+
     /// <summary>Three doubles: pitch, yaw, roll.</summary>
     Rotator,
 
     /// <summary>Four doubles: X, Y, Z, W.</summary>
     Quat,
+
+    /// <summary>Four doubles: the centre, then the radius.</summary>
+    Sphere,
 
     /// <summary>Four floats: R, G, B, A.</summary>
     LinearColor,

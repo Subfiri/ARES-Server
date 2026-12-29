@@ -91,6 +91,11 @@ public sealed partial class CollisionWorld
         WorldBox bounds = Bounds(position, test.Query.Extent);
         PlacementVisitor<OverlapTest> placements = new(this, mask, CollisionComplexity.Simple, test);
         _placementTree.Overlap(bounds, ref placements);
+        if (!placements.Test.Found)
+        {
+            OverlapRaised(bounds, ref placements);
+        }
+
         if (placements.Test.Found)
         {
             return true;
@@ -158,6 +163,7 @@ public sealed partial class CollisionWorld
             WorldBox bounds = Bounds(position, test.Query.Extent);
             PlacementVisitor<PenetrationTest> placements = new(this, mask, CollisionComplexity.Simple, test);
             _placementTree.Overlap(bounds, ref placements);
+            OverlapRaised(bounds, ref placements);
             TileVisitor<PenetrationTest> tiles = new(this, placements.Test);
             _tileTree.Overlap(bounds, ref tiles);
             if (tiles.Test.Depth == 0)
@@ -181,6 +187,12 @@ public sealed partial class CollisionWorld
         Double3 extent = test.Query.Extent;
         PlacementVisitor<SweepTest> placements = new(this, mask, complexity, test);
         _placementTree.Sweep(from, motion, extent, 1, ref placements);
+        if (Raised is { } raised)
+        {
+            placements.Raised = raised;
+            raised.Tree.Sweep(from, motion, extent, placements.Test.Limit, ref placements);
+        }
+
         TileVisitor<SweepTest> tiles = new(this, placements.Test);
         _tileTree.Sweep(from, motion, extent, tiles.Test.Limit, ref tiles);
         return tiles.Test.Found ? Hit(tiles.Test, motion) : null;
@@ -586,6 +598,9 @@ public sealed partial class CollisionWorld
     {
         public TTest Test = test;
 
+        /// <summary>What raiders put up while the items are of that; null while they are the world's placements.</summary>
+        public RaisedBodies? Raised { get; set; }
+
         public double Visit(int item, double maxDistance)
         {
             VisitPlacement(item);
@@ -596,7 +611,7 @@ public sealed partial class CollisionWorld
 
         private bool VisitPlacement(int item)
         {
-            int placementIndex = world._placements[item];
+            int placementIndex = world.PlacementOf(item, Raised);
             ref readonly BodyPlacement placement = ref world.PlacementAt(placementIndex);
             if ((placement.Flags & mask) == 0 || !world.Stands(placementIndex))
             {

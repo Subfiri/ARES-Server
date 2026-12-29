@@ -34,9 +34,13 @@ internal sealed class FrigateReader(MapRuleSources sources, SceneResolver scenes
             return null;
         }
 
-        string level = sources.Members(actor, FrigateMembers.Level).Get<SoftObjectPath>(FrigateMembers.Level).PackageName;
+        CookedPackage level = sources.Load(sources.Members(actor, FrigateMembers.Level).Get<SoftObjectPath>(FrigateMembers.Level).PackageName);
         ExportRef descent = sources.Asset(actor, FrigateMembers.Descent);
-        return new FrigateArrival(level, Ship(sources, sources.Load(level)), descent.Path, DescentSeconds(sources, descent));
+        ZenExport ship = Ship(sources, level);
+        return new FrigateArrival(level.Name, ship.Name, descent.Path, DescentSeconds(sources, descent), CannonMount: CannonMount(sources, level, ship))
+        {
+            Winds = FrigateWindReader.Read(sources, level),
+        };
     }
 
     /// <summary>Reads the places in <paramref name="package"/>, the level of <paramref name="cell"/>.</summary>
@@ -68,9 +72,25 @@ internal sealed class FrigateReader(MapRuleSources sources, SceneResolver scenes
     public ImmutableArray<FrigatePose> Build() =>
         [.. _poses.OrderBy(pose => pose.Cell, StringComparer.Ordinal).ThenBy(pose => pose.Actor, StringComparer.Ordinal)];
 
-    // The name of the ship's actor in its level. It must be at the level's origin: clients put the level where the ship comes
-    // down, and one that joins later never sees the ship moved there on its own.
-    private static string Ship(MapRuleSources sources, CookedPackage level)
+    // Where the ship's cannon hangs, from the ship: the one place aboard with its tag.
+    private static Transform CannonMount(MapRuleSources sources, CookedPackage level, ZenExport ship)
+    {
+        ZenExport component = level.Exports.FirstOrDefault(export => export.Outer.Kind == PackageObjectKind.Export && export.Outer.ExportIndex == ship.Index
+                && sources.Packages.ScriptPath(export.Class) == FrigateMembers.SpawnComponentClass)
+            ?? throw new InvalidDataException($"The ship of {level.Name} knows no places aboard");
+        PropertyBag[] places =
+        [
+            .. sources.Members(new ExportRef(level, component), FrigateMembers.SpawnPlaces).Get<object[]>(FrigateMembers.SpawnPlaces).Cast<PropertyBag>()
+                .Where(place => place.Get(FrigateMembers.SpawnPlaceTag, CookedPackage.NoneName) == FrigateMembers.CannonTag),
+        ];
+        return places is [var only]
+            ? TransformMath.Read(only.Get<PropertyBag>(FrigateMembers.SpawnPlaceTransform))
+            : throw new InvalidDataException($"The ship of {level.Name} has {places.Length} places for its cannon");
+    }
+
+    // The ship's actor in its level. It must be at the level's origin: clients put the level where the ship comes down, and
+    // one that joins later never sees the ship moved there on its own.
+    private static ZenExport Ship(MapRuleSources sources, CookedPackage level)
     {
         ZenExport[] ships = [.. PlacedActors.Actors(level).Where(actor => actor.Class.Kind == PackageObjectKind.PackageImport
             && sources.NativeClassOf(level, actor.Class, level.Name) == FrigateMembers.ShipClass)];
@@ -83,7 +103,7 @@ internal sealed class FrigateReader(MapRuleSources sources, SceneResolver scenes
         Transform place = new ComponentReader(sources.Packages).Scenes.WorldTransform(level, root);
         Rotator rotation = TransformMath.ToRotator(place.Rotation);
         return place.Translation == default && Math.Abs(rotation.Pitch) + Math.Abs(rotation.Yaw) + Math.Abs(rotation.Roll) <= MaxTurn
-            ? ships[0].Name
+            ? ships[0]
             : throw new InvalidDataException($"The ship of {level.Name} is at {place.Translation} with rotation {rotation}, not at the level's origin");
     }
 

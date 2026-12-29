@@ -110,6 +110,11 @@ internal interface IArcSurroundings
     /// <returns>The missile.</returns>
     WorldMissile LaunchMissile(WorldArc arc, ArcWeapon weapon, Vector3D muzzle, Vector3 velocity, double now, ArcBulletFlight flight, Vector3D target = default);
 
+    /// <summary>A muzzle of an ARC kicks back from a shot, which clients see where the ARC has an animation for it.</summary>
+    /// <param name="arc">The ARC.</param>
+    /// <param name="muzzle">Which of its weapon's muzzles.</param>
+    void Kick(WorldArc arc, int muzzle);
+
     /// <summary>A missile of an ARC that finds its target by itself flies off, which clients see as an actor.</summary>
     /// <param name="arc">The ARC.</param>
     /// <param name="weapon">What fired it.</param>

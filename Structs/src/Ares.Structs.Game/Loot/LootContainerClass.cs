@@ -62,6 +62,12 @@ public sealed record LootContainerClass(
     /// <summary>How a raider gets the contents at the end of the hold.</summary>
     public LootAcquisitionMethod Acquisition { get; init; }
 
+    /// <summary>
+    /// Where the contents of a <see cref="LootAcquisitionMethod.Dispenser"/> fall from, relative to the container. Null for any other container,
+    /// and in game data from before ARES read these places.
+    /// </summary>
+    public IReadOnlyList<Vector3D>? DispenserLocations { get; init; }
+
     /// <summary>Whether every search has the hold and the animation of the first, instead of opening at once.</summary>
     public bool HoldsEverySearch { get; init; }
 

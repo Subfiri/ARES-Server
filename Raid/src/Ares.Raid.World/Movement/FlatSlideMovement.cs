@@ -44,10 +44,11 @@ public static class FlatSlideMovement
     /// <param name="groundNormal">Unit normal of the ground under the character; zero for level ground.</param>
     /// <param name="falling">Whether the character is off the ground.</param>
     /// <param name="wind">The wind that pushes the character (<see cref="CharacterWind.Push"/>).</param>
+    /// <param name="shipWind">The velocity of the wind on the Frigate.</param>
     /// <returns>Slide state, velocity and cancellation result.</returns>
     public static SlideStep Step(SlideState state, Vector3D previous, MovementInput input, double yaw, double elapsed, float seconds,
         SlideMovementParameters parameters, bool steerAboveMaximum, bool fixBrakingOvershoot, bool forceCancel = false,
-        Vector3D groundNormal = default, bool falling = false, Vector3D wind = default)
+        Vector3D groundNormal = default, bool falling = false, Vector3D wind = default, Vector3D shipWind = default)
     {
         if (!double.IsFinite(elapsed) || elapsed < 0)
         {
@@ -130,11 +131,14 @@ public static class FlatSlideMovement
         }
 
         // On the ground the slide moves along it like ground movement does.
+        ground = falling ? ground : ShipWindMovement.Grip(ground, shipWind);
         Vector3D velocity = groundNormal == default
             ? FlatGroundMovement.CalculateVelocity(previous, desired, seconds, ground, steerAboveMaximum, fixBrakingOvershoot)
             : FlatGroundMovement.CalculateVelocity(previous, desired, groundNormal, seconds, ground, steerAboveMaximum, fixBrakingOvershoot);
-        return new SlideStep(actual with { Ticks = state.Ticks + 1, MaximumSpeed = parameters.MaximumSpeed }, falling ? StormWind.InAir(velocity, wind, seconds) : velocity,
-            desired, finished);
+        velocity = falling
+            ? ShipWindMovement.InAir(StormWind.InAir(velocity, wind, seconds), shipWind, seconds)
+            : ShipWindMovement.Push(velocity, shipWind, seconds, ground, desired, groundNormal == default ? s_up : groundNormal);
+        return new SlideStep(actual with { Ticks = state.Ticks + 1, MaximumSpeed = parameters.MaximumSpeed }, velocity, desired, finished);
     }
 
     private static Vector3D Direction(Vector3D value)

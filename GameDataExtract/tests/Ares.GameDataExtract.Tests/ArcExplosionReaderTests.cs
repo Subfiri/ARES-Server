@@ -157,7 +157,8 @@ public sealed class ArcExplosionReaderTests
     }
 
     [Fact]
-    public void A_blast_can_start_from_a_ball() => Assert.Equal(new BlastSource(100, 1, 1, 1), Read(fromBall: true).Area.Source);
+    public void A_blast_can_start_from_a_ball() =>
+        Assert.Equal(new BlastSource(100, 1, 1, 1) { Lines = new BlastLines(0.5, 0.4, 0.1) }, Read(fromBall: true).Area.Source);
 
     [Fact]
     public void A_ram_takes_its_values_from_the_state_machine_and_the_ability()
@@ -394,7 +395,7 @@ public sealed class ArcExplosionReaderTests
     private static (ItemSources Sources, Dictionary<string, CookedPackage> Packages) Sources(string attribute, GameplayModifierOperation operation, bool checksTeam, bool fromBall,
         bool plain, bool bySpeed, bool freeInPitch = true, byte? scatters = null, ShellEffect effect = ShellEffect.Own, string shellScript = ShellScript)
     {
-        string[] sphere = ["Radius", .. fromBall ? new[] { "bUseSphericOcclusionSource" } : [], "DamageFalloffCurve", .. checksTeam ? new[] { "bCheckTeam" } : []];
+        string[] sphere = ["Radius", .. fromBall ? new[] { "bUseSphericOcclusionSource", "OcclusionEffectContribution" } : [], "DamageFalloffCurve", .. checksTeam ? new[] { "bCheckTeam" } : []];
         Dictionary<string, CookedPackage> packages = new(StringComparer.Ordinal)
         {
             [Arc] = Blueprint(Arc, "Arc", Import(0, 0), [], [ArcBase]),
@@ -430,7 +431,7 @@ public sealed class ArcExplosionReaderTests
             [Arming] = ArmingEffect(effect),
             [Sphere] = Blueprint(Sphere, "GETT_Blast", Native(SphereScript),
                 [
-                    .. Header(SphereScript, sphere), .. BitConverter.GetBytes(300f), .. fromBall ? new byte[] { 1 } : [], .. BitConverter.GetBytes(-2),
+                    .. Header(SphereScript, sphere), .. BitConverter.GetBytes(300f), .. fromBall ? (byte[])[1, .. PropertyBlocks.Vector(0.5, 0.4, 0.1)] : [], .. BitConverter.GetBytes(-2),
                     .. checksTeam ? new byte[] { 1 } : [], .. Trailer(),
                 ], [Curve]),
             [Curve] = CookedPackage.Parse(SyntheticArchives.Package(Curve, [("Curve_Blast", PackageObjectIndex.Null, Native(CurveScript), 1, FalloffCurve())])),

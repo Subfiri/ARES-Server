@@ -48,6 +48,27 @@
         "1": 32.6,
         "2": 20.8
       }
+    },
+    {
+      "name": "Ancient Fort cellar",
+      "containers": [
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_UAID_107C614142F6AD7002_cd0be97b43231296_1946898520/StaticMeshComponent0/ContainerSocket.Door",
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_cd0be97b43231296_72/StaticMeshComponent0/LootSocket3",
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_cd0be97b43231296_72/StaticMeshComponent0/LootSocket4",
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_cd0be97b43231296_74/StaticMeshComponent0/ContainerSocket.Door",
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_cd0be97b43231296_75/StaticMeshComponent0/LootSocket1",
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_cd0be97b43231296_75/StaticMeshComponent0/LootSocket2",
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_cd0be97b43231296_77/StaticMeshComponent0/ContainerSocket.Door",
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_cd0be97b43231296_86/StaticMeshComponent0/Commercial.WallAdd_01.Lid_01",
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_cd0be97b43231296_86/StaticMeshComponent0/Commercial.WallAdd_01.Lid_02",
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_cd0be97b43231296_87/StaticMeshComponent0/ContainerSocket.Drawers.Left",
+        "8NJUPZT3U3YRUO7OPP6M3SX73/StaticMeshActor_cd0be97b43231296_87/StaticMeshComponent0/ContainerSocket.Drawers.Right"
+      ],
+      "groupFill": {
+        "2": 8,
+        "3": 4,
+        "4": 2
+      }
     }
   ]
 }

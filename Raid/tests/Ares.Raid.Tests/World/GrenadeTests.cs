@@ -4,8 +4,10 @@ using Ares.Common.GameData;
 using Ares.Common.Maps;
 using Ares.Common.Testing;
 using Ares.Raid.Tests.World.Collision;
+using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
+using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
@@ -14,10 +16,12 @@ using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Assets;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
+using Ares.Structs.Game;
 using Ares.Structs.Game.Collision;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Movement;
+using Ares.Structs.Game.Physics;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
 using Ares.Structs.Net.Replication;
@@ -91,7 +95,130 @@ public sealed class GrenadeTests
         Assert.Equal(1.5, use.Cooldown);
         Assert.Equal(he, use.Throwable);
 
-        Assert.Null(HandItemUse.Of(new ItemTraits(146) { Throwable = he with { TriggerType = "Impact" } }));
+        Assert.NotNull(HandItemUse.Of(new ItemTraits(146) { Throwable = he with { TriggerType = "Impact", FuseSeconds = null } }));
+        Assert.Null(HandItemUse.Of(new ItemTraits(147) { Throwable = he with { TriggerType = "Manual" } }));
+        Assert.Null(HandItemUse.Of(new ItemTraits(148) { Throwable = he with { RemoteTrigger = true } }));
+    }
+
+    [Fact]
+    public void Supported_throwable_filters_accept_impact_and_reject_crash_mat_and_timed_stun()
+    {
+        ThrowableDefinition stun = new(
+            "DA_Item_StunGrenade",
+            "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/StunGrenade/BP_Item_StunGrenade.BP_Item_StunGrenade_C",
+            1001,
+            "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/StunGrenade/BP_WItem_StunGrenade.BP_WItem_StunGrenade_C",
+            RemoteTrigger: false,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Start",
+            FuseSeconds: 3.5,
+            Blast: new JumpMineBlast(
+                new BlastArea("GETT_StunGrenade_C", 600, [], true),
+                true,
+                [GameNames.ElectrifiedEffects.StrongArcStun, "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/StunGrenade/GE_StunGrenade_Stun_Players.GE_StunGrenade_Stun_Players_C"]));
+        ThrowableDefinition impact = HeGrenade() with
+        {
+            TechnicalName = "DA_Item_Throwable_ImpactGrenade_Small",
+            TriggerType = "Impact",
+            FuseSeconds = null,
+            Push = new JumpMinePush(ForceMagnitude.Small, ForceMagnitude.Small, true),
+        };
+        ThrowableDefinition crashMat = new(
+            "DA_Item_CrashPad",
+            "/Game/Pioneer/Items/CrashPad/BP_Item_CrashPad.BP_Item_CrashPad_C",
+            1002,
+            "/Game/Pioneer/Items/CrashPad/BP_WItem_CrashPad.BP_WItem_CrashPad_C",
+            RemoteTrigger: false,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Impact",
+            Push: new JumpMinePush(ForceMagnitude.Small, ForceMagnitude.VerySmall, true));
+        ThrowableDefinition pushOnly = new(
+            "DA_Item_Snowball",
+            "/Game/Pioneer/Items/Snowball/BP_Item_Snowball.BP_Item_Snowball_C",
+            1003,
+            "/Game/Pioneer/Items/Snowball/BP_WItem_Snowball.BP_WItem_Snowball_C",
+            RemoteTrigger: false,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Impact",
+            Push: new JumpMinePush(ForceMagnitude.Small, ForceMagnitude.VerySmall, true));
+
+        Assert.False(WorldGrenades.IsStandardTimed(stun));
+        Assert.False(WorldGrenades.IsSupported(stun));
+
+        Assert.False(WorldGrenades.IsImpact(crashMat));
+        Assert.False(WorldGrenades.IsSupported(crashMat));
+
+        Assert.True(WorldGrenades.IsImpact(impact));
+        Assert.True(WorldGrenades.IsImpact(pushOnly));
+        Assert.True(WorldGrenades.IsSupported(impact));
+        Assert.True(WorldGrenades.IsSupported(pushOnly));
+
+        Assert.False(WorldGrenades.IsSupported(pushOnly with { TriggerType = "Manual" }));
+        Assert.False(WorldGrenades.IsSupported(pushOnly with { TriggerType = "GameplayTag" }));
+        Assert.False(WorldGrenades.IsSupported(pushOnly with { RemoteTrigger = true }));
+        Assert.False(WorldGrenades.IsSupported(pushOnly with { Push = null }));
+    }
+
+    [Fact]
+    public void Impact_throwable_detonates_once_on_surface_contact_instead_of_bouncing()
+    {
+        ThrowableDefinition impact = HeGrenade() with
+        {
+            TechnicalName = "DA_Item_Throwable_ImpactGrenade_Small",
+            TriggerType = "Impact",
+            FuseSeconds = null,
+            Push = new JumpMinePush(ForceMagnitude.Small, ForceMagnitude.Small, true),
+        };
+        List<RaidGrenade> detonated = [];
+        WorldGrenades grenades = new(Floor(), detonated.Add);
+        RaidGrenade thrown = grenades.Throw(s_owner, impact, new Vector3D(0, 0, 100), new Vector3D(0, 0, -1), radius: 7, now: 0);
+
+        grenades.Tick(2.0);
+        RaidGrenade fired = Assert.Single(detonated);
+        Assert.Same(thrown, fired);
+        Assert.True(thrown.Detonated);
+        Assert.True(thrown.Location.Z is >= 0 and <= 20, $"expected impact near floor, got z={thrown.Location.Z}");
+
+        grenades.Tick(5.0);
+        Assert.Single(detonated);
+    }
+
+    [Fact]
+    public void Impact_throwable_detonates_on_body_hit_at_contact_point()
+    {
+        ThrowableDefinition impact = HeGrenade() with
+        {
+            TechnicalName = "DA_Item_Throwable_ImpactGrenade_Small",
+            TriggerType = "Impact",
+            FuseSeconds = null,
+            Push = new JumpMinePush(ForceMagnitude.Small, ForceMagnitude.Small, true),
+        };
+        Vector3D contact = new(50, 0, 100);
+        List<RaidGrenade> detonated = [];
+        WorldGrenades grenades = new(
+            collision: null,
+            detonated.Add,
+            bodyHit: (_, to, _, _) => to.X >= 50 ? contact : null);
+        RaidGrenade thrown = grenades.Throw(s_owner, impact, new Vector3D(0, 0, 100), new Vector3D(1, 0, 0), radius: 7, now: 0);
+
+        grenades.Tick(0.1);
+        RaidGrenade fired = Assert.Single(detonated);
+        Assert.Same(thrown, fired);
+        Assert.True(thrown.Detonated);
+        Assert.True(thrown.DetonateOnImpact);
+        Assert.Equal(contact, thrown.Location);
+
+        grenades.Tick(1.0);
+        Assert.Single(detonated);
     }
 
     [Fact]
@@ -241,6 +368,14 @@ public sealed class GrenadeTests
             RpcDirection.Multicast);
         Assert.Equal(ArcGrenades.Destroy, function);
         Assert.Equal(ArcGrenades.Exploded, parameters[PropertyNames.DestructionTriggerType]);
+
+        ChannelBunch impact = bunches.ExplodeBunch(100, impact: true);
+        (string impactFunction, Dictionary<string, object?> impactParameters) = replication.Calls().ReadCall(
+            ClassPaths.GrenadeWorldItem,
+            ActorContentBlock.Read(new BitReader(impact.Payload, impact.PayloadBits)),
+            RpcDirection.Multicast);
+        Assert.Equal(ArcGrenades.Destroy, impactFunction);
+        Assert.Equal(ArcGrenades.Impact, impactParameters[PropertyNames.DestructionTriggerType]);
     }
 
     [Fact]
@@ -574,5 +709,124 @@ public sealed class GrenadeTests
 
         Assert.True(thrown.Detonated);
         Assert.True(session.Member.Electrification.IsStunned(worldAt + 0.15));
+=======
+    public void Impact_throwable_that_hits_nothing_expires_without_detonating()
+    {
+        List<RaidGrenade> detonated = [];
+        WorldGrenades grenades = new(collision: null, detonated.Add);
+        ThrowableDefinition impact = HeGrenade() with
+        {
+            TechnicalName = "DA_Item_Throwable_ImpactGrenade_Small",
+            TriggerType = "Impact",
+            FuseSeconds = null,
+        };
+
+        RaidGrenade thrown = grenades.Throw(s_owner, impact, new Vector3D(0, 0, 200), new Vector3D(1, 0, 0), radius: 7, now: 1.0);
+        grenades.Tick(1.0 + WorldGrenades.MaxFlightSeconds - 0.1);
+        Assert.False(thrown.Expired);
+        Assert.False(thrown.Detonated);
+
+        grenades.Tick(1.0 + WorldGrenades.MaxFlightSeconds);
+        Assert.True(thrown.Expired);
+        Assert.False(thrown.Detonated);
+        Assert.Equal(default, thrown.Velocity);
+        Assert.Empty(detonated);
+    }
+
+    [Fact]
+    public void Impact_throwable_uses_capsule_entry_for_first_contact_with_body()
+    {
+        Vector3D centre = new(100, 0, 100);
+        const double BodyRadius = 35;
+        const double HalfHeight = 90;
+        const double GrenadeRadius = 7;
+
+        Vector3D from = new(0, 0, 100);
+        Vector3D to = new(100, 0, 100);
+
+        ArcCapsuleEntry? entry = ArcGunnery.CapsuleEntry(from, to, centre, BodyRadius + GrenadeRadius, HalfHeight + GrenadeRadius);
+        Assert.NotNull(entry);
+        Assert.Equal(centre.X - BodyRadius - GrenadeRadius, entry.Value.Point.X, precision: 3);
+        Assert.True(entry.Value.Point.X < centre.X);
+
+        List<RaidGrenade> detonated = [];
+        WorldGrenades grenades = new(
+            collision: null,
+            detonated.Add,
+            (stepFrom, stepTo, radius, _) =>
+                ArcGunnery.CapsuleEntry(stepFrom, stepTo, centre, BodyRadius + radius, HalfHeight + radius)?.Point);
+
+        ThrowableDefinition impact = HeGrenade() with
+        {
+            TechnicalName = "DA_Item_Throwable_ImpactGrenade_Small",
+            TriggerType = "Impact",
+            FuseSeconds = null,
+        };
+        RaidGrenade thrown = grenades.Throw(s_owner, impact, from, new Vector3D(1, 0, 0), radius: GrenadeRadius, now: 0);
+        double now = 0;
+        while (now < 1.0 && !thrown.Detonated)
+        {
+            grenades.Tick(now += BouncingBall.StepSeconds);
+        }
+
+        Assert.True(thrown.Detonated);
+        Assert.Single(detonated);
+        Assert.True(thrown.Location.X < centre.X);
+    }
+
+    /// <summary>One that goes off before the client knows its class is shown too, and none goes off twice for a client.</summary>
+    [RealDataFact]
+    public void A_close_throw_at_a_raider_is_shown_to_every_client_once()
+    {
+        ScriptedPlayer thrower = new();
+        thrower.Possess();
+        (_, double at) = thrower.Settle(30, thrower.Now + 0.1);
+        RaidWorld raid = thrower.Raid;
+        Assert.True(raid.WorldSeconds(at) < at - 10);
+        ThrowableDefinition impact = TestGameData.Data.Items.Throwables.First(WorldGrenades.IsImpact);
+
+        Vector3D raider = thrower.Member.Spawn.Location;
+        Vector3D hand = raider with { X = raider.X + 200 };
+        RaidGrenade thrown = raid.Grenades.Throw(new RoundShooter(0, 0, 0, hand, true), impact, hand, new Vector3D(-1, 0, 0), raid.Radius(impact), raid.WorldSeconds(at));
+        raid.Grenades.Tick(raid.WorldSeconds(at) + 0.2);
+        Assert.True(thrown.Detonated);
+        Assert.InRange(thrown.Location.X, raider.X + 1, hand.X);
+
+        thrower.Sent.Clear();
+        for (int step = 1; step <= 50; step++)
+        {
+            thrower.Service(at + 0.2 + (step * 0.1));
+        }
+
+        Assert.Equal(1, thrower.Sent.Count(bunch => raid.Channels.Grenades.Contains(bunch.Channel)
+            && bunch.Payload.AsSpan().SequenceEqual(raid.GrenadeBunches.ExplodeBunch(bunch.Channel, impact: true).Payload)));
+    }
+
+    /// <summary>What flies past the parts of a big ARC flies on, though it is in the ball around it.</summary>
+    [RealDataFact]
+    public void Only_the_parts_of_a_big_arc_stop_a_throw()
+    {
+        ScriptedPlayer player = new();
+        RaidWorld raid = player.Raid;
+        Assert.NotNull(raid.Arcs.Spawn(Arcs.Queen, player.Member.Spawn.Location with { X = player.Member.Spawn.Location.X + 5000 }, default));
+        ArcBlastBody queen = raid.Arcs.Bodies.First(body => body.Hull is not null);
+        ThrowableDefinition impact = TestGameData.Data.Items.Throwables.First(WorldGrenades.IsImpact);
+        double radius = raid.Radius(impact);
+
+        Vector3D beside = queen.Centre with { X = queen.Centre.X - (queen.Radius * 0.9) };
+        Assert.False(Throw(beside, new Vector3D(-1, 0, 0), 0.1).Detonated);
+
+        Vector3D above = queen.Centre with { Z = queen.Centre.Z + queen.Radius + 200 };
+        RaidGrenade onto = Throw(above, new Vector3D(0, 0, -1), 2);
+        Assert.True(onto.Detonated);
+        Assert.True(onto.Location.Z < queen.Centre.Z + queen.Radius);
+        return;
+
+        RaidGrenade Throw(Vector3D hand, Vector3D aim, double seconds)
+        {
+            RaidGrenade thrown = raid.Grenades.Throw(new RoundShooter(0, 0, 0, hand, true), impact, hand, aim, radius, 0);
+            raid.Grenades.Tick(seconds);
+            return thrown;
+        }
     }
 }

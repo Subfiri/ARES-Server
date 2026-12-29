@@ -182,6 +182,7 @@ internal sealed class ContentLists
             $.movement.physics.centerOfMass                     whole
             $.movement.physics.inertia                          whole
             $.movement.physics.corners                          whole
+            $.movement.physics.wreckCorners                     whole
             $.movement.physics.thrusters                      whole
             $.movement.physics.thrusterBones                    whole
             $.movement.physics.brokenThrusterSpeedMultipliers   whole

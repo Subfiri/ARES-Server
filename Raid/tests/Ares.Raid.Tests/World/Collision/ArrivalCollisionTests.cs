@@ -50,6 +50,27 @@ public sealed class ArrivalCollisionTests
     }
 
     [Fact]
+    public void SweepArrivals_hits_only_standing_arrivals()
+    {
+        bool[] stands = [false];
+        CollisionWorld world = World(new Arrival(Pod, s_place, default, () => stands[0]));
+        Vector3D start = new(s_place.X + 100, s_place.Y - 200, s_place.Z + 20);
+        Vector3D end = new(s_place.X + 100, s_place.Y + 200, s_place.Z + 20);
+
+        Assert.Null(world.SweepArrivals(start, end, 10, GameCollisionChannels.PlayerPawn));
+
+        stands[0] = true;
+        world.TakeGone();
+        CollisionHit? hit = world.SweepArrivals(start, end, 10, GameCollisionChannels.PlayerPawn);
+        Assert.NotNull(hit);
+        Assert.InRange(hit.Value.Distance, 175, 185);
+
+        stands[0] = false;
+        world.TakeGone();
+        Assert.Null(world.SweepArrivals(start, end, 10, GameCollisionChannels.PlayerPawn));
+    }
+
+    [Fact]
     public void Each_place_counts_for_itself()
     {
         bool[] stands = [false, true];

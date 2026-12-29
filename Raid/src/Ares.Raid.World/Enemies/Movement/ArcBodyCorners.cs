@@ -1,5 +1,6 @@
 using Ares.Common.Game.Enemies;
 using Ares.Raid.World.Collision;
+using Ares.Structs.Core.Geometry;
 
 namespace Ares.Raid.World.Enemies.Movement;
 
@@ -11,7 +12,8 @@ namespace Ares.Raid.World.Enemies.Movement;
 internal readonly record struct ArcCornerContact(Double3 Arm, Double3 Normal, double Depth, Double3 Moved);
 
 /// <summary>
-/// The corners of a flying ARC's body (<see cref="ArcPhysicsProfile.Corners"/>), on which it lies once it fell. What
+/// The corners of a flying ARC's body (<see cref="ArcPhysicsProfile.Corners"/>, and
+/// <see cref="ArcPhysicsProfile.WreckCorners"/> once it is dead), on which it lies once it fell. What
 /// they touch holds them off and rubs on them, and because they are away from the centre of mass, that tips the body over
 /// onto its side or back and stops it from turning on the spot.
 /// </summary>
@@ -26,17 +28,28 @@ internal sealed class ArcBodyCorners
     private readonly Double3[] _arms;
 
     /// <summary>The corners of a body.</summary>
-    /// <param name="physics">The body; it has corners.</param>
-    public ArcBodyCorners(ArcPhysicsProfile physics)
+    /// <param name="corners">The corners, in the body's own axes; at least one.</param>
+    /// <param name="centerOfMass">Its centre of mass.</param>
+    private ArcBodyCorners(IReadOnlyList<Vector3D> corners, Vector3D centerOfMass)
     {
-        Double3 center = Double3.From(physics.CenterOfMass);
-        _arms = [.. physics.Corners.Select(corner => Double3.From(corner) - center)];
+        Double3 center = Double3.From(centerOfMass);
+        _arms = [.. corners.Select(corner => Double3.From(corner) - center)];
         Reach = _arms.Max(arm => arm.Length());
         double[] sides =
         [
             _arms.Max(arm => arm.X), _arms.Max(arm => -arm.X), _arms.Max(arm => arm.Y), _arms.Max(arm => -arm.Y), _arms.Max(arm => arm.Z), _arms.Max(arm => -arm.Z),
         ];
         Core = CoreShare * sides.Min();
+    }
+
+    /// <summary>The corners of a flying ARC's body.</summary>
+    /// <param name="physics">The body.</param>
+    /// <param name="wreck">Whether it is dead, and what comes off its wreck is gone.</param>
+    /// <returns>The corners, or null when they are not known.</returns>
+    public static ArcBodyCorners? Of(ArcPhysicsProfile physics, bool wreck)
+    {
+        IReadOnlyList<Vector3D> corners = wreck && physics.WreckCorners.Count > 0 ? physics.WreckCorners : physics.Corners;
+        return corners.Count > 0 ? new ArcBodyCorners(corners, physics.CenterOfMass) : null;
     }
 
     /// <summary>How far the corners reach from the centre of mass, in centimetres.</summary>

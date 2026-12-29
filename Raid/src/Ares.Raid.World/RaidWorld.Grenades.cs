@@ -1,9 +1,12 @@
 using Ares.Raid.World.Actors;
+using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.Movement;
@@ -60,7 +63,43 @@ public sealed partial class RaidWorld
             ? body.Points.Max(point => ArcRoutes.Distance(point, body.CenterOfMass))
             : 0;
 
-    // Applies blast damage, stun effects, and gas/smoke clouds when a throwable detonates.
+    // Returns the earliest entry point along [from, to] where an impact throwable first touches a raider (other than its thrower) or an ARC.
+    private Vector3D? HitBody(Vector3D from, Vector3D to, double radius, RoundShooter owner)
+    {
+        double nearest = double.PositiveInfinity;
+        Vector3D? hitAt = null;
+        foreach (ArcSensedPlayer player in SensedPlayers())
+        {
+            if (player.Target == owner.Target || player.Status is not (PlayerStateStatus.Alive or PlayerStateStatus.Dbno))
+            {
+                continue;
+            }
+
+            double halfHeight = ArcBlast.HalfHeight(PlayerStartCapsule.Group, player);
+            Vector3D middle = player.Location with { Z = player.Location.Z + halfHeight };
+            Near(ArcGunnery.CapsuleEntry(from, to, middle, PlayerStartCapsule.Group.Radius + radius, halfHeight + radius)?.Point);
+        }
+
+        foreach (ArcBlastBody arc in Arcs.Bodies)
+        {
+            // The ball around a big one reaches far beyond its parts.
+            Near(arc.Hull is { } hull
+                ? hull.Meet(from, to, radius)?.Point.ToVector3D()
+                : ArcGunnery.CapsuleEntry(from, to, arc.Centre, arc.Radius + radius, arc.Radius + radius)?.Point);
+        }
+
+        return hitAt;
+
+        void Near(Vector3D? entry)
+        {
+            if (entry is { } point && ArcRoutes.Distance(from, point) is var distance && distance < nearest)
+            {
+                (nearest, hitAt) = (distance, point);
+            }
+        }
+    }
+
+    // Applies blast damage, stun effects, radial pushback, and gas/smoke clouds when a throwable detonates.
     private void Detonate(RaidGrenade grenade)
     {
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
@@ -71,6 +110,11 @@ public sealed partial class RaidWorld
         if (grenade.Definition.Blast is { Effects.Count: > 0 } shock)
         {
             Stun(grenade.Owner, grenade.Location, shock);
+        }
+
+        if (grenade.Definition.Push is { } push)
+        {
+            Shove(grenade.Owner.Id, grenade.Location, push, throughWalls: grenade.Definition.Blast is { Area.Occluded: false });
         }
 
         if (GasClouds.Of(grenade.Definition.ThrowActorClass) is { } cloud)

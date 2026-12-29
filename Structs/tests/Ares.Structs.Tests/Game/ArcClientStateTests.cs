@@ -66,6 +66,7 @@ public sealed class ArcClientStateTests
     [InlineData("matriarch", Animations, Dispersion, StepCycle, Feet)]
     [InlineData("turret", Dispersion)]
     [InlineData("sentinel", Dispersion)]
+    [InlineData("frigatecannon", Animations)]
     public void An_arc_has_the_states_of_its_client_classs_components(string arc, params int[] states)
     {
         ArcBlackboard blackboard = Blackboard(arc);

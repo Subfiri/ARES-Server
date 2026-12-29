@@ -5,11 +5,15 @@ using Ares.Common.Testing;
 using Ares.Raid.Tests.World.Collision;
 using Ares.Raid.World;
 using Ares.Raid.World.Actors;
+using Ares.Raid.World.Collision;
+using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game;
+using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
 using Ares.Structs.Net.GameplayTags;
@@ -295,6 +299,81 @@ public sealed class RoundFrigateTests
         session.Service(at + 100);
         Assert.Null(session.Raid.Frigate);
         Assert.DoesNotContain(session.Sent, bunch => bunch.Channel == session.Raid.State.FrigateDescent?.Channel);
+    }
+
+    [Fact]
+    public void Its_cannon_hangs_from_it_the_way_the_ship_is_turned()
+    {
+        // Ten metres ahead of the ship's middle and fifty below, upside down.
+        Transform mount = new(new Quaternion(0, -1, 0, 0), new Vector3D(1000, 0, -5000), new Vector3D(1, 1, 1));
+        RoundFrigate frigate = RoundFrigate.Of(s_round with { Frigate = s_round.Frigate! with { CannonMount = mount } }, [s_poses[1]], [], 1)!;
+
+        (Vector3D location, Rotator rotation) = frigate.Cannon!.Value;
+        Assert.InRange(ArcRoutes.Distance(location, new Vector3D(4, 1005, -4994)), 0, 0.01);
+        Double3 up = ArcHoverMath.Rotate(ArcHoverMath.FromRotator(rotation), new Double3(0, 0, 1));
+        Assert.InRange(up.Z, -1.0001, -0.9999);
+        Double3 ahead = ArcHoverMath.Rotate(ArcHoverMath.FromRotator(rotation), new Double3(1, 0, 0));
+        Assert.InRange(ahead.Y, -1.0001, -0.9999);
+
+        Assert.Null(RoundFrigate.Of(s_round, s_poses, [], 1)!.Cannon);
+    }
+
+    [Fact]
+    public void Its_cannon_is_there_once_it_landed()
+    {
+        ScriptedPlayer session = Start(out double at);
+        RaidGameData game = session.Raid.GameData;
+        if (game.LacksFrigateCannon(TestGameData.Data.MapConditions[Condition]))
+        {
+            Assert.Skip("The game data was extracted before it had the Frigate's cannon");
+        }
+
+        RoundFrigate frigate = session.Raid.Frigate!;
+        double lands = at + frigate.LandsAt!.Value - session.Raid.WorldSeconds(at);
+        session.Service(lands - 0.5);
+        Assert.Null(session.Raid.FrigateCannon);
+
+        session.Service(lands + 0.1);
+        WorldArc cannon = session.Raid.FrigateCannon!;
+        Assert.Same(FrigateCannonArc.Class, cannon.Class);
+        Assert.Equal(frigate.Cannon!.Value.Location, cannon.Location);
+        session.Service(lands + 5);
+        Assert.Same(cannon, Assert.Single(session.Raid.Arcs.All, arc => arc.Class == FrigateCannonArc.Class));
+    }
+
+    [RealDataTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Game_data_from_before_the_cannon_gives_a_raid_whose_ship_lands_without_one(bool knowsArc)
+    {
+        // Neither the ARC nor where it hangs, or the ARC alone, whose weapon was not read yet.
+        GameDataContent content = GadgetFoundationTests.BaseContent;
+        string cannon = FrigateCannonArc.Class.Class.Class;
+        GameDataSet data = GameDataSet.Create(content with
+        {
+            ArcDamageModels = knowsArc ? content.ArcDamageModels : [.. content.ArcDamageModels.Where(model => model.ArcClass != cannon)],
+            ArcWeapons = [.. content.ArcWeapons.Where(set => set.ArcClass != cannon)],
+            MapConditions =
+            [
+                .. content.MapConditions.Select(condition => condition.Frigate is { } ship ? condition with { Frigate = ship with { CannonMount = knowsArc ? ship.CannonMount : null } } : condition),
+            ],
+        });
+        RaidGameData old = new(data, data.Map(GameNames.Maps.Dam), ShippedContent.Value);
+        RoundConfiguration round = data.MapConditions[Condition];
+        Assert.True(old.LacksFrigateCannon(round));
+        Assert.False(old.LacksFrigateCannon(null));
+
+        ScriptedPlayer session = new(gameData: old, condition: round);
+        session.Possess();
+        (_, double at) = session.Settle(30, 100);
+        RoundFrigate frigate = session.Raid.Frigate!;
+        double lands = at + frigate.LandsAt!.Value - session.Raid.WorldSeconds(at);
+        session.Service(lands + 0.1);
+        session.Service(lands + 10);
+        Assert.True(frigate.Landed(session.Raid.WorldSeconds(lands + 10)));
+        Assert.Empty(session.Raid.Arcs.Missiles);
+        Assert.Equal(old.ArcBuilds.ContainsKey(FrigateCannonArc.Class) && round.Frigate!.CannonMount is not null, session.Raid.FrigateCannon is not null);
+        Assert.Equal(old.ArcBuilds.ContainsKey(FrigateCannonArc.Class) ? AdminRefusal.None : AdminRefusal.NoArcData, session.Channels.SpawnArc(FrigateCannonArc.Class, out _));
     }
 
     [Fact]

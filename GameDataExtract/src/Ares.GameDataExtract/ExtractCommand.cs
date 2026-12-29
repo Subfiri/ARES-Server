@@ -44,11 +44,15 @@ internal sealed class ExtractCommand
 
     /// <summary>Command-line help.</summary>
     public static readonly string Usage = $"""
-        Usage: ARES-GameDataExtract extract --game <dir> --keys <list> [--toc-key <file>] [--maps <list>] --out <dir>
+        Usage:
+          ARES-GameDataExtract extract --game <dir> --keys <list> [--toc-key <file>] [--maps <list>] --out <dir>
+          ARES-GameDataExtract list --game <dir> --keys <list> [--toc-key <file>] [--contains <terms>] [--out <file>]
+          ARES-GameDataExtract inspect --game <dir> --keys <list> [--toc-key <file>] --packages <paths> [--props] [--raw-names] [--out <file>]
 
         Reads an installed game (never changing its files) and writes the game data ARES loads:
         manifest.json, the global tables and the map files under maps/<map>/.
         Run it again after every game update.
+        Use `list` to search package paths and `inspect` to dump exports/properties of specific packages.
 
           --game <dir>       Game folder, the one holding {GameBuild.ProjectName}/
           --keys <list>      Archive keys, the same sources as ARES-Host's archive-keys-file: keys files,
@@ -240,7 +244,7 @@ internal sealed class ExtractCommand
     }
 
     /// <summary>Whether <paramref name="directory"/> is <paramref name="parent"/> or inside it.</summary>
-    private static bool IsInside(string directory, string parent)
+    internal static bool IsInside(string directory, string parent)
     {
         string relative = Path.GetRelativePath(parent, directory);
         return relative == "." || (relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) && !Path.IsPathRooted(relative));

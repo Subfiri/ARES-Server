@@ -175,6 +175,30 @@ public sealed class QuestContentTests : IDisposable
         Assert.All(quests.SelectMany(quest => quest.Description.QuestObjectiveNodes).Where(node => node.Action is not null), node => Assert.NotEmpty(node.Title + node.Description));
     }
 
+    [Theory]
+    [InlineData("de")]
+    [InlineData("es")]
+    [InlineData("fr")]
+    [InlineData("it")]
+    [InlineData("ja")]
+    [InlineData("ko-KR")]
+    [InlineData("pl")]
+    [InlineData("pt-BR")]
+    [InlineData("ru")]
+    [InlineData("tr")]
+    [InlineData("uk")]
+    [InlineData("zh-Hans")]
+    [InlineData("zh-Hant")]
+    public void Every_shipped_quest_has_its_words_in_the_languages_of_the_game(string language)
+    {
+        QuestDefinition[] quests = [.. ShippedContent.Value.Quests.Where(quest => !quest.IsHidden)];
+        IReadOnlyDictionary<string, string> texts = ShippedContent.Value.QuestTexts.Translations(quests, language);
+
+        // Titles can be names, which stay as they are.
+        Assert.All(quests, quest => Assert.NotEqual(quest.Description.Description, texts[quest.Description.Description]));
+        Assert.All(texts, text => Assert.Equal(text.Key.Contains("{0}", StringComparison.Ordinal), text.Value.Contains("{0}", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void One_shipped_quest_is_offered_from_the_start_and_the_first_nomads_waits_for_a_visit()
     {

@@ -1,8 +1,10 @@
 using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Players;
 using Ares.Common.Game.Skills;
+using Ares.Raid.World;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Players;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
@@ -34,7 +36,6 @@ public sealed class AugmentSkillTests
 
     [Theory]
     [InlineData("DA_CharacterSkill_EmergencySmoke", -726496223L, "CharacterSkillEffect.EmergencySmoke")]
-    [InlineData("DA_CharacterSkill_RevivalTopUp", 157122774L, "CharacterSkillEffect.RevivalTopUp")]
     public void Switched_augment_skills_load_with_expected_tags_and_remain_unapplied(string name, long assetId, string grantedTag)
     {
         CharacterSkillDefinition? skill = TestGameData.Data.Skills.Find(assetId);
@@ -320,7 +321,7 @@ public sealed class AugmentSkillTests
         double[] clock = [Start];
         PlayerVitals vitals = new(TestGameData.Raid.PlayerVitals, TestGameData.Raid.PlayerDamage with { Lethal = true },
             new RaidInventory(TestGameData.Items, ShieldTests.WithShield()), TestGameData.Data.PlayerDowned, PlayerDownedSettings.Default, () => clock[0]);
-        AugmentSkillRules rules = new(1, 25.5, 5, 15);
+        AugmentSkillRules rules = new(1, 25.5, 5, 15, 3, 3.1, 15, 0.1, 150, 45);
         ShieldBreakStaminaBoost boost = new(vitals, rules);
 
         // Non-breaking hit does not trigger.
@@ -459,6 +460,175 @@ public sealed class AugmentSkillTests
         ScriptedPlayer withSkill = new(loadout: InventoryTests.StandardLoadout() with { Skills = skills });
         withSkill.Possess();
         Assert.Equal(RaidWeapons.DefaultQuickdrawEquipMultiplier, withSkill.Member.Weapons.EquipTimeMultiplier);
+    }
+
+    [Fact]
+    public void Revival_top_up_skill_loads_and_is_applied()
+    {
+        CharacterSkillDefinition? skill = TestGameData.Data.Skills.Find(157122774L);
+        Assert.NotNull(skill);
+        Assert.Equal("DA_CharacterSkill_RevivalTopUp", skill.Name);
+        Assert.Null(skill.LevelTag);
+        Assert.Equal([GameNames.SkillTags.RevivalTopUp], skill.Effect.GrantedTags);
+        Assert.Contains(GameNames.SkillTags.RevivalTopUp, AppliedSkills.Tags);
+        Assert.True(TestGameData.Raid.Skills.Contains(skill));
+    }
+
+    [Fact]
+    public void Revival_healing_cloud_restores_45_hp_over_3s_with_45s_cooldown()
+    {
+        (RevivalHealingCloud cloud, AugmentSkillRules rules, RaidWorld raid, PlayerVitals target, Vector3D place) = Cloud();
+        Assert.True(cloud.Trigger(target, Start, place));
+        Assert.Equal(place, cloud.Center);
+        Assert.Equal((1, rules.RevivalTopUpMaxEffectDurationSeconds), (cloud.EffectSequence, cloud.LastEffectDuration));
+
+        cloud.Advance(Start + 0.05, raid.Players);
+        Assert.Equal(30, target.Health, 6);
+        cloud.Advance(Start + 0.1, raid.Players);
+        Assert.Equal(31.5, target.Health, 6);
+        cloud.Advance(Start + 1.0, raid.Players);
+        Assert.Equal(45, target.Health, 6);
+        cloud.Advance(Start + 3.0, raid.Players);
+        Assert.Equal(75, target.Health, 6);
+        Assert.False(cloud.IsActive);
+
+        Assert.False(cloud.Trigger(target, Start + 44.9, place));
+        Assert.False(cloud.IsActive);
+        Assert.Equal(1, cloud.EffectSequence);
+        Assert.True(cloud.Trigger(target, Start + 45.0, place));
+        Assert.Equal(2, cloud.EffectSequence);
+    }
+
+    [Theory]
+    [InlineData(149, 75)]
+    [InlineData(151, 30)]
+    public void Revival_healing_cloud_heals_only_who_stands_in_it(double away, double health)
+    {
+        (RevivalHealingCloud cloud, _, RaidWorld raid, PlayerVitals target, Vector3D place) = Cloud();
+        Assert.True(cloud.Trigger(target, Start, place with { X = place.X + away }));
+        cloud.Advance(Start + 3.0, raid.Players);
+        Assert.Equal(health, target.Health, 6);
+    }
+
+    [Fact]
+    public void Revival_healing_cloud_stays_when_the_revived_raider_goes_down_again()
+    {
+        (RevivalHealingCloud cloud, _, RaidWorld raid, PlayerVitals target, Vector3D place) = Cloud();
+        Assert.True(cloud.Trigger(target, Start, place));
+        Assert.True(target.Down());
+        double downed = target.Health;
+        cloud.Advance(Start + 1.0, raid.Players);
+        Assert.True(cloud.IsActive);
+        Assert.Equal(downed, target.Health, 6);
+
+        Assert.True(target.DefibRevive(30));
+        cloud.Advance(Start + 3.0, raid.Players);
+        Assert.Equal(60, target.Health, 6);
+        Assert.False(cloud.IsActive);
+    }
+
+    // A cloud of its own, and a raider who was just revived with 30 health.
+    private static (RevivalHealingCloud Cloud, AugmentSkillRules Rules, RaidWorld Raid, PlayerVitals Target, Vector3D Place) Cloud()
+    {
+        ScriptedPlayer player = new(loadout: InventoryTests.StandardLoadout());
+        player.Possess();
+        player.Settle(30, 101);
+        PlayerVitals target = player.Member.Vitals;
+        Assert.True(target.Down());
+        Assert.True(target.DefibRevive(30));
+        AugmentSkillRules rules = new(1, 25.5, 5, 15, 3, 3.1, 15, 0.1, 150, 45);
+        return (new RevivalHealingCloud(rules), rules, player.Raid, target, player.Member.Motion!.Motion.Position);
+    }
+
+    [Fact]
+    public void Raid_applies_revival_top_up_only_when_equipped()
+    {
+        ScriptedPlayer withoutSkill = new(loadout: InventoryTests.StandardLoadout());
+        withoutSkill.Possess();
+        Assert.Null(withoutSkill.Member.RevivalCloud);
+
+        SkillRank[] skills = [PlayerSkillTests.Highest(PlayerSkillTests.Skill(GameNames.SkillTags.RevivalTopUp))];
+        ScriptedPlayer withSkill = new(loadout: InventoryTests.StandardLoadout() with { Skills = skills });
+        withSkill.Possess();
+        Assert.NotNull(withSkill.Member.RevivalCloud);
+    }
+
+    [Fact]
+    public void Real_revive_triggers_cloud_of_renewal_when_revived_raider_has_skill()
+    {
+        SkillRank[] skills = [PlayerSkillTests.Highest(PlayerSkillTests.Skill(GameNames.SkillTags.RevivalTopUp))];
+        PlayerLoadout revivedLoadout = InventoryTests.StandardLoadout() with { UserId = 42, Skills = skills };
+        (ScriptedPlayer revived, ScriptedPlayer reviver, double at) = ReviveRealSquadmate(revivedLoadout);
+
+        Assert.Equal(PlayerStateStatus.Alive, revived.Member.Vitals.Status);
+        Assert.NotNull(revived.Member.RevivalCloud);
+        Assert.Null(reviver.Member.RevivalCloud);
+        Assert.True(revived.Member.RevivalCloud.IsActive);
+        Assert.Equal(1, revived.Member.RevivalCloud.EffectSequence);
+
+        // It may have healed them a little already.
+        double reviveHealth = PlayerDowning.ReviveHealth(revived.Member.Vitals.MaxHealth);
+        Assert.True(revived.Member.Vitals.Health >= reviveHealth);
+
+        // Injure the reviver standing right next to the revived raider; both should be healed by the cloud.
+        double reviverBefore = reviver.Member.Vitals.MaxHealth - 30;
+        reviver.Member.Vitals.SetHealth(reviverBefore);
+        for (int step = 0; step < 34; step++)
+        {
+            revived.Service(at += 0.1);
+            reviver.Service(at);
+        }
+
+        Assert.True(revived.Member.Vitals.Health > reviveHealth);
+        Assert.True(reviver.Member.Vitals.Health > reviverBefore);
+        Assert.False(revived.Member.RevivalCloud.IsActive);
+    }
+
+    [Fact]
+    public void Real_revive_does_not_trigger_cloud_of_renewal_when_only_reviver_has_skill()
+    {
+        SkillRank[] skills = [PlayerSkillTests.Highest(PlayerSkillTests.Skill(GameNames.SkillTags.RevivalTopUp))];
+        PlayerLoadout reviverLoadout = InventoryTests.StandardLoadout() with { UserId = 43, Skills = skills };
+        (ScriptedPlayer revived, ScriptedPlayer reviver, _) = ReviveRealSquadmate(reviverLoadout);
+
+        Assert.Equal(PlayerStateStatus.Alive, revived.Member.Vitals.Status);
+        Assert.Null(revived.Member.RevivalCloud);
+        Assert.NotNull(reviver.Member.RevivalCloud);
+        Assert.False(reviver.Member.RevivalCloud.IsActive);
+        Assert.Equal(0, reviver.Member.RevivalCloud.EffectSequence);
+    }
+
+    private static (ScriptedPlayer Revived, ScriptedPlayer Reviver, double At) ReviveRealSquadmate(PlayerLoadout loadout)
+    {
+        ScriptedPlayer revived = new(party: [42, 43], loadout: loadout);
+        revived.Possess();
+        ScriptedPlayer reviver = new(revived, 43, reserved: true);
+        reviver.Possess();
+        (_, double at) = revived.Settle(30, 101);
+        (_, at) = reviver.Settle(30, at);
+        at += SpawnInEffect.Seconds;
+        for (int step = 0; step < 10; step++)
+        {
+            revived.Service(at += 0.1);
+            reviver.Service(at += 0.1);
+        }
+
+        Assert.True(revived.Member.Vitals.Down());
+        for (int step = 0; step < 10; step++)
+        {
+            revived.Service(at += 0.1);
+            reviver.Service(at += 0.1);
+        }
+
+        ulong revive = revived.Raid.State.DownedInteractionsOf(revived.Player).Revive;
+        Vector3D there = revived.Member.Motion!.Motion.Position;
+        uint frame = reviver.Channels.InputFrame!.Value;
+        reviver.Input(frame, frame + 1, revive, revive, there);
+        frame++;
+        at = KnockoutTests.Hold(revived, reviver, ref frame, at, 2);
+        PlayerRevive active = Assert.IsType<PlayerRevive>(revived.Member.Vitals.Reviving);
+        at = KnockoutTests.Hold(revived, reviver, ref frame, at, (int)Math.Ceiling(active.Duration / 0.2) + 2);
+        return (revived, reviver, at);
     }
 
     [Fact]

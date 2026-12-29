@@ -81,6 +81,18 @@ public sealed class DoorPartReaderTests
         Assert.Null(Read(level, Frame));
     }
 
+    /// <summary>The curves of a lift start at nothing and add to the place the level has the part at.</summary>
+    [Fact]
+    public void A_lift_is_down_where_the_level_places_it_and_up_where_its_animation_ends()
+    {
+        CookedPackage level = Level(Track(M.ByPicker, Adds, mirrored: 0), MovableLiftClasses.Animation, MovableLiftClasses.Lifts[0]);
+
+        PlacedDoorPart platform = Assert.NotNull(Read(level, Leaf));
+        Assert.Equal(("Door_1", DoorPartKind.LoweredLift), (platform.Door, platform.Kind));
+        Assert.Equal((new Vector3D(1000, 100, 0), new Vector3D(1050, 100, 0)), (platform.Placed.Translation, platform.Moved.Translation));
+        Assert.Null(Read(level, Frame));
+    }
+
     /// <summary>The boxes of an ice wall stay where they are; which of them is in the way changes.</summary>
     [Fact]
     public void An_ice_wall_has_boxes_for_when_it_is_whole_and_for_when_it_is_damaged()

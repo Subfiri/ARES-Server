@@ -12,13 +12,14 @@ using Ares.Structs.Net.Session;
 namespace Ares.Raid.World.Actors;
 
 /// <summary>
-/// The crashed ARC Couriers and Probes as clients get them. Each is spawned from its class default, then its components are named
-/// and get their state: the smoke is part of the class, and the client blows off the hatch once the wreck is breached.
+/// The wrecks that spawners put on the map as clients get them. Each is spawned from its class default, then its components are
+/// named and get their state: the smoke of a Courier or a Probe is part of the class, and the client blows off the hatch once the
+/// wreck is breached, or lifts the lid once someone searches it.
 /// </summary>
 public sealed class CrashedArcCatalog : ISpawnedActors<HuskView>, IWreckNames
 {
     // Static ids of the exports, between those of the landed extractors and of the panels with an Emperor Beacon, and dynamic ids
-    // of the wrecks, between those of the hatches and of the launched ziplines: room for 256, and no raid has 100. A wreck's
+    // of the wrecks, between those of the hatches and of the launched ziplines: room for 256, and no raid has 200. A wreck's
     // components take the ids after its own.
     private const ulong FirstExportGuid = 0x3BE801;
     private const ulong FirstGuid = 0x371000;

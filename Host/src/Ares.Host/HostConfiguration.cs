@@ -214,6 +214,12 @@ public sealed record HostConfiguration
             throw new CommandLineException("--party-confirm-seconds must be 5-600");
         }
 
+        int offlineAfterSeconds = file.GetInt32(HostOptions.OfflineAfterSeconds);
+        if (offlineAfterSeconds is < 15 or > 600)
+        {
+            throw new CommandLineException("--offline-after-seconds must be 15-600");
+        }
+
         int maxBlockedPlayers = file.GetInt32(HostOptions.MaxBlockedPlayers);
         if (maxBlockedPlayers is < 0 or > 10000)
         {
@@ -335,6 +341,7 @@ public sealed record HostConfiguration
                 },
                 PartyMaxSize = partyMaxSize,
                 PartyConfirmSeconds = partyConfirmSeconds,
+                OfflineAfterSeconds = offlineAfterSeconds,
                 MaxBlockedPlayers = maxBlockedPlayers,
                 Registration = registration,
             },

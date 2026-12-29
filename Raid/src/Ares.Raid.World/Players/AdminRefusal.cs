@@ -30,6 +30,9 @@ public enum AdminRefusal
     /// <summary>The raid spawned as many ARCs as it can.</summary>
     NoArcIds,
 
+    /// <summary>The game data is older than the ARC and does not hold it.</summary>
+    NoArcData,
+
     /// <summary>The map has no ARC spawner with that id.</summary>
     NoSuchSpawner,
 

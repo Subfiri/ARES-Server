@@ -64,7 +64,7 @@ internal static class SharedLogFields
         input_weapon_flags input_yaw_degrees interrupted interrupted_grab_removals interrupted_knockouts inventory_moves inventory_reservation issued
         items items_dropped kind knockouts ladders_in_progress ladders_ready landed_extractors landed_probes largest_oversized_bits largest_oversized_channel
         largest_split_bits largest_split_channel largest_split_unreliable_bits largest_split_unreliable_channel launcher_friends launcher_sign_in level
-        lighting lines load_ms local_matchmaking local_notification_created local_notification_delivery local_notifications_cleared location
+        lifts lighting lines load_ms local_matchmaking local_notification_created local_notification_delivery location
         loop_ms loose loot_channel_opens loot_channels loot_failed loot_failures loot_ready loot_requests loot_value loot_waiting low map map_collision
         map_condition map_conditions_without_map maps matchmaking max max_attempts max_channel max_ms max_players max_send_wait_ms medium members
         milliseconds missing_door_keys missing_hatch_keys missing_items missing_settings modal mode moves_over_limit moving_ground navigation network_clients
@@ -73,17 +73,17 @@ internal static class SharedLogFields
         plugins_off plugins_with_code
         position_jump position_jumps position_reseed_detail position_reseed_kinds position_reseed_last position_reseed_worst position_reseeds
         power_circuits power_generators previous_navigation probe_states probe_use probes_ready purpose quest_goals quest_objects quick_item_frame_holds
-        quick_item_last_hold quick_item_requests raid_appearance raid_arc_alertness raid_arc_back_out raid_arc_call raid_arc_damage raid_arc_died
+        quick_item_last_hold quick_item_requests raid_appearance raid_arc_alertness raid_arc_back_out raid_arc_barrage raid_arc_call raid_arc_damage raid_arc_died
         raid_arc_ground_fire raid_arc_inside raid_arc_jump raid_arc_laser raid_arc_leap raid_arc_missile raid_arc_part_destroyed raid_arc_ram raid_arc_shield
-        raid_arc_shockwave raid_arc_shot raid_arc_shotgun raid_arc_shrapnel raid_arc_spawned raid_arc_staggered raid_arc_stomp raid_arc_throw_off raid_arc_wreck_press_rejected raid_bullet_hit raid_capacity raid_carry raid_clock_pause raid_event raid_landing raid_loot
+        raid_arc_shockwave raid_arc_shot raid_arc_shotgun raid_arc_shrapnel raid_arc_spawned raid_arc_staggered raid_arc_stomp raid_arc_throw_off raid_arc_wreck_opened raid_arc_wreck_press_rejected raid_bullet_hit raid_capacity raid_carry raid_clock_pause raid_event raid_landing raid_loot
         raid_loot_open raid_photo raid_pickup raid_player_damage raid_player_heal raid_player_life raid_players raid_results_unsettled raid_server raid_sky_lights
         raid_slot raid_weather receive refused_downed_interactions refused_interaction_requests refused_quest_change refused_skill_change refused_upgrade
         rejected_emote_calls rejected_inventory_log rejected_inventory_requests reload_log reloads_completed reported_speed requested round
         rtcp_received rtp_forwarded rtp_received rtp_rejected run runs scavenge scenario scrappy seed sequence service session_state shots shots_fired
         shoulder_swap_requests sideways simulated_airborne simulated_flashlight simulated_locomotion simulated_missing_frames simulated_shoulder_swap
         simulated_speed simulated_stance skipped_by_group_cap skipped_by_limiter skipped_by_roll skipped_class_disabled skipped_class_unsupported
-        skipped_group_not_picked skipped_inactive_layer skipped_no_container_type skipped_no_place skipped_nothing_to_hold skipped_unsupported_class
-        slope slope_degrees slot slow social_block social_friendship socket_error sockets source spawned spawned_by_loot_value spawners speed split
+        skipped_facing_prop skipped_group_not_picked skipped_inactive_layer skipped_no_container_type skipped_no_place skipped_nothing_to_hold
+        skipped_unsupported_class slope slope_degrees slot slow social_block social_friendship socket_error sockets source spawned spawned_by_loot_value spawners speed split
         split_unreliable ssrc started state state_machine station_offer_path status stuck_seconds supply_depots target time times to total tower_boxes transport undecoded
         unexpected_error unknown_interaction_requests unlock_requests unresolved untiered voice_bad_message voice_credentials
         voice_first_rtp voice_join voice_join_rejected voice_leave voice_media voice_media_error voice_server voice_session voice_stray_datagram

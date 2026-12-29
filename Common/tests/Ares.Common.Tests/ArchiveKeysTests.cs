@@ -59,4 +59,17 @@ public sealed class ArchiveKeysTests
     {
         Assert.Throws<FormatException>(() => ArchiveKeys.Parse(text));
     }
+
+    [Theory]
+    [InlineData("# another file\nSECRET", "line 2 ")]
+    [InlineData("SECRET=", "line 1 ")]
+    [InlineData("pak-key = SECRET\ncontainer-key = 1, 2, 3, 4, 5, 6, 7, 8", "'pak-key' ")]
+    [InlineData("pak-key = 000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F\ncontainer-key = 1, 2, 3, 4, 5, 6, SECRET, 8", "word 7 ")]
+    public void Errors_name_the_place_and_never_the_text_which_may_be_a_key(string text, string place)
+    {
+        FormatException error = Assert.Throws<FormatException>(() => ArchiveKeys.Parse(text));
+
+        Assert.StartsWith(place, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", error.Message, StringComparison.Ordinal);
+    }
 }
