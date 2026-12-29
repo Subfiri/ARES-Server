@@ -26,6 +26,7 @@ public static class ArcThreat
         [Arcs.Queen] = 100,
         [Arcs.Bully] = 50,
         [Arcs.Matriarch] = 100,
+        [Arcs.Vaporizer] = 60,
         [Arcs.FrigateCannon] = 25,
     };
 

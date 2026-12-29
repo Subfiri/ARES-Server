@@ -198,6 +198,9 @@ public static class Arcs
     /// <summary>The Matriarch, a giant built like the Queen with a heavier armoured head.</summary>
     public static ArcClass Matriarch => MatriarchArc.Class;
 
+    /// <summary>The Vaporizer, a heavy flying laser drone built like the Rocketeer.</summary>
+    public static ArcClass Vaporizer => VaporizerArc.Class;
+
     /// <summary>The cannon under the Frigate, which shells the ground around the ship.</summary>
     public static ArcClass FrigateCannon => FrigateCannonArc.Class;
 
@@ -205,7 +208,7 @@ public static class Arcs
     public static IReadOnlyList<ArcClass> All { get; } =
     [
         Wasp, Hornet, Pop, Firefly, Rocketeer, Snitch, Turret, Sentinel, Fireball, Tick, Comet, Surveyor, Shredder, Spotter, Skulker, Leaper, Bastion, Bombardier, Queen, Bully, Matriarch,
-        FrigateCannon,
+        Vaporizer, FrigateCannon,
     ];
 
     /// <summary>

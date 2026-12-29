@@ -282,7 +282,7 @@ public sealed partial class WorldArcs
         ArcBackup? backup = BackupOf(arc.Class, sequence, log);
         ArcCaller? caller = CallerOf(arc.Class, log, ~seed);
         ArcThrowingOff? throwingOff = ThrowingOffOf(arc.Class, ground, gun, sequence, log);
-        ArcLasers? lasers = LasersOf(arc.Class, ground, gun, sequence, log, ~seed);
+        ArcLasers? lasers = LasersOf(arc.Class, ground, flight, gun, sequence, log, ~seed);
         ArcShield? shield = ShieldOf(arc.Class, sequence, log);
         IArcAbility?[] abilities =
         [
