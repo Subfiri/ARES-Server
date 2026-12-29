@@ -4,6 +4,33 @@ using Ares.Structs.Game.Movement;
 
 namespace Ares.Raid.World.Movement;
 
+/// <summary>Binding of a grappling hook anchor to a moving ARC part.</summary>
+/// <param name="ArcIndex">Index of the ARC in the raid.</param>
+/// <param name="PartId">Id of the ARC part the hook attached to.</param>
+/// <param name="LocalOffset">Attachment point in the part's local space (centimetres).</param>
+/// <param name="LocalNormal">Unit surface normal in the part's local space.</param>
+public readonly record struct GrappleAnchorBinding(
+    int ArcIndex,
+    int PartId,
+    Vector3D LocalOffset,
+    Vector3D LocalNormal);
+
+/// <summary>Current world-space pose of a moving grapple anchor.</summary>
+/// <param name="Point">Current world position of the attachment point (on the surface, before surface offset).</param>
+/// <param name="Normal">Current unit surface normal in world space.</param>
+/// <param name="Velocity">Current world velocity of the attachment point, in centimetres per second (when zero, derived from the previous tick).</param>
+public readonly record struct GrappleAnchorPose(
+    Vector3D Point,
+    Vector3D Normal,
+    Vector3D Velocity = default);
+
+/// <summary>Resolves moving grapple targets (such as walking ARCs) for hook traces and per-tick anchor updates.</summary>
+/// <param name="Trace">Returns the closest moving-target hit along a segment, or <see langword="null"/>.</param>
+/// <param name="Sample">Returns the current pose of a bound anchor, or <see langword="null"/> when gone or broken off.</param>
+public readonly record struct GrappleTargets(
+    GrappleTrace Trace,
+    Func<GrappleAnchorBinding, GrappleAnchorPose?> Sample);
+
 /// <summary>What a hook trace reached.</summary>
 /// <param name="Point">World position of the hit.</param>
 /// <param name="Normal">Unit surface normal at the hit, facing the trace.</param>
@@ -11,13 +38,15 @@ namespace Ares.Raid.World.Movement;
 /// <param name="IsPlayer">Whether the hit belongs to a player (the hook glances off players).</param>
 /// <param name="IsArcShield">Whether the hit is an ARC shield (the hook never attaches to one).</param>
 /// <param name="StartPenetrating">Whether the trace started inside what it hit.</param>
+/// <param name="Anchor">Moving anchor binding when the hit belongs to an ARC part, else <see langword="null"/>.</param>
 public readonly record struct GrappleHit(
     Vector3D Point,
     Vector3D Normal,
     PhysicalSurfaceType Surface = PhysicalSurfaceType.Default,
     bool IsPlayer = false,
     bool IsArcShield = false,
-    bool StartPenetrating = false);
+    bool StartPenetrating = false,
+    GrappleAnchorBinding? Anchor = null);
 
 /// <summary>Traces the hook's path from one point to another and returns the first thing it reaches, if any.</summary>
 /// <param name="from">Start of the trace.</param>
@@ -55,6 +84,8 @@ public enum GrappleFlightOutcome : byte
 /// <param name="DeflectedOffPlayer">Whether the hook glanced off a player during this flight (that player is ignored afterwards).</param>
 /// <param name="HeldRopeLength">Rope length held by the ground reel, or -1 when not reeling.</param>
 /// <param name="HeldWinchSpeed">Speed of the ground reel.</param>
+/// <param name="Anchor">Moving anchor binding when attached to a walking ARC part, else <see langword="null"/>.</param>
+/// <param name="AnchorVelocity">Current world velocity of the moving anchor, in centimetres per second.</param>
 public readonly record struct GrappleHookState(
     bool Thrown = false,
     bool Attached = false,
@@ -68,7 +99,9 @@ public readonly record struct GrappleHookState(
     PhysicalSurfaceType Surface = PhysicalSurfaceType.Default,
     bool DeflectedOffPlayer = false,
     double HeldRopeLength = -1,
-    double HeldWinchSpeed = 0)
+    double HeldWinchSpeed = 0,
+    GrappleAnchorBinding? Anchor = null,
+    Vector3D AnchorVelocity = default)
 {
     /// <summary>The node's starting state: no hook out.</summary>
     public static GrappleHookState Stowed => new(Thrown: false);
@@ -153,6 +186,8 @@ public static class GrapplingHookMovement
                 Position = Vectors.Add(wall.Point, Vectors.Scale(wall.Normal, GrapplingHookParameters.SurfaceOffset)),
                 AttachmentNormal = wall.Normal,
                 Surface = wall.Surface,
+                Anchor = wall.Anchor,
+                AnchorVelocity = default,
             };
             return new GrappleFlightStep(attached, GrappleFlightOutcome.Attached, wall);
         }
@@ -202,6 +237,8 @@ public static class GrapplingHookMovement
             Surface = PhysicalSurfaceType.Default,
             HeldRopeLength = -1,
             HeldWinchSpeed = 0,
+            Anchor = null,
+            AnchorVelocity = default,
             RetractStartTick = skipDelay ? Math.Max(tick - TimeToTicks(GrapplingHookParameters.RetractDelay), 0) : tick,
             RetractStartLocation = hook.Position,
         };

@@ -148,6 +148,91 @@ internal sealed class ArcHull
         return [.. near.Values];
     }
 
+    /// <summary>Converts a world-space hit point and normal on a part into that part's local space.</summary>
+    /// <param name="partId">The part id.</param>
+    /// <param name="point">World position of the hit point.</param>
+    /// <param name="normal">World unit surface normal.</param>
+    /// <param name="localOffset">Hit point in the part's local space.</param>
+    /// <param name="localNormal">Unit surface normal in the part's local space.</param>
+    /// <returns>Whether the part is present and attached.</returns>
+    public bool TryLocalOf(int partId, Vector3D point, Vector3D normal, out Vector3D localOffset, out Vector3D localNormal)
+    {
+        if (!TryPoseOf(partId, out Double3 at, out Quaternion turn))
+        {
+            localOffset = default;
+            localNormal = default;
+            return false;
+        }
+
+        Double3 offset = ArcHoverMath.RotateInverse(turn, Double3.From(point) - at);
+        Double3 local = ArcHoverMath.RotateInverse(turn, Double3.From(normal));
+        localOffset = new Vector3D(offset.X, offset.Y, offset.Z);
+        localNormal = new Vector3D(local.X, local.Y, local.Z);
+        return true;
+    }
+
+    /// <summary>Transforms a part-local attachment point and normal into the part's current world pose.</summary>
+    /// <param name="partId">The part id.</param>
+    /// <param name="localOffset">Attachment point in the part's local space.</param>
+    /// <param name="localNormal">Unit surface normal in the part's local space.</param>
+    /// <param name="point">Current world position of the attachment point.</param>
+    /// <param name="normal">Current world unit surface normal.</param>
+    /// <returns>Whether the part is still present and attached.</returns>
+    public bool TryWorldOf(int partId, Vector3D localOffset, Vector3D localNormal, out Vector3D point, out Vector3D normal)
+    {
+        if (!TryPoseOf(partId, out Double3 at, out Quaternion turn))
+        {
+            point = default;
+            normal = default;
+            return false;
+        }
+
+        Double3 world = at + ArcHoverMath.Rotate(turn, Double3.From(localOffset));
+        Double3 worldNormal = ArcHoverMath.SafeNormal(ArcHoverMath.Rotate(turn, Double3.From(localNormal)));
+        point = new Vector3D(world.X, world.Y, world.Z);
+        normal = new Vector3D(worldNormal.X, worldNormal.Y, worldNormal.Z);
+        return true;
+    }
+
+    // Current world pose of the body owning a shape part, or false when the part or its body is no longer attached.
+    private bool TryPoseOf(int partId, out Double3 place, out Quaternion turn)
+    {
+        if (!_attached(partId))
+        {
+            place = default;
+            turn = Quaternion.Identity;
+            return false;
+        }
+
+        ArcPose head = _walking.GunPose;
+        Double3 lifted = _lifted();
+        foreach (PosedPart posed in _parts)
+        {
+            ArcBodyPart part = posed.Body;
+            if (!_attached(part.BodyPartId))
+            {
+                continue;
+            }
+
+            foreach ((int id, _) in part.Shapes)
+            {
+                if (id != partId)
+                {
+                    continue;
+                }
+
+                (Double3 bodyPlace, Quaternion bodyTurn) = PoseOf(posed, head);
+                place = lifted + bodyPlace;
+                turn = bodyTurn;
+                return true;
+            }
+        }
+
+        place = default;
+        turn = Quaternion.Identity;
+        return false;
+    }
+
     // Where a body is and how it is turned.
     private (Double3 Place, Quaternion Turn) PoseOf(PosedPart part, ArcPose head)
     {

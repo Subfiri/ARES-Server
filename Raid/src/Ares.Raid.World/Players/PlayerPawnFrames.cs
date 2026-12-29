@@ -372,6 +372,7 @@ internal sealed partial class PlayerPawnFrames
             {
                 Wind = raid.Hazards.Wind,
                 Frigate = raid.Frigate,
+                GrappleTargets = raid.Arcs.GrappleTargets,
                 RamTargets = sweep => raid.MeleeHits.Rammed(member, sweep),
                 TimeOffset = timeOffset,
             };

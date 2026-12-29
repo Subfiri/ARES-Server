@@ -19,11 +19,12 @@ public sealed partial class CharacterSimulation
     /// </summary>
     /// <param name="controls">The tick's Grappling Hook controls.</param>
     /// <param name="frame">Input frame of the tick.</param>
-    public void StepGrapplingHookItem(GrapplingHookControls controls, uint frame)
+    /// <param name="targets">Moving grapple targets (such as walking ARCs), or null for static world only.</param>
+    public void StepGrapplingHookItem(GrapplingHookControls controls, uint frame, GrappleTargets? targets = null)
     {
         GrapplingHookUse next = State is { Downed: not null } or { Knockback.Running: true }
             ? State.GrapplingHook.End()
-            : State.GrapplingHook.StepItem(controls, frame, State, _world);
+            : State.GrapplingHook.StepItem(controls, frame, State, _world, targets);
         // A ladder or a zipline that was taken on the last tick ended the swing.
         State = State with { GrapplingHook = State is { Ladder: null, Zipline: null } ? next : next with { Swing = null } };
     }

@@ -75,7 +75,10 @@ public readonly record struct GrapplingHookUse(
         {
             const double OffHook = GrapplingHookParameters.RopeAnchorOffset - GrapplingHookParameters.SurfaceOffset;
             (Vector3D hook, Vector3D normal) = (Hook.Position, Hook.AttachmentNormal);
-            return new GrappleRope(new Vector3D(hook.X + (normal.X * OffHook), hook.Y + (normal.Y * OffHook), hook.Z + (normal.Z * OffHook)), RopeLength);
+            return new GrappleRope(
+                new Vector3D(hook.X + (normal.X * OffHook), hook.Y + (normal.Y * OffHook), hook.Z + (normal.Z * OffHook)),
+                RopeLength,
+                AnchorVelocity: Hook.AnchorVelocity);
         }
     }
 
@@ -109,9 +112,10 @@ public readonly record struct GrapplingHookUse(
     /// <param name="controls">The tick's controls.</param>
     /// <param name="frame">Input frame of the tick.</param>
     /// <param name="character">The character before the tick.</param>
-    /// <param name="world">The level's collision, or null when the hook hits nothing.</param>
+    /// <param name="world">The level's collision, or null when the hook hits nothing static.</param>
+    /// <param name="targets">Moving targets (such as walking ARCs), or null when only static collision is traced.</param>
     /// <returns>The use after the tick.</returns>
-    public GrapplingHookUse StepItem(GrapplingHookControls controls, uint frame, CharacterState character, CollisionWorld? world)
+    public GrapplingHookUse StepItem(GrapplingHookControls controls, uint frame, CharacterState character, CollisionWorld? world, GrappleTargets? targets = null)
     {
         if (controls.InHand is not { } item)
         {
@@ -123,7 +127,7 @@ public readonly record struct GrapplingHookUse(
             return this with { UnawareTicks = UnawareTicks - 1 };
         }
 
-        GrapplingHookTick tick = new(frame, character, world);
+        GrapplingHookTick tick = new(frame, character, world, targets);
         GrapplingHookUse next = Heed(controls).Follow(controls, tick) with { SwingTags = 0, StaminaCost = 0, UnawareTicks = 0 };
         // Whatever the controls do, a frame that did not arrive says nothing of them.
         next = controls.Report == GrappleReport.None ? next : next.Controlled(controls, item, tick);
@@ -283,9 +287,40 @@ public readonly record struct GrapplingHookUse(
 
         if (Hook.Attached)
         {
-            // The rope does not break here however far off its end is: that only happens where the client's hook moves with
-            // something, and the server's stays where it first held on.
-            return LetGo ? CallBack(tick, skipDelay: false) : this;
+            if (LetGo)
+            {
+                return CallBack(tick, skipDelay: false);
+            }
+
+            if (Hook.Anchor is not { } binding)
+            {
+                return this;
+            }
+
+            if (tick.Targets?.Sample(binding) is not { } pose)
+            {
+                return CallBack(tick, skipDelay: true);
+            }
+
+            Vector3D previousSurface = new(
+                Hook.Position.X - (Hook.AttachmentNormal.X * GrapplingHookParameters.SurfaceOffset),
+                Hook.Position.Y - (Hook.AttachmentNormal.Y * GrapplingHookParameters.SurfaceOffset),
+                Hook.Position.Z - (Hook.AttachmentNormal.Z * GrapplingHookParameters.SurfaceOffset));
+            Vector3D velocity = pose.Velocity != default
+                ? pose.Velocity
+                : new Vector3D(
+                    (pose.Point.X - previousSurface.X) / PawnBlackboard.TickSeconds,
+                    (pose.Point.Y - previousSurface.Y) / PawnBlackboard.TickSeconds,
+                    (pose.Point.Z - previousSurface.Z) / PawnBlackboard.TickSeconds);
+            return this with
+            {
+                Hook = Hook with
+                {
+                    Position = Along(pose.Point, pose.Normal, GrapplingHookParameters.SurfaceOffset),
+                    AttachmentNormal = pose.Normal,
+                    AnchorVelocity = velocity,
+                },
+            };
         }
 
         GrappleFlightStep flight = GrapplingHookMovement.Fly(Hook, (int)tick.Frame, tick.Centre, tick.HalfHeight, tick.InAir, PawnBlackboard.TickSeconds, tick.Trace);
@@ -330,7 +365,7 @@ public readonly record struct GrapplingHookUse(
 
     private GrapplingHookUse Throw(GrapplingHookControls controls, GrapplingHookTick tick) => this with
     {
-        Hook = GrapplingHookMovement.Throw((int)tick.Frame, tick.ThrowOrigin, controls.Aim, default),
+        Hook = GrapplingHookMovement.Throw((int)tick.Frame, tick.ThrowOrigin, controls.Aim, tick.Character.Velocity),
         Used = false,
         CalledBack = false,
         LetGo = false,
@@ -350,7 +385,8 @@ public readonly record struct GrapplingHookUse(
         return this with
         {
             Hook = new GrappleHookState(Thrown: true, Attached: true, HasTarget: true, CreatedTick: Hook.Thrown ? Hook.CreatedTick : (int)tick.Frame,
-                Position: Along(hit.Point, hit.Normal, GrapplingHookParameters.SurfaceOffset), AttachmentNormal: hit.Normal, Surface: hit.Surface),
+                Position: Along(hit.Point, hit.Normal, GrapplingHookParameters.SurfaceOffset), AttachmentNormal: hit.Normal, Surface: hit.Surface,
+                Anchor: hit.Anchor),
             Used = false,
             CalledBack = false,
             LetGo = false,
@@ -401,8 +437,8 @@ public readonly record struct GrapplingHookUse(
         return new Vector3D(feet.X + side.X, feet.Y + side.Y, feet.Z + halfHeight + side.Z);
     }
 
-    // Where the character is on the tick and what the hook meets in the level.
-    private readonly record struct GrapplingHookTick(uint Frame, CharacterState Character, CollisionWorld? World)
+    // Where the character is on the tick and what the hook meets in the level or among moving targets.
+    private readonly record struct GrapplingHookTick(uint Frame, CharacterState Character, CollisionWorld? World, GrappleTargets? Targets)
     {
         public int Time => SnapHookUse.Time(Frame);
 
@@ -423,20 +459,40 @@ public readonly record struct GrapplingHookUse(
         /// <summary>Where a hook leaves the raider and comes back to.</summary>
         public Vector3D ThrowOrigin => ThrownFrom(Character.Body?.Position ?? Character.Position, HalfHeight, Character.Yaw, Character.ShoulderSwapped);
 
-        /// <summary>The first thing on a part of the hook's way: of what can be climbed and what stops a bullet, whichever is nearer.</summary>
+        /// <summary>The first thing on a part of the hook's way: of static level geometry and moving targets, whichever is nearer.</summary>
         public GrappleHit? Trace(Vector3D from, Vector3D to)
         {
             Vector3D way = new(to.X - from.X, to.Y - from.Y, to.Z - from.Z);
             double length = Distance(way, default);
-            if (World is not { } world || length == 0)
+            if (length == 0)
             {
                 return null;
             }
 
-            CollisionHit? climbable = SnapHookAim.Hit(world, from, way, length, GameCollisionChannels.Climbable, CollisionComplexity.Simple);
-            CollisionHit? solid = SnapHookAim.Hit(world, from, way, length, GameCollisionChannels.AiTraceProjectile);
-            CollisionHit? first = climbable is { } near && (solid is not { } far || near.Distance <= far.Distance) ? climbable : solid;
-            return first is { } hit ? new GrappleHit(hit.Point, new Vector3D(hit.Normal.X, hit.Normal.Y, hit.Normal.Z), hit.Surface) : null;
+            GrappleHit? staticHit = null;
+            if (World is { } world)
+            {
+                CollisionHit? climbable = SnapHookAim.Hit(world, from, way, length, GameCollisionChannels.Climbable, CollisionComplexity.Simple);
+                CollisionHit? solid = SnapHookAim.Hit(world, from, way, length, GameCollisionChannels.AiTraceProjectile);
+                CollisionHit? first = climbable is { } near && (solid is not { } far || near.Distance <= far.Distance) ? climbable : solid;
+                if (first is { } hit)
+                {
+                    staticHit = new GrappleHit(hit.Point, new Vector3D(hit.Normal.X, hit.Normal.Y, hit.Normal.Z), hit.Surface);
+                }
+            }
+
+            GrappleHit? movingHit = Targets?.Trace(from, to);
+            if (movingHit is not { } arcHit)
+            {
+                return staticHit;
+            }
+
+            if (staticHit is not { } worldHit)
+            {
+                return arcHit;
+            }
+
+            return Distance(from, arcHit.Point) < Distance(from, worldHit.Point) ? arcHit : worldHit;
         }
     }
 }
