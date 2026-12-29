@@ -128,8 +128,8 @@ public sealed class WorldTimedMinesTests
         Assert.Empty(burst);
 
         mines.Step(13.5);
-        Assert.Single(burst);
-        Assert.Equal(13.5, burst[0].Since);
+        RaidTimedMine mine = Assert.Single(burst);
+        Assert.Equal(13.5, mine.Since);
         Assert.Empty(mines.Live);
     }
 
