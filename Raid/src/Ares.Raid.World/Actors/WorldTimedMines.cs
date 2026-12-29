@@ -94,9 +94,12 @@ public sealed class WorldTimedMines(Action<RaidTimedMine> burst)
     public static bool IsTimedMine(DeployableTrapDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        return definition.TechnicalName == TechnicalName
-            && definition.Blast is not null
-            && definition.ServerTriggers.Count == 0;
+        return definition is
+        {
+            TechnicalName: TechnicalName,
+            Blast: not null,
+            ServerTriggers.Count: 0,
+        };
     }
 
     /// <summary>Places a timed mine in the raid.</summary>

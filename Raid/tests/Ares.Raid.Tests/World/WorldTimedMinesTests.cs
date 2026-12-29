@@ -75,8 +75,8 @@ public sealed class WorldTimedMinesTests
         Assert.Empty(burst);
 
         mines.Step(17.7);
-        Assert.Single(burst);
-        Assert.Equal(17.7, burst[0].Since);
+        RaidTimedMine detonated = Assert.Single(burst);
+        Assert.Equal(17.7, detonated.Since);
         Assert.Empty(mines.Live);
     }
 
@@ -90,6 +90,7 @@ public sealed class WorldTimedMinesTests
         Assert.Null(placed.FuseSeconds);
         Assert.Null(placed.DetonatesAt);
         Assert.True(placed.Stands);
+        Assert.False(placed.Gone);
         Assert.Equal([0], mines.Live);
 
         mines.Step(1000);
@@ -100,6 +101,7 @@ public sealed class WorldTimedMinesTests
         Assert.False(mines.Detonate(placed.Index, now: 13));
         Assert.Empty(mines.Live);
         Assert.Equal(TimedMinePhase.Detonated, mines.All[0].Phase);
+        Assert.True(mines.All[0].Gone);
         Assert.Equal(12, mines.All[0].Since);
         Assert.Single(burst);
 
