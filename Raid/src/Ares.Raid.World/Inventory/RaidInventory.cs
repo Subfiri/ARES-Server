@@ -19,6 +19,7 @@ public sealed partial class RaidInventory
     private readonly Dictionary<Guid, InventoryItem> _brought = [];
     private readonly ContainerItem? _augment;
     private readonly bool _lighterWeapons;
+    private readonly Dictionary<long, long> _equippedItemSkins = [];
 
     // Container count before the open world container and the mod containers its opening added.
     private int _countBeforeOpen;
