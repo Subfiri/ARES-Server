@@ -228,6 +228,11 @@ public sealed class WorldGrenades(
     /// <returns>Its velocity and spin afterwards.</returns>
     internal static (Vector3D Velocity, Vector3D Spin) Rolled(Vector3D velocity, Vector3D spin, Vector3 normal, double radius)
     {
+        if (radius <= 0)
+        {
+            return (velocity, spin);
+        }
+
         Vector3D up = new(normal.X, normal.Y, normal.Z);
         Vector3D turning = Cross(spin, up);
         double into = (velocity.X * up.X) + (velocity.Y * up.Y) + (velocity.Z * up.Z);

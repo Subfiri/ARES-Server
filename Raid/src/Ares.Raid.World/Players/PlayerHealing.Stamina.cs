@@ -20,6 +20,7 @@ public sealed class StaminaOverTimeRun
         Effect = effect;
         StartFrame = startFrame;
         StartedAt = startedAt;
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(effect.Period, nameof(effect));
         _firstAt = effect.ExecutePeriodicOnApplication ? 0 : effect.Period;
         Executions = (int)Math.Floor(((Duration - _firstAt) / effect.Period) + PeriodTolerance) + 1;
     }

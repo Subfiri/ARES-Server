@@ -42,6 +42,11 @@ public sealed class GrenadeBunches
         foreach (string path in throwables.Select(item => item.ThrowActorClass).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
         {
             int dot = path.LastIndexOf('.');
+            if (dot <= 0 || dot == path.Length - 1)
+            {
+                throw new ArgumentException($"Invalid throw actor class path '{path}': expected '<package>.<class>'.", nameof(throwables));
+            }
+
             ulong package = FirstExportGuid + (2 * (ulong)records.Count);
             records.Add(new StaticObjectExport(package, 0, path[..dot], 0, false));
             ulong archetype = FirstExportGuid + (2 * (ulong)records.Count);

@@ -118,7 +118,8 @@ internal sealed class PlayerGrenades : IPlayerFamily
             ? sender.Pending(grenades._exports[Bunch.Archetype(Grenade(index))])
             : link.Key is { } key && sender.Pending(key);
 
-        public bool Abandons(int index, GrenadeLink link) => link.Stage == ActorChannelStage.Exporting && !WorthOpening(Grenade(index), player.Raid.WorldSeconds(now));
+        public bool Abandons(int index, GrenadeLink link) =>
+            grenades._failed.Contains(index) || (link.Stage == ActorChannelStage.Exporting && !WorthOpening(Grenade(index), player.Raid.WorldSeconds(now)));
 
         public GrenadeLink Spawn(ReliableSender sender, int index, GrenadeLink link)
         {
@@ -140,6 +141,11 @@ internal sealed class PlayerGrenades : IPlayerFamily
 
         public GrenadeLink Update(ReliableSender sender, int index, GrenadeLink link, bool waiting)
         {
+            if (grenades._failed.Contains(index))
+            {
+                return link with { Stage = ActorChannelStage.Closing, Key = null };
+            }
+
             RaidGrenade grenade = Grenade(index);
             if (grenade.Expired)
             {
