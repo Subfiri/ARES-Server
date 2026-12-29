@@ -111,7 +111,7 @@ public sealed class WorldLaserTraps(Func<long, long, bool> friends, Action<RaidL
     /// <summary>Whether a definition declares a trigger step with the given <c>OptionalName</c>.</summary>
     /// <param name="definition">The trap definition.</param>
     /// <param name="optionalName">The trigger step's <c>OptionalName</c>.</param>
-    public static bool HasTrigger(DeployableTrapDefinition definition, string optionalName)
+    private static bool HasTrigger(DeployableTrapDefinition definition, string optionalName)
     {
         ArgumentNullException.ThrowIfNull(definition);
         return definition.ServerTriggers.Any(step => step.OptionalName == optionalName);
