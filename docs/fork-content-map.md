@@ -2,16 +2,55 @@
 
 ![Subfiri/ARES-Server fork content map](fork-content-map.svg)
 
-_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (102 tiles updated relative to upstream `8ba59a87`, including `#769` Reward Pass tracking items, `#770` Bully enrage/fire/self-destruct, `#771` DeadEye multi-target laser, and `#772` Noisemaker/SoundTrap; see also `#773` XP/score persistence IDs and `#774` `FEmbarkComponentSelection`)._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
+_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (2,369 entries, **136 tiles updated** relative to `fork/main` `6c543ec4` / upstream `348ccdd5`). Status breakdown: `done`: 91, `almost`: 861, `working`: 354, `present`: 767, `missing`: 296._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
 
-This file is the fork-owned overlay tracking `Subfiri/ARES-Server` gameplay work, open PRs authored by `Subfiri` on `NobodyByName/ARES-Server`, merge-order stacks, verified `null`/absent game-data notes, paused cosmetic/UI extraction batches, and remaining upstream `Not implemented` gaps.
+This file is the fork-owned overlay tracking `Subfiri/ARES-Server` gameplay work, merged upstream PRs, active Wave #1–#4 / Wave #5 fork PRs and branches, merge-order stacks, verified `null`/absent game-data notes, paused cosmetic/UI extraction batches, and remaining upstream `Not implemented` gaps.
 
 It lives outside `docs/content-map/` so future upstream syncs never conflict with upstream's generated content-map files.
 
-- **Upstream base (`origin/main`):** `8ba59a87` (includes merged PRs `#30`, `#113`–`#118`, `#134`, `#138`, `#142`)
-- **Fork `main` base:** `15fe3dfe` (docs synced after `26d79687`)
-- **Live PR snapshot:** `2026-12-28` via `gh.exe` against `NobodyByName/ARES-Server` (`--author Subfiri --state open`)
+- **Upstream sync base (`fork/main`):** `6c543ec4` (merged upstream `348ccdd5`)
+- **Snapshot date:** `2026-12-29`
 - **Upstream map:** [`docs/content-map/README.md`](content-map/README.md)
+
+## Merged Upstream PRs (Synced into `fork/main` `6c543ec4`)
+
+| PR | Merged | Summary |
+| --- | --- | --- |
+| [`#129`](https://github.com/NobodyByName/ARES-Server/pull/129) | `2026-12-28` | Add impact throwables and blast pushback |
+| [`#133`](https://github.com/NobodyByName/ARES-Server/pull/133) | `2026-12-28` | Let raiders ride the lifts of the maps |
+| [`#136`](https://github.com/NobodyByName/ARES-Server/pull/136) | `2026-12-28` | Describe every emote to the menus (63 missing emotes) |
+| [`#147`](https://github.com/NobodyByName/ARES-Server/pull/147) | `2026-12-28` | Keep walking ARCs out of landed extractors |
+| [`#157`](https://github.com/NobodyByName/ARES-Server/pull/157) | `2026-12-28` | List and inspect the game's packages (`MapRuleSources`) |
+| [`#429`](https://github.com/NobodyByName/ARES-Server/pull/429) | `2026-12-28` | Support Running Repair for shield rechargers |
+| [`#748`](https://github.com/NobodyByName/ARES-Server/pull/748) | `2026-12-29` | Let raiders put up barricades |
+| [`#752`](https://github.com/NobodyByName/ARES-Server/pull/752) | `2026-12-29` | Let raiders put up ziplines |
+| [`#754`](https://github.com/NobodyByName/ARES-Server/pull/754) | `2026-12-28` | Heal around a raider revived with Cloud of Renewal |
+| [`#765`](https://github.com/NobodyByName/ARES-Server/pull/765) | `2026-12-28` | Track and project `RoundsExtracted` for Codex player stats |
+| [`#766`](https://github.com/NobodyByName/ARES-Server/pull/766) | `2026-12-28` | Decode `FPartDamageEventCallback` as native delegate |
+| [`#774`](https://github.com/NobodyByName/ARES-Server/pull/774) | `2026-12-28` | Register `FEmbarkComponentSelection` in `ItemAssetSchemas.Natives` |
+| [`#778`](https://github.com/NobodyByName/ARES-Server/pull/778) | `2026-12-28` | Wire Crouched Stamina Regen character skill |
+
+## Active Fork PRs & Branches (Wave #1–#4 Live / Wave #5 Prep)
+
+| Fork PR / Branch | Commit | Summary & Honest Status |
+| --- | --- | --- |
+| `wave3/full-sync-base` | `6196c32c` | Full sync base merging `fork/main` (`6c543ec4`) + Wave #3 PRs (`#32`–`#41`) + skin catalog seam fixes |
+| [`#32`](https://github.com/Subfiri/ARES-Server/pull/32) | `a67596eb` | Avoid quick-use page 33 collision and instant same-asset swap |
+| [`#33`](https://github.com/Subfiri/ARES-Server/pull/33) | `a60f7735` | Keep installed mods on weapons when looting downed/dead players |
+| [`#34`](https://github.com/Subfiri/ARES-Server/pull/34) | `dbbae619` | Real post-raid journey summary and defeat inventory snapshot |
+| [`#35`](https://github.com/Subfiri/ARES-Server/pull/35) | `0e0c8e3c` | Full `ItemSkin` support, blueprint learning, equip and raid replication (21 weapon skin blueprints) |
+| [`#36`](https://github.com/Subfiri/ARES-Server/pull/36)–[`#37`](https://github.com/Subfiri/ARES-Server/pull/37), [`#42`](https://github.com/Subfiri/ARES-Server/pull/42)–[`#43`](https://github.com/Subfiri/ARES-Server/pull/43), [`#47`](https://github.com/Subfiri/ARES-Server/pull/47) | `130068ce`–`7620fa9f` | Bug Hunt #1–#5 core, host, and combat fixes |
+| [`#38`](https://github.com/Subfiri/ARES-Server/pull/38) | `5d6c5fcc` | Wire stun, smoke (350 cm, 20 s), and incendiary grenade cloud effects on detonation |
+| [`#39`](https://github.com/Subfiri/ARES-Server/pull/39) | `e731fafd` | Wire Trigger 'Nade detonation for Apollo — *Sparks Fly* |
+| [`#40`](https://github.com/Subfiri/ARES-Server/pull/40) | `e9245226` | Count *Armored Transports* door unlock interaction |
+| [`#41`](https://github.com/Subfiri/ARES-Server/pull/41) | `90a29feb` | Enable Apollo — *To The Skies* crashed ARC scans |
+| [`#44`](https://github.com/Subfiri/ARES-Server/pull/44) | `c068c24c` | Map script delegate signatures to `NativeLayout.Delegate` |
+| [`#45`](https://github.com/Subfiri/ARES-Server/pull/45) | `b0b8d918` | Server-side `TaggingGrenade` and `TetherGrenade` effects (**client visuals not yet connected**) |
+| [`#46`](https://github.com/Subfiri/ARES-Server/pull/46) | `17cd3b96` | Apply *Good As New* stamina regen multiplier while healing |
+| [`#48`](https://github.com/Subfiri/ARES-Server/pull/48) | `c7d47b53` | Deploy Emergency Smoke on lethal/DBNO shield break (Wave #4) |
+| [`#49`](https://github.com/Subfiri/ARES-Server/pull/49) | `16a99c58` | Trigger 'Nade vertical slice (`ThrowableReader` + `WorldTriggerNades`) |
+| [`#50`](https://github.com/Subfiri/ARES-Server/pull/50) | `06cfc417` | Vaporizer vertical slice with flying procedural lasers |
+| `feat/husk-graveyard` (`#124`) | `1ef8902b` | Husk Graveyard condition with stunning husk discharges via `CrashedArcs` |
 
 ## Gameplay Areas Overlay
 
