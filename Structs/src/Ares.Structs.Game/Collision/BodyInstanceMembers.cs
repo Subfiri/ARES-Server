@@ -30,8 +30,17 @@ public static class BodyInstanceMembers
     /// <summary>Unknown member, 4 bytes.</summary>
     public const int Unknown43 = 43;
 
-    /// <summary>Unknown member, 4 bytes (a float).</summary>
-    public const int Unknown33 = 33;
+    /// <summary><c>MassInKgOverride</c>: float.</summary>
+    public const int MassInKgOverride = 33;
+
+    /// <summary><c>LinearDamping</c>: float.</summary>
+    public const int LinearDamping = 34;
+
+    /// <summary><c>AngularDamping</c>: float.</summary>
+    public const int AngularDamping = 35;
+
+    /// <summary><c>InertiaTensorScale</c>: vector (24 bytes).</summary>
+    public const int InertiaTensorScale = 40;
 
     /// <summary>Unknown member, one byte.</summary>
     public const int Unknown48 = 48;
@@ -56,7 +65,8 @@ public static class BodyInstanceMembers
     {
         ObjectType or CollisionEnabled or Unknown11 or Unknown20 or Unknown48 or Unknown49 or Unknown52 => 1,
         CollisionProfileName => 8,
-        Unknown33 or PhysMaterialOverride or Unknown43 => 4,
+        MassInKgOverride or LinearDamping or AngularDamping or PhysMaterialOverride or Unknown43 => 4,
+        InertiaTensorScale => 24,
         _ => null,
     };
 }

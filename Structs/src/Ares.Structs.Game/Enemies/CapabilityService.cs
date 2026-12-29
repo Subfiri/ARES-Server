@@ -35,6 +35,18 @@ public static class CapabilityService
     /// <summary>Field of <c>Multicast_CustomCapabilityActivationEvent(uint8 CapabilityId)</c>, the first of the script multicasts by name.</summary>
     public const int CustomActivationField = 4;
 
+    /// <summary>Field of <c>Multicast_MultiStagedEffectCentre(uint8 CapabilityId, FVector Centre)</c>, the second of them.</summary>
+    public const int EffectCentreField = 5;
+
+    /// <summary>
+    /// Field of <c>Multicast_MultiStagedTargetEvent_WithLocation(uint8 CapabilityId, EAIMultiStagedTargetCapabilityEvent
+    /// EventType, UAITargetComponent Target, FVector Location)</c>, the fourth, after the same call without a place.
+    /// </summary>
+    public const int TargetEventField = 7;
+
+    /// <summary>Field of <c>Multicast_MultiStagedTargetEventWindupsFinished(uint8 CapabilityId)</c>, the fifth.</summary>
+    public const int WarningsOverField = 8;
+
     /// <summary>Field of <c>Multicast_ProceduralActivation(int8 CapabilityID, uint8 CalculationData, int16 Seed)</c>.</summary>
     public const int ProceduralActivationField = 9;
 
@@ -43,6 +55,9 @@ public static class CapabilityService
 
     /// <summary>Most elements read from one events or states call.</summary>
     public const int MaxElements = 64;
+
+    // An enum takes the bits of its largest value, which is the one after the last named one.
+    private const int TargetEventTypeBits = 3;
 
     /// <summary>A content block holding one call.</summary>
     /// <param name="field">The call (from <see cref="Events"/>, <see cref="States"/> or <see cref="Activation"/>).</param>
@@ -141,12 +156,7 @@ public static class CapabilityService
     public static ActorFieldPayload CustomActivation(byte capability)
     {
         BitWriter writer = new();
-        writer.WriteBit(capability != 0);
-        if (capability != 0)
-        {
-            writer.WriteByte(capability);
-        }
-
+        WriteCapability(writer, capability);
         return new ActorFieldPayload(CustomActivationField, writer.ToArray(), writer.Length);
     }
 
@@ -167,34 +177,109 @@ public static class CapabilityService
     /// <param name="capability">The capability.</param>
     /// <param name="location">The place, in world centimetres.</param>
     /// <returns>The call.</returns>
-    public static ActorFieldPayload TargetLocation(byte capability, Vector3D location)
+    public static ActorFieldPayload TargetLocation(byte capability, Vector3D location) => WritePlace(TargetLocationField, capability, location);
+
+    /// <summary>Reads a target location call.</summary>
+    /// <param name="payload">The call.</param>
+    /// <returns>The capability and the place.</returns>
+    public static (byte Capability, Vector3D Location) ReadTargetLocation(ActorFieldPayload payload) => ReadPlace(payload, TargetLocationField);
+
+    /// <summary>The effect centre call: the middle of the places a capability with several is about to fire at. Its parameters are as those of <see cref="TargetLocation"/>.</summary>
+    /// <param name="capability">The capability.</param>
+    /// <param name="centre">The middle, in world centimetres.</param>
+    /// <returns>The call.</returns>
+    public static ActorFieldPayload EffectCentre(byte capability, Vector3D centre) => WritePlace(EffectCentreField, capability, centre);
+
+    /// <summary>Reads an effect centre call.</summary>
+    /// <param name="payload">The call.</param>
+    /// <returns>The capability and the middle.</returns>
+    public static (byte Capability, Vector3D Centre) ReadEffectCentre(ActorFieldPayload payload) => ReadPlace(payload, EffectCentreField);
+
+    /// <summary>
+    /// The target event call: what a capability that fires at several places does at one of them, which here is no target's. Each
+    /// parameter has a presence bit and is left out when zero.
+    /// </summary>
+    /// <param name="capability">The capability.</param>
+    /// <param name="type">What it does there.</param>
+    /// <param name="location">The place, in world centimetres.</param>
+    /// <returns>The call.</returns>
+    public static ActorFieldPayload TargetEvent(byte capability, CapabilityTargetEventType type, Vector3D location)
     {
         BitWriter writer = new();
+        WriteCapability(writer, capability);
+        writer.WriteBit(type != 0);
+        if (type != 0)
+        {
+            writer.WriteBits((byte)type, TargetEventTypeBits);
+        }
+
+        // No target.
+        writer.WriteBit(false);
+        WriteOptionalPlace(writer, location);
+        return new ActorFieldPayload(TargetEventField, writer.ToArray(), writer.Length);
+    }
+
+    /// <summary>Reads a target event call.</summary>
+    /// <param name="payload">The call.</param>
+    /// <returns>The capability, what it does and the place.</returns>
+    /// <exception cref="InvalidPacketException">It names a target or is malformed.</exception>
+    public static (byte Capability, CapabilityTargetEventType Type, Vector3D Location) ReadTargetEvent(ActorFieldPayload payload)
+    {
+        BitReader reader = Reader(payload, TargetEventField);
+        byte capability = reader.ReadBit() ? reader.ReadByte() : (byte)0;
+        CapabilityTargetEventType type = reader.ReadBit() ? (CapabilityTargetEventType)reader.ReadBits(TargetEventTypeBits) : CapabilityTargetEventType.Warning;
+        if (reader.ReadBit())
+        {
+            throw new InvalidPacketException("A target event with a target");
+        }
+
+        Vector3D location = reader.ReadBit() ? CapabilityEvent.ReadLocation(reader) : default;
+        return reader.Remaining == 0 ? (capability, type, location) : throw new InvalidPacketException("Trailing target event bits");
+    }
+
+    /// <summary>The warnings over call: a capability has warned of every place it is about to fire at.</summary>
+    /// <param name="capability">The capability; its presence bit is off for capability 0.</param>
+    /// <returns>The call.</returns>
+    public static ActorFieldPayload WarningsOver(byte capability)
+    {
+        BitWriter writer = new();
+        WriteCapability(writer, capability);
+        return new ActorFieldPayload(WarningsOverField, writer.ToArray(), writer.Length);
+    }
+
+    private static ActorFieldPayload WritePlace(int field, byte capability, Vector3D location)
+    {
+        BitWriter writer = new();
+        WriteCapability(writer, capability);
+        WriteOptionalPlace(writer, location);
+        return new ActorFieldPayload(field, writer.ToArray(), writer.Length);
+    }
+
+    private static (byte Capability, Vector3D Location) ReadPlace(ActorFieldPayload payload, int field)
+    {
+        BitReader reader = Reader(payload, field);
+        byte capability = reader.ReadBit() ? reader.ReadByte() : (byte)0;
+        Vector3D location = reader.ReadBit() ? CapabilityEvent.ReadLocation(reader) : default;
+        return reader.Remaining == 0 ? (capability, location) : throw new InvalidPacketException("Trailing place bits");
+    }
+
+    private static void WriteCapability(BitWriter writer, byte capability)
+    {
         writer.WriteBit(capability != 0);
         if (capability != 0)
         {
             writer.WriteByte(capability);
         }
+    }
 
+    private static void WriteOptionalPlace(BitWriter writer, Vector3D location)
+    {
         bool present = location != default;
         writer.WriteBit(present);
         if (present)
         {
             CapabilityEvent.WriteLocation(writer, location);
         }
-
-        return new ActorFieldPayload(TargetLocationField, writer.ToArray(), writer.Length);
-    }
-
-    /// <summary>Reads a target location call.</summary>
-    /// <param name="payload">The call.</param>
-    /// <returns>The capability and the place.</returns>
-    public static (byte Capability, Vector3D Location) ReadTargetLocation(ActorFieldPayload payload)
-    {
-        BitReader reader = Reader(payload, TargetLocationField);
-        byte capability = reader.ReadBit() ? reader.ReadByte() : (byte)0;
-        Vector3D location = reader.ReadBit() ? CapabilityEvent.ReadLocation(reader) : default;
-        return reader.Remaining == 0 ? (capability, location) : throw new InvalidPacketException("Trailing target location bits");
     }
 
     private static ActorFieldPayload WriteList(int field, int count, Action<BitWriter> elements)
@@ -249,6 +334,22 @@ public enum CapabilityEventType : byte
 
     /// <summary>The capability stops.</summary>
     Stop = 2,
+}
+
+/// <summary>What a capability that fires at several places does at one of them (<c>EAIMultiStagedTargetCapabilityEvent</c>).</summary>
+public enum CapabilityTargetEventType : byte
+{
+    /// <summary>It warns of the shot that is to come (<c>WindupStart</c>).</summary>
+    Warning = 0,
+
+    /// <summary>It fires there (<c>Activate</c>).</summary>
+    Shot = 1,
+
+    /// <summary>It uses the place from now on, not the target (<c>UseLocation</c>).</summary>
+    UseLocation = 2,
+
+    /// <summary>It uses the target from now on, not the place (<c>UseTarget</c>).</summary>
+    UseTarget = 3,
 }
 
 /// <summary>

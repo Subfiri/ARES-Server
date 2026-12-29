@@ -14,15 +14,15 @@ namespace Ares.Raid.World.Inventory;
 /// </summary>
 public sealed partial class RaidWeapons
 {
-    // The wear of a detector that is on goes to the inventory in steps of this many seconds, as each step sends the inventory again.
-    private const double DetectorWearSeconds = 1;
+    // The wear of a gadget that is on goes to the inventory in steps of this many seconds, as each step sends the inventory again.
+    private const double WearStepSeconds = 1;
 
     // How often what a detector shows may change, in seconds: with each change the client takes over the server's character state.
     // That it found something, or nothing any more, shows at once.
     private const double DetectionSeconds = 0.5;
 
-    // The input frame up to which the detector that is on has worn.
-    private uint _detectorWorn;
+    // The input frame up to which the detector or the descender that is on has worn.
+    private uint _wornUntil;
     private (ulong Amount, ulong Angle) _detection;
     private uint _detectionShown;
 
@@ -55,7 +55,7 @@ public sealed partial class RaidWeapons
 
     private void StartDetecting(MetalDetector detector, Guid item, uint frame)
     {
-        _detectorWorn = frame;
+        _wornUntil = frame;
         _hookPower.Spend(detector.ActivationCost, frame);
         _hookPower.Drain = detector.PowerPerSecond;
         inventory.WearCarriedItem(item, detector.WearPerUse);
@@ -64,12 +64,12 @@ public sealed partial class RaidWeapons
     // One frame of a detector that is on; false once it has no power or no durability left.
     private bool KeepDetecting(MetalDetector detector, Guid item, uint frame)
     {
-        if (frame < _detectorWorn + Frames(DetectorWearSeconds))
+        if (frame < _wornUntil + Frames(WearStepSeconds))
         {
             return Works();
         }
 
-        WearDetector(detector, item, frame);
+        WearInUse(item, detector.WearPerSecond, frame);
         Version++;
         return Works();
 
@@ -81,16 +81,17 @@ public sealed partial class RaidWeapons
         _hookPower.Drain = 0;
         if (_items.Traits.Of(Belt(item)?.AssetIndex ?? 0).Detector is { } detector)
         {
-            WearDetector(detector, item, frame);
+            WearInUse(item, detector.WearPerSecond, frame);
         }
 
         _detection = default;
     }
 
-    private void WearDetector(MetalDetector detector, Guid item, uint frame)
+    // Wears a gadget for the time it has been on since it last did.
+    private void WearInUse(Guid item, double perSecond, uint frame)
     {
-        inventory.WearCarriedItem(item, (frame - _detectorWorn) * PawnBlackboard.TickSeconds * detector.WearPerSecond);
-        _detectorWorn = frame;
+        inventory.WearCarriedItem(item, (frame - _wornUntil) * PawnBlackboard.TickSeconds * perSecond);
+        _wornUntil = frame;
     }
 
     private PendulumIntegerValue[] DetectionValues(ItemNode node, uint frame) =>

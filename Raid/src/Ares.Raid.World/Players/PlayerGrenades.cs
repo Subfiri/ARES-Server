@@ -16,10 +16,17 @@ internal sealed class PlayerGrenades : IPlayerFamily
     private const double CullDistance = 20000;
     private const double MovementInterval = 0.1;
 
+    // How long after a detonation a grenade stays eligible to open and play its explosion, so a close throw whose
+    // archetype export is still in flight is not silently skipped.
+    private const double LateWindowSeconds = 2.0;
+
     private readonly ChannelRange _channels;
     private ActorChannelPool<GrenadeLink> _links;
     private Dictionary<ulong, ReliableKey> _exports = [];
     private HashSet<int> _failed = [];
+
+    // Those whose end this client was sent: a grenade goes off only once for it.
+    private HashSet<int> _shown = [];
 
     /// <summary>Creates the grenade tracker for a connection that has seen none yet.</summary>
     /// <param name="channels">The channels grenades share.</param>
@@ -36,6 +43,7 @@ internal sealed class PlayerGrenades : IPlayerFamily
         copy._links = _links.Copy();
         copy._exports = new Dictionary<ulong, ReliableKey>(_exports);
         copy._failed = [.. _failed];
+        copy._shown = [.. _shown];
         return copy;
     }
 
@@ -71,7 +79,8 @@ internal sealed class PlayerGrenades : IPlayerFamily
         _links.Advance(sender, steps);
         foreach (RaidGrenade grenade in raid.Grenades.All)
         {
-            if (grenade.Detonated || _links.Contains(grenade.Index) || _failed.Contains(grenade.Index) || !Relevant(player, grenade))
+            if (!WorthOpening(grenade, raid.WorldSeconds(now)) || _links.Contains(grenade.Index) || _failed.Contains(grenade.Index) || _shown.Contains(grenade.Index)
+                || !Relevant(player, grenade))
             {
                 continue;
             }
@@ -93,6 +102,9 @@ internal sealed class PlayerGrenades : IPlayerFamily
         _links.Advance(sender, steps);
     }
 
+    private static bool WorthOpening(RaidGrenade grenade, double world) =>
+        !grenade.Expired && (!grenade.Detonated || world - grenade.DetonatedAt <= LateWindowSeconds);
+
     private static bool Relevant(IPlayerChannelsContext player, RaidGrenade grenade) =>
         ArcRoutes.Distance(grenade.Location, player.RelevancePosition) <= CullDistance;
 
@@ -106,7 +118,7 @@ internal sealed class PlayerGrenades : IPlayerFamily
             ? sender.Pending(grenades._exports[Bunch.Archetype(Grenade(index))])
             : link.Key is { } key && sender.Pending(key);
 
-        public bool Abandons(int index, GrenadeLink link) => link.Stage == ActorChannelStage.Exporting && Grenade(index).Detonated;
+        public bool Abandons(int index, GrenadeLink link) => link.Stage == ActorChannelStage.Exporting && !WorthOpening(Grenade(index), player.Raid.WorldSeconds(now));
 
         public GrenadeLink Spawn(ReliableSender sender, int index, GrenadeLink link)
         {
@@ -129,9 +141,14 @@ internal sealed class PlayerGrenades : IPlayerFamily
         public GrenadeLink Update(ReliableSender sender, int index, GrenadeLink link, bool waiting)
         {
             RaidGrenade grenade = Grenade(index);
+            if (grenade.Expired)
+            {
+                return link with { Stage = ActorChannelStage.Closing, Key = sender.Queue(Bunches.Close(link.Channel, Bunches.Destroyed)) };
+            }
+
             if (grenade.Detonated)
             {
-                sender.Queue(Bunch.ExplodeBunch(link.Channel));
+                sender.Queue(Bunch.ExplodeBunch(link.Channel, grenade.DetonateOnImpact));
                 return link with { Stage = ActorChannelStage.Closing, Key = sender.Queue(Bunches.Close(link.Channel, Bunches.Destroyed)) };
             }
 
@@ -144,9 +161,7 @@ internal sealed class PlayerGrenades : IPlayerFamily
             return link with { SentAt = now };
         }
 
-        public void Closed(int index, GrenadeLink link)
-        {
-        }
+        public void Closed(int index, GrenadeLink link) => grenades._shown.Add(index);
 
         private RaidGrenade Grenade(int index) => player.Raid.Grenades.All[index];
     }

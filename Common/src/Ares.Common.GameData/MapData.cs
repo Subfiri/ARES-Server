@@ -90,6 +90,7 @@ public sealed class MapData
             ?? throw Malformed("a quest area without a shape is no point of interest");
         QuestPhotoTargets = content.QuestPhotoTargets;
         Bridges = content.Bridges;
+        Lifts = content.Lifts;
         BirdFlocks = content.BirdFlocks;
         DistantLandings = content.DistantLandings;
         Rounds = content.Rounds;
@@ -316,7 +317,7 @@ public sealed class MapData
     /// <summary>The power stations that take carried objects directly and power doors; empty in game data older than them.</summary>
     public ImmutableArray<PowerStation> PowerStations { get; }
 
-    /// <summary>The signal drop zone circuits that power doors directly or through a relay; empty in game data older than them.</summary>
+    /// <summary>The circuits of signal drop zones or buttons that power doors directly or through a relay; empty in game data older than them.</summary>
     public ImmutableArray<SignalCircuit> SignalCircuits { get; }
 
     /// <summary>The Harvesters raiders can enter; a round has one at most.</summary>
@@ -363,6 +364,9 @@ public sealed class MapData
 
     /// <summary>The bridges that move, with their levers; none on most maps, and in game data older than them.</summary>
     public ImmutableArray<BridgeGroup> Bridges { get; }
+
+    /// <summary>The lifts, with their buttons; none in game data older than them.</summary>
+    public ImmutableArray<MovableLift> Lifts { get; }
 
     /// <summary>The flocks of birds; empty on a map without any, and in game data older than them.</summary>
     public ImmutableArray<BirdFlock> BirdFlocks { get; }

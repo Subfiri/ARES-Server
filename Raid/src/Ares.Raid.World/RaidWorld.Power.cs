@@ -23,10 +23,10 @@ public sealed partial class RaidWorld
     /// <summary>How clients get the power stations, or null on a map without any.</summary>
     public PowerStationCatalog? PowerStationCatalog { get; }
 
-    /// <summary>The signal drop zone circuits of the raid, such as Ancient Fort's fuse boxes and relay, or null in a raid without any.</summary>
+    /// <summary>The signal circuits of the raid, such as Ancient Fort's fuse boxes and relay, or null in a raid without any.</summary>
     public SignalCircuitStates? SignalCircuits { get; }
 
-    /// <summary>How clients get the signal drop zone circuits, or null on a map without any.</summary>
+    /// <summary>How clients get the signal circuits, or null on a map without any.</summary>
     public SignalCircuitCatalog? SignalCircuitCatalog { get; }
 
     /// <summary>

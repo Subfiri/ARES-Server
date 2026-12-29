@@ -77,6 +77,9 @@ public static class ArcExplosionDefaults
     /// <summary><c>SphereSourceRadiusTraceMarginFraction</c> of a sphere target type.</summary>
     public static Vector3D SourceMargins => Vector3D.One;
 
+    /// <summary><c>OcclusionEffectContribution</c> of a sphere target type.</summary>
+    public static BlastLines SourceLines { get; } = new(0.5, 0.3, 0.2);
+
     /// <summary><c>bCheckTeam</c> of a sphere target type.</summary>
     public const bool ChecksTeam = false;
 

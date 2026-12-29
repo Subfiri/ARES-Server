@@ -258,7 +258,7 @@ public sealed class BuriedLootTests
         Assert.Contains(drawn, stack => TestGameData.Data.Items.Firearms.Any(gun => gun.ItemClass == stack.Item.ItemClass) && stack.Durability is >= 0.2 and <= 0.6);
         Assert.Empty(TestGameData.Raid.LootRolls.RollItem("StaticValueLootTable_Nope", random).Stacks);
 
-        // Nobody could pick up the key of the Storm Huts.
+        // Loot never gives the key of the Storm Huts, which opens nothing yet.
         Assert.All(loot.Containers.Where(container => container.ItemTable?.EndsWith("_BlizzardKey", StringComparison.Ordinal) == true),
             container => Assert.Empty(TestGameData.Raid.LootRolls.RollItem(container.ItemTable!, random).Stacks));
     }

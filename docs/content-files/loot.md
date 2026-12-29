@@ -11,7 +11,7 @@ which tables fill which container, so three files decide that:
 | [`loot-contents.json`](#what-it-holds) | What it holds. |
 | [`loot-rules.json`](#rules-for-chosen-containers) | Exceptions for the containers you choose. **Start here for small changes.** |
 
-[ARES-Editor](https://github.com/NobodyByName/ARES-Editor) edits all three and shows the result on a 3D map. It saves into the folder of `content-dir`, not into
+[ARES-Editor](https://github.com/NobodyByName/ARES-Editor) edits all three and shows the result on a 3D map. It saves into
 [`my-changes/`](my-changes.md).
 
 A **loose item socket** is a spot where a single item can lie in the open, such as on a table.
@@ -94,7 +94,9 @@ filled doors:
 ```
 
 Here 2 filled doors is the most common result (9 in 19), then none (6 in 19), then 1 (4 in 19). Which doors are filled is
-random. The shipped rules use this for server racks, locker racks, filing cabinets and electrical transformers.
+random. The shipped rules use this for server racks, locker racks, filing cabinets and electrical transformers, and for
+the cellar of the Blue Gate's Ancient Fort: the room the fuel cells open always has 2 to 4 drawers and doors to search. That
+number is our guess, the game files don't say it.
 
 - With `tags`, each prop is its own group. With `containers`, all the listed ones form a single group.
 - Placed containers and dynamic spawners ignore it.
@@ -157,18 +159,29 @@ Loot files of your own can leave a raid without printers, or without a code. The
 has a warning that names the missing codes. Add the chance `Loot.Container.CodePrinter` to `loot-spawn.json` and the pools of
 the four tags to `loot-contents.json`, as in the files ARES comes with.
 
-### Snow piles, candleberries and bird nests
+### Snow piles, plants, fruit trees and bird nests
 
-Snow piles and candleberry bushes have no loot screen. What they hold goes into the backpack when the raider has finished
-collecting, and what doesn't fit stays for the next search.
+Snow piles and plants have no loot screen. What they hold goes into the backpack when the raider has finished collecting, and
+what doesn't fit stays for the next search. Fruit falls off its tree instead.
 
 - **Snow piles** are where the map places them, in Cold Snap (`Loot.Container.SnowPile`) and Snowblind
   (`Loot.Container.SnowPileBlizzard`). Frozen Trail has some in every raid. The game files set two or three stacks. What is in
-  them is ARES's guess. The key of the Storm Huts is not among it: raiders can't carry that key yet, so don't add it. An
-  emptied pile fills up again with new contents, after 3 seconds in Cold Snap and on Frozen Trail and 10 in Snowblind, as the
-  game files say.
+  them is ARES's guess. The key of the Storm Huts is not among it: it doesn't open them yet, so don't add it. An emptied
+  pile fills up again with new contents, after 3 seconds in Cold Snap and on Frozen Trail and 10 in Snowblind, as the game
+  files say.
 - **Candleberries** grow in Cold Snap, and on Frozen Trail in every raid. A bush gives one to three, as the game files say.
   How many bushes there are is a guess. Picked berries disappear for everyone, and the bare bush stays.
+- **Torch ginger, agave, mushrooms, moss and resin** grow in every raid. A plant gives one, and is gone for everyone once it was
+  picked.
+- **Apricot, lemon and olive trees** stand on the Dam (apricots only), the Buried City, the Spaceport, the Blue Gate and Riven
+  Tides (apricots only). Olives grow only at the Blue Gate. A raider kicks the tree, and the fruit falls to the ground, where
+  anyone can pick it up. The game files say where on each tree it falls from, and that a tree bears nothing more in the raid. How
+  many trees bear fruit (one in four, the tags `Socket.LootContainer.Nature.Apricot`, `.Lemon` and `.Olive` in
+  `loot-spawn.json`) and how much falls (one to three, in `typePools`) are guesses. Game data extracted before ARES read those
+  places leaves the trees bare, with a warning in the raid's log.
+- **Prickly pears** are loose items at the cacti of the Dam, the Buried City, the Spaceport and Riven Tides, which is the only
+  place the game files give them. Some fruit also lies loose under the fruit trees. `profiles` keeps other items away from those
+  places, which is a guess, and so is how many there are (`Socket.Loot.Nature` in `looseChances`).
 - **Bird nests** are in every raid on the Buried City and the Blue Gate. They hold the trinkets that the game files mark for
   nests. Bird City has more of them; how many more is a guess, set in `conditionChances`.
 
@@ -274,7 +287,7 @@ A list has these fields:
 | `guaranteed` | Items that are always there. |
 | `extraStacks` | How many more stacks: a random number from `min` to `max`. |
 | `extra` | The items those stacks are drawn from, each at most once. `weight` (1 when left out) makes one more or less likely. |
-| `otherParts` | Only for an ARC whose wreck is searched part by part, such as the Bastion with 17: the list each part gets but the first, its head or core. Left out, they get `default`. |
+| `otherParts` | Only for an ARC whose wreck is searched part by part, such as the Bastion with 17 or the Rocketeer with its four thrusters: the list each part gets but the first, its head, core or frame. Left out, they get `default`. |
 
 Each item has an `item` (technical name) and an `amount`, a random number from `min` to `max` (1 when left out).
 Two players can search two parts of the same wreck at once, and the wreck goes once all of its parts are empty.

@@ -1,5 +1,3 @@
-using Ares.Structs.Game;
-
 namespace Ares.Common.Game.Inventory;
 
 /// <summary>
@@ -14,8 +12,7 @@ public static class ItemSupport
     /// <summary>Items loot never gives, by technical name, with what they need first.</summary>
     public static IReadOnlyDictionary<string, string> NotLoot { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        [GameNames.Items.Zipline] = "deployable: placing a zipline needs deployable gameplay the raid does not have",
-        [BlizzardKey] = "key: no slot of the inventory takes it, so nobody could pick it up",
+        [BlizzardKey] = "key: the raid does not open the Storm Huts with it yet",
     };
 
     /// <summary>Whether loot may give the item named <paramref name="technicalName"/>.</summary>

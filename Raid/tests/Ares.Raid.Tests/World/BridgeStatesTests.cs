@@ -34,7 +34,7 @@ public sealed class BridgeStatesTests
     public void A_lever_lowers_the_bridge_and_the_other_one_raises_it()
     {
         BridgeStates bridges = Raid();
-        Assert.Equal(new BridgeState(MovablePlatformState.End), bridges.Get(0));
+        Assert.Equal(new PlatformState(MovablePlatformState.End), bridges.Get(0));
         Assert.Equal((false, true), (bridges.IsFlat(0), bridges.IsRaised(0)));
 
         Assert.True(bridges.Hold(0, Player, 100));
@@ -42,7 +42,7 @@ public sealed class BridgeStatesTests
         bridges.Advance(100.4);
         Assert.Empty(bridges.TakeGone());
         bridges.Advance(100.5);
-        Assert.Equal(new BridgeState(MovablePlatformState.MovingToStart, 100.5, 0), bridges.Get(0));
+        Assert.Equal(new PlatformState(MovablePlatformState.MovingToStart, 100.5, 0), bridges.Get(0));
         Assert.Equal((false, false), (bridges.IsFlat(0), bridges.IsRaised(0)));
         Assert.Equal([(0, DoorPartKind.RaisedBridge)], bridges.TakeGone());
         Assert.Empty(bridges.TakeGone());
@@ -50,13 +50,13 @@ public sealed class BridgeStatesTests
         bridges.Advance(112.4);
         Assert.False(bridges.IsFlat(0));
         bridges.Advance(112.5);
-        Assert.Equal(new BridgeState(MovablePlatformState.Start, 100.5, 0), bridges.Get(0));
+        Assert.Equal(new PlatformState(MovablePlatformState.Start, 112.5, 0), bridges.Get(0));
         Assert.True(bridges.IsFlat(0));
         Assert.Empty(bridges.TakeGone());
 
         Assert.True(bridges.Hold(1, Player, 120));
         bridges.Advance(121);
-        Assert.Equal(new BridgeState(MovablePlatformState.MovingToEnd, 121, 0), bridges.Get(0));
+        Assert.Equal(new PlatformState(MovablePlatformState.MovingToEnd, 121, 0), bridges.Get(0));
         Assert.Equal([(0, DoorPartKind.FlatBridge)], bridges.TakeGone());
         bridges.Advance(133);
         Assert.True(bridges.IsRaised(0));
@@ -70,12 +70,12 @@ public sealed class BridgeStatesTests
         BridgeStates bridges = Raid();
         Pull(bridges, 0, 100);
         Pull(bridges, 1, 105);
-        Assert.Equal(new BridgeState(MovablePlatformState.MovingToEnd, 105, 7), bridges.Get(0));
+        Assert.Equal(new PlatformState(MovablePlatformState.MovingToEnd, 105, 7), bridges.Get(0));
 
         // Only the place it left at first is gone: it never got to the other one.
         Assert.Equal([(0, DoorPartKind.RaisedBridge)], bridges.TakeGone());
         Pull(bridges, 0, 107);
-        Assert.Equal(new BridgeState(MovablePlatformState.MovingToStart, 107, 3), bridges.Get(0));
+        Assert.Equal(new PlatformState(MovablePlatformState.MovingToStart, 107, 3), bridges.Get(0));
         bridges.Advance(115.9);
         Assert.False(bridges.IsFlat(0));
         bridges.Advance(116);

@@ -71,8 +71,26 @@ public static class FlatGroundMovement
     public static Vector3D StepVelocity(Vector3D previous, Vector3D direction, Vector3D groundNormal, double seconds,
         GroundMovementParameters parameters, bool steerAboveMaximum, bool fixBrakingOvershoot)
     {
-        Vector3D velocity = CalculateVelocity(previous, direction, groundNormal, seconds, parameters, steerAboveMaximum, fixBrakingOvershoot);
-        return new Vector3D(RoundVelocity(velocity.X), RoundVelocity(velocity.Y), RoundVelocity(velocity.Z));
+        return Round(CalculateVelocity(previous, direction, groundNormal, seconds, parameters, steerAboveMaximum, fixBrakingOvershoot));
+    }
+
+    /// <summary>The walking node's rounding of a velocity.</summary>
+    /// <param name="velocity">The velocity.</param>
+    /// <returns>The velocity in whole units per component.</returns>
+    public static Vector3D Round(Vector3D velocity) => new(RoundVelocity(velocity.X), RoundVelocity(velocity.Y), RoundVelocity(velocity.Z));
+
+    /// <summary>What movement input adds to the velocity: it pushes along the ground, in its own horizontal direction and with its own strength.</summary>
+    /// <param name="direction">Horizontal world-space movement input, clamped to unit length.</param>
+    /// <param name="groundNormal">Normal of the ground under the character, with a positive vertical part.</param>
+    /// <param name="acceleration">World acceleration at full input.</param>
+    /// <returns>The acceleration.</returns>
+    public static Vector3D Acceleration(Vector3D direction, Vector3D groundNormal, double acceleration)
+    {
+        double magnitude = Length(direction.X, direction.Y, 0);
+        (double x, double y) = magnitude > 1 ? (direction.X / magnitude, direction.Y / magnitude) : (direction.X, direction.Y);
+        double rise = Rise(x, y, groundNormal);
+        double share = rise == 0 ? acceleration : acceleration * Math.Min(magnitude, 1) / Length(x, y, rise);
+        return new Vector3D(x * share, y * share, rise * share);
     }
 
     /// <summary>Calculates ground velocity along the ground before the walking node's component rounding.</summary>
@@ -165,17 +183,7 @@ public static class FlatGroundMovement
         double maximum = Math.Max(0, parameters.MaximumSpeed) * magnitude;
         double friction = Math.Max(0, parameters.Friction);
 
-        // The input pushes along the ground, in its own horizontal direction and with its own strength.
-        double accelerationX = directionX * parameters.Acceleration;
-        double accelerationY = directionY * parameters.Acceleration;
-        double accelerationZ = 0;
-        double rise = Rise(directionX, directionY, groundNormal);
-        if (rise != 0)
-        {
-            double share = parameters.Acceleration * magnitude / Length(directionX, directionY, rise);
-            (accelerationX, accelerationY, accelerationZ) = (directionX * share, directionY * share, rise * share);
-        }
-
+        Vector3D acceleration = Acceleration(direction, groundNormal, parameters.Acceleration);
         bool overspeed = speed > maximum * GroundMovementParameters.OverspeedTolerance;
         if (magnitude == 0 || overspeed)
         {
@@ -195,7 +203,7 @@ public static class FlatGroundMovement
             }
 
             if (fixBrakingOvershoot && overspeed && Length(x, y, z) < maximum
-                && (previous.X * accelerationX) + (previous.Y * accelerationY) + (previous.Z * accelerationZ) > 0)
+                && (previous.X * acceleration.X) + (previous.Y * acceleration.Y) + (previous.Z * acceleration.Z) > 0)
             {
                 x = previous.X * maximum / speed;
                 y = previous.Y * maximum / speed;
@@ -220,9 +228,9 @@ public static class FlatGroundMovement
         }
 
         double limit = steerAboveMaximum && overspeed ? Math.Max(maximum, Length(x, y, z)) : maximum;
-        x += accelerationX * seconds;
-        y += accelerationY * seconds;
-        z += accelerationZ * seconds;
+        x += acceleration.X * seconds;
+        y += acceleration.Y * seconds;
+        z += acceleration.Z * seconds;
         double acceleratedSpeed = Length(x, y, z);
         if (acceleratedSpeed <= limit)
         {

@@ -24,6 +24,9 @@ public static class EmoteProtocol
 
     /// <summary>The emote type of sprays, which a client leaves out of its fallback emote list while sprays are disabled.</summary>
     public const string SprayType = "EmoteType.Spray";
+
+    /// <summary>Item type of an emote's menu description.</summary>
+    public const string ItemType = "Emote";
 }
 
 /// <summary>Who a quick reply's voice line is for (<c>EEmoteQuickReplyDialogueState</c>), as an emote's dialogue data carries it.</summary>

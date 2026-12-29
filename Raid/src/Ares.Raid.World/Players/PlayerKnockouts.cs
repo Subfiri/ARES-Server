@@ -302,6 +302,7 @@ internal sealed class PlayerKnockouts : ITimedFamily
         {
             RevivesCompleted++;
             player.Raid.Revived(player.Member, victim);
+            victim.RevivalCloud?.Trigger(victim.Vitals, player.Raid.WorldSeconds(now), victim.Motion?.Motion.Position);
         }
         else
         {

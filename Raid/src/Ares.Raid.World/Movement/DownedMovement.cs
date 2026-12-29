@@ -66,7 +66,11 @@ public readonly record struct DownedInput(
     bool Immobilized = false,
     double SpeedMultiplier = DownedMovementParameters.DefaultSpeedMultiplier,
     bool FromFatalFall = false,
-    bool NearGround = true);
+    bool NearGround = true)
+{
+    /// <summary>The velocity of the wind on the Frigate, zero where none blows.</summary>
+    public Vector3D ShipWind { get; init; }
+}
 
 /// <summary>Result of one downed-node step.</summary>
 /// <param name="State">Node state after the step.</param>
@@ -211,13 +215,13 @@ public static class DownedMovement
             raised |= Bit(DownedTransientState.UnknownTransient9);
         }
 
-        Vector3D velocity = Velocity(previous, crawl, maximum, input.WalkableFloor, seconds, steerAboveMaximum, fixBrakingOvershoot);
+        Vector3D velocity = Velocity(previous, crawl, maximum, input.WalkableFloor, seconds, steerAboveMaximum, fixBrakingOvershoot, input.ShipWind);
         return new DownedStep(next, DownedPhase.Crawling, velocity, input.Yaw, moving ? LocoMode.Walking : LocoMode.Still,
             !input.WalkableFloor, input.WalkableFloor, direction, maximum, slopeScalar, raised, Tags(data, next), null);
 
         DownedStep Held(DownedPhase phase, DownedState held, uint transients, DownedExit? exit = null) =>
             new(held, phase, Velocity(previous, raw, DownedMovementParameters.HeldSpeed, input.WalkableFloor, seconds, steerAboveMaximum,
-                    fixBrakingOvershoot),
+                    fixBrakingOvershoot, input.ShipWind),
                 input.Yaw, LocoMode.Still, !input.WalkableFloor, input.WalkableFloor, null, null, null, transients, Tags(data, held), exit);
     }
 
@@ -273,12 +277,15 @@ public static class DownedMovement
     }
 
     private static Vector3D Velocity(Vector3D previous, Vector3D input, double maximum, bool walkable, double seconds,
-        bool steerAboveMaximum, bool fixBrakingOvershoot)
+        bool steerAboveMaximum, bool fixBrakingOvershoot, Vector3D shipWind)
     {
         GroundMovementParameters parameters = walkable
-            ? DownedMovementParameters.Crawl(maximum)
+            ? ShipWindMovement.Grip(DownedMovementParameters.Crawl(maximum), shipWind)
             : AirMovementParameters.Horizontal(Math.Sqrt((previous.X * previous.X) + (previous.Y * previous.Y) + (previous.Z * previous.Z)));
-        return FlatGroundMovement.CalculateVelocity(previous, input, seconds, parameters, steerAboveMaximum, fixBrakingOvershoot);
+        Vector3D velocity = FlatGroundMovement.CalculateVelocity(previous, input, seconds, parameters, steerAboveMaximum, fixBrakingOvershoot);
+        return walkable
+            ? ShipWindMovement.Push(velocity, shipWind, seconds, parameters, input, FlatGroundMovement.Level)
+            : ShipWindMovement.InAir(velocity, shipWind, seconds);
     }
 
     // The node's tags; knockbacks stay blocked unless the character stands up.

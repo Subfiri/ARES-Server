@@ -37,6 +37,7 @@ public sealed partial class CollisionWorld
         WorldBox bounds = Bounds(position, test.Query.Extent);
         PlacementVisitor<SurfaceTest> placements = new(this, mask, CollisionComplexity.Simple, test);
         _placementTree.Overlap(bounds, ref placements);
+        OverlapRaised(bounds, ref placements);
         TileVisitor<SurfaceTest> tiles = new(this, placements.Test);
         _tileTree.Overlap(bounds, ref tiles);
         return WithoutSeams(surfaces.AsSpan(0, tiles.Test.Count));

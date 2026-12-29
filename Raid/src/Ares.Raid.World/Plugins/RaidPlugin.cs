@@ -38,6 +38,7 @@ public abstract class RaidPlugin : AresPlugin
     /// <summary>
     /// Whether a player may hurt another one: with a shot, a blast, fire, or by knocking them out while they are down. Asked for each hit,
     /// so also for the hits of one shot. Nobody asks about players who hurt themselves, and about ARCs and falls neither.
+    /// Also asked before a mine, a throwable, a drop or a ram of one pushes or stuns another: only a no stops that.
     /// </summary>
     /// <param name="raid">The raid.</param>
     /// <param name="attacker">Who would hurt.</param>

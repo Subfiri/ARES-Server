@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using Ares.Raid.World.Collision;
+using Ares.Raid.World.Enemies.Movement;
+using Ares.Raid.World.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
@@ -10,8 +12,9 @@ namespace Ares.Raid.World.Actors;
 /// The Frigate a map condition brings to a raid (<see cref="RoundConfiguration.Frigate"/>): which of the map's places it
 /// stays over, and when it comes down there. The ship is a level of its own: most maps place it, far from where it stays,
 /// and clients have it with the map; on the others they are told to load it. They see it from its arrival on. Once
-/// it has come down it is solid (<see cref="Arrival"/>), with its doors and hatches as its level has them. The server knows no
-/// more of it: nothing aboard does anything.
+/// it has come down it is solid (<see cref="Arrival"/>), with its doors and hatches as its level has them. From then
+/// on its cannon (<see cref="Cannon"/>) shells the ground below, and wind blows behind its exhausts (<see cref="WindOn"/>).
+/// The server knows no more of what is aboard.
 /// </summary>
 public sealed class RoundFrigate
 {
@@ -19,6 +22,7 @@ public sealed class RoundFrigate
     private const int PoseSalt = 0x46726967;
 
     private readonly FrigateArrival _arrival;
+    private readonly ShipWind? _wind;
     private bool _stands;
 
     private RoundFrigate(FrigateArrival arrival, string level, ImmutableArray<PlacedLevel> placed, FrigatePose pose)
@@ -27,6 +31,7 @@ public sealed class RoundFrigate
         Level = level;
         LevelPackage = LevelPackageOf(arrival, level, placed);
         Pose = pose;
+        _wind = arrival.Winds is { } winds ? new ShipWind(winds, pose) : null;
     }
 
     /// <summary>The place the ship stays over.</summary>
@@ -58,6 +63,21 @@ public sealed class RoundFrigate
 
     /// <summary>The ship at its place, in the way once it has come down, not while it does.</summary>
     public Arrival Arrival => new(LevelFile, Pose.Location, new Rotator(0, Pose.Yaw, 0), () => _stands);
+
+    /// <summary>Where the ship's cannon hangs once it has come down, in world centimetres, and how it is turned; null for a ship without one.</summary>
+    public (Vector3D Location, Rotator Rotation)? Cannon
+    {
+        get
+        {
+            if (_arrival.CannonMount is not { } mount)
+            {
+                return null;
+            }
+
+            Quaternion ship = ArcHoverMath.FromRotator(Arrival.Rotation);
+            return ((Double3.From(Pose.Location) + ArcHoverMath.Rotate(ship, Double3.From(mount.Translation))).ToVector3D(), ArcHoverMath.ToRotator(ArcHoverMath.Multiply(ship, mount.Rotation)));
+        }
+    }
 
     /// <summary>The Frigate of a raid.</summary>
     /// <param name="round">The raid's round configuration.</param>
@@ -108,6 +128,17 @@ public sealed class RoundFrigate
     /// <param name="world">World time, in seconds.</param>
     /// <returns>Whether it has.</returns>
     public bool Landed(double world) => world >= LandsAt;
+
+    /// <summary>
+    /// The wind on a character behind the ship's exhausts, which blow in turns on their own: nothing has to turn them on, and
+    /// what can shut them down is not in the raid. The server tells the clients to feel it; when the game's does is not known,
+    /// here it is when the ship has come down.
+    /// </summary>
+    /// <param name="point">The middle of the character's body.</param>
+    /// <param name="world">World time, in seconds.</param>
+    /// <param name="collision">What can shelter the character, or null for nothing.</param>
+    /// <returns>The wind's velocity, zero where none blows; null before the ship has come down, and with game data that does not hold its wind.</returns>
+    public Vector3D? WindOn(Vector3D point, double world, CollisionWorld? collision) => Landed(world) ? _wind?.At(point, world, collision) : null;
 
     private static string Last(string path, char separator) => path[(path.LastIndexOf(separator) + 1)..];
 }

@@ -23,7 +23,7 @@ internal static partial class SharedLogVocabulary
         audience audio augment auth authentication auto autoclaim auxiliary back backend backpack backward ban banned batch battle battlepass battlepasses
         be bearer become becomes been before belong belongs below bends between bind bit bits bitswap blackboard bleed block blocked blocker blockers blocks
         blunt body bone bonus bonuses bools both bottom bought bounce bound boundary bounds branch branches breaching break bricks brings broke broken
-        buffer build built bunch bunches bunker buried bursts busy but button by byte bytes call calls can cancel cancelled cannot canonical capability
+        buffer build built bunch bunches bunker buried bursts busy but button by byte bytes call calls can cancel cancelled cannon cannot canonical capability
         capacity carried carries carry case catalogue category cell chain challenge chances changed changes channel channels character characters charset
         chat check checksum city claim claims class classes cleanup clear client clients clip clips close closed closing code codec coded codex coin coins
         collision combat comes comma command commands community compensations complete completed completes completion component components compound
@@ -57,7 +57,7 @@ internal static partial class SharedLogVocabulary
         or order origin other out outcome outer outgoing output outside over overflow overlap oversized overweight own owned owner owns package packed
         packet packets padding page paid parameter parameters parent part participants parts party pass passage password passwords past patch path pattern
         paused pawn payload payment peer pending per percent period periodic permission persisted persistent phase physics pick pickup piece pieces pioneer
-        pivot place placement placements plain platform platforms playable played player players playing playtest pocket point points polling polygon
+        pivot place placement placements places plain platform platforms playable played player players playing playtest pocket point points polling polygon
         polygons pool pools port ports position positive possessed possession post power powers prediction preferred prefixed prelude presence prevention
         previous price prices private probe product profile profiles projectile projectiles projects proof property protobuf provider proximity proxy public
         purchase purpose push pushes put quantity quantized quaternion query quests queue queued quick quoted radius raid raider raiders raids range rank ranks

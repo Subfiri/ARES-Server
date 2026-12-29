@@ -129,4 +129,5 @@ Files that don't end in `.json` are ignored, so you can keep notes or backups in
 - **What the raids read:** with changes, Host writes the merged files to `ares-host.run/content` next to
   `ares-host.conf` at every start and passes that folder to every Raid. Look there to see the result. Don't edit it: the next
   start replaces it. Without changes, Host and the raids read `content/` directly.
-- [ARES-Editor](https://github.com/NobodyByName/ARES-Editor) doesn't know this folder yet and saves into the content folder.
+- **Prefer a window over JSON?** [ARES-Editor](https://github.com/NobodyByName/ARES-Editor) edits everything in `content/` and saves
+  only your changes into this folder.

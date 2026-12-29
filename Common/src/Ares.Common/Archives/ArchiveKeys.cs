@@ -24,7 +24,7 @@ public sealed record ArchiveKeys(byte[] PakKey, IReadOnlyList<uint> ContainerKey
     /// <summary>
     /// Parses a keys file: a <c>pak-key = …</c> line (64 hex digits), a <c>container-key = …</c> line
     /// (eight hex words separated by commas or spaces) and an optional <c>toc-key = …</c> line (64 hex digits).
-    /// <c>0x</c> prefixes are optional; <c>#</c> starts a comment.
+    /// <c>0x</c> prefixes are optional; <c>#</c> starts a comment. Error messages never contain the file's text.
     /// </summary>
     /// <exception cref="FormatException">The text is not a valid keys file.</exception>
     public static ArchiveKeys Parse(string text)
@@ -32,7 +32,7 @@ public sealed record ArchiveKeys(byte[] PakKey, IReadOnlyList<uint> ContainerKey
         string? pakKey = null;
         string? containerKey = null;
         string? tocKey = null;
-        foreach (string rawLine in text.Split('\n'))
+        foreach ((int index, string rawLine) in text.Split('\n').Index())
         {
             string line = rawLine.Split('#')[0].Trim();
             if (line.Length == 0)
@@ -41,12 +41,7 @@ public sealed record ArchiveKeys(byte[] PakKey, IReadOnlyList<uint> ContainerKey
             }
 
             int separator = line.IndexOf('=', StringComparison.Ordinal);
-            if (separator < 0)
-            {
-                throw new FormatException($"Expected '{PakKeyName} = …', '{ContainerKeyName} = …' or '{TocKeyName} = …', got '{line}'");
-            }
-
-            string name = line[..separator].Trim();
+            string name = separator < 0 ? "" : line[..separator].Trim();
             string value = line[(separator + 1)..].Trim();
             switch (name)
             {
@@ -62,7 +57,7 @@ public sealed record ArchiveKeys(byte[] PakKey, IReadOnlyList<uint> ContainerKey
                 case PakKeyName or ContainerKeyName or TocKeyName:
                     throw new FormatException($"'{name}' is given twice");
                 default:
-                    throw new FormatException($"Unknown key '{name}'");
+                    throw new FormatException($"line {index + 1} is not '{PakKeyName} = …', '{ContainerKeyName} = …' or '{TocKeyName} = …'");
             }
         }
 
@@ -108,9 +103,9 @@ public sealed record ArchiveKeys(byte[] PakKey, IReadOnlyList<uint> ContainerKey
 
         return
         [
-            .. words.Select(word => WithoutHexPrefix(word) is { Length: >= 1 and <= 8 } hex && hex.All(char.IsAsciiHexDigit)
+            .. words.Select((word, index) => WithoutHexPrefix(word) is { Length: >= 1 and <= 8 } hex && hex.All(char.IsAsciiHexDigit)
                 ? uint.Parse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture)
-                : throw new FormatException($"'{ContainerKeyName}' word '{word}' is not a 32-bit hex number")),
+                : throw new FormatException($"word {index + 1} of '{ContainerKeyName}' is not a 32-bit hex number")),
         ];
     }
 

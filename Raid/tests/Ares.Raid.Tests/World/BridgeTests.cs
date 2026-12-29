@@ -99,13 +99,13 @@ public sealed class BridgeTests
     }
 
     // What an update tells a client about a bridge.
-    private static BridgeState Snapshot(ChannelBunch bunch)
+    private static PlatformState Snapshot(ChannelBunch bunch)
     {
         BitReader reader = new(bunch.Payload, bunch.PayloadBits);
         ValueCodec values = new(GameReplication.Catalog, [KnownEnums.NetRole, MovableBridgeClasses.StateEnum], new Dictionary<ulong, string>());
         Dictionary<string, object?> content = new PropertyCodec(values).Decode(new PropertyLayout(GameReplication.Catalog, MovableBridgeClasses.BridgeClass),
             ActorContentBlock.Read(reader), swapActorRoles: false);
-        return new BridgeState((MovablePlatformState)Assert.IsType<ulong>(Value(PropertyNames.State)), Assert.IsType<double>(Value(PropertyNames.ServerStateChangeTime)),
+        return new PlatformState((MovablePlatformState)Assert.IsType<ulong>(Value(PropertyNames.State)), Assert.IsType<double>(Value(PropertyNames.ServerStateChangeTime)),
             Assert.IsType<double>(Value(PropertyNames.ServerPlatformProgressOnChange)));
 
         object? Value(string name) => content[$"{PropertyNames.PlatformStateSnapshot}.{name}"];

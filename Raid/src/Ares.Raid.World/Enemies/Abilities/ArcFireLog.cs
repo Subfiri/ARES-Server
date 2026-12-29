@@ -34,6 +34,24 @@ public sealed record ArcCustomActivationMessage(double Time, byte CapabilityId) 
 /// <param name="Location">The place, in world centimetres.</param>
 public sealed record ArcTargetLocationMessage(double Time, byte CapabilityId, Vector3D Location) : ArcFireMessage(Time);
 
+/// <summary>The middle of the places a capability is about to shoot at.</summary>
+/// <param name="Time">Raid clock, in seconds.</param>
+/// <param name="CapabilityId">The capability.</param>
+/// <param name="Location">The place, in world centimetres.</param>
+public sealed record ArcEffectCentreMessage(double Time, byte CapabilityId, Vector3D Location) : ArcFireMessage(Time);
+
+/// <summary>What a capability that shoots at several places does at one of them.</summary>
+/// <param name="Time">Raid clock, in seconds.</param>
+/// <param name="CapabilityId">The capability.</param>
+/// <param name="Type">What it does.</param>
+/// <param name="Location">The place, in world centimetres.</param>
+public sealed record ArcTargetEventMessage(double Time, byte CapabilityId, CapabilityTargetEventType Type, Vector3D Location) : ArcFireMessage(Time);
+
+/// <summary>A capability that shoots at several places warned of the last of them.</summary>
+/// <param name="Time">Raid clock, in seconds.</param>
+/// <param name="CapabilityId">The capability.</param>
+public sealed record ArcWarningsOverMessage(double Time, byte CapabilityId) : ArcFireMessage(Time);
+
 /// <summary>The ARC's dome stopped a shot (<see cref="ArcDome.Deflected"/>).</summary>
 /// <param name="Time">Raid clock, in seconds.</param>
 /// <param name="Place">Where, in world centimetres.</param>

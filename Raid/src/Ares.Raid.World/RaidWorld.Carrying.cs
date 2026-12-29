@@ -9,7 +9,7 @@ using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World;
 
-/// <content>The objects raiders carry in their hands.</content>
+/// <content>The objects raiders carry in their hands, and what falls once the thing it rests on is gone.</content>
 public sealed partial class RaidWorld
 {
     /// <summary>The objects of the raid that raiders can carry, and who has them. Used on the game loop only.</summary>
@@ -29,6 +29,20 @@ public sealed partial class RaidWorld
                 _ = Carryables.Place(placement.Class, placement.Location, placement.Rotation, default, 0);
             }
         }
+    }
+
+    // Lets what rested on a part of a door or on something that landed fall once that is gone; a zipline goes with it.
+    private void DropFromGone(double now)
+    {
+        if (Collision?.TakeGone() is not { Count: > 0 } gone)
+        {
+            return;
+        }
+
+        Arcs.DropFrom(gone, now);
+        Pickups.DropFrom(gone, WorldSeconds(now));
+        Carryables.DropFrom(gone, WorldSeconds(now));
+        PlacedZiplines.DropFrom(gone);
     }
 
     // Raiders who go down, land heavily, are knocked back or are caught by an ARC let go of what they carry, as if they put

@@ -202,6 +202,19 @@ public sealed class PropertyReaderTests
     }
 
     [Fact]
+    public void Pairs_of_whole_numbers_decode_and_are_zero_when_masked()
+    {
+        StructSchema schema = new("Grid", [new PropertyField("Cells", PropertyType.StructOf(EngineStructs.IntVector2)), new PropertyField("After", PropertyType.Int32)]);
+
+        PropertyBag bag = Read([.. PropertyBlocks.Header(0, 1), .. BitConverter.GetBytes(4), .. BitConverter.GetBytes(-6), .. BitConverter.GetBytes(9)], schema, out _);
+        Assert.Equal([4, -6], bag.Get<int[]>("Cells"));
+        Assert.Equal(9, bag.Get<int>("After"));
+
+        PropertyBag masked = Read([.. PropertyBlocks.Fragment(0, 2, zeroes: true, last: true), 0b01, .. BitConverter.GetBytes(9)], schema, out _);
+        Assert.Equal([0, 0], masked.Get<int[]>("Cells"));
+    }
+
+    [Fact]
     public void Nav_agent_properties_are_stepped_over_to_the_path_points_after_them()
     {
         StructSchema schema = new("Path",

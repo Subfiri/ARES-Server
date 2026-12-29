@@ -118,7 +118,7 @@ public sealed partial class ArcHitFlight
         _speed = new ArcHoverSpeed(_physics.RecoverySpeed.MaxLean, _physics.RecoverySpeed.RotationSpeed, _physics.RecoverySpeed.AdditionalForce);
         _centerOfMass = Double3.From(_physics.CenterOfMass);
         _radius = profile.BodyRadius;
-        _corners = _physics.Corners.Count > 0 ? new ArcBodyCorners(_physics) : null;
+        _corners = ArcBodyCorners.Of(_physics, wreck: false);
         _arriveDistance = profile.ArriveDistance;
         _collision = collision;
         _facing = pose.Yaw * ToDegrees;
@@ -351,9 +351,13 @@ public sealed partial class ArcHitFlight
 
     /// <summary>
     /// Cuts its power for good (a wreck): from the next step its thrusters push no more and it falls and tumbles under
-    /// gravity, rubbing on what it hits, until it comes to rest (<see cref="AtRest"/>).
+    /// gravity, rubbing on what it hits, until it comes to rest (<see cref="AtRest"/>) on what is left of its body.
     /// </summary>
-    public void PowerOff() => _controller.PowerOff();
+    public void PowerOff()
+    {
+        _controller.PowerOff();
+        _corners = ArcBodyCorners.Of(_physics, wreck: true);
+    }
 
     /// <summary>Moves it on to a time on the raid clock; without a clock, the first call only sets it.</summary>
     /// <param name="now">Raid clock, in seconds.</param>

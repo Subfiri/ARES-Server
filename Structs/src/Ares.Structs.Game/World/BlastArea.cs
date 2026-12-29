@@ -35,4 +35,15 @@ public sealed record BlastArea(
 /// <param name="Top">Share of the radius the line to the character's head starts above the middle.</param>
 /// <param name="Side">Share of the radius the lines to the character's sides start to the side.</param>
 /// <param name="Bottom">Share of the radius the line to the character's feet starts below the middle.</param>
-public sealed record BlastSource(double Radius, double Top, double Side, double Bottom);
+public sealed record BlastSource(double Radius, double Top, double Side, double Bottom)
+{
+    /// <summary>What each of those lines counts (<c>OcclusionEffectContribution</c>); null for what the script of the target type says.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BlastLines? Lines { get; init; }
+}
+
+/// <summary>The share of a blast that each clear line from its ball to a character lets through; together at most all of it.</summary>
+/// <param name="Middle">The line to the middle.</param>
+/// <param name="Head">The line to the head.</param>
+/// <param name="Other">The lines to the feet and to both sides, each.</param>
+public sealed record BlastLines(double Middle, double Head, double Other);

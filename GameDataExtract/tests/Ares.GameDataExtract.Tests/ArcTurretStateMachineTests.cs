@@ -60,6 +60,19 @@ public sealed class ArcTurretStateMachineTests
     }
 
     [Fact]
+    public void A_class_that_refers_to_no_other_and_says_how_long_it_winds_down_is_the_state_machine_itself()
+    {
+        (TurretStateMachineReader reader, _) = Machines(true, false, []);
+        CookedPackage own = Machine("/Game/SM_Own", "SM_Own", [TurretStateMachineReader.WindUpTime, TurretStateMachineReader.WindDownTime],
+            [.. PropertyBlocks.Header(1), .. BitConverter.GetBytes(6.0), 0, 0, 0, 0]);
+
+        (PropertyBag values, bool isTurret) = reader.ReadStart(new ExportRef(own, own.Exports[0]));
+
+        Assert.False(isTurret);
+        Assert.Equal((0.0, 6.0), (values.Get(TurretStateMachineReader.WindUpTime, 0.0), values.Get<double>(TurretStateMachineReader.WindDownTime)));
+    }
+
+    [Fact]
     public void A_graph_that_chooses_gives_every_machine_that_winds_up_and_down_and_which_are_turrets()
     {
         (TurretStateMachineReader reader, ExportRef graph) = Machines(false, false, [TurretStateMachineReader.WindUpTime, TurretStateMachineReader.WindDownTime]);

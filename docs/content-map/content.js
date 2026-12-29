@@ -30,7 +30,7 @@ globalThis.AresContent = {
               "name": "Riding ziplines",
               "id": "ziplines",
               "status": "working",
-              "note": "The map's own ziplines. The launchers on the maps have their zipline from the start or shoot it out once a raider activates them, and it stays for the rest of the raid; not yet shown in a live run. Players can't place ziplines yet."
+              "note": "The map's own ziplines. The launchers on the maps have their zipline from the start or shoot it out once a raider activates them, and it stays for the rest of the raid; not yet shown in a live run. Raiders put up their own with the Zipline item, also not yet shown in a live run."
             },
             {
               "name": "Slowdown when over the weight limit",
@@ -53,13 +53,25 @@ globalThis.AresContent = {
               "name": "Bridges that move",
               "id": "bridges",
               "status": "working",
-              "note": "Raiders lower and raise the bridges of Stella Montis and the Dam with the levers beside them; those of the Dam are not yet shown in a live run. Items and ARCs only stay up on one that lies flat. ARCs on foot don't cross those of the Dam. How soon a lever can be pulled again is a guess. Lifts are missing."
+              "note": "Raiders lower and raise the bridges of Stella Montis and the Dam with the levers beside them; those of the Dam are not yet shown in a live run. Items and ARCs only stay up on one that lies flat. ARCs on foot don't cross those of the Dam. How soon a lever can be pulled again is a guess."
+            },
+            {
+              "name": "Lifts",
+              "id": "lifts",
+              "status": "present",
+              "note": "Raiders send the lifts of the maps up and down with the button on the platform or the one at its foot, and ride along; not yet shown in a live run. Items and ARCs only stay on one that stands still, which is a guess. The two damaged lifts of Riven Tides, which have to be repaired first, and the two lifts for cargo on the Spaceport are missing."
             },
             {
               "name": "Power stations",
               "id": "power-stations",
               "status": "working",
               "note": "A fuel cell or a crate put into a power station gives its doors power, on Stella Montis, the Dam and the Blue Gate. The big ones take three. The three fuse boxes of the Blue Gate's Ancient Fort open their door together; the stations of Stella Montis and the Dam are not yet shown in a live run. Whether the doors of Stella Montis and the Dam get power at the last cell or once the hatch is shut isn't known. Stations that power something other than doors, such as on Riven Tides, do nothing yet."
+            },
+            {
+              "name": "Hidden door buttons",
+              "id": "hidden-buttons",
+              "status": "present",
+              "note": "Four buttons around the Blue Gate's Raider's Refuge, each at another place in every raid, open the hatch of its cellar once all are pressed; the lamps beside it count them. Not yet shown in a live run. The buttons of other puzzles do nothing yet."
             },
             {
               "name": "Birds",
@@ -180,7 +192,7 @@ globalThis.AresContent = {
             {
               "name": "Snowblind",
               "status": "present",
-              "note": "The cold of the storm, the sight and sound of its wind, and snow piles to search. What the snow piles hold is a guess. The Storm Huts are there with their loot but stay closed: raiders can't carry their key yet. The wind's push on raiders and the Queen are missing."
+              "note": "The cold of the storm, the sight and sound of its wind, and snow piles to search. What the snow piles hold is a guess. The Storm Huts are there with their loot but stay closed: nothing opens them yet. The wind's push on raiders and the Queen are missing."
             },
             {
               "name": "Lush Blooms",
@@ -205,7 +217,7 @@ globalThis.AresContent = {
             {
               "name": "ARC Frigate",
               "status": "present",
-              "note": "Its length, ARCs and open rooms, without the raider containers of a regular raid. The Dam, Buried City and Pendola Pass have wrecks to search. The Frigate comes down over one of the map's places a minute into the raid and stays there. It does nothing yet: its cannons, its crew, the Couriers that carry raiders aboard and all there is aboard are missing. Once it has come down, it stops ARCs and shots, and Snitches under it call no other ARCs, not yet seen in a live run."
+              "note": "Its length, ARCs and open rooms, without the raider containers of a regular raid. The Dam, Buried City and Pendola Pass have wrecks to search. The Frigate comes down over one of the map's places a minute into the raid and stays there. Once it has come down, its cannon shells raiders in the open below it, it stops ARCs and shots, Snitches under it call no other ARCs, and the wind that comes and goes behind its eight exhausts pushes raiders, none of it yet seen in a live run. That raiders feel the wind from when the ship has come down is a guess, and nothing can shut the exhausts down. Its crew, the Couriers that carry raiders aboard and all there is aboard are missing."
             },
             {
               "name": "Hurricane",
@@ -235,7 +247,7 @@ globalThis.AresContent = {
             {
               "name": "Close Scrutiny",
               "status": "present",
-              "note": "Open rooms, Surveyors and its loot. ARCs bring extractors down one after another, whose hatches open in turn. Breaching one calls ARCs, stops its rocket and gives loot. The place each lands at, the order of the hatches, when the ARCs come, what is behind a hatch and how long the extractor takes to shut down are inferred. Landing hurts nobody yet, an extractor stops bullets, sight and flying ARCs but walking ones go through it, and the Vaporizers are missing."
+              "note": "Open rooms, Surveyors and its loot. ARCs bring extractors down one after another, whose hatches open in turn. Breaching one calls ARCs, stops its rocket and gives loot. The place each lands at, the order of the hatches, when the ARCs come, what is behind a hatch and how long the extractor takes to shut down are inferred. Landing hurts nobody yet, and the Vaporizers are missing. An extractor stops bullets, sight and ARCs, flying or walking; walking ones are not yet shown in a live run."
             },
             {
               "name": "Redirection",
@@ -332,19 +344,19 @@ globalThis.AresContent = {
               "name": "Throwables",
               "id": "throwables",
               "status": "working",
-              "note": "The Heavy Fuze Grenade can be thrown, bounces and goes off after its time. It rolls on after it lands and doesn't push anyone away yet. That a throw can be cancelled, and that it hurts players and ARCs and counts for quests, is not yet shown in a live run. Every other throwable can be carried, but not thrown."
+              "note": "The Heavy Fuze Grenade can be thrown, bounces, rolls on after it lands and goes off after its time. The Light Impact Grenade, the Crude Explosives, the Snowball and the Volcanic Rock go off at what they hit first. Not yet shown in a live run: the ones that go off at once, that a throw can be cancelled, and that they hurt players and ARCs, push them away and count for quests. Every other throwable can be carried, but not thrown."
             },
             {
               "name": "Deployables and traps",
               "id": "deployables",
               "status": "working",
-              "note": "Raiders put down the Explosive, Jolt, Pulse and Gas Mines, which go off when they are shot, or when a foe or an ARC comes near, which is not yet shown in a live run. Their owner, or others with a skill, can disarm them, which leaves the mine's item to pick up; this is not yet shown in a live run. Barricades, traps and placed ziplines are missing."
+              "note": "Raiders put down the Explosive, Jolt, Pulse and Gas Mines, which go off when they are shot, or when a foe or an ARC comes near, which is not yet shown in a live run. Their owner, or others with a skill, can disarm them, which leaves the mine's item to pick up; this is not yet shown in a live run. Raiders put up barricades and ziplines, also not yet shown in a live run. Traps are missing."
             },
             {
               "name": "Gadgets",
               "id": "gadgets",
               "status": "working",
-              "note": "The Snap Hook, the Grappling Hook and the two cameras work. The two metal detectors can be used too, not yet shown in a live run. The others are missing."
+              "note": "The Snap Hook, the Grappling Hook and the two cameras work. The two metal detectors and the Powered Descender can be used too, not yet shown in a live run. The others are missing."
             },
             {
               "name": "Healing and shield recharging",
@@ -370,7 +382,7 @@ globalThis.AresContent = {
               "name": "Augment skills",
               "id": "augment-skills",
               "status": "present",
-              "note": "The skill of the worn augment works in raids for Health Regen, Health Regen++, Emergency Tourniquet, Anti-Tick Field, Emergency Adrenaline and Quickdraw, not yet shown in a live run. The other three do nothing yet."
+              "note": "The skill of the worn augment works in raids for Health Regen, Health Regen++, Emergency Tourniquet, Anti-Tick Field, Emergency Adrenaline, Quickdraw and Cloud of Renewal, not yet shown in a live run. The others do nothing yet."
             }
           ]
         },
@@ -1350,7 +1362,7 @@ globalThis.AresContent = {
               "name": "Stella Montis",
               "technical": "DA_Level_MountainCompound",
               "status": "working",
-              "note": "Can be picked, with its own loot, ARCs, doors and ways out. Its lifts are missing.",
+              "note": "Can be picked, with its own loot, ARCs, doors and ways out. Its lifts are not yet shown in a live run.",
               "id": "stella-montis"
             },
             {
@@ -1514,7 +1526,7 @@ globalThis.AresContent = {
               "name": "Rocketeer",
               "technical": "DA_EnemyType_HeavyDroneMissile",
               "status": "working",
-              "note": "Flies, fights and fires exploding missiles; its parts break off. Bullets still push it too much. Only the wreck's frame can be searched, not its thrusters, and it never flies over its target to attack."
+              "note": "Flies, fights and fires exploding missiles; its parts break off. Bullets still push it too much, and it never flies over its target to attack. Built, but not yet seen in a live run: its wreck lies low enough for the frame to be searched, and each of its four thrusters can be searched where it fell, also one shot off while it still flies. What a thruster holds is a guess."
             },
             {
               "name": "Vaporizer",
@@ -1644,7 +1656,8 @@ globalThis.AresContent = {
             {
               "name": "Frigate Cannon",
               "technical": "DA_EnemyType_Rose",
-              "status": "missing"
+              "status": "present",
+              "note": "Hangs under the Frigate and shells raiders in the open below: it marks 16 places, then fires a shell at each. Not yet seen in a live run. That it starts once the ship has come down, and at which group of raiders it fires first, are guesses."
             }
           ]
         }
@@ -3156,7 +3169,7 @@ globalThis.AresContent = {
               "name": "Vita Spray",
               "technical": "DA_Item_HealthSpray",
               "status": "present",
-              "note": "Can be carried, but not used in a raid yet.",
+              "note": "Heals who holds it, and with its secondary use the raiders in front of them, also those of other squads. It wears until it is empty. Not yet shown in a live run.",
               "waitingOn": [
                 "healing"
               ]
@@ -3224,16 +3237,13 @@ globalThis.AresContent = {
               "name": "Cloud of Renewal",
               "technical": "DA_Item_HealthCloud",
               "status": "present",
-              "note": "Part of the augment Tactical Mk. 3 (Healing), whose skill is missing.",
-              "waitingOn": [
-                "augment-skills"
-              ]
+              "note": "Part of the augment Tactical Mk. 3 (Healing): the cloud of its skill. Not yet shown in a live run."
             },
             {
               "name": "Heavy Fuze Grenade",
               "technical": "DA_Item_HEGrenade",
               "status": "working",
-              "note": "Thrown, bounces and goes off after its time. It rolls on after it lands, and it doesn't push anyone away yet. A right click cancels the throw, which is not yet shown in a live run."
+              "note": "Thrown, bounces and goes off after its time. It rolls on after it lands. A right click cancels the throw, and it pushes away who is near; neither is shown in a live run yet."
             },
             {
               "name": "Seeker Grenade",
@@ -3311,10 +3321,7 @@ globalThis.AresContent = {
               "name": "Light Impact Grenade",
               "technical": "DA_Item_Throwable_ImpactGrenade_Small",
               "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "note": "Thrown, goes off on impact, hurts players and ARCs, and pushes them away. Not yet shown in a live run."
             },
             {
               "name": "Shrapnel Grenade",
@@ -3389,10 +3396,7 @@ globalThis.AresContent = {
               "name": "Volcanic Rock",
               "technical": "DA_Item_Throwable_VolcanicRock",
               "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "note": "Thrown and pushes back on impact. Not yet shown in a live run."
             }
           ]
         },
@@ -3495,10 +3499,7 @@ globalThis.AresContent = {
               "name": "Barricade Kit",
               "technical": "DA_Item_DeployableBarricade",
               "status": "present",
-              "note": "Can be carried, but not put down yet.",
-              "waitingOn": [
-                "deployables"
-              ]
+              "note": "Raiders put it up, and one next to another lines up with it. It stands in the way of raiders, ARCs, their sight and their shots until bullets or explosions break it; none of this is shown in a live run yet. ARCs don't plan a way around it. That blows, flames and lasers leave it alone and that a raid has 32 at most are guesses. It can't be folded up again yet."
             },
             {
               "name": "Door Blocker",
@@ -3546,10 +3547,7 @@ globalThis.AresContent = {
               "name": "Zipline",
               "technical": "DA_Item_Zipline",
               "status": "present",
-              "note": "Can be carried, but not placed yet, so raids have none to find.",
-              "waitingOn": [
-                "deployables"
-              ]
+              "note": "Raiders put it up between a place in front of them and one up to 60 metres away, and everyone can ride it for the rest of the raid, unless what an anchor stands on moves or breaks. Not yet shown in a live run. The free loadouts hand it out, but raids have none to find."
             }
           ]
         },
@@ -3687,7 +3685,7 @@ globalThis.AresContent = {
               "name": "Powered Descender",
               "technical": "DA_Item_PoweredDescender",
               "status": "present",
-              "note": "Can be carried, but not used yet.",
+              "note": "While its control is held in the air it keeps a fall from getting faster, for gadget power, and it wears. Shots at it do not take power from it yet. Not yet shown in a live run.",
               "waitingOn": [
                 "gadgets"
               ]
@@ -3708,7 +3706,7 @@ globalThis.AresContent = {
               "name": "Flame Spray",
               "technical": "DA_Item_SprayCan_Fire",
               "status": "present",
-              "note": "Can be carried, but not used yet.",
+              "note": "Burns the raiders and ARCs in front of who sprays it, unless a wall stands between them. It wears until it is empty. Not yet shown in a live run.",
               "waitingOn": [
                 "gadgets"
               ]
@@ -6703,10 +6701,7 @@ globalThis.AresContent = {
               "name": "Snowball",
               "technical": "DA_Item_Snowball",
               "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "note": "Thrown and pushes back on impact. Not yet shown in a live run."
             }
           ]
         },
@@ -7676,6 +7671,12 @@ globalThis.AresContent = {
               "note": "Can be carried and sold, but not learned: weapon skins are missing."
             },
             {
+              "name": "Fulgurite",
+              "technical": "DA_Item_Recipe_ItemSkin_Fulgurite",
+              "status": "present",
+              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+            },
+            {
               "name": "Taurus",
               "technical": "DA_Item_Recipe_ItemSkin_GreasedIndex",
               "status": "present",
@@ -7712,6 +7713,12 @@ globalThis.AresContent = {
               "note": "Can be carried and sold, but not learned: weapon skins are missing."
             },
             {
+              "name": "Tiger Iron",
+              "technical": "DA_Item_Recipe_ItemSkin_RustScrape",
+              "status": "present",
+              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+            },
+            {
               "name": "Malocchio",
               "technical": "DA_Item_Recipe_ItemSkin_ShrineViridian",
               "status": "present",
@@ -7720,6 +7727,12 @@ globalThis.AresContent = {
             {
               "name": "Fortuna",
               "technical": "DA_Item_Recipe_ItemSkin_StationMaster",
+              "status": "present",
+              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+            },
+            {
+              "name": "Exuvia",
+              "technical": "DA_Item_Recipe_ItemSkin_Theraphosa",
               "status": "present",
               "note": "Can be carried and sold, but not learned: weapon skins are missing."
             },
@@ -7743,6 +7756,15 @@ globalThis.AresContent = {
             {
               "name": "Alpine Wardrobe Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_AlpineWardrobe_01",
+              "status": "present",
+              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "waitingOn": [
+                "outpost"
+              ]
+            },
+            {
+              "name": "Ornate Cottage Sofa Design",
+              "technical": "DA_Item_OutpostFurnitureRecipe_AntiqueItalianSofa_01_A",
               "status": "present",
               "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
               "waitingOn": [
@@ -7797,6 +7819,15 @@ globalThis.AresContent = {
             {
               "name": "Cafeteria Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_CafeteriaTable_01_A",
+              "status": "present",
+              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "waitingOn": [
+                "outpost"
+              ]
+            },
+            {
+              "name": "Cast Iron Stove Design",
+              "technical": "DA_Item_OutpostFurnitureRecipe_CastIronStove",
               "status": "present",
               "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
               "waitingOn": [
@@ -9977,11 +10008,8 @@ globalThis.AresContent = {
             {
               "name": "Cloud of Renewal",
               "technical": "DA_CharacterSkill_RevivalTopUp",
-              "status": "missing",
-              "note": "Not in the skill tree: it comes with the augment Tactical Mk. 3 (Healing). It does nothing in raids yet.",
-              "waitingOn": [
-                "augment-skills"
-              ]
+              "status": "present",
+              "note": "Not in the skill tree: it comes with the augment Tactical Mk. 3 (Healing). A raider who has it leaves a cloud where they are revived, which heals everyone in it by up to 45 health over 3 seconds, at most once every 45 seconds; not yet shown in a live run."
             }
           ]
         }
@@ -12390,22 +12418,26 @@ globalThis.AresContent = {
             {
               "name": "Torch Ginger",
               "technical": "DA_LootContainer_TorchGinger",
-              "status": "missing"
+              "status": "present",
+              "note": "Not yet shown in a live run."
             },
             {
               "name": "Apricot",
               "technical": "DA_LootContainer_Apricot",
-              "status": "missing"
+              "status": "present",
+              "note": "A kick makes the fruit fall to the ground, which is not yet shown in a live run. How many trees bear fruit and how much falls are guesses."
             },
             {
               "name": "Lemon Tree",
               "technical": "DA_LootContainer_LemonTree",
-              "status": "missing"
+              "status": "present",
+              "note": "A kick makes the fruit fall to the ground, which is not yet shown in a live run. How many trees bear fruit and how much falls are guesses."
             },
             {
               "name": "Olive",
               "technical": "DA_LootContainer_Olive",
-              "status": "missing"
+              "status": "present",
+              "note": "A kick makes the fruit fall to the ground, which is not yet shown in a live run. How many trees bear fruit and how much falls are guesses."
             },
             {
               "name": "Candle Berries",
@@ -13410,7 +13442,7 @@ globalThis.AresContent = {
               "name": "ARC husks",
               "technical": "BP_ARCHusk_Medium_WA",
               "status": "present",
-              "note": "The wrecks the maps place: Rocketeers and Wasps on Pendola Pass, Wasps on the Dam and Spaceport, a Baron's head on the Dam, Spaceport and Blue Gate, and piles in ARC Frigate raids. Each has one prompt: raiders pry it open and search it, a Baron after its breach. What they hold is a guess. The husks don't harm or call ARCs on whoever opens them, as some do in the game; not yet shown in a live run."
+              "note": "Dead Rocketeers and Wasps lie on every map, at other places in every raid and as many as the map condition says (only Wasps on Stella Montis). Some always lie at the same place: a Baron's head on the Dam, Spaceport and Blue Gate, a few Wasps on the Dam and Spaceport, many of both on Pendola Pass, and piles in ARC Frigate raids. Raiders pry one open and search it, a Baron after its breach. What they hold is a guess. The husks don't harm or call ARCs on whoever opens them, as some do in the game, and where a husk that shocks whoever comes close would lie there is nothing yet; not yet shown in a live run."
             },
             {
               "name": "Crashed ARC Couriers",

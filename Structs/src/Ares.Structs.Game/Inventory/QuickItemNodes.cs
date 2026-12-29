@@ -81,6 +81,12 @@ public static class QuickItemNodes
     /// <summary>Use bit set while the item's primary use runs (<c>bItemIsBeingUsed</c>).</summary>
     public const int ItemBeingUsedBit = 0;
 
+    /// <summary>Use bit set while the item's secondary use runs (<c>bSecondaryIsBeingUsed</c>).</summary>
+    public const int SecondaryBeingUsedBit = 1;
+
+    /// <summary>Use bit set once a use whose switch-on cost waits for the activation delay has paid it, until it ends (<c>bHasAppliedInitialPowerCost</c>).</summary>
+    public const int SwitchOnCostPaidBit = 4;
+
     /// <summary>The Snap Hook's item node; its hook fields are in <see cref="QuickItemProtocol"/>.</summary>
     public static QuickItemNodeLayout SnapHookNode { get; } = new(QuickItemProtocol.ItemNodeDescriptor, QuickItemProtocol.ItemNodePages,
         QuickItemProtocol.ItemNodeDataField, QuickItemProtocol.ItemNodeAssetField, QuickItemProtocol.ItemNodeDurabilityField,

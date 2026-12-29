@@ -1,0 +1,94 @@
+{
+  "standing": {
+    "bodyRadius": 200,
+    "mass": 1000,
+    "gunHeight": 141,
+    "turnRates": { "idle": 25, "alert": 25, "combat": 25 },
+    "guard": { "angle": 5, "seconds": 0.5 }
+  },
+  "awareness": {
+    "sightRange": 0,
+    "sightHalfAngles": {
+      "idle": 0,
+      "alert": 0,
+      "combat": 0
+    },
+    "sight": {
+      "interval": 0.5,
+      "gains": [
+        { "within": 100, "perSecond": 0 }
+      ],
+      "frontHalfAngle": 0,
+      "peripheralFactor": 0,
+      "visibility": {
+        "still": 0,
+        "moving": 0,
+        "stillSpeed": 50,
+        "speedRange": 500,
+        "crouchedStill": 0,
+        "crouchedMoving": 0,
+        "spawnRampSeconds": 0
+      },
+      "concealmentLength": 0,
+      "targetHeights": {
+        "standing": 150,
+        "crouched": 90
+      },
+      "instantIdentifyRadius": 0,
+      "trackRange": 0
+    },
+    "hearing": {
+      "ranges": {
+        "crouchWalk": 0,
+        "walk": 0,
+        "run": 0,
+        "sprint": 0,
+        "slide": 0,
+        "landing": 0,
+        "gunshot": 0
+      },
+      "nearMissRadius": 0,
+      "gunshotTargetRange": 0,
+      "stepInterval": 0.5,
+      "bump": 0,
+      "maxAwareness": 0,
+      "investigateRange": 0,
+      "shotAwareness": 0,
+      "worldNoises": {
+        "elevatorCall": 0,
+        "elevatorDeparture": 0,
+        "doorBreach": 0
+      }
+    },
+    "alertness": {
+      "alertAwareness": 53,
+      "holdSeconds": 6,
+      "decayPerSecond": 22,
+      "targetClearSeconds": 2,
+      "targetInterval": 0.5,
+      "targetStickiness": 1.42
+    },
+    "groupShare": {
+      "interval": 1,
+      "range": 0,
+      "fillPerSecond": 0,
+      "maxAge": 0
+    },
+    "distress": {
+      "range": 0,
+      "awareness": 0
+    }
+  },
+  "damage": {
+    "collisionDamage": { "verySmall": 0, "small": 0, "medium": 0, "heavy": 0, "veryHeavy": 0 },
+    "stuckSelfDestructSeconds": 5,
+    "upsideDownSelfDestructSeconds": 15
+  },
+  "barrage": {
+    "target": {
+      "middleHeight": 100,
+      "radius": 35,
+      "halfHeight": 90
+    }
+  }
+}

@@ -9,6 +9,7 @@ using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Net.Replication;
+using Ares.Structs.Net.Session;
 
 namespace Ares.Raid.Tests.World;
 
@@ -187,6 +188,64 @@ public sealed partial class ArcWreckLootTests
         Assert.False(loot.TryHold(parts[0], 42));
         Assert.Empty(loot.TakeRemovals(1029));
         Assert.Equal([0], loot.TakeRemovals(1030));
+    }
+
+    /// <summary>The client shows a prompt only where the server names its search interaction as the client does.</summary>
+    [Fact]
+    public void The_frame_and_the_thrusters_of_a_Rocketeer_s_wreck_are_searched_where_they_lie()
+    {
+        Scene scene = new(Arcs.Rocketeer);
+        (WorldArcs arcs, WorldArc arc) = (scene.Arcs, scene.Arc);
+        ChannelBunch naming = arcs.WreckExportBunch(arc);
+        ObjectExports exports = ObjectExports.Read(new BitReader(naming.Payload, naming.PayloadBits)).Exports;
+        Assert.Equal(
+            [
+                "C_HeavyDrone_Missile_C_Part_Frame_0", "C_HeavyDrone_Missile_C_Part_Thruster_17", "C_HeavyDrone_Missile_C_Part_Thruster_22",
+                "C_HeavyDrone_Missile_C_Part_Thruster_27", "C_HeavyDrone_Missile_C_Part_Thruster_32",
+            ],
+            Enumerable.Range(0, WorldArcs.SearchedParts(arc)).Select(index => Assert.IsType<StableSubobjectExport>(exports.Records[arc.PartInteraction(index)]).Path));
+        Assert.Equal([0, 17, 22, 27, 32], Service(arcs, arc).Containers.Select(container => container.PartId));
+
+        // Once all of it lies still, the clients have each search where its part lies.
+        scene.RunUntil(() => arcs.WreckAndPartsAtRest(arc), 30);
+        scene.Run(1);
+        Vector3D[] places = [.. Enumerable.Range(0, 5).Select(index => arcs.WreckLocation(arc, index))];
+        Assert.All(places, (place, index) => Assert.All(places[..index], other => Assert.True(ArcRoutes.Distance(place, other) > 50)));
+        Assert.All(scene.Players, player => Assert.All(places, (place, index) => Assert.InRange(ArcRoutes.Distance(place, ShownPlace(scene, player, index)), 0, 1.1)));
+
+        arcs.DamageEvents.Take();
+        scene.Beside = 2;
+        Empty(scene, scene.First, 2);
+        Assert.Equal([22], Service(arcs, arc).RemovedParts);
+        ArcDamageLogEntry opened = Assert.Single(arcs.DamageEvents.Take(), entry => entry.Name == WorldArcs.WreckOpenedEventName);
+        Assert.Contains($"arc #{arc.Index} {arc.Class.Name} part 22 ", opened.Entry, StringComparison.Ordinal);
+        Assert.DoesNotContain("alive", opened.Entry, StringComparison.Ordinal);
+        Assert.False(arcs.WreckEmptied(arc));
+    }
+
+    [Fact]
+    public void A_thruster_shot_off_a_living_Rocketeer_is_searched_where_it_fell()
+    {
+        Scene scene = new(Arcs.Rocketeer, dies: false);
+        (WorldArcs arcs, WorldArc arc) = (scene.Arcs, scene.Arc);
+        int thruster = IndexOf(arc, 27);
+        Assert.NotNull(arcs.Break(arc, "27"));
+        scene.Run(5);
+        Assert.False(arcs.IsWreck(arc));
+        Assert.Equal([thruster], arcs.ShownParts(arc));
+        Vector3D lies = arcs.WreckLocation(arc, thruster);
+        Assert.True(ArcRoutes.Distance(lies, arcs.Pose(arc).Location) > 50);
+        Assert.All(scene.Players, player => Assert.InRange(ArcRoutes.Distance(lies, ShownPlace(scene, player, thruster)), 0, 1.1));
+
+        arcs.DamageEvents.Take();
+        scene.Beside = thruster;
+        Empty(scene, scene.First, thruster);
+        Assert.EndsWith("cause alive", Assert.Single(arcs.DamageEvents.Take(), entry => entry.Name == WorldArcs.WreckOpenedEventName).Entry, StringComparison.Ordinal);
+
+        // Its wreck has the rest.
+        scene.Kill();
+        Assert.Equal([27], Service(arcs, arc).RemovedParts);
+        Assert.False(arcs.WreckEmptied(arc));
     }
 
     private static Scene Living(string name)

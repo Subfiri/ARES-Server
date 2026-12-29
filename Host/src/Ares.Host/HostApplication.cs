@@ -124,7 +124,7 @@ public static class HostApplication
         InviteDirectory invites = new(database, time);
         FreeLoadoutConfig freeLoadout = new(configuration.Content.FreeLoadout, plugins);
         PlayerRegistry players = new(database, accounts, catalog, scenarios, raids, log, time, PartyMaxSize(settings, scenarios, log), settings.PartyConfirmSeconds, freeLoadout,
-            plugins: plugins);
+            plugins: plugins, offlineAfterSeconds: settings.OfflineAfterSeconds);
         SocialService social = new(database, accounts, players, log, time, settings.MaxBlockedPlayers);
         players.WentOffline += social.ReportOffline;
         raids?.Placed += social.RecordRaid;

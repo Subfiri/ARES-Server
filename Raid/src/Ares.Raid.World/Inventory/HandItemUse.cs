@@ -8,8 +8,8 @@ using Ares.Structs.Game.World;
 namespace Ares.Raid.World.Inventory;
 
 /// <summary>
-/// How the use of an item in hand runs, whatever it does at its end: it heals, or puts down a mine or an Emperor Beacon. A metal
-/// detector's never completes: it works for as long as it runs.
+/// How the use of an item in hand runs, whatever it does at its end: it heals, puts down a mine, a barricade or an Emperor Beacon, or
+/// puts up a zipline. A metal detector's and a Powered Descender's never completes: it works for as long as it runs.
 /// </summary>
 /// <param name="HoldDuration">Seconds the control is held before the use completes; infinite for one that never does.</param>
 /// <param name="Consumes">Whether a completed use takes one from the stack.</param>
@@ -23,6 +23,15 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     /// <summary>The mine it puts down; null for an item that puts down none.</summary>
     public JumpMineDefinition? Mine { get; private init; }
 
+    /// <summary>The barricade it puts down; null for an item that puts down none.</summary>
+    public BarricadeDefinition? Barricade { get; private init; }
+
+    /// <summary>
+    /// The zipline it puts up; null for an item that puts up none. It does not count as putting something down: the game's item does
+    /// it at once, and its object has no members for it.
+    /// </summary>
+    public DeployableZiplineDefinition? Zipline { get; private init; }
+
     /// <summary>The standard timed grenade it throws; null for items that throw none.</summary>
     public ThrowableDefinition? Throwable { get; private init; }
 
@@ -32,8 +41,34 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     /// <summary>The metal detector it is; null for other items.</summary>
     public MetalDetector? Detector { get; private init; }
 
+    /// <summary>The Powered Descender it is; null for other items.</summary>
+    public GadgetItemDefinition? Descender { get; private init; }
+
+    /// <summary>The spray that heals it is; null for other items.</summary>
+    public HealthSprayDefinition? Spray { get; private init; }
+
+    /// <summary>The spray that burns it is; null for other items.</summary>
+    public FlameSprayDefinition? Flame { get; private init; }
+
+    /// <summary>
+    /// How a spray works off: the seconds between two applications and the share of its durability a second of each use takes; null for
+    /// other items.
+    /// </summary>
+    public (double Period, double Wear, double SecondaryWear)? SprayPace => this switch
+    {
+        { Spray: { } heals } => (heals.ApplicationPeriod, heals.WearPerSecond, heals.SecondaryWearPerSecond),
+        { Flame: { } burns } => (burns.Burn.Definition.Period, burns.WearPerSecond, 0),
+        _ => null,
+    };
+
+    /// <summary>Whether it has a secondary use, which runs for as long as the secondary control is held.</summary>
+    public bool HasSecondary => Spray is not null;
+
+    /// <summary>Whether the raider can only walk during its secondary use.</summary>
+    public bool WalkOnSecondaryUse => Spray is { WalkOnSecondaryUse: true };
+
     /// <summary>Whether it puts something down.</summary>
-    public bool PutsDown => Mine is not null || Beacon is not null;
+    public bool PutsDown => Mine is not null || Beacon is not null || Barricade is not null;
 
     /// <summary>Whether the control was held long enough for the use to complete.</summary>
     /// <param name="frames">How many input frames ago it started.</param>
@@ -41,7 +76,7 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     public bool Completes(uint frames) => double.IsFinite(HoldDuration) && frames >= SimulationUnits.Frames(HoldDuration);
 
     /// <summary>Seconds between two uses of an item that puts something down or throws.</summary>
-    public double Cooldown => Mine?.Cooldown ?? Beacon?.Cooldown ?? Throwable?.ThrowingDuration ?? 0;
+    public double Cooldown => Mine?.Cooldown ?? Beacon?.Cooldown ?? Barricade?.Cooldown ?? Throwable?.ThrowingDuration ?? 0;
 
     /// <summary>Why the use ends when the control is released too early: the data of all that is put down says it is cancelled then.</summary>
     public ItemEndUseReason ReleaseReason => PutsDown ? ItemEndUseReason.Cancelled : ItemUseProtocol.InputReleasedEndUseReason;
@@ -61,7 +96,7 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
             Mine = mine,
         },
         // Throwables charge while fire is held and leave when released; ThrowingDuration is the post-throw cooldown.
-        { Throwable: { } throwable } when WorldGrenades.IsStandardTimed(throwable) => new HandItemUse(double.PositiveInfinity, true, false, false)
+        { Throwable: { } throwable } when WorldGrenades.IsSupported(throwable) => new HandItemUse(double.PositiveInfinity, true, false, false)
         {
             Throwable = throwable,
         },
@@ -69,15 +104,35 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
         {
             Beacon = beacon,
         },
+        { Barricade: { } barricade } => new HandItemUse(barricade.HoldDuration, barricade.ConsumedOnUse, barricade.WalkOnPrimaryUse, barricade.BlockSprintDuringPrimaryUse)
+        {
+            Barricade = barricade,
+        },
+        { Zipline: { } zipline } => new HandItemUse(0, zipline.ConsumedOnUse, false, false)
+        {
+            Zipline = zipline,
+        },
         { Detector: { } detector } => new HandItemUse(double.PositiveInfinity, false, detector.WalkOnPrimaryUse, false)
         {
             Detector = detector,
+        },
+        { Descender: { } descender } => new HandItemUse(double.PositiveInfinity, false, false, false)
+        {
+            Descender = descender,
+        },
+        { Spray: { } spray } => new HandItemUse(double.PositiveInfinity, false, spray.WalkOnPrimaryUse, spray.BlockSprintDuringUse)
+        {
+            Spray = spray,
+        },
+        { Flame: { } flame } => new HandItemUse(double.PositiveInfinity, false, flame.WalkOnPrimaryUse, flame.BlockSprintDuringUse)
+        {
+            Flame = flame,
         },
         _ => null,
     };
 }
 
-/// <summary>Where a raider can put a mine or an Emperor Beacon down on one input frame.</summary>
+/// <summary>Where a raider can put a mine, a barricade, a zipline or an Emperor Beacon down on one input frame.</summary>
 /// <param name="collision">The raid's collision.</param>
 /// <param name="view">Where the raider looks from and to.</param>
 /// <param name="characters">Middles of the characters near them that stand up.</param>
@@ -85,6 +140,32 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
 /// <param name="beacons">Where Emperor Beacons stand; null in a raid where none can be set down.</param>
 public sealed class MinePlacing(CollisionWorld collision, CameraView view, Func<IEnumerable<Vector3D>> characters, double world, IEnumerable<Vector3D>? beacons = null)
 {
+    /// <summary>The barricades that stand: another lines up with one it touches.</summary>
+    public IReadOnlyList<RaidBarricade> Barricades { get; init; } = [];
+
+    /// <summary>Whether an ARC is in a box on what stands at a place.</summary>
+    public Func<DeployPlacement, LocalBox, bool> Arcs { get; init; } = (_, _) => false;
+
+    /// <summary>Whether an ARC is between two places.</summary>
+    public Func<Vector3D, Vector3D, bool> ArcBetween { get; init; } = (_, _) => false;
+
+    /// <summary>Where the raider stands; null while that is not known, when no zipline can be put up.</summary>
+    public Vector3D? Feet { get; init; }
+
+    /// <summary>Package of something that came down on which no zipline can be put up, besides what the zipline itself names; null for nothing.</summary>
+    public string? NoAnchorOn { get; init; }
+
+    /// <summary>The place for a zipline the raider aims at.</summary>
+    /// <param name="zipline">The zipline.</param>
+    /// <returns>The place, or null when the zipline cannot go there.</returns>
+    public ZiplinePlace? Find(DeployableZiplineDefinition zipline)
+    {
+        ArgumentNullException.ThrowIfNull(zipline);
+        return Feet is { } feet ? new ZiplineSite(collision, zipline, Blocked, ArcBetween).Find(view.From, view.Aim, feet) : null;
+
+        bool Blocked(CollisionHit hit) => collision.ArrivalPackage(hit) is { } arrival && (arrival == NoAnchorOn || zipline.BlockedOn.Contains(arrival, StringComparer.Ordinal));
+    }
+
     /// <summary>Begins to set an Emperor Beacon down at the place the raider aims at.</summary>
     /// <param name="beacon">The beacon.</param>
     /// <param name="height">Its height, in centimetres.</param>
@@ -130,6 +211,27 @@ public sealed class MinePlacing(CollisionWorld collision, CameraView view, Func<
         ArgumentNullException.ThrowIfNull(mine);
         return place.StillAllowed(collision, view.From, mine.Placement, height, characters());
     }
+
+    /// <summary>Begins to put a barricade down at the place the raider aims at.</summary>
+    /// <param name="barricade">The barricade.</param>
+    /// <returns>The place and the time, or null when the barricade cannot go there.</returns>
+    public MineBeingPlaced? Begin(BarricadeDefinition barricade)
+    {
+        ArgumentNullException.ThrowIfNull(barricade);
+        return Site(barricade).Find(view.From, view.Aim) is { } place ? new MineBeingPlaced(world, place) : null;
+    }
+
+    /// <summary>Whether the barricade can still go where the raider began to put it down.</summary>
+    /// <param name="barricade">The barricade.</param>
+    /// <param name="place">The place found when they began.</param>
+    /// <returns>Whether it can.</returns>
+    public bool StillAllowed(BarricadeDefinition barricade, DeployPlacement place)
+    {
+        ArgumentNullException.ThrowIfNull(barricade);
+        return Site(barricade).StillAllowed(place, view.From);
+    }
+
+    private BarricadeSite Site(BarricadeDefinition barricade) => new(collision, barricade, Barricades, characters(), Arcs);
 }
 
 /// <summary>A mine a raider put down, which the raid has yet to set up.</summary>
@@ -143,6 +245,18 @@ public sealed record PlacedMine(JumpMineDefinition Mine, DeployPlacement Place, 
 /// <param name="Place">Where it stands.</param>
 /// <param name="Frame">Input frame the hold ended on.</param>
 public sealed record PlacedBeacon(EmperorBeaconDefinition Beacon, DeployPlacement Place, uint Frame);
+
+/// <summary>A barricade a raider put down, which the raid has yet to set up.</summary>
+/// <param name="Barricade">The barricade.</param>
+/// <param name="Place">Where it stands.</param>
+/// <param name="Frame">Input frame the hold ended on.</param>
+public sealed record PlacedBarricade(BarricadeDefinition Barricade, DeployPlacement Place, uint Frame);
+
+/// <summary>A zipline a raider put up, which the raid has yet to set up.</summary>
+/// <param name="Zipline">The zipline.</param>
+/// <param name="Place">Where its anchors stand.</param>
+/// <param name="Frame">Input frame it was put up on.</param>
+public sealed record PutUpZipline(DeployableZiplineDefinition Zipline, ZiplinePlace Place, uint Frame);
 
 /// <summary>A mine or an Emperor Beacon being put down, as its item shares it: the client shows it there while the control is held.</summary>
 /// <param name="StartedAt">When the hold began, on the raid world's clock in seconds.</param>

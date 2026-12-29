@@ -10,9 +10,9 @@ using Ares.Structs.Net.GameplayTags;
 namespace Ares.Raid.World.Actors;
 
 /// <summary>
-/// The ARC Couriers and Probes that lie crashed on the map in one raid. Their spawners work like those of free-standing loot
-/// (<see cref="DynamicLootRuns"/>): the groups of the round pick which ones run, and each puts its wrecks at some of its
-/// points. Raiders use them like the wrecks the maps place (<see cref="HuskStates"/>).
+/// The wrecks of ARCs that spawners put on the map in one raid: Couriers, Probes, Rocketeers and Wasps. Their spawners work like
+/// those of free-standing loot (<see cref="DynamicLootRuns"/>): the groups of the round pick which ones run, and each puts its
+/// wrecks at some of its points. Raiders use them like the wrecks the maps place (<see cref="HuskStates"/>).
 /// </summary>
 public sealed class CrashedArcs
 {
@@ -51,12 +51,14 @@ public sealed class CrashedArcs
         Random random = new(seed ^ PickSalt);
 
         // None of the maps' spawners puts them in a volume, for which this would need the raid's collision, which is made with them in it.
+        // Where a spawner draws a wreck that shocks whoever comes close, nothing lies: raids have no shock yet, and an ordinary wreck
+        // there would be one the game does not have at that place.
         ImmutableArray<DynamicLootPlacement> places =
         [
             .. map.CrashedArcSpawners.Where(spawner => spawner.RunsAtStart).Concat(DynamicLootRuns.Pick(map.CrashedArcGroups, round, random)).Distinct()
                 .Where(spawner => spawner.DataLayer is null || activeDataLayers.Contains(spawner.DataLayer))
                 .SelectMany(spawner => DynamicLootRuns.Run(spawner, round, DefaultCount, null, random, out _))
-                .Where(place => kinds.ContainsKey(place.Class)),
+                .Where(place => kinds.ContainsKey(place.Class) && !HuskClasses.IsStunning(place.Class)),
         ];
         Husks wrecks = Wrecks(places, type => kinds[type]);
         return HuskStates.Of(wrecks, activeDataLayers, seed ^ LootSalt, fill) is { } states
@@ -74,7 +76,7 @@ public sealed class CrashedArcs
         return new Husks([.. models.Select(model => model.Husk)], [.. places.Select(place => Wreck(place, Array.FindIndex(models, model => model.Husk.Class == place.Class)))]);
 
         Husk Wreck(DynamicLootPlacement place, int model) =>
-            new("", null, place.Class, model, InWorld(place, models[model].Breach), [.. models[model].Searches.Select(search => InWorld(place, search))]);
+            new("", null, place.Class, model, models[model].Breach is { } breach ? InWorld(place, breach) : null, [.. models[model].Searches.Select(search => InWorld(place, search))]);
     }
 
     /// <summary>What raiders did with them, by wreck index.</summary>

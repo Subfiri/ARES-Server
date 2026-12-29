@@ -81,6 +81,9 @@ public static partial class GameNames
 
         /// <summary>The Zipline deployable.</summary>
         public const string Zipline = "DA_Item_Zipline";
+
+        /// <summary>The Crash Mat (<c>DA_Item_CrashPad</c>), which turns into a landable mat rather than detonating as a grenade.</summary>
+        public const string CrashMat = "DA_Item_CrashPad";
     }
 
     /// <summary>Inventory structures of the menu item tables and loadout frames, by technical name.</summary>
@@ -347,6 +350,9 @@ public static partial class GameNames
         /// <summary>The augment skill that speeds up equipping pistols and hand cannons (Quickdraw).</summary>
         public const string Quickdraw = "CharacterSkillEffect.Quickdraw";
 
+        /// <summary>The augment skill that releases a healing cloud when its raider is revived (Cloud of Renewal).</summary>
+        public const string RevivalTopUp = "CharacterSkillEffect.RevivalTopUp";
+
         /// <summary>The skill that makes melee hits stronger against flying ARCs (Sky-Clearing Swing).</summary>
         public const string MeleeDamageToDrones = "CharacterSkillData.MeleeDamageToDronesMultiplier";
 
@@ -503,6 +509,9 @@ public static partial class GameNames
 
         /// <summary>Tag <c>Attribute.Movement.SuperHeavy</c>.</summary>
         public const string AttributeMovementSuperHeavy = "Attribute.Movement.SuperHeavy";
+
+        /// <summary>Tag <c>Attribute.Power.BlockRecharge.PendulumItem</c>.</summary>
+        public const string AttributePowerBlockRechargePendulumItem = "Attribute.Power.BlockRecharge.PendulumItem";
 
         /// <summary>Tag <c>Attribute.Stamina.BlockDrain.ForrestRun</c>.</summary>
         public const string AttributeStaminaBlockDrainForrestRun = "Attribute.Stamina.BlockDrain.ForrestRun";

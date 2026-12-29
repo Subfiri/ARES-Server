@@ -126,14 +126,14 @@ public sealed class CarriedItemTests
     }
 
     [RealDataFact]
-    public void The_zipline_is_a_carried_plain_item_loot_never_gives()
+    public void The_zipline_is_a_carried_plain_item_loot_may_give()
     {
         ItemDefinition zipline = Data.Names.Zipline;
 
         Assert.True(Definitions.SupportsCarriedItem(zipline.AssetId));
         Assert.Contains(zipline, Definitions.PlainItems);
-        Assert.DoesNotContain(zipline, Definitions.LootItems);
-        Assert.DoesNotContain(zipline, Definitions.ContainerItems);
+        Assert.Contains(zipline, Definitions.LootItems);
+        Assert.Contains(zipline, Definitions.ContainerItems);
         Assert.Equal(Definitions.PlainItems.Count(item => ItemSupport.IsLoot(item.TechnicalName)), Definitions.LootItems.Count);
     }
 

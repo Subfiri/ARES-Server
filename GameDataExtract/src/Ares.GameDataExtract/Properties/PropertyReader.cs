@@ -10,7 +10,7 @@ namespace Ares.GameDataExtract.Properties;
 /// Decodes unversioned property blocks of a cooked package against a <see cref="StructSchema"/>: the header (see
 /// <see cref="UnversionedHeader"/>) lists the chain indices stored, then the values follow in chain order. Native
 /// structs decode as <see cref="Vector3D"/> (vectors, float vectors too), <see cref="Rotator"/>,
-/// <see cref="Quaternion"/>, <c>double[]</c> (2D vectors), <c>float[]</c> (linear colors), <c>uint[]</c> (GUIDs),
+/// <see cref="Quaternion"/>, a <see cref="Vector3D"/> and a double (spheres), <c>double[]</c> (2D vectors), <c>float[]</c> (linear colors), <c>uint[]</c> (GUIDs),
 /// <see cref="SoftObjectPath"/>, <c>string[]</c> (gameplay tag containers) and <see cref="FloatCurveKey"/> (curve keys).
 /// </summary>
 internal static class PropertyReader
@@ -210,10 +210,14 @@ internal static class PropertyReader
                 return new Vector3D(ReadFloat(ref reader), ReadFloat(ref reader), ReadFloat(ref reader));
             case NativeLayout.Vector2D:
                 return new[] { ReadDouble(ref reader), ReadDouble(ref reader) };
+            case NativeLayout.IntVector2:
+                return new[] { reader.ReadInt32(), reader.ReadInt32() };
             case NativeLayout.Rotator:
                 return new Rotator(ReadDouble(ref reader), ReadDouble(ref reader), ReadDouble(ref reader));
             case NativeLayout.Quat:
                 return new Quaternion(ReadDouble(ref reader), ReadDouble(ref reader), ReadDouble(ref reader), ReadDouble(ref reader));
+            case NativeLayout.Sphere:
+                return (new Vector3D(ReadDouble(ref reader), ReadDouble(ref reader), ReadDouble(ref reader)), ReadDouble(ref reader));
             case NativeLayout.LinearColor:
                 return new[] { ReadFloat(ref reader), ReadFloat(ref reader), ReadFloat(ref reader), ReadFloat(ref reader) };
             case NativeLayout.Guid:
@@ -289,8 +293,10 @@ internal static class PropertyReader
             NativeLayout.None => new PropertyBag(schema, new Dictionary<string, object>(StringComparer.Ordinal), isZero: true),
             NativeLayout.Vector or NativeLayout.Vector3F => default(Vector3D),
             NativeLayout.Vector2D => new double[2],
+            NativeLayout.IntVector2 => new int[2],
             NativeLayout.Rotator => default(Rotator),
             NativeLayout.Quat => default(Quaternion),
+            NativeLayout.Sphere => (default(Vector3D), 0d),
             NativeLayout.LinearColor => new float[4],
             NativeLayout.Guid => new uint[GuidWords],
             NativeLayout.SoftObjectPath => SoftObjectPath.Null,

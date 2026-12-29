@@ -78,8 +78,20 @@ public static class GameTables
     /// <summary>Every mine that jumps at who comes near (<see cref="JumpMineDefinition"/>), ordered by technical name (ordinal).</summary>
     public const string JumpMines = "jump-mines.json";
 
+    /// <summary>Every barricade raiders put up (<see cref="BarricadeDefinition"/>), ordered by technical name (ordinal).</summary>
+    public const string Barricades = "barricades.json";
+
+    /// <summary>Every zipline raiders put up (<see cref="DeployableZiplineDefinition"/>), ordered by technical name (ordinal).</summary>
+    public const string DeployableZiplines = "deployable-ziplines.json";
+
     /// <summary>Every throwable item (<see cref="ThrowableDefinition"/>), ordered by technical name (ordinal).</summary>
     public const string Throwables = "throwables.json";
+
+    /// <summary>Every spray that heals (<see cref="HealthSprayDefinition"/>), ordered by technical name (ordinal).</summary>
+    public const string HealthSprays = "health-sprays.json";
+
+    /// <summary>Every spray that burns (<see cref="FlameSprayDefinition"/>), ordered by technical name (ordinal).</summary>
+    public const string FlameSprays = "flame-sprays.json";
 
     /// <summary>
     /// Every item that calls a drop out of the sky (<see cref="Ares.Structs.Game.World.EmperorBeaconDefinition"/>), ordered by
@@ -106,8 +118,8 @@ public static class GameTables
     public const string Carryables = "carryables.json";
 
     /// <summary>
-    /// The kinds of ARCs that lie crashed on the maps (<see cref="Ares.Structs.Game.World.CrashedArc"/>), in the order of
-    /// <see cref="Ares.Structs.Game.World.CrashedArcClasses.Blueprints"/>.
+    /// The kinds of ARC wrecks that spawners put on the maps (<see cref="Ares.Structs.Game.World.CrashedArc"/>), in the order of
+    /// <see cref="Ares.Structs.Game.World.CrashedArcClasses.Blueprints"/>. Older data has only Couriers and Probes.
     /// </summary>
     public const string CrashedArcs = "crashed-arcs.json";
 

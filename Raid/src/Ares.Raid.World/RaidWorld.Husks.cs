@@ -5,7 +5,7 @@ using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World;
 
-/// <content>The wrecks of ARCs: those the map places, the Couriers and Probes that crashed on it, and the Probes that land.</content>
+/// <content>The wrecks of ARCs: those the map places, those its spawners bring, crashed Couriers and Probes among them, and the Probes that land.</content>
 public sealed partial class RaidWorld
 {
     // Keep what the probes draw for the ARCs they call apart from the extractors'.
@@ -18,7 +18,7 @@ public sealed partial class RaidWorld
     /// <summary>How clients get the wrecks, or null on a map without any.</summary>
     public HuskCatalog? HuskCatalog { get; }
 
-    /// <summary>The ARC Couriers and Probes that lie crashed on the map, or null in a raid without any. Used on the game loop only.</summary>
+    /// <summary>The Couriers, Probes, Rocketeers and Wasps that spawners put on the map, or null in a raid without any. Used on the game loop only.</summary>
     public CrashedArcs? CrashedArcs { get; }
 
     /// <summary>How clients get those, or null in a raid without any.</summary>

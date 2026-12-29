@@ -112,11 +112,13 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
                 SnapHookReady = HookInHand(hand),
                 GrapplingHook = GrapplingHook(hand),
                 BeingUsed = _latestUse is { } latest && latest.Use.Running(_frame),
+                SecondaryBeingUsed = _usingSecondary is not null,
                 PrimaryUseBuffered = _buffer.Buffered,
                 UseDecidesWalk = UseInHand(hand) is not null,
                 AllowMobileRepair = CanMobileRepair && inventory.ShieldType?.AllowMobileRepair == true,
                 ShieldRecharger = UseInHand(hand)?.Healing?.Kind == HealingEffectKind.Shield,
                 Melee = SwingMovement,
+                Descender = Descent,
             };
             // The gun may have left its slot since the latest input: nothing is in hand then.
             if (_active is not { } active || !_guns.TryGetValue(active, out HeldFirearm? gun) || InSlot(active) is not { } item)
@@ -178,7 +180,7 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
         uint first = Math.Max(previous + 1, frame - Math.Min(frame, MostSkippedFrames));
         for (uint skipped = first; previous != 0 && skipped < frame; skipped++)
         {
-            _hookPower.Recharge(skipped, pauseRecharge: GadgetPowerPaused);
+            _hookPower.Recharge(skipped, pauseRecharge: GadgetPowerPaused || DescentHoldsPower(skipped));
             AdvanceMood(skipped, mood);
         }
 
@@ -201,7 +203,8 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
         _zoomed = false;
         FireBuffer buffer = _buffer;
         BufferFire(input, frame);
-        if (_hookPower.Update(input, frame, hand.Current.Node?.Asset == _items.SnapHookIndex, HookInHand(hand), pauseRecharge: GadgetPowerPaused))
+        if (_hookPower.Update(input, frame, hand.Current.Node?.Asset == _items.SnapHookIndex, HookInHand(hand),
+            pauseRecharge: GadgetPowerPaused || DescentHoldsPower(frame)))
         {
             Version++;
         }
@@ -210,6 +213,9 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
         UpdateGadget(input, frame, hand, elapsed);
         UpdateCamera(input, frame, hand, mood, elapsed);
         UseItem(input, frame, hand, placing);
+        UseSecondary(input, frame, hand, mood);
+        Spray(frame);
+        Descend(frame);
         CancelThrow(input, frame, hand, mood);
         UpdateSwing(input, frame, hand, mood);
         TakeBufferedFireForHandItem(input, frame, hand);

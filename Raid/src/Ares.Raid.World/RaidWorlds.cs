@@ -114,6 +114,7 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
         Ziplines = new ZiplineCatalog(Replication, paths, gameData.Map);
         ZiplineLaunchers = ZiplineLauncherCatalog.Of(Replication, paths, gameData.Map);
         Bridges = BridgeCatalog.Of(Replication, paths, gameData.Map);
+        Lifts = LiftCatalog.Of(Replication, paths, gameData.Map);
         BridgeDecks = Bridges is null || Collision is null ? null : GroundDecks.Of(Collision.Map, new BridgeDevices(gameData.Map.Bridges), gameData.GroundMeshes);
         Landings = DistantLandingCatalog.Of(Replication, paths, gameData.Map);
         AreaLootValues = AreaLootValueCatalog.Of(Replication, paths, gameData.Map);
@@ -214,6 +215,9 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
 
     /// <summary>How clients get the map's bridges that move and their levers, or null on a map without any.</summary>
     internal BridgeCatalog? Bridges { get; }
+
+    /// <summary>How clients get the map's lifts with their buttons, or null on a map without any.</summary>
+    internal LiftCatalog? Lifts { get; }
 
     /// <summary>How clients get the map's walls of ice, or null on a map without any.</summary>
     internal IceBlockerCatalog? IceBlockers { get; }

@@ -28,6 +28,9 @@ public sealed class ArcWeaponsTests
     private static ArcMortar Mortar { get; } = new(new BlastArea("/Game/Enemies/TT_Blast.TT_Blast_C", 350, [], true), true, ArcMortarDefaults.ShellRadius, ArcMortarDefaults.Angles,
         ArcMortarDefaults.MaxDegrees, ArcMortarDefaults.RaisesForHeight, ArcMortarDefaults.Traces, ArcMortarDefaults.AimsGun, ArcMortarDefaults.UsesLastKnown);
 
+    private static ArcBarrage Barrage { get; } = new(new BlastArea("/Game/Enemies/TT_Blast.TT_Blast_C", 350, [], true), true, 4, 4, 1600, 0.1, 1500, 500, 0.25, 1.75, 0.35, 0.5,
+        ArcBarrageDefaults.Players);
+
     private static ArcLob Lob { get; } = new(ArcLobDefaults.Angles(ArcLobDefaults.MinDegreesIndoors, ArcLobDefaults.MaxDegrees, ArcLobDefaults.AngleCount), 50, ArcLobDefaults.LeadSpeed, 1500, 1500);
 
     private static ArcScatter Scatter { get; } = new(1, 7, 2000, 8, 500, 4, 20, 10, new ArcGrenade("/Game/Enemies/BP_Grenade.BP_Grenade_C", 2.5, 3, 0.75, new Vector3D(0, 0, 1000), 0.2, 1, 7000, 1300));
@@ -93,6 +96,21 @@ public sealed class ArcWeaponsTests
     }
 
     [Fact]
+    public void A_barrage_comes_from_other_parts_than_those_that_find_its_places()
+    {
+        ArcWeaponSet set = With(Gun with { PartIds = [3], Barrage = Barrage });
+        string json = JsonSerializer.Serialize(set, GameDataJsonContext.Default.ArcWeaponSet);
+
+        ArcWeapon read = Build(JsonSerializer.Deserialize(json, GameDataJsonContext.Default.ArcWeaponSet)!).ArcWeapons.All[0].Weapons[0];
+
+        Assert.Equal([3], read.PartIds);
+        Assert.Equal([9, 10], read.Muzzles.Select(muzzle => muzzle.PartId));
+        Assert.Equal((4, 1.75, Barrage.Players), (read.Barrage!.Rows, read.Barrage.WarningSeconds, read.Barrage.Players));
+        Assert.True(read.FiresMissiles);
+        Assert.DoesNotContain("barrage", JsonSerializer.Serialize(s_set, GameDataJsonContext.Default.ArcWeaponSet), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Weapons_load_by_class_next_to_their_damage_model()
     {
         GameDataSet data = Build(s_set);
@@ -125,6 +143,9 @@ public sealed class ArcWeaponsTests
     [InlineData("homing part")]
     [InlineData("homing tilt")]
     [InlineData("homing speed")]
+    [InlineData("barrage muzzle")]
+    [InlineData("barrage rows")]
+    [InlineData("barrage players")]
     [InlineData("damage")]
     public void Weapons_that_do_not_fit_their_model_or_hold_values_out_of_range_are_refused(string fault)
     {
@@ -154,6 +175,9 @@ public sealed class ArcWeaponsTests
             "homing tilt" => With(weapon with { Missile = Missile(Homing with { TiltDegrees = 90 }) }),
             "homing speed" => With(weapon with { Missile = Missile(Homing with { LockSpeed = double.NaN }) }),
             "mortar traces" => With(weapon with { Mortar = Mortar with { Traces = -1 } }),
+            "barrage muzzle" => With(weapon with { Barrage = Barrage, Muzzles = [Muzzle(11, 20)] }),
+            "barrage rows" => With(weapon with { Barrage = Barrage with { Rows = 0 } }),
+            "barrage players" => With(weapon with { Barrage = Barrage with { Players = Barrage.Players with { MinDownDegrees = 90 } } }),
             _ => With(weapon with { Damage = new ArcAttackDamage(ArcDamageType.Blunt, -1) }),
         };
 

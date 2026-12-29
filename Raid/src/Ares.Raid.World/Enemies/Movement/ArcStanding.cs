@@ -68,6 +68,9 @@ internal sealed class ArcStanding : ArcGround
     /// <summary>The guard point it looks at while idle.</summary>
     public Vector3D GuardPoint => _guards[_guard];
 
+    /// <summary>Where a weapon that picks its own places has the gun turn, whatever the ARC perceives; null for one that follows its target.</summary>
+    public Vector3D? Shells { get; set; }
+
     /// <inheritdoc/>
     public override ArcPose Pose => _fall is { } fall ? _stand with { Location = fall.Location } : _stand;
 
@@ -144,6 +147,12 @@ internal sealed class ArcStanding : ArcGround
         if (Dead)
         {
             _ = _fall?.Advance(now);
+            return;
+        }
+
+        if (Shells is not null)
+        {
+            Turn(Shells, 0, _profile.CombatTurnRate * elapsed);
             return;
         }
 

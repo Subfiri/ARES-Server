@@ -64,7 +64,7 @@ flowchart LR
     files[/"game data<br/>+ content"/]
   end
   extract["ARES-GameDataExtract"] -- "reads your game install" --> files
-  editor["ARES-Editor"] -. "edits loot" .-> files
+  editor["ARES-Editor"] -. "edits content" .-> files
   launcher -- "starts" --> game
   launcher -- "server info, keys" --> host
   game -- "HTTP" --> host
@@ -163,7 +163,7 @@ To show somebody a log, [make a copy without personal data](Host/README.md#shari
 | --- | --- |
 | **ARES-Server** | This repo: ARES-Host, ARES-Raid, the Structs library and ARES-GameDataExtract |
 | [ARES-Launcher](https://github.com/NobodyByName/ARES-Launcher) | Player app: adds servers, signs in and starts the unmodified game |
-| [ARES-Editor](https://github.com/NobodyByName/ARES-Editor) | Operator tool: a map's loot containers in 3D and the server's loot content |
+| [ARES-Editor](https://github.com/NobodyByName/ARES-Editor) | Operator tool: everything in `content/` in a window, with a map's loot in 3D |
 
 ## Contributing
 

@@ -165,6 +165,19 @@ public sealed partial class PlayerChannels
         }
     }
 
+    /// <summary>
+    /// The map's lifts: those this client has, the times they were sent off in the raid, and the buttons this player pressed;
+    /// empty in a raid without any.
+    /// </summary>
+    public string Lifts
+    {
+        get
+        {
+            PlayerLifts own = _families.Of<PlayerLifts>();
+            return _raid.Lifts is { } lifts ? $"ready={own.Ready} moves={lifts.Moves} pressed={own.Pressed}" : "";
+        }
+    }
+
     /// <summary>Loot containers whose actor and search interaction this client has.</summary>
     public int LootReady => _families.Of<PlayerLoot>().Ready;
 
@@ -505,7 +518,7 @@ public sealed partial class PlayerChannels
     /// </summary>
     public string Husks => _raid.Husks is null ? "" : Wrecks(_families.Of<PlayerHusks>());
 
-    /// <summary>The same of the crashed ARC Couriers and Probes; empty in a raid without any.</summary>
+    /// <summary>The same of the wrecks that spawners put on the map; empty in a raid without any.</summary>
     public string CrashedArcs => _raid.CrashedArcs is null ? "" : Wrecks(_families.Of<PlayerCrashedArcs>());
 
     /// <summary>The same of the ARC Probes that land, with what each is doing now; empty in a raid without any.</summary>

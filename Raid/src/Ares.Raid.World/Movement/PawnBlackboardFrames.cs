@@ -26,6 +26,9 @@ public readonly record struct PawnMotion(Vector3D Position, Vector3D Velocity = 
     /// <summary>The wind on the character under a round's storm, or null in a raid without one.</summary>
     public CharacterWind? Wind { get; init; } = Character?.Wind;
 
+    /// <summary>Whether the raid's Frigate has come down, whose wind then moves the character.</summary>
+    public bool OnFrigateRound { get; init; } = Character?.ShipWind is not null;
+
     /// <summary>The rotation of a character that does not turn with its player's look (in the seat of a capsule), or null to face <see cref="Yaw"/>.</summary>
     public Quaternion? Held { get; init; }
 }
@@ -222,6 +225,11 @@ public static class PawnBlackboardFrames
                         actionFlags = wind.Indoors ? actionFlags | PawnBlackboard.IndoorsActionFlag : actionFlags & ~PawnBlackboard.IndoorsActionFlag;
                         Replace(values, ActionShare(PawnBlackboard.ActionWindIntensityField, wind.Blows ? 1 / PawnBlackboard.ActionWindIntensityRange : 0));
                         Replace(values, new PendulumIntegerValue(PawnBlackboard.ActionMapConditionField, PawnBlackboard.WindStormMapCondition));
+                    }
+                    else if (motion.OnFrigateRound)
+                    {
+                        // From then on the client works out the wind on the ship itself.
+                        Replace(values, new PendulumIntegerValue(PawnBlackboard.ActionMapConditionField, PawnBlackboard.FrigateMapCondition));
                     }
 
                     if (mood is { } feeling)

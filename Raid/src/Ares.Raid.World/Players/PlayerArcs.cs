@@ -484,7 +484,7 @@ internal sealed partial class PlayerArcs : ILootingFamily
         // The search interactions follow their parts while they move, one move at a time.
         private ArcLink MoveWreck(ReliableSender sender, WorldArc arc, ArcLink link)
         {
-            bool rests = World.WreckAtRest(arc);
+            bool rests = World.WreckAndPartsAtRest(arc);
             if ((rests && link.WreckRests) || now - link.WreckMovedAt < WreckMoveInterval || (link.WreckKey is { } pending && sender.Pending(pending)))
             {
                 return link;

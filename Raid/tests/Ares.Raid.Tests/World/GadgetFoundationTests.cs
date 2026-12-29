@@ -31,6 +31,9 @@ public sealed class GadgetFoundationTests
 
     private static readonly Lazy<GameDataContent> s_content = new(ReadBaseContent, LazyThreadSafetyMode.ExecutionAndPublication);
 
+    /// <summary>The game data of the Dam before anything is built from it, for tests that change a table.</summary>
+    internal static GameDataContent BaseContent => s_content.Value;
+
     private static GameDataContent ReadBaseContent()
     {
         System.Reflection.MethodInfo read = typeof(GameDataSet).Assembly

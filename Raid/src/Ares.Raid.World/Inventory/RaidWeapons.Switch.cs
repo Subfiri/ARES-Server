@@ -29,6 +29,10 @@ public sealed partial class RaidWeapons
         internal int Asset { get; } = asset;
         internal QuickItemNodeLayout Layout { get; } = layout;
         internal List<NodeUse> Uses { get; } = [];
+
+        /// <summary>The uses of its secondary control; empty for an item without one.</summary>
+        internal List<NodeUse> SecondaryUses { get; } = [];
+
         internal int Slot { get; } = slot;
         internal uint From { get; } = from;
         internal uint? To { get; set; }

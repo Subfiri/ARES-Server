@@ -50,8 +50,8 @@ public sealed record BulletHit(
     /// <summary>The shot the bullet comes from, with the damage it deals here; null for a hit that deals none.</summary>
     public FiredShot? Shot { get; init; }
 
-    /// <summary>Whether the hit actor is a wall of ice (<see cref="IceBlockerCatalog"/>), which no bullet goes through.</summary>
-    public bool OnIceWall { get; init; }
+    /// <summary>Whether the hit actor is a wall of ice (<see cref="IceBlockerCatalog"/>) or a barricade, which no bullet goes through.</summary>
+    public bool OnWall { get; init; }
 
     /// <summary>Name of the hit component: its path inside its outer when the client named it by path, else its id.</summary>
     public string Component => Hit.Component.ByPath ? Hit.Component.Path ?? "" : $"0x{Hit.Component.Guid:x}";

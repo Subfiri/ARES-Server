@@ -109,7 +109,8 @@ internal sealed record ArcPhysicsDocument(
     [property: JsonPropertyName("keptThrustShare")] double KeptThrustShare,
     [property: JsonPropertyName("omniDirectional")] bool OmniDirectional,
     [property: JsonPropertyName("brokenThrusterSpeedMultipliers")] IReadOnlyList<ArcHoverSpeedDocument>? BrokenThrusterSpeedMultipliers,
-    [property: JsonPropertyName("corners")] IReadOnlyList<IReadOnlyList<double>>? Corners = null);
+    [property: JsonPropertyName("corners")] IReadOnlyList<IReadOnlyList<double>>? Corners = null,
+    [property: JsonPropertyName("wreckCorners")] IReadOnlyList<IReadOnlyList<double>>? WreckCorners = null);
 
 /// <summary>A hovering ARC's movement speeds, by name.</summary>
 internal sealed record ArcHoverSpeedsDocument(
@@ -340,11 +341,8 @@ internal static class ArcContent
             throw invalid($"{where} needs at least one thruster, each three finite numbers");
         }
 
-        Vector3D?[] corners = [.. (row.Corners ?? []).Select(Vector)];
-        if (corners.Any(corner => corner is null) || (corners.Length > 0 && !Surrounds(corners, centerOfMass)))
-        {
-            throw invalid($"{where}: corners must be points of three finite numbers on all sides of the centerOfMass");
-        }
+        Vector3D[] corners = Corners("corners", row.Corners);
+        Vector3D[] wreckCorners = Corners("wreckCorners", row.WreckCorners);
 
         ArcHoverSpeedsDocument named = row.Speeds;
         ArcHoverSpeedDocument[] rows = [named.VerySlow, named.Slow, named.Normal, named.Fast, named.VeryFast];
@@ -380,7 +378,8 @@ internal static class ArcContent
             row.SettledSpin, row.SettledTilt, row.TiltResponse, row.TiltRateResponse, row.YawRateResponse, row.MinLiftShare, row.ThrusterResponse, row.MinLookAhead)
         {
             HitsPerSecond = ForceMagnitudes.Fixed.Zip(perSecond).ToFrozenDictionary(pair => pair.First, pair => pair.Second),
-            Corners = [.. corners.Select(corner => corner!.Value)],
+            Corners = corners,
+            WreckCorners = wreckCorners,
             ThrusterBones = row.ThrusterBones ?? [],
             MaxThrusterForce = row.MaxThrusterForce,
             DownforceFactorAllow = row.DownforceFactorAllow,
@@ -391,13 +390,22 @@ internal static class ArcContent
                 [.. (row.BrokenThrusterSpeedMultipliers ?? []).Select(scale => new ArcHoverSpeedMultipliers(scale.MaxLean, scale.RotationSpeed, scale.AdditionalForce))],
         };
         return physics.ThrusterSettingsProblem() is { } problem ? throw invalid($"{where}: {problem}") : physics;
+
+        // The points a body lies on; none when they are left out.
+        Vector3D[] Corners(string field, IReadOnlyList<IReadOnlyList<double>>? points)
+        {
+            Vector3D[] read = [.. (points ?? []).Select(Vector).OfType<Vector3D>()];
+            return read.Length == (points?.Count ?? 0) && (read.Length == 0 || Surrounds(read, centerOfMass))
+                ? read
+                : throw invalid($"{where}: {field} must be points of three finite numbers on all sides of the centerOfMass");
+        }
     }
 
     // Whether some points reach past a middle both ways along each axis.
-    private static bool Surrounds(Vector3D?[] points, Vector3D middle) =>
-        points.Any(point => point?.X > middle.X) && points.Any(point => point?.X < middle.X)
-        && points.Any(point => point?.Y > middle.Y) && points.Any(point => point?.Y < middle.Y)
-        && points.Any(point => point?.Z > middle.Z) && points.Any(point => point?.Z < middle.Z);
+    private static bool Surrounds(Vector3D[] points, Vector3D middle) =>
+        points.Any(point => point.X > middle.X) && points.Any(point => point.X < middle.X)
+        && points.Any(point => point.Y > middle.Y) && points.Any(point => point.Y < middle.Y)
+        && points.Any(point => point.Z > middle.Z) && points.Any(point => point.Z < middle.Z);
 
     private static ArcPathingProfile Pathing(string name, ArcPathingDocument row, Func<string, AresContentException> invalid)
     {

@@ -168,6 +168,7 @@ public sealed class InventoryCatalog
                 Repair = Repair(definition.GameAssetId),
             }),
             .. CosmeticDescriptions.Of(data.Cosmetics),
+            .. EmoteDescriptions.Of(data.Emotes),
             .. content.UnlockItems,
             .. content.RecipeUnlocks,
             .. structures.Select(definition => definition.Upgrade is { } upgrade ? definition with { Upgrades = [upgrade] } : definition),

@@ -89,7 +89,7 @@ public sealed partial class RaidWorld
         Hurt(PlacedBy(beacon.Owner, place), beacon.Beacon.TechnicalName, origin, impact.Area, impact.Damage, hurtsOwner: true);
         if (impact.Push is { } push)
         {
-            Shove(origin, push, throughWalls: !impact.Area.Occluded);
+            Shove(beacon.Owner, origin, push, throughWalls: !impact.Area.Occluded);
         }
     }
 

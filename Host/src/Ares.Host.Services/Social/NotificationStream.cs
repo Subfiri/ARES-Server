@@ -8,10 +8,10 @@ namespace Ares.Host.Services.Social;
 /// <summary>
 /// One player's ordered notification stream, long-polled by the client. It has its own lock, so any service can
 /// publish to any player without that player's <see cref="BackendGate"/>. A player counts as online while a poll
-/// waits and for <see cref="s_onlineGrace"/> after the last one ended; <paramref name="wentOffline"/> runs once that time
-/// has passed without a new poll.
+/// waits and for <paramref name="offlineAfter"/> after the last sign of their game: the end of a poll or a heartbeat.
+/// <paramref name="wentOffline"/> runs once that time has passed without a new sign.
 /// </summary>
-public sealed class NotificationStream(JsonEventLog log, TimeProvider time, Action? wentOffline = null)
+public sealed class NotificationStream(JsonEventLog log, TimeProvider time, TimeSpan offlineAfter, Action? wentOffline = null)
 {
     /// <summary>Notifications kept for clients that poll late.</summary>
     private const int RetainedNotifications = 128;
@@ -19,25 +19,23 @@ public sealed class NotificationStream(JsonEventLog log, TimeProvider time, Acti
     /// <summary>Longest wait of one notifications poll.</summary>
     private static readonly TimeSpan s_pollTimeout = TimeSpan.FromSeconds(10);
 
-    /// <summary>How long a player stays online after a poll ends; the client polls again right away.</summary>
-    private static readonly TimeSpan s_onlineGrace = TimeSpan.FromSeconds(30);
-
     private readonly Lock _lock = new();
     private readonly List<Notification> _notifications = [];
     private long _sequence;
+    private long _gameStart;
     private TaskCompletionSource _published = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _polls;
-    private DateTimeOffset? _lastPollEnded;
+    private DateTimeOffset? _lastSign;
     private bool _offlineReported;
 
-    /// <summary>True while the player's client polls its notifications.</summary>
+    /// <summary>True while the player's game is running and reaches Host.</summary>
     public bool IsOnline
     {
         get
         {
             lock (_lock)
             {
-                return _polls > 0 || (_lastPollEnded is { } ended && time.GetUtcNow() - ended < s_onlineGrace);
+                return _polls > 0 || (_lastSign is { } last && time.GetUtcNow() - last < offlineAfter);
             }
         }
     }
@@ -66,21 +64,30 @@ public sealed class NotificationStream(JsonEventLog log, TimeProvider time, Acti
     }
 
     /// <summary>
-    /// Drops the notifications kept so far: a newly started game polls from the start (cursor 0) and must not receive
-    /// what earlier games of the account were sent. Ids keep counting, so a poll still running never sees them repeat.
+    /// Marks where a game that starts now begins: it polls from the start (cursor 0) and must not receive what earlier
+    /// games of the account were sent. A running game also signs in again every hour; it goes on from its own cursor and
+    /// misses nothing.
     /// </summary>
     public void StartGame()
     {
-        int dropped;
-        long sequence;
         lock (_lock)
         {
-            dropped = _notifications.Count;
-            sequence = _sequence;
-            _notifications.Clear();
+            _gameStart = _sequence;
+        }
+    }
+
+    /// <summary>
+    /// <c>POST /v1/shared/heartbeat</c>: the player's game is running. It sends one every 10 seconds, also while it does not
+    /// poll its notifications for a long time because it loads a map.
+    /// </summary>
+    public void Heartbeat()
+    {
+        lock (_lock)
+        {
+            SeenLocked();
         }
 
-        log.Write(new JsonObject { ["local_notifications_cleared"] = dropped, ["sequence"] = sequence });
+        ExpectNextSign();
     }
 
     /// <summary><c>POST /v1/shared/notifications</c>: waits up to <see cref="s_pollTimeout"/> for notifications after the cursor.</summary>
@@ -107,23 +114,34 @@ public sealed class NotificationStream(JsonEventLog log, TimeProvider time, Acti
             lock (_lock)
             {
                 _polls--;
-                _lastPollEnded = time.GetUtcNow();
+                SeenLocked();
             }
 
-            if (wentOffline is not null)
-            {
-                _ = ReportOfflineAsync(wentOffline);
-            }
+            ExpectNextSign();
         }
     }
 
-    // Runs the callback when no poll followed this one within the grace period.
+    private void SeenLocked()
+    {
+        _lastSign = time.GetUtcNow();
+        _offlineReported = false;
+    }
+
+    private void ExpectNextSign()
+    {
+        if (wentOffline is not null)
+        {
+            _ = ReportOfflineAsync(wentOffline);
+        }
+    }
+
+    // Runs the callback when no sign of the game followed this one in time.
     private async Task ReportOfflineAsync(Action callback)
     {
-        await Task.Delay(s_onlineGrace + TimeSpan.FromSeconds(1), time).ConfigureAwait(false);
+        await Task.Delay(offlineAfter + TimeSpan.FromSeconds(1), time).ConfigureAwait(false);
         lock (_lock)
         {
-            if (_offlineReported || _polls > 0 || _lastPollEnded is not { } ended || time.GetUtcNow() - ended < s_onlineGrace)
+            if (_offlineReported || _polls > 0 || _lastSign is not { } last || time.GetUtcNow() - last < offlineAfter)
             {
                 return;
             }
@@ -145,7 +163,8 @@ public sealed class NotificationStream(JsonEventLog log, TimeProvider time, Acti
                 TimeSpan remaining = deadline - time.GetUtcNow();
                 if (_sequence > cursor || remaining <= TimeSpan.Zero)
                 {
-                    Notification[] pending = [.. _notifications.Where(item => long.Parse(item.Id, CultureInfo.InvariantCulture) > cursor)];
+                    long after = cursor > 0 ? cursor : _gameStart;
+                    Notification[] pending = [.. _notifications.Where(item => long.Parse(item.Id, CultureInfo.InvariantCulture) > after)];
                     long next = Math.Max(cursor, _sequence);
                     log.Write("local_notification_delivery", new JsonObject { ["cursor"] = cursor, ["next"] = next, ["count"] = pending.Length });
                     return ServiceReply.Ok(new NotificationsResponse(pending, next.ToString(CultureInfo.InvariantCulture)));

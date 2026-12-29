@@ -44,8 +44,10 @@ public sealed partial class RaidInventory
         return false;
     }
 
-    // The durability anything that wears gear takes from it in this raid. Every loss of durability goes through here.
-    private double DurabilityLost(double fraction) => double.IsFinite(fraction) && fraction >= 0
+    /// <summary>The durability anything that wears gear takes from it in this raid. Every loss of durability goes through here.</summary>
+    /// <param name="fraction">Durability lost at the official rate, as a fraction of maximum durability.</param>
+    /// <returns>The durability lost.</returns>
+    internal double DurabilityLost(double fraction) => double.IsFinite(fraction) && fraction >= 0
         ? fraction * _wearRate
         : throw new ArgumentOutOfRangeException(nameof(fraction), fraction, "The wear must be a finite, non-negative number.");
 }

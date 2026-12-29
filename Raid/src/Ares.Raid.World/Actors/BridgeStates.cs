@@ -5,12 +5,6 @@ using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Actors;
 
-/// <summary>Where the bridges of a group are in one raid as clients see them. They work out for themselves how far a moving bridge is.</summary>
-/// <param name="State">Where they are, or go.</param>
-/// <param name="ChangedAt">Server world time at which they last started to move; <see cref="MovableBridgeClasses.NeverMoved"/> before that.</param>
-/// <param name="Progress">Seconds of their way they had behind them then: more than none when they turned back on their way.</param>
-public readonly record struct BridgeState(MovablePlatformState State, double ChangedAt = MovableBridgeClasses.NeverMoved, double Progress = MovableBridgeClasses.NeverMoved);
-
 /// <summary>A lever of a bridge in one raid as clients see it.</summary>
 /// <param name="Engaged">Whether it is down, just after somebody pulled it.</param>
 /// <param name="Hold">The player pulling it now, or null.</param>
@@ -34,7 +28,7 @@ public sealed class BridgeStates
 {
     private readonly BridgeRules _rules;
     private readonly bool[] _present;
-    private readonly BridgeState[] _groups;
+    private readonly PlatformState[] _groups;
     private readonly BridgeLeverState[] _levers;
     private readonly List<(int Group, DoorPartKind Place)> _gone = [];
 
@@ -46,7 +40,7 @@ public sealed class BridgeStates
         Devices = devices;
         _present = present;
         _rules = rules;
-        _groups = [.. devices.Groups.Select(group => new BridgeState(group.StartsRaised ? MovablePlatformState.End : MovablePlatformState.Start))];
+        _groups = [.. devices.Groups.Select(group => new PlatformState(group.StartsRaised ? MovablePlatformState.End : MovablePlatformState.Start))];
         _levers = [.. devices.Levers.Select(lever => new BridgeLeverState(Done: !Works(lever.Group)))];
         _upAt = new double[_levers.Length];
     }
@@ -73,7 +67,7 @@ public sealed class BridgeStates
     /// <summary>Where the bridges of a group are.</summary>
     /// <param name="group">Group index.</param>
     /// <returns>The state.</returns>
-    public BridgeState Get(int group) => _groups[group];
+    public PlatformState Get(int group) => _groups[group];
 
     /// <summary>A lever's state.</summary>
     /// <param name="lever">Lever index.</param>
@@ -146,11 +140,7 @@ public sealed class BridgeStates
     {
         for (int group = 0; group < _groups.Length; group++)
         {
-            BridgeState state = _groups[group];
-            if (state.State is MovablePlatformState.MovingToEnd or MovablePlatformState.MovingToStart && Behind(group, world) >= Devices.Groups[group].MoveSeconds)
-            {
-                _groups[group] = state with { State = state.State == MovablePlatformState.MovingToEnd ? MovablePlatformState.End : MovablePlatformState.Start };
-            }
+            _groups[group] = _groups[group].At(Devices.Groups[group].MoveSeconds, world);
         }
 
         for (int lever = 0; lever < _levers.Length; lever++)
@@ -170,9 +160,6 @@ public sealed class BridgeStates
         }
     }
 
-    // Seconds of their way the moving bridges of a group have behind them.
-    private double Behind(int group, double world) => _groups[group].Progress + Math.Max(0, world - _groups[group].ChangedAt);
-
     // Whether the levers of a group still do something: a bridge that must not be raised is done once it lies flat, or is about to.
     private bool Works(int group) => _rules.CanBeRaised || _groups[group].State is MovablePlatformState.End or MovablePlatformState.MovingToEnd;
 
@@ -185,19 +172,12 @@ public sealed class BridgeStates
             return;
         }
 
-        (MovablePlatformState next, double behind) = _groups[group].State switch
-        {
-            MovablePlatformState.Start => (MovablePlatformState.MovingToEnd, 0),
-            MovablePlatformState.End => (MovablePlatformState.MovingToStart, 0),
-            MovablePlatformState.MovingToEnd => (MovablePlatformState.MovingToStart, Left()),
-            _ => (MovablePlatformState.MovingToEnd, Left()),
-        };
         if (IsFlat(group) || IsRaised(group))
         {
             _gone.Add((group, IsFlat(group) ? DoorPartKind.FlatBridge : DoorPartKind.RaisedBridge));
         }
 
-        _groups[group] = new BridgeState(next, world, behind);
+        _groups[group] = _groups[group].Turned(Devices.Groups[group].MoveSeconds, world);
         Moves++;
         if (Works(group))
         {
@@ -211,10 +191,6 @@ public sealed class BridgeStates
                 _levers[lever] = _levers[lever] with { Hold = null, Done = true };
             }
         }
-
-        return;
-
-        double Left() => Math.Max(0, Devices.Groups[group].MoveSeconds - Behind(group, world));
     }
 }
 

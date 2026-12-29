@@ -34,6 +34,7 @@ public sealed partial class CollisionWorld
         _tileBounds = source._tileBounds;
         _tileTree = source._tileTree;
         _arrivals = source._arrivals;
+        _raised = source._raised;
         _placements = [.. source._placements.Where(keep)];
         _placementTree = BoundingVolumeHierarchy.Build([.. _placements.Select(BoundsAt)]);
         WithoutFoliage = this;

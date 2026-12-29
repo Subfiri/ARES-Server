@@ -7,6 +7,7 @@ using Ares.GameDataExtract.Profiles;
 using Ares.GameDataExtract.Scripts;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Collision;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.World;
 
 namespace Ares.GameDataExtract.Collision;
@@ -15,7 +16,7 @@ namespace Ares.GameDataExtract.Collision;
 /// The shapes of what a raid adds to a map, which no level of the map places: a cell for each Blueprint, with its bodies
 /// relative to where the actor stands. A capsule's are the components of its class default. The ones its Blueprint adds hang on
 /// something only its construction script names, so they are left out: its doors, and the boxes above it that stop players. An
-/// extractor's are the bodies of its skeletal mesh, in the mesh's reference pose. A Frigate is a level of its own: a cell with
+/// extractor's and a barricade's are the bodies of its skeletal mesh, in the mesh's reference pose. A Frigate is a level of its own: a cell with
 /// everything it places, relative to the ship, with its doors and hatches as the level has them. A crashed ARC's, and those of
 /// an ARC Probe that lands, are the meshes its Blueprint adds, without the parts its breach changes.
 /// </content>
@@ -30,7 +31,7 @@ internal sealed partial class CollisionExtractor
 
     private const string TemplateSuffix = "_GEN_VARIABLE";
 
-    /// <summary>Extracts the shapes of extractors, extraction capsules, crashed ARCs, the ARC Probes that land and Frigates.</summary>
+    /// <summary>Extracts the shapes of extractors, extraction capsules, crashed ARCs, the ARC Probes that land, Frigates and barricades.</summary>
     /// <param name="packages">The game's packages.</param>
     /// <param name="profiles">The collision profiles.</param>
     /// <param name="layouts">The script layouts cooked blocks are read by.</param>
@@ -42,6 +43,7 @@ internal sealed partial class CollisionExtractor
         CollisionExtractor extractor = new(packages, profiles, layouts, "arrivals", []);
         extractor.AddCapsule();
         extractor.AddExtractor();
+        extractor.AddBarricade();
         foreach (string wreck in CrashedArcClasses.Blueprints)
         {
             extractor.AddBreachable(extractor.Blueprint(wreck), CrashedArcClasses.PartsOfBreach);
@@ -67,7 +69,7 @@ internal sealed partial class CollisionExtractor
         MapCollision shapes = extractor._builder.Build();
         return shapes.Placements.Select(placement => placement.CellIndex).Distinct().Count() == shapes.Cells.Length
             ? shapes
-            : throw new InvalidDataException("An extractor, an extraction capsule, a crashed ARC, an ARC Probe or a Frigate has no shapes");
+            : throw new InvalidDataException("An extractor, an extraction capsule, a crashed ARC, an ARC Probe, a barricade or a Frigate has no shapes");
     }
 
     private void AddCapsule()
@@ -125,6 +127,22 @@ internal sealed partial class CollisionExtractor
         Transform place = _components.Scenes.WorldTransform(package, component);
         ExportRef mesh = Imported(package, s_skeletalMesh);
         CookedPackage asset = Imported(mesh.Package, s_physicsAsset).Package;
+        AddBodies(mesh, asset, cell, place, bone => bone == ExtractorClasses.PlayerBlockerBone ? ExtractorClasses.PlayerBlockerProfile : ExtractorClasses.MeshProfile);
+    }
+
+    // What a raider puts up: the bodies of its skeletal mesh, unfolded.
+    private void AddBarricade()
+    {
+        CookedPackage package = Blueprint(Barricades.ActorPackage);
+        ExportRef mesh = Blueprint(Barricades.MeshPackage) is var named && named.Exports.FirstOrDefault(export => export.Class == s_skeletalMesh) is { } found
+            ? new ExportRef(named, found)
+            : throw new InvalidDataException($"{Barricades.MeshPackage} holds no skeletal mesh");
+        AddBodies(mesh, Imported(mesh.Package, s_physicsAsset).Package, _builder.AddCell(package.Name, []), TransformMath.FromParts(default, default, Vector3D.One), _ => Barricades.MeshProfile);
+    }
+
+    // The bodies of a skeletal mesh in its reference pose, without those of an extractor that move.
+    private void AddBodies(ExportRef mesh, CookedPackage asset, int cell, Transform place, Func<string?, string> profile)
+    {
         IReadOnlyList<SkeletonBone> skeleton = ReferenceSkeletonReader.Read(mesh.Package, mesh.Export);
         foreach (ZenExport export in asset.Exports.Where(export => export.Class == s_skeletalBodySetup))
         {
@@ -140,20 +158,19 @@ internal sealed partial class CollisionExtractor
                 continue;
             }
 
-            string profile = contents.Bone == ExtractorClasses.PlayerBlockerBone ? ExtractorClasses.PlayerBlockerProfile : ExtractorClasses.MeshProfile;
             (PhysicalSurfaceType surface, _) = Surfaces(() => _surfaces.OfCollision(null, body.PhysMaterial, [], hasTriangleMeshes: false));
-            _builder.AddPlacement(_builder.AddBody(shapes), cell, TransformMath.Compose(pose, place), ComponentCollision.Classify(_profiles, null, profile).Channels, surface);
+            _builder.AddPlacement(_builder.AddBody(shapes), cell, TransformMath.Compose(pose, place), ComponentCollision.Classify(_profiles, null, profile(contents.Bone)).Channels, surface);
         }
     }
 
-    // Where a bone is in its mesh, or null for one that moves after the landing or hangs from one that does.
+    // Where a bone is in its mesh, or null for one of an extractor that moves after the landing or hangs from one that does.
     private static Transform? Still(IReadOnlyList<SkeletonBone> skeleton, string? name)
     {
         Transform pose = TransformMath.FromParts(default, default, Vector3D.One);
         int bone = skeleton.Index().Where(entry => entry.Item.Name == name).Select(entry => entry.Index).DefaultIfEmpty(-1).First();
         if (bone < 0)
         {
-            throw new InvalidDataException($"The extractor's mesh has no bone {name}");
+            throw new InvalidDataException($"The mesh has no bone {name}");
         }
 
         for (; bone >= 0; bone = skeleton[bone].Parent)

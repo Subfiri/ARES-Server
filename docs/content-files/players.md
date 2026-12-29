@@ -88,6 +88,7 @@ doesn't list it. The interactions of each container and destroyed ARC are in the
 The official value isn't known for:
 
 - `damagePerPoint` of every ARC except the wasp, hornet, surveyor, leaper, bastion, bombardier, rocketeer and matriarch
+- everything for the Frigate's cannon, so it gives nothing
 - every `killAssist`
 - `knockdown` and `knockdownAssist`
 - the amounts for breaching a door, for retrieving data in the Hidden Bunker and for the supply depots

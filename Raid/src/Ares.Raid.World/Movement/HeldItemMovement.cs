@@ -35,6 +35,9 @@ public readonly record struct HeldItemInput(HeldItemMovementParameters Item)
     /// <summary>The Grappling Hook in hand, drawn and not being put away, or null when it is not.</summary>
     public GrapplingHookInHand? GrapplingHook { get; init; }
 
+    /// <summary>The Powered Descender in use, or null when none is.</summary>
+    public DescenderUse? Descender { get; init; }
+
     /// <summary>Whether the item's data enables aiming.</summary>
     public bool EnablesZoom { get; init; }
 

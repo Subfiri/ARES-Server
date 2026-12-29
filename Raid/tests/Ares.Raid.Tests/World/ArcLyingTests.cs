@@ -46,7 +46,7 @@ public sealed class ArcLyingTests
         }
 
         Double3 at = flight.Body.PositionVector;
-        ArcBodyCorners corners = new(profile.Physics);
+        ArcBodyCorners corners = ArcBodyCorners.Of(profile.Physics, wreck: false)!;
         double lowest = corners.Arms.Min(corner => (at + ArcHoverMath.Rotate(flight.Body.Orientation, corner)).Z);
         Assert.NotEqual(0UL, flight.Pose.ThrusterForces);
         Assert.InRange(spin, 0, 10);
@@ -65,6 +65,34 @@ public sealed class ArcLyingTests
         ArcHitFlight flight = Fall(ball, [0, 1, 2, 3], End);
 
         Assert.InRange(flight.Body.Position.Z, ball.BodyRadius - 2, ball.BodyRadius + 2);
+    }
+
+    /// <summary>The client shows the prompt on top of the wreck's frame, only to a player whose middle is within 195 cm of it.</summary>
+    /// <param name="seed">How it was moving and leaning when it died.</param>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void A_dead_Rocketeer_lies_low_enough_for_a_player_beside_it_to_search_it(int seed)
+    {
+        const double Reach = 195;
+        const double Beside = 190;
+        const double PlayerMiddle = 92;
+        Vector3D frameTop = new(35.5, 0, 43);
+        ArcMovementProfile rocketeer = ShippedContent.Value.ArcProfiles[Arcs.Rocketeer].Flight!;
+        Random random = new(seed);
+        Vector3D start = new(0, 0, 900);
+        ArcPose pose = new(start, new Vector3D(random.Next(-600, 600), random.Next(-600, 600), 0), 0, random.NextDouble() - 0.5, true) { Roll = random.NextDouble() - 0.5 };
+        ArcHitFlight flight = new(rocketeer, pose, start, s_floor, 0, seed);
+        flight.PowerOff();
+        for (double t = Step; t < End; t += Step)
+        {
+            flight.Advance(t);
+        }
+
+        Assert.True(flight.Asleep);
+        double top = flight.Pose.Location.Z + ArcHoverMath.Rotate(flight.Body.Orientation, Double3.From(frameTop)).Z;
+        Assert.InRange(double.Hypot(Beside, top - PlayerMiddle), 0, Reach);
     }
 
     [Fact]

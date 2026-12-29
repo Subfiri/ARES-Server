@@ -170,6 +170,16 @@ public sealed class ArcAnimator(ArcAnimationSet set)
         }
     }
 
+    /// <summary>Plays the kick of a muzzle that fires (<see cref="ArcAnimationSet.OnMuzzle"/>), from its start each time.</summary>
+    /// <param name="muzzle">Which of the weapon's muzzles.</param>
+    public void Kick(int muzzle)
+    {
+        if (muzzle < set.OnMuzzle.Count)
+        {
+            Play(set.OnMuzzle[muzzle], ArcAnimationPlayMode.Forward, true);
+        }
+    }
+
     /// <summary>When it opened the side of its ball that is open, on the raid clock; null while none is.</summary>
     public double? SideOpenedAt { get; private set; }
 

@@ -286,19 +286,18 @@ internal sealed class ArcExplosionReader
 
         return new BlastArea(named.Path, ArcDamageModelReader.Number(values, "Radius", ArcExplosionDefaults.Radius), Falloff(holder, FalloffCurve),
             values.Get("bAffectedByOcclusion", ArcExplosionDefaults.Occluded),
-            values.Get("bUseSphericOcclusionSource", ArcExplosionDefaults.SphericOcclusionSource) ? Source(named, values) : null);
+            values.Get("bUseSphericOcclusionSource", ArcExplosionDefaults.SphericOcclusionSource) ? Source(values) : null);
     }
 
     // The ball a blast starts from as a wide source.
-    private static BlastSource Source(ExportRef targetClass, PropertyBag values)
+    private static BlastSource Source(PropertyBag values)
     {
-        if (values.Contains("OcclusionEffectContribution"))
-        {
-            throw new UnsupportedCapabilityException($"{targetClass.Path} weighs the points of its targets in its own way");
-        }
-
+        const string Lines = "OcclusionEffectContribution";
         Vector3D margins = values.Get("SphereSourceRadiusTraceMarginFraction", ArcExplosionDefaults.SourceMargins);
-        return new BlastSource(ArcDamageModelReader.Number(values, "SphereSourceRadius", ArcExplosionDefaults.SourceRadius), margins.X, margins.Y, margins.Z);
+        return new BlastSource(ArcDamageModelReader.Number(values, "SphereSourceRadius", ArcExplosionDefaults.SourceRadius), margins.X, margins.Y, margins.Z)
+        {
+            Lines = values.Contains(Lines) && values.Get<Vector3D>(Lines) is var lines ? new BlastLines(lines.X, lines.Y, lines.Z) : null,
+        };
     }
 
     /// <summary>The falloff curve the member <paramref name="member"/> of a class's defaults names; no keys when it names none.</summary>

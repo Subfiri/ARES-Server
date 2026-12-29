@@ -67,6 +67,30 @@ public sealed class ArcExplosionRulesTests
     }
 
     [Fact]
+    public void A_spray_burns_the_nearest_parts_most_and_more_parts_more_in_all()
+    {
+        double[] health = [10, 10, 0, 10, 10, 10, 10];
+
+        // One part takes it all. Of five, which take twice the damage in all, the nearest take half as much again as the middle one.
+        Assert.Equal([0, 1, 0, 0, 0, 0, 0], ArcExplosionRules.Sprayed(health, [1], 5));
+        AssertShares([0.4, 0.6, 0, 0.5, 0.3, 0.2, 0], ArcExplosionRules.Sprayed(health, [1, 3, 0, 2, 4, 5], 5));
+        Assert.All(ArcExplosionRules.Sprayed(health, [], 5), share => Assert.Equal(0, share));
+
+        // None takes more than the whole damage.
+        Assert.Equal(1, ArcExplosionRules.Sprayed(health, [0, 1], 5)[0]);
+
+        // Of an ARC whose parts' places are not known the unbroken ones take the same.
+        AssertShares([0.4, 0.4, 0, 0.4, 0.4, 0.4, 0], ArcExplosionRules.Sprayed([10, 10, 0, 10, 10, 10, 0], 5));
+
+        // Of a hundred parts only the 25 nearest take any, three times the damage in all.
+        IReadOnlyList<double> many = ArcExplosionRules.Sprayed([.. Enumerable.Repeat(1.0, 100)], [.. Enumerable.Range(0, 100)], 5);
+        Assert.Equal((25, 3.0), (many.Count(share => share > 0), Math.Round(many.Sum(), 5)));
+        return;
+
+        static void AssertShares(double[] expected, IReadOnlyList<double> shares) => Assert.All(shares.Zip(expected), pair => Assert.Equal(pair.Second, pair.First, Precision));
+    }
+
+    [Fact]
     public void Without_a_curve_the_share_drops_evenly()
     {
         BlastArea even = s_blast.Area with { Falloff = [] };

@@ -32,8 +32,8 @@ public sealed class IdentityService(HostSettings settings, AccountDirectory acco
     /// <summary>
     /// Reply of <c>POST /oauth2/token</c>: tokens for the account owning the launch key in
     /// <c>client_secret</c>, or for the account of a valid refresh token. Null when neither
-    /// names an unbanned account. <c>GameStarted</c> is true for a launch-key sign-in: the game signs in that way once
-    /// when it starts and renews its sign-in with the refresh token afterwards.
+    /// names an unbanned account. <c>GameStarted</c> is true for a launch-key sign-in: the game signs in that way
+    /// when it starts, and again whenever its token runs out.
     /// </summary>
     public (OAuthTokenResponse? Response, Account? Account, bool GameStarted) SignIn(BackendRequest request)
     {

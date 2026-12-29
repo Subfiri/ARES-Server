@@ -80,7 +80,8 @@ public sealed partial class CharacterSimulation
             // The animation's root motion along its heading takes over from the movement it leaves during the blend.
             DeathClipStep step = DeathMovement.Step(ClipOf(down.Clip.Animation), down.Clip, seconds);
             Vector3D leaving = State.Velocity with { Z = 0 };
-            velocity = new Vector3D(leaving.X + ((step.Velocity.X - leaving.X) * share), leaving.Y + ((step.Velocity.Y - leaving.Y) * share), 0);
+            Vector3D animated = InShipWind(step.Velocity, body is { Airborne: true }, seconds);
+            velocity = new Vector3D(leaving.X + ((animated.X - leaving.X) * share), leaving.Y + ((animated.Y - leaving.Y) * share), 0);
             bool finished = down.ClipFinished || step.Finished;
             down = down with
             {
@@ -102,10 +103,12 @@ public sealed partial class CharacterSimulation
         else
         {
             double? frozen = vitals.Status == VitalStatus.Dead ? down.FrozenYaw ?? down.Facing : null;
-            DownedStep step = DownedMovement.Step(_data, down.Node,
-                new DownedInput(movement, frozen ?? yaw, vitals.Status != VitalStatus.Alive, false, walkable, normal, Immobilized: frozen is not null || vitals.Immobilized,
-                    SpeedMultiplier: _skills.CrawlSpeedMultiplier, NearGround: nearGround),
-                down.NodeVelocity, seconds, steerAboveMaximum, fixBrakingOvershoot);
+            DownedInput read = new(movement, frozen ?? yaw, vitals.Status != VitalStatus.Alive, false, walkable, normal, Immobilized: frozen is not null || vitals.Immobilized,
+                SpeedMultiplier: _skills.CrawlSpeedMultiplier, NearGround: nearGround)
+            {
+                ShipWind = ShipWindNow,
+            };
+            DownedStep step = DownedMovement.Step(_data, down.Node, read, down.NodeVelocity, seconds, steerAboveMaximum, fixBrakingOvershoot);
             velocity = step.Velocity;
             locomotion = step.ActionLocomotion;
             down = down with

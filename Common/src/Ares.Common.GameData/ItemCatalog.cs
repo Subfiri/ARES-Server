@@ -44,8 +44,12 @@ public sealed class ItemCatalog
         Cameras = content.Cameras;
         JumpMines = content.JumpMines;
         JumpMinesByTechnicalName = GameDataIndex.Unique(JumpMines.Select(mine => (mine.TechnicalName, mine)), "mine", StringComparer.Ordinal);
+        Barricades = content.Barricades;
+        DeployableZiplines = content.DeployableZiplines;
         Throwables = content.Throwables;
         ThrowablesByTechnicalName = GameDataIndex.Unique(Throwables.Select(item => (item.TechnicalName, item)), "throwable", StringComparer.Ordinal);
+        HealthSprays = content.HealthSprays;
+        FlameSprays = content.FlameSprays;
         EmperorBeacons = content.EmperorBeacons;
         MeleeAttacksByClass = content.MeleeAttacks.GroupBy(attack => attack.ItemClass, StringComparer.Ordinal)
             .ToDictionary(attacks => attacks.Key, attacks => attacks.ToImmutableArray(), StringComparer.Ordinal);
@@ -122,11 +126,23 @@ public sealed class ItemCatalog
     /// <summary>The cameras raiders take photos with, ordered by technical name; empty for data without them.</summary>
     public ImmutableArray<CameraItemDefinition> Cameras { get; }
 
+    /// <summary>The sprays that heal, ordered by technical name; empty for data without them.</summary>
+    public ImmutableArray<HealthSprayDefinition> HealthSprays { get; }
+
+    /// <summary>The sprays that burn, ordered by technical name; empty for data without them.</summary>
+    public ImmutableArray<FlameSprayDefinition> FlameSprays { get; }
+
     /// <summary>The mines that jump at who comes near, ordered by technical name.</summary>
     public ImmutableArray<JumpMineDefinition> JumpMines { get; }
 
     /// <summary>The mines that jump at who comes near, by technical name (<see cref="ItemDefinition.TechnicalName"/>).</summary>
     public IReadOnlyDictionary<string, JumpMineDefinition> JumpMinesByTechnicalName { get; }
+
+    /// <summary>The barricades raiders put up, ordered by technical name; empty for data extracted before they were read.</summary>
+    public ImmutableArray<BarricadeDefinition> Barricades { get; }
+
+    /// <summary>The ziplines raiders put up, ordered by technical name; empty for data extracted before they were read.</summary>
+    public ImmutableArray<DeployableZiplineDefinition> DeployableZiplines { get; }
 
     /// <summary>The throwable items, ordered by technical name; empty for data extracted before they were read.</summary>
     public ImmutableArray<ThrowableDefinition> Throwables { get; }

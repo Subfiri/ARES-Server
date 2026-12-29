@@ -292,6 +292,7 @@ public static class PropertyNames
     public const string DistanceOffsetServer = "DistanceOffset_Server";
     public const string DistantLightsData = "DistantLightsData";
     public const string DodgeRollStack = "DodgeRollStack";
+    public const string DontSpawnDestroyedVfx = "DontSpawnDestroyedVFX";
     public const string DoorAnimation01 = "DoorAnimation_01";
     public const string DoorAnimation02 = "DoorAnimation_02";
     public const string DoorAnimation03 = "DoorAnimation_03";

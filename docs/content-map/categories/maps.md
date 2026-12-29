@@ -242,7 +242,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-1-6-0"></a>Stella Montis | Working | Can be picked, with its own loot, ARCs, doors and ways out. Its lifts are missing. |
+| <a id="content-root-1-6-0"></a>Stella Montis | Working | Can be picked, with its own loot, ARCs, doors and ways out. Its lifts are not yet shown in a live run. |
 
 <a id="content-root-1-6-1"></a>
 

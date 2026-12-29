@@ -12,10 +12,10 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-14-0-0"></a>Torch Ginger | Not implemented |  |
-| <a id="content-root-14-0-1"></a>Apricot | Not implemented |  |
-| <a id="content-root-14-0-2"></a>Lemon Tree | Not implemented |  |
-| <a id="content-root-14-0-3"></a>Olive | Not implemented |  |
+| <a id="content-root-14-0-0"></a>Torch Ginger | Present | Not yet shown in a live run. |
+| <a id="content-root-14-0-1"></a>Apricot | Present | A kick makes the fruit fall to the ground, which is not yet shown in a live run. How many trees bear fruit and how much falls are guesses. |
+| <a id="content-root-14-0-2"></a>Lemon Tree | Present | A kick makes the fruit fall to the ground, which is not yet shown in a live run. How many trees bear fruit and how much falls are guesses. |
+| <a id="content-root-14-0-3"></a>Olive | Present | A kick makes the fruit fall to the ground, which is not yet shown in a live run. How many trees bear fruit and how much falls are guesses. |
 | <a id="content-root-14-0-4"></a>Candle Berries | Present | The berries go straight into the backpack and disappear from the bush for everyone, which is not yet shown in a live run. How many bushes there are is a guess. |
 | <a id="content-root-14-0-5"></a>Rover 01 | Present | Can be searched on Stella Montis; not yet shown in a live run. Drop rates are provisional. |
 | <a id="content-root-14-0-6"></a>Rocketparts 01 A Lid | Present | Can be searched on Spaceport and Stella Montis; not yet shown in a live run. Drop rates are provisional. |
@@ -186,7 +186,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-14-0-171"></a>Mushroom Cluster 01 A | Present | Not yet shown in a live run. |
 | <a id="content-root-14-0-172"></a>Volcanic Rock Temp | Not implemented |  |
 | <a id="content-root-14-0-173"></a>Snow piles | Present | Can be searched in Cold Snap and Snowblind raids, and a few in every raid on Pendola Pass. They fill up again a few seconds after they were emptied. What they hold is a guess; not yet shown in a live run. |
-| <a id="content-root-14-0-174"></a>ARC husks | Present | The wrecks the maps place: Rocketeers and Wasps on Pendola Pass, Wasps on the Dam and Spaceport, a Baron's head on the Dam, Spaceport and Blue Gate, and piles in ARC Frigate raids. Each has one prompt: raiders pry it open and search it, a Baron after its breach. What they hold is a guess. The husks don't harm or call ARCs on whoever opens them, as some do in the game; not yet shown in a live run. |
+| <a id="content-root-14-0-174"></a>ARC husks | Present | Dead Rocketeers and Wasps lie on every map, at other places in every raid and as many as the map condition says (only Wasps on Stella Montis). Some always lie at the same place: a Baron's head on the Dam, Spaceport and Blue Gate, a few Wasps on the Dam and Spaceport, many of both on Pendola Pass, and piles in ARC Frigate raids. Raiders pry one open and search it, a Baron after its breach. What they hold is a guess. The husks don't harm or call ARCs on whoever opens them, as some do in the game, and where a husk that shocks whoever comes close would lie there is nothing yet; not yet shown in a live run. |
 | <a id="content-root-14-0-175"></a>Crashed ARC Couriers | Present | Wrecks under a plume of smoke on every map but Stella Montis, as many as the map condition says. Raiders breach the hatch, then anyone can search the wreck. What it holds is a guess, Spotter Relays among it. Not yet shown in a live run. |
 | <a id="content-root-14-0-176"></a>Crashed ARC Probes | Present | Wrecks under a plume of smoke on every map but Stella Montis and Pendola Pass, as many as the map condition says. Raiders breach the hatch, then anyone can search the wreck. A breach is loud, and a third of them call a Hornet and a Wasp. What it holds, how far ARCs hear it and how they come are guesses. Not yet shown in a live run. |
 | <a id="content-root-14-0-177"></a>Landed ARC Probes | Present | Come down during most raids on every map but Stella Montis and Pendola Pass, and take off again when nobody breaches them. Raiders breach the hatch, then anyone can search the three sides. A breach is loud and may call ARCs. What they hold is a guess. One that lands hurts nobody yet. Not yet shown in a live run. |

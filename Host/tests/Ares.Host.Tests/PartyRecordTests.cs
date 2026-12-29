@@ -31,7 +31,7 @@ public sealed class PartyRecordTests
         return new PartyIdentity(
             userId,
             profile,
-            stream ?? new NotificationStream(new JsonEventLog(TextWriter.Null), TimeProvider.System));
+            stream ?? new NotificationStream(new JsonEventLog(TextWriter.Null), TimeProvider.System, TimeSpan.FromSeconds(30)));
     }
 
     [Fact]
@@ -115,8 +115,8 @@ public sealed class PartyRecordTests
     [Fact]
     public void Outbox_publishes_notifications_and_invokes_changed_callback()
     {
-        NotificationStream stream1 = new(new JsonEventLog(TextWriter.Null), TimeProvider.System);
-        NotificationStream stream2 = new(new JsonEventLog(TextWriter.Null), TimeProvider.System);
+        NotificationStream stream1 = new(new JsonEventLog(TextWriter.Null), TimeProvider.System, TimeSpan.FromSeconds(30));
+        NotificationStream stream2 = new(new JsonEventLog(TextWriter.Null), TimeProvider.System, TimeSpan.FromSeconds(30));
         PartyRecord party = new("party-4");
         party.Members.Add(new PartyMemberState(MakeIdentity(1, "Alpha", stream1)));
         party.Members.Add(new PartyMemberState(MakeIdentity(2, "Beta", stream2)));

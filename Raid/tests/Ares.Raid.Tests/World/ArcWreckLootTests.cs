@@ -580,6 +580,20 @@ public sealed partial class ArcWreckLootTests
     }
 
     [Fact]
+    public void Opening_a_wreck_logs_its_kind_the_part_and_what_killed_it()
+    {
+        Scene scene = new(Arcs.Wasp);
+        scene.Arcs.DamageEvents.Take();
+
+        scene.Press(scene.First);
+        scene.RunUntil(() => scene.First.Member.Inventory.OpenLoot is not null, 2);
+
+        ArcDamageLogEntry entry = Assert.Single(scene.Arcs.DamageEvents.Take(), e => e.Name == WorldArcs.WreckOpenedEventName);
+        Assert.Contains($"arc #{scene.Arc.Index} {scene.Arc.Class.Name} part 0 ", entry.Entry, StringComparison.Ordinal);
+        Assert.EndsWith($"cause {ArcDeathCause.Operator}", entry.Entry, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_refused_wreck_press_shows_nothing_and_logs_the_reason()
     {
         Scene scene = new(Arcs.Wasp);

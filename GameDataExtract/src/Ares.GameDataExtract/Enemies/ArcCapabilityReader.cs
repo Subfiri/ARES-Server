@@ -10,8 +10,8 @@ namespace Ares.GameDataExtract.Enemies;
 /// <summary>
 /// Reads the capabilities of ARC classes from the capability definitions of the class default's capability service. A
 /// capability's id is its place among the capabilities the definitions make (see <see cref="Made"/>); its parts are the
-/// damage model's parts its definition's required tags match. The static mesh parts of the ARC's style count towards the
-/// ids too, although the damage model does not hold them; a capability of these alone belongs to the parts that carry them.
+/// damage model's parts its definition's required tags match. The static mesh parts of the ARC's style and its proxies count
+/// towards the ids too, although the damage model does not hold them; a capability of these alone belongs to the parts that carry them.
 /// </summary>
 internal sealed class ArcCapabilityReader
 {

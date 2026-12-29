@@ -7,6 +7,7 @@
 - [Self-destruct](#self-destruct): when a Pop or a Comet blows itself up
 - [Charging](#charging): when a Comet or a Surveyor rams its target
 - [Shrapnel](#shrapnel): when a Shredder throws its fragments
+- [Barrage](#barrage): how the Frigate's cannon shells the ground
 - [Shotgun](#shotgun): when a Bully fires the shotgun it has next to its launcher
 - [Walking into players](#walking-into-players): what the bodies and legs of walking ARCs do to players in their way
 - [Throwing players off](#throwing-players-off): how some ARCs get rid of players who stand on them
@@ -27,7 +28,8 @@ a Comet [charges](#charging) first, a Surveyor only charges, a Shredder [throws 
 [jumps at players](#jumping-at-players), a Leaper [jumps and lets out shockwaves](#shockwaves-and-long-jumps), a Snitch
 [calls others in](#calling-others-in) and a Spotter alerts them. A Queen and a Matriarch also [stomp](#stomping) at players and
 [trample](#trampling) whoever is near their feet, a Queen [lets out a shockwave](#shockwaves-and-long-jumps)
-and fires [lasers](#lasers), and a Matriarch [shields herself](#shield). Her gas, flashbangs and smoke are not in yet.
+and fires [lasers](#lasers), and a Matriarch [shields herself](#shield). Her gas, flashbangs and smoke are not in yet. The Frigate's cannon
+[shells the ground](#barrage) below the ship.
 
 ## Shooting
 
@@ -211,6 +213,23 @@ with a shockwave that hurts whoever is close. Timing, fragments and damage come 
 | `bulletEffectRange`, `impactEffectRange` | Players this close to it see the fragments, and this close to an impact see that. |
 
 Raid logs each throw as a `raid_arc_shrapnel` event.
+
+## Barrage
+
+`arcs/frigatecannon.json` is the cannon of the Frigate, which the ARC Frigate map condition brings. Once the ship has come
+down, the cannon lays a grid of 16 places over the players it finds below, marks them one after the other, then fires a shell at
+each. It finds players who are 15 to 60 degrees below it and at most 200 m away, outdoors and in its sight; it needs no
+awareness of them, so its `awareness` is empty. The grid stays where it was laid: whoever leaves it gets away. Places, timing,
+range and damage come from the game data.
+
+Which players it fires at when several groups are in the open isn't known. ARES takes the largest, and of two that are as
+large the nearer.
+
+| Field | Meaning |
+| --- | --- |
+| `barrage.target.middleHeight`, `barrage.target.radius`, `barrage.target.halfHeight` | The capsule around a player that a shell bursts on when it hits them on its way: height of its middle above their feet, and its size. |
+
+Raid logs each barrage as a `raid_arc_barrage` event, and each shell that explodes as a `raid_arc_missile` event.
 
 ## Shotgun
 

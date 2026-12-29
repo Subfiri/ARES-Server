@@ -43,9 +43,10 @@ public static class ArcCapabilityService
 
     /// <summary>Whether a message is a call on the capability service (the shots go as bullet effects instead).</summary>
     /// <param name="message">The message.</param>
-    /// <returns>True for events, states, activations and target locations.</returns>
+    /// <returns>True for events, states, activations, target locations and what a barrage tells of its places.</returns>
     public static bool IsCall(ArcFireMessage message) =>
-        message is ArcCapabilityEventMessage or ArcCapabilityStatesMessage or ArcActivationMessage or ArcCustomActivationMessage or ArcTargetLocationMessage;
+        message is ArcCapabilityEventMessage or ArcCapabilityStatesMessage or ArcActivationMessage or ArcCustomActivationMessage or ArcTargetLocationMessage
+            or ArcEffectCentreMessage or ArcTargetEventMessage or ArcWarningsOverMessage;
 
     private static ActorFieldPayload Call(ArcFireMessage message) => message switch
     {
@@ -54,6 +55,9 @@ public static class ArcCapabilityService
         ArcActivationMessage activation => CapabilityService.Activation(activation.Activation),
         ArcCustomActivationMessage activation => CapabilityService.CustomActivation(activation.CapabilityId),
         ArcTargetLocationMessage place => CapabilityService.TargetLocation(place.CapabilityId, place.Location),
+        ArcEffectCentreMessage centre => CapabilityService.EffectCentre(centre.CapabilityId, centre.Location),
+        ArcTargetEventMessage told => CapabilityService.TargetEvent(told.CapabilityId, told.Type, told.Location),
+        ArcWarningsOverMessage over => CapabilityService.WarningsOver(over.CapabilityId),
         _ => throw new ArgumentException("Not a capability service call", nameof(message)),
     };
 }

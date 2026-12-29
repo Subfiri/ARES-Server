@@ -39,6 +39,11 @@ internal sealed class ArcPieces
     /// <summary>Whether any of the parts that came off is still falling or held.</summary>
     public bool Moving => _brokenOff.Exists(static part => part.Moving) || _fromWreck.Exists(static part => part.Moving);
 
+    /// <summary>The middle of a part that came off.</summary>
+    /// <param name="partId">The part.</param>
+    /// <returns>Its middle, in world centimetres; null while it is on the ARC, and for a part the server never moves.</returns>
+    public Vector3D? Middle(int partId) => (_brokenOff.Find(part => part.Piece.PartId == partId) ?? _fromWreck.Find(part => part.Piece.PartId == partId))?.Middle;
+
     /// <summary>Breaks a part off a living ARC: it drops from where it sits.</summary>
     /// <param name="partId">The part.</param>
     /// <param name="pose">Where the ARC is and how it moves.</param>
@@ -101,6 +106,8 @@ internal sealed class ArcPieces
         public ArcPiece Piece => piece;
 
         public bool Moving => !_left && (until is not null || fall is { AtRest: false });
+
+        public Vector3D? Middle => fall?.Middle;
 
         // A part the server never moved is named with no place and no turn, one it no longer moves with its last ones.
         public ArcDebrisEntry Entry =>
@@ -176,6 +183,9 @@ internal sealed class ArcFallingPiece
 
     /// <summary>Where the part is, by its own origin, in world centimetres.</summary>
     public Vector3D Location => (Double3.From(_body.Position) - ArcHoverMath.Rotate(_body.Orientation, _center)).ToVector3D();
+
+    /// <summary>The part's middle, in world centimetres.</summary>
+    public Vector3D Middle => _body.Position;
 
     /// <summary>How the part is turned.</summary>
     public Quaternion Turned => _body.Orientation;

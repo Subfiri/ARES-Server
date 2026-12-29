@@ -50,7 +50,7 @@ there.
 ## Movement
 
 `movement` in a flying ARC's file, such as `arcs/wasp.json`. The others have one of these instead: [`rolling`](#rolling) (Pop,
-Fireball, Comet, Surveyor), [`crawling`](#crawling) (Tick, Shredder, Skulker) or [`standing`](#standing) (Turret, Sentinel).
+Fireball, Comet, Surveyor), [`crawling`](#crawling) (Tick, Shredder, Skulker) or [`standing`](#standing) (Turret, Sentinel, the Frigate's cannon).
 
 | Section | Covers |
 | --- | --- |
@@ -224,6 +224,7 @@ depend on each other, so change one at a time.
 | `inertia` | Resistance to rotation around each axis (kg·cm²). |
 | `linearDamping`, `angularDamping` | How fast movement and rotation die down, per second. |
 | `corners` | Optional. The outermost points of its body, `[x, y, z]`. It lies on them once it is dead or has fewer than three thrusters left; without them it lies on its `bodyRadius` sphere, which nothing stops from turning. |
+| `wreckCorners` | Optional. The same for its wreck, once the parts that come off it are gone; without them the wreck lies on `corners`. It matters for a large ARC such as the Rocketeer: a wreck that lies too high is out of a raider's reach. |
 
 ### Controller
 
@@ -502,6 +503,10 @@ servers it would rather stay behind cover than see its target.
 its gun, so it only notices players the gun points near to. Idle, it looks at its post's guard points by turns. Alert, it
 turns to where it last noticed something, and in combat to its target. It shoots at most as far off its gun's direction as
 its weapon allows, so a player who runs around it fast enough stays ahead of its gun.
+
+`arcs/frigatecannon.json` has one too. That cannon hangs under the Frigate and turns to the places it
+[shells](arc-combat.md#barrage), at `turnRates.combat`; its shells go there even when the gun isn't there yet. Its
+`turnRates` come from the game, its `bodyRadius` and `mass` are guesses.
 
 **The useful ones for difficulty** are `turnRates.combat` and `turnRates.idle`.
 
