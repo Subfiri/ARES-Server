@@ -22,6 +22,9 @@ namespace Ares.Structs.Game.Inventory;
 /// <param name="Push">The push of the thrown actor (<c>URadialForceWorldItemComponent</c>), if present.</param>
 /// <param name="ChargeTimerDuration">Duration in seconds to reach full charge (<c>UItemBase.ChargeTimerDuration</c>; defaults to 5).</param>
 /// <param name="LaunchVelocityChargeCurve">Curve mapping charge progress to launch velocity scale (<c>LaunchVelocityChargeCurve</c>), if present.</param>
+/// <param name="MaxHealth">Maximum health of the thrown world item (<c>UHealthWorldItemComponent.MaxHealth</c>), if present.</param>
+/// <param name="FriendlyFire">Whether friendly fire can damage the thrown world item (<c>UHealthWorldItemComponent.bFriendlyFire</c>), if present.</param>
+/// <param name="DisarmHoldDuration">Seconds required to disarm the thrown world item (<c>UStandardInteractionComponent.HoldDuration</c>), if present.</param>
 public sealed record ThrowableDefinition(
     string TechnicalName,
     string ItemClass,
@@ -37,4 +40,7 @@ public sealed record ThrowableDefinition(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JumpMineBlast? Blast = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JumpMinePush? Push = null,
     double ChargeTimerDuration = 5,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<FloatCurveKey>? LaunchVelocityChargeCurve = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<FloatCurveKey>? LaunchVelocityChargeCurve = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? MaxHealth = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? FriendlyFire = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? DisarmHoldDuration = null);

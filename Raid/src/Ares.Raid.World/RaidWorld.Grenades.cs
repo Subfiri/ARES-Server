@@ -20,6 +20,9 @@ public sealed partial class RaidWorld
     /// <summary>The standard timed grenades thrown by raiders. Used on the game loop only.</summary>
     public WorldGrenades Grenades { get; }
 
+    /// <summary>The remote-detonated Trigger 'Nades placed in the world. Used on the game loop only.</summary>
+    public WorldTriggerNades TriggerNades { get; }
+
     /// <summary>What clients are sent about the grenades.</summary>
     public GrenadeBunches GrenadeBunches { get; }
 
@@ -107,6 +110,20 @@ public sealed partial class RaidWorld
         if (grenade.Definition.Push is { } push)
         {
             Shove(grenade.Owner.Id, grenade.Location, push, throughWalls: grenade.Definition.Blast is { Area.Occluded: false });
+        }
+    }
+
+    // Applies blast damage and radial push when a Trigger 'Nade detonates, forwarding its item technical name for quest credit.
+    private void DetonateTriggerNade(RaidTriggerNade nade)
+    {
+        if (nade.Blast.Damage is { } damage)
+        {
+            Hurt(nade.Owner, nade.TechnicalName, nade.Location, nade.Blast.Area, damage, nade.Blast.HurtsOwner);
+        }
+
+        if (nade.Push is { } push)
+        {
+            Shove(nade.Owner.Id, nade.Location, push, throughWalls: !nade.Blast.Area.Occluded);
         }
     }
 }

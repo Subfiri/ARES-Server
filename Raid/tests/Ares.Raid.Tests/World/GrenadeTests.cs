@@ -690,4 +690,93 @@ public sealed class GrenadeTests
             return thrown;
         }
     }
+
+    [Fact]
+    public void Trigger_nade_placed_from_definition_uses_extracted_delay_health_and_disarm_duration()
+    {
+        ThrowableDefinition custom = new(
+            TriggerNadeDefaults.TechnicalName,
+            "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/StickyRemoteGrenade/BP_Item_StickyRemoteGrenade.BP_Item_StickyRemoteGrenade_C",
+            -853193179,
+            TriggerNadeDefaults.ThrowActorClass,
+            RemoteTrigger: true,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Manual",
+            FuseSeconds: 2.25,
+            Blast: TriggerNadeDefaults.Blast,
+            Push: TriggerNadeDefaults.Push,
+            MaxHealth: 12.0,
+            FriendlyFire: false,
+            DisarmHoldDuration: 3.5);
+
+        List<RaidTriggerNade> detonated = [];
+        WorldTriggerNades nades = new(detonated.Add);
+        RaidTriggerNade placed = nades.Place(s_owner, custom, new Vector3D(10, 20, 30), default, now: 1.0);
+
+        Assert.Equal(custom.TechnicalName, placed.TechnicalName);
+        Assert.Equal(2.25, placed.DetonationDelaySeconds);
+        Assert.Equal(12.0, placed.MaxHealth);
+        Assert.Equal(12.0, placed.Health);
+        Assert.False(placed.FriendlyFire);
+        Assert.Equal(3.5, placed.DisarmHoldDurationSeconds);
+        Assert.Equal(custom.Push, placed.Push);
+
+        Assert.False(nades.Disarm(placed.Index, heldSeconds: 3.0));
+        Assert.True(nades.RemoteUse(placed.Index, now: 1.0));
+        nades.Tick(3.2);
+        Assert.Empty(detonated);
+        nades.Tick(3.25);
+        Assert.Single(detonated);
+        Assert.Equal(TriggerNadePhase.Detonated, placed.Phase);
+    }
+
+    [RealDataFact]
+    public void Real_data_trigger_nade_is_classified_as_remote_trigger_and_not_standard_timed()
+    {
+        GameDataSet data = RealGameData.Require();
+        Assert.SkipUnless(data.Items.ThrowablesByTechnicalName.TryGetValue(TriggerNadeDefaults.TechnicalName, out ThrowableDefinition? nade), "Trigger 'Nade is not present in throwables.");
+
+        Assert.True(TriggerNadeDefaults.IsTriggerNade(nade));
+        Assert.True(nade.RemoteTrigger);
+        Assert.False(WorldGrenades.IsStandardTimed(nade));
+        Assert.False(WorldGrenades.IsSupported(nade));
+    }
+
+    [Fact]
+    public void Trigger_nade_supports_remote_use_all_damage_and_disarm_destruction()
+    {
+        List<RaidTriggerNade> detonated = [];
+        WorldTriggerNades nades = new(detonated.Add);
+        RoundShooter other = s_owner with { Id = 2 };
+        Rotator rotation = new(Pitch: 1, Yaw: 2, Roll: 3);
+
+        RaidTriggerNade armed = nades.Place(s_owner, new Vector3D(1, 2, 3), rotation, now: 4.0);
+        RaidTriggerNade disarmed = nades.Place(s_owner, new Vector3D(4, 5, 6), rotation, now: 5.0);
+        RaidTriggerNade others = nades.Place(other, new Vector3D(7, 8, 9), rotation, now: 6.0);
+
+        Assert.Equal(3, nades.All.Count);
+        Assert.Equal(4.0, armed.PlacedAt);
+        Assert.Equal(rotation, armed.Rotation);
+        Assert.True(nades.Disarm(disarmed.Index, heldSeconds: TriggerNadeDefaults.DisarmHoldDurationSeconds));
+        Assert.Contains(TriggerNadeDefaults.DisarmedTag, disarmed.Tags);
+
+        Assert.False(nades.Damage(armed.Index, amount: 2.0, now: 7.0));
+        Assert.False(armed.IsDead);
+        Assert.Equal(1, nades.RemoteUseAll(s_owner.Id, now: 7.0));
+        Assert.Equal(TriggerNadePhase.Detonating, armed.Phase);
+        Assert.Equal(TriggerNadePhase.Armed, others.Phase);
+
+        Assert.True(nades.Damage(armed.Index, amount: armed.MaxHealth, now: 7.5));
+        Assert.True(armed.IsDead);
+        Assert.Equal(TriggerNadePhase.Detonated, armed.Phase);
+        Assert.Same(armed, Assert.Single(detonated));
+
+        Assert.True(nades.Damage(disarmed.Index, amount: disarmed.MaxHealth, now: 8.0));
+        Assert.True(disarmed.IsDead);
+        Assert.Equal(TriggerNadePhase.DestroyedWithoutBlast, disarmed.Phase);
+        Assert.Single(detonated);
+    }
 }

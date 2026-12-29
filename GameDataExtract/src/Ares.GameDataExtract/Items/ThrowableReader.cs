@@ -8,6 +8,7 @@ using Ares.Structs.Core.Assets;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Physics;
+using Ares.Structs.Game.Replication;
 
 namespace Ares.GameDataExtract.Items;
 
@@ -61,7 +62,9 @@ internal sealed class ThrowableReader(ItemSources sources, ItemClasses classes)
     {
         PropertyBag values = classes.Defaults(item.Class);
         bool remoteTrigger = sources.Flag(values, ItemScript, "bRemoteTrigger", false);
-        (string? triggerType, double? fuseSeconds) = remoteTrigger ? (null, null) : Trigger(actor);
+        (string? triggerType, double? fuseSeconds) = Trigger(actor);
+        (double? maxHealth, bool? friendlyFire) = Health(actor);
+        double? disarmHoldDuration = DisarmHoldDuration(actor);
         IReadOnlyList<FloatCurveKey> launchCurve = Curve(item.Class, LaunchCurveMember);
         return new ThrowableDefinition(
             item.Row.TechnicalName,
@@ -78,7 +81,10 @@ internal sealed class ThrowableReader(ItemSources sources, ItemClasses classes)
             Blast(actor),
             Push(actor),
             sources.Number(values, BaseItemScript, "ChargeTimerDuration", DefaultChargeTimerDuration),
-            launchCurve.Count > 0 ? launchCurve : null);
+            launchCurve.Count > 0 ? launchCurve : null,
+            maxHealth,
+            friendlyFire,
+            disarmHoldDuration);
     }
 
     private IReadOnlyList<FloatCurveKey> Curve(ItemClass type, string member)
@@ -184,6 +190,35 @@ internal sealed class ThrowableReader(ItemSources sources, ItemClasses classes)
             ForceMagnitude magnitude = (ForceMagnitude)sources.Byte(values, Script, member, (byte)ForceMagnitude.VerySmall);
             return Enum.IsDefined(magnitude) ? magnitude : throw new InvalidDataException($"{actor.Path}: {member} holds the unknown class {magnitude}");
         }
+    }
+
+    private (double? MaxHealth, bool? FriendlyFire) Health(ExportRef actor)
+    {
+        const string Script = "UHealthWorldItemComponent";
+        if (Template(actor, "HealthWorldItemComponent") is not { } component)
+        {
+            return (null, null);
+        }
+
+        PropertyBag values = _blueprints.ScriptMembers(component);
+        if (!values.Contains("MaxHealth"))
+        {
+            return (null, null);
+        }
+
+        return (sources.Number(values, Script, "MaxHealth"), sources.Flag(values, Script, "bFriendlyFire", false));
+    }
+
+    private double? DisarmHoldDuration(ExportRef actor)
+    {
+        const string Script = "UStandardInteractionComponent";
+        if (_blueprints.Template(actor, ClassPaths.StandardInteractionComponent) is not { } component)
+        {
+            return null;
+        }
+
+        PropertyBag values = _blueprints.ScriptMembers(component);
+        return values.Contains("HoldDuration") ? sources.Number(values, Script, "HoldDuration") : null;
     }
 
     private ExportRef? Template(ExportRef actor, string script) => _blueprints.Template(actor, $"/Script/Angelscript.{script}");
