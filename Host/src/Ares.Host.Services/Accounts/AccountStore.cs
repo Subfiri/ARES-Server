@@ -23,6 +23,9 @@ public sealed class AccountStore
     /// </summary>
     public const int MaximumKeyValueLength = 65536;
 
+    /// <summary>Maximum attempts when a concurrent write updates the account settings version.</summary>
+    private const int MaxConflictAttempts = 5;
+
     internal static JsonSerializerOptions SerializationOptions { get; } = new()
     {
         WriteIndented = true,
@@ -93,40 +96,50 @@ public sealed class AccountStore
         lock (_lock)
         {
             bool durable = rows.Any(row => !IsTransientKey(row!.Key!));
-            AccountStateDocument state = durable ? Read() : AccountStateDocument.Empty;
-            Dictionary<string, StoredKey> stored = new(state.PersistentPlayerKeys ?? AccountStateDocument.NoKeys, StringComparer.Ordinal);
-            Dictionary<string, StoredKey> transient = new(_transientKeys, StringComparer.Ordinal);
-            List<PersistentPlayerKey> updated = [];
-            long revision = state.Revision;
-            long sessionRevision = _transientRevision;
-            foreach (PersistentPlayerKeyWrite? row in rows)
+            for (int attempt = 1; ; attempt++)
             {
-                bool ephemeral = IsTransientKey(row!.Key!);
-                string etag;
-                if (ephemeral)
+                AccountStateDocument state = durable ? Read() : AccountStateDocument.Empty;
+                Dictionary<string, StoredKey> stored = new(state.PersistentPlayerKeys ?? AccountStateDocument.NoKeys, StringComparer.Ordinal);
+                Dictionary<string, StoredKey> transient = new(_transientKeys, StringComparer.Ordinal);
+                List<PersistentPlayerKey> updated = [];
+                long revision = state.Revision;
+                long sessionRevision = _transientRevision;
+                foreach (PersistentPlayerKeyWrite? row in rows)
                 {
-                    sessionRevision = checked(sessionRevision + 1);
-                    etag = "ares-host-session-key-" + sessionRevision.ToString(CultureInfo.InvariantCulture);
+                    bool ephemeral = IsTransientKey(row!.Key!);
+                    string etag;
+                    if (ephemeral)
+                    {
+                        sessionRevision = checked(sessionRevision + 1);
+                        etag = "ares-host-session-key-" + sessionRevision.ToString(CultureInfo.InvariantCulture);
+                    }
+                    else
+                    {
+                        revision = checked(revision + 1);
+                        etag = "ares-host-key-" + revision.ToString(CultureInfo.InvariantCulture);
+                    }
+
+                    StoredKey entry = new(row.Value!, etag);
+                    (ephemeral ? transient : stored)[row.Key!] = entry;
+                    updated.Add(new PersistentPlayerKey(row.Key!, entry.Value, entry.ETag));
                 }
-                else
+
+                if (durable)
                 {
-                    revision = checked(revision + 1);
-                    etag = "ares-host-key-" + revision.ToString(CultureInfo.InvariantCulture);
+                    try
+                    {
+                        Save(new AccountStateDocument(stored, revision));
+                    }
+                    catch (PersistenceConflictException) when (attempt < MaxConflictAttempts)
+                    {
+                        continue;
+                    }
                 }
 
-                StoredKey entry = new(row.Value!, etag);
-                (ephemeral ? transient : stored)[row.Key!] = entry;
-                updated.Add(new PersistentPlayerKey(row.Key!, entry.Value, entry.ETag));
+                _transientKeys = transient;
+                _transientRevision = sessionRevision;
+                return (updated, null);
             }
-
-            if (durable)
-            {
-                Save(new AccountStateDocument(stored, revision));
-            }
-
-            _transientKeys = transient;
-            _transientRevision = sessionRevision;
-            return (updated, null);
         }
     }
 

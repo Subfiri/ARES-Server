@@ -96,4 +96,36 @@ public sealed class PersistenceTests
         database.Accounts.DeleteMany(FilterDefinition<BsonDocument>.Empty, TestContext.Current.CancellationToken);
         Assert.Throws<InvalidDataException>(() => inventory.Snapshot);
     }
+
+    [Fact]
+    public async Task Concurrent_account_store_writes_preserve_all_updates_via_conflict_retry()
+    {
+        using TestDatabase database = new();
+        AccountStore first = new(database.Store, TestDatabase.UserId);
+        AccountStore second = new(database.Store, TestDatabase.UserId);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        Task t1 = Task.Run(() =>
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                (_, string? error) = first.SetKeys([new PersistentPlayerKeyWrite($"UI.First.{i}", i.ToString())]);
+                Assert.Null(error);
+            }
+        }, cancellationToken);
+        Task t2 = Task.Run(() =>
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                (_, string? error) = second.SetKeys([new PersistentPlayerKeyWrite($"UI.Second.{i}", i.ToString())]);
+                Assert.Null(error);
+            }
+        }, cancellationToken);
+        await Task.WhenAll(t1, t2);
+        IReadOnlyList<PersistentPlayerKey> keys = new AccountStore(database.Store, TestDatabase.UserId).GetKeys();
+        for (int i = 0; i < 10; i++)
+        {
+            Assert.Contains(keys, key => key.Key == $"UI.First.{i}" && key.Value == i.ToString());
+            Assert.Contains(keys, key => key.Key == $"UI.Second.{i}" && key.Value == i.ToString());
+        }
+    }
 }
