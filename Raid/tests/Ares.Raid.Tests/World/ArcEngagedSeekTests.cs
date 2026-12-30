@@ -312,6 +312,34 @@ public sealed class ArcEngagedSeekTests
         Assert.InRange(watch.Elapsed.TotalSeconds, 0, 20);
     }
 
+    [Fact]
+    public void Synthetic_wasp_chasing_and_losing_a_player_in_open_air_stays_clear_of_impacts()
+    {
+        Vector3D start = new(0, 0, 600);
+        ArcEngagedFlight flight = Engage(start, World([]), 9);
+        Vector3D player = new(1500, 0, 0);
+        int impacts = 0;
+
+        for (double time = Tick; time <= 10 + 1e-9; time += Tick)
+        {
+            if (time <= 5)
+            {
+                player = new Vector3D(1500 + (800 * Math.Cos(time * 0.6)), 800 * Math.Sin(time * 0.6), 0);
+            }
+
+            ArcPerception perception = time <= 5
+                ? new ArcPerception(ArcAiState.Combat, Player, player, true, player, time, null, false)
+                : new ArcPerception(ArcAiState.Alert, Player, null, false, player, 5, null, false);
+            flight.Advance(time, perception);
+            impacts += flight.Body.Impacts.Count;
+        }
+
+        Assert.Equal(0, impacts);
+        Assert.True(double.IsFinite(flight.Body.Pose.Location.X));
+        Assert.True(double.IsFinite(flight.Body.Pose.Location.Y));
+        Assert.True(double.IsFinite(flight.Body.Pose.Location.Z));
+    }
+
     // The building on flat ground.
     private static CollisionWorld Building()
     {

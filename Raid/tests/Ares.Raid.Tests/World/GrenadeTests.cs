@@ -430,6 +430,29 @@ public sealed class GrenadeTests
     }
 
     [Fact]
+    public void Full_speed_throw_charge_is_independent_of_hold_duration_on_synthetic_throwable()
+    {
+        ThrowableDefinition he = HeGrenade();
+
+        Assert.All([0.0, 0.03, 1.0, 60.0], held => Assert.Equal((1.0, true, false), RaidWeapons.ChargeOf(he, held)));
+    }
+
+    [Fact]
+    public void Synthetic_trigger_nade_is_classified_as_remote_trigger_and_not_standard_timed()
+    {
+        ThrowableDefinition nade = HeGrenade() with
+        {
+            TechnicalName = TriggerNadeDefaults.TechnicalName,
+            RemoteTrigger = true,
+        };
+
+        Assert.True(TriggerNadeDefaults.IsTriggerNade(nade));
+        Assert.True(nade.RemoteTrigger);
+        Assert.False(WorldGrenades.IsStandardTimed(nade));
+        Assert.False(WorldGrenades.IsSupported(nade));
+    }
+
+    [Fact]
     public void Thrown_from_follows_shoulder_swap_and_crouch()
     {
         Vector3D feet = new(100, 200, 50);
