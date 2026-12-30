@@ -43,7 +43,10 @@ public static class SlideMovement
             throw new ArgumentOutOfRangeException(nameof(seconds));
         }
 
-        if (seconds >= SlideMovementParameters.BoostSeconds)
+        if (seconds >= SlideMovementParameters.BoostSeconds
+            || !double.IsFinite(speed)
+            || !double.IsFinite(parameters.MaximumSpeed)
+            || parameters.MaximumSpeed <= 0)
         {
             return default;
         }
@@ -58,7 +61,9 @@ public static class SlideMovement
     /// <param name="parameters">Slide speed and friction parameters.</param>
     /// <returns>The momentum contribution.</returns>
     public static Vector3D Momentum(Vector3D velocityDirection, double speed, SlideMovementParameters parameters)
-        => Scale(Scale(velocityDirection, speed / parameters.MaximumSpeed), SlideMovementParameters.MomentumFactor);
+        => !double.IsFinite(speed) || !double.IsFinite(parameters.MaximumSpeed) || parameters.MaximumSpeed <= 0
+            ? default
+            : Scale(Scale(velocityDirection, speed / parameters.MaximumSpeed), SlideMovementParameters.MomentumFactor);
 
     /// <summary>Evaluates the per-second change in accumulated slowdown.</summary>
     /// <param name="steepness">Slide slope steepness scale.</param>
@@ -67,6 +72,13 @@ public static class SlideMovement
     /// <returns>The rate before multiplying by the simulation step duration.</returns>
     public static double SlowdownRate(double steepness, double speed, SlideMovementParameters parameters)
     {
+        if (!double.IsFinite(steepness) || !double.IsFinite(speed)
+            || !double.IsFinite(parameters.MaximumSpeed) || parameters.MaximumSpeed <= 0
+            || !double.IsFinite(parameters.FrictionMultiplier))
+        {
+            return 0;
+        }
+
         if (steepness > SlideMovementParameters.SlowdownRecoveryThreshold)
         {
             return SlideMovementParameters.SlowdownRecoveryRate;
@@ -84,7 +96,8 @@ public static class SlideMovement
             throw new ArgumentOutOfRangeException(nameof(seconds));
         }
 
-        return Math.Clamp((float)(previous + (SlowdownRate(steepness, speed, parameters) * seconds)), 0, 1);
+        float baseSlowdown = float.IsFinite(previous) ? previous : 0;
+        return Math.Clamp((float)(baseSlowdown + (SlowdownRate(steepness, speed, parameters) * seconds)), 0, 1);
     }
 
     private static Vector3D Scale(Vector3D direction, double amount) => new(direction.X * amount, direction.Y * amount, direction.Z * amount);
