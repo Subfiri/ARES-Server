@@ -16,6 +16,8 @@ public static class ArchiveKeysEndpoint
     /// <summary>The document served at <see cref="Path"/>.</summary>
     public static ArchiveKeysDocument ToDocument(this ArchiveKeys keys, string gameBuild)
     {
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(gameBuild);
         return new ArchiveKeysDocument(gameBuild, Convert.ToHexString(keys.PakKey),
             [.. keys.ContainerKey.Select(word => word.ToString("X8", CultureInfo.InvariantCulture))]);
     }

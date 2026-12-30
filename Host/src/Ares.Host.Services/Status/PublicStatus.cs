@@ -29,9 +29,11 @@ public sealed record PublicStatus(
     /// <summary>The status of this Host right now.</summary>
     public static PublicStatus Current(HostSettings settings, PlayerRegistry players)
     {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(players);
         (int raids, int inRaids) = players.CurrentRaids;
         return new PublicStatus(1, settings.ServerName, settings.Motd, settings.GameBuild,
-            new RaidCounts(raids, settings.RaidCapacity), inRaids, players.HasAllocator, [FriendsFeature],
+            new RaidCounts(Math.Max(0, raids), Math.Max(0, settings.RaidCapacity)), Math.Max(0, inRaids), players.HasAllocator, [FriendsFeature],
             settings.Registration.ToWireValue());
     }
 }

@@ -39,15 +39,25 @@ public sealed class RaidScenarios
     public RaidScenarios(IReadOnlyList<RaidScenario> scenarios)
     {
         ArgumentNullException.ThrowIfNull(scenarios);
+        Dictionary<string, RaidScenario> byName = new(StringComparer.Ordinal);
+        foreach (RaidScenario scenario in scenarios)
+        {
+            ArgumentNullException.ThrowIfNull(scenario);
+            if (!byName.TryAdd(scenario.Name, scenario))
+            {
+                throw new ArgumentException($"Duplicate raid scenario '{scenario.Name}'.", nameof(scenarios));
+            }
+        }
+
         All = scenarios;
-        _byName = scenarios.ToDictionary(scenario => scenario.Name, StringComparer.Ordinal);
+        _byName = byName;
     }
 
     /// <summary>The scenarios, in the order the client gets them.</summary>
     public IReadOnlyList<RaidScenario> All { get; }
 
     /// <summary>Most players any of the scenarios takes as one squad: a larger party could start none.</summary>
-    public int LargestSquad => All.Select(scenario => scenario.Menu.Parameters.MaxSquadSize).DefaultIfEmpty(RegularSquad).Max();
+    public int LargestSquad => Math.Max(1, All.Select(scenario => scenario.Menu.Parameters.MaxSquadSize).DefaultIfEmpty(RegularSquad).Max());
 
     /// <summary>
     /// A regular raid on each raid map the game data has, in <see cref="GameDataSet.RaidMaps"/> order, each followed by the
@@ -91,13 +101,14 @@ public sealed class RaidScenarios
     /// <summary>A scenario by its name.</summary>
     /// <param name="name">The name.</param>
     /// <returns>The scenario, or null when Host does not offer it.</returns>
-    public RaidScenario? Find(string? name) => name is null ? null : _byName.GetValueOrDefault(name);
+    public RaidScenario? Find(string? name) => string.IsNullOrWhiteSpace(name) ? null : _byName.GetValueOrDefault(name);
 
     /// <summary>Refuses a lighting for the raids that none of the scenarios could have.</summary>
     /// <param name="lighting">Tag of the lighting.</param>
     /// <exception cref="CommandLineException">No scenario's map has it.</exception>
     public void RequireLighting(string lighting)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(lighting);
         if (!All.Any(scenario => scenario.Lightings.Contains(lighting)))
         {
             throw new CommandLineException($"--raid-lighting: no offered map has {lighting}; they have "
@@ -108,10 +119,14 @@ public sealed class RaidScenarios
     /// <summary>The map conditions of a list that no scenario ever has.</summary>
     /// <param name="conditions">Names of map conditions.</param>
     /// <returns>Those names.</returns>
-    public IReadOnlyList<string> WithoutMap(IReadOnlyList<string> conditions) =>
-    [
-        .. conditions.Except(All.SelectMany(scenario => scenario.Conditions?.Conditions ?? []).Select(condition => condition.Key), StringComparer.OrdinalIgnoreCase),
-    ];
+    public IReadOnlyList<string> WithoutMap(IReadOnlyList<string> conditions)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        return
+        [
+            .. conditions.Except(All.SelectMany(scenario => scenario.Conditions?.Conditions ?? []).Select(condition => condition.Key), StringComparer.OrdinalIgnoreCase),
+        ];
+    }
 
     // The map selection places a scenario on the map by its location's asset id.
     private static RaidScenario Scenario(RaidMap map, MapData data, string name, bool isOptional, MapConditionTurns? conditions) => new(
