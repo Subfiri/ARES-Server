@@ -111,7 +111,11 @@ internal static class CosmeticSeedContent
 
         foreach (CosmeticItem slot in shown.Where(slot => !look.ContainsKey(slot.AssetId)))
         {
-            long held = slot.DefaultChild!.Value;
+            if (slot.DefaultChild is not { } held)
+            {
+                throw invalid($"slot {slot.TechnicalName} has no default item; choose an owned item in look");
+            }
+
             if (!owned.Contains(held))
             {
                 throw invalid($"slot {slot.TechnicalName} starts with its default {cosmetics.Get(held).TechnicalName}, which owned does not list; list it or choose an owned item in look");

@@ -89,12 +89,25 @@ public sealed class MapConditionContentTests : IDisposable
     [InlineData("\"stormArcHearing\": 0.5", "\"stormArcHearing\": -1", "stormArcHearing")]
     [InlineData("\"regular\": [null],", "\"regular\": [\" \"],", "MountainCompound")]
     [InlineData("\"offRotation\": [\"NightRaid\"]", "\"offRotation\": [\" \"]", "FrozenTrail")]
+    [InlineData("\"regular\": [null],", "\"regular\": [],", "MountainCompound")]
+    [InlineData("\"regular\": [null, \"Redirection\"],", "\"regular\": [null, \"Blizzard\"],", "FrozenTrail")]
+    [InlineData("\"offRotation\": [\"NightRaid\"]", "\"offRotation\": [\"Redirection\"]", "FrozenTrail")]
+    [InlineData("\"offRotation\": [\"NightRaid\"]", "\"offRotation\": [\"Blizzard\"]", "FrozenTrail")]
     [InlineData("\"turnMinutes\": 60", "\"turnMinutes\": 60, \"extra\": 1", "")]
     public void Values_out_of_range_are_refused(string find, string replacement, string message)
     {
         AresContentException error = Assert.Throws<AresContentException>(() => Changed(find, replacement));
         Assert.Contains(AresContent.MapConditionsFile, error.Message, StringComparison.Ordinal);
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Entry_of_rejects_non_positive_rotation_length(int count)
+    {
+        MapConditionClock clock = new(TimeSpan.FromHours(1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => clock.EntryOf(0, count));
     }
 
     // The shipped content with a change in map-conditions.json.
