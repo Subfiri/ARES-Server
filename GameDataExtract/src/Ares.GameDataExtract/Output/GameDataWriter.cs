@@ -33,6 +33,9 @@ namespace Ares.GameDataExtract.Output;
 internal sealed class GameDataWriter : IDisposable
 {
     private const string TemporaryExtension = ".tmp";
+    /// <summary>Schema version of the summary manifest emitted at the end of an extract run.</summary>
+    public const int SummarySchemaVersion = 1;
+
     private const int WriteBufferSize = 1 << 20;
 
     private static readonly JsonWriterOptions s_jsonOptions = new()
@@ -133,6 +136,64 @@ internal sealed class GameDataWriter : IDisposable
         }
 
         return path;
+    }
+
+    /// <summary>
+    /// Formats a deterministic JSON summary manifest containing the schema version and asset counts for all files written so far.
+    /// </summary>
+    /// <param name="gameBuildId">Steam build id of the game the data was extracted from.</param>
+    /// <param name="extractorVersion">ARES version of this extractor.</param>
+    /// <returns>Formatted UTF-8 JSON with Unix newlines.</returns>
+    public string FormatSummaryManifest(int gameBuildId, string extractorVersion)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(extractorVersion);
+        int tableCount = 0;
+        long totalRows = 0;
+        foreach (GameDataFileEntry entry in _files.Values)
+        {
+            if (entry.RowCount is { } rows)
+            {
+                tableCount++;
+                totalRows += rows;
+            }
+        }
+
+        using MemoryStream buffer = new();
+        using (Utf8JsonWriter writer = new(buffer, s_jsonOptions))
+        {
+            writer.WriteStartObject();
+            writer.WriteNumber("schemaVersion", SummarySchemaVersion);
+            writer.WriteNumber("gameBuildId", gameBuildId);
+            writer.WriteString("extractorVersion", extractorVersion);
+            writer.WriteNumber("fileCount", _files.Count);
+            writer.WriteNumber("tableCount", tableCount);
+            writer.WriteNumber("binaryFileCount", _files.Count - tableCount);
+            writer.WriteNumber("totalRows", totalRows);
+            writer.WriteNumber("totalBytes", TotalBytes);
+            writer.WriteStartArray("files");
+            foreach (GameDataFileEntry entry in _files.Values)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("name", entry.Name);
+                writer.WriteString("sha256", entry.Sha256);
+                if (entry.RowCount is { } rows)
+                {
+                    writer.WriteNumber("rowCount", rows);
+                }
+                else
+                {
+                    writer.WriteNull("rowCount");
+                }
+
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        buffer.Write("\n"u8);
+        return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
     }
 
     /// <summary>Deletes the files that did not get to their place.</summary>
