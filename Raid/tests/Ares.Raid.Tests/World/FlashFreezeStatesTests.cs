@@ -143,6 +143,25 @@ public sealed class FlashFreezeStatesTests
         Assert.Equal((Second, FirstEnd), (freezes.View.StartedAt, freezes.View.EndedAt));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_do_not_poison_flash_freeze_schedule(double badTime)
+    {
+        FlashFreezeStates freezes = Raid(out _);
+        freezes.Advance(badTime, 0);
+        freezes.Advance(Start, badTime);
+        Assert.Null(freezes.View.Area);
+        Assert.Equal(0, freezes.View.StartedAt);
+
+        // Subsequent valid advances still schedule and start the first flash freeze normally.
+        Advance(freezes, Start);
+        Advance(freezes, First + 0.1);
+        Assert.NotNull(freezes.View.Area);
+        Assert.Equal(First, freezes.View.StartedAt);
+    }
+
     // The raid started at Start.
     private static void Advance(FlashFreezeStates freezes, double world) => freezes.Advance(world, world - Start);
 
