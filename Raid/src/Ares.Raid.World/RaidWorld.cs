@@ -247,7 +247,7 @@ public sealed partial class RaidWorld
         PlaceCarryables(map, round, seed);
         CarryableBunches = new CarryableBunches(replication, State, Carryables);
         Mines = new WorldMines(Collision, GameData.Mines, MineVisitors, AreFriends, (from, to) => sight.Clearness(from, to, 0) > 0, Burst);
-        SoundTraps = new WorldSoundTraps(MineVisitors, AreFriends, _soundTrapAlarms.Add, (from, to) => sight.Clearness(from, to, 0) > 0);
+        SoundTraps = new WorldSoundTraps(MineVisitors, AreFriends, SoundTrapAlarmed, (from, to) => sight.Clearness(from, to, 0) > 0);
         MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines);
         PlacedZiplines = new WorldPlacedZiplines(ChannelLayout.MostPlacedZiplines);
         PlacedZiplineBunches = new PlacedZiplineBunches(replication, PlacedZiplines, GameData.Data.Items.DeployableZiplines);

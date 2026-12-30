@@ -1,3 +1,4 @@
+using Ares.Common.Game.Enemies;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
@@ -41,5 +42,12 @@ public sealed partial class RaidWorld
     {
         ArgumentNullException.ThrowIfNull(player);
         return SoundTraps.Place(definition, PlacedBy(player.Id, location), location, rotation, WorldSeconds(now));
+    }
+
+    // Records each sound trap alarm pulse and alerts nearby ARCs to investigate its origin.
+    private void SoundTrapAlarmed(RaidSoundTrap trap)
+    {
+        _soundTrapAlarms.Add(trap);
+        Arcs.HearWorldNoise(ArcWorldNoise.DoorBreach, trap.Location, Clock());
     }
 }
