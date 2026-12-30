@@ -100,6 +100,25 @@ public sealed class PowerGeneratorStatesTests
         Assert.Equal((CurrentInteractionState.Idle, CurrentInteractionState.Disabled), Interactions(generators));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_do_not_wedge_generator(double badTime)
+    {
+        (PowerGeneratorStates generators, _) = Raid(Gives);
+        Assert.False(generators.Hold(0, GeneratorUse.Box, Player, badTime));
+        Assert.Null(generators.Get(0).Hold);
+        generators.Advance(badTime);
+        Assert.Equal(GeneratorSwitchState.Inactive, generators.Get(0).Switch);
+
+        Assert.True(generators.Hold(0, GeneratorUse.Box, Player, 100));
+        generators.Advance(badTime);
+        Assert.False(generators.Get(0).Full);
+        generators.Advance(200);
+        Assert.True(generators.Get(0).Full);
+    }
+
     private static bool Gives(long player, int generator) => true;
 
     private static (PowerGeneratorStates Generators, DoorStates Doors) Raid(Func<long, int, bool> take)

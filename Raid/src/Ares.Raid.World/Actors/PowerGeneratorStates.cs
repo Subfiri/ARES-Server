@@ -106,7 +106,7 @@ public sealed class PowerGeneratorStates
     /// <returns>Whether the player uses it now.</returns>
     public bool Hold(int generator, GeneratorUse use, long player, double at)
     {
-        if (!Present(generator) || _states[generator].Hold is not null || _states[generator].Interaction(use) != CurrentInteractionState.Idle)
+        if (!double.IsFinite(at) || !Present(generator) || _states[generator].Hold is not null || _states[generator].Interaction(use) != CurrentInteractionState.Idle)
         {
             return false;
         }
@@ -134,6 +134,11 @@ public sealed class PowerGeneratorStates
     /// <param name="world">Server world time, in seconds.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int generator = 0; generator < _states.Length; generator++)
         {
             PowerGeneratorState state = _states[generator];

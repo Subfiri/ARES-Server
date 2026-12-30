@@ -110,7 +110,7 @@ public sealed class BridgeStates
     /// <returns>Whether the player pulls it now.</returns>
     public bool Hold(int lever, long player, double at)
     {
-        if (!Present(Devices.Levers[lever].Group) || _levers[lever].Interaction != CurrentInteractionState.Idle)
+        if (!double.IsFinite(at) || !Present(Devices.Levers[lever].Group) || _levers[lever].Interaction != CurrentInteractionState.Idle)
         {
             return false;
         }
@@ -138,6 +138,11 @@ public sealed class BridgeStates
     /// <param name="world">Server world time, in seconds.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int group = 0; group < _groups.Length; group++)
         {
             _groups[group] = _groups[group].At(Devices.Groups[group].MoveSeconds, world);
