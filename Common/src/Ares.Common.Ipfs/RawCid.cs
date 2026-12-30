@@ -42,8 +42,8 @@ public static class RawCid
             buffer &= (1 << bits) - 1;
         }
 
-        // Version 1, codec raw (0x55), multihash sha2-256 (0x12) of 32 bytes.
-        return bytes is [0x01, 0x55, 0x12, 0x20, ..] && bytes.Count == DigestOffset + 32 ? [.. bytes] : null;
+        // Version 1, codec raw (0x55), multihash sha2-256 (0x12) of 32 bytes, and canonical zero trailing padding bits.
+        return bits < 5 && buffer == 0 && bytes is [0x01, 0x55, 0x12, 0x20, ..] && bytes.Count == DigestOffset + 32 ? [.. bytes] : null;
     }
 
     /// <summary>The text form of a binary CID (multibase base32, lower case, no padding).</summary>
