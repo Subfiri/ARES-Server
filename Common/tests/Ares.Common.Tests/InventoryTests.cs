@@ -106,6 +106,41 @@ public sealed class InventoryTests
     }
 
     [Fact]
+    public void Loadout_carries_the_equipped_item_skins_and_a_retry_compares_them()
+    {
+        Dictionary<long, long> skins = new() { [-100] = 200, [300] = -400 };
+        PlayerLoadout loadout = new(1, 7, [Item("root")]) { EquippedItemSkins = skins };
+        PlayerLoadout copy = InventorySnapshots.Copy(loadout);
+        skins.Clear();
+
+        Assert.Equal(2, copy.EquippedItemSkins.Count);
+        Assert.Equal(200, copy.EquippedItemSkins[-100]);
+        Assert.Equal(-400, copy.EquippedItemSkins[300]);
+        Assert.True(InventorySnapshots.Same(copy, InventorySnapshots.Copy(copy)));
+
+        PlayerLoadout reordered = copy with { EquippedItemSkins = new Dictionary<long, long> { [300] = -400, [-100] = 200 } };
+        Assert.True(InventorySnapshots.Same(copy, reordered));
+        Assert.Equal(InventorySnapshots.Receipt(copy), InventorySnapshots.Receipt(reordered));
+
+        PlayerLoadout[] others =
+        [
+            copy with { EquippedItemSkins = new Dictionary<long, long> { [-100] = 201, [300] = -400 } },
+            copy with { EquippedItemSkins = new Dictionary<long, long> { [-100] = 200 } },
+            copy with { EquippedItemSkins = new Dictionary<long, long>() },
+        ];
+        Assert.All(others, other => Assert.False(InventorySnapshots.Same(copy, other)));
+        Assert.All(others, other => Assert.NotEqual(InventorySnapshots.Receipt(copy), InventorySnapshots.Receipt(other)));
+
+        PlayerLoadout[] broken =
+        [
+            copy with { EquippedItemSkins = null! },
+            copy with { EquippedItemSkins = new Dictionary<long, long> { [0] = 200 } },
+            copy with { EquippedItemSkins = new Dictionary<long, long> { [-100] = 0 } },
+        ];
+        Assert.All(broken, other => Assert.Throws<InvalidDataException>(() => InventorySnapshots.Copy(other)));
+    }
+
+    [Fact]
     public void Loadout_retries_compare_contents_and_player_identity()
     {
         PlayerLoadout original = new(42, 3, [Item("a", "b"), Item("b")]);
