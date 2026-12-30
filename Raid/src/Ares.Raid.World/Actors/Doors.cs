@@ -458,6 +458,38 @@ public sealed class DoorStates
     /// <param name="firing">Whether the area fires.</param>
     public void SetRoomFiring(int index, bool firing) => Mark(_guarded, index, firing);
 
+    /// <summary>Marks a door as sealed or unsealed by a player-placed door blocker (<see cref="DoorSealState.SealedWithDoorBlocker"/>).</summary>
+    /// <param name="index">Door index.</param>
+    /// <param name="sealedWithBlocker">True when a blocker is placed on the door; false when it is removed.</param>
+    /// <returns>True if the door's seal state changed.</returns>
+    public bool SetDoorBlocker(int index, bool sealedWithBlocker)
+    {
+        if (!Present(index))
+        {
+            return false;
+        }
+
+        (DoorState state, int revision, double? until) = _states[index];
+        if (sealedWithBlocker)
+        {
+            if (state.Seal is DoorSealState.Sealed or DoorSealState.SealedWithDoorBlocker)
+            {
+                return false;
+            }
+
+            _states[index] = (state with { Seal = DoorSealState.SealedWithDoorBlocker }, revision + 1, until);
+            return true;
+        }
+
+        if (state.Seal != DoorSealState.SealedWithDoorBlocker)
+        {
+            return false;
+        }
+
+        _states[index] = (state with { Seal = DoorSealState.Unsealed }, revision + 1, until);
+        return true;
+    }
+
     /// <summary>
     /// Raises or lowers a metro station's barrier. Clients move it themselves with the station's state; it is a door only
     /// while it is down.
