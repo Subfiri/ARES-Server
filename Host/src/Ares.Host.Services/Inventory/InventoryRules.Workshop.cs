@@ -125,7 +125,7 @@ internal sealed partial class InventoryRules
     private PlayerInventory? Repair(PlayerInventory inventory, RepairItem repair, HashSet<string> consumed, string etag, long updatedAt, out string rejection)
     {
         rejection = "item_not_repairable";
-        if (Find(inventory, repair.ItemInstanceId) is not var (_, item) || item.Durability >= item.MaxDurability
+        if (Find(inventory, repair.ItemInstanceId) is not var (_, item) || !double.IsFinite(item.Durability) || item.Durability >= item.MaxDurability
             || catalog.Repair(catalog.AssetId(item.Type)) is not { } description)
         {
             return null;
@@ -141,7 +141,7 @@ internal sealed partial class InventoryRules
 
         return Replace(paid, area, damaged.InstanceId, damaged with
         {
-            Durability = Math.Min(damaged.MaxDurability, damaged.Durability + description.DurabilityReward * repair.Times),
+            Durability = Math.Min(damaged.MaxDurability, Math.Max(0, damaged.Durability) + description.DurabilityReward * repair.Times),
             ETag = etag,
             UpdatedAt = updatedAt,
         });
