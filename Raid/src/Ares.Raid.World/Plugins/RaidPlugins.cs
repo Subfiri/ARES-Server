@@ -22,7 +22,6 @@ public sealed class RaidPlugins
 
     // Whether a plugin uses Harmony.
     private bool _patches;
-    private bool _unloaded;
 
     /// <summary>Creates the hooks.</summary>
     /// <param name="plugins">The loaded plugins, in load order.</param>
@@ -103,7 +102,7 @@ public sealed class RaidPlugins
     }
 
     /// <summary>Whether <see cref="Unload"/> has been called; after unloading, no plugin hooks are invoked.</summary>
-    public bool IsUnloaded => _unloaded;
+    public bool IsUnloaded { get; private set; }
 
     /// <summary>
     /// Stops all future plugin callbacks and disposes any plugin implementing <see cref="IDisposable"/>.
@@ -111,12 +110,12 @@ public sealed class RaidPlugins
     /// </summary>
     public void Unload()
     {
-        if (_unloaded)
+        if (IsUnloaded)
         {
             return;
         }
 
-        _unloaded = true;
+        IsUnloaded = true;
         foreach (RaidPlugin plugin in _plugins.Reverse())
         {
             if (plugin is not IDisposable disposable)
@@ -130,7 +129,7 @@ public sealed class RaidPlugins
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {
-                _log.Write(new JsonObject { ["plugin"] = plugin.Plugin.Id, ["unload_error"] = error.Message });
+                _log.Write(new JsonObject { ["plugin"] = plugin.Plugin.Id, ["error"] = error.Message });
             }
         }
     }
@@ -138,7 +137,7 @@ public sealed class RaidPlugins
     /// <summary>The raid's game loop begins (<see cref="RaidPlugin.OnRaidStarted"/>).</summary>
     internal void RaidStarted(RaidWorld raid)
     {
-        if (!_unloaded)
+        if (!IsUnloaded)
         {
             _raidStarted.Tell(raid, static (plugin, raid) => plugin.OnRaidStarted(raid));
         }
@@ -147,7 +146,7 @@ public sealed class RaidPlugins
     /// <summary>A server tick (<see cref="RaidPlugin.OnTick"/>).</summary>
     internal void Tick(RaidWorld raid, double now)
     {
-        if (!_unloaded)
+        if (!IsUnloaded)
         {
             _tick.Tell((raid, now), static (plugin, on) => plugin.OnTick(on.raid, on.now));
         }
@@ -155,12 +154,12 @@ public sealed class RaidPlugins
 
     /// <summary>Whether one player may hurt another, or null when no plugin says (<see cref="RaidPlugin.CanHurt"/>).</summary>
     internal bool? CanHurt(RaidWorld raid, RaidPlayer attacker, RaidPlayer victim) =>
-        _unloaded ? null : _canHurt.Ask((raid, attacker, victim), static (plugin, on) => plugin.CanHurt(on.raid, on.attacker, on.victim));
+        IsUnloaded ? null : _canHurt.Ask((raid, attacker, victim), static (plugin, on) => plugin.CanHurt(on.raid, on.attacker, on.victim));
 
     /// <summary>A player's character died (<see cref="RaidPlugin.OnPlayerDied"/>).</summary>
     internal void PlayerDied(RaidWorld raid, RaidPlayer player, PlayerDeath death)
     {
-        if (!_unloaded)
+        if (!IsUnloaded)
         {
             _playerDied.Tell((raid, player, death), static (plugin, on) => plugin.OnPlayerDied(on.raid, on.player, on.death));
         }
@@ -169,19 +168,19 @@ public sealed class RaidPlugins
     /// <summary>An ARC took damage (<see cref="RaidPlugin.OnArcDamaged"/>).</summary>
     internal void ArcDamaged(RaidWorld raid, ArcDamageTaken damage)
     {
-        if (!_unloaded)
+        if (!IsUnloaded)
         {
             _arcDamaged.Tell((raid, damage), static (plugin, on) => plugin.OnArcDamaged(on.raid, on.damage));
         }
     }
 
     /// <summary>Whether a plugin adds to the results of players (<see cref="RaidPlugin.ResultFor"/>).</summary>
-    internal bool GiveResults => !_unloaded && !_resultFor.IsUnused;
+    internal bool GiveResults => !IsUnloaded && !_resultFor.IsUnused;
 
     /// <summary>What the plugins add to a player's result, by plugin id; null for nothing (<see cref="RaidPlugin.ResultFor"/>).</summary>
     internal IReadOnlyDictionary<string, JsonElement>? ResultFor(RaidWorld raid, RaidPlayer player)
     {
-        if (_unloaded)
+        if (IsUnloaded)
         {
             return null;
         }

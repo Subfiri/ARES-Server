@@ -49,7 +49,7 @@ public sealed class RaidPluginTeardownTests : IDisposable
         Assert.Equal(["first"], disposed);
         string log = _log.ToString();
         Assert.Contains("\"plugin\":\"throwing\"", log, StringComparison.Ordinal);
-        Assert.Contains("unload_error", log, StringComparison.Ordinal);
+        Assert.Contains("\"error\":\"boom\"", log, StringComparison.Ordinal);
         Assert.Contains("boom", log, StringComparison.Ordinal);
     }
 
@@ -75,10 +75,10 @@ public sealed class RaidPluginTeardownTests : IDisposable
 
     private RaidPlugins Plugins(params RaidPlugin[] plugins)
     {
-        for (int index = 0; index < plugins.Length; index++)
+        foreach (RaidPlugin plugin in plugins)
         {
-            string id = plugins[index] is DisposablePlugin tracked ? tracked.Name : "throwing";
-            plugins[index].Plugin = new NamedContext(id);
+            string id = plugin is DisposablePlugin tracked ? tracked.Name : "throwing";
+            plugin.Plugin = new NamedContext(id);
         }
 
         return new RaidPlugins(plugins, new JsonEventLog(_log));
@@ -106,7 +106,7 @@ public sealed class RaidPluginTeardownTests : IDisposable
 
         public override void OnArcDamaged(RaidWorld raid, ArcDamageTaken damage) => Callbacks++;
 
-        public override JsonNode? ResultFor(RaidWorld raid, RaidPlayer player)
+        public override JsonNode ResultFor(RaidWorld raid, RaidPlayer player)
         {
             Callbacks++;
             return new JsonObject { ["ok"] = true };
