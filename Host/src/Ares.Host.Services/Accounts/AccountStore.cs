@@ -24,7 +24,7 @@ public sealed class AccountStore
     public const int MaximumKeyValueLength = 65536;
 
     /// <summary>Maximum attempts when a concurrent write updates the account settings version.</summary>
-    private const int MaxConflictAttempts = 5;
+    private const int MaxConflictAttempts = 12;
 
     internal static JsonSerializerOptions SerializationOptions { get; } = new()
     {
@@ -132,6 +132,7 @@ public sealed class AccountStore
                     }
                     catch (PersistenceConflictException) when (attempt < MaxConflictAttempts)
                     {
+                        Thread.Yield();
                         continue;
                     }
                 }

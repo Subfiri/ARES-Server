@@ -52,29 +52,13 @@ public static class VaporizerArc
     public static VaporizerSocketSpec? TryGetSocket(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        foreach (VaporizerSocketSpec socket in Sockets)
-        {
-            if (string.Equals(socket.Name, name, StringComparison.Ordinal))
-            {
-                return socket;
-            }
-        }
-
-        return null;
+        return Sockets.FirstOrDefault(socket => string.Equals(socket.Name, name, StringComparison.Ordinal));
     }
 
     /// <summary>Looks up a decoded part health rule from <c>DA_Balancing_C_HeavyDrone_Laser</c> by exact query name.</summary>
     public static double? TryGetHealthRule(string queryName)
     {
         ArgumentNullException.ThrowIfNull(queryName);
-        foreach (EnemyPartHealthEntry entry in Definition.AttributeData)
-        {
-            if (string.Equals(entry.QueryName, queryName, StringComparison.Ordinal))
-            {
-                return entry.Health;
-            }
-        }
-
-        return null;
+        return Definition.AttributeData.FirstOrDefault(entry => string.Equals(entry.QueryName, queryName, StringComparison.Ordinal))?.Health;
     }
 }

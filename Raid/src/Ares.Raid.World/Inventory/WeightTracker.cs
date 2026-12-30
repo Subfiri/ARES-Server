@@ -73,11 +73,7 @@ public sealed class WeightTracker
         double sum = 0.0;
         foreach (ItemEntry item in _items.Values)
         {
-            sum += item.BaseWeight;
-            foreach (double modWeight in item.Mods.Values)
-            {
-                sum += modWeight;
-            }
+            sum += item.BaseWeight + item.Mods.Values.Sum();
         }
 
         TotalWeight = sum;

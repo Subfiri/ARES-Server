@@ -43,13 +43,8 @@ internal static class ItemSkinDescriptions
             };
         }
 
-        foreach (ItemSkinUnlockItem unlock in catalog.Unlocks)
+        foreach (ItemSkinUnlockItem unlock in catalog.Unlocks.Where(unlock => !existingAssetIds.Contains(unlock.AssetId)))
         {
-            if (existingAssetIds.Contains(unlock.AssetId))
-            {
-                continue;
-            }
-
             yield return new ItemDescription(unlock.AssetId, "OnlineItem", 1, Stackable: false, Unique: false,
                 ["Item.Flag.Unlock", "Item.Flag.Persistent", "Online.Release.2.0"], [])
             {

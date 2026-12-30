@@ -93,34 +93,28 @@ public sealed class FreeLoadoutEdgeTests
     [Fact]
     public async Task BackendGate_serializes_concurrent_start_and_cancel_transitions()
     {
-        BackendGate gate = new();
+        using BackendGate gate = new();
         int active = 0;
         int maxConcurrent = 0;
-        try
-        {
-            Task[] tasks = [.. Enumerable.Range(0, 6).Select(async _ =>
-            {
-                using BackendGate.Releaser lease = await gate.EnterAsync();
-                int current = Interlocked.Increment(ref active);
-                int observed;
-                do
-                {
-                    observed = maxConcurrent;
-                }
-                while (current > observed && Interlocked.CompareExchange(ref maxConcurrent, current, observed) != observed);
-
-                await Task.Yield();
-                Interlocked.Decrement(ref active);
-            })];
-
-            await Task.WhenAll(tasks);
-        }
-        finally
-        {
-            gate.Dispose();
-        }
+        Task[] tasks = [.. Enumerable.Range(0, 6).Select(_ => RunSerializedAsync(gate))];
+        await Task.WhenAll(tasks);
         Assert.Equal(1, maxConcurrent);
         Assert.Equal(0, active);
+
+        async Task RunSerializedAsync(BackendGate target)
+        {
+            using BackendGate.Releaser lease = await target.EnterAsync();
+            int current = Interlocked.Increment(ref active);
+            int observed;
+            do
+            {
+                observed = maxConcurrent;
+            }
+            while (current > observed && Interlocked.CompareExchange(ref maxConcurrent, current, observed) != observed);
+
+            await Task.Yield();
+            Interlocked.Decrement(ref active);
+        }
     }
 
     private static string FindContentDirectory()

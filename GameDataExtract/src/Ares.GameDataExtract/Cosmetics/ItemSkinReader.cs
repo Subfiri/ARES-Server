@@ -32,59 +32,57 @@ internal static class ItemSkinReader
 
         foreach (RegistryAsset asset in sources.Registry.Assets)
         {
-            if (asset.ObjectPath.StartsWith(DeveloperFolder, StringComparison.OrdinalIgnoreCase))
+            if (asset.ObjectPath.StartsWith(DeveloperFolder, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(asset.ClassPath, ItemSkinClass, StringComparison.Ordinal))
             {
                 continue;
             }
 
-            if (string.Equals(asset.ClassPath, ItemSkinClass, StringComparison.Ordinal))
+            PropertyBag values = sources.ReadMainExport(asset);
+            if (!values.Contains(PersistenceMember))
             {
-                PropertyBag values = sources.ReadMainExport(asset);
-                if (!values.Contains(PersistenceMember))
-                {
-                    continue;
-                }
-
-                long assetId = sources.PersistenceId(sources.Package(asset), values);
-                if (assetId == 0)
-                {
-                    continue;
-                }
-
-                string[] tags = values.Get(TagsMember, Array.Empty<string>());
-                string identityTag = tags.FirstOrDefault(t => t.StartsWith("ItemSkin.Identity.", StringComparison.Ordinal)) ?? "";
-                string releaseTag = tags.FirstOrDefault(t => t.StartsWith("Online.Release.", StringComparison.Ordinal)) ?? "";
-                int devAvail = values.Get(DevAvailabilityMember, 0);
-
-                // Parse SkinnableItemTagToVisualAssetLookup pairs (TagName -> soft object path)
-                foreach (string tag in tags.Where(t => t.StartsWith("ItemSkin.SkinnableItem.", StringComparison.Ordinal)))
-                {
-                    if (!skinIdsByItemTag.TryGetValue(tag, out List<long>? list))
-                    {
-                        list = [];
-                        skinIdsByItemTag[tag] = list;
-                    }
-                    if (!list.Contains(assetId))
-                    {
-                        list.Add(assetId);
-                    }
-                }
-
-                skins.Add(new ItemSkinItem(
-                    AssetId: assetId,
-                    TechnicalName: asset.AssetName,
-                    IdentifierTag: $"Online.Item.ItemSkin.{asset.AssetName.Replace("DA_ItemSkin_", "", StringComparison.Ordinal)}",
-                    IdentityTag: identityTag,
-                    ReleaseTag: releaseTag,
-                    DevelopmentAvailability: devAvail,
-                    IconMaterial: "",
-                    DisplayName: "",
-                    RecipeAssetId: null,
-                    UnlockAssetId: null,
-                    SkinnableItems: new Dictionary<string, string>(StringComparer.Ordinal),
-                    Tags: tags,
-                    PackagePath: asset.PackageName));
+                continue;
             }
+
+            long assetId = sources.PersistenceId(sources.Package(asset), values);
+            if (assetId == 0)
+            {
+                continue;
+            }
+
+            string[] tags = values.Get(TagsMember, Array.Empty<string>());
+            string identityTag = tags.FirstOrDefault(t => t.StartsWith("ItemSkin.Identity.", StringComparison.Ordinal)) ?? "";
+            string releaseTag = tags.FirstOrDefault(t => t.StartsWith("Online.Release.", StringComparison.Ordinal)) ?? "";
+            int devAvail = values.Get(DevAvailabilityMember, 0);
+
+            // Parse SkinnableItemTagToVisualAssetLookup pairs (TagName -> soft object path)
+            foreach (string tag in tags.Where(t => t.StartsWith("ItemSkin.SkinnableItem.", StringComparison.Ordinal)))
+            {
+                if (!skinIdsByItemTag.TryGetValue(tag, out List<long>? list))
+                {
+                    list = [];
+                    skinIdsByItemTag[tag] = list;
+                }
+                if (!list.Contains(assetId))
+                {
+                    list.Add(assetId);
+                }
+            }
+
+            skins.Add(new ItemSkinItem(
+                AssetId: assetId,
+                TechnicalName: asset.AssetName,
+                IdentifierTag: $"Online.Item.ItemSkin.{asset.AssetName.Replace("DA_ItemSkin_", "", StringComparison.Ordinal)}",
+                IdentityTag: identityTag,
+                ReleaseTag: releaseTag,
+                DevelopmentAvailability: devAvail,
+                IconMaterial: "",
+                DisplayName: "",
+                RecipeAssetId: null,
+                UnlockAssetId: null,
+                SkinnableItems: new Dictionary<string, string>(StringComparer.Ordinal),
+                Tags: tags,
+                PackagePath: asset.PackageName));
         }
 
         foreach (RegistryAsset asset in sources.Registry.Assets)

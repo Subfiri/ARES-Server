@@ -60,7 +60,6 @@ public sealed partial class RaidWorld
     private readonly Dictionary<ulong, double> _taggedUntil = [];
     private readonly List<ActiveTether> _tethers = [];
     private int _nextTetherLinkId = 1;
-    private int _tethersVersion;
     private readonly List<HomingSubMunition> _clusterRockets = [];
 
     /// <summary>The standard timed grenades thrown by raiders. Used on the game loop only.</summary>
@@ -79,7 +78,7 @@ public sealed partial class RaidWorld
     public IReadOnlyList<ActiveTether> ActiveTethers => _tethers;
 
     /// <summary>Monotonic revision incremented whenever <see cref="ActiveTethers"/> attaches, moves, or breaks.</summary>
-    public int TethersVersion => _tethersVersion;
+    public int TethersVersion { get; private set; }
 
     /// <summary>Actor channel of the raid's global <c>ATetherSystem</c>, or null if absent from the map layout.</summary>
     public int? TetherSystemChannel =>
@@ -249,14 +248,8 @@ public sealed partial class RaidWorld
         for (int i = _tethers.Count - 1; i >= 0; i--)
         {
             ActiveTether tether = _tethers[i];
-            if (worldNow >= tether.ExpiresAt)
-            {
-                _tethers.RemoveAt(i);
-                tethersChanged = true;
-                continue;
-            }
-
-            if (TargetPosition(tether.Target) is not { } position
+            if (worldNow >= tether.ExpiresAt
+                || TargetPosition(tether.Target) is not { } position
                 || ArcRoutes.Distance(position, tether.Anchor) > tether.BreakLength)
             {
                 _tethers.RemoveAt(i);
@@ -273,7 +266,7 @@ public sealed partial class RaidWorld
 
         if (tethersChanged)
         {
-            _tethersVersion++;
+            TethersVersion++;
         }
     }
 
@@ -368,7 +361,7 @@ public sealed partial class RaidWorld
 
         if (attached)
         {
-            _tethersVersion++;
+            TethersVersion++;
         }
     }
 

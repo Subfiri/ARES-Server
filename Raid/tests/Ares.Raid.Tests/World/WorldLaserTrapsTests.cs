@@ -154,9 +154,9 @@ public sealed class WorldLaserTrapsTests
     [Fact]
     public void Blocked_beam_does_not_false_trigger_until_unoccluded()
     {
-        bool occluded = true;
+        bool[] occluded = [true];
         List<RaidLaserTrap> spawned = [];
-        WorldLaserTraps traps = new((_, _) => false, spawned.Add, (_, _) => !occluded);
+        WorldLaserTraps traps = new((_, _) => false, spawned.Add, (_, _) => !occluded[0]);
         DeployableTrapDefinition def = LaserTrap("DA_Item_LaserTrap_DoTGrenade", -1996442482L, "/Game/Pioneer/Items/Throwable/DoTGrenade/BP_WItem_IncendiaryGrenade.BP_WItem_IncendiaryGrenade_C");
 
         RaidLaserTrap placed = traps.Place(def, s_owner, new Vector3D(0, 0, 50), default, 0.0);
@@ -171,7 +171,7 @@ public sealed class WorldLaserTrapsTests
         Assert.Empty(spawned);
 
         // Once the barricade is removed or the moving door opens, the clear beam triggers normally.
-        occluded = false;
+        occluded[0] = false;
         Assert.True(traps.IsBeamClear(placed.Index, target));
         Assert.True(traps.TriggerIfClear(placed.Index, target, 5.5));
         Assert.Equal(LaserTrapPhase.Triggered, traps.All[placed.Index].Phase);
