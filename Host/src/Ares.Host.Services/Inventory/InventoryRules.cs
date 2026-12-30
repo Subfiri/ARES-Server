@@ -220,9 +220,9 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
             return null;
         }
 
-        rejection = "offer_cost_not_met";
-        if (PayCost(inventory, offer.Cost, purchase.Times, purchase.Payment, consumed, etag, updatedAt) is not { } paid)
+        if (PayCost(inventory, offer.Cost, purchase.Times, purchase.Payment, consumed, etag, updatedAt, out bool modReturnStashFull) is not { } paid)
         {
+            rejection = modReturnStashFull ? "stash_full" : "offer_cost_not_met";
             return null;
         }
 
@@ -275,16 +275,20 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
     /// pay or the stash has no room for those mods.
     /// </summary>
     private PlayerInventory? PayCost(PlayerInventory inventory, OfferCost cost, long times, IReadOnlyList<ItemAmountToConsume>? chosen,
-        HashSet<string> consumed, string etag, long updatedAt) => cost switch
+        HashSet<string> consumed, string etag, long updatedAt, out bool stashFull)
+    {
+        stashFull = false;
+        return cost switch
         {
-            ItemAmountsOfferCost amounts => Pay(inventory, amounts.ItemAmounts, times, chosen, consumed, etag, updatedAt),
-            ItemScrapValueOfferCost scrap => PayValue(inventory, scrap, times, chosen, consumed, etag, updatedAt),
+            ItemAmountsOfferCost amounts => Pay(inventory, amounts.ItemAmounts, times, chosen, consumed, etag, updatedAt, out stashFull),
+            ItemScrapValueOfferCost scrap => PayValue(inventory, scrap, times, chosen, consumed, etag, updatedAt, out stashFull),
             _ => null,
         };
+    }
 
     /// <summary>Takes <paramref name="coins"/> coins from the wallet. Returns null when the player has fewer.</summary>
     internal PlayerInventory? PayCoins(PlayerInventory inventory, long coins, string etag, long updatedAt) =>
-        coins == 0 ? inventory : Pay(inventory, [new ItemAssetAmount(catalog.CoinsAssetId, coins)], 1, null, [], etag, updatedAt);
+        coins == 0 ? inventory : Pay(inventory, [new ItemAssetAmount(catalog.CoinsAssetId, coins)], 1, null, [], etag, updatedAt, out _);
 
     /// <summary>
     /// Takes the stacks named by <paramref name="chosen"/> as a scrap value payment of <paramref name="cost"/>
@@ -294,8 +298,9 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
     /// null when the payment does not fit.
     /// </summary>
     private PlayerInventory? PayValue(PlayerInventory inventory, ItemScrapValueOfferCost cost, long times, IReadOnlyList<ItemAmountToConsume>? chosen,
-        HashSet<string> consumed, string etag, long updatedAt)
+        HashSet<string> consumed, string etag, long updatedAt, out bool stashFull)
     {
+        stashFull = false;
         Dictionary<string, (InventoryArea Area, OwnedItem Item)> owned = Enum.GetValues<InventoryArea>().Where(area => area != InventoryArea.Wallet)
             .SelectMany(area => InventoryAreas.Items(inventory, area).Select(item => (Area: area, Item: item)))
             .ToDictionary(entry => entry.Item.InstanceId, StringComparer.Ordinal);
@@ -312,7 +317,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
             value = checked(value + catalog.ScrapValue(catalog.AssetId(entry.Item.Type), entry.Item.Durability, payment.Amount));
         }
 
-        return taken.Count > 0 && value >= checked(cost.Value * times) ? TakeStacks(inventory, owned, taken, consumed, etag, updatedAt) : null;
+        return taken.Count > 0 && value >= checked(cost.Value * times) ? TakeStacks(inventory, owned, taken, consumed, etag, updatedAt, out stashFull) : null;
     }
 
     /// <summary>
@@ -321,8 +326,9 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
     /// null when the named stacks do not match the price or the player cannot pay.
     /// </summary>
     private PlayerInventory? Pay(PlayerInventory inventory, IReadOnlyList<ItemAssetAmount> price, long times,
-        IReadOnlyList<ItemAmountToConsume>? chosen, HashSet<string> consumed, string etag, long updatedAt)
+        IReadOnlyList<ItemAmountToConsume>? chosen, HashSet<string> consumed, string etag, long updatedAt, out bool stashFull)
     {
+        stashFull = false;
         Dictionary<long, long> due = price.GroupBy(cost => cost.GameAssetId)
             .ToDictionary(group => group.Key, group => checked(group.Sum(cost => cost.Amount) * times));
         Dictionary<string, (InventoryArea Area, OwnedItem Item)> owned = Enum.GetValues<InventoryArea>()
@@ -358,13 +364,13 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
             return null;
         }
 
-        return TakeStacks(inventory, owned, taken, consumed, etag, updatedAt);
+        return TakeStacks(inventory, owned, taken, consumed, etag, updatedAt, out stashFull);
     }
 
     // Removes the amount taken of each owned stack named in taken; a stack taken in full is consumed and its installed mods
     // go to the stash. Returns null when the stash has no room for them.
     private PlayerInventory? TakeStacks(PlayerInventory inventory, Dictionary<string, (InventoryArea Area, OwnedItem Item)> owned,
-        Dictionary<string, long> taken, HashSet<string> consumed, string etag, long updatedAt)
+        Dictionary<string, long> taken, HashSet<string> consumed, string etag, long updatedAt, out bool stashFull)
     {
         List<OwnedItem> mods = [];
         foreach ((string instanceId, long amount) in taken)
@@ -381,7 +387,9 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
             mods.AddRange(stack.Mods ?? []);
         }
 
-        return StoreMods(inventory, mods, etag, updatedAt);
+        PlayerInventory? stored = StoreMods(inventory, mods, etag, updatedAt);
+        stashFull = stored is null;
+        return stored;
     }
 
     /// <summary>

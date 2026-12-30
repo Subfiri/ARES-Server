@@ -122,9 +122,9 @@ public sealed partial class InventoryStore
         long updatedAt = now.ToUnixTimeMilliseconds();
         Func<int, int> amounts = Amounts(quest);
         QuestGoal[] owned = handIn ? [.. QuestBook.DoneBy(quest.Root, amounts).Where(goal => goal.Action is { CountsOwnedItems: true })] : [];
-        if (_rules.HandIn(_state, owned, etag, updatedAt) is not { } paid)
+        if (_rules.HandIn(_state, owned, etag, updatedAt, out bool modReturnStashFull) is not { } paid)
         {
-            return ServiceReply.Error(400, "quest_goals_not_met");
+            return ServiceReply.Error(400, modReturnStashFull ? "stash_full" : "quest_goals_not_met");
         }
 
         bool bonus = handIn && quest.Goals.Values.Where(goal => goal.Optional).All(goal => goal.IsDone(amounts));

@@ -13,13 +13,15 @@ internal sealed partial class InventoryRules
 
     /// <summary>
     /// Takes the items of the <see cref="QuestActionTypes.Deliver"/> goals in <paramref name="goals"/>, stash first. Returns null
-    /// when the player does not own them all, or the stash has no room for the mods of a weapon handed in.
+    /// when the player does not own them all, or the stash has no room for the mods of a weapon handed in (setting
+    /// <paramref name="stashFull"/> to true in that case).
     /// </summary>
-    internal PlayerInventory? HandIn(PlayerInventory inventory, IEnumerable<QuestGoal> goals, string etag, long updatedAt)
+    internal PlayerInventory? HandIn(PlayerInventory inventory, IEnumerable<QuestGoal> goals, string etag, long updatedAt, out bool stashFull)
     {
+        stashFull = false;
         ItemAssetAmount[] price = [.. goals.Select(goal => goal.Action).OfType<QuestAction>().Where(action => action.Type == QuestActionTypes.Deliver)
             .Select(action => new ItemAssetAmount(action.Number(QuestParameters.Item), action.Amount))];
-        return price.Length == 0 ? inventory : Pay(inventory, price, 1, null, [], etag, updatedAt);
+        return price.Length == 0 ? inventory : Pay(inventory, price, 1, null, [], etag, updatedAt, out stashFull);
     }
 
     /// <summary>

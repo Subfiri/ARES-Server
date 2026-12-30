@@ -51,9 +51,14 @@ internal sealed partial class InventoryRules
         if (Find(inventory, upgrade.ItemInstanceId) is var (_, owned))
         {
             // The payment may take stacks away, never the item itself.
-            return owned.Quantity == 1 && PayUpgrade(catalog.AssetId(owned.Type), out rejection) is var (afterItem, item)
-                && Find(afterItem, upgrade.ItemInstanceId) is var (area, upgraded)
-                ? Become(afterItem, area, upgraded, item, etag, updatedAt) : null;
+            if (owned.Quantity != 1 || PayUpgrade(catalog.AssetId(owned.Type), out rejection) is not var (afterItem, item)
+                || Find(afterItem, upgrade.ItemInstanceId) is not var (area, upgraded))
+            {
+                return null;
+            }
+
+            rejection = "stash_full";
+            return Become(afterItem, area, upgraded, item, etag, updatedAt);
         }
 
         if (!before.TryGetValue(upgrade.ItemInstanceId, out InventoryItem? node))
@@ -102,15 +107,20 @@ internal sealed partial class InventoryRules
                 return null;
             }
 
-            reason = "upgrade_cost_not_met";
-            return PayCost(inventory, description.Cost, 1, upgrade.Payment?.Items, consumed, etag, updatedAt) is { } paid
-                ? (paid, description.NextItemGameAssetId) : null;
+            if (PayCost(inventory, description.Cost, 1, upgrade.Payment?.Items, consumed, etag, updatedAt, out bool modReturnStashFull) is not { } paid)
+            {
+                reason = modReturnStashFull ? "stash_full" : "upgrade_cost_not_met";
+                return null;
+            }
+
+            return (paid, description.NextItemGameAssetId);
         }
     }
 
     /// <summary>
     /// Repairs an item <see cref="RepairItem.Times"/> times, each paid like an offer. The durability never exceeds the item's
-    /// maximum. Returns null with the reason when the item has no repair or no damage, or the player cannot pay.
+    /// maximum. Returns null with the reason when the item has no repair or no damage, the player cannot pay, or the stash
+    /// has no room for the mods of a weapon paid with.
     /// </summary>
     private PlayerInventory? Repair(PlayerInventory inventory, RepairItem repair, HashSet<string> consumed, string etag, long updatedAt, out string rejection)
     {
@@ -121,11 +131,11 @@ internal sealed partial class InventoryRules
             return null;
         }
 
-        rejection = "repair_cost_not_met";
         ItemAssetAmount[] cost = [.. description.CostPackage.CostItems.Select(price => new ItemAssetAmount(price.GameAssetId, price.Amount))];
-        if (PayCost(inventory, new ItemAmountsOfferCost(cost), repair.Times, repair.Payment?.Items, consumed, etag, updatedAt) is not { } paid
+        if (PayCost(inventory, new ItemAmountsOfferCost(cost), repair.Times, repair.Payment?.Items, consumed, etag, updatedAt, out bool modReturnStashFull) is not { } paid
             || Find(paid, repair.ItemInstanceId) is not var (area, damaged))
         {
+            rejection = modReturnStashFull ? "stash_full" : "repair_cost_not_met";
             return null;
         }
 
