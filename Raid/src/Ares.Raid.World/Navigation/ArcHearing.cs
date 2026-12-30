@@ -61,19 +61,23 @@ public static class ArcHearing
         ArcNoiseEvent? activeInvestigation = null)
     {
         ArgumentNullException.ThrowIfNull(events);
+        if (!IsFinite(listenerPosition))
+        {
+            return null;
+        }
 
         ArcNoiseEvent? best = null;
         double bestDistSq = double.PositiveInfinity;
 
         foreach (ArcNoiseEvent candidate in events)
         {
-            if (candidate.RadiusCm <= 0)
+            if (!double.IsFinite(candidate.RadiusCm) || candidate.RadiusCm <= 0 || !double.IsFinite(candidate.Timestamp))
             {
                 continue;
             }
 
             double distSq = DistanceSquared(listenerPosition, candidate.Origin);
-            if (distSq > candidate.RadiusCm * candidate.RadiusCm)
+            if (!double.IsFinite(distSq) || distSq > candidate.RadiusCm * candidate.RadiusCm)
             {
                 continue;
             }
@@ -98,11 +102,14 @@ public static class ArcHearing
         }
 
         double activeDistSq = DistanceSquared(listenerPosition, activeInvestigation.Origin);
-        bool overrides = CompareRank(best, bestDistSq, activeInvestigation, activeDistSq) < 0;
+        bool overrides = !double.IsFinite(activeDistSq) || !double.IsFinite(activeInvestigation.Timestamp)
+            || CompareRank(best, bestDistSq, activeInvestigation, activeDistSq) < 0;
         return overrides
             ? new ArcHearingDecision(best, Math.Sqrt(bestDistSq), OverridesPatrol: true)
             : new ArcHearingDecision(activeInvestigation, Math.Sqrt(activeDistSq), OverridesPatrol: false);
     }
+
+    private static bool IsFinite(Vector3D point) => double.IsFinite(point.X) && double.IsFinite(point.Y) && double.IsFinite(point.Z);
 
     private static int CompareRank(ArcNoiseEvent left, double leftDistSq, ArcNoiseEvent right, double rightDistSq)
     {

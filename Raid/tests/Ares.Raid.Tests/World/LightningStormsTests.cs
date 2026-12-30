@@ -172,6 +172,39 @@ public sealed class LightningStormsTests
         Assert.Empty(Announced(Storms(rules with { Fossil = null }, [player]), 45));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Advance_ignores_non_finite_and_backward_timestamps_without_poisoning_schedule(double badTime)
+    {
+        LightningStorms storms = Storms(s_aimed with { MostStorms = 2, PlayerChance = 0 }, [Player(1)]);
+        Assert.Empty(storms.Advance(badTime));
+        Assert.Equal(0, storms.Count);
+
+        Assert.Empty(storms.Advance(0));
+        Assert.Empty(storms.Advance(1));
+        Assert.Equal(1, storms.Count);
+
+        // Non-finite and backward times must not break the next valid tick.
+        Assert.Empty(storms.Advance(badTime));
+        Assert.Empty(storms.Advance(0.5));
+        Assert.Empty(storms.Advance(2));
+        Assert.Equal(2, storms.Count);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(-5.0)]
+    public void Invalid_respite_clamps_to_zero_frames_instead_of_wrapping(double badRespite)
+    {
+        LightningTarget player = Player(1) with { Respite = badRespite };
+        List<LightningBolt> bolts = Announced(Storms(s_aimed with { MostStorms = 1, StrikeSpreadSeconds = 0 }, [player]), 20);
+        Assert.NotEmpty(bolts);
+        Assert.All(bolts, bolt => Assert.Equal((byte)0, Assert.Single(bolt.Strikes).Frames));
+    }
+
     private static LightningTarget Player(long id) => new(id, id, new Vector3D(20000, 20000, 100), default, 0, 1000, false, 0);
 
     private static LightningStorms Storms(LightningStorm rules, IReadOnlyList<LightningTarget> players) => new(rules, [], null, () => players, () => [], 3);

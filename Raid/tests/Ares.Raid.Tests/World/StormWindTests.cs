@@ -217,6 +217,25 @@ public sealed class StormWindTests
         Assert.Equal(crouched, state.OnCrouchedCapsule);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_time_and_invalid_step_inputs_do_not_poison_wind_math(double badValue)
+    {
+        StormWind wind = Wind(s_steady);
+        Vector3D push = new(1, 0, 0);
+        Vector3D velocity = new(100, 200, -50);
+
+        Assert.False(wind.StrongAt(badValue));
+        Assert.False(wind.On(default, false, badValue).Blows);
+        Assert.Equal(velocity, StormWind.InAir(velocity, push, badValue));
+        Assert.Equal(velocity, StormWind.InAir(velocity, push, 0));
+        Assert.Equal(velocity, StormWind.InAir(velocity, push, -0.5));
+        Assert.Equal(400, StormWind.GroundSpeed(400, new Vector3D(badValue, 0, 0), push));
+        Assert.Equal(velocity, StormWind.SlideInput(velocity, new Vector3D(badValue, 0, 0)));
+    }
+
     private static StormWind Wind(WindExposure exposure) => new(exposure, new IndoorSpaces([s_house], []), Seed);
 
     private static FloatCurveKey Key(float time, float value) => new(time, value, CurveInterpolation.Linear, 0, 0);
