@@ -150,4 +150,64 @@ public sealed class TrapAndCoilEdgeTests
 
         config.Validate();
     }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void TeslaCoilTrap_RejectsNonFinitePlacedAtAndIgnoresNonFiniteNow(double badTime)
+    {
+        TeslaCoilTrapConfig config = new(
+            RangeCm: 500,
+            MaxTargets: 2,
+            CooldownSeconds: 3.0,
+            StunDurationSeconds: 1.5,
+            StunThrust: 0.25,
+            InitialCharges: 2);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new TeslaCoilTrap(1, new Vector3D(0, 0, 0), config, badTime));
+
+        TeslaCoilTrap trap = new(1, new Vector3D(0, 0, 0), config, placedAt: 10.0);
+        TeslaCoilTarget target = new(ArcIndex: 7, Position: new Vector3D(100, 0, 0));
+        List<int> stunned = [];
+
+        Assert.Null(trap.TryDischarge(badTime, [target], (arcIndex, _, _) => stunned.Add(arcIndex)));
+        Assert.Empty(stunned);
+        Assert.Equal(2, trap.RemainingCharges);
+        Assert.Equal(TeslaCoilTrapPhase.Armed, trap.Phase);
+
+        TeslaCoilDischarge? first = trap.TryDischarge(10.0, [target], (arcIndex, _, _) => stunned.Add(arcIndex));
+        Assert.NotNull(first);
+        Assert.Equal(TeslaCoilTrapPhase.Cooldown, trap.Phase);
+
+        trap.Advance(badTime);
+        Assert.Equal(TeslaCoilTrapPhase.Cooldown, trap.Phase);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void TeslaCoilTrap_IgnoresTargetsWithNonFiniteCoordinates(double badCoord)
+    {
+        TeslaCoilTrapConfig config = new(
+            RangeCm: 500,
+            MaxTargets: 2,
+            CooldownSeconds: 3.0,
+            StunDurationSeconds: 1.5,
+            StunThrust: 0.25,
+            InitialCharges: 2);
+
+        TeslaCoilTrap trap = new(1, new Vector3D(0, 0, 0), config, placedAt: 0.0);
+        TeslaCoilTarget[] candidates =
+        [
+            new(ArcIndex: 1, Position: new Vector3D(badCoord, 0, 0)),
+            new(ArcIndex: 2, Position: new Vector3D(100, 0, 0)),
+        ];
+
+        TeslaCoilDischarge? discharge = trap.TryDischarge(0.0, candidates, (_, _, _) => { });
+        Assert.NotNull(discharge);
+        Assert.Equal([2], discharge.TargetArcIndices);
+    }
 }

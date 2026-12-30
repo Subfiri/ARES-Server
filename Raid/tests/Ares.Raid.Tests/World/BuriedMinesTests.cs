@@ -112,6 +112,31 @@ public sealed class BuriedMinesTests
         none.Advance(1, () => throw new InvalidOperationException("nobody is asked for"));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_world_times_are_ignored(double badWorld)
+    {
+        Assert.Null(_mines.Lay(s_place, new Rotator(0, 45, 0), badWorld));
+        Assert.Empty(_mines.All);
+
+        BuriedMine mine = Lay();
+        _visitors.Add(At(0));
+        Advance(badWorld);
+        Assert.Equal(StepOnMineState.Armed, State(mine));
+        Assert.Equal(0, _mines.All[mine.Index].Since);
+
+        Assert.False(_mines.Disarm(mine.Index, badWorld));
+        Assert.Equal(StepOnMineState.Armed, State(mine));
+
+        _mines.Hit(mine.Index, Health, badWorld);
+        Assert.Equal(Health, _mines.All[mine.Index].Health);
+        Assert.Equal(StepOnMineState.Armed, State(mine));
+
+        Assert.False(_mines.Present(mine.Index, badWorld));
+    }
+
     private static StepOnMine Mine() => new("/Game/Synthetic/Mine.Mine_C", Countdown, Health, new MineTouch(new Vector3D(0, 0, 60), 55, 100),
         new BunkerInteraction(StandardInteractionType.Hold, 3, 0.5, null), new HuskPlace(default, 0), new BlastArea("Area", 300, [], Occluded: true), default,
         new ArcAttackDamage(ArcDamageType.Explosive, 30));

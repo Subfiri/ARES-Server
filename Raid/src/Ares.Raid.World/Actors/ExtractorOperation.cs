@@ -54,6 +54,11 @@ internal sealed class ExtractorOperation
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         bool changed = false;
         double landsAt = _descendsAt + _design.LandingSeconds;
         if (_state == LandedExtractorState.Landing && world >= landsAt - ExtractorClasses.NearLandingSeconds)
@@ -105,7 +110,7 @@ internal sealed class ExtractorOperation
     /// <returns>Whether they breach it: false when they search it. Null when they can do neither.</returns>
     public bool? TryHold(int hatch, long player, double holdStartsAt, double volume, double world)
     {
-        if (!Free(hatch))
+        if (!double.IsFinite(holdStartsAt) || !double.IsFinite(volume) || !double.IsFinite(world) || !Free(hatch))
         {
             return null;
         }
@@ -128,7 +133,7 @@ internal sealed class ExtractorOperation
     /// <param name="world">Server world time.</param>
     public void Open(int hatch, double world)
     {
-        if (_rockets[hatch] is not { OpenedAt: null } rocket)
+        if (!double.IsFinite(world) || _rockets[hatch] is not { OpenedAt: null } rocket)
         {
             return;
         }
@@ -164,6 +169,11 @@ internal sealed class ExtractorOperation
     /// <param name="world">Server world time.</param>
     public void Release(int hatch, long player, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         Rocket rocket = _rockets[hatch];
         if (rocket.Hold is not { } hold || hold.Player != player)
         {
@@ -189,6 +199,11 @@ internal sealed class ExtractorOperation
     /// <param name="world">Server world time.</param>
     public void ReleaseAll(long player, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int hatch = 0; hatch < _rockets.Length; hatch++)
         {
             Release(hatch, player, world);

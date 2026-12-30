@@ -44,7 +44,7 @@ public sealed class BuriedMines(StepOnMine? mine)
     /// <returns>The mine, or null when the raid knows of none.</returns>
     public BuriedMine? Lay(Vector3D location, Rotator rotation, double world)
     {
-        if (mine is null)
+        if (mine is null || !double.IsFinite(world))
         {
             return null;
         }
@@ -60,7 +60,7 @@ public sealed class BuriedMines(StepOnMine? mine)
     public void Advance(double world, Func<IReadOnlyList<MineVisitor>> visitors)
     {
         ArgumentNullException.ThrowIfNull(visitors);
-        if (mine is null || !_mines.Exists(laid => laid.Live))
+        if (!double.IsFinite(world) || mine is null || !_mines.Exists(laid => laid.Live))
         {
             return;
         }
@@ -87,7 +87,7 @@ public sealed class BuriedMines(StepOnMine? mine)
     /// <returns>False when it was not live any more.</returns>
     public bool Disarm(int index, double world)
     {
-        if (!_mines[index].Live)
+        if (!double.IsFinite(world) || !_mines[index].Live)
         {
             return false;
         }
@@ -103,7 +103,7 @@ public sealed class BuriedMines(StepOnMine? mine)
     public void Hit(int index, double damage, double world)
     {
         BuriedMine hit = _mines[index];
-        if (!double.IsFinite(damage) || damage <= 0 || !(hit.Live || hit.State == StepOnMineState.Disarmed))
+        if (!double.IsFinite(world) || !double.IsFinite(damage) || damage <= 0 || !(hit.Live || hit.State == StepOnMineState.Disarmed))
         {
             return;
         }
@@ -132,7 +132,8 @@ public sealed class BuriedMines(StepOnMine? mine)
     /// <param name="world">Raid world time.</param>
     /// <returns>True while they do.</returns>
     public bool Present(int index, double world) =>
-        _mines[index].State is not (StepOnMineState.Detonated or StepOnMineState.Destroyed) || world < _mines[index].Since + GoneAfter;
+        double.IsFinite(world)
+        && (_mines[index].State is not (StepOnMineState.Detonated or StepOnMineState.Destroyed) || world < _mines[index].Since + GoneAfter);
 
     // Two upright capsules, taken as cylinders.
     private static bool Touches(MineTouch touch, BuriedMine laid, MineVisitor raider)
