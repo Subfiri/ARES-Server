@@ -107,7 +107,9 @@ public static class DodgeRollMovement
         {
             double squared = (velocity.X * velocity.X) + (velocity.Y * velocity.Y) + (velocity.Z * velocity.Z);
             double length = Math.Sqrt(squared);
-            direction = squared >= DodgeRollParameters.DirectionTolerance ? new Vector3D(velocity.X / length, velocity.Y / length, velocity.Z / length) : default;
+            direction = double.IsFinite(squared) && squared >= DodgeRollParameters.DirectionTolerance
+                ? new Vector3D(velocity.X / length, velocity.Y / length, velocity.Z / length)
+                : default;
         }
 
         if (direction == default)
@@ -116,7 +118,9 @@ public static class DodgeRollMovement
         }
 
         double horizontal = Math.Sqrt((direction.X * direction.X) + (direction.Y * direction.Y));
-        Vector3D flat = horizontal > 0 ? new Vector3D(direction.X / horizontal, direction.Y / horizontal, 0) : new Vector3D(Math.Cos(facing), Math.Sin(facing), 0);
+        Vector3D flat = double.IsFinite(horizontal) && horizontal > 0
+            ? new Vector3D(direction.X / horizontal, direction.Y / horizontal, 0)
+            : new Vector3D(Math.Cos(facing), Math.Sin(facing), 0);
         return new DodgeRollState(kind, flat);
     }
 

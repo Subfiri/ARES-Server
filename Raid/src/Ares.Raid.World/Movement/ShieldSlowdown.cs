@@ -16,9 +16,10 @@ public readonly record struct ShieldSlowdown(float Run, float Sprint)
     /// <returns>The effect.</returns>
     public static ShieldSlowdown Of(ShieldDefinition? shield, double share = 1)
     {
+        double clampedShare = double.IsFinite(share) ? Math.Clamp(share, 0, 1) : 1;
         return shield is null ? None : new ShieldSlowdown(Felt(shield.RunSpeedMultiplier), Felt(shield.SprintSpeedMultiplier));
 
-        float Felt(double multiplier) => (float)(1 - ((1 - multiplier) * share));
+        float Felt(double multiplier) => double.IsFinite(multiplier) ? (float)(1 - ((1 - multiplier) * clampedShare)) : 1f;
     }
 
     /// <summary>The speed attributes of a character with this shield.</summary>

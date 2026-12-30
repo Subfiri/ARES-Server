@@ -28,7 +28,11 @@ public static class ReportedSpeed
     /// <returns>The velocity.</returns>
     public static Vector3D Follow(Vector3D own, Vector3D? earlier, Vector3D? before, Vector3D last, double step, double reach)
     {
-        if (earlier is not { } first || before is not { } second)
+        if (!double.IsFinite(step) || step < 0 || !double.IsFinite(reach) || reach < 0
+            || earlier is not { } first || before is not { } second
+            || !double.IsFinite(first.X) || !double.IsFinite(first.Y)
+            || !double.IsFinite(second.X) || !double.IsFinite(second.Y)
+            || !double.IsFinite(last.X) || !double.IsFinite(last.Y))
         {
             return own;
         }
