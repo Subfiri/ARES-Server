@@ -90,13 +90,21 @@ public static class ScrambleMovement
     /// <returns>The pushed velocity and the state with the force built up.</returns>
     public static (Vector3D Velocity, ScrambleStatus Status) Push(ScrambleStatus status, Vector3D groundNormal, double seconds, Vector3D velocity)
     {
-        if (status.State != ScrambleState.Tumbling && status is not { State: ScrambleState.Decaying, DecayTimer: 0 })
+        if ((status.State != ScrambleState.Tumbling && status is not { State: ScrambleState.Decaying, DecayTimer: 0 })
+            || !double.IsFinite(seconds) || seconds <= 0
+            || !double.IsFinite(groundNormal.X) || !double.IsFinite(groundNormal.Y) || !double.IsFinite(groundNormal.Z))
         {
             return (velocity, status);
         }
 
         double slope = DownedMovement.SlopeDegrees(groundNormal);
-        double force = Math.Min(status.Force + (seconds * ScrambleParameters.ForceBuildUpRate * Math.Max(ScrambleParameters.MinimumBuildUpShare, slope / ScrambleParameters.TumbleForceHighDegrees)), 1);
+        if (!double.IsFinite(slope))
+        {
+            return (velocity, status);
+        }
+
+        double currentForce = double.IsFinite(status.Force) ? Math.Clamp(status.Force, 0, 1) : 0;
+        double force = Math.Min(currentForce + (seconds * ScrambleParameters.ForceBuildUpRate * Math.Max(ScrambleParameters.MinimumBuildUpShare, slope / ScrambleParameters.TumbleForceHighDegrees)), 1);
         double share = Math.Clamp((slope - ScrambleParameters.TumbleForceLowDegrees) / (ScrambleParameters.TumbleForceHighDegrees - ScrambleParameters.TumbleForceLowDegrees), 0, 1);
         double strength = ScrambleParameters.MinimumTumbleForce + (share * (ScrambleParameters.MaximumTumbleForce - ScrambleParameters.MinimumTumbleForce));
         Vector3D direction = Unit(groundNormal with { Z = -groundNormal.Z });
