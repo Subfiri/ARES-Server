@@ -73,8 +73,8 @@ internal sealed class DeployableTrapReader(ItemSources sources, ItemClasses clas
 
         PropertyBag? health = Component(actor, "HealthWorldItemComponent");
         const string HealthScript = "UHealthWorldItemComponent";
-        double? maxHealth = health is not null ? sources.Number(health, HealthScript, "MaxHealth") : null;
-        bool? friendlyFire = health is not null ? sources.Flag(health, HealthScript, "bFriendlyFire", false) : null;
+        double? maxHealth = health is not null && health.Contains("MaxHealth") ? sources.Number(health, HealthScript, "MaxHealth") : null;
+        bool? friendlyFire = health is not null && health.Contains("bFriendlyFire") ? sources.Flag(health, HealthScript, "bFriendlyFire", false) : null;
 
         return new DeployableTrapDefinition(
             item.Row.TechnicalName,
