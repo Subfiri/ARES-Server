@@ -46,6 +46,9 @@ public sealed class WorldGasClouds(Action<RaidGasCloud> dose)
         return cloud;
     }
 
+    /// <summary>Removes all live gas clouds during world teardown without applying further doses.</summary>
+    public void Clear() => _live.Clear();
+
     /// <summary>Lets the clouds have their effect up to a time, and takes away those that are over.</summary>
     /// <param name="world">Raid world time.</param>
     public void Advance(double world)

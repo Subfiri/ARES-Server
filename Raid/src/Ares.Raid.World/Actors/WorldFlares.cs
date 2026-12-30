@@ -154,6 +154,14 @@ public sealed class WorldFlares
         return flare;
     }
 
+    /// <summary>Clears all active and recorded flares and cooldowns during world teardown.</summary>
+    public void Clear()
+    {
+        _flares.Clear();
+        _lastFired.Clear();
+        _events.Clear();
+    }
+
     /// <summary>Launches the flares whose launch time has come, from where their launcher is then.</summary>
     /// <param name="now">Raid clock.</param>
     public void Advance(double now)

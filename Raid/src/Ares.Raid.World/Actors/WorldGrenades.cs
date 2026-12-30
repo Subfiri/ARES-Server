@@ -267,6 +267,17 @@ public sealed class WorldGrenades(
         return new Vector3D(spin.X * kept, spin.Y * kept, spin.Z * kept);
     }
 
+    /// <summary>Retires all live grenades during world teardown without detonating them.</summary>
+    public void Clear()
+    {
+        foreach (RaidGrenade grenade in _all.Where(grenade => grenade is { Detonated: false, Expired: false }))
+        {
+            grenade.Expired = true;
+            grenade.Velocity = default;
+            grenade.Ball = null;
+        }
+    }
+
     /// <summary>Advances live grenades to <paramref name="now"/> using fixed-step <see cref="BouncingBall"/> motion and detonates expired fuses.</summary>
     /// <param name="now">Current raid world time in seconds.</param>
     public void Tick(double now)

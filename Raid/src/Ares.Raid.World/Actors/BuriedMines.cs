@@ -115,6 +115,13 @@ public sealed class BuriedMines(StepOnMine? mine)
         }
     }
 
+    /// <summary>Clears all buried mines and pending blasts during world teardown.</summary>
+    public void Clear()
+    {
+        _mines.Clear();
+        _blasts.Clear();
+    }
+
     /// <summary>Takes a mine that went off since the last call, the oldest first.</summary>
     /// <param name="blast">The mine.</param>
     /// <returns>Whether there was one.</returns>
