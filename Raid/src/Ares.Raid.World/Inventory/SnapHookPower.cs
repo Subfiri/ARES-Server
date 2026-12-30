@@ -78,7 +78,7 @@ internal sealed class SnapHookPower(GameDataSet data)
     /// <returns>Whether power changed.</returns>
     internal bool Consume(double amount, uint frame)
     {
-        if (amount <= 0 || Power <= 0)
+        if (!double.IsFinite(amount) || amount <= 0 || Power <= 0)
         {
             return false;
         }
@@ -130,6 +130,11 @@ internal sealed class SnapHookPower(GameDataSet data)
     /// <param name="frame">The input frame.</param>
     internal void Spend(double cost, uint frame)
     {
+        if (!double.IsFinite(cost) || cost <= 0)
+        {
+            return;
+        }
+
         Power = Math.Max(0, Power - cost);
         _unpausedPower = Power;
         _powerByFrame[frame] = Power;

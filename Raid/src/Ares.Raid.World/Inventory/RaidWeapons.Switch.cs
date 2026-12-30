@@ -84,14 +84,19 @@ public sealed partial class RaidWeapons
         Held? shown = leg.To.Item == leg.Target.Item && leg.To.Node == leg.Target.Node ? null : leg.Target;
         if (frame < leg.DrawStart)
         {
+            ulong elapsed = (ulong)(frame - leg.Start) * PawnBlackboard.TimePerTick;
             return new HandState(leg.From, leg.Target, leg.From, leg.OffhandPuttingAway, leg.LastWanted, WeaponProtocol.EquipPhaseUnequipping,
-                leg.UnequipUnits - ((ulong)(frame - leg.Start) * PawnBlackboard.TimePerTick));
+                elapsed < leg.UnequipUnits ? leg.UnequipUnits - elapsed : 0);
         }
 
-        return frame < leg.End
-            ? new HandState(leg.To, shown, leg.From, leg.OffhandAfter, leg.LastWanted, WeaponProtocol.EquipPhaseEquipping,
-                leg.EquipUnits - ((ulong)(frame - leg.DrawStart) * PawnBlackboard.TimePerTick))
-            : new HandState(leg.To, shown, leg.From, leg.OffhandAfter, leg.LastWanted, WeaponProtocol.EquipPhaseIdle, 0);
+        if (frame < leg.End)
+        {
+            ulong elapsed = (ulong)(frame - leg.DrawStart) * PawnBlackboard.TimePerTick;
+            return new HandState(leg.To, shown, leg.From, leg.OffhandAfter, leg.LastWanted, WeaponProtocol.EquipPhaseEquipping,
+                elapsed < leg.EquipUnits ? leg.EquipUnits - elapsed : 0);
+        }
+
+        return new HandState(leg.To, shown, leg.From, leg.OffhandAfter, leg.LastWanted, WeaponProtocol.EquipPhaseIdle, 0);
     }
 
     /// <summary>The leg under way at a frame (started and not yet idle), if any.</summary>
