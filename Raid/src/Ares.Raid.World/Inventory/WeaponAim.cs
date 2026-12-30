@@ -36,12 +36,17 @@ public readonly record struct WeaponAim(Vector3D From, Vector3D Target, Vector3D
     /// <returns>The aim.</returns>
     public static WeaponAim Of(Vector3D feet, Vector3D barrel, Vector3D camera, double yaw, double pitch, double distance, (double Yaw, double Pitch) sway = default)
     {
-        Vector3D forward = Facing(yaw, pitch);
-        Vector3D eye = CameraPlace(feet, camera, yaw);
-        Vector3D target = Moved(eye, forward, distance);
+        double safeYaw = double.IsFinite(yaw) ? yaw : 0;
+        double safePitch = double.IsFinite(pitch) ? pitch : 0;
+        double safeDistance = double.IsFinite(distance) && distance > 0 ? distance : 0;
+        (double swayYaw, double swayPitch) = (double.IsFinite(sway.Yaw) ? sway.Yaw : 0, double.IsFinite(sway.Pitch) ? sway.Pitch : 0);
 
-        Vector3D muzzle = Along(feet, barrel, yaw);
-        (double shotYaw, double shotPitch) = Heading(muzzle, target) ?? (yaw, pitch);
+        Vector3D forward = Facing(safeYaw, safePitch);
+        Vector3D eye = CameraPlace(feet, camera, safeYaw);
+        Vector3D target = Moved(eye, forward, safeDistance);
+
+        Vector3D muzzle = Along(feet, barrel, safeYaw);
+        (double shotYaw, double shotPitch) = Heading(muzzle, target) ?? (safeYaw, safePitch);
         Vector3D direction = Facing(shotYaw, shotPitch);
         double level = (direction.X * direction.X) + (direction.Y * direction.Y);
         double back = level < 1e-6 ? 0 : (((feet.X - muzzle.X) * direction.X) + ((feet.Y - muzzle.Y) * direction.Y)) / level;
@@ -49,8 +54,8 @@ public readonly record struct WeaponAim(Vector3D From, Vector3D Target, Vector3D
 
         // A target behind the barrel, such as a wall the character stands against, leaves the control rotation.
         return (direction.X * forward.X) + (direction.Y * forward.Y) + (direction.Z * forward.Z) < 0
-            ? new WeaponAim(from, from, Facing(yaw + sway.Yaw, pitch + sway.Pitch))
-            : new WeaponAim(from, target, Facing(shotYaw + sway.Yaw, shotPitch + sway.Pitch));
+            ? new WeaponAim(from, from, Facing(safeYaw + swayYaw, safePitch + swayPitch))
+            : new WeaponAim(from, target, Facing(shotYaw + swayYaw, shotPitch + swayPitch));
     }
 
     /// <summary>Where the camera is, which counts only so far from the character.</summary>
@@ -60,9 +65,13 @@ public readonly record struct WeaponAim(Vector3D From, Vector3D Target, Vector3D
     /// <returns>Its place.</returns>
     public static Vector3D CameraPlace(Vector3D feet, Vector3D camera, double yaw)
     {
-        double sideways = Math.Sqrt((camera.X * camera.X) + (camera.Y * camera.Y));
+        double camX = double.IsFinite(camera.X) ? camera.X : 0;
+        double camY = double.IsFinite(camera.Y) ? camera.Y : 0;
+        double camZ = double.IsFinite(camera.Z) ? camera.Z : 0;
+        double safeYaw = double.IsFinite(yaw) ? yaw : 0;
+        double sideways = Math.Sqrt((camX * camX) + (camY * camY));
         double kept = sideways > CameraRadius ? CameraRadius / sideways : 1;
-        return Along(feet, new Vector3D(camera.X * kept, camera.Y * kept, Math.Clamp(camera.Z, -CameraHeight, CameraHeight)), yaw);
+        return Along(feet, new Vector3D(camX * kept, camY * kept, Math.Clamp(camZ, -CameraHeight, CameraHeight)), safeYaw);
     }
 
     /// <summary>
@@ -76,10 +85,12 @@ public readonly record struct WeaponAim(Vector3D From, Vector3D Target, Vector3D
     /// <returns>The direction, a unit vector.</returns>
     public static Vector3D Bash(Vector3D camera, double originHeight, double yaw, double pitch)
     {
-        double followed = Math.Clamp(pitch, double.DegreesToRadians(WeaponBashProtocol.MinimumPitch), double.DegreesToRadians(WeaponBashProtocol.MaximumPitch));
-        Vector3D facing = Facing(yaw, followed);
+        double safeYaw = double.IsFinite(yaw) ? yaw : 0;
+        double safePitch = double.IsFinite(pitch) ? pitch : 0;
+        double followed = Math.Clamp(safePitch, double.DegreesToRadians(WeaponBashProtocol.MinimumPitch), double.DegreesToRadians(WeaponBashProtocol.MaximumPitch));
+        Vector3D facing = Facing(safeYaw, followed);
         Vector3D origin = new(0, 0, originHeight);
-        Vector3D eye = Along(default, camera, yaw);
+        Vector3D eye = Along(default, camera, safeYaw);
         (double x, double y, double z) = (eye.X - origin.X, eye.Y - origin.Y, eye.Z - origin.Z);
         Vector3D target = Moved(eye, facing, WeaponBashProtocol.Reach + Math.Sqrt((x * x) + (y * y) + (z * z)));
         return Heading(origin, target) is { } heading ? Facing(heading.Yaw, heading.Pitch) : facing;
