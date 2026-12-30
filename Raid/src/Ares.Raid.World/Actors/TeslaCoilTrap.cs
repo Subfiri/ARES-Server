@@ -97,6 +97,11 @@ public sealed class TeslaCoilTrap
         ArgumentNullException.ThrowIfNull(config);
         config.Validate();
 
+        if (!double.IsFinite(placedAt))
+        {
+            throw new ArgumentOutOfRangeException(nameof(placedAt), placedAt, "Placed time must be finite.");
+        }
+
         Id = id;
         Location = location;
         Config = config;
@@ -131,6 +136,11 @@ public sealed class TeslaCoilTrap
     /// <summary>Updates cooldown state based on <paramref name="now"/>.</summary>
     public void Advance(double now)
     {
+        if (!double.IsFinite(now))
+        {
+            return;
+        }
+
         if (Phase == TeslaCoilTrapPhase.Cooldown && now >= NextFireAt)
         {
             Phase = RemainingCharges > 0 ? TeslaCoilTrapPhase.Armed : TeslaCoilTrapPhase.Depleted;
@@ -153,7 +163,7 @@ public sealed class TeslaCoilTrap
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(applyEmpStun);
 
-        if (Phase is TeslaCoilTrapPhase.Depleted or TeslaCoilTrapPhase.Removed)
+        if (!double.IsFinite(now) || Phase is TeslaCoilTrapPhase.Depleted or TeslaCoilTrapPhase.Removed)
         {
             return null;
         }
@@ -229,7 +239,7 @@ public sealed class TeslaCoilTrap
             double dy = candidate.Position.Y - Location.Y;
             double dz = candidate.Position.Z - Location.Z;
             double distSq = (dx * dx) + (dy * dy) + (dz * dz);
-            if (distSq <= _rangeSquared)
+            if (double.IsFinite(distSq) && distSq <= _rangeSquared)
             {
                 inRange.Add((candidate.ArcIndex, distSq));
             }
