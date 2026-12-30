@@ -235,6 +235,7 @@ public sealed class DeployableTrapTests
         Assert.NotNull(use);
         Assert.True(use.PutsDown);
         Assert.Equal(coil, use.Trap);
+    }
 
     [Fact]
     public void Firework_box_volley_fires_sequential_rockets_after_remote_trigger()

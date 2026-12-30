@@ -311,7 +311,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
     public bool Disarm(int index, double world)
     {
         RaidMine mine = _mines[index];
-        if (mine.Phase != MinePhase.Standing || mine.IsStationary)
+        if (mine.Phase != MinePhase.Standing || (mine.IsStationary && !mine.IsEmitter))
         {
             return false;
         }
