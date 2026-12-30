@@ -22,7 +22,27 @@ public sealed record FreeLoadoutRules(string Augment, string Shield, IReadOnlyLi
     /// <summary>Picks a kit by weight using <paramref name="nextInt"/> (defaults to <see cref="Random.Shared"/>).</summary>
     public FreeLoadoutKit RollKit(Func<int, int>? nextInt = null)
     {
-        int roll = (nextInt ?? Random.Shared.Next)(Kits.Sum(kit => kit.Weight));
+        if (Kits.Count == 0)
+        {
+            throw new InvalidOperationException("Cannot roll a free loadout kit when Kits is empty.");
+        }
+
+        long total = 0;
+        foreach (FreeLoadoutKit kit in Kits)
+        {
+            if (kit.Weight <= 0)
+            {
+                throw new InvalidOperationException($"Free loadout kit {kit.Weapon} must have a positive weight.");
+            }
+
+            total += kit.Weight;
+            if (total > int.MaxValue)
+            {
+                throw new InvalidOperationException("Total free loadout kit weight exceeds Int32.MaxValue.");
+            }
+        }
+
+        int roll = (nextInt ?? Random.Shared.Next)((int)total);
         foreach (FreeLoadoutKit kit in Kits)
         {
             roll -= kit.Weight;
@@ -57,13 +77,40 @@ internal static class FreeLoadoutContent
 {
     public static FreeLoadoutRules Rules(FreeLoadoutDocument document, Func<string, AresContentException> invalid)
     {
-        if (document.Kits.Count == 0 || document.Kits.Any(kit => kit.Weight <= 0))
+        if (string.IsNullOrWhiteSpace(document.Augment) || string.IsNullOrWhiteSpace(document.Shield))
+        {
+            throw invalid("augment and shield must be named");
+        }
+
+        if (document.Kits is not { Count: > 0 } kits)
         {
             throw invalid("kits needs at least one kit, each with a positive weight");
         }
 
-        return new FreeLoadoutRules(document.Augment, document.Shield,
-            [.. document.Kits.Select(kit => new FreeLoadoutKit(kit.Weapon, Items(kit.Backpack), Items(kit.QuickUse), kit.Weight))]);
+        long totalWeight = 0;
+        List<FreeLoadoutKit> resolved = new(kits.Count);
+        foreach (FreeLoadoutKitDocument? kit in kits)
+        {
+            if (kit is null || kit.Weight <= 0)
+            {
+                throw invalid("kits needs at least one kit, each with a positive weight");
+            }
+
+            if (string.IsNullOrWhiteSpace(kit.Weapon))
+            {
+                throw invalid("every kit must name a weapon");
+            }
+
+            totalWeight += kit.Weight;
+            if (totalWeight > int.MaxValue)
+            {
+                throw invalid("the total weight of kits must fit in a 32-bit integer");
+            }
+
+            resolved.Add(new FreeLoadoutKit(kit.Weapon, Items(kit.Backpack, "backpack", invalid), Items(kit.QuickUse, "quickUse", invalid), kit.Weight));
+        }
+
+        return new FreeLoadoutRules(document.Augment, document.Shield, resolved);
     }
 
     public static void Check(FreeLoadoutRules rules, GameDataSet data, LoadoutDefinitions items, Func<string, AresContentException> invalid)
@@ -102,6 +149,24 @@ internal static class FreeLoadoutContent
         }
     }
 
-    private static IReadOnlyList<FreeLoadoutItem> Items(IReadOnlyList<FreeLoadoutItemDocument> items) =>
-        [.. items.Select(item => new FreeLoadoutItem(item.Item, item.Quantity))];
+    private static IReadOnlyList<FreeLoadoutItem> Items(IReadOnlyList<FreeLoadoutItemDocument>? items, string field, Func<string, AresContentException> invalid)
+    {
+        if (items is null)
+        {
+            throw invalid($"{field} must be a list of items");
+        }
+
+        List<FreeLoadoutItem> resolved = new(items.Count);
+        foreach (FreeLoadoutItemDocument? item in items)
+        {
+            if (item is null || string.IsNullOrWhiteSpace(item.Item))
+            {
+                throw invalid($"{field} must not hold null or unnamed items");
+            }
+
+            resolved.Add(new FreeLoadoutItem(item.Item, item.Quantity));
+        }
+
+        return resolved;
+    }
 }
