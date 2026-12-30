@@ -109,6 +109,26 @@ public sealed class PowerCircuitStatesTests
         Assert.Equal((0, CurrentInteractionState.Idle), (circuits.Get(Relay).Activations, circuits.Get(1).Interaction));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_are_ignored(double badTime)
+    {
+        (PowerCircuitStates circuits, _) = Raid(Pays);
+        Assert.False(circuits.Hold(0, Player, badTime));
+        Assert.Null(circuits.Get(0).Hold);
+        Assert.Equal(CurrentInteractionState.Idle, circuits.Get(0).Interaction);
+
+        Assert.True(circuits.Hold(0, Player, 100));
+        circuits.Advance(badTime);
+        Assert.False(circuits.Get(0).Engaged);
+        Assert.Equal(CurrentInteractionState.Ongoing, circuits.Get(0).Interaction);
+
+        circuits.Advance(104);
+        Assert.True(circuits.Get(0).Engaged);
+    }
+
     private static bool Pays(long player, int device) => true;
 
     private static (PowerCircuitStates Circuits, DoorStates Doors) Raid(Func<long, int, bool> pay)

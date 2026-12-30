@@ -96,7 +96,7 @@ public sealed class PowerCircuitStates
     /// <returns>Whether the player uses it now.</returns>
     public bool Hold(int device, long player, double at)
     {
-        if (!Present(device) || _states[device].Interaction != CurrentInteractionState.Idle)
+        if (!double.IsFinite(at) || !Present(device) || _states[device].Interaction != CurrentInteractionState.Idle)
         {
             return false;
         }
@@ -124,6 +124,11 @@ public sealed class PowerCircuitStates
     /// <param name="world">Server world time, in seconds.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int device = 0; device < _devices.Switches; device++)
         {
             if (_states[device].Hold is not { } hold || world < _devices.Switch(device).Interaction.EndsAt(hold.PressedAt))

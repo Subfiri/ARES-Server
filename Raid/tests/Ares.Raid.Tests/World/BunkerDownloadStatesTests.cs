@@ -168,6 +168,28 @@ public sealed class BunkerDownloadStatesTests
         Assert.Equal((true, true, false, false), (consoles.Loud(0, 104), consoles.Loud(0, 148), consoles.Loud(0, 149), consoles.Loud(1, 104)));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_are_ignored(double badTime)
+    {
+        BunkerDownloadStates consoles = Raid();
+        Assert.False(Use(consoles, BunkerDownloadRole.Start, Player, badTime));
+        Assert.Null(consoles.Consoles[0].Hold);
+        Assert.Equal(CurrentInteractionState.Idle, consoles.Consoles[0].Interaction(BunkerDownloadRole.Start));
+
+        Assert.True(Use(consoles, BunkerDownloadRole.Start, Player, 100));
+        consoles.Advance(badTime);
+        Assert.Equal(BunkerDownloadState.Idle, consoles.Consoles[0].State);
+        Assert.NotNull(consoles.Consoles[0].Hold);
+
+        consoles.Advance(104);
+        Assert.Equal(BunkerDownloadState.Download, consoles.Consoles[0].State);
+        Assert.False(consoles.Loud(0, badTime));
+        Assert.True(consoles.Loud(0, 104));
+    }
+
     private static HiddenBunker Bunker() => new(Layer, new BunkerRelay("", "", 4, "", ""), default, 40, default, new BunkerWaves(1, 0, "Table", default), [], Downloads);
 
     private static bool Use(BunkerDownloadStates consoles, BunkerDownloadRole role, long player, double at) =>
