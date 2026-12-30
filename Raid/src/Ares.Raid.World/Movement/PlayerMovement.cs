@@ -186,6 +186,9 @@ public sealed partial class PlayerMovement
     /// <summary>The raid's wind storm, which pushes the character, or null for none.</summary>
     public StormWind? Wind { get; init; }
 
+    /// <summary>Moving grapple targets (such as walking ARCs), or null for static level collision only.</summary>
+    public GrappleTargets? GrappleTargets { get; init; }
+
     /// <summary>
     /// What the client adds to a frame's simulation time to get the raid's world time (<see cref="PawnBlackboard.TimeOffsetField"/>),
     /// by which it reads the wind.
@@ -658,7 +661,7 @@ public sealed partial class PlayerMovement
             input.CameraOffset(frame)), frame);
         bool fireDown = input.Weapon(frame)?.FireDown ?? false;
         _simulation.StepGrapplingHookItem(GrapplingHookControls.From(heldItem?.GrapplingHook, input.Weapon(frame), FlatGroundMovement.Direction(_movement, _yaw), _yaw,
-            input.Pitch(frame) ?? 0), frame);
+            input.Pitch(frame) ?? 0), frame, GrappleTargets);
         bool locked = _air.Unsettled || (input.Weapon(frame + 1)?.FireBlocked ?? false);
         VitalInput vitals = VitalsAt(frame);
         bool down = vitals.Status != VitalStatus.Alive || previous.Downed is { Exited: false };
