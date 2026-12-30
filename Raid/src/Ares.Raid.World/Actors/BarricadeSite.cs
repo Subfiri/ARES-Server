@@ -32,7 +32,7 @@ internal sealed class BarricadeSite(CollisionWorld collision, BarricadeDefinitio
 
         DeployPlacement? inLine = LinedUp(aimed.Place) is { } snapped && Fits(snapped, eyes, range) ? snapped : null;
         DeployPlacement place = inLine ?? aimed.Place;
-        return (inLine is not null || (!collision.IsRaised(aimed.Surface) && Fits(place, eyes, range))) && !arcs(place, Fit.Room)
+        return (inLine is not null || (!BlockedSurface(aimed.Surface) && Fits(place, eyes, range))) && !arcs(place, Fit.Room)
             && (aimed.Ahead || place.Seen(collision, eyes, Fit.Height))
             ? place
             : null;
@@ -43,7 +43,19 @@ internal sealed class BarricadeSite(CollisionWorld collision, BarricadeDefinitio
     /// <param name="eyes">Where the raider looks from now.</param>
     /// <returns>Whether it can.</returns>
     public bool StillAllowed(DeployPlacement place, Vector3D eyes) =>
-        Fits(place, eyes, barricade.Placement.Range + DeployPlacementRules.WhileDeployingLeeway) && !arcs(place, Fit.Room);
+        SurfaceAllowed(place) && Fits(place, eyes, barricade.Placement.Range + DeployPlacementRules.WhileDeployingLeeway) && !arcs(place, Fit.Room);
+
+    // Rejects surfaces belonging to player-placed objects, raid arrivals (capsules/extractors), and lifts.
+    private bool BlockedSurface(CollisionHit hit) => collision.IsRaised(hit) || collision.IsArrival(hit) || collision.IsLift(hit);
+
+    // Re-verifies the ground directly beneath a pending placement so arrivals or lifts moving underneath cancel cleanly.
+    private bool SurfaceAllowed(DeployPlacement place)
+    {
+        Double3 origin = Double3.From(place.Location);
+        Double3 up = Double3.From(place.Rotation.Rotate(new Vector3D(0, 0, 1)));
+        CollisionHit? ground = DeployPlacement.Trace(collision, origin + (up * 10), origin - (up * 10), CollisionComplexity.Simple);
+        return ground is null || (!BlockedSurface(ground.Value) && DeployPlacement.SlopeAllowed(barricade.Placement, ground.Value.Normal.Z));
+    }
 
     // In reach, with room above it, no character on it and ground on both sides.
     private bool Fits(DeployPlacement place, Vector3D eyes, double range)
@@ -71,7 +83,9 @@ internal sealed class BarricadeSite(CollisionWorld collision, BarricadeDefinitio
         Double3 theirs = Nearest(new DeployPlacement(nearest.Location, nearest.Rotation), nearest.Barricade.Fit, aimed);
         Double3 beside = aimed + (theirs - Nearest(place, Fit, theirs));
         CollisionHit? floor = DeployPlacement.Trace(collision, beside + new Double3(0, 0, Barricades.FloorAbove), beside - new Double3(0, 0, Barricades.FloorBelow), CollisionComplexity.Complex);
-        return floor is { } found && !collision.IsRaised(found) ? place with { Location = found.Point } : null;
+        return floor is { } found && !BlockedSurface(found) && DeployPlacement.SlopeAllowed(barricade.Placement, found.Normal.Z)
+            ? place with { Location = found.Point }
+            : null;
     }
 
     private static Double3 Nearest(DeployPlacement place, BarricadeFit fit, Double3 to) => fit.Sockets.Select(socket => At(place, socket)).MinBy(socket => (socket - to).Length());

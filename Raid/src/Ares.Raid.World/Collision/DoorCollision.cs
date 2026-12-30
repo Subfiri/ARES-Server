@@ -126,4 +126,11 @@ public sealed class DoorCollision
             _ => !known || !_states.IsOpen(part.Door),
         };
     }
+
+    /// <summary>Whether a placed body is part of a lift.</summary>
+    /// <param name="placement">Index in <see cref="MapCollision.Placements"/>.</param>
+    /// <returns>True when the placement is a lowered or raised lift part.</returns>
+    public bool IsLift(int placement) =>
+        placement >= 0 && placement < _isPart.Length && _isPart[placement]
+        && _parts[placement].Kind is DoorPartKind.LoweredLift or DoorPartKind.RaisedLift;
 }

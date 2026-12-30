@@ -117,6 +117,68 @@ public sealed class BarricadeSiteTests
         Assert.Equal(allowed, site.StillAllowed(place, new Vector3D(Eyes - away, 0, 0)));
     }
 
+    [Fact]
+    public void It_does_not_go_on_a_steep_slope()
+    {
+        PlacementFlags sight = CollisionChannelMask.Of(CollisionChannel.Visibility);
+        MapCollisionBuilder map = SyntheticMaps.Builder();
+        int cell = map.AddCell("/Game/Cell", []);
+        CollisionBody body = SyntheticMaps.Body("steep", boxes: [SyntheticMaps.Box(new Vector3(3000, 3000, 20))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex };
+        map.AddPlacement(map.AddBody(body), cell, SyntheticMaps.At(Eyes, 0, 0, SyntheticMaps.Rotation(60, 0, 1, 0)), sight);
+        MapCollisionBuilder shapes = SyntheticMaps.Builder();
+        CollisionBody barricadeBody = SyntheticMaps.Body("barricade", boxes: [SyntheticMaps.Box(new Vector3(20, 160, 185))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex };
+        shapes.AddPlacement(shapes.AddBody(barricadeBody), shapes.AddCell(WorldBarricadesTests.Definition.ActorPackage, []), SyntheticMaps.At(0, 0, 185), sight);
+        CollisionWorld world = new(new CollisionTrees(map.Build(), shapes.Build()));
+
+        Assert.Null(new Site(world).Find(default, s_down));
+    }
+
+    [Fact]
+    public void It_does_not_go_on_a_capsule_arrival()
+    {
+        const string CapsulePackage = "/Game/Arrivals/Capsule";
+        PlacementFlags sight = CollisionChannelMask.Of(CollisionChannel.Visibility);
+        MapCollisionBuilder map = SyntheticMaps.Builder();
+        int mapCell = map.AddCell("/Game/Cell", []);
+        CollisionBody ground = SyntheticMaps.Body("ground", boxes: [SyntheticMaps.Box(new Vector3(3000, 3000, 20))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex };
+        map.AddPlacement(map.AddBody(ground), mapCell, SyntheticMaps.At(0, 0, -20), sight);
+
+        MapCollisionBuilder arrivals = SyntheticMaps.Builder();
+        int capsuleCell = arrivals.AddCell(CapsulePackage, []);
+        CollisionBody capsuleBody = SyntheticMaps.Body("capsule", boxes: [SyntheticMaps.Box(new Vector3(200, 200, 20))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex };
+        arrivals.AddPlacement(arrivals.AddBody(capsuleBody), capsuleCell, SyntheticMaps.At(0, 0, -19), sight);
+        CollisionBody barricadeBody = SyntheticMaps.Body("barricade", boxes: [SyntheticMaps.Box(new Vector3(20, 160, 185))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex };
+        arrivals.AddPlacement(arrivals.AddBody(barricadeBody), arrivals.AddCell(WorldBarricadesTests.Definition.ActorPackage, []), SyntheticMaps.At(0, 0, 185), sight);
+
+        CollisionWorld world = new(new CollisionTrees(map.Build(), arrivals.Build()), [], [new Arrival(CapsulePackage, new Vector3D(Eyes, 0, 0), default, () => true)]);
+        _ = world.TakeGone();
+
+        Assert.Null(new Site(world).Find(default, s_down));
+    }
+
+    [Fact]
+    public void It_does_not_go_on_a_lift_part()
+    {
+        PlacementFlags sight = CollisionChannelMask.Of(CollisionChannel.Visibility);
+        MapCollisionBuilder map = SyntheticMaps.Builder();
+        int cell = map.AddCell("/Game/Cell", []);
+        CollisionBody liftBody = SyntheticMaps.Body("lift", boxes: [SyntheticMaps.Box(new Vector3(3000, 3000, 20))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex };
+        map.AddPlacement(map.AddBody(liftBody), cell, SyntheticMaps.At(0, 0, -20), sight);
+        map.MakeDoorPart("Lift_01", DoorPartKind.LoweredLift);
+
+        MapCollisionBuilder shapes = SyntheticMaps.Builder();
+        CollisionBody barricadeBody = SyntheticMaps.Body("barricade", boxes: [SyntheticMaps.Box(new Vector3(20, 160, 185))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex };
+        shapes.AddPlacement(shapes.AddBody(barricadeBody), shapes.AddCell(WorldBarricadesTests.Definition.ActorPackage, []), SyntheticMaps.At(0, 0, 185), sight);
+
+        MapCollision built = map.Build();
+        CollisionWorld world = new(new CollisionTrees(built, shapes.Build()))
+        {
+            Doors = new DoorCollision(built, [], new DoorStates([], [])),
+        };
+
+        Assert.Null(new Site(world).Find(default, s_down));
+    }
+
     private static double ArcRoutesDistance(Vector3D from, Vector3D to) => (Double3.From(from) - Double3.From(to)).Length();
 
     // Where a socket of the made-up barricade is.
