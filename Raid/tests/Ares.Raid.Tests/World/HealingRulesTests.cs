@@ -109,6 +109,59 @@ public sealed class HealingRulesTests
         Assert.Equal(10, repair.AmountAfter(5), Precision);
     }
 
+    [Theory]
+    [InlineData("/Game/Pioneer/Items/Armor/LightBody/BP_Item_Armor_LightBody.BP_Item_Armor_LightBody_C", 40, 0.4, 0.2, 1.0)]
+    [InlineData("/Game/Pioneer/Items/Armor/MediumBody/BP_Item_Armor_MediumBody.BP_Item_Armor_MediumBody_C", 70, 0.425, 0.2, 0.95)]
+    [InlineData("/Game/Pioneer/Items/Armor/HeavyBody/BP_Item_Armor_HeavyBody.BP_Item_Armor_HeavyBody_C", 90, 0.525, 0.15, 0.9)]
+    public void ShieldEquipChargeUpWaitsInitialDelayThenStepsToMax(
+        string itemClass,
+        double maxArmor,
+        double mitigation,
+        double durabilityLoss,
+        double speedMultiplier)
+    {
+        ShieldDefinition shield = new(
+            itemClass,
+            maxArmor,
+            mitigation,
+            durabilityLoss,
+            [ArmorZone.Body, ArmorZone.Head, ArmorZone.Legs],
+            new ShieldChargeUp(2, 0.25, 1),
+            speedMultiplier,
+            speedMultiplier);
+
+        ShieldRepair chargeUp = HealingRules.StartShieldChargeUp(shield, maxArmor - 10);
+
+        Assert.Equal(10, chargeUp.Total, Precision);
+        Assert.Equal(0.5, chargeUp.StepAmount, Precision);
+        Assert.Equal(20, chargeUp.Steps);
+        Assert.Equal(maxArmor, chargeUp.TargetValue, Precision);
+        Assert.Equal(0, chargeUp.StepsDueBy(1.24));
+        Assert.Equal(1, chargeUp.StepsDueBy(1.25));
+        Assert.Equal(0.5, chargeUp.AmountAfter(1), Precision);
+        Assert.Equal(10, chargeUp.AmountAfter(20), Precision);
+        Assert.Equal(maxArmor, RunRepair(chargeUp, maxArmor - 10, maxArmor, [.. Enumerable.Repeat(0.25, 40)]), Precision);
+    }
+
+    [Fact]
+    public void ShieldEquipChargeUpHasZeroStepsWhenAlreadyFull()
+    {
+        ShieldDefinition shield = new(
+            "/Game/Pioneer/Items/Armor/LightBody/BP_Item_Armor_LightBody.BP_Item_Armor_LightBody_C",
+            40,
+            0.4,
+            0.2,
+            [ArmorZone.Body, ArmorZone.Head, ArmorZone.Legs],
+            new ShieldChargeUp(2, 0.25, 1),
+            1,
+            1);
+
+        ShieldRepair chargeUp = HealingRules.StartShieldChargeUp(shield, 40);
+
+        Assert.Equal(0, chargeUp.Total, Precision);
+        Assert.Equal(0, chargeUp.Steps);
+    }
+
     [Fact]
     public void ShieldRepairLastStepTakesWhatIsLeft()
     {
