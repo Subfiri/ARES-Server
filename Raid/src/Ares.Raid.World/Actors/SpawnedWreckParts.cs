@@ -1,4 +1,5 @@
 using Ares.Raid.World.Replication;
+using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
 using Ares.Structs.Net.Replication;
 using Ares.Structs.Net.Session;
@@ -10,7 +11,13 @@ namespace Ares.Raid.World.Actors;
 /// <param name="wrecks">The wrecks.</param>
 /// <param name="firstGuid">Dynamic id of the first wreck.</param>
 /// <param name="stride">Ids each wreck has for itself and its components.</param>
-internal sealed class SpawnedWreckParts(ReplicationContext replication, HuskStates wrecks, ulong firstGuid, ulong stride)
+/// <param name="questComponents">Optional quest-only interactions on each wreck, as (guid offset, component name).</param>
+internal sealed class SpawnedWreckParts(
+    ReplicationContext replication,
+    HuskStates wrecks,
+    ulong firstGuid,
+    ulong stride,
+    Func<int, IReadOnlyList<(ulong Offset, string Component)>>? questComponents = null)
 {
     private const ulong LootStateOffset = 2;
     private const ulong BreachOffset = 4;
@@ -60,6 +67,7 @@ internal sealed class SpawnedWreckParts(ReplicationContext replication, HuskStat
                 new StableSubobjectExport(guid + Search(entry.Index), guid, entry.Item.Container.Interaction, 0),
                 new StableSubobjectExport(guid + Search(entry.Index) + ItemsOffset, guid, entry.Item.Container.Container, 0),
             ]),
+            .. (questComponents?.Invoke(wreck) ?? []).Select(quest => new StableSubobjectExport(guid + quest.Offset, guid, quest.Component, 0)),
         ];
         return Bunches.Exports(new ObjectExports([new DynamicActorExport(guid), .. components]), [.. components.Select(component => component.Guid)]);
     }
@@ -79,6 +87,10 @@ internal sealed class SpawnedWreckParts(ReplicationContext replication, HuskStat
             WreckPart.Items => Search(entry.Container) + ItemsOffset,
             _ => throw new InvalidOperationException($"A wreck has no {entry.Part}"),
         }, entry.Content)),
+        .. shown is null
+            ? (questComponents?.Invoke(wreck) ?? []).Select(quest => new StableSubobjectContent(Guid(wreck) + quest.Offset,
+                replication.Encode(ClassPaths.StandardInteractionComponent, new Dictionary<string, object?> { [PropertyNames.InteractionAccess] = (ulong)InteractionAccess.AllowedById })))
+            : [],
     ];
 
     private static ulong Search(int container) => FirstSearchOffset + (SearchStride * (ulong)container);

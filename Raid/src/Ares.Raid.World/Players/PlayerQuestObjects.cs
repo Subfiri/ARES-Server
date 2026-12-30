@@ -33,6 +33,9 @@ internal sealed class PlayerQuestObjects : ITimedFamily, IHeldDevices<ulong>
     // The goals the listed interactions are for (RaidQuests.Revision); null while the list may be out of date.
     private int? _goals;
 
+    // The crashed ARCs the client had when the list was last checked.
+    private int _crashedArcs;
+
     // The player's use of an object: when it is done, and the time of the newest input it was followed to (raid world time).
     private DeviceHold<ulong> _hold = new();
     private double _done;
@@ -116,7 +119,7 @@ internal sealed class PlayerQuestObjects : ITimedFamily, IHeldDevices<ulong>
     public bool NeedsFreeHands(IPlayerChannelsContext player, ulong target) => Knows(player, target);
 
     /// <inheritdoc />
-    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) => Find(player, target) is { } use && Named(use);
+    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) => Find(player, target) is { } use && Named(player, use);
 
     /// <inheritdoc />
     public bool HoldsFrames(IPlayerChannelsContext player) => _hold.Running;
@@ -197,6 +200,12 @@ internal sealed class PlayerQuestObjects : ITimedFamily, IHeldDevices<ulong>
             _links.Set(index, new ObjectLink(ActorChannelStage.Exporting, channel, [.. catalog.ExportBunches(index).Select(sender.Queue)]));
         }
 
+        if (_crashedArcs != player.CrashedArcsReady)
+        {
+            _crashedArcs = player.CrashedArcsReady;
+            _goals = null;
+        }
+
         if (_goals != player.Raid.Quests.Revision && ShowUsable(player, sender))
         {
             _goals = player.Raid.Quests.Revision;
@@ -212,7 +221,9 @@ internal sealed class PlayerQuestObjects : ITimedFamily, IHeldDevices<ulong>
         ulong[] usable =
         [
             .. player.Raid.Quests.Uses(player.Member.Id)
-                .SelectMany(goal => catalog.For(goal.Goal.Target).Where(use => Named(use) && player.Raid.CountsUse(goal, use)).Index())
+                .SelectMany(goal => catalog.For(goal.Goal.Target)
+                    .Concat(player.Raid.CrashedArcCatalog?.QuestUsesFor(goal.Goal.Target) ?? [])
+                    .Where(use => Named(player, use) && player.Raid.CountsUse(goal, use)).Index())
                 .OrderBy(use => use.Index).ThenBy(use => use.Item.Id)
                 .Select(use => use.Item.Id).Distinct().Take(PropertyCodec.MaxArrayElements).Order(),
         ];
@@ -235,10 +246,16 @@ internal sealed class PlayerQuestObjects : ITimedFamily, IHeldDevices<ulong>
     private static bool Offered(IPlayerChannelsContext player, ulong target) =>
         Find(player, target) is { } use && player.Raid.Quests.Uses(player.Member.Id).Any(goal => player.Raid.CountsUse(goal, use));
 
-    // The client has the names of an object from when it hears of it until it drops the level.
-    private bool Named(QuestUse use) => use.Index is { } index && _told.Contains(index) && !_links.Contains(index);
+    // The client has the names of an object from when it hears of it until it drops the level, or of a crashed ARC once spawned.
+    private bool Named(IPlayerChannelsContext player, QuestUse use) =>
+        player.Raid.CrashedArcCatalog?.WreckOfQuestUse(use.Id) is { } wreck
+            ? player.HasCrashedArc(wreck)
+            : use.Index is { } index && _told.Contains(index) && !_links.Contains(index);
 
-    private static QuestUse? Find(IPlayerChannelsContext player, ulong target) => player.Raid.QuestObjects.Find(target) is { Index: not null } use ? use : null;
+    private static QuestUse? Find(IPlayerChannelsContext player, ulong target) =>
+        player.Raid.QuestObjects.Find(target) is { Index: not null } use
+            ? use
+            : player.Raid.CrashedArcCatalog?.FindQuestUse(target);
 
     // An object's channel on this connection: its stage and the bunches it waits for.
     private readonly record struct ObjectLink(ActorChannelStage Stage, int Channel, ImmutableArray<ReliableKey> Keys) : IActorChannelLink;

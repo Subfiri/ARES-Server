@@ -10152,8 +10152,7 @@ globalThis.AresContent = {
             {
               "name": "To The Skies",
               "technical": "Quest_SkybucketPrototype",
-              "status": "present",
-              "note": "Raids can't count all of its goals yet; those count as done."
+              "status": "present"
             },
             {
               "name": "What Goes Around",
