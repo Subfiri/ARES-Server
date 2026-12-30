@@ -166,6 +166,24 @@ public sealed class PartyMatchmakingTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Unregistering_a_member_cancels_their_waiting_party_ticket()
+    {
+        (Account member, _, string leaderBearer) = await Duo(memberReady: true);
+        string ticket = await _host.StartMatch(leaderBearer);
+        PartyMatches matches = _host.Players.Matches;
+
+        matches.Unregister(member.UserId);
+        await Waiting.Until(() => matches.Find(ticket) is null);
+
+        JsonElement failed = await Status(ticket, leaderBearer);
+        JsonElement notice = Assert.Single(SocialHarness.Named(await _host.Received(leaderBearer), "socialMatchmakingCancelNotification"));
+        Assert.Equal("FAILED", failed.GetProperty("matchState").GetString());
+        Assert.Equal(member.UserId, failed.GetProperty("cancellingPartyMemberId").GetInt64());
+        Assert.Equal(ticket, notice.GetProperty("matchId").GetString());
+        Assert.Equal(0, ReservationCount());
+    }
+
+    [Fact]
     public async Task A_party_raid_that_keeps_failing_to_start_fails_the_ticket_for_every_member()
     {
         (_, string memberBearer, string leaderBearer) = await Duo(memberReady: true);

@@ -59,12 +59,19 @@ public sealed class PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPart
         }
     }
 
-    /// <summary>Forgets an unloaded account.</summary>
+    /// <summary>Forgets an unloaded account and cancels any waiting tickets that include it.</summary>
     public void Unregister(long userId)
     {
+        PartyMatch[] affected;
         lock (_lock)
         {
             _members.Remove(userId);
+            affected = [.. _waiting.Values.Where(match => match.Members.Any(member => member.UserId == userId))];
+        }
+
+        foreach (PartyMatch match in affected)
+        {
+            _ = CancelAsync(match, userId);
         }
     }
 
