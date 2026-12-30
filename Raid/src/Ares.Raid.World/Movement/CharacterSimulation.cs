@@ -900,6 +900,19 @@ public sealed partial class CharacterSimulation
         }
     }
 
+    /// <summary>Ends the current zipline ride (for example when its anchor is destroyed), leaving the character airborne.</summary>
+    /// <returns>Whether a ride was active and ended.</returns>
+    public bool DetachZipline()
+    {
+        if (State.Zipline is null)
+        {
+            return false;
+        }
+
+        State = State with { Zipline = null };
+        return true;
+    }
+
     /// <summary>Whether the character is in a heavy landing that has not finished, the one a fatal fall plays out.</summary>
     private bool InHeavyLanding => State is { Landing: not null, LandingFinished: false, LandingBlend.Total: 0 };
 
