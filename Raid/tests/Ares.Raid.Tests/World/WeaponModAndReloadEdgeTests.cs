@@ -1,4 +1,4 @@
-﻿using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Inventory;
 using Ares.Common.Testing;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Inventory.Handling;
