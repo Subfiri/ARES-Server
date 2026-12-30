@@ -6,7 +6,7 @@ namespace Ares.Host.Tests;
 /// <summary>Tests for the <c>station</c> Host console command.</summary>
 public sealed class HostCommandsStationsTests : IDisposable
 {
-    private readonly TestDatabase _database = new();
+    private readonly Lazy<TestDatabase> _database = new();
 
     [RealDataFact]
     public void Lists_owned_workshop_stations_in_slot_order()
@@ -66,12 +66,37 @@ public sealed class HostCommandsStationsTests : IDisposable
         Assert.Equal(initialRevision, store.Inventory.Revision);
     }
 
+    [Fact]
+    public static void Synthetic_shipped_workshop_station_order_is_unique_and_self_maps_first_level()
+    {
+        IReadOnlyList<long> stations = TestCatalog.Content.Workshop.StationOrder;
+
+        Assert.NotEmpty(stations);
+        Assert.Equal(stations.Count, stations.Distinct().Count());
+        Assert.DoesNotContain(0L, stations);
+        Assert.All(stations, station => Assert.Equal(station, TestCatalog.Content.Workshop.FirstLevel(station)));
+    }
+
+    [Fact]
+    public static void Synthetic_shipped_workshop_stations_all_have_definitions()
+    {
+        Assert.NotEmpty(TestCatalog.Content.Workshop.Definitions);
+        Assert.All(TestCatalog.Content.Workshop.StationOrder, station =>
+            Assert.Contains(TestCatalog.Content.Workshop.Definitions, def => def.GameAssetId == station));
+    }
+
     private InventoryStore Create()
     {
-        InventoryStore store = new(_database.Store, TestDatabase.UserId, TestCatalog.Real);
+        InventoryStore store = new(_database.Value.Store, TestDatabase.UserId, TestCatalog.Real);
         store.InitializeLayout(DateTimeOffset.UnixEpoch);
         return store;
     }
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        if (_database.IsValueCreated)
+        {
+            _database.Value.Dispose();
+        }
+    }
 }
