@@ -129,7 +129,7 @@ public sealed class WorldBarricades(CollisionWorld? collision, int most, Func<lo
     /// <returns>Whether it took the damage.</returns>
     public bool Hurt(int index, double damage, RoundShooter? shooter, double world)
     {
-        if (index < 0 || index >= _barricades.Count || !(damage > 0) || _barricades[index] is not { Stands: true } barricade
+        if (index < 0 || index >= _barricades.Count || !double.IsFinite(damage) || damage <= 0 || _barricades[index] is not { Stands: true } barricade
             || (!barricade.Barricade.FriendlyFire && shooter is not null && friends(barricade.Owner.Id, shooter.Id)))
         {
             return false;

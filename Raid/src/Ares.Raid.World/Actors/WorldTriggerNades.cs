@@ -246,7 +246,7 @@ public sealed class WorldTriggerNades(Action<RaidTriggerNade> onDetonate)
     public bool Disarm(int index, double heldSeconds)
     {
         RaidTriggerNade nade = _all[index];
-        if (nade.Destroyed || nade.IsDisarmed || nade.IsExhausted || heldSeconds < nade.DisarmHoldDurationSeconds)
+        if (nade.Destroyed || nade.IsDisarmed || nade.IsExhausted || !double.IsFinite(heldSeconds) || heldSeconds < nade.DisarmHoldDurationSeconds)
         {
             return false;
         }
@@ -261,7 +261,7 @@ public sealed class WorldTriggerNades(Action<RaidTriggerNade> onDetonate)
     public bool Damage(int index, double amount, double now)
     {
         RaidTriggerNade nade = _all[index];
-        if (nade.Destroyed || amount <= 0)
+        if (nade.Destroyed || !double.IsFinite(amount) || amount <= 0)
         {
             return false;
         }
