@@ -13,7 +13,7 @@ public sealed class ScrappyTests : IDisposable
 {
     private const double LongRaid = 16 * 60;
 
-    private readonly TestDatabase _database = new();
+    private readonly Lazy<TestDatabase> _database = new();
 
     private static ScrappyContent Content => TestCatalog.Content.Scrappy;
 
@@ -190,11 +190,11 @@ public sealed class ScrappyTests : IDisposable
         long weapon = TestCatalog.Content.ItemRepairs.Values.First().GameAssetId;
         PlayerInventory held = store.Inventory;
         store.Import(held with { Stash = held.Stash with { Items = [.. Enumerable.Range(0, TestCatalog.Real.Capacities(held).Stash).Select(_ => Owned(weapon, 1))] } }, held.Revision);
-        string saved = _database.InventoryJson;
+        string saved = _database.Value.InventoryJson;
 
         Assert.Equal("stash_full", Error(store.CollectScrappy(DateTimeOffset.UnixEpoch)));
 
-        Assert.Equal(saved, _database.InventoryJson);
+        Assert.Equal(saved, _database.Value.InventoryJson);
     }
 
     [RealDataFact]
@@ -258,11 +258,68 @@ public sealed class ScrappyTests : IDisposable
         Assert.Equal(Content.Levels[^1], Scrappy(store).GameAssetId);
     }
 
-    public void Dispose() => _database.Dispose();
+    [Theory]
+    [InlineData(59.9, false, null)]
+    [InlineData(60, false, 1)]
+    [InlineData(359.9, false, 1)]
+    [InlineData(360, false, 6)]
+    [InlineData(900, false, 15)]
+    [InlineData(1800, true, 15)]
+    public static void Synthetic_scrappy_find_selects_longest_threshold_matching_outcome(double seconds, bool extracted, int? minutes)
+    {
+        long? offerId = Content.Find(Content.Levels[0], seconds, extracted);
+
+        if (minutes is not { } threshold)
+        {
+            Assert.Null(offerId);
+            return;
+        }
+
+        Assert.NotNull(offerId);
+        OfferDescription offer = Content.Offer(offerId.Value);
+        Assert.Equal((threshold * 60L, Content.Levels[0]), (offer.DurationInSeconds, offer.OwnerGameAssetId));
+        Assert.Equal(extracted, offer.Title.EndsWith("extracted", StringComparison.Ordinal));
+        Assert.True(Content.IsFind(offerId.Value));
+        Assert.False(Content.IsFood(offerId.Value));
+    }
+
+    [Fact]
+    public void Synthetic_scrappy_extra_draw_is_deterministic_per_piece()
+    {
+        OfferDescription food = Food();
+        ItemAssetAmount? first = Content.Extra(food.OfferId, "piece-alpha");
+        ItemAssetAmount? repeat = Content.Extra(food.OfferId, "piece-alpha");
+
+        Assert.Equal(first, repeat);
+        if (first is not null)
+        {
+            Assert.Contains(first.GameAssetId, Content.Extras(food.OfferId));
+            Assert.True(first.Amount > 0);
+        }
+    }
+
+    [Fact]
+    public static void Synthetic_scrappy_levels_and_offers_are_consistent()
+    {
+        Assert.True(Content.StoredRounds > 0);
+        Assert.True(Content.Levels.Count >= 2);
+        Assert.Equal(Content.Levels.Count, Content.Definitions.Count);
+        Assert.All(Content.Definitions.SkipLast(1).Zip(Content.Levels.Skip(1)), pair =>
+            Assert.Equal(pair.Second, pair.First.Upgrade?.NextItemGameAssetId));
+        Assert.Null(Content.Definitions[^1].Upgrade);
+    }
+
+    public void Dispose()
+    {
+        if (_database.IsValueCreated)
+        {
+            _database.Value.Dispose();
+        }
+    }
 
     private InventoryStore Create()
     {
-        InventoryStore store = new(_database.Store, TestDatabase.UserId, TestCatalog.Real);
+        InventoryStore store = new(_database.Value.Store, TestDatabase.UserId, TestCatalog.Real);
         store.InitializeLayout(DateTimeOffset.UnixEpoch);
         return store;
     }
