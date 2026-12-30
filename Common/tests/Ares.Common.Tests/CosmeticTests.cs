@@ -109,6 +109,25 @@ public sealed class CosmeticTests
     }
 
     [Fact]
+    public void Skin_selections_guard_null_arguments_and_cycles_in_caller_root()
+    {
+        CosmeticCatalog cosmetics = Catalog();
+        CosmeticItem root = cosmetics.Get(Root);
+        Dictionary<long, long> choices = [];
+
+        Assert.Throws<ArgumentNullException>(() => SkinSelections.Build(null!, root, choices));
+        Assert.Throws<ArgumentNullException>(() => SkinSelections.Build(cosmetics, null!, choices));
+        Assert.Throws<ArgumentNullException>(() => SkinSelections.Build(cosmetics, root, null!));
+        Assert.Throws<ArgumentNullException>(() => SkinSelections.DefaultChoices(null!, root));
+        Assert.Throws<ArgumentNullException>(() => SkinSelections.DefaultChoices(cosmetics, null!));
+
+        CosmeticItem cyclicRoot = Item(Plain, "Outfit_Plain", CosmeticKind.Skin, [Outfit]);
+        InvalidOperationException cycle = Assert.Throws<InvalidOperationException>(() => SkinSelections.Build(cosmetics, cyclicRoot, choices));
+        Assert.Contains("cycle", cycle.Message);
+        Assert.Contains("Outfit_Plain", cycle.Message);
+    }
+
+    [Fact]
     public void The_made_up_game_data_resolves_both_customization_roots()
     {
         GameDataSet data = SyntheticGameData.Create();
