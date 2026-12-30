@@ -344,7 +344,7 @@ globalThis.AresContent = {
               "name": "Throwables",
               "id": "throwables",
               "status": "working",
-              "note": "Merged upstream #129 (impact throwables & blast pushback) + fork Wave #3/#4/#5: #38 (smoke/stun/incendiary), #45 (TaggingGrenade/TetherGrenade server-side only; client visuals not yet connected), #49 (Trigger 'Nade vertical slice, 16a99c58)."
+              "note": "Merged upstream #129 (impact throwables & blast pushback) + fork PRs #38 (smoke/stun/incendiary), #45 (TaggingGrenade/TetherGrenade), #49 (Trigger 'Nade), #52 (TaggingComponent highlight RPC, c85056af), and #54 (Seeker/Wolfpack cluster rockets, 6218a2f6)."
             },
             {
               "name": "Deployables and traps",
@@ -382,7 +382,7 @@ globalThis.AresContent = {
               "name": "Augment skills",
               "id": "augment-skills",
               "status": "working",
-              "note": "Merged upstream #429 (Running Repair) & #754 (Cloud of Renewal) + fork PR #48 (Emergency Smoke lethal/DBNO shield break fix, Wave #4) & #750."
+              "note": "Merged upstream #429 (Running Repair) & #754 (Cloud of Renewal) + fork PR #48 (1ce14699: Emergency Smoke lethal/DBNO shield break & quickswitch fix)."
             }
           ]
         },
@@ -548,7 +548,7 @@ globalThis.AresContent = {
               "name": "Parties and squads",
               "id": "parties",
               "status": "working",
-              "note": "Invites, joining, leaving, kicking, ready-up and queueing into one raid together work; restoring a party after a game restart is untested."
+              "note": "Invites (idempotent via PR #80, 0629d363), joining, leaving, kicking, ready-up and queueing into one raid together work; restoring a party after a game restart is untested."
             },
             {
               "name": "Friends, blocking and online status",
@@ -1535,7 +1535,7 @@ globalThis.AresContent = {
               "name": "Vaporizer",
               "technical": "DA_EnemyType_HeavyDrone_Laser",
               "status": "working",
-              "note": "Fork PR #50 (feat/vaporizer-vertical-slice, 06cfc417): Vaporizer vertical slice with flying procedural lasers; upstream #170/#757/#768/#771."
+              "note": "Merged PR #50 (Vaporizer vertical slice) + PR #29 (c6e3958b: multi-target ARC laser wiring; #24 subset auto-merged at 1961f9c6); upstream #170/#757/#768/#771."
             },
             {
               "name": "ARC Reclaimer",
@@ -3255,8 +3255,8 @@ globalThis.AresContent = {
             {
               "name": "Seeker Grenade",
               "technical": "DA_Item_HomingMissileGrenade",
-              "status": "present",
-              "note": "Can be carried, but not thrown yet.",
+              "status": "working",
+              "note": "Merged in PR #54 (6218a2f6): homing sub-munition and cluster rocket detonation wired in RaidWorld; untested in a live raid.",
               "waitingOn": [
                 "throwables"
               ]
@@ -3264,8 +3264,8 @@ globalThis.AresContent = {
             {
               "name": "Wolfpack",
               "technical": "DA_Item_ScatterMissileGrenade",
-              "status": "present",
-              "note": "Can be carried, but not thrown yet.",
+              "status": "working",
+              "note": "Merged in PR #54 (6218a2f6): homing sub-munition and cluster rocket detonation wired in RaidWorld; untested in a live raid.",
               "waitingOn": [
                 "throwables"
               ]
@@ -3361,7 +3361,7 @@ globalThis.AresContent = {
               "name": "Tagging Grenade",
               "technical": "DA_Item_Throwable_TaggingGrenade",
               "status": "working",
-              "note": "Fork PR #45 (server-side only): server-side tagging effect implemented; client visuals not yet connected.",
+              "note": "Merged in PR #45 (41783edc) + PR #52 (c85056af): server-side tagging effect and TaggingComponent highlight RPC wired; untested in a live raid.",
               "waitingOn": [
                 "throwables"
               ]
@@ -3370,7 +3370,7 @@ globalThis.AresContent = {
               "name": "Yank Grenade",
               "technical": "DA_Item_Throwable_TetherGrenade",
               "status": "working",
-              "note": "Fork PR #45 (server-side only): server-side tether effect implemented; client visuals not yet connected.",
+              "note": "Merged in PR #45 (41783edc): server-side tether effect wired in RaidWorld; client visuals untested in a live raid.",
               "waitingOn": [
                 "throwables"
               ]
@@ -3521,7 +3521,7 @@ globalThis.AresContent = {
               "name": "Surge Coil",
               "technical": "DA_Item_EmitterTrap_TeslaCoil",
               "status": "working",
-              "note": "Upstream PRs #753/#762: Surge Coil (Tesla Coil) extract & Raid wiring.",
+              "note": "Merged PR #15 (438adfe3): Tesla Coil emitter trap with periodic zaps, self-damage, and disarming (fixed in 84feed1e); upstream #753/#762.",
               "waitingOn": [
                 "deployables"
               ]
@@ -3530,7 +3530,7 @@ globalThis.AresContent = {
               "name": "Fireworks Box",
               "technical": "DA_Item_RemoteTrap_FireworkBox",
               "status": "working",
-              "note": "Upstream PRs #141/#749: Fireworks Box health-triggered trap wiring.",
+              "note": "Merged PR #2 (c974e87f): Firework Box health-triggered volley trap wired in RaidWorld; upstream #141/#749.",
               "waitingOn": [
                 "deployables"
               ]
@@ -9995,7 +9995,7 @@ globalThis.AresContent = {
               "name": "Emergency Smoke",
               "technical": "DA_CharacterSkill_EmergencySmoke",
               "status": "working",
-              "note": "Fork PR #48 (fix/wave4-smoke-and-quickswitch, c7d47b53): deploy Emergency Smoke on lethal/DBNO shield break; upstream #126/#750.",
+              "note": "Merged PR #48 (1ce14699): deploy Emergency Smoke on lethal/DBNO shield break; upstream #126/#750.",
               "waitingOn": [
                 "augment-skills"
               ]

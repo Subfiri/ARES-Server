@@ -2,7 +2,7 @@
 
 ![Subfiri/ARES-Server fork content map](fork-content-map.svg)
 
-_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (2,369 entries, **136 tiles updated** relative to `fork/main` `6c543ec4` / upstream `348ccdd5`). Status breakdown: `done`: 91, `almost`: 861, `working`: 354, `present`: 767, `missing`: 296._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
+_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (2,369 entries, **147 tiles updated/annotated** relative to upstream base). Status breakdown: `done`: 91, `almost`: 861, `working`: 356, `present`: 765, `missing`: 296._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
 
 This file is the fork-owned overlay tracking `Subfiri/ARES-Server` gameplay work, merged upstream PRs, active Wave #1–#4 / Wave #5 fork PRs and branches, merge-order stacks, verified `null`/absent game-data notes, paused cosmetic/UI extraction batches, and remaining upstream `Not implemented` gaps.
 
@@ -11,6 +11,16 @@ It lives outside `docs/content-map/` so future upstream syncs never conflict wit
 - **Upstream sync base (`fork/main`):** `6c543ec4` (merged upstream `348ccdd5`)
 - **Snapshot date:** `2026-12-29`
 - **Upstream map:** [`docs/content-map/README.md`](content-map/README.md)
+
+## Final Merged State (2026-12-30)
+
+- **Fork main base:** `84feed1e` (upstream `b4506f33` + **82 PRs merged on GitHub**, plus `#52` merged locally at `c85056af` — **0 PRs open**; 13 closed unmerged including `#95` superseded earlier and `#52` whose stacked base branch could not be retargeted on GitHub after its commits landed on `main`)
+- **Solution build check:** `dotnet build ARES-Server.slnx --no-restore -v minimal` passed cleanly across all 28 projects (**0 warnings, 0 errors**)
+- **Interactive viewer:** [subfiri.github.io/ARES-Server/fork-content-map](https://subfiri.github.io/ARES-Server/fork-content-map/) (`docs/fork-content-map/index.html`, `docs/fork-content-map/content.js`, `docs/fork-content-map.svg`)
+- **Latest batch merged in this pass (12 PRs):**
+  - Merged via GitHub: `#83` (`feat/unresolved-references-report`), `#56` (`feat/extract-heavy-drone-csm`, standalone reader with unit tests), `#48` (`fix/wave4-smoke-and-quickswitch`), `#80` (`fix/party-invite-idempotency`), `#88` (`fix/raid-plugin-teardown`)
+  - Merged with conflict resolution on `main`: `#45` (`41783edc`), `#52` (`c85056af`, closed on GitHub after base-retarget block), `#54` (`6218a2f6`), `#29` (`c6e3958b`; `#24` subset auto-merged at `1961f9c6`), `#15` (`438adfe3`), `#2` (`c974e87f`), plus fixups at `84feed1e`
+- **Notes:** Local Windows `Ares.Host.Tests` runs show a known DLL-teardown exit code `3` after all tests pass (Linux CI unloads cleanly). Historical `Commit messages / check` failures on already-merged commits (`37afaa31`, `#91`, `#90`, `#89`, `#87`, `#84`, `#72`) are left unrewritten because `main` is not force-pushed.
 
 ## Wave #8 Merged State (2026-12-30)
 
