@@ -25,6 +25,14 @@ public static class ConnectionHost
             throw new ArgumentException("Invalid advertised session host", nameof(value));
         }
 
+        foreach (string label in value.Split('.'))
+        {
+            if (label.Length is < 1 or > 63 || label[0] == '-' || label[^1] == '-')
+            {
+                throw new ArgumentException("Invalid advertised session host", nameof(value));
+            }
+        }
+
         return value;
     }
 
