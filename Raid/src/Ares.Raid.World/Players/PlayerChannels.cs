@@ -456,29 +456,45 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
                 }
             }
 
+            bool canAct = _member.Vitals.Status == PlayerStateStatus.Alive;
             foreach (PlacedMine placed in _member.Weapons.TakePlacedMines())
             {
-                _raid.PutDown(_member, placed, now);
+                if (canAct)
+                {
+                    _raid.PutDown(_member, placed, now);
+                }
             }
 
             foreach (PlacedBarricade placed in _member.Weapons.TakePlacedBarricades())
             {
-                _raid.PutDown(_member, placed, now);
+                if (canAct)
+                {
+                    _raid.PutDown(_member, placed, now);
+                }
             }
 
             foreach (PutUpZipline placed in _member.Weapons.TakePutUpZiplines())
             {
-                _raid.PutDown(_member, placed, now);
+                if (canAct)
+                {
+                    _raid.PutDown(_member, placed, now);
+                }
             }
 
             foreach (PlacedBeacon placed in _member.Weapons.TakePlacedBeacons())
             {
-                _raid.Beacons.Place(_member.Id, placed, _raid.WorldSeconds(now));
+                if (canAct)
+                {
+                    _raid.Beacons.Place(_member.Id, placed, _raid.WorldSeconds(now));
+                }
             }
 
             foreach (ThrownGrenade thrown in _member.Weapons.TakeThrownGrenades())
             {
-                _raid.ThrowGrenade(_member, thrown, _input.View(thrown.Frame), now);
+                if (canAct)
+                {
+                    _raid.ThrowGrenade(_member, thrown, _input.View(thrown.Frame), now);
+                }
             }
 
             _member.Healing.Advance(latest - 1);
