@@ -30,10 +30,13 @@
   },
   "spawnerClasses": [
     "/Game/Pioneer/Environment/Props/Raider/AmmoBox_01/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier.BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier_C",
+    "/Game/Pioneer/Environment/Props/Raider/GrenadeContainer_01/BP_SocketContainer_Raider_GrenadeContainer_01_Lid_A_Dynamic.BP_SocketContainer_Raider_GrenadeContainer_01_Lid_A_Dynamic_C",
+    "/Game/Pioneer/Environment/Props/Raider/MedicalBag_01/BP_SocketContainer_Raider_MedicalBag_01_Lid_A__Dynamic.BP_SocketContainer_Raider_MedicalBag_01_Lid_A__Dynamic_C",
     "/Game/Pioneer/Environment/Props/Raider/WeaponCase_01/BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_DynamicHigh.BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_DynamicHigh_C",
     "/Game/Pioneer/Environment/Props/Research/WeaponsRack_01/BP_SocketContainer_Rsr_WeaponsRack_01_Dynamic.BP_SocketContainer_Rsr_WeaponsRack_01_Dynamic_C",
     "/Game/Pioneer/Environment/Props/_Generic/FruitBasket_01/BP_SocketContainer_Raider_FruitBasket_01_Dynamic.BP_SocketContainer_Raider_FruitBasket_01_Dynamic_C",
     "/Game/Pioneer/Environment/Props/_Generic/FruitBasket_01/BP_SocketContainer_Raider_FruitBasket_01_Dynamic_WinterEvent.BP_SocketContainer_Raider_FruitBasket_01_Dynamic_WinterEvent_C",
+    "/Game/Pioneer/Environment/Props/_Generic/HikingBag/BP_SocketContainer_Raider_Backpack_Dynamic.BP_SocketContainer_Raider_Backpack_Dynamic_C",
     "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_AmmoBox.BP_BuriedDetectableItem_AmmoBox_C",
     "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_AmmoBox_Frozen.BP_BuriedDetectableItem_AmmoBox_Frozen_C",
     "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_MedicalBag.BP_BuriedDetectableItem_MedicalBag_C",
