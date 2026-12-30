@@ -27,6 +27,12 @@ public sealed class ArcLootContentTests : IDisposable
         }
     }
 
+    [Fact]
+    public void Shipped_content_lists_arc_loot_file()
+    {
+        Assert.Contains(AresContent.ArcLootFile, AresContent.FileNames);
+    }
+
     [RealDataFact]
     public void The_shipped_content_gives_every_arc_its_own_list_and_others_the_default()
     {
