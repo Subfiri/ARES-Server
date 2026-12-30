@@ -114,10 +114,20 @@ internal static class ParentMoveLayout
         InventoryProjection weapons = InventoryProjection.ForOperations(catalog, userId, candidate);
         foreach (SetItemParents move in installs)
         {
-            InventoryPosition target = weapons.FindPosition(move.ParentInstanceIds[0]) ?? throw new InvalidDataException("Unknown inventory destination slot");
+            if (weapons.FindPosition(move.ParentInstanceIds[0]) is not { } target)
+            {
+                if (InventoryProjection.ForOperations(catalog, userId, applied.Inventory).FindPosition(move.ParentInstanceIds[0]) is { WeaponId: { } liftedWeapon }
+                    && moves.ContainsKey(liftedWeapon))
+                {
+                    return null;
+                }
+
+                throw new InvalidDataException("Unknown inventory destination slot");
+            }
+
             (_, OwnedItem mod, string? weapon) = owned[move.ItemInstanceId];
             bool changed = weapon != target.WeaponId || mod.Slot != target.Index;
-            if (!weapons.Allows(move.ParentInstanceIds[0], mod.Type)
+            if (move.ItemInstanceId == target.WeaponId || !weapons.Allows(move.ParentInstanceIds[0], mod.Type)
                 || Install(candidate, target, changed ? mod with { Slot = target.Index, ETag = etag, UpdatedAt = updatedAt } : mod) is not { } installed)
             {
                 return null;
