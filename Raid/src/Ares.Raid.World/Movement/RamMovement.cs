@@ -93,7 +93,11 @@ public static class RamMovement
     /// <summary>Whether a character on its feet with this velocity is fast enough to ram.</summary>
     /// <param name="velocity">Its velocity.</param>
     /// <returns>True when it is.</returns>
-    public static bool FastEnough(Vector3D velocity) => Speed(velocity) >= RamParameters.LeastSpeed;
+    public static bool FastEnough(Vector3D velocity)
+    {
+        double speed = Speed(velocity);
+        return double.IsFinite(speed) && speed >= RamParameters.LeastSpeed;
+    }
 
     /// <summary>Starts a ram along the character's velocity.</summary>
     /// <param name="sequence">The ram's metrics.</param>
@@ -106,7 +110,10 @@ public static class RamMovement
     {
         ArgumentNullException.ThrowIfNull(sequence);
         double speed = Speed(velocity);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(speed);
+        if (!double.IsFinite(speed) || speed <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(velocity));
+        }
         bool exhausting = stamina < RamParameters.StaminaCost;
         double blend = Math.Max(sequence.ReactionBlendSeconds, RamParameters.LeastReactionBlendSeconds);
         return new RamState(new Vector3D(velocity.X / speed, velocity.Y / speed, 0), frame, exhausting || bursting, exhausting)

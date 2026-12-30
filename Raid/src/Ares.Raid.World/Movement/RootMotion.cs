@@ -14,7 +14,13 @@ public static class RootMotion
     {
         ArgumentNullException.ThrowIfNull(clip);
         const double Rounding = 1e-6;
-        return Math.Max(1, (int)Math.Ceiling((Math.Min(clip.Length, most ?? clip.Length) * clip.SampleRate) - Rounding));
+        double length = most is double limit && double.IsFinite(limit) ? Math.Min(clip.Length, limit) : clip.Length;
+        if (!double.IsFinite(length) || length <= 0 || !double.IsFinite(clip.SampleRate) || clip.SampleRate <= 0)
+        {
+            return 1;
+        }
+
+        return Math.Max(1, (int)Math.Ceiling((length * clip.SampleRate) - Rounding));
     }
 
     /// <summary>The horizontal velocity of an animation's root motion on a step; an animation that is over stands still.</summary>
@@ -30,7 +36,7 @@ public static class RootMotion
             throw new ArgumentOutOfRangeException(nameof(seconds));
         }
 
-        if (clip is not { Root.Count: > 0 })
+        if (!double.IsFinite(heading) || clip is not { Root.Count: > 0 })
         {
             return default;
         }
