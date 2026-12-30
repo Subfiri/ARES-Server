@@ -370,12 +370,17 @@ internal sealed class PlayerDoors : ITimedFamily
             return false;
         }
 
+        if (!player.Raid.DoorStates.Unlock(door.Index))
+        {
+            return false;
+        }
+
         if (UnlockKeys.Consume(inventory, door.Keys))
         {
             player.InventoryChangedAt(frame);
         }
 
-        return player.Raid.DoorStates.Unlock(door.Index);
+        return true;
     }
 
     private bool Replicated(IPlayerChannelsContext player, Door door) =>
