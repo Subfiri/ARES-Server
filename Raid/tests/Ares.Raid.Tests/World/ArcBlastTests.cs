@@ -178,6 +178,19 @@ public sealed class ArcBlastTests
         Assert.True(players > 0.9 && arcs > 0.9, $"of {solid.Length} solid placements, {players:P1} shield players and {arcs:P1} shield ARCs");
     }
 
+    [Fact]
+    public void Solid_synthetic_wall_blocks_blast_to_player_behind_it_but_not_in_front()
+    {
+        CollisionWorld wall = Wall(height: 300);
+        ArcSensedPlayer inFront = Standing(50) with { Target = 1 };
+        ArcSensedPlayer behind = Standing(250) with { Target = 2 };
+
+        ArcBlastHits hits = Hits(wall, inFront, behind);
+
+        Assert.Contains(hits.Players, hit => hit.Target == inFront.Target);
+        Assert.DoesNotContain(hits.Players, hit => hit.Target == behind.Target);
+    }
+
     private static ArcSensedPlayer Standing(double x) => new(Player, new Vector3D(x, 0, 0), default, CharacterStance.Stand, false, LocoMode.Still, null);
 
     private static ArcBlastHits Hits(CollisionWorld? collision, params ArcSensedPlayer[] players) => new ArcBlast(collision, s_capsule).Resolve(Blast, s_origin, players, []);
