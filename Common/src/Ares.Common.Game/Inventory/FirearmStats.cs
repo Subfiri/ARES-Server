@@ -98,6 +98,11 @@ public sealed class FirearmStats
     {
         ArgumentNullException.ThrowIfNull(firearm);
         ArgumentNullException.ThrowIfNull(mods);
+        if (mods.Any(mod => mod is null))
+        {
+            throw new ArgumentException("Installed mods must not contain null entries.", nameof(mods));
+        }
+
         IEnumerable<WeaponModifiers> level = quality >= 0 && quality < firearm.Qualities.Count ? [firearm.Qualities[quality]] : [];
         return new FirearmStats(firearm, quality, new WeaponModifierSum([.. level, .. firearm.Upgrades, .. mods.Select(mod => mod.Modifiers)]));
     }

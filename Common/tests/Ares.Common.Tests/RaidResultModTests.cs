@@ -53,6 +53,12 @@ public sealed class RaidResultModTests
         Assert.Throws<InvalidDataException>(() => RaidResults.Validate(Result([same])));
     }
 
+    [Fact]
+    public void A_carried_item_with_null_mods_list_is_refused()
+    {
+        Assert.Throws<InvalidDataException>(() => RaidResults.Validate(Result(null!)));
+    }
+
     private static RaidResult Result(IReadOnlyList<CarriedMod> mods) =>
         new(s_ticket, 42, 0, RaidOutcomes.Extracted, [new CarriedItem(CarriedPlaces.MainWeapon, 0, Item("gun")) { Mods = mods }]);
 

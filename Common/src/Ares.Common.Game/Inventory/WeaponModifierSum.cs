@@ -19,6 +19,11 @@ public sealed class WeaponModifierSum
         ArgumentNullException.ThrowIfNull(modifiers);
         foreach (WeaponModifiers source in modifiers)
         {
+            if (source is null)
+            {
+                throw new ArgumentException("Modifier entries must not be null.", nameof(modifiers));
+            }
+
             foreach ((WeaponStat stat, WeaponStatModifier modifier) in source.Stats)
             {
                 (float add, float addMultiply, float multiply) = _stats.GetValueOrDefault(stat, (0, 1, 1));

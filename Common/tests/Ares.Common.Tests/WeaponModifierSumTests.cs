@@ -46,4 +46,10 @@ public sealed class WeaponModifierSumTests
         Assert.False(sum.BlocksSprint);
         Assert.Equal(-6, sum.AiNoise, 6);
     }
+
+    [Fact]
+    public void Null_modifier_entry_is_refused()
+    {
+        Assert.Throws<ArgumentException>(() => new WeaponModifierSum([null!]));
+    }
 }

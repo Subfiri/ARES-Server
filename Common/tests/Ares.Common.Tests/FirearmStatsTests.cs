@@ -141,6 +141,12 @@ public sealed class FirearmStatsTests
         Assert.True(burn[0] > burn[3] && reload[0] > reload[3]);
     }
 
+    [Fact]
+    public void Null_mod_entry_is_refused()
+    {
+        Assert.Throws<ArgumentException>(() => FirearmStats.Of(s_rifle, 0, [null!]));
+    }
+
     private static FirearmDefinition Named(string name) => RealGameData.Data.Items.FirearmsByClass[RealGameData.Data.Items.ByTechnicalName[name].ItemClass];
 
     private static WeaponModDefinition ModNamed(string name) => RealGameData.Data.Items.WeaponModsByClass[RealGameData.Data.Items.ByTechnicalName[name].ItemClass];
