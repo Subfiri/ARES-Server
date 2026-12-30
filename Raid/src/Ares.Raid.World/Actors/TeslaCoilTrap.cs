@@ -38,12 +38,28 @@ public sealed record TeslaCoilTrapConfig(
     /// <exception cref="ArgumentOutOfRangeException">A parameter is negative or out of range.</exception>
     public void Validate()
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(RangeCm);
+        if (!double.IsFinite(RangeCm) || RangeCm <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(RangeCm), RangeCm, "Range must be finite and positive.");
+        }
+
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTargets);
-        ArgumentOutOfRangeException.ThrowIfNegative(CooldownSeconds);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(StunDurationSeconds);
-        ArgumentOutOfRangeException.ThrowIfLessThan(StunThrust, 0.0);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(StunThrust, 1.0);
+
+        if (!double.IsFinite(CooldownSeconds) || CooldownSeconds < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(CooldownSeconds), CooldownSeconds, "Cooldown must be finite and non-negative.");
+        }
+
+        if (!double.IsFinite(StunDurationSeconds) || StunDurationSeconds <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(StunDurationSeconds), StunDurationSeconds, "Stun duration must be finite and positive.");
+        }
+
+        if (!double.IsFinite(StunThrust) || StunThrust < 0.0 || StunThrust > 1.0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(StunThrust), StunThrust, "Stun thrust must be finite and within [0, 1].");
+        }
+
         ArgumentOutOfRangeException.ThrowIfNegative(InitialCharges);
     }
 }
