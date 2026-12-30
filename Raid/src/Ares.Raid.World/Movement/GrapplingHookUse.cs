@@ -74,10 +74,14 @@ public readonly record struct GrapplingHookUse(
         get
         {
             const double OffHook = GrapplingHookParameters.RopeAnchorOffset - GrapplingHookParameters.SurfaceOffset;
-            (Vector3D hook, Vector3D normal) = (Hook.Position, Hook.AttachmentNormal);
+            Vector3D hook = Hook.Position;
+            Vector3D normal = double.IsFinite(Hook.AttachmentNormal.X) && double.IsFinite(Hook.AttachmentNormal.Y) && double.IsFinite(Hook.AttachmentNormal.Z)
+                ? Hook.AttachmentNormal
+                : default;
+            double length = double.IsFinite(RopeLength) && RopeLength >= 0 ? RopeLength : GrapplingHookParameters.HookRange;
             return new GrappleRope(
                 new Vector3D(hook.X + (normal.X * OffHook), hook.Y + (normal.Y * OffHook), hook.Z + (normal.Z * OffHook)),
-                RopeLength,
+                length,
                 AnchorVelocity: Hook.AnchorVelocity);
         }
     }
