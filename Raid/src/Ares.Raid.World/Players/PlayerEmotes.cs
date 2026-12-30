@@ -13,6 +13,9 @@ namespace Ares.Raid.World.Players;
 /// </summary>
 internal sealed class PlayerEmotes
 {
+    // Calls kept from one packet, matching PlayerPings.MostRequests; extras are rejected rather than growing the queue.
+    private const int MostCalls = 16;
+
     private List<EmoteCall> _calls = [];
     private List<PredictionKey> _confirmations = [];
     private EmoteDefinition? _selected;
@@ -41,7 +44,7 @@ internal sealed class PlayerEmotes
 
     /// <summary>The client picked the emote at an index of the character's list (<c>Server_SetEmoteData</c>).</summary>
     /// <param name="index">The index.</param>
-    public void Select(int index) => _calls.Add(new EmoteCall(EmoteCallKind.Select, index, EmoteQuickReplyState.None, PredictionKey.None));
+    public void Select(int index) => Enqueue(new EmoteCall(EmoteCallKind.Select, index, EmoteQuickReplyState.None, PredictionKey.None));
 
     /// <summary>
     /// The client named who the next emote's voice line answers (<c>Server_SetQuickreplyData</c>): an invalid reply
@@ -49,15 +52,26 @@ internal sealed class PlayerEmotes
     /// </summary>
     /// <param name="valid">The reply data's <c>bIsValid</c>.</param>
     /// <param name="broadcast">Who the reply goes to.</param>
-    public void QuickReply(bool valid, PingBroadcastType broadcast) => _calls.Add(new EmoteCall(EmoteCallKind.QuickReply, 0,
+    public void QuickReply(bool valid, PingBroadcastType broadcast) => Enqueue(new EmoteCall(EmoteCallKind.QuickReply, 0,
         !valid ? EmoteQuickReplyState.None : broadcast == PingBroadcastType.Squad ? EmoteQuickReplyState.Squad : EmoteQuickReplyState.Global, PredictionKey.None));
 
     /// <summary>The client activated the emote ability, predicting it under a key the server confirms.</summary>
     /// <param name="key">The activation's prediction key.</param>
-    public void Activate(PredictionKey key) => _calls.Add(new EmoteCall(EmoteCallKind.Activate, 0, EmoteQuickReplyState.None, key));
+    public void Activate(PredictionKey key) => Enqueue(new EmoteCall(EmoteCallKind.Activate, 0, EmoteQuickReplyState.None, key));
 
     /// <summary>The client ended or cancelled the emote ability.</summary>
-    public void End() => _calls.Add(new EmoteCall(EmoteCallKind.End, 0, EmoteQuickReplyState.None, PredictionKey.None));
+    public void End() => Enqueue(new EmoteCall(EmoteCallKind.End, 0, EmoteQuickReplyState.None, PredictionKey.None));
+
+    private void Enqueue(EmoteCall call)
+    {
+        if (_calls.Count >= MostCalls)
+        {
+            Rejected++;
+            return;
+        }
+
+        _calls.Add(call);
+    }
 
     /// <summary>
     /// The prediction keys of the emote activations committed since the last call, which the client is to be told
@@ -99,7 +113,7 @@ internal sealed class PlayerEmotes
                 case EmoteCallKind.QuickReply:
                     _quickReply = call.QuickReply;
                     break;
-                case EmoteCallKind.Activate when _selected is { } emote:
+                case EmoteCallKind.Activate when _selected is { } emote && !member.Vitals.IsDead:
                     bool lasts = emote.HasDuration || emote.Synced;
                     member.PublishEmote(new PlayerEmote((current?.Activation ?? 0) + 1, emote, !(current?.DirtyFlag ?? false), worldSeconds, _quickReply,
                         lasts && emote is { Synced: false, Duration: > 0 } ? now + emote.Duration : null, lasts));
@@ -115,7 +129,7 @@ internal sealed class PlayerEmotes
         }
 
         _calls.Clear();
-        if (member.Emote is { Active: true, EndsAt: { } endsAt } running && now >= endsAt)
+        if (member.Emote is { Active: true } running && (member.Vitals.IsDead || (running.EndsAt is { } endsAt && now >= endsAt)))
         {
             member.PublishEmote(running with { Active = false });
         }
