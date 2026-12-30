@@ -11,6 +11,7 @@ using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Collision;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Movement;
 
 namespace Ares.Raid.Tests.World;
 
@@ -182,6 +183,48 @@ public sealed class FlameSpraysTests
                 by.Service(at += 0.034);
             }
         }
+    }
+
+    [Theory]
+    [InlineData(150, 0, true)]
+    [InlineData(380, 0, true)]
+    [InlineData(450, 0, false)]
+    [InlineData(200, 180, false)]
+    public void Synthetic_spray_shape_reaches_expected_distances_and_angles(double distance, double turned, bool reached)
+    {
+        MeleePose pose = new(new Vector3D(0, 0, 0), Low: false, double.DegreesToRadians(turned), Pitch: 0);
+        WorldBall[] balls = SprayShape.Balls(Spray.Reach, Spray.Reach.Balls, pose);
+        ArcSensedPlayer target = new(1, new Vector3D(distance, 0, 0), default, CharacterStance.Stand, Crouched: false, LocoMode.Still, SpawnedAt: null);
+
+        Assert.Equal(Spray.Reach.Balls.Length, balls.Length);
+        Assert.Equal(reached, SprayShape.Touches(balls, target));
+    }
+
+    [Fact]
+    public void Synthetic_spray_shape_scales_radii_and_rotates_with_yaw()
+    {
+        MeleePose forward = new(default, Low: false, Yaw: 0, Pitch: 0);
+        MeleePose backward = new(default, Low: false, Yaw: Math.PI, Pitch: 0);
+
+        WorldBall[] ahead = SprayShape.Balls(Spray.Reach, Spray.Reach.Balls, forward);
+        WorldBall[] behind = SprayShape.Balls(Spray.Reach, Spray.Reach.Balls, backward);
+
+        Assert.Equal(Spray.Reach.Balls[0].Radius * Spray.Reach.Scale, ahead[0].Radius, 1e-6);
+        Assert.Equal(ahead[0].Centre.X, -behind[0].Centre.X, 1e-6);
+        Assert.Equal(ahead[1].Centre.X, -behind[1].Centre.X, 1e-6);
+        Assert.Equal(ahead[0].Centre.Z, behind[0].Centre.Z, 1e-6);
+        Assert.Equal(Spray.Reach.UpwardsOffset, SprayShape.Origin(Spray.Reach, forward).Z - forward.Middle.Z, 1e-6);
+    }
+
+    [Fact]
+    public void Synthetic_flame_spray_definition_exposes_expected_constants()
+    {
+        Assert.Equal(5, FlameSprayDefinition.PartLogBase);
+        Assert.Equal(1.3, Spray.Burn.Damage, 1e-6);
+        Assert.Equal(0.05, Spray.WearPerSecond, 1e-6);
+        Assert.False(Spray.WalkOnPrimaryUse);
+        Assert.True(Spray.BlockSprintDuringUse);
+        Assert.NotEmpty(Spray.PartBalls);
     }
 
     private static void Apply(ScriptedPlayer by, Vector3D feet, double at, double yaw = 0) =>

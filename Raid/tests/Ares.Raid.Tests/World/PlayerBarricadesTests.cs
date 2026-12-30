@@ -289,6 +289,48 @@ public sealed class PlayerBarricadesTests
             SyntheticMaps.Body(name, boxes: [SyntheticMaps.Box(half)]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex };
     }
 
+    [Fact]
+    public void Synthetic_barricade_guids_round_trip_and_reject_other_objects()
+    {
+        ulong first = BarricadeBunches.Guid(0);
+        ulong second = BarricadeBunches.Guid(1);
+        ulong fold = BarricadeBunches.FoldInteraction(1);
+
+        Assert.NotEqual(0UL, first);
+        Assert.NotEqual(first, second);
+        Assert.Equal(0, BarricadeBunches.IndexOf(first));
+        Assert.Equal(1, BarricadeBunches.IndexOf(second));
+        Assert.Equal(1, BarricadeBunches.IndexOfInteraction(fold));
+        Assert.Null(BarricadeBunches.IndexOf(fold));
+        Assert.Null(BarricadeBunches.IndexOf(0x100UL));
+        Assert.Null(BarricadeBunches.IndexOfInteraction(first));
+    }
+
+    [Fact]
+    public void Synthetic_deploy_placement_checks_reach_characters_and_overhead_clearance()
+    {
+        MapCollisionBuilder builder = SyntheticMaps.Builder();
+        int cell = builder.AddCell("/Game/Cell", []);
+        builder.AddPlacement(
+            builder.AddBody(SyntheticMaps.Body("blocker", boxes: [SyntheticMaps.Box(new Vector3(50, 50, 50))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex }),
+            cell,
+            SyntheticMaps.At(300, 0, 100),
+            s_everything);
+        CollisionWorld world = new(builder.Build());
+        Vector3D eyes = new(0, 0, 160);
+        DeployPlacement clear = new(new Vector3D(100, 0, 0), default);
+        DeployPlacement blocked = new(new Vector3D(300, 0, 0), default);
+        DeployPlacement far = new(new Vector3D(900, 0, 0), default);
+
+        Assert.True(clear.Free(world, eyes, range: 400, height: 150, characters: []));
+        Assert.False(far.Free(world, eyes, range: 400, height: 150, characters: []));
+        Assert.False(clear.Free(world, eyes, range: 400, height: 150, characters: [new Vector3D(100, 0, 90)]));
+        Assert.False(blocked.Free(world, eyes, range: 400, height: 150, characters: []));
+
+        CollisionWorld empty = new(SyntheticMaps.Builder().Build());
+        Assert.True(blocked.Free(empty, eyes, range: 400, height: 150, characters: []));
+    }
+
     // A barricade beside the raider, or this far from them.
     private static RaidBarricade Place(ScriptedPlayer session, double world, double ahead = 0)
     {
