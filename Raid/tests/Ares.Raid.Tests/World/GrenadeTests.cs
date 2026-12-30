@@ -11,6 +11,7 @@ using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
+using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Assets;
@@ -964,12 +965,19 @@ public sealed class GrenadeTests
 
         Assert.True(thrown.Detonated);
         Assert.True(session.Raid.IsTagged(target, worldDetonated));
+        Assert.True(session.Member.IsTagged(worldDetonated));
+        ShooterTag shooterTag = Assert.Single(session.Member.ActiveShooterTags(worldDetonated));
+        Assert.Equal(session.Player.Pawn, shooterTag.NetGuid);
+        Assert.Equal(10, shooterTag.TtlSeconds);
         Assert.Equal(10, spec.TagDurationSeconds);
         Assert.Equal(1500, spec.TagRange);
         Assert.True(session.Raid.IsTagged(target, worldDetonated + 9.0));
 
         session.Raid.Tick(detonatedAt + 10.1);
-        Assert.False(session.Raid.IsTagged(target, session.Raid.WorldSeconds(detonatedAt + 10.1)));
+        double worldExpired = session.Raid.WorldSeconds(detonatedAt + 10.1);
+        Assert.False(session.Raid.IsTagged(target, worldExpired));
+        Assert.False(session.Member.IsTagged(worldExpired));
+        Assert.Empty(session.Member.ActiveShooterTags(worldExpired));
     }
 
     [Fact]

@@ -53,10 +53,10 @@ public sealed class TetherLinkBunches
     }
 
     /// <summary>Static export id of <c>NS_RopeFromPoints</c>.</summary>
-    public ulong VisualSystemObjectGuid => VisualSystemId;
+    public static ulong VisualSystemObjectGuid => VisualSystemId;
 
     /// <summary>Static export id of <c>TetherSounds</c>.</summary>
-    public ulong SoundsObjectGuid => SoundsId;
+    public static ulong SoundsObjectGuid => SoundsId;
 
     /// <summary>Exports the <c>NS_RopeFromPoints</c> Niagara system and <c>TetherSounds</c> assets to a client.</summary>
     /// <returns>The export bunch.</returns>

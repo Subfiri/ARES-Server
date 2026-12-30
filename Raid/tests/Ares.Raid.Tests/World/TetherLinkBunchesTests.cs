@@ -22,7 +22,7 @@ public sealed class TetherLinkBunchesTests
 
         Assert.Equal(0, export.Channel);
         Assert.True(export.Payload.Length > 0);
-        Assert.NotEqual(bunches.VisualSystemObjectGuid, bunches.SoundsObjectGuid);
+        Assert.NotEqual(TetherLinkBunches.VisualSystemObjectGuid, TetherLinkBunches.SoundsObjectGuid);
     }
 
     [Fact]
