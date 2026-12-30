@@ -41,6 +41,14 @@ public sealed class MineContentTests : IDisposable
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Null_document_or_invalid_callback_is_refused()
+    {
+        MineDocument valid = new(1, 100, 1, false, 1, 0.5, false);
+        Assert.Throws<ArgumentNullException>(() => MineContent.Rules(null!, message => new AresContentException(message)));
+        Assert.Throws<ArgumentNullException>(() => MineContent.Rules(valid, null!));
+    }
+
     // The shipped content with one text of mines.json replaced.
     private AresContent Changed(string find, string replacement)
     {
