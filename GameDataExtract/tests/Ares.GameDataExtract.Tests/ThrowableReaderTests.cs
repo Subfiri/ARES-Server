@@ -4,6 +4,7 @@ using Ares.GameDataExtract.Items;
 using Ares.Structs.Core.Assets;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Physics;
 using Ares.Structs.Game.World;
 
 namespace Ares.GameDataExtract.Tests;
@@ -95,6 +96,52 @@ public sealed class ThrowableReaderTests
 
         string json = JsonSerializer.Serialize(withoutCurve, GameDataJsonContext.Default.ThrowableDefinition);
         Assert.DoesNotContain("launchVelocityChargeCurve", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("maxHealth", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("friendlyFire", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("disarmHoldDuration", json, StringComparison.Ordinal);
         Assert.Contains("\"chargeTimerDuration\":5", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Remote_trigger_definition_round_trips_delay_health_and_disarm_duration()
+    {
+        ThrowableDefinition triggerNade = new(
+            "DA_Item_StickyRemoteGrenade",
+            "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/StickyRemoteGrenade/BP_Item_StickyRemoteGrenade.BP_Item_StickyRemoteGrenade_C",
+            -853193179,
+            "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/StickyRemoteGrenade/BP_WItem_StickyRemoteGrenade.BP_WItem_StickyRemoteGrenade_C",
+            RemoteTrigger: true,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Manual",
+            FuseSeconds: 1.5,
+            Blast: new JumpMineBlast(
+                new BlastArea("GETT_StickyRemoteGrenade_C", 750, [], true),
+                true,
+                [],
+                new ArcAttackDamage(ArcDamageType.Explosive, 90)),
+            Push: new JumpMinePush(ForceMagnitude.Heavy, ForceMagnitude.Medium, true),
+            MaxHealth: 5.0,
+            FriendlyFire: true,
+            DisarmHoldDuration: 2.0);
+
+        string json = JsonSerializer.Serialize(triggerNade, GameDataJsonContext.Default.ThrowableDefinition);
+        Assert.Contains("\"remoteTrigger\":true", json, StringComparison.Ordinal);
+        Assert.Contains("\"triggerType\":\"Manual\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"fuseSeconds\":1.5", json, StringComparison.Ordinal);
+        Assert.Contains("\"maxHealth\":5", json, StringComparison.Ordinal);
+        Assert.Contains("\"friendlyFire\":true", json, StringComparison.Ordinal);
+        Assert.Contains("\"disarmHoldDuration\":2", json, StringComparison.Ordinal);
+
+        ThrowableDefinition? roundTripped = JsonSerializer.Deserialize(json, GameDataJsonContext.Default.ThrowableDefinition);
+        Assert.NotNull(roundTripped);
+        Assert.True(roundTripped.RemoteTrigger);
+        Assert.Equal("Manual", roundTripped.TriggerType);
+        Assert.Equal(1.5, roundTripped.FuseSeconds);
+        Assert.Equal(5.0, roundTripped.MaxHealth);
+        Assert.True(roundTripped.FriendlyFire);
+        Assert.Equal(2.0, roundTripped.DisarmHoldDuration);
     }
 }
