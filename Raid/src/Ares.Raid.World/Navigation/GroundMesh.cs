@@ -442,11 +442,16 @@ public sealed class GroundMesh
         return (Math.Min(below, above), Math.Max(below, above));
     }
 
-    // The links whose ends both have ground near them, in the directions they can be taken.
+    // The links wide enough for the mesh's agent whose ends both have ground near them, in the directions they can be taken.
     private void AddLinks(List<(int From, GroundCrossing Crossing)> crossings)
     {
         foreach (GroundLink link in _mesh.Links)
         {
+            if (link.Radius < _mesh.Agent.Radius)
+            {
+                continue;
+            }
+
             if (Locate(Double3.From(link.Start), link.Radius) is not { } start || Locate(Double3.From(link.End), link.Radius) is not { } end)
             {
                 continue;

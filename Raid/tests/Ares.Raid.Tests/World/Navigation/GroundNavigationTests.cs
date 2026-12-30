@@ -165,6 +165,17 @@ public sealed class GroundNavigationTests
     }
 
     [Fact]
+    public void Links_narrower_than_agent_radius_are_rejected()
+    {
+        GroundLink narrow = new(new Vector3(490, 250, 0), new Vector3(910, 250, 0), 20, true, 2, 1);
+        GroundNavigationMesh narrowMesh = SyntheticGround.Build([SyntheticGround.Rectangle(0, 0, 500, 500), SyntheticGround.Rectangle(900, 0, 1400, 500)], links: [narrow]);
+        (Vector3D left, Vector3D right) = (new Vector3D(100, 100, 0), new Vector3D(1300, 100, 0));
+
+        Assert.True(narrow.Radius < narrowMesh.Agent.Radius);
+        Assert.Empty(new GroundNavigation(new GroundMesh(narrowMesh, useLinks: true)).Find(left, right));
+    }
+
+    [Fact]
     public void Ground_without_flags_is_not_ground()
     {
         // The middle one of three squares in a row is closed.
