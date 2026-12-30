@@ -61,7 +61,7 @@ public static class PartialReloads
     /// <summary>The timeline's scale, the extra time the resizing steps share, and their total weight; null without one.</summary>
     private static (double Scale, double Extra, double Weights)? Timeline(FirearmDefinition firearm, double fullSeconds)
     {
-        if (!firearm.PartialReload || firearm.PartialReloadAnimationScale <= 0)
+        if (!firearm.PartialReload || firearm.PartialReloadAnimationScale <= 0 || firearm.PartialReloadSeconds <= 0)
         {
             return null;
         }

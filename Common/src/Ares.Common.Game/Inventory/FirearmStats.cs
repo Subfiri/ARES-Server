@@ -26,7 +26,8 @@ public sealed class FirearmStats
         LoadedRounds = firearm.LoopingReload is { } looping
             ? Math.Max(1, checked((int)Math.Round(modifiers.Apply(WeaponStat.LoopingReloadAmount, looping.BaseAmount), MidpointRounding.AwayFromZero)))
             : ClipSize;
-        ZoomSeconds = firearm.ZoomSeconds > 0 ? firearm.ZoomSeconds * firearm.ZoomSeconds / modifiers.Apply(WeaponStat.ZoomSpeed, firearm.ZoomSeconds) : 0;
+        double zoomSpeed = modifiers.Apply(WeaponStat.ZoomSpeed, firearm.ZoomSeconds);
+        ZoomSeconds = firearm.ZoomSeconds > 0 && zoomSpeed > 0 ? firearm.ZoomSeconds * firearm.ZoomSeconds / zoomSpeed : 0;
         LaunchSpeed = modifiers.Apply(WeaponStat.LaunchSpeed, firearm.Projectile?.Launched?.Speed ?? 0);
         TaggingSeconds = modifiers.Apply(WeaponStat.TaggingTime, firearm.Projectile?.TaggingSeconds ?? 0);
         Damage = new ShotDamage(firearm.Damage with
