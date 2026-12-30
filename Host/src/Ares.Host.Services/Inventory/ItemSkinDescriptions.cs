@@ -13,6 +13,13 @@ internal static class ItemSkinDescriptions
 {
     public static IEnumerable<ItemDescription> Of(ItemSkinCatalog catalog, IReadOnlySet<long> existingAssetIds)
     {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(existingAssetIds);
+        return Enumerate(catalog, existingAssetIds);
+    }
+
+    private static IEnumerable<ItemDescription> Enumerate(ItemSkinCatalog catalog, IReadOnlySet<long> existingAssetIds)
+    {
         foreach (ItemSkinItem skin in catalog.Skins)
         {
             if (existingAssetIds.Contains(skin.AssetId))
