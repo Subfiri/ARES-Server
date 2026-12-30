@@ -251,7 +251,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
     public ServiceReply Invite(PartyIdentity self, long invitee, NotificationStream? inviteeNotifications)
     {
         ArgumentNullException.ThrowIfNull(self);
-        if (invitee == self.UserId)
+        if (invitee <= 0 || invitee == self.UserId)
         {
             return ServiceReply.Error(400, "invalid_local_player_id");
         }
@@ -389,6 +389,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
 
             party.NotifyAll(outbox, new PartyPlayerKickNotification(party.Id, kicked));
             party.Members.Remove(member);
+            RevokeInvitesByLocked(party, kicked);
             _partyOf.Remove(kicked);
             outbox.Changed(kicked, party);
             party.NotifyAll(outbox, viewer => party.Arrange(viewer.UserId));
@@ -420,12 +421,17 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
         outbox.Publish(Changed);
     }
 
-    /// <summary>Removes a deleted account from its party.</summary>
+    /// <summary>Removes a deleted account from its party and clears any pending invites targeting it.</summary>
     public void Forget(long userId)
     {
         PartyOutbox outbox = new();
         lock (_lock)
         {
+            foreach (PartyRecord other in _parties.Values)
+            {
+                other.Invites.Remove(userId);
+            }
+
             if (_partyOf.GetValueOrDefault(userId) is { } party)
             {
                 RemoveLocked(party, userId, outbox);
@@ -446,10 +452,11 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
         party.NotifyAll(outbox, viewer => party.Arrange(viewer.UserId));
     }
 
-    // Takes the member out; the next member leads when the leader leaves, and an empty party is dropped.
+    // Takes the member out; revokes invites they sent, the next member leads when the leader leaves, and an empty party is dropped.
     private void RemoveLocked(PartyRecord party, long userId, PartyOutbox outbox)
     {
         party.Members.RemoveAll(member => member.UserId == userId);
+        RevokeInvitesByLocked(party, userId);
         _partyOf.Remove(userId);
         if (party.Members.Count == 0)
         {
@@ -460,6 +467,14 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
         outbox.Changed(userId, party);
         party.NotifyAll(outbox, new PartyPlayerLeaveNotification(party.Id, userId, party.Leader));
         party.NotifyAll(outbox, viewer => party.Arrange(viewer.UserId));
+    }
+
+    private static void RevokeInvitesByLocked(PartyRecord party, long inviter)
+    {
+        foreach (long invitee in party.Invites.Where(pair => pair.Value == inviter).Select(pair => pair.Key).ToList())
+        {
+            party.Invites.Remove(invitee);
+        }
     }
 
     // The player's party, a new one of their own (announced to them) when they have none.

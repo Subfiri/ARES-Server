@@ -49,6 +49,11 @@ internal static class OfferStock
     /// </summary>
     internal static IReadOnlyList<PlayerOfferTransaction>? Buy(IReadOnlyList<PlayerOfferTransaction> transactions, OfferDescription offer, long times, long now)
     {
+        if (times <= 0)
+        {
+            return null;
+        }
+
         if (offer.Limited is not { MaxAmount: > 0 } limit)
         {
             return transactions;

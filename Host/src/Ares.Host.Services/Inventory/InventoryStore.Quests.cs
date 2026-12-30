@@ -95,7 +95,12 @@ public sealed partial class InventoryStore
         }
     }
 
-    private static string? Refusal(ServiceReply reply) => reply.Body is ErrorResponse ? "the stash has no room for what it gives" : null;
+    private static string? Refusal(ServiceReply reply) => reply.Body switch
+    {
+        ErrorResponse { Error: "stash_full" } => "the stash has no room for what it gives",
+        ErrorResponse error => error.Error,
+        _ => null,
+    };
 
     private ServiceReply ChangeQuest(string? instanceId, Func<QuestDefinition, ServiceReply> change)
     {
