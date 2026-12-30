@@ -197,6 +197,7 @@ internal sealed class ExtractCommand
             string manifest = writer.WriteManifest(GameBuild.GameDataBuildId, AresVersion.Current);
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                 $"Wrote {maps.Count} of {Maps.Count} maps, the global tables and {manifest} ({writer.TotalBytes / (1024.0 * 1024.0):F1} MB) in {watch.Elapsed.TotalSeconds:F1} s"));
+            output.Write(writer.FormatSummaryManifest(GameBuild.GameDataBuildId, AresVersion.Current));
             return maps.Count == Maps.Count ? Success : MapsMissing;
         }
         catch (WrongTocKeyException)

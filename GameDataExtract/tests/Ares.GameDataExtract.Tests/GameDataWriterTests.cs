@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Ares.Common.GameData;
 using Ares.GameDataExtract.Output;
@@ -164,6 +165,51 @@ public sealed class GameDataWriterTests : IDisposable
         GameDataWriter writer = new(Path.Combine(_directory, "out"));
 
         Assert.Throws<ArgumentException>(() => writer.WriteFile(name, _ => { }));
+    }
+
+    [Fact]
+    public void Summary_manifest_is_valid_json_with_counts_and_deterministic()
+    {
+        string first;
+        string second;
+        CultureInfo culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            first = WriteAndSummarize(Path.Combine(_directory, "sum1"));
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ar-SA");
+            second = WriteAndSummarize(Path.Combine(_directory, "sum2"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+
+        Assert.Equal(first, second);
+        Assert.DoesNotContain('\r', first);
+        Assert.EndsWith("}\n", first, StringComparison.Ordinal);
+
+        using JsonDocument doc = JsonDocument.Parse(first);
+        JsonElement root = doc.RootElement;
+        Assert.Equal(GameDataWriter.SummarySchemaVersion, root.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(GameBuild.GameDataBuildId, root.GetProperty("gameBuildId").GetInt32());
+        Assert.Equal("2026110201", root.GetProperty("extractorVersion").GetString());
+        Assert.Equal(3, root.GetProperty("fileCount").GetInt32());
+        Assert.Equal(2, root.GetProperty("tableCount").GetInt32());
+        Assert.Equal(1, root.GetProperty("binaryFileCount").GetInt32());
+        Assert.Equal(4, root.GetProperty("totalRows").GetInt64());
+        Assert.True(root.GetProperty("totalBytes").GetInt64() > 0);
+        Assert.Equal([Table, Blob, MapTable], root.GetProperty("files").EnumerateArray().Select(file => file.GetProperty("name").GetString()));
+    }
+
+    private static string WriteAndSummarize(string output)
+    {
+        using GameDataWriter writer = new(output);
+        writer.WriteTable(MapTable, s_crates[2..], WriterTestContext.Default.Crate);
+        writer.WriteFile(Blob, stream => stream.Write([1, 2, 3]));
+        writer.WriteTable(Table, s_crates, WriterTestContext.Default.Crate);
+        writer.WriteManifest(GameBuild.GameDataBuildId, "2026110201");
+        return writer.FormatSummaryManifest(GameBuild.GameDataBuildId, "2026110201");
     }
 
     private static void Write(string output)
