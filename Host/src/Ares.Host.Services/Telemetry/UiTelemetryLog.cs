@@ -9,12 +9,25 @@ namespace Ares.Host.Services.Telemetry;
 /// </summary>
 public static partial class UiTelemetryLog
 {
+    /// <summary>Maximum number of telemetry rows projected from a single batch.</summary>
+    public const int MaximumEventsPerBatch = 100;
+
     /// <summary>Loggable rows for the events of a telemetry batch.</summary>
     public static IReadOnlyList<JsonObject> Project(ReadOnlyMemory<byte> body)
     {
+        if (body.IsEmpty)
+        {
+            return [];
+        }
+
         List<JsonObject> rows = [];
         foreach (UiTelemetryEvent item in UiTelemetry.ReadEvents(body))
         {
+            if (rows.Count >= MaximumEventsPerBatch)
+            {
+                break;
+            }
+
             JsonObject row = new() { ["event"] = item.EventId };
             switch (item)
             {
