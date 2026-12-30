@@ -67,9 +67,23 @@ internal static class MapConditionContent
                 throw invalid($"{map}: needs a regular and an optional list of condition names, with null for a turn without a condition");
             }
 
+            if (rotations.Regular.Count == 0 || rotations.Optional.Count == 0)
+            {
+                throw invalid($"{map}: regular and optional rotations must contain at least one entry");
+            }
+
             if (rotations.OffRotation?.Any(string.IsNullOrWhiteSpace) ?? false)
             {
                 throw invalid($"{map}: offRotation must be a list of condition names");
+            }
+
+            IReadOnlyList<string> offRotation = rotations.OffRotation ?? [];
+            string? overlap = rotations.Regular.OfType<string>().Intersect(rotations.Optional.OfType<string>().Concat(offRotation), StringComparer.Ordinal)
+                .Concat(rotations.Optional.OfType<string>().Intersect(offRotation, StringComparer.Ordinal))
+                .FirstOrDefault();
+            if (overlap is not null)
+            {
+                throw invalid($"{map}: condition {overlap} cannot appear in more than one of regular, optional, and offRotation");
             }
         }
 

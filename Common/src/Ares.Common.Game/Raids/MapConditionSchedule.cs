@@ -39,6 +39,7 @@ public sealed record MapConditionClock(TimeSpan Turn, int DailyShift = 0, TimeSp
     /// <returns>Index of the entry.</returns>
     public int EntryOf(long turn, int count)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
         long entry = (turn - DailyShift * (turn * TurnSeconds / DaySeconds)) % count;
         return (int)(entry < 0 ? entry + count : entry);
     }
