@@ -252,6 +252,17 @@ public sealed class CometTests
         Assert.Null(session.Raid.ApplyArcRam(new ArcRamLanding(comet, 0xdead, s_place, s_feet, hit)));
     }
 
+    [Fact]
+    public void Shipped_comet_profile_has_ram_self_destruct_and_valid_movement_bounds()
+    {
+        Ares.Common.Game.Enemies.ArcProfile profile = ShippedContent.Value.ArcProfiles[Arcs.Comet];
+        Assert.NotNull(profile.Movement);
+        Assert.NotNull(profile.Ram);
+        Assert.NotNull(profile.SelfDestruct);
+        Assert.True(profile.Movement!.Mass > 0);
+        Assert.True(profile.Movement.IdleSpeed > 0);
+    }
+
     [RealDataFact]
     public void At_its_spawners_on_the_dam_it_gets_to_a_player_and_goes_off_there()
     {

@@ -367,6 +367,14 @@ public sealed class RoundFrigateTests
         Assert.Same(cannon, Assert.Single(session.Raid.Arcs.All, arc => arc.Class == FrigateCannonArc.Class));
     }
 
+    [Fact]
+    public void Frigate_cannon_arc_class_and_enemy_type_are_defined()
+    {
+        Assert.False(string.IsNullOrWhiteSpace(FrigateCannonArc.Class.Class.Class));
+        Assert.False(string.IsNullOrWhiteSpace(FrigateCannonArc.Class.EnemyType));
+        Assert.Contains(Arcs.All, arc => arc == FrigateCannonArc.Class);
+    }
+
     [RealDataTheory]
     [InlineData(true)]
     [InlineData(false)]
