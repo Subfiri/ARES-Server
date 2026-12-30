@@ -83,7 +83,8 @@ public static class ChallengeTracker
         }
 
         ChallengeProgress current = NormalizePeriod(definition, progress, nowUnixSeconds, seasonStartUnixSeconds);
-        long next = Math.Min(definition.TargetAmount, checked(current.CurrentAmount + delta));
+        long remaining = Math.Max(0, definition.TargetAmount - current.CurrentAmount);
+        long next = current.CurrentAmount + Math.Min(delta, remaining);
         return current with { CurrentAmount = next };
     }
 
