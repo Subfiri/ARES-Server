@@ -51,5 +51,26 @@ public sealed class BirdFlockStatesTests
     [Fact]
     public void A_map_without_birds_has_no_state() => Assert.Null(BirdFlockStates.Of([], []));
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_are_ignored(double badTime)
+    {
+        BirdFlockStates flocks = Flocks(null);
+        flocks.Advance(badTime, [s_near]);
+        Assert.Equal((false, false), (flocks.Scared(0), flocks.Known(0)));
+
+        flocks.Advance(10, []);
+        flocks.Advance(badTime, [s_near]);
+        Assert.False(flocks.Scared(0));
+
+        // Throttling window remains intact after a rejected non-finite call.
+        flocks.Advance(10 + (BirdFlockStates.CheckSeconds / 2), [s_near]);
+        Assert.False(flocks.Scared(0));
+        flocks.Advance(10 + BirdFlockStates.CheckSeconds, [s_near]);
+        Assert.True(flocks.Scared(0));
+    }
+
     private static BirdFlockStates Flocks(string? layer, params string[] active) => BirdFlockStates.Of([new BirdFlock("Cell", layer, "Birds_1", default, 1000)], active)!;
 }

@@ -144,6 +144,11 @@ public sealed class HuskStates
     /// <returns>False when they can't.</returns>
     public bool TryBreach(int husk, long player, double holdStartsAt, double holdSeconds)
     {
+        if (!double.IsFinite(holdStartsAt) || !double.IsFinite(holdSeconds) || holdSeconds < 0)
+        {
+            return false;
+        }
+
         HuskState state = _states[husk];
         if (!Present(husk) || state.Locked || state.Searchable || state.Hold is not null)
         {
@@ -164,7 +169,7 @@ public sealed class HuskStates
     /// <returns>False when they can't.</returns>
     public bool TrySearch(int husk, int container, long player, double holdStartsAt, double volume)
     {
-        if (!Present(husk) || !_states[husk].Searchable || !_containers[husk][container].TrySearch(player, holdStartsAt, volume))
+        if (!double.IsFinite(holdStartsAt) || !double.IsFinite(volume) || !Present(husk) || !_states[husk].Searchable || !_containers[husk][container].TrySearch(player, holdStartsAt, volume))
         {
             return false;
         }
@@ -179,7 +184,7 @@ public sealed class HuskStates
     /// <param name="world">Server world time.</param>
     public void Open(int husk, int container, double world)
     {
-        if (_containers[husk][container].State.Player is null)
+        if (!double.IsFinite(world) || _containers[husk][container].State.Player is null)
         {
             return;
         }
@@ -214,6 +219,11 @@ public sealed class HuskStates
     /// <param name="world">Server world time.</param>
     public void ReleaseBreach(int husk, long player, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         HuskState state = _states[husk];
         if (state.Hold is { } hold && hold.Player == player)
         {
@@ -234,6 +244,11 @@ public sealed class HuskStates
     /// <param name="world">Server world time.</param>
     public void Release(int husk, int container, long player, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         HuskContainerState state = _states[husk].Containers[container];
         if (state.Shared.Player != player)
         {
@@ -250,6 +265,11 @@ public sealed class HuskStates
     /// <param name="world">Server world time.</param>
     public void ReleaseAll(long player, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int husk = 0; husk < _states.Length; husk++)
         {
             ReleaseBreach(husk, player, world);
@@ -264,6 +284,11 @@ public sealed class HuskStates
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int husk = 0; husk < _states.Length; husk++)
         {
             if (_states[husk] is { Hold.EndsAt: { } end } state && world >= end)

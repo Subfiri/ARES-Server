@@ -207,7 +207,7 @@ public sealed class FrigateDeviceStates : IArrivalParts
     /// <returns>False when they can't.</returns>
     public bool TryBreach(int shield, long player, double endsAt)
     {
-        if (!Breachable(shield))
+        if (!double.IsFinite(endsAt) || !Breachable(shield))
         {
             return false;
         }
@@ -232,7 +232,7 @@ public sealed class FrigateDeviceStates : IArrivalParts
     /// <param name="player">User id of the player.</param>
     /// <param name="from">Server world time they have it in hand.</param>
     /// <returns>False when they can't.</returns>
-    public bool TryRaise(int control, long player, double from) => _landed && RisingCore?.TryHold(control, player, from) == true;
+    public bool TryRaise(int control, long player, double from) => double.IsFinite(from) && _landed && RisingCore?.TryHold(control, player, from) == true;
 
     /// <summary>A player stops breaching, and lets go of a control. The next one breaches anew.</summary>
     /// <param name="player">User id of the player.</param>
@@ -256,7 +256,7 @@ public sealed class FrigateDeviceStates : IArrivalParts
     public bool Hurt(int shield, double amount, double world)
     {
         FrigateShieldState before = _shields[shield];
-        if (!_landed || before.Destroyed || !(amount > 0))
+        if (!double.IsFinite(amount) || !double.IsFinite(world) || !_landed || before.Destroyed || !(amount > 0))
         {
             return false;
         }
@@ -302,6 +302,11 @@ public sealed class FrigateDeviceStates : IArrivalParts
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         _landed = true;
         AdvanceRisingCore(world);
         for (int shield = 0; shield < _shields.Length; shield++)
@@ -334,7 +339,7 @@ public sealed class FrigateDeviceStates : IArrivalParts
     /// <returns>True when it does, which this call uses up.</returns>
     public bool TakeNoise(int core, double world)
     {
-        if (!_noise[core].Hurt || world < _noise[core].QuietUntil)
+        if (!double.IsFinite(world) || !_noise[core].Hurt || world < _noise[core].QuietUntil)
         {
             return false;
         }
