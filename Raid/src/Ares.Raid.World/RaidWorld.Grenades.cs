@@ -106,7 +106,7 @@ public sealed partial class RaidWorld
         }
     }
 
-    // Applies blast damage, stuns and radial pushback when a throwable detonates.
+    // Applies blast damage, stuns, radial pushback and gas/smoke clouds when a throwable detonates.
     private void Detonate(RaidGrenade grenade)
     {
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
@@ -122,6 +122,11 @@ public sealed partial class RaidWorld
         if (grenade.Definition.Push is { } push)
         {
             Shove(grenade.Owner.Id, grenade.Location, push, throughWalls: grenade.Definition.Blast is { Area.Occluded: false });
+        }
+
+        if (GasClouds.Of(grenade.Definition.ThrowActorClass) is { } cloud)
+        {
+            Gas.Spread(cloud, grenade.Location, grenade.DetonatedAt ?? WorldSeconds(Clock()));
         }
     }
 
