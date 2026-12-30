@@ -138,6 +138,11 @@ public sealed class WorldFlares
     /// <returns>The flare, or null during the cooldown.</returns>
     public WorldFlare? Fire(long player, ulong pawn, Vector3D root, double now)
     {
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "Raid time must be finite.");
+        }
+
         if (_lastFired.TryGetValue(player, out double last) && now <= last + DownedFlares.Cooldown)
         {
             _events.Add(string.Create(CultureInfo.InvariantCulture, $"cooldown {player}: last flare {now - last:0.0} s ago"));
@@ -166,6 +171,11 @@ public sealed class WorldFlares
     /// <param name="now">Raid clock.</param>
     public void Advance(double now)
     {
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "Raid time must be finite.");
+        }
+
         for (int index = 0; index < _flares.Count; index++)
         {
             WorldFlare flare = _flares[index];
@@ -207,6 +217,11 @@ public sealed class WorldFlares
     public FlareState State(WorldFlare flare, double now)
     {
         ArgumentNullException.ThrowIfNull(flare);
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "Raid time must be finite.");
+        }
+
         Vector3D origin = flare.Origin ?? throw new InvalidOperationException("The flare has not been launched");
         double seconds = Math.Max(0, now - flare.LaunchedAt);
         if (flare.StuckAfter is { } stuck && seconds >= stuck)

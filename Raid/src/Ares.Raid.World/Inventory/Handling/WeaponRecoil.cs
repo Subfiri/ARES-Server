@@ -135,7 +135,8 @@ public readonly record struct WeaponRecoil()
     private static double SwingStep(RecoilProfile profile, in HandlingTick tick)
     {
         double rate = tick.Gun!.FireRate;
-        return rate <= 0 ? 0 : Math.Tau / (rate / 60) / Math.Max(profile.SwingSpeed, LeastSwingSpeed);
+        double swingSpeed = double.IsFinite(profile.SwingSpeed) ? Math.Max(profile.SwingSpeed, LeastSwingSpeed) : LeastSwingSpeed;
+        return !double.IsFinite(rate) || rate <= 0 ? 0 : Math.Tau / (rate / 60) / swingSpeed;
     }
 
     /// <summary>The swing goes on, or starts where the sideways recoil already is.</summary>
@@ -167,15 +168,17 @@ public readonly record struct WeaponRecoil()
     /// <summary>The recoil goes away by itself once its wait is over and the gun does not fire (the first half of <c>Update</c>).</summary>
     private WeaponRecoil Recover(RecoilProfile profile, in HandlingTick tick)
     {
-        double seconds = tick.Apply(WeaponStat.RecoilRecoveryTime, profile.RecoverySeconds) * (tick.Zoomed ? tick.Apply(WeaponStat.ZoomRecoilRecoveryScale, 1) : 1);
-        double timer = Delayed ? Math.Max(0, Timer - PawnBlackboard.TickSeconds)
+        double rawSeconds = tick.Apply(WeaponStat.RecoilRecoveryTime, profile.RecoverySeconds) * (tick.Zoomed ? tick.Apply(WeaponStat.ZoomRecoilRecoveryScale, 1) : 1);
+        double seconds = double.IsFinite(rawSeconds) ? rawSeconds : 0;
+        double currentTimer = double.IsFinite(Timer) ? Timer : 0;
+        double timer = Delayed ? Math.Max(0, currentTimer - PawnBlackboard.TickSeconds)
             : !tick.Fired && !Recovering ? 0
-            : Math.Max(0, Math.Min(Timer + PawnBlackboard.TickSeconds, seconds));
+            : Math.Max(0, Math.Min(currentTimer + PawnBlackboard.TickSeconds, seconds));
         WeaponRecoil next = this with
         {
-            Recovers = profile.RecoverySeconds >= 0,
+            Recovers = double.IsFinite(profile.RecoverySeconds) && profile.RecoverySeconds >= 0,
             Timer = timer,
-            Delayed = Delayed && Timer >= PawnBlackboard.TickSeconds,
+            Delayed = Delayed && currentTimer >= PawnBlackboard.TickSeconds,
             Recovering = !tick.Fired,
         };
         if (tick.Fired || !next.Recovers || next.Delayed)

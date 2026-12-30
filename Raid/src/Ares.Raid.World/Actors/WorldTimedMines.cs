@@ -126,6 +126,11 @@ public sealed class WorldTimedMines(Action<RaidTimedMine> burst)
             throw new ArgumentException($"'{trap.TechnicalName}' is not a valid timed mine definition.", nameof(trap));
         }
 
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "Raid world time must be finite.");
+        }
+
         if (fuseSeconds is { } fuse && (!double.IsFinite(fuse) || fuse < 0))
         {
             throw new ArgumentOutOfRangeException(nameof(fuseSeconds), fuseSeconds, "Fuse duration must be null, finite, and non-negative.");
@@ -147,6 +152,11 @@ public sealed class WorldTimedMines(Action<RaidTimedMine> burst)
         if (index < 0 || index >= _mines.Count)
         {
             throw new ArgumentOutOfRangeException(nameof(index), index, "Timed mine index is out of range.");
+        }
+
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "Raid world time must be finite.");
         }
 
         RaidTimedMine current = _mines[index];
@@ -173,6 +183,11 @@ public sealed class WorldTimedMines(Action<RaidTimedMine> burst)
             throw new ArgumentOutOfRangeException(nameof(index), index, "Timed mine index is out of range.");
         }
 
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "Raid world time must be finite.");
+        }
+
         RaidTimedMine current = _mines[index];
         if (!current.Stands)
         {
@@ -188,6 +203,11 @@ public sealed class WorldTimedMines(Action<RaidTimedMine> burst)
     /// <param name="now">Current raid world time.</param>
     public void Step(double now)
     {
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "Raid world time must be finite.");
+        }
+
         if (_live.Count == 0)
         {
             return;
