@@ -49,6 +49,14 @@ public sealed class SightBlockerTests
         Assert.Equal(200, new VisibilityBlockerIndex(blockers, s_radii, ["DL_Event"]).CrossedLength(new Vector3D(-1000, 0, 0), new Vector3D(1000, 0, 0)), 6);
     }
 
+    [Fact]
+    public void An_empty_blocker_index_reports_zero_count_and_zero_crossed_length()
+    {
+        VisibilityBlockerIndex empty = new(Blockers(), s_radii);
+        Assert.Equal(0, empty.Count);
+        Assert.Equal(0, empty.CrossedLength(new Vector3D(-1000, 0, 0), new Vector3D(1000, 0, 0)));
+    }
+
     [RealDataFact]
     public void The_dam_s_blockers_answer_sight_lines_fast_enough_for_every_arc_and_player()
     {

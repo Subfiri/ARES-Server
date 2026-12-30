@@ -105,6 +105,19 @@ public sealed class AirNavigationTests
         Assert.Null(new AirNavigation(new MapAirNavigation(GameBuild.GameDataBuildId, "Test_P", [])).For(60));
     }
 
+    [Fact]
+    public void A_direct_segment_above_the_wall_returns_clear_path_with_two_points()
+    {
+        AirPathfinder finder = new(new AirOctree(s_walled), ArcPathingProfile.Default);
+        Vector3D from = new(1000, 3200, 5000);
+        Vector3D to = new(5000, 3200, 5000);
+        AirPath? path = finder.Find(from, to, 320);
+
+        Assert.NotNull(path);
+        Assert.Equal([from, to], path.Points);
+        Assert.Equal(4000, path.Length, 1e-3);
+    }
+
     [RealDataFact]
     public void On_the_dam_a_path_through_the_trees_is_found_quickly_and_open_air_high_up_is_free()
     {
