@@ -133,3 +133,53 @@ public static class BullyLauncher
         Idle: new CapabilityStatePath([0, 19]),
         Interrupted: new CapabilityStatePath([0, 29]));
 }
+
+/// <summary>
+/// Extracted runtime constants for the Bully (<c>C_Tarragon_01</c>) enrage trigger, fire patches, proximity burn, and
+/// self-destruct capability. Fields absent or undecoded from the cooked packages are intentionally omitted rather than guessed.
+/// </summary>
+public static class BullyEnrage
+{
+    /// <summary>Part id whose destruction enrages the Bully (<c>Part.Decorator.ID.Head</c>).</summary>
+    public const int EnragePartId = BullyArc.HeadPartId;
+
+    /// <summary><c>EAIEmotionalState::Enraged</c> value written by <c>EmotionalStateOnDamageEventDefinitions[0]</c>.</summary>
+    public const int EnragedEmotionalState = 1;
+
+    /// <summary>Capability id of <c>GA_Tarragon_FirePatches</c>.</summary>
+    public const byte FirePatchesCapabilityId = 4;
+
+    /// <summary>Class default archetype of <c>BP_WItem_Tarragon_IncendiarySpread</c>.</summary>
+    public const string FirePatchArchetype =
+        "/Game/Pioneer/Enemies/Tarragon/Capabilities/FirePatches/BP_WItem_Tarragon_IncendiarySpread.Default__BP_WItem_Tarragon_IncendiarySpread_C";
+
+    /// <summary>Muzzle socket name on <c>GA_Tarragon_FirePatches</c>.</summary>
+    public const string FirePatchMuzzleSocket = "FirePatchMuzzle";
+
+    /// <summary>Spawn location outward offset from the muzzle socket, in centimetres.</summary>
+    public const double FirePatchSpawnLocationOutOffset = 30;
+
+    /// <summary>Maximum flames in a Bully fire patch (<c>MaxParticles</c>).</summary>
+    public const int FirePatchMaxFlames = 8;
+
+    /// <summary>Lifetime of a Bully fire patch, in seconds (<c>Lifetime</c>).</summary>
+    public const double FirePatchSeconds = 6;
+
+    /// <summary>Interval between burn applications, in seconds (<c>ApplyGameplayEffectTickRate</c>).</summary>
+    public const double FirePatchBurnInterval = 0.5;
+
+    /// <summary>Minimum spread spawn speed, in cm/s (<c>SpreadSpawnSpeed.Min</c>).</summary>
+    public const double FirePatchMinThrowSpeed = 400;
+
+    /// <summary>Maximum muzzle speed, in cm/s (<c>MaxMuzzleSpeed</c>).</summary>
+    public const double FirePatchMaxThrowSpeed = 2000;
+
+    /// <summary>Minimum dispersion angle, in degrees (<c>MinDispersionAngleDeg</c>).</summary>
+    public const double FirePatchMinPitchDegrees = 75;
+
+    /// <summary>Maximum dispersion angle, in degrees (<c>MaxDispersionAngleDeg</c>).</summary>
+    public const double FirePatchMaxPitchDegrees = 85;
+
+    /// <summary>State machine wind-down time for fire patches, in seconds.</summary>
+    public const double FirePatchWindDownSeconds = 0.5;
+}

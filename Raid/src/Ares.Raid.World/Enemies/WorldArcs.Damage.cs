@@ -1,5 +1,6 @@
 using System.Globalization;
 using Ares.Common.Game.Enemies;
+using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Structs.Core.Geometry;
@@ -276,6 +277,12 @@ public sealed partial class WorldArcs
             if (!outcome.FrameDestroyed)
             {
                 BreakOff(arc, motion, change.PartId, now);
+                if (arc.Class == BullyArc.Class && change.PartId == BullyEnrage.EnragePartId
+                    && (motion.BullyEnrage ??= new BullyEnrageState()).OnPartBroken(change.PartId, now))
+                {
+                    DamageEvents.Add(new ArcDamageLogEntry("raid_arc_enraged", string.Create(CultureInfo.InvariantCulture,
+                        $"{Describe(arc)} enraged on part {change.PartId} break at t={now:0.00}")));
+                }
             }
 
             foreach (int chained in arc.Class.ChainedParts.GetValueOrDefault(change.PartId) ?? [])
