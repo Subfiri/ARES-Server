@@ -38,6 +38,14 @@ public sealed class FlashFreezeContentTests : IDisposable
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Null_document_or_invalid_callback_is_refused()
+    {
+        FlashFreezeDocument valid = new(true, 10);
+        Assert.Throws<ArgumentNullException>(() => FlashFreezeContent.Rules(null!, message => new AresContentException(message)));
+        Assert.Throws<ArgumentNullException>(() => FlashFreezeContent.Rules(valid, null!));
+    }
+
     // The shipped content with a change in the file.
     private AresContent With(string find, string replacement)
     {

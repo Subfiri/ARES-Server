@@ -43,4 +43,12 @@ public sealed class BullRushContentTests : IDisposable
         Assert.Contains(AresContent.BullRushFile, error.Message, StringComparison.Ordinal);
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Null_document_or_invalid_callback_is_refused()
+    {
+        BullRushDocument valid = new(new BullRushForceDocument("medium", "small"), new BullRushForceDocument("medium", "small"));
+        Assert.Throws<ArgumentNullException>(() => BullRushContent.Rules(null!, message => new AresContentException(message)));
+        Assert.Throws<ArgumentNullException>(() => BullRushContent.Rules(valid, null!));
+    }
 }

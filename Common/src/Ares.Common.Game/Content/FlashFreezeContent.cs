@@ -18,8 +18,12 @@ internal static class FlashFreezeContent
     /// <param name="document">The file.</param>
     /// <param name="invalid">Makes the error for a problem.</param>
     /// <returns>The rules.</returns>
-    public static FlashFreezeRules Rules(FlashFreezeDocument document, Func<string, AresContentException> invalid) =>
-        document.WarningSeconds is >= 0 and <= LongestWarning
+    public static FlashFreezeRules Rules(FlashFreezeDocument document, Func<string, AresContentException> invalid)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(invalid);
+        return document.WarningSeconds is >= 0 and <= LongestWarning
             ? new FlashFreezeRules(document.Enabled, document.WarningSeconds)
             : throw invalid($"warningSeconds must be from 0 to {LongestWarning}");
+    }
 }
