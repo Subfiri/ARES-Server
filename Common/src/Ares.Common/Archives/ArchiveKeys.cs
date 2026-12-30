@@ -29,6 +29,7 @@ public sealed record ArchiveKeys(byte[] PakKey, IReadOnlyList<uint> ContainerKey
     /// <exception cref="FormatException">The text is not a valid keys file.</exception>
     public static ArchiveKeys Parse(string text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         string? pakKey = null;
         string? containerKey = null;
         string? tocKey = null;
@@ -72,6 +73,16 @@ public sealed record ArchiveKeys(byte[] PakKey, IReadOnlyList<uint> ContainerKey
     /// <summary>SHA-256 (lowercase hex) of the pak key followed by the container key words, little-endian.</summary>
     public string Fingerprint()
     {
+        if (PakKey is not { Length: PakKeyBytes })
+        {
+            throw new InvalidOperationException($"'{PakKeyName}' must be {PakKeyBytes} bytes");
+        }
+
+        if (ContainerKey is not { Count: ContainerKeyWords })
+        {
+            throw new InvalidOperationException($"'{ContainerKeyName}' must have {ContainerKeyWords} words");
+        }
+
         byte[] data = new byte[PakKeyBytes + (ContainerKeyWords * sizeof(uint))];
         PakKey.CopyTo(data, 0);
         for (int i = 0; i < ContainerKeyWords; i++)

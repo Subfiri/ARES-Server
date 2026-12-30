@@ -31,6 +31,7 @@ public sealed class JsonEventLog
     /// <summary>Writes <paramref name="value"/> as one JSON line.</summary>
     public void Write(JsonObject value)
     {
+        ArgumentNullException.ThrowIfNull(value);
         string line = value.ToJsonString(s_options);
         lock (_lock)
         {

@@ -7,6 +7,8 @@ public static class SecretFiles
     /// <exception cref="ArgumentException">The key is shorter than <paramref name="minimumBytes"/> or longer than <paramref name="maximumBytes"/>.</exception>
     public static byte[] ReadKey(string path, int minimumBytes = 32, int maximumBytes = 4096)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(minimumBytes);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maximumBytes, minimumBytes);
         byte[] key = File.ReadAllBytes(path);
         return key.Length >= minimumBytes && key.Length <= maximumBytes
             ? key
