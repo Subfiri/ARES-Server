@@ -108,6 +108,23 @@ public sealed class ExtractionKindTests
         Assert.Equal(106.5, AirshaftFan.TurnAt(s_fan, startedAt: 100, at: 106.9), 6);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Fan_clock_guards_non_finite_times_and_invalid_turn_period(double badValue)
+    {
+        Assert.Equal(0, AirshaftFan.LastTurn(s_fan, badValue, 100));
+        Assert.Equal(0, AirshaftFan.LastTurn(s_fan, 100, badValue));
+        Assert.Equal(106.9, AirshaftFan.TurnAt(s_fan, badValue, 106.9));
+        Assert.Equal(0, AirshaftFan.TurnAt(s_fan, 100, badValue));
+
+        ExtractionFan badTurn = s_fan with { TurnSeconds = 0 };
+        Assert.Equal(106.9, AirshaftFan.TurnAt(badTurn, 100, 106.9));
+        ExtractionFan nonFiniteTurn = s_fan with { TurnSeconds = badValue };
+        Assert.Equal(106.9, AirshaftFan.TurnAt(nonFiniteTurn, 100, 106.9));
+    }
+
     private static ExtractionStates States(ExtractionPointModel model) => new(TestGameData.ExtractionPoints(model, 1), TestGameData.Raid.Settings);
 
     private static (CurrentInteractionState First, CurrentInteractionState Second) Calls(ExtractionStates states) => (states.Buttons(0)[0], states.Buttons(0)[1]);

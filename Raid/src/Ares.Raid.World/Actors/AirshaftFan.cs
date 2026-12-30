@@ -16,6 +16,11 @@ public static class AirshaftFan
     public static double LastTurn(ExtractionFan fan, double startedAt, double calledAt)
     {
         ArgumentNullException.ThrowIfNull(fan);
+        if (!double.IsFinite(startedAt) || !double.IsFinite(calledAt) || !double.IsFinite(fan.BrakeDelaySeconds))
+        {
+            return 0;
+        }
+
         return TurnAt(fan, startedAt, calledAt + fan.BrakeDelaySeconds);
     }
 
@@ -27,6 +32,11 @@ public static class AirshaftFan
     public static double TurnAt(ExtractionFan fan, double startedAt, double at)
     {
         ArgumentNullException.ThrowIfNull(fan);
+        if (!double.IsFinite(startedAt) || !double.IsFinite(at) || !double.IsFinite(fan.StartSeconds) || !double.IsFinite(fan.TurnSeconds) || fan.TurnSeconds <= 0)
+        {
+            return double.IsFinite(at) ? at : 0;
+        }
+
         double turning = at - startedAt - fan.StartSeconds;
         return turning < 0 ? at : at - (turning % fan.TurnSeconds);
     }

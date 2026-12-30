@@ -65,4 +65,38 @@ public sealed class SecurityPanelAlarmTests
         Assert.Equal(SecurityPanelPhase.Unlocked, panel.Phase);
         Assert.False(panel.OnFailedBreach(50.0, static (_, _) => { }));
     }
+
+    [Theory]
+    [InlineData(double.NaN, 10.0)]
+    [InlineData(double.PositiveInfinity, 10.0)]
+    [InlineData(double.NegativeInfinity, 10.0)]
+    [InlineData(10.0, double.NaN)]
+    [InlineData(10.0, double.PositiveInfinity)]
+    [InlineData(10.0, double.NegativeInfinity)]
+    public void Config_validate_rejects_non_finite_values(double duration, double cooldown)
+    {
+        SecurityPanelConfig config = new(duration, cooldown);
+        Assert.Throws<ArgumentOutOfRangeException>(config.Validate);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_now_throws_without_mutating_state(double badNow)
+    {
+        SecurityPanelAlarm panel = new(panelId: 4, s_location, s_config);
+        int triggers = 0;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => panel.OnFailedBreach(badNow, (_, _) => triggers++));
+        Assert.Equal(0, triggers);
+        Assert.Equal(SecurityPanelPhase.Idle, panel.Phase);
+        Assert.False(panel.AlarmActive);
+        Assert.Null(panel.ResetAt);
+
+        Assert.True(panel.OnFailedBreach(10.0, (_, _) => triggers++));
+        Assert.Throws<ArgumentOutOfRangeException>(() => panel.Advance(badNow));
+        Assert.True(panel.AlarmActive);
+        Assert.Equal(25.0, panel.ResetAt);
+    }
 }

@@ -96,7 +96,7 @@ public sealed class SecurityPanelAlarm
             throw new ArgumentOutOfRangeException(nameof(now), now, "Raid world time must be finite.");
         }
 
-        if (Phase == SecurityPanelPhase.Unlocked)
+        if (!double.IsFinite(now) || Phase == SecurityPanelPhase.Unlocked)
         {
             return false;
         }
