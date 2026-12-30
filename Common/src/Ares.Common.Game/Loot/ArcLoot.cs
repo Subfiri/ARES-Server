@@ -43,10 +43,16 @@ public sealed record ArcLootList(IReadOnlyList<LootListItem> Guaranteed, LootRan
     {
         ArgumentNullException.ThrowIfNull(random);
         List<(ItemDefinition, int)> stacks = [.. Guaranteed.Select(entry => (entry.Item, Amount(entry)))];
-        List<LootListItem> left = [.. Extra];
+        List<LootListItem> left = [.. Extra.Where(entry => double.IsFinite(entry.Weight) && entry.Weight > 0)];
         for (int extra = random.Next(ExtraStacks.Min, ExtraStacks.Max + 1); extra > 0 && left.Count > 0; extra--)
         {
-            double roll = random.NextDouble() * left.Sum(entry => entry.Weight);
+            double totalWeight = left.Sum(entry => entry.Weight);
+            if (!double.IsFinite(totalWeight) || totalWeight <= 0)
+            {
+                break;
+            }
+
+            double roll = random.NextDouble() * totalWeight;
             int picked = 0;
             while (picked < left.Count - 1 && roll >= left[picked].Weight)
             {
