@@ -129,14 +129,22 @@ public static class SnapHookMovement
     /// <param name="hookHeld">Whether the equipped item allows the pull.</param>
     /// <returns>Whether the pull starts.</returns>
     public static bool CanStart(SnapHookTarget? target, int time, bool hookHeld = true) =>
-        target is { } found && time <= found.CreatedAt + SnapHookThrow.TimeUnits(SnapHookParameters.StartWindowSeconds) && hookHeld && found.IsValidAt(time);
+        target is { } found
+        && (long)time <= (long)found.CreatedAt + SnapHookThrow.TimeUnits(SnapHookParameters.StartWindowSeconds)
+        && hookHeld && found.IsValidAt(time);
 
     /// <summary>Starts a pull: the first pull direction points from the character's location to the target.</summary>
     /// <param name="target">The move target.</param>
     /// <param name="location">The character's location (capsule centre).</param>
     /// <returns>The pull state before its first step.</returns>
-    public static SnapHookState Begin(SnapHookTarget target, Vector3D location) =>
-        new(target, Vectors.Normal(Vectors.Subtract(target.Position, location)));
+    public static SnapHookState Begin(SnapHookTarget target, Vector3D location)
+    {
+        Vector3D delta = Vectors.Subtract(target.Position, location);
+        Vector3D direction = double.IsFinite(delta.X) && double.IsFinite(delta.Y) && double.IsFinite(delta.Z)
+            ? Vectors.Normal(delta)
+            : default;
+        return new(target, direction);
+    }
 
     /// <summary>Advances a pull by one simulation tick.</summary>
     /// <param name="data">The game data: the graph state flags of a pull.</param>

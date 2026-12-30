@@ -14,7 +14,8 @@ public static class InteractionMovement
     /// <param name="strength">Its strength, 0 to 1.</param>
     /// <returns>The direction that can go on from this tick, or null when the input ends the interaction.</returns>
     public static InputDirection? StillAcceptable(InputDirection acceptable, InputDirection direction, double strength) =>
-        strength < InteractionMovementParameters.CancelInputStrength ? InputDirection.None
+        !double.IsFinite(strength) ? null
+            : strength < InteractionMovementParameters.CancelInputStrength ? InputDirection.None
             : direction == acceptable ? acceptable
             : null;
 }
