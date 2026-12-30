@@ -74,6 +74,11 @@ public static class WallRunMovement
     /// <returns>The velocity: along the wall, and a little into it.</returns>
     public static Vector3D Velocity(WallRunState run, Vector3D velocity, double seconds)
     {
+        if (!double.IsFinite(seconds) || seconds <= 0)
+        {
+            return velocity;
+        }
+
         Double3 normal = Double3.From(run.Normal);
         Double3 up = Up(normal);
         Double3 next = Double3.From(velocity);
@@ -99,7 +104,17 @@ public static class WallRunMovement
     /// <returns>The horizontal direction.</returns>
     public static Vector3D JumpDirection(WallRunState run, Vector3D input)
     {
+        if (!double.IsFinite(run.Normal.X) || !double.IsFinite(run.Normal.Y))
+        {
+            return new Vector3D(1, 0, 0);
+        }
+
         double away = Math.Atan2(run.Normal.Y, run.Normal.X);
+        if (!double.IsFinite(input.X) || !double.IsFinite(input.Y))
+        {
+            return new Vector3D(Math.Cos(away), Math.Sin(away), 0);
+        }
+
         const double Limit = WallRunParameters.WidestJumpAngle * Math.PI / 180;
         double heading = away + Math.Clamp(Math.IEEERemainder(Math.Atan2(input.Y, input.X) - away, Math.Tau), -Limit, Limit);
         return new Vector3D(Math.Cos(heading), Math.Sin(heading), 0);
