@@ -48,6 +48,8 @@ public sealed class ItemCatalog
         DeployableZiplines = content.DeployableZiplines;
         DeployableTraps = content.DeployableTraps;
         DeployableTrapsByTechnicalName = GameDataIndex.Unique(DeployableTraps.Select(trap => (trap.TechnicalName, trap)), "deployable trap", StringComparer.Ordinal);
+        Barricades = content.Barricades;
+        DeployableZiplines = content.DeployableZiplines;
         Throwables = content.Throwables;
         ThrowablesByTechnicalName = GameDataIndex.Unique(Throwables.Select(item => (item.TechnicalName, item)), "throwable", StringComparer.Ordinal);
         HealthSprays = content.HealthSprays;
@@ -151,6 +153,12 @@ public sealed class ItemCatalog
 
     /// <summary>The remaining deployable traps, by technical name (<see cref="ItemDefinition.TechnicalName"/>).</summary>
     public IReadOnlyDictionary<string, DeployableTrapDefinition> DeployableTrapsByTechnicalName { get; }
+
+    /// <summary>The barricades raiders put up, ordered by technical name; empty for data extracted before they were read.</summary>
+    public ImmutableArray<BarricadeDefinition> Barricades { get; }
+
+    /// <summary>The ziplines raiders put up, ordered by technical name; empty for data extracted before they were read.</summary>
+    public ImmutableArray<DeployableZiplineDefinition> DeployableZiplines { get; }
 
     /// <summary>The throwable items, ordered by technical name; empty for data extracted before they were read.</summary>
     public ImmutableArray<ThrowableDefinition> Throwables { get; }
