@@ -48,7 +48,8 @@ public sealed record FiredShot(int Number, string Firearm, FirearmStats Stats, S
     /// </summary>
     /// <param name="order">How many things the projectile hit before.</param>
     /// <returns>The shot with the damage it deals there; null when it does not get that far.</returns>
-    public FiredShot? Behind(int order) => order == 0 ? this
+    public FiredShot? Behind(int order) => order < 0 ? null
+        : order == 0 ? this
         : Stats.Firearm.Mechanism is RailgunMechanism railgun && order < railgun.MaxHits ? this with { Damage = Damage.Times(Math.Pow(railgun.DamagePerHit, order)) }
         : null;
 
@@ -61,6 +62,11 @@ public sealed record FiredShot(int Number, string Firearm, FirearmStats Stats, S
     /// <returns>The shot with the damage they add; null when the target already takes the full damage.</returns>
     public FiredShot? Together(int pellets, int before)
     {
+        if (pellets <= 0 || before < 0)
+        {
+            return null;
+        }
+
         int counted = Stats.Firearm.Mechanism is EnergyShotgunMechanism shotgun ? Math.Min(pellets, shotgun.HitsForFullDamage - before) : 0;
         return counted > 0 ? this with { Damage = Damage.Times(counted) } : null;
     }

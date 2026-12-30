@@ -11,18 +11,19 @@ internal static class HandlingMath
     /// </summary>
     public static double Left(double time, double duration)
     {
-        if (duration <= 0)
+        if (!double.IsFinite(duration) || duration <= 0)
         {
             return 0;
         }
 
-        double half = Math.Clamp(time, 0, duration) / (duration / 2);
+        double safeTime = double.IsFinite(time) ? time : 0;
+        double half = Math.Clamp(safeTime, 0, duration) / (duration / 2);
         double rest = half - 2;
         return half < 1 ? 1 - (half * half * half / 2) : -rest * rest * rest / 2;
     }
 
     /// <summary>The value a share of the way from one to another.</summary>
-    public static double Lerp(double from, double to, double share) => from + ((to - from) * share);
+    public static double Lerp(double from, double to, double share) => double.IsFinite(share) ? from + ((to - from) * share) : from;
 
     /// <summary>The time of a curve's first key; 0 without keys.</summary>
     public static double First(IReadOnlyList<FloatCurveKey> curve) => curve.Count == 0 ? 0 : curve[0].Time;
