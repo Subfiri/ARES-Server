@@ -40,6 +40,18 @@ public sealed class CloudHoleTests
     }
 
     [Fact]
+    public void Rotating_the_pose_rotates_the_hole_without_changing_its_timing_or_height()
+    {
+        FrigatePose rotated = s_pose with { Yaw = 180 };
+        CloudHole hole = CloudHole.Of(s_hole, rotated, Clouds)!;
+
+        Assert.Equal(Stays, hole.Seconds);
+        Assert.Equal(Opens, hole.OpensAfter, 1e-3);
+        Assert.Equal(Clouds, hole.Location.Z, 0.1);
+        Assert.Equal(180, hole.Yaw, 1e-6);
+    }
+
+    [Fact]
     public void A_ship_that_comes_straight_down_has_the_heading_of_its_place()
     {
         FrigateCloudHole straight = s_hole with { Forward = [] };
