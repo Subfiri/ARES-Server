@@ -239,3 +239,40 @@ Live snapshot of all open PRs authored by `Subfiri` on `NobodyByName/ARES-Server
 | `SUCCESS` | 172 |
 | `PENDING` | 287 |
 | `FAILURE` | 182 |
+
+## Wave #8 Status & CI Sweep (2026-12-30)
+
+- **Fork base (`fork/main`):** `19e66af6` (synced with upstream `b4506f33`; local rollback tag `rollback/pre-wave8-20261230`).
+- **Backlog outcome:** 197/200 tasks complete or audited, **3 blocked** (`#059`, `#062`, `#198`).
+- **Open PRs (`Subfiri/ARES-Server`):** 84 open PRs, 0 merged into `fork/main`; zero unintended edits to `NobodyByName/ARES-Server` PRs, `#133`, `#150`, `#185`, or `night-*`.
+
+### Key Wave #8 PRs (`Subfiri/ARES-Server`)
+
+| PR | Branch | Summary |
+| --- | --- | --- |
+| [`#81`](https://github.com/Subfiri/ARES-Server/pull/81) | `fix/mongo-write-conflict-retry` | Retry transient MongoDB write conflicts on post-raid commit |
+| [`#89`](https://github.com/Subfiri/ARES-Server/pull/89) | `test/scrappy-reward-threshold` | Add `ScrappyRewardTests` for 6-minute threshold and `TransactionsDeleted` |
+| [`#90`](https://github.com/Subfiri/ARES-Server/pull/90) | `test/free-loadout-edge-tests` | Add `FreeLoadoutEdgeTests` for reservations and `BackendGate` |
+| [`#91`](https://github.com/Subfiri/ARES-Server/pull/91) | `test/progression-and-offers` | Add `ProgressionAndOffersTests` for XP rollover, battle pass, and offer expiry |
+| [`#92`](https://github.com/Subfiri/ARES-Server/pull/92) | `fix/raid-actors-teardown` | Add teardown `Clear()` methods for world actors |
+| [`#93`](https://github.com/Subfiri/ARES-Server/pull/93) | `feat/readiness-status-payload` | Add non-sensitive `ReadinessStatus` payload and tests |
+| [`#94`](https://github.com/Subfiri/ARES-Server/pull/94) | `feat/gamedata-extract-manifest` | Emit deterministic JSON summary manifest at end of extract run |
+
+### CI Sweep Snapshot (`#195`, 84 Open Fork PRs)
+
+| Category | Count | Details |
+| --- | ---: | --- |
+| Clean (`MERGEABLE`, no failures, no `inspect` skips) | 26 | — |
+| Conflicting | 1 | `#25` |
+| `inspect` `FAILURE` | 23 | `#2`, `#10`, `#35`, `#39`, `#40`, `#41`, `#51`, `#52`, `#53`, `#56`, `#59`, `#60`, `#61`, `#64`, `#66`, `#68`, `#76`, `#77`, `#84`, `#85`, `#88`, `#90`, `#92` |
+| `check` `FAILURE` | 16 | `#10`, `#35`, `#48`, `#52`, `#54`, `#57`, `#66`, `#67`, `#72`, `#80`, `#83`, `#84`, `#87`, `#89`, `#90`, `#91` |
+| Other `FAILURE` | 5 | `#45`, `#52`, `#80`, `#83`, `#88` |
+| `inspect` `SKIPPED` only | 23 | `#3`, `#9`, `#11`, `#13`, `#15`, `#23`, `#29`, `#33`, `#37`, `#38`, `#42`, `#44`, `#46`, `#49`, `#50`, `#62`, `#63`, `#65`, `#69`, `#71`, `#74`, `#79`, `#81` |
+
+### Known Open & Blocked Items
+
+- **`#059`**: Missing `UFlashbangProperties`.
+- **`#062`**: Awaiting cooked `CSM_HeavyDrone*` export fix (reader PR [`#56`](https://github.com/Subfiri/ARES-Server/pull/56) open).
+- **`#198`**: `DESKTOP-4GM2HA0` offline; pending mirror sync of `D:\ARES\wave8-backlog-200.md` (SHA-256 `4EBCE3B0FB37257C8DCBDE20C7C5561DA9E380C20FBF7C71D52AA1D5910E39F3`).
+- **`#192` / `#193`**: Windows loaded-DLL teardown quirk (`UnauthorizedAccessException` deleting mapped plugin DLLs in `Dispose()`/cleanup; `Raid` gate ran 1,685 passed / 6 failed / 3,474 skipped on `fork/main`).
+- **`#194`**: Fresh `gamedata` extract required (current `gamedata-2026-12-26` lacks `landed-probes.json`).
