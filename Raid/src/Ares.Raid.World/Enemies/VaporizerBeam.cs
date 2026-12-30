@@ -124,7 +124,12 @@ public sealed class VaporizerBeam
             return Cancel(now);
         }
 
-        double elapsed = Math.Max(0, now - _startedAt);
+        if (!double.IsFinite(now))
+        {
+            return State;
+        }
+
+        double elapsed = Math.Max(State.ElapsedSeconds, now - _startedAt);
         double telegraph = _timing.TotalTelegraphSeconds;
         if (elapsed < telegraph - TimeTolerance)
         {
@@ -161,7 +166,7 @@ public sealed class VaporizerBeam
             return State;
         }
 
-        double elapsed = Math.Max(0, now - _startedAt);
+        double elapsed = double.IsFinite(now) ? Math.Max(State.ElapsedSeconds, now - _startedAt) : State.ElapsedSeconds;
         State = State with { Phase = VaporizerBeamPhase.Cancelled, ElapsedSeconds = elapsed, IsFiring = false };
         return State;
     }
@@ -178,7 +183,12 @@ public sealed class VaporizerBeam
             throw new ArgumentException("Sweep legs must not be empty.", nameof(legs));
         }
 
-        double left = Math.Max(0, sweepElapsed);
+        if (double.IsNaN(sweepElapsed) || sweepElapsed <= 0)
+        {
+            return legs[0].From;
+        }
+
+        double left = sweepElapsed;
         foreach (ArcLaserSwipeLeg leg in legs)
         {
             if (left <= leg.Seconds)

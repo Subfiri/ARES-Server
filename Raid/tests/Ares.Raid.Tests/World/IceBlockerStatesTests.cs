@@ -192,6 +192,30 @@ public sealed class IceBlockerStatesTests
         Assert.Equal(0, walls.View(0).Health);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_world_time_or_damage_does_not_poison_wall_state(double badValue)
+    {
+        IceBlockerStates walls = new([Wall()]);
+
+        Assert.False(walls.Hurt(0, ArcDamageType.Explosive, 40, badValue));
+        Assert.False(walls.Hurt(0, ArcDamageType.Explosive, badValue, 0));
+        walls.Ignite(0, BurningEffects.IncendiaryRounds, badValue);
+        walls.Advance(badValue);
+        Assert.Equal(s_whole, walls.View(0));
+
+        // After valid damage, non-finite Advance/Ignite must not prevent normal refreeze.
+        Assert.True(walls.Hurt(0, ArcDamageType.Explosive, 60, 10));
+        walls.Ignite(0, BurningEffects.IncendiaryRounds, badValue);
+        walls.Advance(badValue);
+        Assert.Equal((IceBlockerState.Damaged, 40.0, IceBlockerCollision.Half), Shown(walls));
+
+        walls.Advance(10 + Delay);
+        Assert.Equal(IceBlockerState.Resetting, walls.View(0).State);
+    }
+
     private static (IceBlockerState State, double Health, IceBlockerCollision Collision) Shown(IceBlockerStates walls) => (walls.View(0).State, walls.View(0).Health, walls.View(0).Collision);
 
     /// <summary>A wall with what the class of all walls says.</summary>

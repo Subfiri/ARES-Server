@@ -90,4 +90,31 @@ public sealed class ArcMultiTargetLaserLockTests
         tracker.Clear();
         Assert.Empty(tracker.LockedTargets);
     }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(-1.0)]
+    public void Rejects_non_finite_and_negative_distance_candidates_and_drops_existing_locks(double invalidDistance)
+    {
+        ArcMultiTargetLaserLock tracker = new(maxLocks: 2);
+        tracker.Update(
+        [
+            new ArcLaserLockCandidate(1, 100, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(2, 200, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+        ]);
+
+        ArcMultiTargetLaserLockUpdate updated = tracker.Update(
+        [
+            new ArcLaserLockCandidate(1, invalidDistance, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(2, 200, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(3, invalidDistance, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(4, 300, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+        ]);
+
+        Assert.Equal([1], updated.DroppedTargets);
+        Assert.Equal([4], updated.AcquiredTargets);
+        Assert.Equal([2, 4], updated.LockedTargets);
+    }
 }
