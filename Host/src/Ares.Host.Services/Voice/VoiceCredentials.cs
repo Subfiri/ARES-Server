@@ -23,10 +23,16 @@ public static class VoiceCredentials
     public static VoiceChatCredentials Issue(string voiceUrl, VoiceTickets tickets, long userId, string? partyId, VoiceChatCredentialsRequest request,
         JsonEventLog log)
     {
-        string server = request.GameServerName ?? "";
+        ArgumentException.ThrowIfNullOrWhiteSpace(voiceUrl);
+        ArgumentNullException.ThrowIfNull(tickets);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId);
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(log);
+        string server = request.GameServerName?.Trim() ?? "";
+        string? partyKey = string.IsNullOrWhiteSpace(partyId) ? null : partyId.Trim();
         bool inRaid = server.Length > 0;
         VoiceChatCredentials reply = new(
-            request.Party ? Room($"party-vc-{partyId ?? userId.ToString(CultureInfo.InvariantCulture)}") : null,
+            request.Party ? Room($"party-vc-{partyKey ?? userId.ToString(CultureInfo.InvariantCulture)}") : null,
             request.Squad && inRaid ? Room($"squad-vc-{server}") : null,
             request.Proximity && inRaid ? Room(VoicePaths.ProximityRoomPrefix + server) : null);
         log.Write("voice_credentials", new JsonObject

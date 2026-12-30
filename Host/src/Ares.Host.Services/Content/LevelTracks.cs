@@ -28,6 +28,7 @@ public sealed class LevelTracks
     public LevelTracks(ExperienceLevels levels, long experienceItemAssetId, OfferRewardPackage playerLevelReward)
     {
         ArgumentNullException.ThrowIfNull(levels);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(experienceItemAssetId);
         ArgumentNullException.ThrowIfNull(playerLevelReward);
         _levels = levels;
         ExperienceItemAssetId = experienceItemAssetId;
@@ -49,11 +50,16 @@ public sealed class LevelTracks
     public IReadOnlyList<LevelGroup> Groups { get; }
 
     /// <summary>The state of every level group for a player with <paramref name="experience"/> in total and <paramref name="raidsPlayed"/> raids.</summary>
-    public IReadOnlyList<LevelState> States(long experience, long raidsPlayed) =>
-    [
-        new(RoundsPlayedGroupId, 1, raidsPlayed, []),
-        new(PlayerLevelGroupId, _levels.At(experience), experience, []),
-    ];
+    public IReadOnlyList<LevelState> States(long experience, long raidsPlayed)
+    {
+        long safeXp = Math.Clamp(experience, 0, MaximumAmount);
+        long safeRaids = Math.Max(0, raidsPlayed);
+        return
+        [
+            new(RoundsPlayedGroupId, 1, safeRaids, []),
+            new(PlayerLevelGroupId, _levels.At(safeXp), safeXp, []),
+        ];
+    }
 
     /// <summary>The last player level.</summary>
     public int LastPlayerLevel => _levels.Totals.Length;
@@ -61,12 +67,18 @@ public sealed class LevelTracks
     /// <summary>The total experience at which a player reaches a level.</summary>
     /// <param name="level">The level: 0 for a player who has not reached level 1, up to <see cref="LastPlayerLevel"/>.</param>
     /// <returns>The total.</returns>
-    public long ExperienceAt(int level) => level == 0 ? 0 : _levels.Totals[level - 1];
+    public long ExperienceAt(int level)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(level);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(level, LastPlayerLevel);
+        return level == 0 ? 0 : _levels.Totals[level - 1];
+    }
 
     /// <summary>The player level <paramref name="experience"/> in total reaches, and the total the next one needs (null at the last level).</summary>
     public (int Level, long? NextTotal) PlayerLevel(long experience)
     {
-        int level = _levels.At(experience);
+        long safeXp = Math.Clamp(experience, 0, MaximumAmount);
+        int level = _levels.At(safeXp);
         return (level, level < _levels.Totals.Length ? _levels.Totals[level] : null);
     }
 
