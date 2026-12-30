@@ -23,6 +23,9 @@ internal sealed class WorkshopBranch
     /// <param name="structure">Makes the node of an asset at a structural path with its ordered children.</param>
     internal WorkshopBranch(WorkshopContent content, long userId, PlayerWorkshop? workshop, Func<long, string, IReadOnlyList<string>, InventoryItem> structure)
     {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId);
+        ArgumentNullException.ThrowIfNull(structure);
         _content = content;
         _stations = content.Stations.Values.Distinct().ToDictionary(firstLevel => StationInstanceId(content, userId, firstLevel), StringComparer.Ordinal);
         List<InventoryItem> items = [];
@@ -66,7 +69,8 @@ internal sealed class WorkshopBranch
         InventoryProjection.StructuralId(userId, StationPath(content, assetId));
 
     /// <summary>Whether <paramref name="instanceId"/> is a station, owned or not, or a station slot of the branch.</summary>
-    internal bool Contains(string instanceId) => _stations.ContainsKey(instanceId) || _slots.ContainsKey(instanceId);
+    internal bool Contains(string instanceId) =>
+        !string.IsNullOrEmpty(instanceId) && (_stations.ContainsKey(instanceId) || _slots.ContainsKey(instanceId));
 
     /// <summary>
     /// Moves stations of <paramref name="workshop"/> between the slots of the room. Every moving station is lifted out first,
@@ -75,11 +79,14 @@ internal sealed class WorkshopBranch
     /// </summary>
     internal PlayerWorkshop? Move(PlayerWorkshop workshop, IEnumerable<SetItemParents> moves, out bool changed)
     {
+        ArgumentNullException.ThrowIfNull(workshop);
+        ArgumentNullException.ThrowIfNull(moves);
         changed = false;
         Dictionary<long, int> targets = [];
         foreach (SetItemParents move in moves)
         {
-            if (!_stations.TryGetValue(move.ItemInstanceId, out long station) || !_slots.TryGetValue(move.ParentInstanceIds[0], out int slot)
+            if (move is null || move.ParentInstanceIds is not { Count: > 0 }
+                || !_stations.TryGetValue(move.ItemInstanceId, out long station) || !_slots.TryGetValue(move.ParentInstanceIds[0], out int slot)
                 || workshop.Stations.All(owned => _content.FirstLevel(owned.AssetId) != station))
             {
                 return null;
