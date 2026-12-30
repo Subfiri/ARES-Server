@@ -167,13 +167,13 @@ public sealed class ScriptTypeSchemas
     }
 
     /// <summary>
-    /// A delegate signature: the given native struct of its name, else a struct without members (an unknown struct when the
+    /// A delegate signature: the given native struct of its name, else a native delegate layout (an unknown struct when the
     /// name has no <c>F</c> prefix).
     /// </summary>
     private StructSchema Signature(string name)
     {
         return _natives.TryGetValue(name, out StructSchema? native) ? native
-            : name is ['F', _, ..] ? new StructSchema(name[1..], [])
+            : name is ['F', _, ..] ? StructSchema.NativeStruct(name[1..], NativeLayout.Delegate)
             : StructSchema.UnknownStruct(name);
     }
 
