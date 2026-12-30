@@ -144,6 +144,11 @@ public sealed class HiddenBunkerStates
     /// <returns>Whether the player holds it now.</returns>
     public bool Hold(int index, BunkerAntennaRole role, long player, double at)
     {
+        if (!double.IsFinite(at))
+        {
+            return false;
+        }
+
         BunkerAntenna antenna = _antennas[index];
         if (antenna.Interaction(role) != CurrentInteractionState.Idle)
         {
@@ -178,7 +183,7 @@ public sealed class HiddenBunkerStates
     /// <param name="world">Server world time, in seconds.</param>
     public void Advance(double world)
     {
-        if (Opened)
+        if (!double.IsFinite(world) || Opened)
         {
             return;
         }

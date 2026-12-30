@@ -182,6 +182,36 @@ public sealed class LandedExtractorStatesTests
         Assert.False(extractors.TryTakeCall(out _));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_inputs_are_ignored(double badValue)
+    {
+        LandedExtractorStates extractors = Raid();
+        extractors.Advance(badValue, 0);
+        extractors.Advance(Start, badValue);
+        Assert.Equal(0, extractors.Count);
+
+        RunTo(extractors, Lands + 12);
+        Assert.False(extractors.Near(extractors.Get(0).Location, badValue));
+        Assert.False(extractors.Near(extractors.Get(0).Location, -1));
+        Assert.True(extractors.Near(extractors.Get(0).Location, 1));
+
+        ExtractorTarget hatch = new(0, 0);
+        Assert.False(extractors.TryHold(hatch, Player, badValue, 1, _now));
+        Assert.False(extractors.TryHold(hatch, Player, _now, badValue, _now));
+        Assert.False(extractors.TryHold(hatch, Player, _now, 1, badValue));
+        Assert.True(extractors.Free(hatch));
+
+        Assert.True(extractors.TryHold(hatch, Player, _now, 1, _now));
+        extractors.Open(hatch, badValue);
+        Assert.False(extractors.Get(0).Disabled[0]);
+        extractors.Release(hatch, Player, badValue);
+        extractors.ReleaseAll(Player, badValue);
+        Assert.Equal(LandedExtractorState.Breaching, extractors.Get(0).State);
+    }
+
     private static LandedExtractorStates Raid() => LandedExtractorStates.Of(s_landings, [Layer], Shutdown, 1, Fill)!;
 
     private static IReadOnlyList<ContainerItem?> Fill(ExtractorHatch hatch, Vector3D place, Random random) => new ContainerItem?[hatch.SlotCount];

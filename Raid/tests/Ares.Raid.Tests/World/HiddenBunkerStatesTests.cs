@@ -186,6 +186,26 @@ public sealed class HiddenBunkerStatesTests
         Assert.Equal((1000 + x, 2000 + y, 310), (Math.Round(place.X, 6), Math.Round(place.Y, 6), place.Z));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_are_ignored(double badTime)
+    {
+        (HiddenBunkerStates bunker, _) = Raid();
+        Assert.False(bunker.Hold(0, BunkerAntennaRole.Request, Player, badTime));
+        Assert.Null(bunker.Antennas[0].Hold);
+        Assert.Equal(CurrentInteractionState.Idle, bunker.Antennas[0].Request);
+
+        Assert.True(bunker.Hold(0, BunkerAntennaRole.Request, Player, 100));
+        bunker.Advance(badTime);
+        Assert.Equal(BunkerAntennaState.Idle, bunker.Antennas[0].State);
+        Assert.NotNull(bunker.Antennas[0].Hold);
+
+        bunker.Advance(107);
+        Assert.Equal(BunkerAntennaState.ConnectionRequested, bunker.Antennas[0].State);
+    }
+
     private static (HiddenBunkerStates Bunker, DoorStates Doors) Raid(int seed = 1)
     {
         DoorStates doors = new(s_doors, []);
