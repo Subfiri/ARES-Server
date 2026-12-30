@@ -85,6 +85,11 @@ public sealed record DownedFlareFlight(
     /// <returns>Seconds since the launch, or null when the flight never gets that high.</returns>
     public double? TimeAtHeight(double height)
     {
+        if (double.IsNaN(height))
+        {
+            return null;
+        }
+
         if (height <= 0)
         {
             return 0;
