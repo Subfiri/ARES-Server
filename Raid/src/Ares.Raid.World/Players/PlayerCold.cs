@@ -112,11 +112,16 @@ public sealed class PlayerCold
             // Outdoors the cold counts from the end of the grace period.
             double from = _advancedAt ?? now;
             _advancedAt = Math.Max(now, from);
-            double seconds = Math.Max(0, now - (indoors ? from : Math.Max(from, spawnedAt + _exposure.GraceSeconds)));
+            double effectiveSpawn = double.IsFinite(spawnedAt) ? spawnedAt : from;
+            double seconds = Math.Max(0, now - (indoors ? from : Math.Max(from, effectiveSpawn + _exposure.GraceSeconds)));
             _levels = indoors ? Sheltered(seconds) : Exposed(seconds);
-            if (indoors || _levels.Temperature >= _exposure.FreezingTemperature)
+            if (indoors || _levels.Temperature >= _exposure.FreezingTemperature || Effect.Definition.Period <= 0)
             {
-                (_freezingSince, _executions) = (null, 0);
+                if (indoors || _levels.Temperature >= _exposure.FreezingTemperature)
+                {
+                    (_freezingSince, _executions) = (null, 0);
+                }
+
                 return 0;
             }
 

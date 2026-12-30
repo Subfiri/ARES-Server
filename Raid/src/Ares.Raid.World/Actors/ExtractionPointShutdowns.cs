@@ -71,6 +71,11 @@ public sealed class ExtractionPointShutdowns
     /// <param name="at">Server world time, in seconds.</param>
     public void Advance(double timeLeft, double at)
     {
+        if (!double.IsFinite(timeLeft) || !double.IsFinite(at))
+        {
+            return;
+        }
+
         foreach (ExtractionPointShutdown shutdown in All)
         {
             if (timeLeft <= shutdown.TimeLeft)
@@ -93,14 +98,17 @@ public sealed class ExtractionPointShutdowns
     /// <summary>Seconds since every extraction point was shut down and gone, or null while one is not (see <see cref="Over"/>).</summary>
     /// <param name="at">Server world time, in seconds.</param>
     /// <returns>The seconds, counted from the first <see cref="Advance"/> that found them gone.</returns>
-    public double? OverFor(double at) => at - _overAt;
+    public double? OverFor(double at) => double.IsFinite(at) && _overAt is { } overAt ? Math.Max(0, at - overAt) : null;
 
     /// <summary>The shutdown players have to be warned of as the time left passes its warning: the latest one if it passed several.</summary>
     /// <param name="from">Seconds left as players saw them before.</param>
     /// <param name="to">Seconds left as they see them now.</param>
     /// <returns>The shutdown, or null when there is none to warn of. One that already happened needs no warning.</returns>
-    public ExtractionPointShutdown? Warning(double from, double to) => All.FirstOrDefault(shutdown =>
-        shutdown.WarnedAt < from && shutdown.WarnedAt >= to && shutdown.TimeLeft < to && _states.Get(shutdown.Point.Index).ShutAt is null);
+    public ExtractionPointShutdown? Warning(double from, double to) =>
+        !double.IsFinite(from) || !double.IsFinite(to)
+            ? null
+            : All.FirstOrDefault(shutdown =>
+                shutdown.WarnedAt < from && shutdown.WarnedAt >= to && shutdown.TimeLeft < to && _states.Get(shutdown.Point.Index).ShutAt is null);
 
     // Draws the points in service among the extraction points and the MultiProbe points, at least one, and shuts down the
     // others. Returns the indexes of the extraction points shut down.
