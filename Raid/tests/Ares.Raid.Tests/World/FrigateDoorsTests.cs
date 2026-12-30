@@ -149,6 +149,23 @@ public sealed class FrigateDoorsTests
             (states.Contains(door), parts.Contains((door, DoorPartKind.ClosedLeaf)), parts.Contains((door, DoorPartKind.OpenLeaf)))));
     }
 
+    [Fact]
+    public void Synthetic_frigate_door_tracks_powered_weak_points_and_stays_open_flags()
+    {
+        FrigateDoor latch = Door("Door_A", 0, powered: true, staysOpen: true);
+        FrigateDoor guarded = Door("Door_B", 1, powered: false, weakPoints: ["WP_1"]);
+
+        Assert.True(latch.Door.StartAsPowered);
+        Assert.True(latch.StaysOpen);
+        Assert.Equal(Seconds, latch.Door.OpeningSeconds);
+        Assert.Empty(latch.WeakPoints);
+
+        Assert.False(guarded.Door.StartAsPowered);
+        Assert.False(guarded.StaysOpen);
+        Assert.Equal(["WP_1"], guarded.WeakPoints);
+        Assert.NotNull(guarded.Door.StopsClosing);
+    }
+
     private static FrigateDoor Door(string actor, int index, bool powered = true, IReadOnlyList<string>? weakPoints = null, bool staysOpen = false)
     {
         TriggerBox box = new(new Vector3D(index, 0, 0), default, new Vector3D(100, 100, 100));
