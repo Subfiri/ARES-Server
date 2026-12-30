@@ -30,7 +30,7 @@ public static class PluginCopies
             }
 
             Dictionary<string, string> changed = ChangesOf(plugins, changes);
-            return plugins.On.Any(plugin => plugin.Manifest.HasCode)
+            return plugins.On.Any(plugin => plugin.Manifest.HasCode || changed.ContainsKey(plugin.Manifest.Id))
                 ? plugins with { On = [.. plugins.On.Select(plugin => Copy(plugin, changes, changed.GetValueOrDefault(plugin.Manifest.Id), directory))] }
                 : plugins;
         }
