@@ -34,7 +34,7 @@ public sealed class ShieldBreakStaminaBoost
         _perPeriod = rules.EmergencyAdrenalineStamina / _periods;
         vitals.Damaged += outcome =>
         {
-            if (!outcome.ShieldBroke || vitals.Time < _readyAt || blocked?.Invoke() == true)
+            if (!outcome.ShieldBroke || vitals.Status != PlayerStateStatus.Alive || vitals.Time < _readyAt || blocked?.Invoke() == true)
             {
                 return;
             }

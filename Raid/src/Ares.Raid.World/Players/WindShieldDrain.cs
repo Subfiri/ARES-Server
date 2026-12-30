@@ -1,3 +1,4 @@
+using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Players;
@@ -22,7 +23,7 @@ public sealed class WindShieldDrain(WindExposure exposure)
         ArgumentNullException.ThrowIfNull(player);
         double seconds = Math.Max(0, now - (_advancedAt ?? now));
         _advancedAt = now;
-        if (!blows || player.Sheltered || player.Invulnerable || player.Vitals is { IsDead: true } or { HasShield: false })
+        if (!blows || player.Sheltered || player.Invulnerable || player.Vitals is { Status: not PlayerStateStatus.Alive } or { HasShield: false })
         {
             return;
         }
