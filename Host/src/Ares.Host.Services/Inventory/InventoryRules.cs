@@ -286,9 +286,9 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
         };
     }
 
-    /// <summary>Takes <paramref name="coins"/> coins from the wallet. Returns null when the player has fewer.</summary>
+    /// <summary>Takes <paramref name="coins"/> coins from the wallet. Returns null when <paramref name="coins"/> is negative or the player has fewer.</summary>
     internal PlayerInventory? PayCoins(PlayerInventory inventory, long coins, string etag, long updatedAt) =>
-        coins == 0 ? inventory : Pay(inventory, [new ItemAssetAmount(catalog.CoinsAssetId, coins)], 1, null, [], etag, updatedAt, out _);
+        coins < 0 ? null : coins == 0 ? inventory : Pay(inventory, [new ItemAssetAmount(catalog.CoinsAssetId, coins)], 1, null, [], etag, updatedAt, out _);
 
     /// <summary>
     /// Takes the stacks named by <paramref name="chosen"/> as a scrap value payment of <paramref name="cost"/>
@@ -398,6 +398,11 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
     /// </summary>
     private PlayerInventory? Give(PlayerInventory inventory, OfferRewardPackage package, long times, string etag, long updatedAt)
     {
+        if (times <= 0)
+        {
+            return null;
+        }
+
         foreach (IGrouping<long, OfferRewardedItem> reward in package.RewardedItems.GroupBy(item => item.GameAssetId))
         {
             string type = catalog.TechnicalName(reward.Key);
@@ -465,7 +470,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
         }
 
         long amount = sale.Amount ?? item.Quantity;
-        if (amount > item.Quantity)
+        if (amount <= 0 || amount > item.Quantity)
         {
             rejection = "invalid_scrap_amount";
             return null;
@@ -504,19 +509,31 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
         return inventory;
     }
 
-    /// <summary>Adds an amount of a currency to its wallet stack. Returns null when the stack would exceed its maximum.</summary>
+    /// <summary>Adds an amount of a currency to its wallet stack. Returns null when the amount is negative or the stack would exceed its maximum.</summary>
     private PlayerInventory? GiveCurrency(PlayerInventory inventory, long assetId, long amount, string etag, long updatedAt)
     {
+        if (amount < 0)
+        {
+            return null;
+        }
+
+        if (amount == 0)
+        {
+            return inventory;
+        }
+
         string currency = catalog.TechnicalName(assetId);
         OwnedItem? stack = inventory.Wallet.SingleOrDefault(owned => owned.Type == currency);
-        if (amount > catalog.ByAsset[assetId].MaxAmount - (stack?.Quantity ?? 0))
+        long current = stack?.Quantity ?? 0;
+        long max = catalog.ByAsset[assetId].MaxAmount;
+        if (current >= max || amount > max - current)
         {
             return null;
         }
 
         OwnedItem credited = stack is null
             ? new OwnedItem(Guid.NewGuid().ToString("D"), currency, amount, OwnedItem.FullDurability, OwnedItem.FullDurability, etag, updatedAt)
-            : stack with { Quantity = stack.Quantity + amount, ETag = etag, UpdatedAt = updatedAt };
+            : stack with { Quantity = current + amount, ETag = etag, UpdatedAt = updatedAt };
         return inventory with { Wallet = [.. inventory.Wallet.Where(owned => owned.Type != currency), credited] };
     }
 
