@@ -76,12 +76,27 @@ public sealed class WorldPlacedZiplinesTests
     {
         WorldPlacedZiplines ziplines = new(4);
         ziplines.Place(s_owner, Definition, Place(), 0);
-        ziplines.Place(s_owner, Definition, Place(7), 0);
+        RaidPlacedZipline second = ziplines.Place(s_owner, Definition, Place(7), 0);
 
-        ziplines.DropFrom([6, 8]);
+        Assert.Empty(ziplines.DropFrom([6, 8]));
         Assert.Equal([false, false], ziplines.All.Select(zipline => zipline.Gone));
-        ziplines.DropFrom([6, 7]);
+        IReadOnlyList<RaidPlacedZipline> dropped = ziplines.DropFrom([6, 7]);
+        Assert.Equal([second.Index], dropped.Select(zipline => zipline.Index));
+        Assert.True(dropped[0].Gone);
         Assert.Equal([false, true], ziplines.All.Select(zipline => zipline.Gone));
+    }
+
+    [Fact]
+    public void Clear_returns_removed_ziplines_with_an_anchor_in_the_area()
+    {
+        WorldPlacedZiplines ziplines = new(4);
+        RaidPlacedZipline first = ziplines.Place(s_owner, Definition, Place(), 0);
+
+        Assert.Empty(ziplines.Clear(point => point.X > 5000));
+        IReadOnlyList<RaidPlacedZipline> cleared = ziplines.Clear(point => point.X >= 1000);
+        Assert.Equal([first.Index], cleared.Select(zipline => zipline.Index));
+        Assert.True(cleared[0].Gone);
+        Assert.Empty(ziplines.Live);
     }
 
     [Fact]

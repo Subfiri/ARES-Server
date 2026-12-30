@@ -91,23 +91,34 @@ public sealed class WorldPlacedZiplines(int most)
 
     /// <summary>Takes those away of which an anchor stood on something that is gone.</summary>
     /// <param name="gone">What is gone.</param>
-    public void DropFrom(IReadOnlyList<int> gone)
+    /// <returns>The ziplines that were removed.</returns>
+    public IReadOnlyList<RaidPlacedZipline> DropFrom(IReadOnlyList<int> gone)
     {
         ArgumentNullException.ThrowIfNull(gone);
+        List<RaidPlacedZipline> removed = [];
         foreach (int index in (int[])[.. _live.Where(index => _ziplines[index].Place.On.Any(gone.Contains))])
         {
             Remove(index);
+            removed.Add(_ziplines[index]);
         }
+
+        return removed;
     }
 
     /// <summary>Takes away those of which an anchor stands in an area.</summary>
     /// <param name="within">Whether a place is in it.</param>
-    public void Clear(Func<Vector3D, bool> within)
+    /// <returns>The ziplines that were removed.</returns>
+    public IReadOnlyList<RaidPlacedZipline> Clear(Func<Vector3D, bool> within)
     {
+        ArgumentNullException.ThrowIfNull(within);
+        List<RaidPlacedZipline> removed = [];
         foreach (int index in (int[])[.. _live.Where(index => within(_ziplines[index].Place.Span.Start.Location) || within(_ziplines[index].Place.Span.End.Location))])
         {
             Remove(index);
+            removed.Add(_ziplines[index]);
         }
+
+        return removed;
     }
 
     private void Remove(int index)
