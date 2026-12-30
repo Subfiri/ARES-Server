@@ -73,6 +73,11 @@ public sealed class IceBlockerStates
     /// <returns>Whether it took any; false for one that is gone.</returns>
     public bool Hurt(int wall, ArcDamageType type, double damage, double world)
     {
+        if (!double.IsFinite(world) || !double.IsFinite(damage))
+        {
+            return false;
+        }
+
         Wall hurt = _walls[wall];
         IceBlockerView before = hurt.View;
         double taken = damage * (1 - Math.Min(1, Resistance(hurt.Design, type)));
@@ -106,6 +111,11 @@ public sealed class IceBlockerStates
     public void Ignite(int wall, BurningEffect effect, double world)
     {
         ArgumentNullException.ThrowIfNull(effect);
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         Wall lit = _walls[wall];
         if (lit.View.Health > 0)
         {
@@ -117,6 +127,11 @@ public sealed class IceBlockerStates
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int wall = 0; wall < _walls.Length; wall++)
         {
             BurnOn(wall, world);

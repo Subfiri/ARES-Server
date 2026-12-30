@@ -14,7 +14,7 @@ public readonly record struct ArcLaserLockCandidate(
     bool IsSmokeOccluded)
 {
     /// <summary>Whether the target is eligible to hold or acquire a laser lock.</summary>
-    public bool IsValid => IsAlive && !IsDowned && !IsSmokeOccluded;
+    public bool IsValid => IsAlive && !IsDowned && !IsSmokeOccluded && double.IsFinite(DistanceCm) && DistanceCm >= 0;
 }
 
 /// <summary>Result of updating an <see cref="ArcMultiTargetLaserLock"/> for one tick.</summary>

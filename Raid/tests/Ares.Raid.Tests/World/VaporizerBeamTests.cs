@@ -138,4 +138,58 @@ public sealed class VaporizerBeamTests
         VaporizerBeamTiming beamTiming = VaporizerBeamTiming.FromLaser(noSwipe);
         Assert.Equal(3.0, beamTiming.SweepSeconds, precision: 6);
     }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Advance_and_cancel_ignore_non_finite_timestamps(double badTime)
+    {
+        VaporizerBeam beam = new(new VaporizerBeamTiming(ChargeSeconds: 1.0, SweepSeconds: 2.0));
+        beam.Start(10.0, new Vector3D(0, 0, 100), new Vector3D(1000, 0, 100));
+
+        VaporizerBeamState progressed = beam.Advance(10.5);
+        Assert.Equal(0.5, progressed.ElapsedSeconds, precision: 6);
+
+        VaporizerBeamState unchanged = beam.Advance(badTime);
+        Assert.Equal(progressed, unchanged);
+
+        VaporizerBeamState cancelled = beam.Cancel(badTime);
+        Assert.Equal(VaporizerBeamPhase.Cancelled, cancelled.Phase);
+        Assert.False(cancelled.IsFiring);
+        Assert.Equal(0.5, cancelled.ElapsedSeconds, precision: 6);
+    }
+
+    [Fact]
+    public void Advance_and_cancel_do_not_regress_elapsed_on_backward_timestamp()
+    {
+        VaporizerBeam beam = new(new VaporizerBeamTiming(ChargeSeconds: 1.0, SweepSeconds: 2.0));
+        beam.Start(10.0, new Vector3D(0, 0, 100), new Vector3D(1000, 0, 100));
+
+        VaporizerBeamState advanced = beam.Advance(10.6);
+        Assert.Equal(0.6, advanced.ElapsedSeconds, precision: 6);
+
+        VaporizerBeamState backward = beam.Advance(10.2);
+        Assert.Equal(0.6, backward.ElapsedSeconds, precision: 6);
+        Assert.Equal(0.6, backward.ChargeProgress, precision: 6);
+
+        VaporizerBeamState cancelled = beam.Cancel(10.1);
+        Assert.Equal(VaporizerBeamPhase.Cancelled, cancelled.Phase);
+        Assert.Equal(0.6, cancelled.ElapsedSeconds, precision: 6);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(-1.0)]
+    [InlineData(0.0)]
+    public void SampleSweep_returns_initial_point_for_nan_or_non_positive_elapsed(double elapsed)
+    {
+        ArcLaserSwipeLeg[] legs =
+        [
+            new(-200, 200, 1.0),
+            new(200, 600, 2.0),
+        ];
+
+        Assert.Equal(-200, VaporizerBeam.SampleSweep(legs, elapsed), precision: 6);
+    }
 }
