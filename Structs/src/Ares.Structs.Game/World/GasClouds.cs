@@ -26,8 +26,14 @@ public static class GasClouds
     /// <summary>The small smoke cloud Emergency Smoke drops when a shield breaks (<c>MaxEffectDuration</c> = 6 s).</summary>
     public static GasCloudDefinition EmergencySmoke { get; } = new(GameNames.GasClouds.EmergencySmoke, 0, 6, 6, null);
 
+    /// <summary>The full smoke cloud a Smoke Grenade leaves (<c>VisionObstructingRadius</c> = 350 cm, <c>MaxEffectDuration</c> = 20 s).</summary>
+    public static GasCloudDefinition SmokeGrenade { get; } = new(GameNames.GasClouds.SmokeGrenade, 350, 20, 20, null);
+
+    /// <summary>The burning zone left by an Incendiary Grenade (<c>GE_Burning</c>, 1.125 thermal damage, 0.5 s dose interval, 750 cm radius, 10 s duration).</summary>
+    public static GasCloudDefinition IncendiaryGrenade { get; } = new(GameNames.GasClouds.IncendiaryGrenade, 750, 0.5, 10, BurningEffects.Fire.Definition);
+
     /// <summary>All kinds.</summary>
-    public static IReadOnlyList<GasCloudDefinition> All { get; } = [GasMine, EmergencySmoke];
+    public static IReadOnlyList<GasCloudDefinition> All { get; } = [GasMine, EmergencySmoke, SmokeGrenade, IncendiaryGrenade];
 
     /// <summary>The kind of a class.</summary>
     /// <param name="cloudClass">Class path, or null.</param>

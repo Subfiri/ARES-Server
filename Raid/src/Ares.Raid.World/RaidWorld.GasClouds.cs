@@ -1,5 +1,7 @@
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies.Abilities;
+using Ares.Raid.World.Players;
+using Ares.Structs.Game.Characters;
 
 namespace Ares.Raid.World;
 
@@ -9,7 +11,7 @@ public sealed partial class RaidWorld
     /// <summary>The clouds of gas. Used on the game loop only.</summary>
     public WorldGasClouds Gas { get; }
 
-    // Everyone in a cloud breathes it, whoever it comes from. ARCs do not. Sight-blocking clouds have no effect.
+    // Everyone in a cloud breathes it (or burns in incendiary fire), whoever it comes from. ARCs do not. Sight-blocking clouds have no effect.
     private void Dose(RaidGasCloud cloud)
     {
         if (cloud.Kind.Effect is null || cloud.Kind.Radius <= 0)
@@ -18,9 +20,22 @@ public sealed partial class RaidWorld
         }
 
         double now = WorldSeconds(Clock());
+        bool burns = string.Equals(cloud.Kind.Effect.EffectClass, BurningEffects.Fire.Definition.EffectClass, StringComparison.Ordinal);
         foreach (ReachedPlayer reached in Arcs.Around(cloud.Location, cloud.Kind.Radius, GameData.Mines.GasThroughWalls)?.Players ?? [])
         {
-            Unsheltered(reached.Target)?.Gas.Breathe(now);
+            if (Unsheltered(reached.Target) is not { } player)
+            {
+                continue;
+            }
+
+            if (burns)
+            {
+                player.Burning.Apply(BurningEffects.Fire, new BurnSource("DA_Item_DoTGrenade", new PlayerHitSource(0, null, null, cloud.Location, cloud.Location, default, GameData.Data.Names.ThermalDamageTag)), now);
+            }
+            else
+            {
+                player.Gas.Breathe(now);
+            }
         }
     }
 }
