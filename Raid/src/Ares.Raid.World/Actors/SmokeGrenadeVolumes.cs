@@ -40,8 +40,21 @@ public sealed class SmokeGrenadeVolumes
     /// <returns>The created cloud.</returns>
     public SmokeGrenadeCloud Spread(Vector3D location, double radius, double seconds, double world)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(radius);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seconds);
+        if (!double.IsFinite(radius) || radius <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(radius), radius, "Radius must be finite and positive.");
+        }
+
+        if (!double.IsFinite(seconds) || seconds <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Seconds must be finite and positive.");
+        }
+
+        if (!double.IsFinite(world))
+        {
+            throw new ArgumentOutOfRangeException(nameof(world), world, "World time must be finite.");
+        }
+
         SmokeGrenadeCloud cloud = new(_spread++, location, radius, world, seconds);
         _live.Add(cloud);
         Publish();

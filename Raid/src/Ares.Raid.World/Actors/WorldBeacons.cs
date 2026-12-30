@@ -56,6 +56,11 @@ public sealed class WorldBeacons
     public RaidBeacon Place(long owner, PlacedBeacon placed, double world)
     {
         ArgumentNullException.ThrowIfNull(placed);
+        if (!double.IsFinite(world))
+        {
+            throw new ArgumentOutOfRangeException(nameof(world), world, "World time must be finite.");
+        }
+
         RaidBeacon beacon = new(_beacons.Count, placed.Beacon, owner, placed.Place, world);
         _beacons.Add(beacon);
         return beacon;

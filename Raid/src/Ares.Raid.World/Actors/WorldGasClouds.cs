@@ -41,6 +41,21 @@ public sealed class WorldGasClouds(Action<RaidGasCloud> dose)
     public RaidGasCloud Spread(GasCloudDefinition kind, Vector3D location, double world)
     {
         ArgumentNullException.ThrowIfNull(kind);
+        if (!double.IsFinite(kind.Seconds) || kind.Seconds <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind), kind.Seconds, "Gas cloud duration must be finite and positive.");
+        }
+
+        if (!double.IsFinite(kind.DoseInterval) || kind.DoseInterval <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind), kind.DoseInterval, "Gas cloud dose interval must be finite and positive.");
+        }
+
+        if (!double.IsFinite(world))
+        {
+            throw new ArgumentOutOfRangeException(nameof(world), world, "World time must be finite.");
+        }
+
         RaidGasCloud cloud = new(_spread++, kind, location, world);
         _live.Add(cloud);
         return cloud;
