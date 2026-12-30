@@ -4,10 +4,19 @@ using Ares.Host.Services.Plugins;
 namespace Ares.Host.Services.Inventory;
 
 /// <summary>Builds free-loadout states from validated <see cref="FreeLoadoutRules"/>.</summary>
-/// <param name="rules">The kits.</param>
-/// <param name="plugins">The plugins, which may change a loadout.</param>
-public sealed class FreeLoadoutConfig(FreeLoadoutRules rules, HostPlugins? plugins = null)
+public sealed class FreeLoadoutConfig
 {
+    private readonly FreeLoadoutRules _rules;
+    private readonly HostPlugins? _plugins;
+
+    /// <summary>Creates a free-loadout builder using <paramref name="rules"/> and optional <paramref name="plugins"/>.</summary>
+    public FreeLoadoutConfig(FreeLoadoutRules rules, HostPlugins? plugins = null)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        _rules = rules;
+        _plugins = plugins;
+    }
+
     /// <summary>
     /// Builds a fresh, isolated <see cref="PlayerLoadoutState"/> of one kit, picked using <paramref name="nextInt"/>, with newly generated
     /// instance IDs, and has the plugins change it.
@@ -17,17 +26,17 @@ public sealed class FreeLoadoutConfig(FreeLoadoutRules rules, HostPlugins? plugi
         long updatedAt = now.ToUnixTimeMilliseconds();
         const string ETag = "ares-free-loadout";
 
-        FreeLoadoutKit kit = rules.RollKit(nextInt);
+        FreeLoadoutKit kit = _rules.RollKit(nextInt);
 
         PlayerLoadoutState loadout = new(
-            Augment: CreateItem(rules.Augment, 1),
-            Shield: CreateItem(rules.Shield, 1),
+            Augment: CreateItem(_rules.Augment, 1),
+            Shield: CreateItem(_rules.Shield, 1),
             MainWeapon: CreateItem(kit.Weapon, 1),
             SecondaryWeapon: null,
             Backpack: CreateContainer(kit.Backpack),
             QuickUse: CreateContainer(kit.QuickUse),
             SafePockets: new PlayerItemContainer([]));
-        return plugins?.ChangeFreeLoadout(loadout, now) ?? loadout;
+        return _plugins?.ChangeFreeLoadout(loadout, now) ?? loadout;
 
         PlayerItemContainer CreateContainer(IReadOnlyList<FreeLoadoutItem> items) =>
             new([.. items.Select((item, slot) => CreateItem(item.Item, item.Quantity, slot))]);

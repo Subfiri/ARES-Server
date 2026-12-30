@@ -59,6 +59,9 @@ public sealed class SkillCatalog
     /// </summary>
     internal IEnumerable<InventoryItem> Items(long userId, int earned, IReadOnlyList<SkillRank> ranks)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId);
+        ArgumentOutOfRangeException.ThrowIfNegative(earned);
+        ArgumentNullException.ThrowIfNull(ranks);
         int left = SkillTree.PointsLeft(earned, ranks);
         if (left > 0)
         {

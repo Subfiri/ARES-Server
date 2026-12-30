@@ -32,22 +32,35 @@ public sealed record MatchMember(long UserId, InventoryStore Inventory, ProfileF
 /// waits here until it is assigned or cancelled; members keep their own reference to it. Has its own lock and never
 /// takes a player gate.
 /// </summary>
-/// <param name="raids">The raid fleet; null when Host starts no raids.</param>
-/// <param name="log">Event log.</param>
-/// <param name="maxPartySize">Most players in one party.</param>
-/// <param name="confirmTimeout">How long members have to confirm a started ticket before it is cancelled.</param>
-/// <param name="time">Clock used for generated loadouts.</param>
-public sealed class PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPartySize, TimeSpan confirmTimeout, TimeProvider? time = null)
+public sealed class PartyMatches
 {
+    private readonly RaidFleet? _raids;
+    private readonly JsonEventLog _log;
+    private readonly int _maxPartySize;
+    private readonly TimeSpan _confirmTimeout;
+    private readonly TimeProvider? _time;
     private readonly Lock _lock = new();
     private readonly Dictionary<long, MatchMember> _members = [];
     private readonly Dictionary<string, PartyMatch> _waiting = new(StringComparer.Ordinal);
 
+    /// <summary>Creates the waiting-ticket registry enforcing positive <paramref name="maxPartySize"/> and non-negative <paramref name="confirmTimeout"/>.</summary>
+    public PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPartySize, TimeSpan confirmTimeout, TimeProvider? time = null)
+    {
+        ArgumentNullException.ThrowIfNull(log);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPartySize);
+        ArgumentOutOfRangeException.ThrowIfLessThan(confirmTimeout, TimeSpan.Zero);
+        _raids = raids;
+        _log = log;
+        _maxPartySize = maxPartySize;
+        _confirmTimeout = confirmTimeout;
+        _time = time;
+    }
+
     /// <summary>Most players in one party, the squad size of a party raid.</summary>
-    public int MaxPartySize => maxPartySize;
+    public int MaxPartySize => _maxPartySize;
 
     /// <summary>How long members have to confirm a started ticket.</summary>
-    public TimeSpan ConfirmTimeout => confirmTimeout;
+    public TimeSpan ConfirmTimeout => _confirmTimeout;
 
     /// <summary>Makes a loaded account available to party tickets.</summary>
     public void Register(MatchMember member)
@@ -97,7 +110,8 @@ public sealed class PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPart
     /// </summary>
     internal PartyMatch? Start(string ticketId, string scenarioName, string? mapCondition, string region, PartyRoster roster, DateTimeOffset now)
     {
-        if (string.IsNullOrEmpty(ticketId) || roster.Members.Count == 0)
+        ArgumentNullException.ThrowIfNull(roster);
+        if (string.IsNullOrWhiteSpace(ticketId) || roster.Members.Count == 0 || roster.Members.Count > _maxPartySize)
         {
             return null;
         }
@@ -116,7 +130,7 @@ public sealed class PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPart
                 members.Add(loaded);
             }
 
-            match = new PartyMatch(ticketId, scenarioName, mapCondition, region, roster.PartyId, members, now, log, time ?? TimeProvider.System);
+            match = new PartyMatch(ticketId, scenarioName, mapCondition, region, roster.PartyId, members, now, _log, _time ?? TimeProvider.System);
             _waiting[ticketId] = match;
         }
 
@@ -126,7 +140,7 @@ public sealed class PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPart
             member.Notifications.Publish(start);
         }
 
-        log.Write(new JsonObject { ["local_matchmaking"] = "party_started", ["party"] = roster.PartyId, ["members"] = match.Members.Count });
+        _log.Write(new JsonObject { ["local_matchmaking"] = "party_started", ["party"] = roster.PartyId, ["members"] = match.Members.Count });
         return match;
     }
 
@@ -167,9 +181,9 @@ public sealed class PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPart
 
         try
         {
-            if (raids is not null)
+            if (_raids is not null)
             {
-                await raids.CancelAsync(match.TicketId, CancellationToken.None).ConfigureAwait(false);
+                await _raids.CancelAsync(match.TicketId, CancellationToken.None).ConfigureAwait(false);
             }
 
             foreach (MatchMember member in match.Members)
@@ -179,7 +193,7 @@ public sealed class PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPart
         }
         catch (Exception error) when (error is AllocationUnavailableException or InvalidOperationException or InvalidDataException)
         {
-            log.Write("local_matchmaking_cancel_error", error.Message);
+            _log.Write("local_matchmaking_cancel_error", error.Message);
         }
 
         SocialMatchmakingCancelNotification cancelled = new(match.TicketId);
@@ -188,7 +202,7 @@ public sealed class PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPart
             member.Notifications.Publish(cancelled);
         }
 
-        log.Write(new JsonObject { ["local_matchmaking"] = "party_cancelled", ["party"] = match.PartyId, ["by"] = by });
+        _log.Write(new JsonObject { ["local_matchmaking"] = "party_cancelled", ["party"] = match.PartyId, ["by"] = by });
         return true;
     }
 }
