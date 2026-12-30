@@ -167,12 +167,12 @@ public sealed class LoadoutDefinitions
     /// Finds an equipment branch in a frame, or null when the frame has no such place: the Free Loadout frame has no
     /// safe pocket, and only the tiers above 1 have the Auxiliary grenade slot.
     /// </summary>
-    public long? TryBranch(long frameAssetId, long standardBranchAssetId) => ((StructuralItemSlots)ByAsset[frameAssetId].SlotConfig!).SlotAssetIds
+    public long? TryBranch(long frameAssetId, long standardBranchAssetId) => FrameSlots(frameAssetId).SlotAssetIds
         .Where(branch => StandardBranch(branch) == standardBranchAssetId).Select(branch => (long?)branch).SingleOrDefault();
 
     /// <summary>Slots of a frame's equipment branch; zero when the frame has no such place.</summary>
     public int ContainerSlots(long frameAssetId, long standardBranchAssetId) => TryBranch(frameAssetId, standardBranchAssetId) is { } branch
-        ? checked((int)((ItemSlotArray)ByAsset[((SingleItemSlot)ByAsset[branch].SlotConfig!).DefaultSlotAssetId].SlotConfig!).NumberOfSlots)
+        ? checked((int)BranchContainer(frameAssetId, branch).NumberOfSlots)
         : 0;
 
     /// <summary>
@@ -181,15 +181,15 @@ public sealed class LoadoutDefinitions
     /// </summary>
     public IReadOnlyList<long> ExtraBranches(long frameAssetId)
     {
-        long[] standard = [.. ((StructuralItemSlots)ByAsset[StandardFrameAssetId].SlotConfig!).SlotAssetIds];
-        return [.. ((StructuralItemSlots)ByAsset[frameAssetId].SlotConfig!).SlotAssetIds.Where(branch => !standard.Contains(StandardBranch(branch)))];
+        long[] standard = [.. FrameSlots(StandardFrameAssetId).SlotAssetIds];
+        return [.. FrameSlots(frameAssetId).SlotAssetIds.Where(branch => !standard.Contains(StandardBranch(branch)))];
     }
 
     /// <summary>Returns the content-slot layout of a frame's equipment branch.</summary>
     public ItemSlotArray Container(long frameAssetId, long standardBranchAssetId)
     {
         long branch = Branch(frameAssetId, standardBranchAssetId);
-        return (ItemSlotArray)ByAsset[((SingleItemSlot)ByAsset[branch].SlotConfig!).DefaultSlotAssetId].SlotConfig!;
+        return BranchContainer(frameAssetId, branch);
     }
 
     /// <summary>Resolves a supported carried item to the game's usable-item catalogue.</summary>
@@ -203,6 +203,24 @@ public sealed class LoadoutDefinitions
 
     /// <summary>The loadout frames of the supported augments, in augment order.</summary>
     public IEnumerable<long> AugmentFrames => _augmentFrames.Values;
+
+    private StructuralItemSlots FrameSlots(long frameAssetId) =>
+        ByAsset.TryGetValue(frameAssetId, out ItemDescription? frame) && frame.SlotConfig is StructuralItemSlots slots
+            ? slots
+            : throw new InvalidDataException($"Unknown or invalid loadout frame {frameAssetId}");
+
+    private ItemSlotArray BranchContainer(long frameAssetId, long branchAssetId)
+    {
+        if (!ByAsset.TryGetValue(branchAssetId, out ItemDescription? branch)
+            || branch.SlotConfig is not SingleItemSlot single
+            || !ByAsset.TryGetValue(single.DefaultSlotAssetId, out ItemDescription? container)
+            || container.SlotConfig is not ItemSlotArray array)
+        {
+            throw new InvalidDataException($"Equipment branch {branchAssetId} on loadout frame {frameAssetId} has no slot array");
+        }
+
+        return array;
+    }
 
     private ItemDefinition CarriedItem(long assetId) => SupportsCarriedItem(assetId) ? _catalogue[assetId]
         : throw new InvalidDataException("Unsupported carried inventory item");
