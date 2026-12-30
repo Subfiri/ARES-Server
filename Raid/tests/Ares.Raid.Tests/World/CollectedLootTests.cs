@@ -28,6 +28,11 @@ public sealed class CollectedLootTests
     private const string Resin = "/BP_SalvageContainer_Resin.";
     private const string AmmoBox = "/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_Dynamic.";
     private const string AmmoBoxHighTier = "/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier.";
+    private const string Fertilizer = "/BP_SalvageContainer_Fertilizer.";
+    private const string Shrub03H = "/BP_SalvageContainer_Shrub_03_H.";
+    private const string VolcanicRockTemp = "/BP_SalvageContainer_VolcanicRock_Temp.";
+    private const string AndroidLidA = "/BP_SocketContainer_Android_01_Lid_A.";
+    private const string AndroidLidB = "/BP_SocketContainer_Android_01_Lid_B.";
     private const string CandleberriesTag = "Socket.LootContainer.Nature.Candleberries";
     private const string BirdNest = "Socket.LootContainer.Nature.BirdNest.A";
 
@@ -45,6 +50,9 @@ public sealed class CollectedLootTests
     [InlineData(Moss)]
     [InlineData(MossRock)]
     [InlineData(Resin)]
+    [InlineData(Fertilizer)]
+    [InlineData(Shrub03H)]
+    [InlineData(VolcanicRockTemp)]
     public void The_end_of_the_hold_puts_everything_into_the_backpack_and_leaves_nothing_to_collect(string type)
     {
         ScriptedPlayer session = new();
@@ -194,6 +202,50 @@ public sealed class CollectedLootTests
         string? tag = LootSocketClasses.ContainerTag(TestGameData.Loot, path);
         IReadOnlyList<LootStack> drawn = TestGameData.Raid.LootRolls.Roll(tag ?? string.Empty, path, container.SlotCount, PointOfInterestLootValue.Unknown, new Random(1)).Stacks;
         Assert.NotEmpty(drawn);
+    }
+
+    [Theory]
+    [InlineData(AndroidLidA)]
+    [InlineData(AndroidLidB)]
+    [InlineData("/BP_SocketContainer_Cmr_CupboardCafe_01_Drawer_02_A.")]
+    [InlineData("/BP_SocketContainer_LargeTicketBooth_Lid.")]
+    [InlineData("/BP_SocketContainer_Coms_Console_03_A.")]
+    [InlineData("/BP_SocketContainer_Coms_Servers_01_A.")]
+    [InlineData("/BP_SocketContainer_Coms_Servers_02_A.")]
+    [InlineData("/BP_SocketContainer_Antenaa_XL_01_Lid_01_A.")]
+    [InlineData("/BP_SocketContainer_Antenaa_XL_01_Lid_02_A.")]
+    [InlineData("/BP_SocketContainer_ArcPayload_01.")]
+    [InlineData("/BP_Destroyed_Robot_01_TorsoLid_A.")]
+    [InlineData("/BP_SocketContainer_Rsr_CartShelf_M_01_Drawer_01.")]
+    [InlineData("/BP_SocketContainer_Rsr_CartShelf_M_01_Drawer_02.")]
+    [InlineData("/BP_SocketContainer_Lockers_03_A.")]
+    [InlineData("/BP_SocketContainer_Rsr_WeaponsRack_01_DoorLeft_A.")]
+    [InlineData("/BP_SocketContainer_Rsr_WeaponsRack_01_DoorRight_A.")]
+    [InlineData("/BP_SocketContainer_SM_Res_CupboardKitchen_Lid_01_175x100_A.")]
+    [InlineData("/BP_SocketContainer_SM_Res_CupboardKitchen_Lid_01_300x100_A.")]
+    public void World_object_containers_are_supported_and_roll_loot(string type)
+    {
+        LootContainerClass container = Class(type);
+        string path = container.Container.Class;
+        Assert.True(LootContainerSupport.IsSupported(path));
+        string? tag = LootSocketClasses.ContainerTag(TestGameData.Loot, path);
+        Assert.NotNull(tag);
+        IReadOnlyList<LootStack> drawn = TestGameData.Raid.LootRolls.Roll(tag, path, container.SlotCount, PointOfInterestLootValue.Unknown, new Random(1)).Stacks;
+        Assert.NotEmpty(drawn);
+    }
+
+    [Theory]
+    [InlineData(AndroidLidA)]
+    [InlineData(AndroidLidB)]
+    public void Android_lids_open_their_loot_screen_after_search(string type)
+    {
+        ScriptedPlayer session = new();
+        LootContainer container = Spawn(session, type);
+        Assert.NotEmpty(container.Contents.Stacks);
+        (uint frame, double at) = LootTests.Reach(session, container);
+        Hold(session, container, frame, at);
+        Assert.NotNull(session.Member.Inventory.OpenLoot);
+        Assert.False(session.Raid.LootStates.IsSpent(container.Index));
     }
 
     [Theory]
