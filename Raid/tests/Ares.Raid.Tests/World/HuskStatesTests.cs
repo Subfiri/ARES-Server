@@ -137,6 +137,36 @@ public sealed class HuskStatesTests
         Assert.Same(opening, husks.Get(Wasp));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_inputs_are_ignored(double badValue)
+    {
+        HuskStates husks = Raid();
+        Assert.False(husks.TryBreach(Baron, Player, badValue, Hold));
+        Assert.False(husks.TryBreach(Baron, Player, 100, badValue));
+        Assert.False(husks.TryBreach(Baron, Player, 100, -1));
+        Assert.Null(husks.Get(Baron).Hold);
+
+        Assert.True(husks.TryBreach(Baron, Player, 100, Hold));
+        husks.ReleaseBreach(Baron, Player, badValue);
+        husks.ReleaseAll(Player, badValue);
+        Assert.NotNull(husks.Get(Baron).Hold);
+        husks.Advance(badValue);
+        Assert.False(husks.Get(Baron).Searchable);
+
+        Assert.False(husks.TrySearch(Wasp, 0, Player, badValue, 1));
+        Assert.False(husks.TrySearch(Wasp, 0, Player, 100, badValue));
+        Assert.Null(husks.Get(Wasp).Containers[0].Shared.Player);
+
+        Assert.True(husks.TrySearch(Wasp, 0, Player, 100, 1));
+        husks.Open(Wasp, 0, badValue);
+        Assert.Null(husks.Get(Wasp).Containers[0].Shared.OpenedAt);
+        husks.Release(Wasp, 0, Player, badValue);
+        Assert.Equal(Player, husks.Get(Wasp).Containers[0].Shared.Player);
+    }
+
     private static Husks Design(bool keeps = false) => new(
         [
             new HuskModel("Wasp", null, [Container("Search", keeps)]),

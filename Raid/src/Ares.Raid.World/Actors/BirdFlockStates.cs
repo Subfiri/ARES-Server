@@ -65,7 +65,7 @@ public sealed class BirdFlockStates
     public void Advance(double now, IEnumerable<Vector3D> raiders)
     {
         ArgumentNullException.ThrowIfNull(raiders);
-        if (now < _nextCheck)
+        if (!double.IsFinite(now) || now < _nextCheck)
         {
             return;
         }

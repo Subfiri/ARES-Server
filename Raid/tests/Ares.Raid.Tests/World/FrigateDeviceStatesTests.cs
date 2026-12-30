@@ -277,6 +277,28 @@ public sealed class FrigateDeviceStatesTests
         Assert.Equal(s_closedDoor.Pack(), start[1]);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_inputs_are_ignored(double badValue)
+    {
+        FrigateDeviceStates untouched = Untouched();
+        untouched.Advance(badValue);
+        Assert.False(untouched.Breachable(0));
+
+        FrigateDeviceStates states = Landed();
+        Assert.False(states.TryBreach(0, Player, badValue));
+        Assert.False(states.Holds(0, Player));
+        Assert.False(states.Hurt(0, badValue, 1));
+        Assert.False(states.Hurt(0, 10, badValue));
+        Assert.Equal(Health, states.Shield(0).Health);
+
+        Assert.True(states.Hurt(0, 1, 1));
+        Assert.False(states.TakeNoise(0, badValue));
+        Assert.True(states.TakeNoise(0, 1));
+    }
+
     // A ship on which nothing has happened yet, just come down.
     private static FrigateDeviceStates Landed()
     {
