@@ -131,20 +131,26 @@ public static class VaultDetection
 
         bool recentTakeOff = jumpTakeOffAt is { } tookOff && Seconds(frame, tookOff) <= VaultParameters.JumpWindowSeconds;
         bool recentPress = jumpPressedAt is { } pressed && Seconds(frame, pressed) <= VaultParameters.JumpWindowSeconds;
-        return floorDistance > VaultParameters.AirAttemptFloorDistance && !recentTakeOff
+        return double.IsFinite(floorDistance) && floorDistance > VaultParameters.AirAttemptFloorDistance && !recentTakeOff
             && (input.Buttons.HasFlag(MovementButtons.Jump) || recentPress);
     }
 
     /// <summary>Whether a vault search may run at this vertical speed.</summary>
     /// <param name="velocity">Velocity before the tick's move.</param>
     /// <returns>False while falling faster than <see cref="VaultParameters.MaximumFallSpeed"/>.</returns>
-    public static bool FallSlowEnough(Vector3D velocity) => velocity.Z >= -VaultParameters.MaximumFallSpeed;
+    public static bool FallSlowEnough(Vector3D velocity) =>
+        double.IsFinite(velocity.Z) && velocity.Z >= -VaultParameters.MaximumFallSpeed;
 
     /// <summary>Lowest obstacle the search accepts at a horizontal speed.</summary>
     /// <param name="horizontalSpeed">Horizontal speed.</param>
     /// <returns>Height in world units.</returns>
     public static double MinimumHeight(double horizontalSpeed)
     {
+        if (!double.IsFinite(horizontalSpeed))
+        {
+            return VaultParameters.MinimumHeightAtRest;
+        }
+
         double speed = RoundToInt(horizontalSpeed);
         double share = Math.Clamp(speed / VaultParameters.MinimumHeightTopSpeed, 0, 1);
         return RoundToInt(VaultParameters.MinimumHeightAtRest + (share * (VaultParameters.MinimumHeightAtSpeed - VaultParameters.MinimumHeightAtRest)));
