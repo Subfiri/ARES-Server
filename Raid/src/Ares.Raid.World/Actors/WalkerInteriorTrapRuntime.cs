@@ -50,6 +50,11 @@ public static class WalkerInteriorTrapRuntime
                 return curve.Keys[0].Value;
         }
 
+        if (!double.IsFinite(timeSeconds))
+        {
+            return curve.Keys[0].Value;
+        }
+
         double duration = curve.Keys[^1].Time;
         double t = loop && duration > 0.0
             ? PositiveModulo(timeSeconds, duration)
@@ -106,7 +111,7 @@ public static class WalkerInteriorTrapRuntime
     public static WalkerCompactorSample SampleCompactor(double elapsedSeconds)
     {
         WalkerCompactorDefaults defaults = WalkerInteriorClasses.CompactorDefaults;
-        double clamped = Math.Max(0.0, elapsedSeconds);
+        double clamped = double.IsFinite(elapsedSeconds) ? Math.Max(0.0, elapsedSeconds) : 0.0;
         double travel = SampleCurve(defaults.Curves[0], clamped, loop: false);
         return new WalkerCompactorSample(
             CompactorKillboxActive: clamped >= defaults.KillboxCompactorActivationOffset,
