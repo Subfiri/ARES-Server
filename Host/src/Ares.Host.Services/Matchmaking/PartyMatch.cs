@@ -97,6 +97,11 @@ public sealed class PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPart
     /// </summary>
     internal PartyMatch? Start(string ticketId, string scenarioName, string? mapCondition, string region, PartyRoster roster, DateTimeOffset now)
     {
+        if (string.IsNullOrEmpty(ticketId) || roster.Members.Count == 0)
+        {
+            return null;
+        }
+
         PartyMatch match;
         lock (_lock)
         {
@@ -249,12 +254,12 @@ internal sealed class PartyMatch(string ticketId, string scenarioName, string? m
         }
     }
 
-    /// <summary>Adds a member's confirmation; false once the ticket was cancelled.</summary>
+    /// <summary>Adds a member's confirmation; false once the ticket ended or when <paramref name="userId"/> is not a member.</summary>
     public bool Confirm(long userId)
     {
         lock (_lock)
         {
-            if (_cancelledBy is not null)
+            if (_cancelledBy is not null || _startFailed || members.All(member => member.UserId != userId))
             {
                 return false;
             }
@@ -264,12 +269,12 @@ internal sealed class PartyMatch(string ticketId, string scenarioName, string? m
         }
     }
 
-    /// <summary>The first member who has not confirmed once the confirmation time is over, else null.</summary>
+    /// <summary>The first member who has not confirmed once the confirmation time is over on a waiting ticket, else null.</summary>
     public long? Unconfirmed(DateTimeOffset now, TimeSpan timeout)
     {
         lock (_lock)
         {
-            if (now - started < timeout)
+            if (_allocation is not null || _cancelledBy is not null || _startFailed || now - started < timeout)
             {
                 return null;
             }

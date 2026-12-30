@@ -37,7 +37,7 @@ internal sealed partial class InventoryRules
             long asset = reward.GameAssetId;
             if (asset == catalog.Levels.ExperienceItemAssetId)
             {
-                inventory = inventory with { Experience = inventory.Experience + Math.Min(reward.Amount, LevelTracks.MaximumAmount - inventory.Experience) };
+                inventory = inventory with { Experience = inventory.Experience + Math.Clamp(reward.Amount, 0, Math.Max(0, LevelTracks.MaximumAmount - inventory.Experience)) };
             }
             else if (catalog.CosmeticReward(asset) is { } cosmetic)
             {
