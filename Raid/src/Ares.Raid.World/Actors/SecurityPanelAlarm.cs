@@ -23,8 +23,15 @@ public sealed record SecurityPanelConfig(double AlarmDurationSeconds, double Rei
     /// <summary>Validates that alarm and cooldown durations are sensible.</summary>
     public void Validate()
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(AlarmDurationSeconds);
-        ArgumentOutOfRangeException.ThrowIfNegative(ReinforcementCooldownSeconds);
+        if (!double.IsFinite(AlarmDurationSeconds) || AlarmDurationSeconds <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(AlarmDurationSeconds), AlarmDurationSeconds, "Alarm duration must be finite and positive.");
+        }
+
+        if (!double.IsFinite(ReinforcementCooldownSeconds) || ReinforcementCooldownSeconds < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(ReinforcementCooldownSeconds), ReinforcementCooldownSeconds, "Reinforcement cooldown must be finite and non-negative.");
+        }
     }
 }
 
@@ -84,6 +91,10 @@ public sealed class SecurityPanelAlarm
     public bool OnFailedBreach(double now, Action<Vector3D, double> triggerReinforcements)
     {
         ArgumentNullException.ThrowIfNull(triggerReinforcements);
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "Raid world time must be finite.");
+        }
 
         if (Phase == SecurityPanelPhase.Unlocked)
         {
@@ -110,6 +121,11 @@ public sealed class SecurityPanelAlarm
     /// <returns>True when the alarm transitioned from active to silent.</returns>
     public bool Advance(double now)
     {
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "Raid world time must be finite.");
+        }
+
         if (Phase != SecurityPanelPhase.Alarming || ResetAt is not { } resetAt || now < resetAt)
         {
             return false;
