@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 using Ares.Common.Game.Content;
+using Ares.Common.Game.Inventory;
+using Ares.Common.GameData;
 using Ares.Common.Testing;
 using Ares.Structs.Backend.Progression;
 
@@ -63,6 +65,37 @@ public sealed class FieldCraftingContentTests : IDisposable
         Refused(AresContent.FieldSalvageFile, file => file["items"]![0]!["outputs"] = new JsonArray(), "must give at least one item");
         Refused(AresContent.FieldSalvageFile, file => file["items"]![0]!["outputs"]![0]!["amount"] = FieldCraftingContent.MostItems + 1, "in amounts of 1 to");
         Refused(AresContent.FieldSalvageFile, file => file["items"]![0]!["gameAssetId"] = file["items"]![1]!["gameAssetId"]!.GetValue<long>(), "twice");
+    }
+
+    [Fact]
+    public void Null_documents_or_non_positive_and_empty_salvage_outputs_are_rejected()
+    {
+        FieldCraftingDocument crafting = new(1, 5, 1, []);
+        FieldSalvageDocument salvage = new(2, []);
+        Func<string, string, AresContentException> invalid = (_, message) => new AresContentException(message);
+
+        Assert.Throws<ArgumentNullException>(() => new FieldCraftingContent(null!, salvage, invalid));
+        Assert.Throws<ArgumentNullException>(() => new FieldCraftingContent(crafting, null!, invalid));
+        Assert.Throws<ArgumentNullException>(() => new FieldCraftingContent(crafting, salvage, null!));
+        Assert.Contains("recipes must be an array", Assert.Throws<AresContentException>(() => new FieldCraftingContent(crafting with { Recipes = null! }, salvage, invalid)).Message);
+        Assert.Contains("items must be an array", Assert.Throws<AresContentException>(() => new FieldCraftingContent(crafting, salvage with { Items = null! }, invalid)).Message);
+
+        SyntheticGameData synthetic = new();
+        foreach (string name in ItemTechnicalNames.All)
+        {
+            _ = synthetic.AddItem(name);
+        }
+
+        GameDataSet data = synthetic.AddItem("DA_Item_Synthetic_Part").Build();
+        BackendItemContent content = new([], [], 0, 0, new Dictionary<long, IReadOnlyList<ItemAssetAmount>>(), new Dictionary<long, long>());
+        LoadoutDefinitions items = new(data, content);
+        long partId = data.Items.ByTechnicalName["DA_Item_Synthetic_Part"].AssetId;
+
+        Assert.False(FieldCraftingContent.Salvageable(items, partId, []));
+        Assert.False(FieldCraftingContent.Salvageable(items, partId, [null!]));
+        Assert.False(FieldCraftingContent.Salvageable(items, partId, [new ItemAssetAmount(partId, 0)]));
+        Assert.False(FieldCraftingContent.Salvageable(items, partId, [new ItemAssetAmount(partId, -1)]));
+        Assert.True(FieldCraftingContent.Salvageable(items, partId, [new ItemAssetAmount(partId, 1)]));
     }
 
     private void Refused(string name, Action<JsonObject> change, string problem)
