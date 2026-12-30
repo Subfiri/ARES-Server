@@ -105,9 +105,12 @@ public sealed class PlayerBody
     /// <param name="looter">The player's user id.</param>
     public void Release(long looter)
     {
-        if (Looter == looter)
+        if (Looter != looter)
         {
-            Looter = null;
+            return;
         }
+
+        Looter = null;
+        Sound = Silent;
     }
 }
