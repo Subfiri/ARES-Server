@@ -289,6 +289,7 @@ public sealed partial class WorldArcs
             gun, ShotgunOf(arc.Class, gun, ground, sequence, log, ~seed), flamer, RammingOf(arc.Class, ground, sequence, log), ShrapnelOf(arc.Class, sequence, log, ~seed), selfDestruct,
             StompingOf(arc.Class, ground, sequence, log), ShockwavesAndJumpsOf(arc.Class, ground, collision, sequence, log, ~seed), pounce, TramplingOf(arc.Class, ground), backup, caller, BodyHitsOf(arc.Class, ground),
             throwingOff, lasers, shield, BarrageOf(arc.Class, ground, sequence, log, ~seed),
+            MatriarchSpecialAttacksOf(arc.Class),
         ];
         if (shield is not null)
         {

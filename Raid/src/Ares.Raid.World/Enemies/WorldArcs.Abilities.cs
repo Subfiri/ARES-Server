@@ -42,6 +42,9 @@ public sealed partial class WorldArcs : IArcSurroundings
     /// <summary>Called for each player an ARC throws off its back.</summary>
     public Action<ArcThrowLanding>? ThrowLanded { get; init; }
 
+    /// <summary>Called when a Matriarch special attack fires a projectile or completes a smoke state activation.</summary>
+    public Action<MatriarchAttackEvent>? MatriarchAttackFired { get; init; }
+
     /// <summary>The players ARCs can hold on to; without, they hold on to no one.</summary>
     public IArcGrabs? Grabs { get; init; }
 
@@ -158,6 +161,10 @@ public sealed partial class WorldArcs : IArcSurroundings
     // The calls of a new ARC for others to its side; none for one without them.
     private ArcBackup? BackupOf(ArcClass arc, ArcCapabilitySequence sequence, ArcFireLog log) =>
         arc.Backup is { } backup && _builds[arc].Profile.Backup is { } profile ? new ArcBackup(backup.Calls, backup.PartId, profile, sequence, log) : null;
+
+    // The extracted gas, flashbang, and smoke state machines of the Matriarch; none for any other ARC.
+    private MatriarchSpecialAttacks? MatriarchSpecialAttacksOf(ArcClass arc) =>
+        arc == MatriarchArc.Class ? new MatriarchSpecialAttacks(MatriarchAttackFired) : null;
 
     // Moves on the abilities of every ARC, one kind after the other. Those of a sleeping ARC only while they are not idle.
     private void UpdateAbilities(double now, ArcAbilityKind[] kinds)
