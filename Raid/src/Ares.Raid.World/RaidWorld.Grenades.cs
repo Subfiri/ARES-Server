@@ -181,7 +181,7 @@ public sealed partial class RaidWorld
         if (MatchesThrowActor(grenade.Definition.ThrowActorClass, LureTaggingGrenadeCatalog.TaggingGrenade.ActorPath)
             && LureTaggingGrenadeCatalog.TaggingGrenade is { TagRange: { } tagRange, TagDurationSeconds: { } tagDuration })
         {
-            TagAround(grenade.Location, tagRange, tagDuration, now);
+            TagAround(grenade.Owner.Id, grenade.Location, tagRange, tagDuration, now);
         }
 
         if (MatchesThrowActor(grenade.Definition.ThrowActorClass, LureTaggingGrenadeCatalog.TetherGrenade.ActorPath)
@@ -250,7 +250,7 @@ public sealed partial class RaidWorld
         !string.IsNullOrEmpty(throwActorClass)
         && throwActorClass.StartsWith(actorPackagePath, StringComparison.Ordinal);
 
-    private void TagAround(Vector3D location, double range, double durationSeconds, double worldNow)
+    private void TagAround(long ownerId, Vector3D location, double range, double durationSeconds, double worldNow)
     {
         if (Arcs.Around(location, range, throughWalls: true) is not { } reach)
         {
@@ -258,22 +258,31 @@ public sealed partial class RaidWorld
         }
 
         double until = worldNow + durationSeconds;
+        RaidPlayer? owner = Player(ownerId);
         foreach (ReachedPlayer player in reach.Players)
         {
-            if (Unsheltered(player.Target) is not null)
+            if (Unsheltered(player.Target) is not { } victim)
             {
-                _taggedUntil[player.Target] = _taggedUntil.TryGetValue(player.Target, out double existing)
-                    ? Math.Max(existing, until)
-                    : until;
+                continue;
+            }
+
+            _taggedUntil[player.Target] = _taggedUntil.TryGetValue(player.Target, out double existing)
+                ? Math.Max(existing, until)
+                : until;
+            _ = victim.MarkTagged(durationSeconds, worldNow);
+            if (owner is not null && State.FindPlayer(victim.Id) is { } victimWorld)
+            {
+                owner.MarkTargetTagged(victimWorld.Pawn, victim.Id, arc: null, default, victim.Motion?.Motion.Position ?? location, durationSeconds, worldNow);
             }
         }
 
-        foreach (ReachedArc arc in reach.Arcs)
+        foreach (ReachedArc reached in reach.Arcs)
         {
-            ulong target = Arcs.All[arc.Index].Guid;
-            _taggedUntil[target] = _taggedUntil.TryGetValue(target, out double existing)
+            WorldArc arc = Arcs.All[reached.Index];
+            _taggedUntil[arc.Guid] = _taggedUntil.TryGetValue(arc.Guid, out double existing)
                 ? Math.Max(existing, until)
                 : until;
+            owner?.MarkTargetTagged(arc.Guid, victimPlayerId: 0, arc, default, Arcs.Pose(arc).Location, durationSeconds, worldNow);
         }
     }
 
