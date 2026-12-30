@@ -21,8 +21,9 @@ public sealed partial class InventoryStore
             [
                 .. Transactions(_state with
                 {
-                    OfferTransactions = [.. _state.OfferTransactions.Where(transaction => Catalog.Offer(transaction.OfferId)!.Limited.RefreshInterval > 0
-                        || Catalog.OfferOnSale(transaction.OfferId, seconds) is { } offer && OfferStock.Lasts(transaction, offer, seconds))],
+                    OfferTransactions = [.. _state.OfferTransactions.Where(transaction => Catalog.Offer(transaction.OfferId) is { } known
+                        && (known.Limited.RefreshInterval > 0
+                            || Catalog.OfferOnSale(transaction.OfferId, seconds) is { } offer && OfferStock.Lasts(transaction, offer, seconds)))],
                 }),
             ]);
         }

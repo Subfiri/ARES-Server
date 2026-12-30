@@ -21,14 +21,23 @@ public sealed record EnvoyRotation(DateTimeOffset Start, TimeSpan Period)
     /// <summary>The window holding <paramref name="now"/>, counted from the one that starts at <see cref="Start"/>; negative before it.</summary>
     public long Window(DateTimeOffset now)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(Period, TimeSpan.Zero);
         long elapsed = (now - Start).Ticks;
         long window = elapsed / Period.Ticks;
         return elapsed < 0 && elapsed % Period.Ticks != 0 ? window - 1 : window;
     }
 
     /// <summary>The start of window <paramref name="window"/>, in Unix seconds.</summary>
-    public long WindowStart(long window) => Start.ToUnixTimeSeconds() + checked(window * (long)Period.TotalSeconds);
+    public long WindowStart(long window)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(Period, TimeSpan.Zero);
+        return Start.ToUnixTimeSeconds() + checked(window * (long)Period.TotalSeconds);
+    }
 
     /// <summary>The week of a rotation of <paramref name="weeks"/> weeks that window <paramref name="window"/> sells.</summary>
-    public static int Week(long window, int weeks) => (int)(((window % weeks) + weeks) % weeks);
+    public static int Week(long window, int weeks)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(weeks, 0);
+        return (int)(((window % weeks) + weeks) % weeks);
+    }
 }
