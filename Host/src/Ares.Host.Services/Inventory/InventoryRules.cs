@@ -265,7 +265,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
     /// </summary>
     private long Owned(PlayerInventory inventory, long assetId) =>
         Enum.GetValues<InventoryArea>().SelectMany(area => InventoryAreas.Items(inventory, area)).Where(item => catalog.AssetId(item.Type) == assetId)
-            .Sum(item => item.Quantity) + (inventory.Unlocks.Contains(assetId) ? 1 : 0)
+            .Sum(item => item.Quantity) + (inventory.Unlocks.Contains(assetId) || inventory.ItemSkinUnlocks.Contains(assetId) || inventory.ItemSkins.Contains(assetId) ? 1 : 0)
         + (inventory.Workshop is { } workshop && workshop.Stations.Any(station => station.AssetId == assetId) ? 1 : 0)
         + (inventory.Scrappy?.Level == assetId ? 1 : 0);
 
@@ -522,10 +522,35 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
         string etag, long updatedAt, out string rejection)
     {
         rejection = "item_not_recyclable";
-        if (Find(inventory, recycling.InstanceId) is not var (area, item) || area == InventoryArea.Wallet
-            || catalog.ByAsset[catalog.AssetId(item.Type)].Recycle is not { } package)
+        if (Find(inventory, recycling.InstanceId) is not var (area, item) || area == InventoryArea.Wallet)
         {
             return null;
+        }
+
+        long itemAssetId = catalog.AssetId(item.Type);
+        if (catalog.ByAsset[itemAssetId].Recycle is not { } package)
+        {
+            // Learn weapon/item skin recipe blueprint (DA_Item_Recipe_ItemSkin_* -> ItemSkin + Unlock.ItemSkin).
+            Ares.Structs.Game.Cosmetics.ItemSkinItem? skinForRecipe = catalog.ItemSkins.Skins.FirstOrDefault(s => s.RecipeAssetId == itemAssetId);
+            if (skinForRecipe is null)
+            {
+                return null;
+            }
+
+            PlayerInventory? consumedRecipe = Take(inventory, area, item, 1, created, consumed, etag, updatedAt);
+            if (consumedRecipe is null)
+            {
+                rejection = "stash_full";
+                return null;
+            }
+
+            IReadOnlyList<long> nextSkins = consumedRecipe.ItemSkins.Contains(skinForRecipe.AssetId)
+                ? consumedRecipe.ItemSkins
+                : [.. consumedRecipe.ItemSkins, skinForRecipe.AssetId];
+            IReadOnlyList<long> nextUnlocks = skinForRecipe.UnlockAssetId is { } unlockId && !consumedRecipe.ItemSkinUnlocks.Contains(unlockId)
+                ? [.. consumedRecipe.ItemSkinUnlocks, unlockId]
+                : consumedRecipe.ItemSkinUnlocks;
+            return consumedRecipe with { ItemSkins = nextSkins, ItemSkinUnlocks = nextUnlocks };
         }
 
         long amount = recycling.Amount ?? item.Quantity;

@@ -27,6 +27,9 @@ public sealed record PlayerLoadout(long UserId, long Revision, IReadOnlyList<Inv
     /// stash; items with none there are left out.
     /// </summary>
     public IReadOnlyList<ItemAssetAmount> QuestItemsInStash { get; init; } = [];
+
+    /// <summary>Equipped weapon/item skin asset id per <c>ItemSkinSlot</c> asset id for raid weapon visual replication.</summary>
+    public IReadOnlyDictionary<long, long> EquippedItemSkins { get; init; } = new Dictionary<long, long>();
 }
 
 /// <summary>Acknowledges the exact player revision and item tree accepted by Raid.</summary>

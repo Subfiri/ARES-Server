@@ -91,6 +91,15 @@ public sealed record PlayerInventory(long Revision, PlayerStash Stash, PlayerLoa
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PlayerCosmetics? Cosmetics { get; init; }
 
+    /// <summary>Owned weapon/item skin asset ids (<c>ItemSkin</c>), in the order they were granted.</summary>
+    public IReadOnlyList<long> ItemSkins { get; init; } = [];
+
+    /// <summary>Owned weapon/item skin unlock asset ids (<c>Unlock.ItemSkin</c>), in the order they were granted.</summary>
+    public IReadOnlyList<long> ItemSkinUnlocks { get; init; } = [];
+
+    /// <summary>Equipped weapon/item skin asset id per <c>ItemSkinSlot</c> asset id.</summary>
+    public IReadOnlyDictionary<long, long> EquippedItemSkins { get; init; } = new Dictionary<long, long>();
+
     /// <summary>The workshop; null until the inventory is first initialized.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PlayerWorkshop? Workshop { get; init; }

@@ -323,6 +323,12 @@ public sealed partial class HostDatabase : IDisposable
             document["quests"] = Encode(new ReservedQuests(quests, reservation.Loadout.QuestItemsInStash), InventoryStore.SerializationOptions);
         }
 
+        if (reservation.Loadout.EquippedItemSkins.Count > 0)
+        {
+            document["equippedItemSkins"] = new BsonDocument(reservation.Loadout.EquippedItemSkins.Select(pair =>
+                new BsonElement(pair.Key.ToString(CultureInfo.InvariantCulture), new BsonInt64(pair.Value))));
+        }
+
         _reservations.InsertOne(session, document, cancellationToken: cancellationToken);
     }
 

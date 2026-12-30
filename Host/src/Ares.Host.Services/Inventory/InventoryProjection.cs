@@ -75,7 +75,7 @@ internal sealed class InventoryProjection
 
         items.AddRange(inventory.Wallet.Select(owned => Item(catalog, owned)));
         // Unlock items sit at the top level, like the official inventory's, under an id derived from the player and the item.
-        items.AddRange(inventory.Unlocks.Select(asset => new InventoryItem(UnlockInstanceId(userId, asset), asset, 1, [], OwnedItem.FullDurability,
+        items.AddRange(inventory.Unlocks.Concat(inventory.ItemSkinUnlocks).Distinct().Select(asset => new InventoryItem(UnlockInstanceId(userId, asset), asset, 1, [], OwnedItem.FullDurability,
             OwnedItem.FullDurability, "", UnlockETag, 0)));
         // The experience item, whose amount the client compares with its level state to notice new experience. An inventory
         // holds no item with amount 0; without the item the client keeps its level state, which starts at 0 too.
@@ -102,6 +102,8 @@ internal sealed class InventoryProjection
         items.AddRange(catalog.Skills.Items(userId, catalog.SkillPointsEarned(inventory.Experience), inventory.Skills));
         Cosmetics = new CosmeticBranches(catalog.CosmeticRules, inventory.Cosmetics, Structure);
         items.AddRange(Cosmetics.Items);
+        ItemSkins = new ItemSkinBranches(catalog.ItemSkins, inventory.ItemSkins, inventory.EquippedItemSkins, Structure);
+        items.AddRange(ItemSkins.Items);
         Workshop = new WorkshopBranch(catalog.Workshop, userId, inventory.Workshop, Structure);
         items.AddRange(Workshop.Items);
         // Scrappy sits at the top level too, outside the workshop's slots; his version names the level.
@@ -235,6 +237,9 @@ internal sealed class InventoryProjection
 
     /// <summary>The customization branches, which hold no owned item stacks.</summary>
     internal CosmeticBranches Cosmetics { get; }
+
+    /// <summary>The weapon/item skin branches of this snapshot.</summary>
+    internal ItemSkinBranches ItemSkins { get; }
 
     /// <summary>The workshop branch, which holds no owned item stacks.</summary>
     internal WorkshopBranch Workshop { get; }

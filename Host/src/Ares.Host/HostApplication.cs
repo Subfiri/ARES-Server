@@ -41,14 +41,15 @@ public static class HostApplication
         ArgumentNullException.ThrowIfNull(gameData);
         time ??= TimeProvider.System;
         HostSettings settings = configuration.Settings;
+        ItemSkinCatalog itemSkins = configuration.GameDataDirectory is { } gameDataDir ? ItemSkinCatalog.LoadFromDirectory(gameDataDir) : ItemSkinCatalog.Empty;
         InventoryCatalog catalog;
         try
         {
-            catalog = CheckContent(configuration.Content, gameData, settings);
+            catalog = CheckContent(configuration.Content, gameData, settings, itemSkins);
         }
         catch (AresContentException error) when (configuration.ContentLayers is { } layers)
         {
-            throw layers.Explain(error, content => CheckContent(content, gameData, settings));
+            throw layers.Explain(error, content => CheckContent(content, gameData, settings, itemSkins));
         }
 
         if (configuration.Plugins is { On.Count: > 0 } or { Off.Count: > 0 })
@@ -155,6 +156,8 @@ public static class HostApplication
         builder.Services.AddSingleton(gameData);
         builder.Services.AddSingleton(configuration.Content);
         builder.Services.AddSingleton(catalog);
+        builder.Services.AddSingleton(itemSkins);
+        builder.Services.AddSingleton(new ItemSkinRules(itemSkins));
         builder.Services.AddSingleton(catalog.Items);
         builder.Services.AddSingleton(plugins);
 
@@ -236,9 +239,9 @@ public static class HostApplication
     }
 
     // Builds the item catalogue, and checks the files every Raid reads too, so a bad one stops Host before the first raid.
-    private static InventoryCatalog CheckContent(AresContent content, GameDataSet gameData, HostSettings settings)
+    private static InventoryCatalog CheckContent(AresContent content, GameDataSet gameData, HostSettings settings, ItemSkinCatalog itemSkins)
     {
-        InventoryCatalog catalog = new(gameData, content, settings.StashUpgrades, settings.EnvoyRotation, settings.SkillResetCoins);
+        InventoryCatalog catalog = new(gameData, content, settings.StashUpgrades, settings.EnvoyRotation, settings.SkillResetCoins, itemSkins);
         content.CheckItems(gameData, catalog.Items);
         _ = content.LootSpawn(gameData);
         _ = content.LootContents(gameData);

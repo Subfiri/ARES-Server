@@ -18,6 +18,7 @@ public sealed partial class RaidInventory
     private readonly Queue<ContainerItem> _dropped = new();
     private readonly Dictionary<Guid, InventoryItem> _brought = [];
     private readonly ContainerItem? _augment;
+    private readonly IReadOnlyDictionary<long, long> _equippedItemSkins;
     private readonly bool _lighterWeapons;
 
     // Container count before the open world container and the mod containers its opening added.
@@ -40,6 +41,7 @@ public sealed partial class RaidInventory
         _lighterWeapons = lighterWeapons;
         _wearRate = wearRate;
         ArgumentNullException.ThrowIfNull(loadout);
+        _equippedItemSkins = loadout.EquippedItemSkins;
         LoadoutDefinitions rules = items.Definitions;
         IReadOnlyDictionary<long, ItemDescription> definitions = rules.ByAsset;
         LoadoutContents parsed;
@@ -198,6 +200,40 @@ public sealed partial class RaidInventory
 
     /// <summary>The raid's item rules.</summary>
     public RaidItems Items { get; }
+
+    /// <summary>
+    /// Resolves the replicated <c>WeaponVisualIndexField</c> for an equipped firearm from the player's
+    /// <c>EquippedItemSkins</c> and <c>ItemSkinCatalog</c> (<c>DA_WeaponVisuals_*</c> mapping).
+    /// Returns <c>-1</c> to select the item's authored model when no skin is equipped or matched.
+    /// </summary>
+    internal int WeaponVisualIndex(ContainerItem item)
+    {
+        if (_equippedItemSkins.Count == 0 || Items.ItemSkins.Slots.IsEmpty)
+        {
+            return -1;
+        }
+
+        string? skinnableTag = Items.Carried[item.AssetIndex].Tags
+            .FirstOrDefault(tag => tag.StartsWith("ItemSkin.SkinnableItem.", StringComparison.Ordinal));
+        if (skinnableTag is null
+            || !Items.ItemSkins.TryGetSlotForItemTag(skinnableTag, out Ares.Structs.Game.Cosmetics.ItemSkinSlotItem? slot)
+            || slot is null
+            || !_equippedItemSkins.TryGetValue(slot.AssetId, out long skinAssetId)
+            || Items.ItemSkins.GetVisualAssetPath(skinAssetId, skinnableTag) is not { Length: > 0 })
+        {
+            return -1;
+        }
+
+        for (int index = 0; index < slot.CompatibleSkinAssetIds.Count; index++)
+        {
+            if (slot.CompatibleSkinAssetIds[index] == skinAssetId)
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
 
     /// <summary>The equipped augment, or null for the standard frame.</summary>
     public long? AugmentAssetId { get; }
