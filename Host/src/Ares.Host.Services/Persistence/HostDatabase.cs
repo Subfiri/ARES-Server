@@ -378,7 +378,7 @@ public sealed partial class HostDatabase : IDisposable
     private const int WriteConflictCode = 112;
     private const int DefaultRetryAttempts = 5;
 
-    internal static bool IsTransientWriteConflict(Exception error) => error switch
+    private static bool IsTransientWriteConflict(Exception error) => error switch
     {
         MongoCommandException command => command.Code == WriteConflictCode
             || command.HasErrorLabel("TransientTransactionError")

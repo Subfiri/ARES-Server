@@ -43,14 +43,14 @@ public sealed class HostDatabaseRetryTests
         int result = HostDatabase.ExecuteWithRetry(() =>
         {
             attempts++;
-            if (attempts == 1)
+            if (attempts != 1)
             {
-                MongoException error = new("transient");
-                error.AddErrorLabel("TransientTransactionError");
-                throw error;
+                return 42;
             }
 
-            return 42;
+            MongoException error = new("transient");
+            error.AddErrorLabel("TransientTransactionError");
+            throw error;
         }, delays.Add);
 
         Assert.Equal(42, result);
