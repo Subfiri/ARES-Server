@@ -21,6 +21,10 @@ internal static class ParentMoveLayout
     internal static PlayerInventory? Apply(InventoryCatalog catalog, long userId, AppliedOperations applied, IEnumerable<SetItemParents> parentMoves, string augmentSlotId,
         string etag, long updatedAt, out bool moved)
     {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(applied);
+        ArgumentNullException.ThrowIfNull(parentMoves);
+        ArgumentException.ThrowIfNullOrWhiteSpace(augmentSlotId);
         moved = false;
         PlayerInventory candidate = applied.Inventory;
         // The owned items and the mods installed in them; a mod names its weapon, whose area is the mod's.
