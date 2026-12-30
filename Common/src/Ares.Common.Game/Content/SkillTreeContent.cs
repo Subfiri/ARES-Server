@@ -32,12 +32,20 @@ internal static class SkillTreeContent
     /// <exception cref="AresContentException">The tree contradicts itself or names a skill the game data does not have.</exception>
     public static SkillTree Resolve(SkillTreeDocument document, CharacterSkillCatalog skills, Func<string, AresContentException> invalid)
     {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(skills);
+        ArgumentNullException.ThrowIfNull(invalid);
         if (document.PointsPerLevel is < 0 or > MaximumPoints || document.FirstRoundPoints is < 0 or > MaximumPoints)
         {
             throw invalid($"pointsPerLevel and firstRoundPoints must be 0 to {MaximumPoints}");
         }
 
-        SkillTreeTable tree = document.Tree;
+        if (document.Tree is not { } tree || tree.Nodes is null || tree.RootNodeIds is null || tree.Groups is null
+            || tree.Nodes.Any(node => node is null) || tree.Groups.Any(group => group is null))
+        {
+            throw invalid("tree must define non-null nodes, rootNodeIds, and groups without null entries");
+        }
+
         if (tree.Nodes.GroupBy(node => node.NodeId).FirstOrDefault(nodes => nodes.Count() > 1) is { } twice)
         {
             throw invalid($"node {twice.Key} is there twice");

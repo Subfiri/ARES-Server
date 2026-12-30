@@ -52,7 +52,9 @@ internal static class ExperienceContent
     /// <returns>The rules.</returns>
     public static ExperienceRules Rules(ExperienceDocument document, Func<string, AresContentException> invalid)
     {
-        if (document.Levels.Count == 0 || document.Levels[0] <= 0 || document.Levels.Zip(document.Levels.Skip(1)).Any(pair => pair.Second <= pair.First))
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(invalid);
+        if (document.Levels is null || document.Levels.Count == 0 || document.Levels[0] <= 0 || document.Levels.Zip(document.Levels.Skip(1)).Any(pair => pair.Second <= pair.First))
         {
             throw invalid("levels needs at least one total, each positive and above the one before");
         }
@@ -62,10 +64,14 @@ internal static class ExperienceContent
             throw invalid("survivalPerSecond and extractionBonus must be finite and zero or more");
         }
 
-        RaiderExperienceDocument raiders = document.Raiders;
-        if (!ZeroOrMore(raiders.DamagePerPoint) || raiders.Knockdown < 0 || raiders.KnockdownAssist < 0 || !ZeroOrMore(raiders.RepeatKnockdownSeconds))
+        if (document.Raiders is not { } raiders || !ZeroOrMore(raiders.DamagePerPoint) || raiders.Knockdown < 0 || raiders.KnockdownAssist < 0 || !ZeroOrMore(raiders.RepeatKnockdownSeconds))
         {
             throw invalid("raiders needs finite values of zero or more");
+        }
+
+        if (document.Arcs is null)
+        {
+            throw invalid("arcs must be an object");
         }
 
         Dictionary<string, ArcExperience> arcs = new(StringComparer.OrdinalIgnoreCase);
@@ -85,6 +91,11 @@ internal static class ExperienceContent
         if (Arcs.All.FirstOrDefault(arc => !arcs.ContainsKey(arc.Name)) is { } missing)
         {
             throw invalid($"arcs needs {missing.Name}");
+        }
+
+        if (document.Interactions is null)
+        {
+            throw invalid("interactions must be an object");
         }
 
         Dictionary<string, InteractionExperience> interactions = new(StringComparer.Ordinal);
