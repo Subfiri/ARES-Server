@@ -48,6 +48,7 @@ public sealed class FieldCraftingContentTests : IDisposable
 
     [Theory]
     [InlineData("craftTimeoutSeconds", 0, "craftTimeoutSeconds must be")]
+    [InlineData("repairMultiplier", 0, "repairMultiplier must be")]
     [InlineData("repairMultiplier", -1, "repairMultiplier must be")]
     [InlineData("owner", 511, "is the owner of")]
     public void A_setting_that_makes_no_sense_is_refused(string field, int value, string problem) => Refused(AresContent.FieldCraftingFile, file => file[field] = value, problem);
@@ -57,8 +58,10 @@ public sealed class FieldCraftingContentTests : IDisposable
     {
         Refused(AresContent.FieldCraftingFile, file => file["recipes"]![0]!["cost"] = new JsonArray(), "must cost something");
         Refused(AresContent.FieldCraftingFile, file => file["recipes"]![0]!["rewards"]![0]!["amount"] = 0, "in amounts of 1 to");
+        Refused(AresContent.FieldCraftingFile, file => file["recipes"]![0]!["rewards"]![0]!["amount"] = FieldCraftingContent.MostItems + 1, "in amounts of 1 to");
         Refused(AresContent.FieldCraftingFile, file => file["recipes"]![0]!["offerId"] = ShippedContent.Value.WorkshopOffers[0].OfferId, "which another offer file lists too");
         Refused(AresContent.FieldSalvageFile, file => file["items"]![0]!["outputs"] = new JsonArray(), "must give at least one item");
+        Refused(AresContent.FieldSalvageFile, file => file["items"]![0]!["outputs"]![0]!["amount"] = FieldCraftingContent.MostItems + 1, "in amounts of 1 to");
         Refused(AresContent.FieldSalvageFile, file => file["items"]![0]!["gameAssetId"] = file["items"]![1]!["gameAssetId"]!.GetValue<long>(), "twice");
     }
 
