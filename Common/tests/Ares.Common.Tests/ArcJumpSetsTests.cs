@@ -16,6 +16,13 @@ public sealed class ArcJumpSetsTests
     [Fact]
     public void Jumps_are_found_by_class() => Assert.Same(s_jump, Assert.Single(Build(s_model.ArcClass, s_jump).ByClass[s_model.ArcClass].Jumps));
 
+    [Fact]
+    public void Empty_jump_sets_have_no_entries()
+    {
+        ArcDamageModels damage = new SyntheticGameData().With(content => content with { ArcDamageModels = [s_model] }).Build().ArcDamage;
+        Assert.Empty(new ArcJumpSets([], damage).ByClass);
+    }
+
     [RealDataFact]
     public void The_leaper_jumps_at_its_target_and_to_get_free()
     {

@@ -22,6 +22,15 @@ public sealed class ArcRamSetsTests
         Assert.Single(rams.All);
     }
 
+    [Fact]
+    public void Empty_ram_sets_have_no_entries()
+    {
+        ArcDamageModels damage = new SyntheticGameData().With(content => content with { ArcDamageModels = [s_model] }).Build().ArcDamage;
+        ArcRamSets rams = new([], damage);
+        Assert.Empty(rams.ByClass);
+        Assert.Empty(rams.All);
+    }
+
     [RealDataFact]
     public void The_comet_charges_once_every_half_minute()
     {

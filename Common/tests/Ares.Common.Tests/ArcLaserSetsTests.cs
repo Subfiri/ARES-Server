@@ -21,6 +21,15 @@ public sealed class ArcLaserSetsTests
         Assert.Single(lasers.All);
     }
 
+    [Fact]
+    public void Empty_laser_sets_have_no_entries()
+    {
+        ArcDamageModels damage = new SyntheticGameData().With(content => content with { ArcDamageModels = [s_model] }).Build().ArcDamage;
+        ArcLaserSets lasers = new([], damage);
+        Assert.Empty(lasers.ByClass);
+        Assert.Empty(lasers.All);
+    }
+
     [RealDataFact]
     public void The_queen_has_three()
     {
