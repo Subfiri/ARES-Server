@@ -57,9 +57,6 @@ public sealed partial class RaidWorld
         Mines.PlaceTrap(PlacedBy(player.Id, placed.Place.Location), placed, WorldSeconds(now));
     }
 
-    // Remotely triggers all standing stationary deployable traps owned by a raider.
-    internal int TriggerRemoteTraps(long owner, double now) => Mines.TriggerRemote(owner, WorldSeconds(now));
-
     // A raider disarms a mine: it is gone, and its item lies there for anybody to take. False for one that is not standing any more.
     internal bool Disarm(int index, long by, double world)
     {
@@ -109,7 +106,7 @@ public sealed partial class RaidWorld
         double speed = ArcRoutes.Distance(default, arc.Velocity);
         return arc.Hull is not { } hull
             ? [new MineVisitor(null, arc.Centre, arc.Radius, arc.Radius, speed)]
-            : Mines.All.Where(mine => !mine.Gone && !mine.IsStationary).SelectMany(mine => hull.Within(Double3.From(mine.Location), mine.Mine.Trigger.Radius))
+            : Mines.All.Where(mine => mine is { Gone: false, IsStationary: false }).SelectMany(mine => hull.Within(Double3.From(mine.Location), mine.Mine.Trigger.Radius))
                 .Select(part => new MineVisitor(null, part.Point.ToVector3D(), 0, 0, speed));
     }
 

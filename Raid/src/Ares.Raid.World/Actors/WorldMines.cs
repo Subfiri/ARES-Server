@@ -260,7 +260,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
             return true;
         }
 
-        if (hurt.IsStationary && hurt.Volley is null)
+        if (hurt is { IsStationary: true, Volley: null })
         {
             Burst(hurt with { Location = Off(hurt.Location, Up(hurt)) }, world);
         }

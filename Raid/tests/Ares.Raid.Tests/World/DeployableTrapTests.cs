@@ -111,4 +111,31 @@ public sealed class DeployableTrapTests
         Assert.True(burst.Gone);
         Assert.Empty(mines.Live);
     }
+
+    [Fact]
+    public void Firework_box_volley_fires_sequential_rockets_after_remote_trigger()
+    {
+        List<RaidMine> bursts = [];
+        WorldMines mines = new(null, new MineRules(16, 10000, 1, false, new ArcStunRules(7, 0.3), true), () => [], (a, b) => a == b, (_, _) => true, bursts.Add);
+
+        RaidMine placed = mines.PlaceTrap(
+            new RoundShooter(Owner, 10, 100, default, false),
+            new PlacedTrap(FireworkBox(), new DeployPlacement(default, default), 0),
+            world: 0,
+            volley: new TrapVolley(RocketsToFire: 3, FirstRocketDelay: 1.0, DelayBetweenRockets: 0.5, ExplosiveRockets: 1));
+
+        Assert.False(placed.IsFiring);
+        Assert.Equal(1, mines.TriggerRemote(Owner, world: 10));
+        Assert.True(mines.All[0].IsFiring);
+
+        mines.Advance(10.9);
+        Assert.Empty(bursts);
+        mines.Advance(11.0);
+        Assert.Single(bursts);
+        mines.Advance(11.5);
+        Assert.Equal(2, bursts.Count);
+        mines.Advance(12.0);
+        Assert.Equal(3, bursts.Count);
+        Assert.True(mines.All[0].Gone);
+    }
 }
