@@ -32,6 +32,7 @@ public static class StoreService
     /// <summary>Checks whether <paramref name="offer"/> is visible and within its active date window.</summary>
     public static bool IsAvailable(OfferDescription offer, long nowUnixSeconds)
     {
+        ArgumentNullException.ThrowIfNull(offer);
         if (!offer.IsVisible)
         {
             return false;
@@ -57,9 +58,16 @@ public static class StoreService
         int quantity,
         long nowUnixSeconds)
     {
+        ArgumentNullException.ThrowIfNull(offer);
+        ArgumentNullException.ThrowIfNull(existingTransactions);
         if (quantity <= 0)
         {
             return StorePurchaseResult.Failed("invalid_quantity", existingTransactions, currentRaiderTokens);
+        }
+
+        if (currentRaiderTokens < 0)
+        {
+            return StorePurchaseResult.Failed("insufficient_raider_tokens", existingTransactions, currentRaiderTokens);
         }
 
         if (!IsAvailable(offer, nowUnixSeconds))
@@ -82,7 +90,17 @@ public static class StoreService
             return StorePurchaseResult.Failed("invalid_cost", existingTransactions, currentRaiderTokens);
         }
 
-        long unitCost = itemCost.ItemAmounts.Sum(item => item.Amount);
+        long unitCost = 0;
+        foreach (ItemAssetAmount item in itemCost.ItemAmounts)
+        {
+            if (item.Amount > long.MaxValue - unitCost)
+            {
+                return StorePurchaseResult.Failed("insufficient_raider_tokens", existingTransactions, currentRaiderTokens);
+            }
+
+            unitCost += item.Amount;
+        }
+
         if (unitCost > 0 && quantity > currentRaiderTokens / unitCost)
         {
             return StorePurchaseResult.Failed("insufficient_raider_tokens", existingTransactions, currentRaiderTokens);
@@ -104,7 +122,9 @@ public static class StoreService
                 continue;
             }
 
-            rewards[entry.GameAssetId] = rewards.GetValueOrDefault(entry.GameAssetId) + checked(entry.Amount * quantity);
+            long add = entry.Amount > long.MaxValue / quantity ? long.MaxValue : entry.Amount * quantity;
+            long current = rewards.GetValueOrDefault(entry.GameAssetId);
+            rewards[entry.GameAssetId] = add > long.MaxValue - current ? long.MaxValue : current + add;
         }
 
         IReadOnlyList<ItemAssetAmount> granted = [.. rewards
@@ -128,6 +148,9 @@ public static class StoreService
         IReadOnlySet<string> alreadyGrantedProductIds,
         IReadOnlyDictionary<string, IReadOnlyList<ItemAssetAmount>> productRewards)
     {
+        ArgumentNullException.ThrowIfNull(pendingProductIds);
+        ArgumentNullException.ThrowIfNull(alreadyGrantedProductIds);
+        ArgumentNullException.ThrowIfNull(productRewards);
         List<string> reconciled = [];
         HashSet<string> seen = new(alreadyGrantedProductIds, StringComparer.Ordinal);
         Dictionary<long, long> totals = [];
@@ -152,7 +175,8 @@ public static class StoreService
                     continue;
                 }
 
-                totals[reward.GameAssetId] = totals.GetValueOrDefault(reward.GameAssetId) + reward.Amount;
+                long current = totals.GetValueOrDefault(reward.GameAssetId);
+                totals[reward.GameAssetId] = reward.Amount > long.MaxValue - current ? long.MaxValue : current + reward.Amount;
             }
         }
 

@@ -82,8 +82,11 @@ public static class RewardPassService
     }
 
     /// <summary>Returns whether <paramref name="definition"/> is active at <paramref name="nowUnixSeconds"/>.</summary>
-    public static bool IsActive(RewardPassDefinition definition, long nowUnixSeconds) =>
-        nowUnixSeconds >= definition.StartUnixSeconds && nowUnixSeconds < definition.EndUnixSeconds;
+    public static bool IsActive(RewardPassDefinition definition, long nowUnixSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        return nowUnixSeconds >= definition.StartUnixSeconds && nowUnixSeconds < definition.EndUnixSeconds;
+    }
 
     /// <summary>Returns the highest tier unlocked by <paramref name="experience"/>, or 0 if below tier 1.</summary>
     public static int CurrentTier(RewardPassDefinition definition, long experience)
@@ -113,6 +116,7 @@ public static class RewardPassService
         long nowUnixSeconds)
     {
         Validate(definition);
+        ArgumentNullException.ThrowIfNull(progress);
         if (!string.Equals(definition.PassId, progress.PassId, StringComparison.Ordinal))
         {
             throw new ArgumentException("Progress PassId does not match definition.", nameof(progress));
@@ -143,6 +147,7 @@ public static class RewardPassService
     public static RewardPassClaimResult AutoClaim(RewardPassDefinition definition, PlayerRewardPassProgress progress)
     {
         Validate(definition);
+        ArgumentNullException.ThrowIfNull(progress);
         if (!string.Equals(definition.PassId, progress.PassId, StringComparison.Ordinal))
         {
             throw new ArgumentException("Progress PassId does not match definition.", nameof(progress));
@@ -200,7 +205,8 @@ public static class RewardPassService
                 continue;
             }
 
-            totals[reward.GameAssetId] = totals.GetValueOrDefault(reward.GameAssetId) + reward.Amount;
+            long current = totals.GetValueOrDefault(reward.GameAssetId);
+            totals[reward.GameAssetId] = reward.Amount > long.MaxValue - current ? long.MaxValue : current + reward.Amount;
         }
     }
 }
