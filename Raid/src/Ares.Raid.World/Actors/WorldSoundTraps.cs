@@ -141,14 +141,14 @@ public sealed class WorldSoundTraps(
             throw new ArgumentException($"Trap '{definition.TechnicalName}' is not a supported sound trap.", nameof(definition));
         }
 
-        if (periodicEffectsInterval <= 0)
+        if (!double.IsFinite(periodicEffectsInterval) || periodicEffectsInterval <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(periodicEffectsInterval), periodicEffectsInterval, "Interval must be positive.");
+            throw new ArgumentOutOfRangeException(nameof(periodicEffectsInterval), periodicEffectsInterval, "Interval must be finite and positive.");
         }
 
-        if (maxHealth <= 0)
+        if (!double.IsFinite(maxHealth) || maxHealth <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(maxHealth), maxHealth, "MaxHealth must be positive.");
+            throw new ArgumentOutOfRangeException(nameof(maxHealth), maxHealth, "MaxHealth must be finite and positive.");
         }
 
         RaidSoundTrap trap = new(_traps.Count, definition, owner, location, rotation, world, periodicEffectsInterval, ignoreSameTeam, maxHealth);
@@ -166,7 +166,7 @@ public sealed class WorldSoundTraps(
     public bool Hit(int index, double damage, long by, double world)
     {
         RaidSoundTrap trap = _traps[index];
-        if (trap.Gone || damage <= 0 || (trap.IgnoreSameTeam && by != trap.Owner.Id && friends(trap.Owner.Id, by)))
+        if (trap.Gone || !double.IsFinite(damage) || damage <= 0 || (trap.IgnoreSameTeam && by != trap.Owner.Id && friends(trap.Owner.Id, by)))
         {
             return false;
         }
