@@ -115,6 +115,11 @@ public static class ArcDamageCalculator
 
         double raw = baseDamage * multiplier;
         double taken = Math.Max(0, raw) * (1 - resistance);
+        if (!double.IsFinite(raw) || raw <= 0 || !double.IsFinite(taken))
+        {
+            return ArcDamageOutcome.None;
+        }
+
         ArcDamageSeverity severity = Severity(rules, part, taken, raw);
         (double frameShare, double parentShare, int parent) = HitPropagation(rules, model, part, shot);
         application.Inflict(partId, taken, severity, propagated: false);
@@ -138,7 +143,7 @@ public static class ArcDamageCalculator
     public static ArcDamageOutcome DamageFrame(ArcDamageModel model, IReadOnlyList<double> health, double damage)
     {
         Application application = new(model, health);
-        if (health[model.FramePartId] <= 0 || !(damage > 0))
+        if (health[model.FramePartId] <= 0 || !double.IsFinite(damage) || !(damage > 0))
         {
             return ArcDamageOutcome.None;
         }
