@@ -30,8 +30,8 @@ public sealed record EnvoyRotation(DateTimeOffset Start, TimeSpan Period)
     /// <summary>The start of window <paramref name="window"/>, in Unix seconds.</summary>
     public long WindowStart(long window)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(Period, TimeSpan.Zero);
-        return Start.ToUnixTimeSeconds() + checked(window * (long)Period.TotalSeconds);
+        ArgumentOutOfRangeException.ThrowIfLessThan(Period, TimeSpan.FromSeconds(1));
+        return checked(Start.ToUnixTimeSeconds() + checked(window * (long)Period.TotalSeconds));
     }
 
     /// <summary>The week of a rotation of <paramref name="weeks"/> weeks that window <paramref name="window"/> sells.</summary>

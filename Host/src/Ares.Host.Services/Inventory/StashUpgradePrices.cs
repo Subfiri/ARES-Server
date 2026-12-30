@@ -21,12 +21,24 @@ public sealed class StashUpgradePrices
     {
         ArgumentNullException.ThrowIfNull(stash);
         ArgumentNullException.ThrowIfNull(coins);
+        if (stash.Tiers.Count == 0)
+        {
+            throw new ArgumentException("Stash content needs at least one tier", nameof(stash));
+        }
+
+        if (stash.BonusTiers.Count == 0)
+        {
+            throw new ArgumentException("Stash content needs at least one Bonus tier", nameof(stash));
+        }
+
         if (coins.Count != stash.Tiers.Count - 1 || coins.Any(price => price < 0))
         {
             throw new ArgumentException($"Stash upgrades need {stash.Tiers.Count - 1} coin prices of zero or more", nameof(coins));
         }
 
-        bonusValues ??= [.. stash.BonusTiers.SkipLast(1).Select(tier => ((ItemScrapValueOfferCost)tier.Upgrade!.Cost).Value)];
+        bonusValues ??= [.. stash.BonusTiers.SkipLast(1).Select(tier => tier.Upgrade?.Cost is ItemScrapValueOfferCost scrap
+            ? scrap.Value
+            : throw new ArgumentException($"Bonus stash tier {tier.GameAssetId} needs a scrap-value upgrade cost", nameof(stash)))];
         if (bonusValues.Count != stash.BonusTiers.Count - 1 || bonusValues.Any(value => value <= 0))
         {
             throw new ArgumentException($"Bonus stash upgrades need {stash.BonusTiers.Count - 1} positive scrap values", nameof(bonusValues));
@@ -55,6 +67,8 @@ public sealed class StashUpgradePrices
     public static StashUpgradePrices Of(StashContent stash)
     {
         ArgumentNullException.ThrowIfNull(stash);
-        return new StashUpgradePrices(stash, [.. stash.Tiers.SkipLast(1).Select(tier => ((ItemAmountsOfferCost)tier.Upgrade!.Cost).ItemAmounts[0].Amount)]);
+        return new StashUpgradePrices(stash, [.. stash.Tiers.SkipLast(1).Select(tier => tier.Upgrade?.Cost is ItemAmountsOfferCost { ItemAmounts.Count: > 0 } cost
+            ? cost.ItemAmounts[0].Amount
+            : throw new ArgumentException($"Stash tier {tier.GameAssetId} needs an item-amount upgrade cost", nameof(stash)))]);
     }
 }
