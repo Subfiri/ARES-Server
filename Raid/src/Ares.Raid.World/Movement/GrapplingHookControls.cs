@@ -46,6 +46,11 @@ public readonly record struct GrapplingHookControls(GrapplingHookInHand? InHand,
     {
         get
         {
+            if (!double.IsFinite(Yaw) || !double.IsFinite(Pitch))
+            {
+                return new Vector3D(1, 0, 0);
+            }
+
             (double sinYaw, double cosYaw) = Math.SinCos(Yaw);
             (double sinPitch, double cosPitch) = Math.SinCos(Pitch);
             return new Vector3D(cosPitch * cosYaw, cosPitch * sinYaw, sinPitch);

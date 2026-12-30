@@ -44,10 +44,16 @@ public sealed record ZiplineLine(
     /// <returns>Its ride frame.</returns>
     public static ZiplineLine Between(Vector3D start, Vector3D end, Rotator actorRotation, IReadOnlyList<ZiplineExitPoint> exitPoints, double thresholdHome)
     {
+        double safeThreshold = double.IsFinite(thresholdHome) ? thresholdHome : 0;
         Vector3D direction = Vectors.Subtract(end, start);
+        if (!double.IsFinite(direction.X) || !double.IsFinite(direction.Y) || !double.IsFinite(direction.Z))
+        {
+            return new ZiplineLine(start, new Rotator(0, 0, 0), 0, start, actorRotation, exitPoints, safeThreshold);
+        }
+
         double horizontal = Math.Sqrt((direction.X * direction.X) + (direction.Y * direction.Y));
         Rotator rotation = new(Math.Atan2(direction.Z, horizontal) * 180 / Math.PI, Math.Atan2(direction.Y, direction.X) * 180 / Math.PI, 0);
-        return new ZiplineLine(start, rotation, Vectors.Length(direction), start, actorRotation, exitPoints, thresholdHome);
+        return new ZiplineLine(start, rotation, Vectors.Length(direction), start, actorRotation, exitPoints, safeThreshold);
     }
 
     /// <summary>A world point in the line frame.</summary>
