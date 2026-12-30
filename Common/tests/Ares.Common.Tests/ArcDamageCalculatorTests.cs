@@ -241,6 +241,65 @@ public sealed class ArcDamageCalculatorTests
         Assert.Equal(Wasp.Parts[0], ArcDamageCalculator.HitPart(Wasp with { Parts = [Wasp.Parts[0]] }, "None"));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_falloff_distance_clamps_to_minimum_distance(double distance)
+    {
+        double expected = ArcDamageCalculator.Falloff(s_rules, FerroI, 1);
+        double actual = ArcDamageCalculator.Falloff(s_rules, FerroI, distance);
+
+        Assert.True(double.IsFinite(actual));
+        Assert.Equal(expected, actual, Precision);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_physical_damage_inflicts_no_damage(double physical)
+    {
+        double[] health = ArcDamageCalculator.FullHealth(Wasp);
+        ShotDamage invalid = Shot(FerroI.Damage with { Physical = physical });
+
+        ArcDamageOutcome outcome = ArcDamageCalculator.Shoot(s_rules, Wasp, health, Frame, invalid, Close);
+
+        Assert.Equal(ArcDamageOutcome.None, outcome);
+        Assert.Equal(110, health[Frame], Precision);
+    }
+
+    [Fact]
+    public void Weapon_damage_multipliers_apply_to_weak_spots_falloff_and_player_shields()
+    {
+        WeaponModifiers bonus = new(
+            new Dictionary<WeaponStat, WeaponStatModifier>
+            {
+                [WeaponStat.AiWeakSpotDamageMultiplier] = new(0, 1.25, 1),
+                [WeaponStat.FalloffDamageMultiplier] = new(0, 0.5, 1),
+                [WeaponStat.PlayerArmorDamageBonus] = new(0.2, 1, 1),
+            },
+            null,
+            null,
+            0);
+        WeaponModifierSum modifiers = new([bonus]);
+        FirearmStats stats = FirearmStats.Of(SyntheticFirearms.Ferro with { Upgrades = [bonus] }, 0, []);
+
+        // At long range (200 m -> 0.6 curve < 1), FalloffDamageMultiplier 0.5 halves the falloff to 0.3.
+        Assert.Equal(0.3, ArcDamageCalculator.Falloff(s_rules, stats.Damage, 1e6), 1e-6);
+        Assert.Equal(0.2, stats.Damage.PlayerShieldBonus, 1e-6);
+
+        // Weak-spot / critical multiplier scales core hit damage by 1.25x compared to unmodified Ferro I.
+        double[] baseHealth = ArcDamageCalculator.FullHealth(Wasp);
+        double[] modHealth = ArcDamageCalculator.FullHealth(Wasp);
+        ArcDamageOutcome baseCore = ArcDamageCalculator.Shoot(s_rules, Wasp, baseHealth, Core, FerroI, Close);
+        ArcDamageOutcome modCore = ArcDamageCalculator.Shoot(s_rules, Wasp, modHealth, Core, stats.Damage, Close);
+        Assert.Equal(baseCore.TakenDamage * 1.25, modCore.TakenDamage, Precision);
+
+        // Non-finite charge on ShotDamage.At leaves damage finite and unchanged.
+        ShotDamage charged = new(FerroI.Damage with { ByCharge = [new FloatCurveKey(0, 0.5f, CurveInterpolation.Linear, 0, 0), new FloatCurveKey(1, 2f, CurveInterpolation.Linear, 0, 0)] }, modifiers);
+        Assert.Equal(charged.Damage.Physical, charged.At(double.NaN).Damage.Physical, Precision);
+    }
+
     private static double[] Applied(double[] health, ArcDamageOutcome outcome)
     {
         double[] copy = [.. health];

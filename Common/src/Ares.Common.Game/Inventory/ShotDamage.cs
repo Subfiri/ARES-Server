@@ -14,7 +14,16 @@ public sealed record ShotDamage(FirearmDamage Damage, WeaponModifierSum Modifier
     /// <summary>The damage of a shot of a gun whose damage depends on its charge, or a beam's on its ramp.</summary>
     /// <param name="charge">The charge or the ramp, 0 to 1.</param>
     /// <returns>This damage times what the firearm's curve gives; this damage for a firearm without a curve.</returns>
-    public ShotDamage At(double charge) => Damage.ByCharge.Count == 0 ? this : Times(Math.Max(0, ArcDamageCalculator.Evaluate(Damage.ByCharge, charge, 1)));
+    public ShotDamage At(double charge)
+    {
+        if (Damage.ByCharge.Count == 0 || !double.IsFinite(charge))
+        {
+            return this;
+        }
+
+        double factor = ArcDamageCalculator.Evaluate(Damage.ByCharge, charge, 1);
+        return Times(double.IsFinite(factor) ? Math.Max(0, factor) : 0);
+    }
 
     /// <summary>This damage times a factor.</summary>
     /// <param name="factor">The factor.</param>

@@ -52,7 +52,8 @@ public static class ArcDamageCalculator
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(shot);
-        double at = Math.Max(MinFalloffDistance, shot.Modifiers.Apply(WeaponStat.FalloffDistance, distance));
+        double rawDistance = shot.Modifiers.Apply(WeaponStat.FalloffDistance, distance);
+        double at = double.IsFinite(rawDistance) ? Math.Max(MinFalloffDistance, rawDistance) : MinFalloffDistance;
         double falloff = Math.Clamp(Evaluate(shot.Damage.Falloff, at, 1), 0, rules.MaxFalloff);
         return falloff < 1 ? Math.Clamp(shot.Modifiers.Apply(WeaponStat.FalloffDamageMultiplier, falloff), 0, 1) : falloff;
     }
@@ -107,7 +108,7 @@ public static class ArcDamageCalculator
         }
 
         double baseDamage = shot.Damage.Physical * Falloff(rules, shot, distance);
-        if (baseDamage <= 0)
+        if (!double.IsFinite(baseDamage) || baseDamage <= 0)
         {
             return ArcDamageOutcome.None;
         }
