@@ -13,9 +13,38 @@ internal sealed partial class ArcStride
     // How far its body is rolled to its right off the plane its feet stand on, in degrees; in the air and dead that dies down.
     private double _roll;
 
-    // How high its body is to be above the plane its feet stand on: on fewer legs it is lower, and the slower its feet have to go, the taller it stands.
+    private bool Legless => Array.TrueForAll(_feet, static foot => foot.Lost);
+
+    /// <summary>Where a part of a leg is and how it is turned.</summary>
+    /// <param name="partId">The part.</param>
+    /// <returns>Where it starts and its turn; null for a part that is no upper or lower part of a leg.</returns>
+    public (Double3 Place, Quaternion Turn)? LegPart(int partId)
+    {
+        for (int leg = 0; leg < _legs.Length; leg++)
+        {
+            (ArcLeg shape, ArcLegPose pose) = (_legs[leg], _poses[leg]);
+            if (partId == shape.UpperPartId)
+            {
+                return (pose.Hip, pose.Upper);
+            }
+
+            if (partId == shape.LowerPartId)
+            {
+                return (pose.Knee, pose.Lower);
+            }
+        }
+
+        return null;
+    }
+
+    // How high its body is to be above the plane its feet stand on: on fewer legs it is lower, without any it lies, and the slower its feet have to go, the taller it stands.
     private double Rides()
     {
+        if (Legless)
+        {
+            return _profile.Belly;
+        }
+
         double feet = _level.Length() + (Math.Abs(_yawRate) * Math.PI / 180 * _feetRadius);
         double calm = Math.Clamp(1 - (feet / _profile.Strides[0].Speed), 0, 1);
         return (_profile.Height + (_profile.Rise * calm)) * (Limp?.Height ?? 1);

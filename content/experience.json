@@ -30,6 +30,7 @@
     "surveyor": { "damagePerPoint": 3, "kill": 200, "killAssist": 200 },
     "turret": { "damagePerPoint": 3, "kill": 100, "killAssist": 100 },
     "sentinel": { "damagePerPoint": 3, "kill": 200, "killAssist": 200 },
+    "frigatecannon": { "damagePerPoint": 0, "kill": 0, "killAssist": 0 },
     "shredder": { "damagePerPoint": 2, "kill": 200, "killAssist": 200 },
     "skulker": { "damagePerPoint": 3, "kill": 200, "killAssist": 200 },
     "hydra": { "damagePerPoint": 2, "kill": 500, "killAssist": 500 },

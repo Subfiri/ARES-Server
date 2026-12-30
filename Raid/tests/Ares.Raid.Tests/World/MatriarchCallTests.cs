@@ -52,6 +52,23 @@ public sealed class MatriarchCallTests
     }
 
     [Fact]
+    public void None_lands_near_a_player_who_vanished_either()
+    {
+        WalkerYard free = Yard();
+        free.Player(8000);
+        free.Fight();
+        Vector3D taken = Places(free)[0];
+
+        WalkerYard yard = Yard();
+        yard.Player(8000);
+        yard.Vanished.Add(taken);
+        yard.Fight();
+        Vector3D[] places = Places(yard);
+        Assert.NotEmpty(places);
+        Assert.All(places, place => Assert.True(Level(place, taken) >= 1000));
+    }
+
+    [Fact]
     public void None_lands_in_a_building_beside_where_the_group_comes_down()
     {
         // Its wall is 5 m to the left of the way to the player.

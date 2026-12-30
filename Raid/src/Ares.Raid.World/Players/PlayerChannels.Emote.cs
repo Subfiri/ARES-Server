@@ -57,7 +57,8 @@ public sealed partial class PlayerChannels
             {
                 if (field.Name == FunctionNames.ServerSetEmoteData)
                 {
-                    _emotes.Select(EmotePickCall.Read(payload));
+                    // The call's second value is not understood; it is read and left.
+                    _emotes.Select((int)calls.ReadParameters(field, payload)[PropertyNames.Index]!);
                     continue;
                 }
 

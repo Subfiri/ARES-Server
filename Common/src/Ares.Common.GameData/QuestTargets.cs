@@ -19,6 +19,7 @@ public sealed class QuestTargets
 
     private const char TagSeparator = '.';
 
+    private readonly Dictionary<string, long> _enemies;
     private readonly Dictionary<string, HashSet<long>> _arcs;
     private readonly Dictionary<string, HashSet<long>> _items;
 
@@ -27,6 +28,7 @@ public sealed class QuestTargets
         ById = GameDataIndex.Unique(content.QuestTargets.Select(target => (target.AssetId, target)), "quest target with asset id");
         _ = GameDataIndex.Unique(content.QuestTargets.Select(target => (target.Name, target)), "quest target", StringComparer.Ordinal);
         Classes = GameDataIndex.Unique(content.QuestClasses.Select(type => (type.Class, type.Interactions)), "class that counts for quests", StringComparer.Ordinal);
+        _enemies = content.QuestEnemies.ToDictionary(arc => arc.ArcClass, arc => arc.AssetId, StringComparer.Ordinal);
         _arcs = content.QuestEnemies.ToDictionary(arc => arc.ArcClass, arc => (HashSet<long>)[arc.AssetId, .. WithParents(arc.Groups)], StringComparer.Ordinal);
         _items = content.QuestItemGroups.ToDictionary(item => item.Item, item => WithParents(item.Groups).ToHashSet(), StringComparer.Ordinal);
     }
@@ -39,6 +41,11 @@ public sealed class QuestTargets
     /// older than them.
     /// </summary>
     public IReadOnlyDictionary<string, ImmutableArray<QuestInteraction>> Classes { get; }
+
+    /// <summary>The enemy type of an ARC.</summary>
+    /// <param name="arcClass">The ARC's class path.</param>
+    /// <returns>Its asset id; null for a class the game data does not know.</returns>
+    public long? EnemyOf(string arcClass) => _enemies.TryGetValue(arcClass, out long enemy) ? enemy : null;
 
     /// <summary>Whether a goal's number stands for an ARC, by its enemy type or a group it belongs to.</summary>
     /// <param name="goal">The number.</param>

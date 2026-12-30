@@ -1,4 +1,5 @@
 using Ares.Common.GameData;
+using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Inventory.Handling;
@@ -275,6 +276,7 @@ public sealed partial class PlayerMovement
         copy._loads = _loads.Copy();
         copy._shields = _shields.Copy();
         copy._stamina = _stamina.Copy();
+        copy._stoppedWinds = _stoppedWinds.Copy();
         copy._staminaGiven = new Dictionary<uint, float>(_staminaGiven);
         copy._hits = [.. _hits];
         copy._pushes = new Dictionary<uint, PushedTick>(_pushes);
@@ -642,10 +644,12 @@ public sealed partial class PlayerMovement
         }
 
         CharacterState previous = _simulation.State;
-        if (Wind is not null)
+        if (Wind is not null || Frigate is not null)
         {
-            _simulation.Blow(Wind.On(previous.Body?.Position ?? previous.Position, previous.OnCrouchedCapsule,
-                (((double)frame * PawnBlackboard.TimePerTick) + TimeOffset) / PawnBlackboard.TimePerSecond));
+            Vector3D feet = previous.Body?.Position ?? previous.Position;
+            double time = (((double)frame * PawnBlackboard.TimePerTick) + TimeOffset) / PawnBlackboard.TimePerSecond;
+            _simulation.Blow(Wind?.On(feet, previous.OnCrouchedCapsule, time),
+                Frigate?.WindOn(IndoorSpaces.BodyOf(feet, previous.OnCrouchedCapsule), time, _collision, StoppedWindsAt(frame)));
         }
 
         // The Snap Hook item ticks before the movement node; its move target may start a pull this tick. The Grappling Hook's
@@ -786,13 +790,13 @@ public sealed partial class PlayerMovement
 
             // The client stands on something the level's collision does not hold (an actor the raid spawns, such as a raider
             // hatch): a body left falling there would keep the character's frames back for as long as it stands on it.
-            // A run up a wall climbs almost as evenly, but holds itself.
+            // A run up a wall climbs almost as evenly, but holds itself, and a Powered Descender makes a fall as even.
             if (state is
                 {
                     Body: { } unsupported, Vault: null, VaultFollowedTicks: 0, Ladder: null, LadderFollowedTicks: 0, WallRun: null, WallRunExitTicks: 0,
                     Landing: null, Zipline: null, SnapHook.Busy: false, GrapplingHook.Hook.Attached: false, Pushed: false,
                 }
-                && !BodyMotion.Supported(unsupported) && StandsByReports(input, frame))
+                && !BodyMotion.Supported(unsupported) && heldItem?.Descender?.Works(frame) != true && StandsByReports(input, frame))
             {
                 state = _simulation.Reseat(BodyMotion.StandAt(unsupported, reported));
             }
@@ -817,7 +821,7 @@ public sealed partial class PlayerMovement
 
         // A dead character's stamina is assumed to stay as it was.
         state = vitals.Status == VitalStatus.Dead ? _simulation.State : _simulation.StepStamina(previous, _movement, vaulted, stamina, _staminaGiven.GetValueOrDefault(frame),
-            heldItem?.Melee, heldItem?.Bash);
+            heldItem?.Melee, heldItem?.Bash, heldItem?.Descender);
         Frame = frame;
         Inputs missing = (input.Received(frame - 1) ? Inputs.None : Inputs.Previous)
             | (input.Received(frame) ? Inputs.None : Inputs.Own)
@@ -840,6 +844,7 @@ public sealed partial class PlayerMovement
         _loads.ForgetBefore(oldest);
         _shields.ForgetBefore(oldest);
         _stamina.ForgetBefore(oldest);
+        _stoppedWinds.ForgetBefore(oldest);
         return state;
     }
 
@@ -878,6 +883,7 @@ public sealed partial class PlayerMovement
         const uint Span = 3;
         const double Fallen = AirMovementParameters.FallAcceleration * Span * Span * PawnBlackboard.TickSeconds * PawnBlackboard.TickSeconds;
         return double.IsFinite(_tolerance) && !_air.Unsettled && frame + 1 >= 2 * Span
+            && !Enumerable.Range(1, 2 * (int)Span).Any(ticks => State(frame - (uint)ticks) is { DescenderWorks: true })
             && input.Position(frame + 1) is { } last && input.Position(frame + 1 - Span) is { } middle && input.Position(frame + 1 - (2 * Span)) is { } first
             && Math.Abs(last.Z - middle.Z - (middle.Z - first.Z)) < Fallen / 2;
     }

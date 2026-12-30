@@ -30,8 +30,9 @@ public readonly record struct ArcDamageEvent(uint EventId, double ServerTime, Ve
 /// An ARC's health: each part's health (by part id) and the damage table its clients receive, which holds each damaged
 /// part's latest health change in first-damage order, a newer change replacing the part's entry in place. A part broken
 /// because its health group broke gets no entry: the client breaks a broken group's parts itself. Each part counts its
-/// health changes. The ARC is broken once a thruster breaks and dead once its frame breaks; the pawn last credited with
-/// damage is kept for the deaths nobody shot (collisions, self-destruct). A dead ARC's wreck is its only debris piece.
+/// health changes, over and over from 1 to 255. The ARC is broken once a thruster breaks and dead once its frame breaks;
+/// the pawn last credited with damage is kept for the deaths nobody shot (collisions, self-destruct). A dead ARC's wreck is
+/// its only debris piece.
 /// </summary>
 public sealed class ArcHealth
 {
@@ -138,7 +139,8 @@ public sealed class ArcHealth
         }
 
         outcome.ApplyTo(_health);
-        if (damageEvent.Instigator != 0)
+        // Parts that go along with another are the ARC's own doing, not a pawn's.
+        if (damageEvent.Instigator != 0 && outcome.Changes.Any(change => change.Reason != ArcDamageReason.ChainDestroyed))
         {
             LastInstigator = damageEvent.Instigator;
         }
@@ -151,7 +153,7 @@ public sealed class ArcHealth
                 continue;
             }
 
-            _changes[change.PartId] = (byte)Math.Min(byte.MaxValue, _changes[change.PartId] + 1);
+            _changes[change.PartId] = NextCount(_changes[change.PartId]);
             double max = Model.Parts[change.PartId].MaxHealth;
             ArcDamageEntry entry = new(damageEvent.ImpactLocation, max > 0 ? change.Health / max : 0, ChangeShare(change, max), change.Change,
                 damageEvent.ServerTime, damageEvent.EventId, !change.Propagated, checked((byte)change.PartId), change.Severity, change.Reason,
@@ -181,6 +183,10 @@ public sealed class ArcHealth
 
         return written;
     }
+
+    // A client only notices a change whose number differs from the last it saw of the part, so the count never stands still: it
+    // starts over after 255. It skips 0, which stands for a part that never changed.
+    private static byte NextCount(byte count) => count == byte.MaxValue ? (byte)1 : (byte)(count + 1);
 
     // A part destroyed along with another took no damage, yet counts as having lost all it had.
     private static double ChangeShare(ArcPartChange change, double max) =>

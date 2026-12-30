@@ -105,7 +105,7 @@ public sealed partial class RaidWorld
     /// <param name="by">The player.</param>
     /// <param name="healed">User id of the raider.</param>
     /// <param name="item">Technical name of the item.</param>
-    internal void Healed(RaidPlayer by, long healed, string item) => Quests.Healed(by.Id, healed, StandsForItem(item));
+    private void Healed(RaidPlayer by, long healed, string item) => Quests.Healed(by.Id, healed, StandsForItem(item));
 
     /// <summary>A player pinged something, or answered a ping on it.</summary>
     /// <param name="by">The player.</param>
@@ -160,11 +160,12 @@ public sealed partial class RaidWorld
     private void CreditArcDamage(ArcDamageTaken damage)
     {
         (long? dealt, long? destroyed) = Experience.ArcDamaged(damage, OwnerOf(damage.Instigator));
-        if (dealt is null && destroyed is null)
+        if ((dealt ?? destroyed) is not { } player)
         {
             return;
         }
 
+        NoteArcDamage(damage, player);
         QuestArc arc = new(damage.Arc.Guid, StandsFor(damage.Arc.Class), Arcs.Pose(damage.Arc).Location, StandsForItem(damage.Item));
         if (dealt is { } by)
         {
@@ -220,7 +221,7 @@ public sealed partial class RaidWorld
         if (!Quests.Counts(player.Id))
         {
             Quests.Join(new QuestMember(player.Id, player.Party, player.Quests));
-            int leftOut = WorldState.QuestGoalsLeftOut(player.Quests.Goals);
+            int leftOut = WorldState.QuestGoalsLeftOut(player.Quests.Shown);
             if (leftOut > 0)
             {
                 QuestGoalsLeftOut.Add((player.Id, leftOut));

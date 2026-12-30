@@ -41,7 +41,11 @@ public readonly record struct SnapHookTarget(Vector3D Position, int CreatedAt, d
 /// <c>disable_using_snaphook_while_holding_weapon</c>) is on and the equipped item is not the snap hook.
 /// </param>
 /// <param name="Wind">Gameplay wind direction times its intensity (zero indoors and without wind).</param>
-public readonly record struct SnapHookInput(Vector3D Direction, bool Jump, bool SecondaryPressed, bool HookHeld = true, Vector3D Wind = default);
+public readonly record struct SnapHookInput(Vector3D Direction, bool Jump, bool SecondaryPressed, bool HookHeld = true, Vector3D Wind = default)
+{
+    /// <summary>The velocity of the wind on the Frigate, zero where none blows.</summary>
+    public Vector3D ShipWind { get; init; }
+}
 
 /// <summary>The ground under a pulled character as the node reads it.</summary>
 /// <param name="Distance">Distance from the feet down to the ground.</param>
@@ -188,6 +192,9 @@ public static class SnapHookMovement
         double share = Math.Min(next.Ticks * PawnBlackboard.TickSeconds / SnapHookParameters.CatchUpSeconds, 1);
         Vector3D result = InterpolateConstant(velocity, flying, seconds, share * SnapHookParameters.CatchUpRate);
         result = Vectors.Add(result, Vectors.Scale(input.Wind, SnapHookParameters.WindPushSpeed * seconds));
+        result = ground.Walkable
+            ? ShipWindMovement.Push(result, input.ShipWind, seconds, GroundMovementParameters.Armed, steer, FlatGroundMovement.Level)
+            : ShipWindMovement.InAir(result, input.ShipWind, seconds);
         return new SnapHookStep(next, result, Advance(location, result, seconds), pulling, SnapHookExit.None, false, false, null,
             share < 1, true, stance);
     }

@@ -17,12 +17,14 @@ public sealed class PlayerQuests
     /// <param name="quests">The goals of the quests the player accepted, by the quests' ids.</param>
     /// <param name="amounts">What the player has of the goals, by their ids; one that is missing starts at 0.</param>
     /// <param name="map">Asset id of the raid's map, see <see cref="RaidGoal.Of"/>.</param>
-    public PlayerQuests(IEnumerable<(int Quest, QuestGoal Goals)> quests, IReadOnlyDictionary<int, int> amounts, long? map = null)
+    /// <param name="hidden">The ids of the quests the player does not see (<see cref="QuestDefinition.IsHidden"/>); null for none.</param>
+    public PlayerQuests(IEnumerable<(int Quest, QuestGoal Goals)> quests, IReadOnlyDictionary<int, int> amounts, long? map = null, IReadOnlySet<int>? hidden = null)
     {
         ArgumentNullException.ThrowIfNull(quests);
         _brought = amounts ?? throw new ArgumentNullException(nameof(amounts));
         Trees = [.. quests.Select(quest => new QuestTree(quest.Quest, quest.Goals, amounts, map))];
         Goals = [.. Trees.SelectMany(tree => tree.Goals)];
+        Shown = [.. Trees.Where(tree => hidden?.Contains(tree.Quest) != true).SelectMany(tree => tree.Goals)];
         Items = [.. Goals.Where(goal => goal.Goal.Kind == RaidGoalKind.Own).Select(goal => goal.Goal.Item).Distinct()];
     }
 
@@ -44,7 +46,7 @@ public sealed class PlayerQuests
             amounts[goal.Id] = (int)Math.Min(owned(goal.Action!.Number(QuestParameters.Item)), goal.Action.Amount);
         }
 
-        return new PlayerQuests(quests.Select(quest => (quest.Id, quest.Root)), amounts, map);
+        return new PlayerQuests(quests.Select(quest => (quest.Id, quest.Root)), amounts, map, quests.Where(quest => quest.IsHidden).Select(quest => quest.Id).ToHashSet());
     }
 
     /// <summary>The quests.</summary>
@@ -52,6 +54,9 @@ public sealed class PlayerQuests
 
     /// <summary>All their goals, in an order that stays.</summary>
     public ImmutableArray<GoalProgress> Goals { get; }
+
+    /// <summary>Those of <see cref="Goals"/> the player's client is told of: all but the goals of hidden quests.</summary>
+    public ImmutableArray<GoalProgress> Shown { get; }
 
     /// <summary>The ids of the items the player's goals ask them to own.</summary>
     public ImmutableArray<long> Items { get; }

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
@@ -53,6 +52,12 @@ public sealed record ArcClass(string Name, ArchetypeClass Class, string EnemyTyp
     /// <summary>The shrapnel it throws around itself, or null for an ARC that throws none.</summary>
     public ArcAbility? Shrapnel { get; init; }
 
+    /// <summary>The shells it covers a piece of ground with, or null for an ARC that does not.</summary>
+    public ArcAbility? Barrage { get; init; }
+
+    /// <summary>The part whose aim (<see cref="ArcGunAim"/>) its gun follows during a <see cref="Barrage"/>.</summary>
+    public int BarrageAimPartId { get; init; }
+
     /// <summary>How it throws players off who stand on it, or null for an ARC that does not.</summary>
     public ArcThrowOff? ThrowOff { get; init; }
 
@@ -103,12 +108,6 @@ public sealed record ArcClass(string Name, ArchetypeClass Class, string EnemyTyp
 
     /// <summary>Slot of its legs (<see cref="ArcPartPoses"/>), or null for an ARC without legs that the server moves.</summary>
     public int? PartPosesSlot { get; init; }
-
-    /// <summary>
-    /// How each part that can break off its head is turned against the head while it sits there, by part id. Clients are told
-    /// where these fall in <see cref="PartPosesSlot"/>, after its legs and its head; none for most ARCs.
-    /// </summary>
-    public IReadOnlyDictionary<int, Quaternion> HeadPartTurns { get; init; } = new Dictionary<int, Quaternion>();
 
     /// <summary>
     /// Where it tells clients about its feet, for a giant walking ARC whose legs they work out themselves; null for any other. Its
@@ -199,9 +198,15 @@ public static class Arcs
     /// <summary>The Matriarch, a giant built like the Queen with a heavier armoured head.</summary>
     public static ArcClass Matriarch => MatriarchArc.Class;
 
+    /// <summary>The cannon under the Frigate, which shells the ground around the ship.</summary>
+    public static ArcClass FrigateCannon => FrigateCannonArc.Class;
+
     /// <summary>Every ARC the server can spawn.</summary>
     public static IReadOnlyList<ArcClass> All { get; } =
-        [Wasp, Hornet, Pop, Firefly, Rocketeer, Snitch, Turret, Sentinel, Fireball, Tick, Comet, Surveyor, Shredder, Spotter, Skulker, Leaper, Bastion, Bombardier, Queen, Bully, Matriarch];
+    [
+        Wasp, Hornet, Pop, Firefly, Rocketeer, Snitch, Turret, Sentinel, Fireball, Tick, Comet, Surveyor, Shredder, Spotter, Skulker, Leaper, Bastion, Bombardier, Queen, Bully, Matriarch,
+        FrigateCannon,
+    ];
 
     /// <summary>
     /// Class whose replication layout the actor's properties use. An ARC is a pawn, and a layout numbers its parent's

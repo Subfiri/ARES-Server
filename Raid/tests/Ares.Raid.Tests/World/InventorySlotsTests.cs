@@ -1,5 +1,8 @@
+using Ares.Common.Game.Inventory;
 using Ares.Raid.World.Inventory;
+using Ares.Raid.World.Movement;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Pendulum;
 
 namespace Ares.Raid.Tests.World;
 
@@ -24,6 +27,74 @@ public sealed class InventorySlotsTests
 
         slots.SetGun(0, s_large);
         Assert.Equal((Page, Page + 4, Page + 5, Page + 7), (slots.GunPosition(0), slots.GunPosition(1), slots.ItemPosition(item), slots.ItemPosition(other)));
+    }
+
+    [Fact]
+    public void Without_a_gun_an_item_leaves_the_page_of_the_first_weapon_slot_alone()
+    {
+        InventorySlots slots = new();
+        int item = slots.Allocate(pages: 1, frame: 10, _ => false);
+        int next = slots.Allocate(pages: 1, frame: 10, slot => slot == item);
+        Assert.Equal((First + 1, Page + 1, First + 2, Page + 2), (item, slots.ItemPosition(item), next, slots.ItemPosition(next)));
+    }
+
+    [Fact]
+    public void Nothing_shares_a_page_while_a_raider_without_a_gun_uses_up_an_item_and_draws_another()
+    {
+        const ulong Unarmed = 34;
+        const ulong UsedUp = 36;
+        const ulong Next = 38;
+        PlayerLoadout loadout = InventoryTests.StandardLoadout();
+        for (int slot = 0; slot < 2; slot++)
+        {
+            string name = TestGameData.Data.Items.HealingItems[slot].TechnicalName;
+            loadout = HealingItemUseTests.AddBeltItem(loadout, slot, TestGameData.Data.Items.ByTechnicalName[name].AssetId, 1);
+        }
+
+        RaidInventory inventory = new(TestGameData.Items, loadout);
+        RaidWeapons weapons = new(inventory, TestGameData.Data);
+        Guid usedUp = inventory.Containers[inventory.Belt].Items[0]!.Id;
+        Dictionary<Guid, ulong> objects = new()
+        {
+            [inventory.Containers[inventory.Loadout].Items[InventoryBlackboard.UnarmedSlot]!.Id] = Unarmed,
+            [usedUp] = UsedUp,
+            [inventory.Containers[inventory.Belt].Items[1]!.Id] = Next,
+        };
+        List<bool> held = [];
+        for (uint frame = 30; frame < 240; frame++)
+        {
+            if (frame == 100)
+            {
+                Assert.True(inventory.TakeFrom(usedUp, 1));
+            }
+
+            weapons.Apply(frame switch
+            {
+                < 40 => new WeaponInput(frame, 0, 0, 0),
+                < 100 => new WeaponInput(frame, 0, UsedUp, 1),
+                < 140 => new WeaponInput(frame, 0, Unarmed, 2),
+                < 200 => new WeaponInput(frame, 0, Next, 3),
+                _ => new WeaponInput(frame, 0, Unarmed, 4),
+            }, objects);
+            if (weapons.HoldsFrames(frame))
+            {
+                continue;
+            }
+
+            PendulumSlot[] slots = [.. PawnBlackboardFrames.State(TestGameData.Data, frame, new PawnMotion(default), 0, weapons: weapons.Variables(frame, objects),
+                emptySlots: weapons.EmptyItemSlots(frame)).Values];
+            int[] pages = [.. slots.SelectMany(slot => Enumerable.Range(slot.Position, slot.Size))];
+            Assert.Equal(pages.Distinct().Order(), pages.Order());
+            Assert.Contains(slots, slot => slot is { Slot: First, Position: Page, DescriptorId: WeaponProtocol.WeaponDescriptor });
+            bool holds = slots.Any(slot => slot is { Slot: > First, DescriptorId: QuickItemNodes.PlainItemNodeDescriptor });
+            if (held.Count == 0 || held[^1] != holds)
+            {
+                held.Add(holds);
+            }
+        }
+
+        // The first item, nothing once it is used up, then the second one.
+        Assert.Equal([false, true, false, true], held);
     }
 
     [Fact]

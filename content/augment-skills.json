@@ -2,5 +2,11 @@
   "antiTickDetachDelaySeconds": 1,
   "emergencyAdrenalineStamina": 25.5,
   "emergencyAdrenalineSeconds": 5,
-  "emergencyAdrenalineCooldownSeconds": 15
+  "emergencyAdrenalineCooldownSeconds": 15,
+  "revivalTopUpDurationSeconds": 3,
+  "revivalTopUpMaxEffectDurationSeconds": 3.1,
+  "revivalTopUpHealthPerSecond": 15,
+  "revivalTopUpPeriodSeconds": 0.1,
+  "revivalTopUpRadiusCm": 150,
+  "revivalTopUpCooldownSeconds": 45
 }

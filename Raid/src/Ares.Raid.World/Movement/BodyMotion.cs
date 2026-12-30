@@ -209,8 +209,9 @@ public static class BodyMotion
     /// Part of a standing character's loss of speed along a wall (<see cref="GroundContactParameters.WallSpeedLossShare"/>)
     /// that a body on the ground takes: none by default, all of it with one. In the air there is no loss.
     /// </param>
+    /// <param name="lift">Upward velocity something gives a body in the air during the tick, against its fall.</param>
     /// <returns>The body after the tick.</returns>
-    public static BodyState Move(CollisionWorld world, BodyState body, Vector3D horizontal, double seconds, double wallLoss = 0)
+    public static BodyState Move(CollisionWorld world, BodyState body, Vector3D horizontal, double seconds, double wallLoss = 0, double lift = 0)
     {
         ArgumentNullException.ThrowIfNull(world);
         if (!double.IsFinite(seconds) || seconds <= 0)
@@ -218,7 +219,7 @@ public static class BodyMotion
             throw new ArgumentOutOfRangeException(nameof(seconds));
         }
 
-        double vertical = body.Airborne ? body.Velocity.Z - (AirMovementParameters.FallAcceleration * seconds) : body.Velocity.Z;
+        double vertical = body.Airborne ? body.Velocity.Z - (AirMovementParameters.FallAcceleration * seconds) + lift : body.Velocity.Z;
         Vector3D motion = new(horizontal.X * seconds, horizontal.Y * seconds, body.Airborne ? vertical * seconds : 0);
         (Vector3D position, Vector3D moved, bool blocked, bool turned) = Slide(Pill.Standing, world, body.Position, motion, body.Airborne,
             GroundContactParameters.WallSpeedLossShare * wallLoss, GroundContactParameters.WallSpeedLossMaximum * wallLoss * seconds);

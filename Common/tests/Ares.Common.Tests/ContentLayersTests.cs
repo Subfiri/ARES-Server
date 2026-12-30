@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Ares.Common.Game.Content;
+using Ares.Common.Game.Quests;
 using Ares.Common.Testing;
 using Ares.Structs.Backend.Progression;
 
@@ -238,6 +239,17 @@ public sealed partial class ContentLayersTests : IDisposable
         Assert.StartsWith(Mine, message, StringComparison.Ordinal);
         Assert.Contains(AresContent.QuestTextsFile, message, StringComparison.Ordinal);
         Assert.Contains($"{quest}", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_change_can_offer_a_quest_from_the_start_that_waits_for_another()
+    {
+        const string Title = "The First Nomads";
+        QuestDefinition shipped = ShippedContent.Value.Quests.Single(quest => quest.Description.Title == Title);
+        Assert.NotEmpty(shipped.Prerequisites);
+        Write(Mine, AresContent.QuestsFile, $$"""[{"gameAssetId": {{shipped.Id}}, "questEdges": []}]""");
+
+        Assert.Empty(Layers().Load().Quests.Single(quest => quest.Description.Title == Title).Prerequisites);
     }
 
     [Fact]

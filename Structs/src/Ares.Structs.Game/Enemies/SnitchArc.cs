@@ -41,7 +41,7 @@ public static class SnitchArc
             new PendulumVariable(8, 22, 1, ArcExplosions.DescriptorId, []),
         ]),
         ArcAttributeSets.OnePartSet,
-        30000,
+        60000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal))
     {
         TurretAimKind = 2,

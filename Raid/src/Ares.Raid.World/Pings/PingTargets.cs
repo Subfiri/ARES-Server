@@ -199,15 +199,16 @@ internal sealed class PingTargets(RaidWorld raid)
             };
         }
 
-        if (raid.Players.FirstOrDefault(player => raid.State.FindPlayer(player.Id)?.Pawn == guid) is { Vanished: false, Motion: { } motion } character
-            && (character.Id == asker.Member.Id || asker.CharacterOpening(character.Id) is not null))
+        if (raid.Players.FirstOrDefault(player => raid.State.FindPlayer(player.Id)?.Pawn == guid) is not { Vanished: false, Motion: { } motion } character
+            || (character.Id != asker.Member.Id && asker.CharacterOpening(character.Id) is null))
         {
-            return new PingTarget(PlayerClasses.Pawn.Class, motion.Motion.Position, new Rotator(0, double.RadiansToDegrees(motion.Motion.Yaw ?? 0), 0)) { Player = character.Id };
+            return raid.Pickups.All.FirstOrDefault(pickup => guid == pickup.Guid || guid == pickup.Interaction || guid == pickup.RootCollider) is { Destroyed: false, PickedUpBy: null } item && asker.HasPickup(item.Index)
+                ? new PingTarget(null, item.Location, item.Rotation) { Pickup = item.Index }
+                : null;
         }
 
-        return raid.Pickups.All.FirstOrDefault(pickup => guid == pickup.Guid || guid == pickup.Interaction || guid == pickup.RootCollider) is { Destroyed: false, PickedUpBy: null } item && asker.HasPickup(item.Index)
-            ? new PingTarget(null, item.Location, item.Rotation) { Pickup = item.Index }
-            : null;
+        string classPath = character.Vitals.Status == PlayerStateStatus.Dead ? GameNames.DeadRaiderClass : PlayerClasses.Pawn.Class;
+        return new PingTarget(classPath, motion.Motion.Position, new Rotator(0, double.RadiansToDegrees(motion.Motion.Yaw ?? 0), 0)) { Player = character.Id };
     }
 
     // A place given relative to a component, whose own place in its object the raid does not know: it is taken for the

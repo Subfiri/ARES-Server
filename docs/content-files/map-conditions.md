@@ -184,10 +184,20 @@ Snitch calls other ARCs only under open sky, so it calls none while it is under 
 The game files hold the ship, its shape and its places, but not the server's rules. These are ARES's guesses:
 
 - While it comes down, the ship is in nothing's way.
-- Its doors and hatches stay the way they are when it arrives.
+- Seven of its eleven inner doors open for raiders in front of them, although most of those doors show that they have no power:
+  nothing aboard could give them any. A door doesn't start to close on someone who stands in it.
 
-Its crew, its cannons, the Couriers that carry raiders aboard and all there is to do aboard are missing. The moving platform at its bridge is not solid. The shape of the ship needs
-game data extracted with this version of ARES. With older game data, shots and ARCs pass through it, and the log of the raid says so.
+Raiders can search the 65 containers aboard once the ship is there. What is in them is a guess that `loot-contents.json` holds
+(see [Loot](loot.md#containers-aboard-the-arc-frigate)).
+
+The inner doors react on one side only. Four of them stay open once they are, the others close when nobody is near. The other
+four of the eleven wait until the weak points around them are destroyed, which raiders can't do yet, so they stay shut.
+
+Raiders can also destroy the shields of its power cores. A core that goes out opens the hatches it is wired to.
+
+Its crew, the Couriers that carry raiders aboard and all else there is to do aboard are missing. The moving platform at its bridge
+is not solid. The shape of the ship needs game data extracted with this version of ARES. With older game data, shots and ARCs pass
+through it, and the log of the raid says so.
 
 A flying ARC climbs over what is in its way, by up to 50 metres. In the few places where the hull is nearer than that above it, it
 may be held up below the ship for a moment.
@@ -195,8 +205,9 @@ may be held up below the ship for a moment.
 ## Ceasefire
 
 A raid where players cannot hurt, burn or knock out each other. ARCs, falls and a player's own explosions still hurt them.
-The game files hold its round tag (`RoundConfiguration.Ceasefire`), loot tag (`RoundConfiguration.Loot.Ceasefire`) and ARC
-budget factor (`1.2`). The rest of its rules are from ARES and not yet seen in a live run.
+The game files hold its round tag (`RoundConfiguration.Ceasefire`), loot tag (`RoundConfiguration.Loot.Ceasefire`), ARC
+budget factor (`1.2`) and that it is a PvE raid, where ARCs [go on at downed players](arc-awareness.md#downed-players) who
+crawl. The rest of its rules are from ARES and not yet seen in a live run.
 
 ## Storms
 

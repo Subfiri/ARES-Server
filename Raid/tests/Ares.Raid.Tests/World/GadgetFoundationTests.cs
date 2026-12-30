@@ -31,6 +31,9 @@ public sealed class GadgetFoundationTests
 
     private static readonly Lazy<GameDataContent> s_content = new(ReadBaseContent, LazyThreadSafetyMode.ExecutionAndPublication);
 
+    /// <summary>The game data of the Dam before anything is built from it, for tests that change a table.</summary>
+    internal static GameDataContent BaseContent => s_content.Value;
+
     private static GameDataContent ReadBaseContent()
     {
         System.Reflection.MethodInfo read = typeof(GameDataSet).Assembly
@@ -40,11 +43,47 @@ public sealed class GadgetFoundationTests
     }
 
     [Fact]
-    public void Supported_gadgets_include_only_photoelectric_cloak()
+    public void Supported_gadgets_include_photoelectric_cloak_and_binoculars()
     {
-        Assert.Equal([GadgetCatalog.PhotoelectricCloakTechnicalName], GadgetCatalog.KindsByTechnicalName.Keys);
-        Assert.DoesNotContain(GadgetCatalog.KindsByTechnicalName.Keys, name => name.Contains("Binocular", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(
+            [
+                GadgetCatalog.PhotoelectricCloakTechnicalName,
+                GadgetCatalog.CommonBinocularsTechnicalName,
+                GadgetCatalog.IntegratedBinocularsTechnicalName,
+            ],
+            GadgetCatalog.KindsByTechnicalName.Keys);
+        Assert.Equal(GadgetKind.PhotoelectricCloak, GadgetCatalog.KindsByTechnicalName[GadgetCatalog.PhotoelectricCloakTechnicalName]);
+        Assert.Equal(GadgetKind.CommonBinoculars, GadgetCatalog.KindsByTechnicalName[GadgetCatalog.CommonBinocularsTechnicalName]);
+        Assert.Equal(GadgetKind.IntegratedBinoculars, GadgetCatalog.KindsByTechnicalName[GadgetCatalog.IntegratedBinocularsTechnicalName]);
         Assert.DoesNotContain(GadgetCatalog.KindsByTechnicalName.Keys, name => name.Contains("Noise", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [RealDataTheory]
+    [InlineData(GadgetCatalog.CommonBinocularsTechnicalName, GadgetKind.CommonBinoculars, 0, 10)]
+    [InlineData(GadgetCatalog.IntegratedBinocularsTechnicalName, GadgetKind.IntegratedBinoculars, 0, 10)]
+    public void Binoculars_register_from_extracted_game_data_without_arc_sight_suppression(
+        string technicalName,
+        GadgetKind expectedKind,
+        double expectedActivationCost,
+        double expectedContinuousCost)
+    {
+        Assert.True(TestGameData.Data.Items.ByTechnicalName.TryGetValue(technicalName, out ItemDefinition? item));
+        ushort index = checked((ushort)item.UsableIndex);
+        if (TestGameData.Data.Items.GadgetItemsByTechnicalName.TryGetValue(technicalName, out GadgetItemDefinition? extracted))
+        {
+            GadgetDefinition definition = Assert.Contains(index, TestGameData.Items.Gadgets);
+            Assert.Equal(expectedKind, definition.Kind);
+            Assert.Equal(expectedActivationCost, definition.ActivationCost, precision: 6);
+            Assert.Equal(expectedContinuousCost, definition.DrainPerSecond, precision: 6);
+            Assert.Equal(extracted.ActivationCost, definition.ActivationCost, precision: 6);
+            Assert.Equal(extracted.ContinuousCost, definition.DrainPerSecond, precision: 6);
+            Assert.Equal(extracted.GrantedAbility, definition.GrantedAbility);
+            Assert.False(definition.SuppressesArcSight);
+        }
+        else
+        {
+            Assert.DoesNotContain(index, TestGameData.Items.Gadgets.Keys);
+        }
     }
 
     [RealDataFact]
@@ -299,6 +338,41 @@ public sealed class GadgetFoundationTests
         Assert.Equal(SnapHookParameters.PowerMaximum, weaponsManual.GadgetPower, precision: 6);
     }
 
+    [RealDataTheory]
+    [InlineData(GadgetCatalog.CommonBinocularsTechnicalName)]
+    [InlineData(GadgetCatalog.IntegratedBinocularsTechnicalName)]
+    public void Binoculars_use_power_only_while_aiming_with_the_button_held(string technicalName)
+    {
+        (RaidInventory inventory, Guid id) = CreateWithGadget(technicalName, durability: 1.0);
+        RaidWeapons weapons = new(inventory, TestGameData.Data);
+        Dictionary<Guid, ulong> objects = new() { [id] = GadgetHandle };
+        uint frame = DrawItem(weapons, objects, 1);
+
+        // The button alone does nothing.
+        Assert.False(Step(fire: true, pressed: true, aim: false));
+        Assert.False(Step(fire: false, pressed: false, aim: true));
+
+        // Letting go of the button ends it, and so does no longer aiming.
+        Assert.True(Step(fire: true, pressed: true, aim: true));
+        for (int held = 0; held < 60; held++)
+        {
+            Assert.True(Step(fire: true, pressed: false, aim: true));
+        }
+
+        Assert.True(weapons.GadgetPower < SnapHookParameters.PowerMaximum);
+        Assert.False(Step(fire: false, pressed: false, aim: true));
+        Assert.True(Step(fire: true, pressed: true, aim: true));
+        Assert.False(Step(fire: true, pressed: false, aim: false));
+        return;
+
+        bool Step(bool fire, bool pressed, bool aim)
+        {
+            WeaponInput input = Primary(++frame, fire, pressed);
+            weapons.Apply(aim ? input with { Flags = input.Flags | (1UL << WeaponProtocol.SecondaryDownBit) } : input, objects);
+            return weapons.ActiveGadget is not null;
+        }
+    }
+
     [RealDataFact]
     public void Gadget_respects_cancel_on_stop_use_and_stop_item_when_ability_ends()
     {
@@ -338,9 +412,12 @@ public sealed class GadgetFoundationTests
     private static GadgetItemDefinition DefaultCloakItem() =>
         TestGameData.Data.Items.GadgetItemsByTechnicalName[GadgetCatalog.PhotoelectricCloakTechnicalName];
 
-    private static (RaidInventory Inventory, Guid ItemId) CreateWithCloak(double durability, GadgetItemDefinition? overrideDefinition = null)
+    private static (RaidInventory Inventory, Guid ItemId) CreateWithCloak(double durability, GadgetItemDefinition? overrideDefinition = null) =>
+        CreateWithGadget(GadgetCatalog.PhotoelectricCloakTechnicalName, durability, overrideDefinition);
+
+    private static (RaidInventory Inventory, Guid ItemId) CreateWithGadget(string technicalName, double durability, GadgetItemDefinition? overrideDefinition = null)
     {
-        ItemDefinition item = TestGameData.Data.Items.ByTechnicalName[GadgetCatalog.PhotoelectricCloakTechnicalName];
+        ItemDefinition item = TestGameData.Data.Items.ByTechnicalName[technicalName];
         RaidItems items;
         if (overrideDefinition is null)
         {
@@ -351,7 +428,7 @@ public sealed class GadgetFoundationTests
             GameDataContent content = s_content.Value;
             ImmutableArray<GadgetItemDefinition> gadgets =
             [
-                .. content.GadgetItems.Where(entry => entry.TechnicalName != GadgetCatalog.PhotoelectricCloakTechnicalName),
+                .. content.GadgetItems.Where(entry => entry.TechnicalName != technicalName),
                 overrideDefinition,
             ];
             items = new RaidItems(GameDataSet.Create(content with { GadgetItems = gadgets }), ShippedContent.Value);

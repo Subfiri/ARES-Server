@@ -36,24 +36,51 @@ public sealed class ShredderTests
     private static ArcShrapnel Blast => TestGameData.Raid.Data.ArcShrapnel.ByClass[ShredderArc.Class.Class.Class].Blasts[0];
 
     [Fact]
-    public void Idle_it_hovers_upright_from_place_to_place()
+    public void Idle_it_hovers_from_place_to_place_and_leans_a_little_on_its_way()
     {
         Yard yard = new();
         yard.Run(2);
         double farthest = 0;
+        (double least, double most) = (90, 0);
         for (int second = 0; second < 90; second++)
         {
             yard.Run(1);
             Assert.Equal(FloorHeight + Height, yard.Pose.Location.Z, 0);
-            Assert.Equal((0, 0), (Math.Round(yard.Pose.Pitch, 3), Math.Round(yard.Pose.Roll, 3)));
             Assert.InRange(Speed(yard.Pose.Velocity), 0, 155);
             farthest = Math.Max(farthest, ArcRoutes.Distance(yard.Pose.Location, s_place));
+            (least, most) = (Math.Min(least, Lean(yard.Pose)), Math.Max(most, Lean(yard.Pose)));
         }
 
         Assert.InRange(farthest, 400, 3100);
+        Assert.InRange(least, 0, 0.1);
+        Assert.InRange(most, 4.9, 5.01);
         Assert.Equal((true, 0b01001100UL), (yard.Pose.Flying, yard.Pose.ThrusterForces));
         Assert.Equal(ArcAnimationPlayMode.Forward, yard.Mode(ShredderArc.IdleAnimation));
         Assert.Equal(ArcAnimationPlayMode.Stopped, yard.Mode(ShredderArc.CombatAnimation));
+    }
+
+    [Fact]
+    public void In_combat_it_leans_toward_its_target_and_comes_upright_to_throw()
+    {
+        Yard yard = new();
+        yard.Run(1);
+        yard.Player(new Vector3D(s_place.X + 4000, s_place.Y, FloorHeight));
+        yard.Fight();
+        double farthest = 0;
+        double fastest = 0;
+        double last = Lean(yard.Pose);
+        yard.Until(() =>
+        {
+            // Its nose goes down, as it faces its target.
+            Assert.InRange(yard.Pose.Pitch, -Math.PI / 2, 1e-6);
+            (farthest, fastest, last) = (Math.Max(farthest, Lean(yard.Pose)), Math.Max(fastest, Lean(yard.Pose) - last), Lean(yard.Pose));
+            return yard.States().Contains(s_states.WindUp);
+        }, 8);
+        Assert.InRange(farthest, 11.5, 12.01);
+        Assert.InRange(fastest, 0.1, 34.5 * Step);
+
+        yard.Until(() => yard.Log<ArcShotMessage>().Any(), 3);
+        Assert.InRange(Lean(yard.Pose), 0, 3);
     }
 
     [Fact]
@@ -295,6 +322,9 @@ public sealed class ShredderTests
     }
 
     private static double Speed(Vector3D velocity) => ArcRoutes.Distance(default, velocity);
+
+    // How far from upright it is, in degrees.
+    private static double Lean(ArcPose pose) => Math.Acos(Math.Clamp(Math.Cos(pose.Pitch) * Math.Cos(pose.Roll), -1, 1)) * 180 / Math.PI;
 
     private static ArcSensedPlayer Sensed(Vector3D feet) =>
         new(Target, feet, default, CharacterStance.Stand, false, LocoMode.Still, null) { Status = PlayerStateStatus.Alive };

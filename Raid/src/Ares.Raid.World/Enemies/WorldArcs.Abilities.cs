@@ -81,6 +81,12 @@ public sealed partial class WorldArcs : IArcSurroundings
             ? new ArcShrapnelBlast(shrapnel, ability, profile, sequence, log, seed)
             : null;
 
+    // The barrage of a new ARC; none for one that does not shell the ground.
+    private ArcBarraging? BarrageOf(ArcClass arc, ArcGround? ground, ArcCapabilitySequence sequence, ArcFireLog log, int seed) =>
+        ground is ArcStanding standing && arc.Barrage is { } ability && _builds[arc] is { Barrage: { Barrage: { } barrage } weapon, Profile.Barrage: { } profile }
+            ? new ArcBarraging(weapon, barrage, ability, profile, standing, sequence, log, seed)
+            : null;
+
     // The self-destruct of a new ARC; none for one that does not blow itself up.
     private ArcSelfDestruct? SelfDestructOf(ArcClass arc, ArcGround? ground, ArcCapabilitySequence sequence, ArcFireLog log) =>
         _builds[arc] is { SelfDestruct: { } explosion, Profile.SelfDestruct: { } profile }
@@ -248,6 +254,8 @@ public sealed partial class WorldArcs : IArcSurroundings
     }
 
     double IArcSurroundings.Tilt(WorldArc arc) => _motions[arc.Index].Hit?.Tilt ?? 0;
+
+    void IArcSurroundings.Kick(WorldArc arc, int muzzle) => _motions[arc.Index].Animator?.Kick(muzzle);
 
     void IArcSurroundings.BurnLast(ArcFlameHit hit) => _burning.Add(hit);
 

@@ -260,6 +260,7 @@ public static class WeaponItemDefaults
 /// <param name="EquipChargeUp">How the shield charges up after it is equipped (<c>EquipChargeUpConfig</c>).</param>
 /// <param name="RunSpeedMultiplier">What the shield multiplies its wearer's <c>RunSpeedModifier</c> by; 1 leaves it.</param>
 /// <param name="SprintSpeedMultiplier">What the shield multiplies its wearer's <c>SprintSpeedModifier</c> by; 1 leaves it.</param>
+/// <param name="AllowMobileRepair">Whether Running Repair lifts the forced walk of shield rechargers with this shield equipped (<c>bAllowMobileRepair</c>).</param>
 public sealed record ShieldDefinition(
     string ItemClass,
     double MaxArmorHealth,
@@ -268,7 +269,8 @@ public sealed record ShieldDefinition(
     IReadOnlyList<ArmorZone> ArmorZones,
     ShieldChargeUp EquipChargeUp,
     double RunSpeedMultiplier,
-    double SprintSpeedMultiplier);
+    double SprintSpeedMultiplier,
+    bool AllowMobileRepair = ShieldItemDefaults.AllowMobileRepair);
 
 /// <summary>Shield health given over time (<c>FArmorOverTimeConfig</c>).</summary>
 /// <param name="ArmorPerSecond">Shield health given per second (<c>ArmorPerSecond</c>).</param>
@@ -309,6 +311,9 @@ public static class ShieldItemDefaults
 
     /// <summary><c>ArmorZones</c>: the body only.</summary>
     public static IReadOnlyList<ArmorZone> ArmorZones { get; } = [ArmorZone.Body];
+
+    /// <summary><c>bAllowMobileRepair</c>.</summary>
+    public const bool AllowMobileRepair = false;
 }
 
 /// <summary>An augment: the loadout frame it gives the raider, its carrying limit and the skills it attaches.</summary>

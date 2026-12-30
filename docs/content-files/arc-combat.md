@@ -7,6 +7,7 @@
 - [Self-destruct](#self-destruct): when a Pop or a Comet blows itself up
 - [Charging](#charging): when a Comet or a Surveyor rams its target
 - [Shrapnel](#shrapnel): when a Shredder throws its fragments
+- [Barrage](#barrage): how the Frigate's cannon shells the ground
 - [Shotgun](#shotgun): when a Bully fires the shotgun it has next to its launcher
 - [Walking into players](#walking-into-players): what the bodies and legs of walking ARCs do to players in their way
 - [Throwing players off](#throwing-players-off): how some ARCs get rid of players who stand on them
@@ -27,7 +28,8 @@ a Comet [charges](#charging) first, a Surveyor only charges, a Shredder [throws 
 [jumps at players](#jumping-at-players), a Leaper [jumps and lets out shockwaves](#shockwaves-and-long-jumps), a Snitch
 [calls others in](#calling-others-in) and a Spotter alerts them. A Queen and a Matriarch also [stomp](#stomping) at players and
 [trample](#trampling) whoever is near their feet, a Queen [lets out a shockwave](#shockwaves-and-long-jumps)
-and fires [lasers](#lasers), and a Matriarch [shields herself](#shield). Her gas, flashbangs and smoke are not in yet.
+and fires [lasers](#lasers), and a Matriarch [shields herself](#shield). Her gas, flashbangs and smoke are not in yet. The Frigate's cannon
+[shells the ground](#barrage) below the ship.
 
 ## Shooting
 
@@ -52,7 +54,7 @@ speed and range) comes from the game data. To change how much damage players tak
 | `aim.height` | Height above the target's feet it aims at. |
 | `aim.spreadDegrees` | How far bullets stray from the aim. 0 is perfect. |
 | `aim.trackInBurst` | `true`: aims every shot anew. `false`: the whole burst goes where it first aimed. |
-| `aim.stampPerSecond` | Technical: rate of the turret aim's time stamp. Leave it. |
+| `aim.stampPerSecond` | Technical: rate of the turret aim's time stamp. It must be 30, the game's own: at any other rate the aim's time runs away from the raid's. |
 | `target.radius`, `target.halfHeight` | Size of the capsule around the target that counts as a hit. |
 | `audience.bulletEffectRange` | Players this close to the muzzle see the bullets. |
 | `audience.impactEffectRange` | Players this close to an impact see it. |
@@ -142,7 +144,7 @@ burns. How many there are and how long they burn is fixed.
 | `timing.sightLossSeconds` | Stops the attack once it has not seen its target for this long. Left out: never. |
 | `aim.height` | Height above the target's feet it aims at. |
 | `aim.turnRate` | How fast the flame follows its target, in degrees per second. An estimate. |
-| `aim.stampPerSecond` | Technical: rate of the turret aim's time stamp. Leave it. |
+| `aim.stampPerSecond` | Technical: rate of the turret aim's time stamp. It must be 30, the game's own: at any other rate the aim's time runs away from the raid's. |
 | `target.radius`, `target.halfHeight` | Size of the capsule around a player that a flame must touch. |
 | `burn.shieldBypass` | Extra damage each tick of the burn deals past the shield, ten times a second. An estimate, off at 0. |
 | `groundFire.ballRadius` | Radius of the balls that spread the fire a dead Fireball leaves, in centimetres. An estimate. |
@@ -211,6 +213,23 @@ with a shockwave that hurts whoever is close. Timing, fragments and damage come 
 | `bulletEffectRange`, `impactEffectRange` | Players this close to it see the fragments, and this close to an impact see that. |
 
 Raid logs each throw as a `raid_arc_shrapnel` event.
+
+## Barrage
+
+`arcs/frigatecannon.json` is the cannon of the Frigate, which the ARC Frigate map condition brings. Once the ship has come
+down, the cannon lays a grid of 16 places over the players it finds below, marks them one after the other, then fires a shell at
+each. It finds players who are 15 to 60 degrees below it and at most 200 m away, outdoors and in its sight; it needs no
+awareness of them, so its `awareness` is empty. The grid stays where it was laid: whoever leaves it gets away. Places, timing,
+range and damage come from the game data.
+
+Which players it fires at when several groups are in the open isn't known. ARES takes the largest, and of two that are as
+large the nearer.
+
+| Field | Meaning |
+| --- | --- |
+| `barrage.target.middleHeight`, `barrage.target.radius`, `barrage.target.halfHeight` | The capsule around a player that a shell bursts on when it hits them on its way: height of its middle above their feet, and its size. |
+
+Raid logs each barrage as a `raid_arc_barrage` event, and each shell that explodes as a `raid_arc_missile` event.
 
 ## Shotgun
 
@@ -523,7 +542,7 @@ alert, call and arrival as a `raid_arc_call` event.
 | `preferParentPropagation` | The same, for parts the game marks as preferring their parent. Armor keeps its own values. |
 | `ineffectiveShare` | A hit counts as ineffective when at most this share of its damage gets through. |
 | `maxFalloff` | Highest multiplier a firearm's distance curve can give. |
-| `largeArcBlastShare` | Share of a launcher round's damage that an ARC larger than the blast takes, on its frame. An estimate: at 0.7, a Rocketeer takes 10 Hullcracker rounds. Smaller ARCs take the full damage on every part. |
+| `largeArcBlastShare` | Share of a launcher round's damage that an ARC larger than the blast takes, on its frame. An estimate: at 0.7, a Rocketeer takes 10 Hullcracker rounds. Smaller ARCs take the full damage on every part. On a walking ARC the part the round hits takes its full damage instead. |
 | `meleeFrameShare` | Share of a melee hit's damage that an ARC's frame takes, before its `melee` resistance. An estimate: the server does not know which part the weapon struck. |
 
 Per ARC, `damage` in its own file:

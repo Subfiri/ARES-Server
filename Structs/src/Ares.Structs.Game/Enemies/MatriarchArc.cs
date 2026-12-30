@@ -52,7 +52,7 @@ public static class MatriarchArc
         "DA_EnemyType_Spearmint",
         QueenArc.Blackboard,
         ArcAttributeSets.ThreePartSets,
-        30000,
+        100000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [MatriarchMissiles.StateMachineClass] = MatriarchMissiles.States })
     {
         GroundAgent = GroundAgents.Giant,

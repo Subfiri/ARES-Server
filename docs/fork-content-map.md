@@ -1,0 +1,241 @@
+# Fork Content Map (Subfiri)
+
+![Subfiri/ARES-Server fork content map](fork-content-map.svg)
+
+_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (2,369 entries, **136 tiles updated** relative to `fork/main` `6c543ec4` / upstream `348ccdd5`). Status breakdown: `done`: 91, `almost`: 861, `working`: 354, `present`: 767, `missing`: 296._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
+
+This file is the fork-owned overlay tracking `Subfiri/ARES-Server` gameplay work, merged upstream PRs, active Wave #1–#4 / Wave #5 fork PRs and branches, merge-order stacks, verified `null`/absent game-data notes, paused cosmetic/UI extraction batches, and remaining upstream `Not implemented` gaps.
+
+It lives outside `docs/content-map/` so future upstream syncs never conflict with upstream's generated content-map files.
+
+- **Upstream sync base (`fork/main`):** `6c543ec4` (merged upstream `348ccdd5`)
+- **Snapshot date:** `2026-12-29`
+- **Upstream map:** [`docs/content-map/README.md`](content-map/README.md)
+
+## Merged Upstream PRs (Synced into `fork/main` `6c543ec4`)
+
+| PR | Merged | Summary |
+| --- | --- | --- |
+| [`#129`](https://github.com/NobodyByName/ARES-Server/pull/129) | `2026-12-28` | Add impact throwables and blast pushback |
+| [`#133`](https://github.com/NobodyByName/ARES-Server/pull/133) | `2026-12-28` | Let raiders ride the lifts of the maps |
+| [`#136`](https://github.com/NobodyByName/ARES-Server/pull/136) | `2026-12-28` | Describe every emote to the menus (63 missing emotes) |
+| [`#147`](https://github.com/NobodyByName/ARES-Server/pull/147) | `2026-12-28` | Keep walking ARCs out of landed extractors |
+| [`#157`](https://github.com/NobodyByName/ARES-Server/pull/157) | `2026-12-28` | List and inspect the game's packages (`MapRuleSources`) |
+| [`#429`](https://github.com/NobodyByName/ARES-Server/pull/429) | `2026-12-28` | Support Running Repair for shield rechargers |
+| [`#748`](https://github.com/NobodyByName/ARES-Server/pull/748) | `2026-12-29` | Let raiders put up barricades |
+| [`#752`](https://github.com/NobodyByName/ARES-Server/pull/752) | `2026-12-29` | Let raiders put up ziplines |
+| [`#754`](https://github.com/NobodyByName/ARES-Server/pull/754) | `2026-12-28` | Heal around a raider revived with Cloud of Renewal |
+| [`#765`](https://github.com/NobodyByName/ARES-Server/pull/765) | `2026-12-28` | Track and project `RoundsExtracted` for Codex player stats |
+| [`#766`](https://github.com/NobodyByName/ARES-Server/pull/766) | `2026-12-28` | Decode `FPartDamageEventCallback` as native delegate |
+| [`#774`](https://github.com/NobodyByName/ARES-Server/pull/774) | `2026-12-28` | Register `FEmbarkComponentSelection` in `ItemAssetSchemas.Natives` |
+| [`#778`](https://github.com/NobodyByName/ARES-Server/pull/778) | `2026-12-28` | Wire Crouched Stamina Regen character skill |
+
+## Active Fork PRs & Branches (Wave #1–#4 Live / Wave #5 Prep)
+
+| Fork PR / Branch | Commit | Summary & Honest Status |
+| --- | --- | --- |
+| `wave3/full-sync-base` | `6196c32c` | Full sync base merging `fork/main` (`6c543ec4`) + Wave #3 PRs (`#32`–`#41`) + skin catalog seam fixes |
+| [`#32`](https://github.com/Subfiri/ARES-Server/pull/32) | `a67596eb` | Avoid quick-use page 33 collision and instant same-asset swap |
+| [`#33`](https://github.com/Subfiri/ARES-Server/pull/33) | `a60f7735` | Keep installed mods on weapons when looting downed/dead players |
+| [`#34`](https://github.com/Subfiri/ARES-Server/pull/34) | `dbbae619` | Real post-raid journey summary and defeat inventory snapshot |
+| [`#35`](https://github.com/Subfiri/ARES-Server/pull/35) | `0e0c8e3c` | Full `ItemSkin` support, blueprint learning, equip and raid replication (21 weapon skin blueprints) |
+| [`#36`](https://github.com/Subfiri/ARES-Server/pull/36)–[`#37`](https://github.com/Subfiri/ARES-Server/pull/37), [`#42`](https://github.com/Subfiri/ARES-Server/pull/42)–[`#43`](https://github.com/Subfiri/ARES-Server/pull/43), [`#47`](https://github.com/Subfiri/ARES-Server/pull/47) | `130068ce`–`7620fa9f` | Bug Hunt #1–#5 core, host, and combat fixes |
+| [`#38`](https://github.com/Subfiri/ARES-Server/pull/38) | `5d6c5fcc` | Wire stun, smoke (350 cm, 20 s), and incendiary grenade cloud effects on detonation |
+| [`#39`](https://github.com/Subfiri/ARES-Server/pull/39) | `e731fafd` | Wire Trigger 'Nade detonation for Apollo — *Sparks Fly* |
+| [`#40`](https://github.com/Subfiri/ARES-Server/pull/40) | `e9245226` | Count *Armored Transports* door unlock interaction |
+| [`#41`](https://github.com/Subfiri/ARES-Server/pull/41) | `90a29feb` | Enable Apollo — *To The Skies* crashed ARC scans |
+| [`#44`](https://github.com/Subfiri/ARES-Server/pull/44) | `c068c24c` | Map script delegate signatures to `NativeLayout.Delegate` |
+| [`#45`](https://github.com/Subfiri/ARES-Server/pull/45) | `b0b8d918` | Server-side `TaggingGrenade` and `TetherGrenade` effects (**client visuals not yet connected**) |
+| [`#46`](https://github.com/Subfiri/ARES-Server/pull/46) | `17cd3b96` | Apply *Good As New* stamina regen multiplier while healing |
+| [`#48`](https://github.com/Subfiri/ARES-Server/pull/48) | `c7d47b53` | Deploy Emergency Smoke on lethal/DBNO shield break (Wave #4) |
+| [`#49`](https://github.com/Subfiri/ARES-Server/pull/49) | `16a99c58` | Trigger 'Nade vertical slice (`ThrowableReader` + `WorldTriggerNades`) |
+| [`#50`](https://github.com/Subfiri/ARES-Server/pull/50) | `06cfc417` | Vaporizer vertical slice with flying procedural lasers |
+| `feat/husk-graveyard` (`#124`) | `1ef8902b` | Husk Graveyard condition with stunning husk discharges via `CrashedArcs` |
+
+## Gameplay Areas Overlay
+
+### Deployables, Traps & Barriers
+
+| PR | State | Branch | Summary |
+| --- | --- | --- | --- |
+| [#141](https://github.com/NobodyByName/ARES-Server/pull/141) | `SUCCESS` | `feat/extract-deployable-traps` | `DeployableTrapReader` + `deployable-traps.json` for 11 remaining deployable traps |
+| [#174](https://github.com/NobodyByName/ARES-Server/pull/174) | `SUCCESS` | `feat/deployables-batch-1` | `Barricade`, `DoorBlocker`, `FlareTrap`, `Noisemaker`, `Deadline`, `WhiteFlag` definitions |
+| [#176](https://github.com/NobodyByName/ARES-Server/pull/176) | `SUCCESS` | `feat/traps-tesla-zipline` | `Tesla Coil`, `LaserTrap` variants, and `Zipline` definitions |
+| [#177](https://github.com/NobodyByName/ARES-Server/pull/177) | `SUCCESS` | `feat/firework-box-trap` | Extracted `RemoteTrap_FireworkBox` definitions |
+| [#749](https://github.com/NobodyByName/ARES-Server/pull/749) | `PENDING` | `feat/wire-firework-box-trap` | Wire health-triggered deployable traps (Firework Box) |
+| [#753](https://github.com/NobodyByName/ARES-Server/pull/753) | `PENDING` | `fix/extract-tesla-coil-trap` | Allow Tesla Coil trap without `Server_ActivationTriggerName` |
+| [#755](https://github.com/NobodyByName/ARES-Server/pull/755) | `PENDING` | `feat/extract-door-blocker` | Read Door Blocker items (`UDoorBlockerItem`) |
+| [#758](https://github.com/NobodyByName/ARES-Server/pull/758) | `PENDING` | `feat/laser-traps-lifecycle` | `WorldLaserTraps` lifecycle for 4 extracted laser traps |
+| [#759](https://github.com/NobodyByName/ARES-Server/pull/759) | `PENDING` | `fix/extract-timed-mine-fx-handle` | Register `FEmbarkFXHandle` to unblock `DA_Item_TimedMine_Explosive` |
+| [#762](https://github.com/NobodyByName/ARES-Server/pull/762) | `PENDING` | `feat/wire-tesla-coil-trap` | Wire Tesla Coil emitter trap with periodic zaps and self-damage |
+| [#763](https://github.com/NobodyByName/ARES-Server/pull/763) | `PENDING` | `feat/raid-world-timed-mines` | `WorldTimedMines` lifecycle for `DA_Item_TimedMine_Explosive` |
+| [#764](https://github.com/NobodyByName/ARES-Server/pull/764) | `PENDING` | `feat/world-door-blockers` | `WorldDoorBlockers` lifecycle for `DA_Item_DoorBlocker` |
+| [#767](https://github.com/NobodyByName/ARES-Server/pull/767) | `PENDING` | `feat/raid-world-remote-flare-trap` | `WorldRemoteFlareTraps` lifecycle for `DA_Item_Deployable_RemoteFlareTrap` |
+
+### Barricades & Ziplines
+
+| PR | State | Branch | Summary |
+| --- | --- | --- | --- |
+| [#123](https://github.com/NobodyByName/ARES-Server/pull/123) | `SUCCESS` | `feat/deployables-barricades-ziplines` | Barricades and placed ziplines actors, bunches, and tests |
+| [#748](https://github.com/NobodyByName/ARES-Server/pull/748) | `PENDING` | `feat/deployable-barricades-e2e` | Deployable barricades end-to-end (split from `#123`) |
+| [#752](https://github.com/NobodyByName/ARES-Server/pull/752) | `PENDING` | `feat/placed-ziplines-e2e` | Player-placed ziplines end-to-end in `RaidWorld` (split from `#123`) |
+
+### ARCs & Bosses
+
+| PR | State | Branch | Summary |
+| --- | --- | --- | --- |
+| [#132](https://github.com/NobodyByName/ARES-Server/pull/132) | `PENDING` | `feat/stationary-arcs-hydra-frigate` | Hydra stationary ARC |
+| [#151](https://github.com/NobodyByName/ARES-Server/pull/151) | `SUCCESS` | `fix/arc-retarget-after-down` | Drop unperceivable ARC targets and re-pick immediately |
+| [#169](https://github.com/NobodyByName/ARES-Server/pull/169) | `PENDING` | `feat/courier-monolith-rose` | Extracted `Courier`, `Monolith`, and `Rose` enemy definitions |
+| [#170](https://github.com/NobodyByName/ARES-Server/pull/170) | `SUCCESS` | `feat/vaporizer-snitch-onboarding` | Extracted `Vaporizer` and `Snitch Onboarding` definitions |
+| [#751](https://github.com/NobodyByName/ARES-Server/pull/751) | `PENDING` | `feat/matriarch-gas-flashbang-smoke` | Extracted Matriarch (`Spearmint`) gas, flashbang, and smoke definitions |
+| [#756](https://github.com/NobodyByName/ARES-Server/pull/756) | `PENDING` | `feat/raid-matriarch-special-attacks` | Matriarch gas, flashbang, and smoke attack state machines |
+| [#757](https://github.com/NobodyByName/ARES-Server/pull/757) | `PENDING` | `feat/vaporizer-raid-wiring` | Decoded Vaporizer specs and runtime wrapper (stacked on `#170`) |
+| [#766](https://github.com/NobodyByName/ARES-Server/pull/766) | `PENDING` | `fix/part-damage-event-callback` | Decode `FPartDamageEventCallback` as native delegate (unblocks `Bully` / `C_Tarragon_01`) |
+| [#768](https://github.com/NobodyByName/ARES-Server/pull/768) | `PENDING` | `feat/arc-laser-procedural` | Support procedural activation patterns on ARC lasers (e.g., Vaporizer `FocusedBeam`) |
+
+### Augment Skills & Abilities
+
+| PR | State | Branch | Summary |
+| --- | --- | --- | --- |
+| [#126](https://github.com/NobodyByName/ARES-Server/pull/126) | `SUCCESS` | `feat/remaining-augment-skills` | Combined Emergency Smoke, Running Repair, and Cloud of Renewal augment skills |
+| [#135](https://github.com/NobodyByName/ARES-Server/pull/135) | `SUCCESS` | `feat/augment-aux-grenade-slot` | Populate augment Auxiliary grenade slots in Host and Raid |
+| [#429](https://github.com/NobodyByName/ARES-Server/pull/429) | `PENDING` | `feat/running-repair` | Support Running Repair for shield rechargers |
+| [#750](https://github.com/NobodyByName/ARES-Server/pull/750) | `PENDING` | `feat/emergency-smoke` | Wire Emergency Smoke cloud trigger on shield break |
+| [#754](https://github.com/NobodyByName/ARES-Server/pull/754) | `PENDING` | `feat/cloud-of-renewal` | Support Cloud of Renewal healing cloud on revive |
+
+### Fallen Emperor Interior, World Lifts & Maps
+
+| PR | State | Branch | Summary |
+| --- | --- | --- | --- |
+| [#125](https://github.com/NobodyByName/ARES-Server/pull/125) | `DRAFT` / `PENDING` | `feat/fallen-emperor-interior` | Read loot, traversal, and power actors in placed levels |
+| [#133](https://github.com/NobodyByName/ARES-Server/pull/133) | `DRAFT` / `PENDING` | `feat/map-lifts-platforms` | Lifts and moving platforms foundation |
+| [#157](https://github.com/NobodyByName/ARES-Server/pull/157) | `SUCCESS` | `feat/extractor-map-rule-sources` | Support `MapRuleSources` in `inspect` command |
+| [#162](https://github.com/NobodyByName/ARES-Server/pull/162) | `SUCCESS` | `feat/practice-range-extract` | Support `PracticeRangeArray` level-instance map extraction |
+| [#166](https://github.com/NobodyByName/ARES-Server/pull/166) | `SUCCESS` | `feat/practice-range-extraction-details` | Practice Range metro extraction details and turret constants |
+| [#167](https://github.com/NobodyByName/ARES-Server/pull/167) | `SUCCESS` | `feat/fallen-emperor-hazards` | Fallen Emperor hazard definitions |
+| [#760](https://github.com/NobodyByName/ARES-Server/pull/760) | `PENDING` | `feat/fallen-emperor-raid-runtime` | Wire `LI_Walker_01_Int_04` trap and lift CDO defaults into Raid runtime |
+
+### Core Gameplay, Progression & Codex
+
+| PR | State | Branch | Summary |
+| --- | --- | --- | --- |
+| [#24](https://github.com/NobodyByName/ARES-Server/pull/24) | `SUCCESS` | `pr/raid-validation` | Configurable movement and shot validation |
+| [#40](https://github.com/NobodyByName/ARES-Server/pull/40) | `SUCCESS` | `fix/gunfire-shot-window` | Align bullet commit frame and widen shot match window |
+| [#43](https://github.com/NobodyByName/ARES-Server/pull/43) | `SUCCESS` | `fix/heavy-landing-unsettled` | Keep character unsettled while heavy landing ticks remain |
+| [#119](https://github.com/NobodyByName/ARES-Server/pull/119) | `SUCCESS` | `feat/raider-ammo-boxes` | Serve raider ammo boxes and android lids |
+| [#124](https://github.com/NobodyByName/ARES-Server/pull/124) | `SUCCESS` | `feat/husk-graveyard` | Enable Husk Graveyard condition with shocking husks |
+| [#127](https://github.com/NobodyByName/ARES-Server/pull/127) | `SUCCESS` | `feat/uncovered-caches` | Add Uncovered Caches condition and unstable cache lifecycle |
+| [#129](https://github.com/NobodyByName/ARES-Server/pull/129) | `SUCCESS` | `feat/remaining-throwables` | Timed stun, impact throwables, and blast pushback |
+| [#136](https://github.com/NobodyByName/ARES-Server/pull/136) | `SUCCESS` | `feat/appearance-missing-63` | Expose all 63 missing emotes in Raid and Host |
+| [#140](https://github.com/NobodyByName/ARES-Server/pull/140) | `SUCCESS` | `feat/remaining-core-gadgets` | Wire binoculars into `GadgetCatalog` with 10/s drain |
+| [#143](https://github.com/NobodyByName/ARES-Server/pull/143) | `SUCCESS` | `feat/birds-scared-by-impacts` | Scare birds on explosions, landings, and big impacts |
+| [#145](https://github.com/NobodyByName/ARES-Server/pull/145) | `SUCCESS` | `fix/pings-dead-raider-voice` | Dead-raider ping identity and non-squad global ping voice lines |
+| [#146](https://github.com/NobodyByName/ARES-Server/pull/146) | `SUCCESS` | `feat/tracker-rounds-mark` | Mark hit ARCs and players with Tracker Rounds (`TaggingTime`) |
+| [#147](https://github.com/NobodyByName/ARES-Server/pull/147) | `SUCCESS` | `feat/extractor-landing-damage-collision` | Landing damage and walking-ARC collision for extractors/probes |
+| [#148](https://github.com/NobodyByName/ARES-Server/pull/148) | `SUCCESS` | `feat/multiprobe-landing-knockback` | Knock back raiders and clear mines on MultiProbe capsule landing |
+| [#149](https://github.com/NobodyByName/ARES-Server/pull/149) | `SUCCESS` | `feat/fossilized-lightning-glow` | Attach Fossilized Lightning glow component when configured |
+| [#152](https://github.com/NobodyByName/ARES-Server/pull/152) | `SUCCESS` | `fix/raider-hatch-map-ping` | Resolve raider hatch targets for map pings |
+| [#153](https://github.com/NobodyByName/ARES-Server/pull/153) | `SUCCESS` | `feat/defeat-finalize-inventory` | Populate real loadout data on defeat (`ClientFinalizeInventory`) |
+| [#154](https://github.com/NobodyByName/ARES-Server/pull/154) | `SUCCESS` | `feat/incendiary-fire-spread` | Extracted incendiary fire-spread launcher definitions |
+| [#155](https://github.com/NobodyByName/ARES-Server/pull/155) | `SUCCESS` | `feat/extraction-finalize-inventory` | Populate real loadout data on extraction (`ClientFinalizeInventory`) |
+| [#156](https://github.com/NobodyByName/ARES-Server/pull/156) | `SUCCESS` | `feat/patrol-car-door` | Cover extracted patrol car door and weapon case open delay |
+| [#158](https://github.com/NobodyByName/ARES-Server/pull/158) | `SUCCESS` | `feat/harvester-core-shockwave` | Extracted Harvester Core venting and heat parameters |
+| [#159](https://github.com/NobodyByName/ARES-Server/pull/159) | `SUCCESS` | `feat/trigger-nade` | Trigger 'Nade remote detonation defaults |
+| [#160](https://github.com/NobodyByName/ARES-Server/pull/160) | `SUCCESS` | `feat/impact-blast-throwables` | Verified damaging impact grenades |
+| [#161](https://github.com/NobodyByName/ARES-Server/pull/161) | `SUCCESS` | `feat/homing-grenades` | Extracted homing, scatter, and comet grenade definitions |
+| [#163](https://github.com/NobodyByName/ARES-Server/pull/163) | `SUCCESS` | `feat/lure-tagging-grenades` | Lure, tagging, firecracker, and tether throwables |
+| [#164](https://github.com/NobodyByName/ARES-Server/pull/164) | `SUCCESS` | `feat/impact-push-throwables` | Snowball, VolcanicRock, and CrashPad throwables |
+| [#165](https://github.com/NobodyByName/ARES-Server/pull/165) | `SUCCESS` | `feat/cloud-gas-grenades` | Smoke and gas grenade definitions |
+| [#168](https://github.com/NobodyByName/ARES-Server/pull/168) | `SUCCESS` | `feat/heavy-fuze-pushback` | Heavy Fuze Grenade pushback and fuse definitions |
+| [#171](https://github.com/NobodyByName/ARES-Server/pull/171) | `SUCCESS` | `feat/world-loot-containers` | Extracted world loot container definitions |
+| [#172](https://github.com/NobodyByName/ARES-Server/pull/172) | `SUCCESS` | `feat/map-interactables-batch-1` | Terminal, breaker switch, and extraction point definitions |
+| [#173](https://github.com/NobodyByName/ARES-Server/pull/173) | `SUCCESS` | `feat/weapons-mods-batch-1` | Tracker Rounds weapon, Heavy Shield, and mod definitions |
+| [#175](https://github.com/NobodyByName/ARES-Server/pull/175) | `SUCCESS` | `feat/consumables-batch-1` | Extracted healing and stamina consumable definitions |
+| [#178](https://github.com/NobodyByName/ARES-Server/pull/178) | `SUCCESS` | `feat/gadgets-batch-3` | Camera, BasicCamera, MetalDetector, and integrated item definitions |
+| [#179](https://github.com/NobodyByName/ARES-Server/pull/179) | `SUCCESS` | `feat/gadgets-batch-2` | Photoelectric Cloak, Descender, FlameSpray, TetherGun, GrapplingHook definitions |
+| [#180](https://github.com/NobodyByName/ARES-Server/pull/180) | `SUCCESS` | `feat/augments-instruments-batch-1` | T3/T4 augment and instrument gadget definitions |
+| [#765](https://github.com/NobodyByName/ARES-Server/pull/765) | `PENDING` | `feat/rounds-extracted` | Track and project `RoundsExtracted` for Codex player stats |
+
+### Schemas & Extractor Fixes
+
+| PR | State | Branch | Summary |
+| --- | --- | --- | --- |
+| [#150](https://github.com/NobodyByName/ARES-Server/pull/150) | `SUCCESS` | `fix/schema-physics-spread` | Include `APreloadableEmbarkActor` native base in `ItemAssetSchemas.Natives` |
+| [#753](https://github.com/NobodyByName/ARES-Server/pull/753) | `PENDING` | `fix/extract-tesla-coil-trap` | Allow Tesla Coil trap without `Server_ActivationTriggerName` |
+| [#755](https://github.com/NobodyByName/ARES-Server/pull/755) | `PENDING` | `feat/extract-door-blocker` | Read Door Blocker items (`UDoorBlockerItem`) |
+| [#759](https://github.com/NobodyByName/ARES-Server/pull/759) | `PENDING` | `fix/extract-timed-mine-fx-handle` | Register `FEmbarkFXHandle` to unblock `DA_Item_TimedMine_Explosive` |
+| [#761](https://github.com/NobodyByName/ARES-Server/pull/761) | `PENDING` | `feat/constructable-gameplay-effect` | Support `ConstructableGameplayEffect` in `GameplayEffectSchemas` |
+| [#766](https://github.com/NobodyByName/ARES-Server/pull/766) | `PENDING` | `fix/part-damage-event-callback` | Decode `FPartDamageEventCallback` as native delegate (`NativeLayout.Delegate`) |
+
+## Recommended Merge Order / Stacking Map
+
+1. **Finalize inventory:** `#153 → #155` (defeat loadout finalization → extraction loadout finalization)
+2. **Fallen Emperor:** `#125` *(draft)* → `#760` → rebase `#167` (placed level actors → `LI_Walker_01_Int_04` Raid runtime defaults → hazard definitions)
+3. **Deployable traps stack:** `#141 → #749 / #753 / #755 / #758 / #759 / #762 / #763 / #764 / #767`
+   - Pairings: `#753 → #762` (Tesla Coil), `#755 → #764` (Door Blocker), `#759 → #763` (Timed Mine)
+4. **Matriarch special attacks:** `#751 → #756` (extracted gas/flashbang/smoke definitions → Raid attack state machines)
+5. **Vaporizer & ARC lasers:** `#170 → #757` (definitions → Raid runtime wrapper; pairs with `#768` procedural ARC laser activation patterns)
+6. **Bully weakpoints & enrage:** `#766 → Bully` (`FPartDamageEventCallback` delegate decoding unblocks `C_Tarragon_01` 4 leg chain destructions and head-break enrage trigger)
+7. **Split PR choices (pick one path, avoid double-merging):**
+   - Barricades & ziplines: `#123` (combined) vs `#748` + `#752` (split e2e)
+   - Augment skills: `#126` (combined) vs `#750` + `#754` + `#429` (split)
+
+## Verified `null` / Absent Game-Data Notes
+
+No constants are invented for absent or undecoded fields:
+
+- **`MatriarchSmoke` (`#751` / `#756`):** 4 fields remain `null` (`ProjectileRadius`, `MuzzleSpeed`, `CloudRadius`, `CloudDurationSeconds`) because `GA_Spearmint_Smoke` returned no CDO overrides. Smoke state activations emit `MuzzleSocket: null`, `HasBallisticData: false`, and `HasCloudData: false` without spawning a projectile or cloud.
+- **`Courier`, `Monolith`, `Rose` (`#169`):**
+  - `PerceptionRange` (`ConstructablePerceptionServiceConfig`) remains `null`.
+  - `BarrageCount` (`GA_Rose_Barrage` / `IntVector2`) was `null` in `#169` (later decoded as `Rose.BarrageCount=16` in fork README notes).
+  - `CooldownSeconds` (`GE_Monolith_SpiralMineCooldown` and `GE_Monolith_StunPlayer`) remains `null` in `#169`; `#761` adds `ConstructableGameplayEffect` support. `Rose.CooldownSeconds` is absent in `SM_Rose_BarrageCapability`.
+- **`SoundTrap` (`DA_Item_Deployable_SoundTrap`) & `WhiteFlag` (`DA_Item_WhiteFlag`) (`#141` / `#174`):** Absent/undecoded properties are left explicitly `null` (no invented defaults).
+- **`DA_HeavyDroneLaser_AI`:** Unmapped float fields remain undecoded pending verified layout.
+
+## Paused `/Game/Pioneer/` `DA_*` Cosmetic/UI Extraction Folders
+
+Extraction batch PRs for cosmetic/UI folders are currently paused (total: **97** open PRs):
+
+| Folder | Branch Pattern | Open PRs | Range |
+| --- | --- | ---: | --- |
+| `Items/Characters` | `items-characters-batch-*` | 14 | `#624`–`#747` |
+| `Characters/Assets` | `characters-assets-batch-*` | 15 | `#628`–`#744` |
+| `InventoryAssets/LoadoutFrames` | `inventory-loadoutframes-batch-*` | 32 | `#532`–`#745` |
+| `UI/MetaData` | `ui-metadata-batch-*` | 36 | `#460`–`#746` |
+
+## Remaining Upstream `Not implemented` Gaps
+
+Exact row counts scanned from `docs/content-map/categories/*.md` at upstream `8ba59a87` (**385** `Not implemented` entries total across 13 categories; 0 in `blueprints.md`, `items.md`, `traders-npcs.md`, `weapons-gear.md`, and `workshop.md`):
+
+| Category File | `Not implemented` | Notable Items / Fork Coverage |
+| --- | ---: | --- |
+| `outpost.md` | 121 | Outpost & Research Stations (not yet implemented) |
+| `codex.md` | 92 | Stats (`Rounds extracted` covered by `#765`), round history, rank, codex unlocks |
+| `appearance.md` | 63 | 63 missing emotes (covered by `#136`) |
+| `quests.md` | 27 | POI quest areas not yet tied to trader quests |
+| `world-objects.md` | 26 | Harvestable flora & miscellaneous interactive props |
+| `events.md` | 15 | Live events and event currencies |
+| `core-mechanics.md` | 12 | `Uncovered Caches` (`#127`), `Husk Graveyard` (`#124`), plus macro meta-systems: `Feats`, `Amplified research`, `Expeditions`, `Outpost`, `Projects`, `Trials`, `Store`, `Reward Pass`, `Codex`, `Mail` |
+| `maps.md` | 7 | `Inside the fallen Emperor` (`#125` / `#167` / `#760`), `Practice Range` (`#162` / `#166`), `Onboarding`, `Riventides Frigate Overcast` |
+| `arc-enemies.md` | 6 | `Snitch (Onboarding)` (`#170`), `Vaporizer` (`#170` / `#757`), `Hydra` (`#132`), `ARC Reclaimer`, `ARC Turbine`, `Frigate Cannon` |
+| `projects.md` | 6 | Sheltered Retreat, Trophy Display, Soul's Offering, Expedition project/reward/stash |
+| `store-reward-pass.md` | 6 | Raider Tokens & Reward Pass points |
+| `skill-tree-levels.md` | 4 | `Sure-Footed Scrambler` (steep-slope scrambling, still open); `Emergency Smoke` (`#126` / `#750`), `Running Repair` (`#126` / `#429`), `Cloud of Renewal` (`#126` / `#754`) |
+| `blueprints.md` | 0 | — |
+| `items.md` | 0 | — |
+| `traders-npcs.md` | 0 | — |
+| `weapons-gear.md` | 0 | — |
+| `workshop.md` | 0 | — |
+
+## CI & Lint Sweep Summary
+
+Live snapshot of all open PRs authored by `Subfiri` on `NobodyByName/ARES-Server`:
+
+| Metric | Count |
+| --- | ---: |
+| Total open PRs (`#24`–`#768`) | 641 |
+| Draft PRs (`#125`, `#133`) | 2 |
+| `SUCCESS` | 172 |
+| `PENDING` | 287 |
+| `FAILURE` | 182 |

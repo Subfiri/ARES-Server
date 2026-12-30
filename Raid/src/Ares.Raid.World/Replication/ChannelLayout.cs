@@ -77,6 +77,9 @@ public sealed class ChannelLayout
     // Channels the mines raiders put down share; a mine holds one while the client has it, and the nearest get them.
     private const int MineChannels = 48;
 
+    // Channels the barricades raiders put down share; a barricade holds one while the client has it, and the nearest get them.
+    internal const int BarricadeChannels = 32;
+
     // Channels the mines from buried loot share; few come up near each other.
     private const int BuriedMineChannels = 16;
 
@@ -122,16 +125,21 @@ public sealed class ChannelLayout
     /// <param name="bridgeLevers">Number of levers that move them.</param>
     /// <param name="supplyDepots">Number of supply depots.</param>
     /// <param name="birdFlocks">Number of flocks of birds.</param>
-    /// <param name="crashedArcs">Number of crashed ARC Couriers and Probes.</param>
+    /// <param name="crashedArcs">Number of wrecks that spawners put on the map.</param>
     /// <param name="landedProbes">Number of ARC Probes that land during the raid.</param>
     /// <param name="iceBlockers">Number of walls of ice.</param>
     /// <param name="powerStations">Number of power stations.</param>
-    /// <param name="signalDevices">Number of signal drop zones and relays.</param>
+    /// <param name="signalDevices">Number of signal drop zones, relays and buttons.</param>
+    /// <param name="lifts">Number of lifts.</param>
+    /// <param name="cloudHoles">Number of holes the Frigate leaves in the clouds.</param>
+    /// <param name="frigateDevices">Number of power cores and relays aboard the Frigate.</param>
+    /// <param name="frigateContainers">Number of loot containers aboard the Frigate.</param>
     public ChannelLayout(int globals, int doors, int ladders, int extractionPoints, int maxPlayers, int exploitAreas, int ziplines, int hatches,
         int probeConsoles = 0, int probeCapsules = 0, int bunkerDevices = 0, int bunkerConsoles = 0, int powerDevices = 0, int extractors = 0, int generators = 0,
         int lockers = 0, int harvesterBoxes = 0, int harvesterWeakPoints = 0, int beaconPanels = 0, int towerBoxes = 0, int husks = 0,
         int flashFreezes = 0, int flashFreezeLamps = 0, int questObjects = 0, int ziplineLaunchers = 0, int bridges = 0, int bridgeLevers = 0, int supplyDepots = 0,
-        int birdFlocks = 0, int crashedArcs = 0, int landedProbes = 0, int iceBlockers = 0, int powerStations = 0, int signalDevices = 0)
+        int birdFlocks = 0, int crashedArcs = 0, int landedProbes = 0, int iceBlockers = 0, int powerStations = 0, int signalDevices = 0, int lifts = 0, int cloudHoles = 0,
+        int frigateDevices = 0, int frigateContainers = 0)
     {
         Globals = new ChannelRange(FirstGlobal, globals);
         Doors = new ChannelRange(FirstDoor, doors);
@@ -157,7 +165,8 @@ public sealed class ChannelLayout
         Extractors = new ChannelRange(Carryables.End, extractors);
         Generators = new ChannelRange(Extractors.End, generators);
         Mines = new ChannelRange(Generators.End, MineChannels);
-        Lockers = new ChannelRange(Mines.End, lockers);
+        Barricades = new ChannelRange(Mines.End, BarricadeChannels);
+        Lockers = new ChannelRange(Barricades.End, lockers);
         HarvesterCore = new ChannelRange(Lockers.End, harvesterBoxes > 0 ? 1 : 0);
         HarvesterBoxes = new ChannelRange(HarvesterCore.End, harvesterBoxes);
         HarvesterWeakPoints = new ChannelRange(HarvesterBoxes.End, harvesterWeakPoints);
@@ -186,9 +195,17 @@ public sealed class ChannelLayout
         IceBlockers = new ChannelRange(Grenades.End, iceBlockers);
         PowerStations = new ChannelRange(IceBlockers.End, powerStations);
         SignalDevices = new ChannelRange(PowerStations.End, signalDevices);
+        Lifts = new ChannelRange(SignalDevices.End, lifts);
+        PlacedZiplines = new ChannelRange(Lifts.End, 3 * MostPlacedZiplines);
+        CloudHole = new ChannelRange(PlacedZiplines.End, cloudHoles);
+        FrigateDevices = new ChannelRange(CloudHole.End, frigateDevices);
+        FrigateContainers = new ChannelRange(FrigateDevices.End, frigateContainers);
     }
 
     private const int GrenadeChannels = 16;
+
+    // Most ziplines raiders put up that stand at once. Every client gets each of them, with a channel for either anchor and for the line.
+    internal const int MostPlacedZiplines = 32;
 
     /// <summary>Channel of an actor the raid's map condition adds (<see cref="Ares.Structs.Game.World.RoundConfiguration.Actors"/>).</summary>
     /// <param name="index">The actor's index, below the few channels there are before the doors'.</param>
@@ -258,6 +275,9 @@ public sealed class ChannelLayout
 
     /// <summary>The channels the mines raiders put down share.</summary>
     public ChannelRange Mines { get; }
+
+    /// <summary>The channels the barricades raiders put down share.</summary>
+    public ChannelRange Barricades { get; }
 
     /// <summary>The channels the clouds of gas share.</summary>
     public ChannelRange GasClouds { get; }
@@ -334,7 +354,7 @@ public sealed class ChannelLayout
     /// <summary>The map's flocks of birds, one channel each; none on a map without any.</summary>
     public ChannelRange BirdFlocks { get; }
 
-    /// <summary>The crashed ARC Couriers and Probes, one channel each; none in a raid without any.</summary>
+    /// <summary>The wrecks that spawners put on the map, one channel each; none in a raid without any.</summary>
     public ChannelRange CrashedArcs { get; }
 
     /// <summary>The ARC Probes that land during the raid, one channel each; none in a raid without any.</summary>
@@ -355,8 +375,23 @@ public sealed class ChannelLayout
     /// <summary>The map's power stations, one channel each.</summary>
     public ChannelRange PowerStations { get; }
 
-    /// <summary>The drop zones and relays of the map's signal circuits, one channel each.</summary>
+    /// <summary>The drop zones, relays and buttons of the map's signal circuits, one channel each.</summary>
     public ChannelRange SignalDevices { get; }
+
+    /// <summary>The map's lifts, one channel each with their buttons; none on a map without any.</summary>
+    public ChannelRange Lifts { get; }
+
+    /// <summary>The channels of the ziplines raiders put up: as many for the near anchors as for the far ones, then for the lines.</summary>
+    public ChannelRange PlacedZiplines { get; }
+
+    /// <summary>The hole the Frigate leaves in the clouds; none in a raid without it.</summary>
+    public ChannelRange CloudHole { get; }
+
+    /// <summary>The power cores aboard the Frigate, then their relay, one channel each; none in a raid without the ship.</summary>
+    public ChannelRange FrigateDevices { get; }
+
+    /// <summary>The loot containers aboard the Frigate, one channel each; none in a raid without it.</summary>
+    public ChannelRange FrigateContainers { get; }
 
     /// <summary>The place in the raid's player list of the player an observed-player channel belongs to.</summary>
     /// <param name="channel">Channel index.</param>

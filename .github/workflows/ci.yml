@@ -79,20 +79,23 @@ jobs:
           key: inspect-${{ runner.os }}-${{ hashFiles('**/.editorconfig', '**/*.DotSettings', '**/Directory.Build.*', 'Directory.Packages.props', 'global.json', '.config/dotnet-tools.json') }}-${{ github.sha }}
           restore-keys: inspect-${{ runner.os }}-${{ hashFiles('**/.editorconfig', '**/*.DotSettings', '**/Directory.Build.*', 'Directory.Packages.props', 'global.json', '.config/dotnet-tools.json') }}-
       # Rider/ReSharper inspections, hints included, must find nothing. Each finding becomes an annotation on its line.
-      # A cache made from other sources can cause findings that are not true, so those only count when a run without one
-      # has them too.
+      # A cache made from other sources can be wrong about who uses something. Only the rules that look at the whole solution
+      # ask that, their names end in ".Global". When there is nothing but such findings, they count only if a run without a
+      # cache, which takes several times as long, has them too.
       - name: Inspect code
         env:
           RESTORED_CACHE: ${{ steps.inspect-cache.outputs.cache-matched-key }}
         run: |
+          set -o pipefail
           dotnet tool restore
           inspect() {
             dotnet jb inspectcode ARES-Server.slnx --severity=HINT --no-build --format=Sarif --output=artifacts/inspections.sarif \
-              --caches-home="$RUNNER_TEMP/inspect-cache"
+              --caches-home="$RUNNER_TEMP/inspect-cache" | node tools/inspection-progress.mjs "$@"
             findings=$(jq '.runs[0].results | length' artifacts/inspections.sarif)
           }
-          inspect
-          if [[ "$findings" -gt 0 && -n "$RESTORED_CACHE" ]]; then
+          inspect ${RESTORED_CACHE:+--cached}
+          unsure=$(jq '[.runs[0].results[] | select(.ruleId | endswith(".Global"))] | length' artifacts/inspections.sarif)
+          if [[ "$findings" -gt 0 && "$findings" -eq "$unsure" && -n "$RESTORED_CACHE" ]]; then
             echo "$findings findings with the restored cache, looking again without it"
             rm -rf "$RUNNER_TEMP/inspect-cache"
             inspect
@@ -121,11 +124,12 @@ jobs:
       - *take-build-output
       - *unpack-build-output
       # The Host tests need a MongoDB replica set on 127.0.0.1:27017. Each test has its own database, so MongoDB
-      # needs its recommended open-file limit: with a default of 1024 it stops during the run.
+      # needs its recommended open-file limit: with a default of 1024 it stops during the run. Its data stays in memory:
+      # every write waits for the disk otherwise, and the runner's can take longer than the Host waits for an answer.
       - name: Start MongoDB
         run: |
           docker run --detach --name mongodb --publish 127.0.0.1:27017:27017 --ulimit nofile=64000:64000 \
-            mongo:8.0 --replSet rs0 --bind_ip_all
+            --tmpfs /data/db:size=4g mongo:8.0 --replSet rs0 --bind_ip_all --wiredTigerCacheSizeGB 1
           timeout 60 bash -c 'until docker exec mongodb mongosh --quiet --eval "db.adminCommand({ ping: 1 })"; do sleep 1; done'
           docker exec mongodb mongosh --quiet --eval 'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27017" }] })'
           timeout 60 bash -c 'until docker exec mongodb mongosh --quiet --eval "db.hello().isWritablePrimary" | grep -q true; do sleep 1; done'

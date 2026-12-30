@@ -35,8 +35,8 @@ namespace Ares.Common.Maps;
 /// <item><c>PLAC</c>: placement count; per placement the body index, cell index, blocked channels (uint32, bit n for
 /// channel n), translation (double vector), rotation, scale, surface type (byte), material slot count and the slots'
 /// surface types (bytes). Placement bounds are not stored; they are computed from the body when reading.</item>
-/// <item><c>DOOR</c>: count of the placements that are parts of doors or bridges that move; per part the placement index
-/// (rising), the name of the door's or bridge's actor and the kind of part (byte).</item>
+/// <item><c>DOOR</c>: count of the placements that are parts of doors, lifts or bridges that move; per part the placement
+/// index (rising), the name of the door's, lift's or bridge's actor and the kind of part (byte).</item>
 /// <item><c>HFLD</c>: tile count; per tile the cell index, origin (double vector), X spacing, Y spacing and height scale
 /// (float32), sample counts along X and Y, the int16 heights (X-fastest), the tile's surface type count (at most
 /// <see cref="HeightFieldTile.MaximumSurfaceTypes"/>) and surface types (bytes), then one byte per grid cell (X-fastest):

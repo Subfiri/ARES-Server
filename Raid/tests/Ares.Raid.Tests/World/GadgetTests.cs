@@ -330,7 +330,7 @@ public sealed class GadgetTests
     [Theory]
     [InlineData(50u)]
     [InlineData(80u)]
-    public void Moving_the_snap_hook_out_of_the_belt_while_it_is_drawn_or_in_hand_leaves_empty_hands(uint movedAt)
+    public void Moving_the_snap_hook_out_of_the_belt_while_it_is_drawn_or_in_hand_brings_the_gun_back(uint movedAt)
     {
         (RaidInventory inventory, RaidWeapons weapons, Dictionary<Guid, ulong> objects) = Prepare();
         weapons.Apply(new WeaponInput(30, 0, 0, 0), objects);
@@ -341,10 +341,14 @@ public sealed class GadgetTests
         Assert.True(inventory.Apply(ShieldTests.Swap(inventory.Belt, 0, inventory.Backpack, 6)));
         weapons.Apply(new WeaponInput(movedAt, 0, Hook, 1), objects);
         Assert.NotEqual(version, weapons.Version);
-        weapons.Apply(new WeaponInput(120, 0, Hook, 1), objects);
-        Assert.False(weapons.Armed);
+        for (uint frame = movedAt + 1; frame <= 120; frame++)
+        {
+            weapons.Apply(new WeaponInput(frame, 0, Hook, 1), objects);
+        }
+
+        Assert.True(weapons.Armed);
         Assert.False(weapons.HoldsFrames(120));
-        Assert.Equal((WeaponProtocol.EquipPhaseIdle, WeaponProtocol.UnarmedHandle, WeaponProtocol.NoItemHandle, WeaponProtocol.FirstWeaponSlot),
+        Assert.Equal((WeaponProtocol.EquipPhaseIdle, WeaponProtocol.FirstWeaponSlot, WeaponProtocol.NoItemHandle, WeaponProtocol.FirstWeaponSlot),
             Switch(weapons.Variables(120, objects)));
         Assert.DoesNotContain(weapons.Variables(120, objects), variable => variable.DescriptorId == QuickItemProtocol.ItemNodeDescriptor);
         Assert.Equal(12, Assert.Single(weapons.EmptyItemSlots(120)).Slot);

@@ -45,12 +45,34 @@ public static class HuskClasses
 {
     private const string Folder = "/Game/Pioneer/Interactables/LootActivity/";
 
-    /// <summary>Packages of the wrecks' Blueprints: a Rocketeer, a Wasp, a pile of both and a Baron's head.</summary>
-    public static IReadOnlyList<string> Blueprints { get; } =
-        [$"{Folder}BP_ARCHusk_Medium_WA", $"{Folder}BP_ARCHusk_Small_WA", $"{Folder}BP_HuskPile", "/Game/Pioneer/Items/LootSpawners/SpacerTech/BP_Husk_BaronHead_WA"];
+    /// <summary>Package of the Blueprint of a Rocketeer's wreck.</summary>
+    public const string Rocketeer = $"{Folder}BP_ARCHusk_Medium_WA";
 
-    /// <summary>Tags of what is inside: that of a Rocketeer, of a Wasp and of any other wreck.</summary>
-    public static IReadOnlyList<string> LootTypes { get; } = ["Loot.Activity.Husk.Rocketeer", "Loot.Activity.Husk.Wasp", "Loot.Activity.Husk"];
+    /// <summary>Package of the Blueprint of a Wasp's wreck.</summary>
+    public const string Wasp = $"{Folder}BP_ARCHusk_Small_WA";
+
+    /// <summary>Package of the Blueprint of a Rocketeer's wreck that shocks whoever comes close. Only spawners have it.</summary>
+    public const string StunningRocketeer = $"{Folder}BP_StunningHuskMedium_WA_01";
+
+    /// <summary>Package of the Blueprint of a Wasp's wreck that shocks whoever comes close. Only spawners have it.</summary>
+    public const string StunningWasp = $"{Folder}BP_StunningHuskSmall_WA";
+
+    /// <summary>Packages of the Blueprints of the wrecks the maps place: a Rocketeer, a Wasp, a pile of both and a Baron's head.</summary>
+    public static IReadOnlyList<string> Blueprints { get; } =
+        [Rocketeer, Wasp, $"{Folder}BP_HuskPile", "/Game/Pioneer/Items/LootSpawners/SpacerTech/BP_Husk_BaronHead_WA"];
+
+    /// <summary>Tags of what is inside: that of a Rocketeer, of a Wasp, of any other wreck, and of the two that shock.</summary>
+    public static IReadOnlyList<string> LootTypes { get; } =
+        ["Loot.Activity.Husk.Rocketeer", "Loot.Activity.Husk.Wasp", "Loot.Activity.Husk", "Loot.Activity.Husk.Stunning.Rocketeer", "Loot.Activity.Husk.Stunning.Wasp"];
+
+    /// <summary>Whether a class is one of the wrecks that shock whoever comes close.</summary>
+    /// <param name="type">Class path.</param>
+    /// <returns>True when it is.</returns>
+    public static bool IsStunning(string type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        return type.StartsWith($"{StunningRocketeer}.", StringComparison.Ordinal) || type.StartsWith($"{StunningWasp}.", StringComparison.Ordinal);
+    }
 
     /// <summary>Class whose replication layout a wreck uses: its Blueprint adds no replicated member.</summary>
     public const string HuskClass = ClassPaths.SimpleLootActivity;

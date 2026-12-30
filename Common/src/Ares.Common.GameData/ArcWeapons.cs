@@ -53,7 +53,7 @@ public sealed class ArcWeapons
     internal static void Check(string where, ArcWeapon weapon, int parts)
     {
         if (weapon.CapabilityId < 0 || weapon.PartIds.Count == 0 || weapon.PartIds.Any(part => part < 0 || part >= parts)
-            || !weapon.Muzzles.Select(muzzle => muzzle.PartId).SequenceEqual(weapon.PartIds))
+            || (weapon.Barrage is null && !weapon.Muzzles.Select(muzzle => muzzle.PartId).SequenceEqual(weapon.PartIds)))
         {
             throw Invalid($"{where} needs a capability id of zero or more, parts among its ARC's parts and a muzzle per part, in part order");
         }
@@ -78,6 +78,12 @@ public sealed class ArcWeapons
         if (weapon.Mortar is { } mortar && !Valid(mortar))
         {
             throw Invalid($"{where} needs a shell blast with a radius and falloff keys in order, angles with the steepest below 90 degrees, a shell radius, no negative count of traces, and grenades, if any, with times, angles and speeds in order");
+        }
+
+        // A barrage comes from other parts than those that find its places.
+        if (weapon.Barrage is { } barrage && (!Valid(barrage) || weapon.Muzzles.Count == 0 || weapon.Muzzles.Any(muzzle => muzzle.PartId < 0 || muzzle.PartId >= parts)))
+        {
+            throw Invalid($"{where} needs a shell blast with a radius and falloff keys in order, muzzles on its ARC's parts, a grid with rows, columns and a size, no negative time or distance, and players in reach");
         }
 
         if (weapon.Pellets is { Valid: false })
@@ -116,6 +122,13 @@ public sealed class ArcWeapons
     private static bool Valid(ArcMortar mortar) =>
         ArcExplosionSets.Valid(mortar.Area) && Positive(mortar.ShellRadius) && mortar is { Traces: >= 0, Angles.Count: > 0, MaxDegrees: > 0 and < 90 }
         && mortar.Angles.All(double.IsFinite) && (mortar.Scatter is null || Valid(mortar.Scatter)) && (mortar.Lob is null || Valid(mortar.Lob));
+
+    private static bool Valid(ArcBarrage barrage) =>
+        ArcExplosionSets.Valid(barrage.Area) && barrage is { Columns: > 0, Rows: > 0, Players: { MinDownDegrees: >= 0, MaxDownDegrees: <= 90 } players }
+        && Positive(barrage.CellSize) && NonNegative(barrage.Jitter) && NonNegative(barrage.ClusterRadius) && NonNegative(barrage.CentreOffset)
+        && NonNegative(barrage.WarningInterval) && NonNegative(barrage.WarningSeconds) && NonNegative(barrage.ShotInterval) && NonNegative(barrage.RowInterval)
+        && Positive(players.Radius) && players.MaxDownDegrees > players.MinDownDegrees && NonNegative(players.Lift) && NonNegative(players.CoverDistance)
+        && Positive(players.Interval) && NonNegative(players.AgainSeconds);
 
     private static bool Valid(ArcLob lob) =>
         lob.IndoorAngles.Count > 0 && lob.IndoorAngles.All(static angle => angle is > 0 and < 90) && NonNegative(lob.FlightBias) && Positive(lob.LeadSpeed)

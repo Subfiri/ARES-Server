@@ -37,6 +37,16 @@ public sealed class ItemTraitsTests
             expected[index] = item.ItemClass;
         }
 
+        foreach ((ushort index, BarricadeDefinition barricade) in TestGameData.Items.Barricades)
+        {
+            expected[index] = barricade.ItemClass;
+        }
+
+        foreach (DeployableZiplineDefinition zipline in TestGameData.Data.Items.DeployableZiplines)
+        {
+            expected[checked((ushort)TestGameData.Data.Items.ByTechnicalName[zipline.TechnicalName].UsableIndex)] = zipline.ItemClass;
+        }
+
         foreach (ushort index in TestGameData.Items.Mines.Keys)
         {
             expected[index] = TestGameData.Items.Carried[index].ItemClass;
@@ -67,6 +77,21 @@ public sealed class ItemTraitsTests
             expected[checked((ushort)TestGameData.Data.Items.ByTechnicalName[camera.TechnicalName].UsableIndex)] = camera.ItemClass;
         }
 
+        foreach (ItemDefinition item in TestGameData.Data.Items.GadgetItems.Where(gadget => gadget.Descender is not null).Select(gadget => TestGameData.Data.Items.ByTechnicalName[gadget.TechnicalName]))
+        {
+            expected[checked((ushort)item.UsableIndex)] = item.ItemClass;
+        }
+
+        foreach (HealthSprayDefinition spray in TestGameData.Data.Items.HealthSprays)
+        {
+            expected[checked((ushort)TestGameData.Data.Items.ByTechnicalName[spray.TechnicalName].UsableIndex)] = spray.ItemClass;
+        }
+
+        foreach (FlameSprayDefinition spray in TestGameData.Data.Items.FlameSprays)
+        {
+            expected[checked((ushort)TestGameData.Data.Items.ByTechnicalName[spray.TechnicalName].UsableIndex)] = spray.ItemClass;
+        }
+
         Assert.NotEmpty(TestGameData.Items.HealingItems);
         Assert.NotEmpty(TestGameData.Items.Mines);
         Assert.Equal(expected.OrderBy(entry => entry.Key), TestGameData.Items.HeldItemClasses.OrderBy(entry => entry.Key));
@@ -88,17 +113,7 @@ public sealed class ItemTraitsTests
     public void Only_carried_weapons_and_shields_get_a_mod_container_of_their_mod_slot_count()
     {
         Dictionary<int, int> modSlots = [];
-        // The game's own slot queries leave out these carried items: the Blizzard event keys, the Outpost furniture
-        // recipes and the item skin recipes (item type tags below Misc and Recipe that the queries exclude).
-        ItemDefinition[] placeable = [.. TestGameData.Items.Definitions.CarriedItems.Where(item => Allowed(item.AssetId))];
-        Assert.Equal(
-            [
-                "DA_Item_OutpostFurnitureRecipe_AntiqueItalianSofa_01_A", "DA_Item_OutpostFurnitureRecipe_CastIronStove", "DA_Item_Recipe_ItemSkin_Fulgurite",
-                "DA_Item_Recipe_ItemSkin_RustScrape", "DA_Item_Recipe_ItemSkin_Theraphosa", "DA_Item_Salvage_BlizzardKeyItem",
-                "DA_Item_Salvage_BlizzardKeyItem_Expired",
-            ],
-            TestGameData.Items.Definitions.CarriedItems.Except(placeable).Select(item => item.TechnicalName).Order(StringComparer.Ordinal));
-        foreach (ItemDefinition carried in placeable)
+        foreach (ItemDefinition carried in TestGameData.Items.Definitions.CarriedItems)
         {
             RaidInventory inventory = new(TestGameData.Items, Placed(carried.AssetId));
             foreach (ContainerItem item in inventory.Containers.SelectMany(container => container.Items).OfType<ContainerItem>())
@@ -201,7 +216,8 @@ public sealed class ItemTraitsTests
 
         Assert.Equal([.. TestGameData.Items.Definitions.CarriedItems.Select(item => item.UsableIndex)
             .Where(index => index == TestGameData.Items.SnapHookIndex || index == TestGameData.Items.GrapplingHookIndex || TestGameData.Items.HealingItems.ContainsKey(checked((ushort)index))
-                || TestGameData.Items.Mines.ContainsKey(checked((ushort)index)) || TestGameData.Items.Gadgets.ContainsKey(checked((ushort)index)) || TestGameData.Items.Traits.Of(index) is { Beacon: not null } or { Detector: not null } or { Camera: not null } or { Throwable: not null })], quick);
+                || TestGameData.Items.Mines.ContainsKey(checked((ushort)index)) || TestGameData.Items.Barricades.ContainsKey(checked((ushort)index)) || TestGameData.Items.Gadgets.ContainsKey(checked((ushort)index)) || TestGameData.Items.Traits.Of(index) is { Beacon: not null } or { Detector: not null } or { Camera: not null } or { Throwable: not null } or { Descender: not null }
+                    or { Spray: not null } or { Flame: not null } or { Zipline: not null })], quick);
     }
 
     // Moves the loot item into the first loadout, backpack or belt slot that takes it.
@@ -211,8 +227,6 @@ public sealed class ItemTraitsTests
         || inventory.Apply(ShieldTests.Swap(loot, 0, inventory.Belt, 0));
 
     private static ContainerItem Item(int usableIndex) => new(checked((ushort)usableIndex), Guid.NewGuid(), 1, 1);
-
-    private static bool Allowed(long asset) => s_branches.Any(branch => AllowedIn(branch, asset));
 
     private static bool AllowedIn(long branch, long asset) => ((SingleItemSlot)TestGameData.Items.Definitions.ByAsset[
         TestGameData.Items.Definitions.Container(TestGameData.Loadout.StandardFrameAssetId, branch).SlotAssetId].SlotConfig!).AllowedSlotAssetIds.Contains(asset);

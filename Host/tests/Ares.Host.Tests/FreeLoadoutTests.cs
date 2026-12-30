@@ -148,6 +148,7 @@ public sealed class FreeLoadoutTests
         AssertSameLoadout(before.Loadout, store.Inventory.Loadout);
         Assert.Equal(before.Experience + 100, store.Inventory.Experience);
         Assert.Equal(before.KnownRaidsPlayed + 1, store.Inventory.RaidsPlayed);
+        Assert.Equal(before.KnownRaidsExtracted, store.Inventory.KnownRaidsExtracted);
     }
 
     [Fact]
@@ -180,6 +181,7 @@ public sealed class FreeLoadoutTests
         Assert.Contains(store.Inventory.Stash.Items, item => item.InstanceId == extractedId && item.Quantity == 25);
         Assert.Equal(before.Experience + 250, store.Inventory.Experience);
         Assert.Equal(before.KnownRaidsPlayed + 1, store.Inventory.RaidsPlayed);
+        Assert.Equal(before.KnownRaidsExtracted + 1, store.Inventory.RaidsExtracted);
     }
 
     [Fact]
@@ -213,6 +215,7 @@ public sealed class FreeLoadoutTests
         Assert.DoesNotContain(store.Inventory.Stash.Items, item => item.InstanceId == overflowId);
         Assert.Equal(before.Experience + 150, store.Inventory.Experience);
         Assert.Equal(before.KnownRaidsPlayed + 1, store.Inventory.RaidsPlayed);
+        Assert.Equal(before.KnownRaidsExtracted + 1, store.Inventory.RaidsExtracted);
     }
 
     [Fact]

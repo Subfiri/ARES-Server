@@ -53,6 +53,12 @@ public sealed class ArcBulletFlightTests
 
         ArcBulletContact passed = Assert.NotNull(Shot().Advance(double.PositiveInfinity, [Player(s_feet), near with { Status = PlayerStateStatus.Dbno }]));
         Assert.Equal(Target, passed.Target);
+
+        // Where ARCs go on at downed players, their bullets reach them too, but no dead or hidden one.
+        ArcSensedPlayer hunted = near with { Status = PlayerStateStatus.Dbno, HuntedDowned = true };
+        Assert.Equal(2UL, Assert.NotNull(Shot().Advance(double.PositiveInfinity, [Player(s_feet), hunted])).Target);
+        Assert.Equal(Target, Assert.NotNull(Shot().Advance(double.PositiveInfinity, [Player(s_feet), hunted with { Status = PlayerStateStatus.Dead }])).Target);
+        Assert.Equal(Target, Assert.NotNull(Shot().Advance(double.PositiveInfinity, [Player(s_feet), hunted with { Covered = true }])).Target);
     }
 
     [Fact]

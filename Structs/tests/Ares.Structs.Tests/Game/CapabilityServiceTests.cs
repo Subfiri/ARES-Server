@@ -122,6 +122,44 @@ public sealed class CapabilityServiceTests
         Assert.Throws<InvalidPacketException>(() => CapabilityService.TargetLocation(capability, new Vector3D(double.NaN, 0, 0)));
     }
 
+    [Theory]
+    [InlineData(0, CapabilityTargetEventType.Warning, 196)]
+    [InlineData(0, CapabilityTargetEventType.Shot, 199)]
+    [InlineData(5, CapabilityTargetEventType.Shot, 207)]
+    public void A_target_event_names_its_capability_what_happens_and_the_whole_place(byte capability, CapabilityTargetEventType type, int bits)
+    {
+        ActorFieldPayload call = CapabilityService.TargetEvent(capability, type, s_targetLocation);
+        Assert.Equal((CapabilityService.TargetEventField, bits), (call.Index, call.PayloadBits));
+        Assert.Equal((capability, type, s_targetLocation), CapabilityService.ReadTargetEvent(call));
+    }
+
+    [Fact]
+    public void A_barrage_has_a_middle_and_an_end_to_its_warnings()
+    {
+        ActorFieldPayload centre = CapabilityService.EffectCentre(0, s_targetLocation);
+        Assert.Equal((CapabilityService.EffectCentreField, 194), (centre.Index, centre.PayloadBits));
+        Assert.Equal(((byte)0, s_targetLocation), CapabilityService.ReadEffectCentre(centre));
+        Assert.Throws<InvalidPacketException>(() => CapabilityService.ReadTargetLocation(centre));
+        Assert.Equal((CapabilityService.WarningsOverField, "00", 1L), Hex(CapabilityService.WarningsOver(0)));
+        Assert.Equal((CapabilityService.WarningsOverField, "0b00", 9L), Hex(CapabilityService.WarningsOver(5)));
+    }
+
+    [Fact]
+    public void The_calls_of_the_service_are_numbered_by_name()
+    {
+        string[] calls =
+        [
+            "Multicast_MultiStagedTargetEventWindupsFinished", "Multicast_ProceduralActivation", "Multicast_MultiStagedTargetEvent", "Multicast_CustomCapabilityActivationEvent",
+            "Multicast_MultiStagedTargetEvent_WithLocation", "Multicast_MultiStagedEffectCentre",
+        ];
+
+        string[] sorted = [.. calls.Select(call => call.ToLowerInvariant()).Order(StringComparer.Ordinal)];
+        Assert.Equal(
+            [CapabilityService.CustomActivationField, CapabilityService.EffectCentreField, CapabilityService.TargetEventField, CapabilityService.WarningsOverField,
+                CapabilityService.ProceduralActivationField],
+            new[] { calls[3], calls[5], calls[4], calls[0], calls[1] }.Select(call => CapabilityService.CustomActivationField + Array.IndexOf(sorted, call.ToLowerInvariant())));
+    }
+
     [Fact]
     public void Malformed_calls_are_refused()
     {

@@ -58,10 +58,10 @@ internal class ScriptedRaiders
         return player;
     }
 
-    public void Press(ScriptedPlayer player, ulong target)
+    public void Press(ScriptedPlayer player, ulong target, int request = PendulumInput.PressRequest)
     {
         uint frame = _frames[player];
-        player.Input(frame, frame + 3, target, focus: target, position: _places[player]);
+        player.Input(frame, frame + 3, target, focus: target, position: _places[player], request: request);
         player.Input(frame, frame + 6, position: _places[player]);
         _frames[player] = frame + 6;
     }

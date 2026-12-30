@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Ares.GameDataExtract.Items;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Properties;
@@ -8,6 +9,7 @@ using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.Scripts;
 
 namespace Ares.GameDataExtract.Tests;
 
@@ -234,8 +236,123 @@ public sealed class ItemReaderTests
         Assert.Equal([2, 4], stored.Apertures);
     }
 
-    private static ItemSources Sources() =>
-        new(new PackageCache(_ => null, _ => null), AssetRegistry.Parse(SyntheticLootScripts.EmptyRegistry()), ScriptLayouts.Current);
+    [Theory]
+    [InlineData("UGadgetItem", 50, 10, false, true)]
+    [InlineData("UBinocularItem", 50, 10, false, true)]
+    [InlineData("UCameraItem", 0, 0, false, true)]
+    [InlineData("UGrapplingHookItem", 50, 0, false, true)]
+    [InlineData("UMetalDetectorItem", 20, 1.25, false, true)]
+    [InlineData("UPoweredDescenderGadgetItem", 50, 12.5, true, true)]
+    [InlineData("USnaphookItem", 50, 0, false, true)]
+    [InlineData("UTetherLauncherGadget", 60, 0, false, false)]
+    public void A_gadget_takes_what_its_script_class_sets_for_the_members_it_does_not_store(
+        string scriptClass, double activationCost, double continuousCost, bool useActivationDelay, bool consumesCost)
+    {
+        Assert.Equal(new GadgetItemDefinition("DA_Gadget", "BP_Gadget_C", activationCost, continuousCost, null, false, useActivationDelay, 0.35, consumesCost),
+            GadgetItemReader.Definition(Sources(), "DA_Gadget", "BP_Gadget_C", scriptClass, UntypedBag.Of([]), null));
+    }
+
+    [Fact]
+    public void Gadget_members_replace_the_defaults_of_the_script_class()
+    {
+        PropertyBag values = UntypedBag.Of(new Dictionary<string, object>
+        {
+            ["ActivationCost"] = 55.0,
+            ["ContinuousCost"] = 15.0,
+            ["bUseDynamicActivationCost"] = true,
+            ["bUseActivationDelay"] = true,
+            ["ActivationDelay"] = 0.2,
+            ["bShouldAutomaticallyConsumeActivationCost"] = true,
+            ["bCancelAbilityOnStopUse"] = true,
+            ["bStopUsingItemWhenAbilityEnds"] = false,
+        });
+
+        Assert.Equal(new GadgetItemDefinition("DA_Gadget", "BP_Gadget_C", 55, 15, "GA_Gadget_C", true, true, 0.2, true, true, false),
+            GadgetItemReader.Definition(Sources(), "DA_Gadget", "BP_Gadget_C", "UTetherLauncherGadget", values, "GA_Gadget_C"));
+    }
+
+    [Fact]
+    public void A_Powered_Descender_takes_its_thrust_from_its_class_and_its_wear_from_its_asset()
+    {
+        Assert.Equal(PoweredDescender.Default, GadgetItemReader.Descender(Sources(), UntypedBag.Of([]), UntypedBag.Of([])));
+        PropertyBag values = UntypedBag.Of(new Dictionary<string, object>
+        {
+            ["BaseUpwardsVelocity"] = 1400.0,
+            ["MaxUpwardsVelocity"] = 1900.0,
+            ["UpwardsVelocityIncrement"] = 200.0,
+            ["SlowRampVelocityThreshold"] = -60.0,
+            ["SlowRampMultiplier"] = 0.2,
+            ["SidewaysVelocityIncrement"] = 100.0,
+        });
+        Assert.Equal(new PoweredDescender(1400, 1900, 200, -60, 0.2, 100, 0.005),
+            GadgetItemReader.Descender(Sources(), values, UntypedBag.Of(new Dictionary<string, object> { ["DurabilityConsumedPerSecondWhileUsed"] = 0.005 })));
+    }
+
+    [Fact]
+    public void A_spray_takes_its_healing_from_its_class_and_its_wear_from_its_asset()
+    {
+        ImmutableArray<SprayBall> balls = [new(new Vector3D(25, 0, 0), 36)];
+        Assert.Equal(new HealthSprayDefinition("DA_Spray", "BP_Spray_C", 1, 0.1, 0, 0, false, false, true, new SprayReach(110, 60, 2.5, balls)),
+            HealthSprayReader.Definition(Sources(), "DA_Spray", "BP_Spray_C", UntypedBag.Of([]), UntypedBag.Of([]), balls));
+
+        PropertyBag values = UntypedBag.Of(new Dictionary<string, object>
+        {
+            ["DamagePerApplication"] = -2.0,
+            ["HealingEffectPeriod"] = 0.5,
+            ["bWalkOnPrimaryUse"] = true,
+            ["bBlockSprintDuringPrimaryUse"] = false,
+            ["SprayCollisionForwardsOffset"] = 90.0,
+            ["SprayCollisionScale"] = 3.0,
+        });
+        PropertyBag asset = UntypedBag.Of(new Dictionary<string, object>
+        {
+            ["DurabilityConsumedPerSecondWhileUsed"] = 0.066,
+            ["DurabilityConsumedPerSecondWhileSecondaryUsed"] = 0.05,
+        });
+        Assert.Equal(new HealthSprayDefinition("DA_Spray", "BP_Spray_C", 2, 0.5, 0.066, 0.05, true, false, false, new SprayReach(90, 60, 3, balls)),
+            HealthSprayReader.Definition(Sources(), "DA_Spray", "BP_Spray_C", values, asset, balls));
+
+        PropertyBag walled = UntypedBag.Of(new Dictionary<string, object> { ["bLimitFromCollision"] = true });
+        Assert.Throws<InvalidDataException>(() => HealthSprayReader.Definition(Sources(), "DA_Spray", "BP_Spray_C", walled, asset, balls));
+    }
+
+    [Fact]
+    public void The_defaults_of_every_gadget_script_class_are_known() =>
+        Assert.Equal(ScriptTypes.ByName.Keys.Where(name => ScriptLayouts.Current.Derives(name, "UGadgetItem")).Order(StringComparer.Ordinal),
+            GadgetItemDefaults.ByScriptClass.Keys.Order(StringComparer.Ordinal));
+
+    [Fact]
+    public void A_spray_that_burns_needs_an_effect_that_lasts_walls_that_stop_it_and_parts_to_hit()
+    {
+        ImmutableArray<SprayBall> balls = [new(new Vector3D(25, 0, 0), 36)];
+        BurningEffect burn = BurningEffects.ExploitArea;
+        PropertyBag asset = UntypedBag.Of(new Dictionary<string, object> { ["DurabilityConsumedPerSecondWhileUsed"] = 0.05 });
+        Assert.Equal(new FlameSprayDefinition("DA_Fire", "BP_Fire_C", burn, 0.05, false, true, new SprayReach(110, 60, 4.5, balls), balls),
+            Read(new Dictionary<string, object> { ["SprayCollisionScale"] = 4.5 }, burn));
+
+        Assert.Throws<InvalidDataException>(() => Read(new Dictionary<string, object> { ["bLimitFromCollision"] = false }, burn));
+        Assert.Throws<InvalidDataException>(() => Read(new Dictionary<string, object> { ["bTargetParts"] = false }, burn));
+        Assert.Throws<InvalidDataException>(() => Read([], BurningEffects.Fire));
+        return;
+
+        FlameSprayDefinition Read(Dictionary<string, object> values, BurningEffect effect) =>
+            FlameSprayReader.Definition(Sources(), "DA_Fire", "BP_Fire_C", UntypedBag.Of(values), asset, effect, balls, balls);
+    }
+
+    [Fact]
+    public void A_gadget_of_an_unknown_script_class_does_not_take_the_defaults_of_its_parent()
+    {
+        ScriptLayouts layouts = new(
+            new Dictionary<string, ScriptTypeDefinition>(ScriptTypes.ByName) { ["UNewCameraItem"] = new("UNewCameraItem", "UCameraItem", []) },
+            ScriptTypes.Enums);
+
+        Assert.Contains("UNewCameraItem",
+            Assert.Throws<InvalidDataException>(() => GadgetItemReader.Definition(Sources(layouts), "DA_New", "BP_New_C", "UNewCameraItem", UntypedBag.Of([]), null)).Message,
+            StringComparison.Ordinal);
+    }
+
+    private static ItemSources Sources(ScriptLayouts? layouts = null) =>
+        new(new PackageCache(_ => null, _ => null), AssetRegistry.Parse(SyntheticLootScripts.EmptyRegistry()), layouts ?? ScriptLayouts.Current);
 
     private static GameplayTagQuery Query(string[] tags, byte[] tokens)
     {

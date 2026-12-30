@@ -15,7 +15,7 @@ public sealed class CometArcTests
         Assert.Equal(ArcDebrisList.DescriptorId, Descriptor(s_comet.DebrisSlot));
         Assert.Equal(ArcAiState.DescriptorId, Descriptor(s_comet.AiStateSlot));
         Assert.Equal(ArcAnimations.DescriptorId, Descriptor(CometArc.AnimationsSlot));
-        Assert.Equal(ArcGroundTransform.DescriptorId, Descriptor(s_comet.TransformSlot));
+        Assert.Equal(ArcHeadTransform.DescriptorId, Descriptor(s_comet.TransformSlot));
         Assert.Equal(ArcExplosions.DescriptorId, Descriptor(CometArc.ExplosionsSlot));
 
         // Each variable starts where the one before it ends.

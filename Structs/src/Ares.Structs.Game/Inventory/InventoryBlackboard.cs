@@ -58,7 +58,7 @@ public static class InventoryBlackboard
     public const int DurabilityField = 6;
 
     /// <summary>DurabilityScale in the player container state.</summary>
-    public const int DurabilityScale = 127;
+    public const int DurabilityScale = 256;
 
     /// <summary>Firearm1Slot in the player container state.</summary>
     public const int Firearm1Slot = 0;

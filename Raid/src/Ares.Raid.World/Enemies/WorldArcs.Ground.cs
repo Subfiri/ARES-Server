@@ -115,10 +115,30 @@ public sealed partial class WorldArcs
         return nearest ?? place.Z;
     }
 
-    // Adds an ARC that does not fly at its place; one that stands takes its place at its post, or on the surface below it.
-    private WorldArc AddGround(WorldArc arc, IArcMovement movement, double yaw, CollisionWorld? collision, int seed, ArcPost? post = null, ArcHomePoints? route = null)
+    /// <summary>Spawns an ARC that stands on something that holds it, turned any way: just there, whatever is around. Its gun points ahead.</summary>
+    /// <param name="arc">The ARC.</param>
+    /// <param name="location">Where, in world centimetres.</param>
+    /// <param name="rotation">How it is turned.</param>
+    /// <returns>The spawned ARC, or null when it does not stand or the raid spawned <see cref="MaxArcs"/> already.</returns>
+    public WorldArc? SpawnMounted(ArcClass arc, Vector3D location, Rotator rotation)
     {
-        if (movement is ArcStandingProfile)
+        ArgumentNullException.ThrowIfNull(arc);
+        if (_arcs.Count >= MaxArcs || MovementOf(arc) is not ArcStandingProfile standing)
+        {
+            return null;
+        }
+
+        const double Ahead = 1000;
+        Double3 ahead = Double3.From(location) + ArcHoverMath.Rotate(ArcHoverMath.FromRotator(rotation), new Double3(Ahead, 0, standing.GunHeight));
+        WorldArc spawned = new(_arcs.Count, arc, FirstGuid + (GuidStride * (ulong)_arcs.Count), location, rotation);
+        return AddGround(spawned, standing, rotation.Yaw * Math.PI / 180, Collision, spawned.Index, new ArcPost(location, rotation, [ahead.ToVector3D()], false), mounted: true);
+    }
+
+    // Adds an ARC that does not fly at its place; one that stands takes its place at its post, or on the surface below it,
+    // unless something holds it there.
+    private WorldArc AddGround(WorldArc arc, IArcMovement movement, double yaw, CollisionWorld? collision, int seed, ArcPost? post = null, ArcHomePoints? route = null, bool mounted = false)
+    {
+        if (movement is ArcStandingProfile && !mounted)
         {
             (Vector3D place, Rotator turn) = post is null
                 ? ArcStanding.Mount(new ArcPost(arc.Location, new Rotator(0, yaw * 180 / Math.PI, 0), [], false), StartRise, collision)
@@ -128,14 +148,17 @@ public sealed partial class WorldArcs
 
         ArcGround ground = movement switch
         {
-            ArcRollingProfile rolling => new ArcRolling(rolling, arc.Location, yaw, collision, PathsOf(arc.Class), seed, _now, arc.Class.Animations?.Sides ?? []),
+            ArcRollingProfile rolling => new ArcRolling(rolling, arc.Location, yaw, collision, PathsOf(arc.Class), seed, _now, arc.Class.Animations?.Sides ?? [])
+            {
+                TransformDescriptorId = arc.Class.Blackboard.InitialState.Single(variable => variable.Slot == arc.Class.Blackboard.TransformSlot).DescriptorId,
+            },
             ArcStandingProfile standing => new ArcStanding(standing, arc.Class.WreckBody, arc.Location, arc.Rotation, post, collision),
             ArcCrawlingProfile crawling => new ArcCrawling(crawling, arc.Class.WreckBody, arc.Location, yaw, collision, PathsOf(arc.Class), seed),
             ArcWalkingProfile walking when _builds[arc.Class].Walker is { } walker =>
                 new ArcWalking(walking, walker, arc.Location, yaw, collision, PathsOf(arc.Class), route, seed)
                 {
                     LowerLegs = arc.Class.Feet?.LowerLegs,
-                    HeadPartTurns = arc.Class.HeadPartTurns,
+                    CorePartId = arc.Class.SearchedPart is { Kind: LeaperArc.CorePartKind } core ? core.PartId : null,
                 },
             _ => throw new ArgumentException("Not a way to move on the ground", nameof(movement)),
         };

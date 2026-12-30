@@ -71,17 +71,17 @@ public sealed class InventoryStoreTests : IDisposable
     }
 
     [Fact]
-    public void Saved_loadout_has_four_single_equipment_slots_and_three_item_containers()
+    public void Saved_loadout_has_four_single_equipment_slots_and_four_item_containers()
     {
         InventoryStore store = Create();
         BsonDocument loadout = _database.Account["inventory"]["loadout"].AsBsonDocument;
-        Assert.Equal(["augment", "backpack", "mainWeapon", "quickUse", "safePockets", "secondaryWeapon", "shield"], loadout.Names.Order(StringComparer.Ordinal));
+        Assert.Equal(["augment", "auxiliary", "backpack", "mainWeapon", "quickUse", "safePockets", "secondaryWeapon", "shield"], loadout.Names.Order(StringComparer.Ordinal));
         foreach (string slot in new[] { "augment", "shield", "mainWeapon", "secondaryWeapon" })
         {
             Assert.True(loadout[slot].IsBsonNull);
         }
 
-        foreach (string container in new[] { "backpack", "quickUse", "safePockets" })
+        foreach (string container in new[] { "backpack", "quickUse", "safePockets", "auxiliary" })
         {
             Assert.Equal(["items"], loadout[container].AsBsonDocument.Names.Order(StringComparer.Ordinal));
             Assert.Empty(loadout[container]["items"].AsBsonArray);

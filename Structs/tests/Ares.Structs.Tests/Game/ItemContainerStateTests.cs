@@ -46,6 +46,19 @@ public sealed class ItemContainerStateTests
         Assert.Throws<InvalidPacketException>(() => ItemContainerState.Encode([new ItemContainerState(0, [item])]));
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0.25, 63)]
+    [InlineData(0.5, 127)]
+    [InlineData(1, 255)]
+    public void An_item_sends_its_durability_and_quality_as_signed_bytes(double durability, ulong encoded)
+    {
+        ContainerItem item = new(InventoryBlackboard.RubberDuckIndex, Guid.Parse("01234567-89ab-cdef-1234-56789abcdef0"), 1, durability) { Quality = 2 };
+        Assert.Contains(new PendulumIntegerValue(InventoryBlackboard.DurabilityField, encoded), PlainSlot(item).Values);
+        Assert.Contains(new PendulumIntegerValue(InventoryBlackboard.QualityField, 130), PlainSlot(item).Values);
+        RoundTrips(ItemContainerState.Encode([new ItemContainerState(0, [item])]));
+    }
+
     [Fact]
     public void Hidden_slots_send_only_their_search_status()
     {

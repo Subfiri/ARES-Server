@@ -3,19 +3,35 @@
 // reported as the commit status "pull request rules"; CI's own checks report the rest.
 // .github/workflows/pull-requests.yml runs it with a token that can write, so it only reads the pull request through
 // GitHub's API: it never runs anything from it, and nothing the author wrote ends up in the log or in the comment.
+// It also sets the labels, see labelsOf.
 // Usage, with GITHUB_REPOSITORY=<owner/name> and GITHUB_TOKEN=<token>:
-//   RUN_ID=<id> node tools/check-pull-request.mjs         writes number=<pull request of that workflow run> to GITHUB_OUTPUT
-//   PR_NUMBER=<number> node tools/check-pull-request.mjs  checks that pull request as it is now
+//   RUN_ID=<id> node tools/check-pull-request.mjs            writes numbers=[<pull request of that workflow run>] to GITHUB_OUTPUT
+//   PR_NUMBERS="<number>, …" node tools/check-pull-request.mjs  checks a list typed by hand and writes it there in the same form
+//   PR_NUMBER=<number> node tools/check-pull-request.mjs     checks that pull request as it is now
+//   CONFLICTS=true node tools/check-pull-request.mjs         sets the label "conflicts" on all open pull requests
 import { appendFileSync, readFileSync } from "node:fs";
+import { setTimeout } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 /** The rules leave pull requests opened before this alone, and results of runs started before it don't count. */
-export const RULES_START = "2026-12-29T00:00:00Z";
-export const MAX_OPEN = 5;
+export const RULES_START = "2026-12-28T11:00:00Z";
 export const MAX_ADDED_LINES = 1000;
-export const LIVE_TEST_LABEL = "needs live test";
 /** A maintainer sets this label when the check is wrong about a pull request. */
 export const WAIVED_LABEL = "rules waived";
+export const LIVE_TEST_LABEL = "needs live test";
+export const WORK_LABEL = "needs work";
+export const DATA_LABEL = "typed-out data";
+export const CONFLICTS_LABEL = "conflicts";
+/** The label for each type a title can start with, see "Commit messages" in CONTRIBUTING.md. */
+const KIND_LABELS = new Map([
+    ["feat", "enhancement"], ["fix", "bug"], ["docs", "documentation"], ["test", "tests"], ["build", "build"], ["ci", "build"], ["chore", "build"],
+    ["refactor", "cleanup"], ["style", "cleanup"], ["perf", "cleanup"],
+]);
+/** The label for each top folder. */
+const AREA_LABELS = new Map([
+    ["Host", "area: host"], ["Raid", "area: raid"], ["GameDataExtract", "area: extractor"], ["Structs", "area: structs"], ["Common", "area: common"],
+    ["content", "area: content"],
+]);
 
 /** The name to require in the branch protection. */
 export const STATUS = "pull request rules";
@@ -32,14 +48,19 @@ const COMMENT_AUTHOR = "github-actions[bot]";
 const OPEN_MARKER = "<!-- ares-pull-request-check: open -->";
 const FIXED_MARKER = "<!-- ares-pull-request-check: fixed -->";
 const MAX_ISSUES_LOOKED_UP = 10;
+// GitHub allows a workflow's token 1,000 requests an hour, and 80 writes a minute.
+const MAX_NUMBERS_BY_HAND = 50;
+const MAX_CONFLICT_WRITES = 100;
+const CONFLICT_ROUNDS = 6;
 
 const template = readFileSync(new URL("../.github/pull_request_template.md", import.meta.url), "utf8");
 const trimmedLines = text => text.split(/\r\n|\r|\n/).map(line => line.trim());
 // People write "## Tests:" or "**fix**" too.
 const plain = text => text.replace(/[*_]/g, "").replaceAll("’", "'").trim().replace(/[\s:#]+$/, "").toLowerCase();
 const headingOf = line => /^#{1,6}\s/.test(line) ? plain(line.replace(/^#+/, "")) : undefined;
+// The template's boxes are no list, as GitHub counts those of a list as open tasks. Older descriptions have them in one.
 const boxOf = line => {
-    const box = /^[-*+] \[([ x])\] (.*)$/i.exec(line);
+    const box = /^(?:[-*+] )?\[([ x])\] (.*)$/i.exec(line);
     return box && { ticked: box[1] !== " ", label: plain(box[2]) };
 };
 /** The template's headings, each with the labels of its boxes. */
@@ -165,13 +186,15 @@ const counted = files => files.filter(file => !isTest(file.filename) && !isGener
 /** The added lines that count for the size of a pull request: everything but tests and generated files. */
 export const addedLines = files => linesOf(counted(files));
 
+const isMostlyGameData = files => linesOf(counted(files).filter(isGameData)) > addedLines(files) * 0.75;
+
 function changeProblems(files, hasIssue) {
     const problems = [];
     const added = addedLines(files);
     if (added > MAX_ADDED_LINES && !hasIssue) {
         problems.push(`It adds ${added} lines, not counting tests. Above about ${MAX_ADDED_LINES}, please agree on the approach in an issue first and link it in the description, or split the pull request.`);
     }
-    if (linesOf(counted(files).filter(isGameData)) > added * 0.75) {
+    if (isMostlyGameData(files)) {
         problems.push("Most of the added code is game data typed out. ARES reads that from each operator's installation, so please extend ARES-GameDataExtract instead. If this is a mistake, say so in a comment.");
     }
     return problems;
@@ -184,12 +207,41 @@ export function mentionedNumbers(text, repository) {
     return [...new Set([...short.matchAll(/(?<![\w/&])#(\d{1,9})\b/g)].map(match => Number(match[1])))].slice(0, MAX_ISSUES_LOOKED_UP);
 }
 
-export function problemsOf({ description, files, hasIssue, otherOpen }) {
-    const problems = [...descriptionProblems(description), ...changeProblems(files, hasIssue)];
-    if (otherOpen >= MAX_OPEN) {
-        problems.push(`You have more than ${MAX_OPEN} open pull requests. Please close some or turn them into drafts, then mark this one as ready for review again.`);
+export const problemsOf = ({ description, files, hasIssue }) => [...descriptionProblems(description), ...changeProblems(files, hasIssue)];
+
+/**
+ * Which labels a pull request should have (true) and which not (false). All others stay as they are: those of
+ * maintainers, and those of a kind or area once it has one, so that a correction by hand stays.
+ */
+export function labelsOf({ pull, files, needsWork }) {
+    const current = pull.labels.map(label => label.name);
+    if (isMostlyGameData(files) && !current.includes(WAIVED_LABEL)) {
+        return new Map([[DATA_LABEL, true], [WORK_LABEL, false], [CONFLICTS_LABEL, false]]);
     }
-    return problems;
+    const labels = new Map([[DATA_LABEL, false], [WORK_LABEL, needsWork]]);
+    if (pull.mergeable != null) labels.set(CONFLICTS_LABEL, !pull.mergeable); // GitHub may not know it yet
+
+    const description = parseDescription(pull.body);
+    // Without a kind the template isn't filled in, as in old pull requests, and the label can only be a maintainer's.
+    if (description.kind.ticked.size) labels.set(LIVE_TEST_LABEL, needsLiveTest(description));
+
+    const addFirst = (group, found) => {
+        if (![...group.values()].some(label => current.includes(label))) for (const label of found) labels.set(label, true);
+    };
+    const type = /^([a-z]+)(?:\([^()]+\))?!?: +\S/.exec(pull.title)?.[1];
+    addFirst(KIND_LABELS, KIND_LABELS.has(type) ? [KIND_LABELS.get(type)] : []);
+    const changed = counted(files).length ? counted(files) : files;
+    const folders = new Set(changed.map(file => file.filename.split("/")[0]));
+    addFirst(AREA_LABELS, [...AREA_LABELS].filter(([folder]) => folders.has(folder)).map(([, label]) => label));
+    return labels;
+}
+
+/** The pull requests in a list typed by hand. Refuses anything but numbers with commas or spaces between them. */
+export function parseNumbers(text) {
+    if (!/^\d{1,7}(?:[ ,]+\d{1,7})*$/.test(text.trim())) throw new Error("Only numbers with commas or spaces between them, please.");
+    const numbers = [...new Set(text.match(/\d+/g).map(Number))];
+    if (numbers.length > MAX_NUMBERS_BY_HAND) throw new Error(`At most ${MAX_NUMBERS_BY_HAND} pull requests at a time.`);
+    return numbers;
 }
 
 export function openComment(problems, isDraft, repository) {
@@ -238,9 +290,10 @@ export function connect({ token, api = "https://api.github.com", graphql = "http
                 if (found.length < 100) return items;
             }
         },
-        async mutate(query, variables) {
+        async query(query, variables) {
             const answer = await request("POST", graphql, { query, variables });
             if (answer.errors?.length) throw new Error(answer.errors[0].message);
+            return answer.data;
         },
     };
 }
@@ -261,22 +314,10 @@ async function mentionsIssue(github, repository, text) {
     return false;
 }
 
-/** How many other pull requests of the same author are open and no drafts. More than the limit need not be exact. */
-async function otherOpenPulls(github, repository, pull, log) {
-    const query = encodeURIComponent(`repo:${repository} is:pr is:open draft:false author:${pull.user.login}`);
-    try {
-        const { items } = await github.get(`/search/issues?q=${query}&per_page=${MAX_OPEN + 1}`);
-        return items.filter(item => item.number !== pull.number).length;
-    } catch (error) {
-        log(`::warning::Could not count the author's open pull requests: ${error.message}`); // the search has a low rate limit
-        return 0;
-    }
-}
-
 /** Turns the pull request into a draft; false when GitHub refuses that to the workflow's token. */
 async function convertToDraft(github, pull, log) {
     try {
-        await github.mutate("mutation($id: ID!) { convertPullRequestToDraft(input: { pullRequestId: $id }) { clientMutationId } }", { id: pull.node_id });
+        await github.query("mutation($id: ID!) { convertPullRequestToDraft(input: { pullRequestId: $id }) { clientMutationId } }", { id: pull.node_id });
         return true;
     } catch (error) {
         log(`::warning::Could not turn the pull request into a draft: ${error.message}`);
@@ -284,13 +325,87 @@ async function convertToDraft(github, pull, log) {
     }
 }
 
-async function syncLabel(github, issue, pull, wanted, log) {
-    if (pull.labels.some(label => label.name === LIVE_TEST_LABEL) === wanted) return;
+/** Adds and removes labels where they differ from the current ones. False when not all of it worked. */
+async function changeLabels(github, repository, number, current, wanted, log) {
+    const path = `/repos/${repository}/issues/${number}/labels`;
+    const missing = [...wanted].filter(([name, on]) => on && !current.includes(name)).map(([name]) => name);
+    const surplus = [...wanted].filter(([name, on]) => !on && current.includes(name)).map(([name]) => name);
     try {
-        if (wanted) await github.send("POST", `${issue}/labels`, { labels: [LIVE_TEST_LABEL] });
-        else await github.send("DELETE", `${issue}/labels/${encodeURIComponent(LIVE_TEST_LABEL)}`);
+        let unknown = [];
+        if (missing.length) {
+            // GitHub refuses all labels of a request, or creates a grey one, when one of them does not exist.
+            const known = (await github.all(`/repos/${repository}/labels`)).map(label => label.name);
+            unknown = missing.filter(name => !known.includes(name));
+            for (const name of unknown) log(`::warning::This repository has no label "${name}".`);
+            const labels = missing.filter(name => known.includes(name));
+            if (labels.length) await github.send("POST", path, { labels });
+        }
+        for (const name of surplus) {
+            await github.send("DELETE", `${path}/${encodeURIComponent(name)}`).catch(error => {
+                if (error.status !== 404) throw error; // somebody else has just removed it
+            });
+        }
+        return !unknown.length;
     } catch (error) {
-        log(`::warning::Could not change the label "${LIVE_TEST_LABEL}": ${error.message}`);
+        log(`::warning::Could not change the labels of #${number}: ${error.message}`);
+        return false;
+    }
+}
+
+/** The open pull requests to main, without those whose data is typed out: there can be hundreds of them. */
+async function openPulls(github, repository) {
+    const pulls = [];
+    for (let after = null; ;) {
+        const { search } = await github.query(`query($search: String!, $after: String) {
+            search(query: $search, type: ISSUE, first: 100, after: $after) {
+                pageInfo { hasNextPage endCursor }
+                nodes { ... on PullRequest { number mergeable labels(first: 100) { nodes { name } } } }
+            }
+        }`, { search: `repo:${repository} is:pr is:open base:main -label:"${DATA_LABEL}"`, after });
+        for (const { number, mergeable, labels } of search.nodes) {
+            const current = labels.nodes.map(label => label.name);
+            if (!current.includes(DATA_LABEL)) pulls.push({ number, mergeable, current }); // the search can be a bit behind
+        }
+        if (!search.pageInfo.hasNextPage) return pulls;
+        after = search.pageInfo.endCursor;
+    }
+}
+
+/**
+ * Sets the label "conflicts" on all open pull requests. After a push to main GitHub works out anew which ones can be
+ * merged, and only once somebody asks, so this asks again until it knows. What stays unknown keeps its label.
+ */
+export async function labelConflicts(github, repository, { log = console.log, wait = seconds => setTimeout(seconds * 1000) } = {}) {
+    const known = new Set();
+    let writes = 0;
+    for (let round = 1; ; round++) {
+        let pulls;
+        try {
+            pulls = (await openPulls(github, repository)).filter(({ number }) => !known.has(number));
+        } catch (error) {
+            log(`::warning::Could not list the open pull requests, the next push to main tries again: ${error.message}`);
+            return;
+        }
+        for (const { number, mergeable, current } of pulls) {
+            if (mergeable === "UNKNOWN") continue;
+            known.add(number);
+            const conflicts = mergeable === "CONFLICTING";
+            if (current.includes(CONFLICTS_LABEL) === conflicts) continue;
+            if (writes === MAX_CONFLICT_WRITES) {
+                log(`::warning::Stopped after ${writes} changes, the next push to main goes on.`);
+                return;
+            }
+            if (writes++) await wait(1);
+            log(`#${number} ${conflicts ? "has conflicts" : "has no conflicts any more"}`);
+            if (!await changeLabels(github, repository, number, current, new Map([[CONFLICTS_LABEL, conflicts]]), log)) return;
+        }
+        const unknown = pulls.filter(({ mergeable }) => mergeable === "UNKNOWN").length;
+        if (!unknown) return;
+        if (round === CONFLICT_ROUNDS) {
+            log(`GitHub does not know yet whether ${unknown} pull requests have conflicts, they stay as they are.`);
+            return;
+        }
+        await wait(20);
     }
 }
 
@@ -337,16 +452,14 @@ async function runResults(github, repository, pull, issue) {
     return { failures, passed };
 }
 
-async function ruleProblems(github, repository, pull, issue, log) {
-    const description = parseDescription(pull.body);
-    await syncLabel(github, issue, pull, needsLiveTest(description), log);
+async function ruleProblems(github, repository, pull, loadFiles) {
     if (pull.labels.some(label => label.name === WAIVED_LABEL)) return [];
-    const files = await github.all(`/repos/${repository}/pulls/${pull.number}/files`);
+    const description = parseDescription(pull.body);
+    const files = await loadFiles();
     return problemsOf({
         description,
         files,
         hasIssue: addedLines(files) > MAX_ADDED_LINES && await mentionsIssue(github, repository, description.text),
-        otherOpen: await otherOpenPulls(github, repository, pull, log),
     });
 }
 
@@ -356,26 +469,47 @@ async function ruleProblems(github, repository, pull, issue, log) {
  */
 export async function check(github, repository, number, log = console.log) {
     const pull = await github.get(`/repos/${repository}/pulls/${number}`);
-    if (pull.state !== "open") {
-        log("The pull request is closed.");
+    if (pull.state !== "open" || pull.base.ref !== "main") {
+        log("This is not an open pull request to main.");
         return;
     }
+    let loading;
+    const loadFiles = () => loading ??= github.all(`/repos/${repository}/pulls/${number}/files`);
+    const needsWork = await checkRules(github, repository, pull, loadFiles, log);
+    let files;
+    try {
+        files = await loadFiles();
+    } catch (error) {
+        log(`::warning::Could not read the changed files, so the labels stay as they are: ${error.message}`);
+        return;
+    }
+    await changeLabels(github, repository, number, pull.labels.map(label => label.name), labelsOf({ pull, files, needsWork }), log);
+}
+
+/** Reports the status and writes the comment. True while the comment lists something to do. */
+async function checkRules(github, repository, pull, loadFiles, log) {
     async function report(state, description) {
         log(description);
         await github.send("POST", `/repos/${repository}/statuses/${pull.head.sha}`, {
             state, description, context: STATUS, target_url: `https://github.com/${repository}/blob/main/CONTRIBUTING.md#pull-requests`,
         });
     }
-    if (pull.user.login === "dependabot[bot]") return report("success", "Nothing to check on a dependency update.");
+    if (pull.user.login === "dependabot[bot]") {
+        await report("success", "Nothing to check on a dependency update.");
+        return false;
+    }
 
-    const issue = `/repos/${repository}/issues/${number}`;
+    const issue = `/repos/${repository}/issues/${pull.number}`;
     const comment = (await github.all(`${issue}/comments`)).find(({ user, body }) => user?.login === COMMENT_AUTHOR
         && (body.startsWith(OPEN_MARKER) || body.startsWith(FIXED_MARKER)));
     const wasOpen = comment?.body.startsWith(OPEN_MARKER) ?? false;
-    if (pull.draft && !wasOpen) return report("success", "Drafts are checked once they are ready for review.");
+    if (pull.draft && !wasOpen) {
+        await report("success", "Drafts are checked once they are ready for review.");
+        return false;
+    }
 
     const isOld = pull.created_at < RULES_START;
-    const broken = isOld ? [] : await ruleProblems(github, repository, pull, issue, log);
+    const broken = isOld ? [] : await ruleProblems(github, repository, pull, loadFiles);
     const { failures, passed } = await runResults(github, repository, pull, issue);
     const problems = [...broken, ...failures];
     for (const problem of problems) log(problem);
@@ -392,22 +526,30 @@ export async function check(github, repository, number, log = console.log) {
         const refused = openComment(problems, false, repository);
         if (pull.draft || current?.body !== refused) await write(openComment(problems, true, repository));
         if (!pull.draft && !await convertToDraft(github, pull, log)) await write(refused);
-    } else if (wasOpen && (passed || !comment.body.includes(RETRY_HINT))) {
-        await write(fixedComment); // one about failed checks stays until their new runs have passed
+        return true;
     }
+    if (!wasOpen) return false;
+    if (!passed && comment.body.includes(RETRY_HINT)) return true; // about failed checks: it stays until their new runs have passed
+    await write(fixedComment);
+    return false;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const { RUN_ID, PR_NUMBER, GITHUB_REPOSITORY, GITHUB_TOKEN, GITHUB_OUTPUT, GITHUB_API_URL, GITHUB_GRAPHQL_URL } = process.env;
-    if (!/^\d+$/.test(RUN_ID ?? PR_NUMBER ?? "") || !GITHUB_REPOSITORY || !GITHUB_TOKEN) {
-        throw new Error("RUN_ID or PR_NUMBER, GITHUB_REPOSITORY and GITHUB_TOKEN are needed.");
-    }
+    const { RUN_ID, PR_NUMBERS, PR_NUMBER, CONFLICTS, GITHUB_REPOSITORY, GITHUB_TOKEN, GITHUB_OUTPUT, GITHUB_API_URL, GITHUB_GRAPHQL_URL } = process.env;
+    if (!GITHUB_REPOSITORY || !GITHUB_TOKEN) throw new Error("GITHUB_REPOSITORY and GITHUB_TOKEN are needed.");
     const github = connect({ token: GITHUB_TOKEN, api: GITHUB_API_URL, graphql: GITHUB_GRAPHQL_URL });
-    if (RUN_ID) {
+    // A workflow sets the variables that don't apply to an empty text.
+    if (/^\d+$/.test(RUN_ID ?? "")) {
         const number = await findPull(github, GITHUB_REPOSITORY, RUN_ID);
         console.log(number ? `Pull request #${number}` : "No open pull request to main has this run's commit as its newest.");
-        if (number) appendFileSync(GITHUB_OUTPUT, `number=${number}\n`);
-    } else {
+        appendFileSync(GITHUB_OUTPUT, `numbers=${JSON.stringify(number ? [number] : [])}\n`);
+    } else if (PR_NUMBERS) {
+        appendFileSync(GITHUB_OUTPUT, `numbers=${JSON.stringify(parseNumbers(PR_NUMBERS))}\n`);
+    } else if (/^\d+$/.test(PR_NUMBER ?? "")) {
         await check(github, GITHUB_REPOSITORY, Number(PR_NUMBER));
+    } else if (CONFLICTS) {
+        await labelConflicts(github, GITHUB_REPOSITORY);
+    } else {
+        throw new Error("RUN_ID, PR_NUMBERS, PR_NUMBER or CONFLICTS is needed.");
     }
 }

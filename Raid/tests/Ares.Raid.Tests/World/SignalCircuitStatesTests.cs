@@ -1,11 +1,12 @@
 using System.Collections.Immutable;
 using Ares.Raid.World.Actors;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
 
 namespace Ares.Raid.Tests.World;
 
-/// <summary>Signal drop zones, triple relay (Ancient Fort) and standalone multi drop zone.</summary>
+/// <summary>Signal drop zones, triple relay (Ancient Fort), standalone multi drop zone and hidden buttons (Raider's Refuge).</summary>
 public sealed class SignalCircuitStatesTests
 {
     private const string Cell = "/Game/Map/Cell";
@@ -43,7 +44,7 @@ public sealed class SignalCircuitStatesTests
     public void Triple_relay_powers_root_cellar_only_after_all_three_dropzones_activate()
     {
         DoorStates doors = new(s_doors, []);
-        SignalCircuitStates circuits = SignalCircuitStates.Of(s_circuits, s_doors, doors, [], static (_, _) => true)!;
+        SignalCircuitStates circuits = SignalCircuitStates.Of(s_circuits, s_doors, doors, [], static (_, _) => true, 1)!;
 
         // Device indices: 0=Box1, 1=Box2, 2=Box3, 3=MultiBox, 4=TripleRelay.
         Assert.Equal(5, circuits.Count);
@@ -75,10 +76,77 @@ public sealed class SignalCircuitStatesTests
     }
 
     [Fact]
+    public void Four_buttons_in_any_order_power_the_door_of_their_relay()
+    {
+        DoorStates doors = new(s_doors, []);
+        SignalCircuitStates circuits = Buttons(doors, 1);
+
+        // Device indices: 0=QuadRelay, 1 to 4=the buttons.
+        Assert.Equal((1, 5), (circuits.PlacedCount, circuits.Count));
+        Assert.Equal((0, 4, SignalState.Inactive), (circuits.Get(0).Progress, circuits.Get(0).Required, circuits.Get(0).State));
+        Assert.False(circuits.Hold(0, Player, 1));
+
+        int progress = 0;
+        foreach (int button in (int[])[3, 1, 4, 2])
+        {
+            Assert.Equal((CurrentInteractionState.Idle, DoorPowerState.Unpowered), (circuits.Get(button).Interaction, doors.Get(0).State.Power));
+            double at = ++progress * 10;
+            Assert.True(circuits.Hold(button, Player, at));
+            Assert.False(circuits.Hold(button, Player + 1, at));
+            circuits.Advance(at + 0.4);
+            Assert.Equal((SignalState.Inactive, progress - 1), (circuits.Get(button).State, circuits.Get(0).Progress));
+            circuits.Advance(at + 0.5);
+            Assert.Equal(new SignalDevice(1, 1, true, SignalState.Active, at + 0.5), circuits.Get(button));
+            Assert.Equal((progress, progress == 4), (circuits.Get(0).Progress, circuits.Get(0).Satisfied));
+            Assert.False(circuits.Hold(button, Player, at + 1));
+        }
+
+        Assert.Equal((SignalState.Active, DoorPowerState.Powered), (circuits.Get(0).State, doors.Get(0).State.Power));
+    }
+
+    [Fact]
+    public void A_button_that_is_let_go_early_does_not_count()
+    {
+        SignalCircuitStates circuits = Buttons(new DoorStates(s_doors, []), 1);
+        Assert.True(circuits.Hold(1, Player, 10));
+        circuits.Release(Player);
+        circuits.Advance(20);
+        Assert.Equal((0, SignalState.Inactive, 0), (circuits.Get(1).Progress, circuits.Get(1).State, circuits.Get(0).Progress));
+    }
+
+    [Fact]
+    public void The_raid_s_seed_picks_one_of_the_places_of_each_button()
+    {
+        Assert.Equal(Places(7), Places(7));
+        double[] drawn = [.. Enumerable.Range(0, 40).SelectMany(Places)];
+        Assert.Equal([100, 200, 300], drawn.Distinct().Order());
+        return;
+
+        static double[] Places(int seed)
+        {
+            SignalCircuitStates circuits = Buttons(new DoorStates(s_doors, []), seed);
+            return [.. Enumerable.Range(1, 4).Select(button => circuits.ButtonPlace(button).Location.X)];
+        }
+    }
+
+    // The raid's circuit of four buttons that power the first door, each at one of three places.
+    private static SignalCircuitStates Buttons(DoorStates doors, int seed)
+    {
+        ImmutableArray<DynamicLootPoint> points = [.. Enumerable.Range(1, 3).Select(place => new DynamicLootPoint(new Vector3D(place * 100, 0, 0), default, 1))];
+        SignalCircuit circuit = new(
+            null,
+            new SignalRelayPlacement(Cell, "QuadRelay", ClassPaths.BpSignalRelayQuadC, 4),
+            [],
+            [new PoweredDoor(Cell, "RootCellar", true)],
+            [.. Enumerable.Range(1, 4).Select(button => new SignalButtonSpawner(Cell, $"Spawner{button}", ClassPaths.BpSignalButtonC, s_press, new Vector3D(10, 0, 110), points))]);
+        return SignalCircuitStates.Of([circuit], s_doors, doors, [], static (_, _) => true, seed)!;
+    }
+
+    [Fact]
     public void Standalone_drop_zone_powers_its_door_once_its_three_slots_are_full_and_its_hatch_is_shut()
     {
         DoorStates doors = new(s_doors, []);
-        SignalCircuitStates circuits = SignalCircuitStates.Of(s_circuits, s_doors, doors, [], static (_, _) => true)!;
+        SignalCircuitStates circuits = SignalCircuitStates.Of(s_circuits, s_doors, doors, [], static (_, _) => true, 1)!;
 
         for (int drop = 1; drop <= 3; drop++)
         {

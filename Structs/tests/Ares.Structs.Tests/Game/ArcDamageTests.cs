@@ -30,7 +30,7 @@ public sealed class ArcDamageTests
         AffectedPartId = 0,
         Severity = ArcDamageSeverity.Normal,
         Reason = ArcDamageReason.Damaged,
-        UnknownCounter = 3,
+        ReplicationCounter = 3,
     };
 
     [Fact]

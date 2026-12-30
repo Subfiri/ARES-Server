@@ -88,6 +88,12 @@ internal sealed class RaidEventLog(JsonEventLog log, Func<RaidWorld?> currentRai
             log.Write("raid_bullet_call_hex", entry);
         }
 
+        // Where the rounds of launchers ended.
+        foreach (string entry in raid.Rounds.Events.Take())
+        {
+            log.Write("raid_launcher_round", entry);
+        }
+
         // ARC damage, broken parts and deaths.
         foreach (ArcDamageLogEntry entry in raid.Arcs.DamageEvents.Take())
         {
@@ -167,6 +173,7 @@ internal sealed class RaidEventLog(JsonEventLog log, Func<RaidWorld?> currentRai
                 ["skipped_inactive_layer"] = loot.InactiveLayer,
                 ["skipped_no_container_type"] = loot.NoContainerType,
                 ["skipped_unsupported_class"] = loot.Unsupported,
+                ["skipped_facing_prop"] = loot.Facing,
                 ["skipped_by_roll"] = loot.SkippedByRoll,
                 ["skipped_by_group_cap"] = loot.SkippedByGroupCap,
                 ["skipped_by_limiter"] = loot.SkippedByLimiter,

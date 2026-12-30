@@ -21,8 +21,10 @@ internal static class CurveKeyReader
     private const byte MaxTangentMode = 4;
     private const byte MaxTangentWeightMode = 3;
 
-    // Members of a rich curve: its keys, then those of its base, the ERichCurveExtrapolation before and after them.
+    // Members of a rich curve: its keys, then those of its base, the value it has without any keys and the ERichCurveExtrapolation
+    // before and after them.
     private const int KeysMember = 0;
+    private const int DefaultValueMember = 1;
     private const int PreInfinityMember = 2;
     private const int PostInfinityMember = 3;
     private const byte MaxExtrapolation = 5;
@@ -189,6 +191,9 @@ internal static class CurveKeyReader
                     case KeysMember:
                         int count = Keys(package, data, ref at);
                         found.Add((stored.Index, at - (count * AnimationFormats.RichCurveKeySize), count));
+                        break;
+                    case DefaultValueMember when at + sizeof(float) <= end:
+                        at += sizeof(float);
                         break;
                     case PreInfinityMember or PostInfinityMember when at < end && data[at] <= MaxExtrapolation:
                         at += sizeof(byte);

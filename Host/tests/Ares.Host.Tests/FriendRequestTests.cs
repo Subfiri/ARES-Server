@@ -153,7 +153,7 @@ public sealed class FriendRequestTests : IAsyncLifetime
     private async Task<JsonElement[]> FriendListPayloads(string bearer, int count)
     {
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        timeout.CancelAfter(Waiting.Limit);
         while (true)
         {
             JsonElement[] updates = [.. SocialHarness.Named(await _host.Received(bearer), "socialFriendListUpdateNotification")];

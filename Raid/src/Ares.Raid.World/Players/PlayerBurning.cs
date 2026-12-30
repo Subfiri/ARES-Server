@@ -28,8 +28,8 @@ public sealed record PlayerBurn(BurningEffect Effect, BurnSource Source, double 
     /// <summary>How many times it executed.</summary>
     public int Executions { get; init; }
 
-    /// <summary>World time of its next execution.</summary>
-    public double NextAt => StartedAt + ((Executions + 1) * Effect.Definition.Period);
+    /// <summary>World time of its next execution; the first comes at once when the effect says so, otherwise a period after it was applied.</summary>
+    public double NextAt => StartedAt + ((Executions + (Effect.Definition.ExecutePeriodicOnApplication ? 0 : 1)) * Effect.Definition.Period);
 }
 
 /// <summary>

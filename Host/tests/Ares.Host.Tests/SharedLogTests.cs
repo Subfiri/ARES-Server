@@ -124,6 +124,7 @@ public sealed partial class SharedLogTests : IDisposable
     [InlineData("error", "player_not_found", "player_not_found")]
     [InlineData("detail", "Trailing parameter bits (at RpcCodec.ReadParameters < PlayerChannels.Receive)", "Trailing parameter bits (at RpcCodec.ReadParameters < PlayerChannels.Receive)")]
     [InlineData("admin_command", "0a1b spawn-item Kaltorak DA_Item_Bandage 5", "[hidden] spawn-item player-1 DA_Item_Bandage 5")]
+    [InlineData("admin_command", "0a1b god Kaltorak on", "[hidden] god player-1 on")]
     [InlineData("result", "Kaltor", "[hidden]")]
     [InlineData("version", "1.19.2.1-58105819", "1.19.2.1-58105819")]
     [InlineData("raid_player_life", "player 1234567890123456789 downed Damage world 10.5 utc 2026-01-02T10:11:12.123Z", "player player-1 downed Damage world 10.5 utc 2026-01-02T10:11:12.123Z")]

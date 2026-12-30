@@ -10,10 +10,10 @@ namespace Ares.Raid.World.Inventory;
 public sealed partial class RaidInventory
 {
     /// <summary>
-    /// The containers whose items the player's calls reach: equipment, backpack, quick-use slots, safe pocket and an open world
-    /// container, not those of installed mods.
+    /// The containers whose items the player's calls reach: equipment, backpack, quick-use slots, auxiliary slots, safe pocket
+    /// and an open world container, not those of installed mods.
     /// </summary>
-    public IEnumerable<ItemContainerState> Reachable => ((int?[])[Loadout, Backpack, Belt, SafePouch, OpenLoot]).OfType<int>().Select(container => Containers[container]);
+    public IEnumerable<ItemContainerState> Reachable => ((int?[])[Loadout, Backpack, Belt, Auxiliary, SafePouch, OpenLoot]).OfType<int>().Select(container => Containers[container]);
 
     /// <summary>The item in a slot, as the client names its containers.</summary>
     /// <param name="slot">The slot.</param>
@@ -164,14 +164,14 @@ public sealed partial class RaidInventory
         return made;
     }
 
-    // Takes a price from the carried stacks of a set (backpack, quick-use, then safe pocket) but never the item being paid
+    // Takes a price from the carried stacks of a set (backpack, quick-use, auxiliary, then safe pocket) but never the item being paid
     // for; false when they hold too little, and the set is then not to be used.
     private bool Pay(List<ItemContainerState> containers, IReadOnlyList<ItemAssetAmount> cost, Guid? except = null)
     {
         foreach (ItemAssetAmount price in cost)
         {
             long needed = price.Amount;
-            foreach (int handle in (int[])[Backpack, Belt, SafePouch])
+            foreach (int handle in (int[])[Backpack, Belt, Auxiliary, SafePouch])
             {
                 ContainerItem?[] contents = [.. containers[handle].Items];
                 for (int slot = 0; slot < contents.Length && needed > 0; slot++)
@@ -198,10 +198,10 @@ public sealed partial class RaidInventory
         return true;
     }
 
-    // Where an item is in the player's equipment, backpack, quick-use slots or safe pocket, or also in the open world container.
+    // Where an item is in the player's equipment, backpack, quick-use slots, auxiliary slots or safe pocket, or also in the open world container.
     private (int Container, int Slot)? Find(Guid id, bool loot)
     {
-        foreach (int? handle in (int?[])[Loadout, Backpack, Belt, SafePouch, loot ? OpenLoot : null])
+        foreach (int? handle in (int?[])[Loadout, Backpack, Belt, Auxiliary, SafePouch, loot ? OpenLoot : null])
         {
             if (handle is not { } container)
             {

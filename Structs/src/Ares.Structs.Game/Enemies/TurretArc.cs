@@ -30,7 +30,7 @@ public static class TurretArc
         "DA_EnemyType_TurretEnemy",
         ArcBlackboard.Standing,
         ArcAttributeSets.OnePartSet,
-        30000,
+        10000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [TurretRifle.StateMachineClass] = TurretRifle.States })
     {
         // Without its arm it does not live on, and its arm does not stay on a head that broke off.

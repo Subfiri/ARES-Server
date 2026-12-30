@@ -108,9 +108,9 @@ public sealed class PlayerHitTests
     }
 
     [Theory]
-    [InlineData(PlayerStateStatus.Dbno)]
-    [InlineData(PlayerStateStatus.Dead)]
-    public void A_wasp_stops_firing_at_its_target_once_it_is_down_and_no_later_bullet_reaches_it(PlayerStateStatus status)
+    [InlineData(PlayerStateStatus.Dbno, ArcAiState.Alert, Target)]
+    [InlineData(PlayerStateStatus.Dead, ArcAiState.Idle, 0UL)]
+    public void A_wasp_stops_firing_at_its_target_once_it_is_down_and_no_later_bullet_reaches_it(PlayerStateStatus status, int alertness, ulong target)
     {
         (WorldArcs arcs, WorldArc arc, List<ArcSensedPlayer> players, List<(ArcBulletHit Hit, double At)> landed, Action<double> run) = Raid();
         players.Add(new ArcSensedPlayer(Target, s_near, default, CharacterStance.Stand, false, LocoMode.Still, null));
@@ -125,7 +125,55 @@ public sealed class PlayerHitTests
 
         Assert.DoesNotContain(arcs.FireLog(arc).Since(0).OfType<ArcShotMessage>(), shot => shot.Time > 20.5);
         Assert.Equal(landedSoon, landed.Count);
+        Assert.Equal((alertness, target), (arcs.AiState(arc).Alertness, arcs.AiState(arc).Target));
+        run(25);
         Assert.Equal((ArcAiState.Idle, 0UL), (arcs.AiState(arc).Alertness, arcs.AiState(arc).Target));
+    }
+
+    [Fact]
+    public void Against_the_arcs_only_a_wasp_goes_on_hitting_a_downed_player_who_crawls_until_they_lie_still()
+    {
+        (WorldArcs arcs, WorldArc arc, List<ArcSensedPlayer> players, List<(ArcBulletHit Hit, double At)> landed, Action<double> run) = Raid();
+        players.Add(new ArcSensedPlayer(Target, s_near, default, CharacterStance.Stand, false, LocoMode.Still, null) { HuntedDowned = true });
+        run(20);
+        players[0] = players[0] with { Velocity = new Vector3D(0, 100, 0), Stance = CharacterStance.Dbno, Status = PlayerStateStatus.Dbno };
+        run(20);
+        Assert.Contains(landed, hit => hit.At is > 30 and < 40);
+
+        players[0] = players[0] with { Velocity = default };
+        run(20);
+        Assert.DoesNotContain(arcs.FireLog(arc).Since(0).OfType<ArcShotMessage>(), shot => shot.Time > 47);
+        Assert.Equal((ArcAiState.Alert, Target), (arcs.AiState(arc).Alertness, arcs.AiState(arc).Target));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Arcs_go_on_at_downed_players_only_in_a_raid_against_the_arcs_and_their_bullets_finish_them_off(bool pve)
+    {
+        ScriptedPlayer session = new(condition: TestGameData.Raid.Map.Rounds[0] with { PvE = pve });
+        session.Possess();
+        session.Settle(30, 100);
+        Assert.True(Sensed().Perceivable);
+
+        PlayerVitals vitals = session.Member.Vitals;
+        Assert.True(vitals.Down());
+        Assert.Equal((PlayerStateStatus.Dbno, pve), (Sensed().Status, Sensed().Perceivable));
+
+        double health = vitals.DbnoHealth;
+        PlayerDamageOutcome outcome = session.Raid.ApplyArcBullet(Bullet(session, 3, 0x7777, default, default, default, 0.5))!;
+        Assert.True(outcome.RawDamage > 0);
+        Assert.Equal(health - outcome.RawDamage, vitals.DbnoHealth, 6);
+        for (int bullets = 0; bullets < 1000 && !vitals.IsDead; bullets++)
+        {
+            session.Raid.ApplyArcBullet(Bullet(session, 3, 0x7777, default, default, default, 0.5));
+        }
+
+        Assert.True(vitals.IsDead);
+        Assert.False(Sensed().Perceivable);
+        return;
+
+        ArcSensedPlayer Sensed() => Assert.Single(session.Raid.SensedPlayers());
     }
 
     [Fact]
@@ -238,6 +286,39 @@ public sealed class PlayerHitTests
         ActorContentBlock broke = WorldState.Merge(ShieldHealth(0), HealthComponentCalls.Block([new ArmorBreakCall(wasp).ToPayload()]));
         Assert.Equal(Hex(broke), Hex(sent[3].Content.Content));
         Assert.Equal(76, session.Member.Vitals.Health, 1e-9);
+    }
+
+    [Fact]
+    public void A_hit_that_takes_the_shields_last_durability_breaks_it_with_the_charge_it_had_left()
+    {
+        ScriptedPlayer session = new(loadout: ShieldTests.WithShield());
+        Vector3D at = session.Member.Spawn.Location;
+        (uint frame, double time) = Ready(session, at);
+        PlayerVitals vitals = session.Member.Vitals;
+        Assert.True(vitals.WearShield(session.Member.Inventory.Shield!.Durability - 0.005));
+        (frame, time) = Stand(session, frame, time, at, 0.3);
+        Assert.Equal(40, vitals.Shield.Health);
+
+        session.Sent.Clear();
+        Assert.Equal(AdminRefusal.None, session.Channels.Damage(5, ArcDamageType.Blunt, out PlayerDamageOutcome? outcome));
+        Assert.True(outcome!.ShieldBroke);
+        // The charge that goes with the shield is no damage of the hit.
+        Assert.Equal((40.0, 0.0, 35.0, 5.0), (outcome.PreviousShieldHealth, outcome.CurrentShieldHealth, outcome.ShieldHealthForfeited, outcome.ShieldDamage));
+        Assert.Equal(0.005, outcome.DurabilityLost, 1e-9);
+        Assert.Equal(default, vitals.Shield);
+        Stand(session, frame, time, at, 0.3);
+
+        ActorContentBlock gone = s_codec.Encode(new PropertyLayout(GameReplication.Catalog, ClassPaths.HealthComponent), new Dictionary<string, object?>
+        {
+            [$"{PropertyNames.Armor}.{PropertyNames.Health}"] = 0.0,
+            [$"{PropertyNames.Armor}.{PropertyNames.CurrentMaxArmor}"] = 0.0,
+        });
+        ActorContentBlock broke = WorldState.Merge(gone, HealthComponentCalls.Block([new ArmorBreakCall(NetObjectReference.None).ToPayload()]));
+        Assert.Equal(Hex(broke), Hex(VitalsBunches(session)[^1].Content.Content));
+
+        // Broken already, it does not break again.
+        Assert.Equal(AdminRefusal.None, session.Channels.Damage(5, ArcDamageType.Blunt, out outcome));
+        Assert.False(outcome!.ShieldBroke);
     }
 
     [Fact]

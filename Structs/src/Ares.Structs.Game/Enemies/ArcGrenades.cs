@@ -21,6 +21,9 @@ public static class ArcGrenades
     /// <summary>The call that one is destroyed, and why.</summary>
     public const string Destroy = FunctionNames.MulticastDestroyReason;
 
+    /// <summary>Why a grenade that went off on impact is destroyed (<c>EWorldItemTriggerTypes</c>): <c>Impact</c>.</summary>
+    public const ulong Impact = 1;
+
     /// <summary>Why a grenade that exploded is destroyed (<c>EWorldItemTriggerTypes</c>): <c>Manual</c>, its own trigger.</summary>
     public const ulong Exploded = 2;
 

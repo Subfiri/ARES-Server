@@ -104,6 +104,13 @@ public sealed record LightningStorm(LightningImpact Impact)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Fossil { get; init; }
 
+    /// <summary>
+    /// Class path of the component attached to a Fossilized Lightning pickup so it glows
+    /// (<c>FossilizedLightningComponentClass</c>), or null for none.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FossilGlow { get; init; }
+
     /// <summary>Seconds between two strikes that leave one (<c>FossilizedLightningSpawnInterval</c>).</summary>
     public double FossilEverySeconds { get; init; } = 120;
 

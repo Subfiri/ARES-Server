@@ -43,7 +43,11 @@ public sealed record PlayerItemContainer(IReadOnlyList<OwnedItem> Items);
 
 /// <summary>Equipped items and carried containers. Single equipment slots are null when empty.</summary>
 public sealed record PlayerLoadoutState(OwnedItem? Augment, OwnedItem? Shield, OwnedItem? MainWeapon, OwnedItem? SecondaryWeapon,
-    PlayerItemContainer Backpack, PlayerItemContainer QuickUse, PlayerItemContainer SafePockets);
+    PlayerItemContainer Backpack, PlayerItemContainer QuickUse, PlayerItemContainer SafePockets)
+{
+    /// <summary>Occupied positions in the augment's Auxiliary container; empty when unpopulated or for older saves.</summary>
+    public PlayerItemContainer Auxiliary { get; init; } = new([]);
+}
 
 /// <summary>
 /// Owned cosmetic items and the item chosen for each slot of the customization trees. The inventory's customization
@@ -115,6 +119,14 @@ public sealed record PlayerInventory(long Revision, PlayerStash Stash, PlayerLoa
     [JsonIgnore]
     public long KnownRaidsPlayed => RaidsPlayed ?? (Experience > 0 ? LevelTracks.FewRaids : 0);
 
+    /// <summary>How many raids the player extracted from; null when saved before ARES counted them (<see cref="KnownRaidsExtracted"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? RaidsExtracted { get; init; }
+
+    /// <summary><see cref="RaidsExtracted"/>, or 0 when saved before ARES counted them.</summary>
+    [JsonIgnore]
+    public long KnownRaidsExtracted => RaidsExtracted ?? 0;
+
     /// <summary>
     /// The unlocked skills, in the order they were unlocked. The points left to spend follow from them and the
     /// experience (<see cref="SkillTree.PointsEarned"/>) and are not stored.
@@ -147,6 +159,7 @@ internal enum InventoryArea
     Backpack,
     QuickUse,
     SafePockets,
+    Auxiliary,
     Wallet,
 }
 

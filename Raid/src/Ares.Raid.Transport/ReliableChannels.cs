@@ -373,6 +373,11 @@ public sealed class ReliableSender
     /// <returns>Whether it is pending.</returns>
     public bool Pending(ReliableKey key) => _records.ContainsKey(key);
 
+    /// <summary>How many reliable bunches of a channel the peer has not confirmed yet, each part of a split one counted.</summary>
+    /// <param name="channel">Channel index.</param>
+    /// <returns>The number.</returns>
+    public int Waiting(int channel) => _queues.GetValueOrDefault(channel)?.Count ?? 0;
+
     /// <summary>The wire sequence the next bunch on <paramref name="channel"/> will get.</summary>
     /// <param name="channel">Channel index.</param>
     /// <returns>The sequence.</returns>

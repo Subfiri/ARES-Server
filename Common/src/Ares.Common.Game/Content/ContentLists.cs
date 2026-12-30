@@ -83,6 +83,7 @@ internal sealed class ContentLists
             $.levels[].finds[].items    whole
             $.foods                     offerId
             $.foods[].items             whole
+            $.foods[].extras            gameAssetId
             """),
         [AresContent.RecyclingFile] = new("""
             $               gameAssetId
@@ -181,7 +182,9 @@ internal sealed class ContentLists
             $.movement.engagement.vantageHeights                whole
             $.movement.physics.centerOfMass                     whole
             $.movement.physics.inertia                          whole
-            $.movement.physics.thrusters                        whole
+            $.movement.physics.corners                          whole
+            $.movement.physics.wreckCorners                     whole
+            $.movement.physics.thrusters                      whole
             $.movement.physics.thrusterBones                    whole
             $.movement.physics.brokenThrusterSpeedMultipliers   whole
             $.rolling.slopeFactors                              whole

@@ -139,6 +139,21 @@ public sealed class ArcAlertTests
     }
 
     [Fact]
+    public void An_arc_near_a_vanished_player_does_not_fall_asleep()
+    {
+        ScriptedPlayer session = new(loadout: WeaponTests.WithWeapons());
+        Vector3D at = session.Member.Spawn.Location;
+        session.Possess();
+        (uint frame, double time) = session.Settle(30, 100, at);
+        Assert.Equal(AdminRefusal.None, session.Channels.Vanish(true, out _));
+        Assert.Equal(AdminRefusal.None, session.Channels.SpawnArc(Arcs.Wasp, out WorldArc? spawned));
+        WorldArc arc = Assert.IsType<WorldArc>(spawned);
+        Stand(session, frame, time, at, 3);
+        Assert.False(session.Raid.Arcs.Sleeps(arc));
+        Assert.Equal((ArcAiState.Idle, 0UL), (session.Raid.Arcs.AiState(arc).Alertness, session.Raid.Arcs.AiState(arc).Target));
+    }
+
+    [Fact]
     public void A_shot_is_heard_within_gunshot_range_of_the_shooter_or_when_the_bullet_passes_close()
     {
         ScriptedPlayer session = new(loadout: WeaponTests.WithWeapons());

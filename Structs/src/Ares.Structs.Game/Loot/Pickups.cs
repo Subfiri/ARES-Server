@@ -78,7 +78,7 @@ public sealed record PickupItem
     /// <summary>Bits of a small amount change (<c>Amount.Quantization.SmallChangeBitCount</c>).</summary>
     public byte? AmountSmallChangeBitCount { get; init; }
 
-    /// <summary>Durability quantized to a signed byte.</summary>
+    /// <summary>Durability quantized to a signed byte (<see cref="Inventory.ItemDurability"/>).</summary>
     public sbyte? QuantizedDurability { get; init; }
 
     /// <summary>Rounds loaded into the item's magazine or chamber.</summary>

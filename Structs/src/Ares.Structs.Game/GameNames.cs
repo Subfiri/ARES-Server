@@ -81,11 +81,17 @@ public static partial class GameNames
 
         /// <summary>The Zipline deployable.</summary>
         public const string Zipline = "DA_Item_Zipline";
+
+        /// <summary>The Crash Mat (<c>DA_Item_CrashPad</c>), which turns into a landable mat rather than detonating as a grenade.</summary>
+        public const string CrashMat = "DA_Item_CrashPad";
     }
 
     /// <summary>Inventory structures of the menu item tables and loadout frames, by technical name.</summary>
     public static class ItemStructures
     {
+        /// <summary>The folder of the assets of a firearm's mod slots, each named by its technical name.</summary>
+        public const string ModSlotFolder = "/Game/Pioneer/Items/Firearms/Shared/ModSlots";
+
         /// <summary>A firearm's muzzle mod slot.</summary>
         public const string MuzzleModSlot = "DA_ModSlot_Firearm_Muzzle";
 
@@ -347,6 +353,9 @@ public static partial class GameNames
         /// <summary>The augment skill that speeds up equipping pistols and hand cannons (Quickdraw).</summary>
         public const string Quickdraw = "CharacterSkillEffect.Quickdraw";
 
+        /// <summary>The augment skill that releases a healing cloud when its raider is revived (Cloud of Renewal).</summary>
+        public const string RevivalTopUp = "CharacterSkillEffect.RevivalTopUp";
+
         /// <summary>The skill that makes melee hits stronger against flying ARCs (Sky-Clearing Swing).</summary>
         public const string MeleeDamageToDrones = "CharacterSkillData.MeleeDamageToDronesMultiplier";
 
@@ -361,6 +370,9 @@ public static partial class GameNames
 
         /// <summary>The skill that lets a character disarm the mines of others (Minesweeper).</summary>
         public const string MineDisarm = "CharacterSkillEffect.MineDisarm";
+
+        /// <summary>The augment skill that allows Shield Rechargers to be used while running (Running Repair).</summary>
+        public const string MobileRepair = "CharacterSkillEffect.MobileRepair";
     }
 
     /// <summary>Gameplay tags the character graph tracks that a server reads or sets, by tag name.</summary>
@@ -500,6 +512,9 @@ public static partial class GameNames
 
         /// <summary>Tag <c>Attribute.Movement.SuperHeavy</c>.</summary>
         public const string AttributeMovementSuperHeavy = "Attribute.Movement.SuperHeavy";
+
+        /// <summary>Tag <c>Attribute.Power.BlockRecharge.PendulumItem</c>.</summary>
+        public const string AttributePowerBlockRechargePendulumItem = "Attribute.Power.BlockRecharge.PendulumItem";
 
         /// <summary>Tag <c>Attribute.Stamina.BlockDrain.ForrestRun</c>.</summary>
         public const string AttributeStaminaBlockDrainForrestRun = "Attribute.Stamina.BlockDrain.ForrestRun";

@@ -18,8 +18,8 @@ internal sealed record LevelInstance(PlacedLevel Level, Transform Place)
 }
 
 /// <summary>
-/// Reads the levels a map's persistent level places with level instance actors (<see cref="LevelInstanceMembers"/>). The
-/// cells of the maps place such actors too, but only a stand-in for the Frigate, which is not read.
+/// Reads the levels a map places with level instance actors (<see cref="LevelInstanceMembers"/>): those of its persistent
+/// level with where they are, and those of its cells, which bring the Frigate, without: a raid moves the ship elsewhere.
 /// </summary>
 internal static class PlacedLevelReader
 {
@@ -43,28 +43,44 @@ internal static class PlacedLevelReader
             : levels;
     }
 
-    private static LevelInstance ReadLevel(CookedPackage persistent, ZenExport actor, SceneResolver scenes)
-    {
-        string path = persistent.Header.ExportPath(actor.Index);
-        try
+    /// <summary>The levels the cells <paramref name="cells"/> place, each once, ordered by package (ordinal).</summary>
+    /// <exception cref="InvalidDataException">An actor does not decode or names no world.</exception>
+    public static ImmutableArray<PlacedLevel> ReadCells(PackageCache packages, IEnumerable<string> cells) =>
+    [
+        .. cells.Select(packages.Load).OfType<CookedPackage>()
+            .SelectMany(cell => PlacedActors.Actors(cell).Where(actor => actor.Class == s_levelInstance).Select(actor => Read(cell, actor, (level, _) => level)))
+            .Distinct().OrderBy(level => level.Package, StringComparer.Ordinal),
+    ];
+
+    private static LevelInstance ReadLevel(CookedPackage persistent, ZenExport actor, SceneResolver scenes) =>
+        Read(persistent, actor, (level, root) =>
         {
-            PropertyBag members = SchemaPrefix.Read(persistent, actor, LevelInstanceMembers.Schema, [LevelInstanceMembers.LevelInstanceComponent, LevelInstanceMembers.CookedWorldAsset]);
-            SoftObjectPath world = members.Get(LevelInstanceMembers.CookedWorldAsset, SoftObjectPath.Null);
-            int root = members.Get(LevelInstanceMembers.LevelInstanceComponent, new ObjectReference(0)).Value;
-            if (world.IsNull || root < 1 || root > persistent.Exports.Count)
+            if (root < 1 || root > persistent.Exports.Count)
             {
-                throw new InvalidDataException("The actor names no world or has no root component");
+                throw new InvalidDataException("The actor has no root component");
             }
 
             // The engine places the actors of the level without the scale of the instance.
             Transform place = scenes.WorldTransform(persistent, persistent.Exports[root - 1]);
             return place.Scale3D == new Vector3D(1, 1, 1)
-                ? new LevelInstance(new PlacedLevel(world.PackageName, world.AssetName), place)
+                ? new LevelInstance(level, place)
                 : throw new InvalidDataException("The placed level is scaled");
+        });
+
+    // Makes something of the level an actor places and of the reference to its root component.
+    private static T Read<T>(CookedPackage package, ZenExport actor, Func<PlacedLevel, int, T> make)
+    {
+        try
+        {
+            PropertyBag members = SchemaPrefix.Read(package, actor, LevelInstanceMembers.Schema, [LevelInstanceMembers.LevelInstanceComponent, LevelInstanceMembers.CookedWorldAsset]);
+            SoftObjectPath world = members.Get(LevelInstanceMembers.CookedWorldAsset, SoftObjectPath.Null);
+            return world.IsNull
+                ? throw new InvalidDataException("The actor names no world")
+                : make(new PlacedLevel(world.PackageName, world.AssetName), members.Get(LevelInstanceMembers.LevelInstanceComponent, new ObjectReference(0)).Value);
         }
         catch (InvalidDataException error)
         {
-            throw new InvalidDataException($"{path}: {error.Message}", error);
+            throw new InvalidDataException($"{package.Header.ExportPath(actor.Index)}: {error.Message}", error);
         }
     }
 }

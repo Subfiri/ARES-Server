@@ -1,4 +1,5 @@
 using Ares.Common.Game.Inventory;
+using Ares.Raid.World.Journeys;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Plugins;
 using Ares.Raid.World.Replication;
@@ -200,6 +201,11 @@ public sealed class KnockoutTests
         Assert.Equal((1, 0), (mate.Channels.Revives, mate.Channels.InterruptedRevives));
         Assert.Contains(mate.Sent, bunch => Same(bunch, Bunches.Actor(ChannelLayout.Pawn, state.InteractorCall(mate.Player,
             FunctionNames.ClientEndInteractionSuccessfullyImplementation, interactions.Revive, DownedProtocol.InteractionClass).Write)));
+
+        // It is on both their journeys, without an item.
+        JourneyRevive noted = Assert.Single(leader.Member.Journey.Revives);
+        Assert.Equal((leader.Member.Id, mate.Member.Id, 0L), (noted.Revived, noted.Reviver, noted.ItemAssetId));
+        Assert.Same(noted, Assert.Single(mate.Member.Journey.Revives));
     }
 
     /// <summary>The client offers the revive when the squads match, and holds it only when it knows for how long.</summary>

@@ -87,7 +87,7 @@ public static class QueenArc
         "DA_EnemyType_Peppermint",
         Blackboard,
         ArcAttributeSets.ThreePartSets,
-        30000,
+        100000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [QueenGrenades.StateMachineClass] = QueenGrenades.States })
     {
         GroundAgent = GroundAgents.Giant,

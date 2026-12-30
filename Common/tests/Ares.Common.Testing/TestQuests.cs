@@ -36,7 +36,14 @@ public static class TestQuests
             Description = $"About quest {id}",
         };
 
-    /// <summary>A reward of <paramref name="items"/>, given as asset id and amount.</summary>
+    /// <summary>A quest the player never sees, which completes itself once its goals are done.</summary>
+    /// <param name="id">The quest's id.</param>
+    /// <param name="after">The quests that come before it.</param>
+    /// <param name="nodes">Its goals and groups.</param>
+    public static QuestDescription HiddenQuest(int id, IReadOnlyList<int> after, params IReadOnlyList<QuestObjectiveNode> nodes) =>
+        Quest(id, after, nodes) with { Hidden = true, AutoAccept = true, AutoComplete = true };
+
+    /// <summary>A reward of<paramref name="items"/>, given as asset id and amount.</summary>
     public static QuestRewardPackage Reward(params IReadOnlyList<(long Item, long Amount)> items) =>
         new([.. items.Select(item => new OfferRewardedItem(item.Item, item.Amount, 1.0, [], "", 0, HideInUi: false))]);
 

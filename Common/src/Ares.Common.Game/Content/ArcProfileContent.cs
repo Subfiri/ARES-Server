@@ -32,6 +32,7 @@ internal static class ArcProfileContent
             BodyHits = document.BodyHits is { } hits ? ArcBodyHitContent.Profile(arc.Name, hits, invalid) : null,
             Shotgun = document.Shotgun is { } shotgun ? ArcShotgunContent.Profile(arc.Name, shotgun, invalid) : null,
             Shrapnel = document.Shrapnel is { } shrapnel ? ArcShrapnelContent.Profile(arc.Name, shrapnel, invalid) : null,
+            Barrage = document.Barrage is { } barrage ? ArcBarrageContent.Profile(arc, barrage, invalid) : null,
             Shockwaves = document.Shockwaves is { } shockwaves ? ArcAttackContent.Shockwaves(arc.Name, shockwaves, invalid) : [],
             Jump = document.Jump is { } jump ? ArcAttackContent.Jump(arc.Name, jump, invalid) : null,
             Lasers = document.Lasers is { } lasers ? ArcLaserContent.Profile(arc, lasers, invalid) : null,

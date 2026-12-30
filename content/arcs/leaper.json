@@ -99,8 +99,7 @@
       "targetStickiness": 1.42
     },
     "groupShare": { "interval": 1, "range": 8000, "fillPerSecond": 80, "maxAge": 5 },
-    "distress": { "range": 5000, "awareness": 53 },
-    "dormantDistance": 20000
+    "distress": { "range": 5000, "awareness": 53 }
   },
   "damage": {
     "collisionDamage": { "verySmall": 0, "small": 0, "medium": 0, "heavy": 0, "veryHeavy": 0 },

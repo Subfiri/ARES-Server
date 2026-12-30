@@ -26,6 +26,8 @@ public sealed class CollectedLootTests
     private const string Moss = "/BP_SalvageContainer_Moss.";
     private const string MossRock = "/BP_SalvageContainer_Moss_Rock.";
     private const string Resin = "/BP_SalvageContainer_Resin.";
+    private const string AmmoBox = "/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_Dynamic.";
+    private const string AmmoBoxHighTier = "/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier.";
     private const string CandleberriesTag = "Socket.LootContainer.Nature.Candleberries";
     private const string BirdNest = "Socket.LootContainer.Nature.BirdNest.A";
 
@@ -179,6 +181,19 @@ public sealed class CollectedLootTests
         Assert.All(drawn, stack => Assert.Contains(stack.Item, possible));
         Assert.All(possible, item => Assert.Equal(1, new RaidInventory(TestGameData.Items, new PlayerLoadout(43, 0, []))
             .PickUp(new ContainerItem(checked((ushort)item.UsableIndex), Guid.NewGuid(), 1, 1))));
+    }
+
+    [Theory]
+    [InlineData(AmmoBox)]
+    [InlineData(AmmoBoxHighTier)]
+    public void Raider_ammo_boxes_are_supported_and_roll_loot(string type)
+    {
+        LootContainerClass container = Class(type);
+        string path = container.Container.Class;
+        Assert.True(LootContainerSupport.IsSupported(path));
+        string? tag = LootSocketClasses.ContainerTag(TestGameData.Loot, path);
+        IReadOnlyList<LootStack> drawn = TestGameData.Raid.LootRolls.Roll(tag ?? string.Empty, path, container.SlotCount, PointOfInterestLootValue.Unknown, new Random(1)).Stacks;
+        Assert.NotEmpty(drawn);
     }
 
     [Theory]

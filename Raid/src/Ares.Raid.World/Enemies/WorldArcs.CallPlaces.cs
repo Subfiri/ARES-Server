@@ -87,7 +87,7 @@ public sealed partial class WorldArcs
         }
 
         Vector3D above = ground with { Z = ground.Z + ClearHeight };
-        if (IsBlocked(middle with { Z = middle.Z + ClearHeight }, above) || (Players?.Invoke() ?? []).Any(player => LevelDistance(player.Location, ground) < PlayerRoom))
+        if (IsBlocked(middle with { Z = middle.Z + ClearHeight }, above) || LocatePlayers().Any(player => LevelDistance(player, ground) < PlayerRoom))
         {
             return null;
         }

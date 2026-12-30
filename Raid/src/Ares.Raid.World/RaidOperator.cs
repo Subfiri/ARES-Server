@@ -1,4 +1,5 @@
 using Ares.Common.Game.Enemies;
+using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Players;
@@ -8,7 +9,7 @@ using Ares.Structs.Game.World;
 namespace Ares.Raid.World;
 
 /// <summary>
-/// Operator commands acting on a whole raid: its ARCs and its timer. Those acting on one player are in <see cref="PlayerChannels"/>.
+/// Operator commands acting on a whole raid: its ARCs, its timer and its Frigate. Those acting on one player are in <see cref="PlayerChannels"/>.
 /// Called on the game loop only.
 /// </summary>
 /// <param name="raid">The raid.</param>
@@ -118,6 +119,20 @@ public sealed class RaidOperator(RaidWorld raid)
     /// <param name="seconds">Seconds left, as players see them.</param>
     /// <returns>Whether the raid can have that much time left; nothing changes when it cannot.</returns>
     public bool SetTimeLeft(double seconds) => raid.Timer.SetDisplayedTimeLeft(raid.Clock(), seconds);
+
+    /// <summary>Holds the controls of the Frigate's central core that no raider is at, while a raider is at one (<see cref="FrigateRisingCoreState.OperatorHelps"/>).</summary>
+    /// <param name="holds">Whether to, or to stop it.</param>
+    /// <returns>False in a raid without that core.</returns>
+    public bool HoldFrigateControls(bool holds)
+    {
+        if (raid.Frigate?.Devices?.RisingCore is not { } core)
+        {
+            return false;
+        }
+
+        core.OperatorHelps = holds;
+        return true;
+    }
 
     /// <summary>Most seconds the raid can have left, as players see them.</summary>
     public double LongestTimeLeft => raid.Timer.Length - raid.Timer.GracePeriod;

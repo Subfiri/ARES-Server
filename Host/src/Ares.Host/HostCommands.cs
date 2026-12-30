@@ -307,7 +307,7 @@ internal sealed partial class HostCommands(JsonEventLog log)
                 : [],
             AdminApi.ArcBreak when argument == 1 => Services?.ArcParts ?? [],
             AdminApi.ArcAlert when argument == 1 => ["idle", "alert", "combat", "release"],
-            AdminApi.Vanish when argument == 1 => ["on", "off"],
+            AdminApi.Vanish or AdminApi.God when argument == 1 => ["on", "off"],
             AdminApi.Damage when argument == 2 => AdminApi.DamageTypes,
             _ => AdminApi.PlayerArgument.TryGetValue(command, out int player) && player == argument && chosen is not null
                 ? chosen.Players.Select(PlayerName)

@@ -13,7 +13,8 @@ namespace Ares.GameDataExtract.Enemies;
 /// <summary>
 /// Reads the bodies of the ARCs that walk on legs, which are the classes with a component that chooses or controls a gait. Its bodies
 /// are the ones of its mesh's physics asset that are not kinematic, with the joints between them; its feet are the bones the
-/// tag config marks as feet, and what they carry the other bones it marks as searched. Physics moves nothing of an ARC whose
+/// tag config marks as feet, and what they carry the other bones it marks as searched and those too large for clients to let
+/// them fall by themselves (<see cref="ArcDebris"/>). Physics moves nothing of an ARC whose
 /// gait is controlled: its bodies are the ones that hang from joints, down to the lower part of each leg, which ends at the
 /// ankle. Any other class gets no walker.
 /// </summary>
@@ -46,6 +47,7 @@ internal sealed class ArcWalkerReader
     private readonly ArcBlueprints _blueprints;
     private readonly ArcTrampleReader _trample;
     private readonly ArcBodyHitReader _bodyHits;
+    private readonly ArcDebrisReader _debris;
 
     /// <summary>A reader over <paramref name="sources"/>.</summary>
     public ArcWalkerReader(ItemSources sources)
@@ -54,6 +56,7 @@ internal sealed class ArcWalkerReader
         _blueprints = new ArcBlueprints(sources);
         _trample = new ArcTrampleReader(sources);
         _bodyHits = new ArcBodyHitReader(sources);
+        _debris = new ArcDebrisReader(sources);
     }
 
     /// <summary>The walkers among <paramref name="arcs"/>, ordered by class path (ordinal), with parts from the damage models <paramref name="models"/> (by class path).</summary>
@@ -70,7 +73,8 @@ internal sealed class ArcWalkerReader
     private ArcWalker Walker(ExportRef classExport, ArcDamageModel model, bool controlled)
     {
         string arc = model.ArcClass;
-        (ExportRef tagConfig, ExportRef mesh) = _blueprints.StyleAssets(_blueprints.StyleClass(classExport)) ?? throw new InvalidDataException($"{arc} walks but has no skeletal mesh");
+        ExportRef styleClass = _blueprints.StyleClass(classExport);
+        (ExportRef tagConfig, ExportRef mesh) = _blueprints.StyleAssets(styleClass) ?? throw new InvalidDataException($"{arc} walks but has no skeletal mesh");
         IReadOnlyList<SkeletonBone> skeleton = ReferenceSkeletonReader.Read(mesh.Package, mesh.Export);
         ILookup<string, string> tags = StyleTagConfigReader.Read(tagConfig.Package, tagConfig.Export).PartTags.SelectMany(part => part.Value, (part, tag) => (part.Key, tag))
             .ToLookup(entry => entry.Key, entry => entry.tag, StringComparer.Ordinal);
@@ -110,17 +114,24 @@ internal sealed class ArcWalkerReader
             throw new InvalidDataException($"{asset.Name}: the bodies do not hang together");
         }
 
+        ArcDebris debris = _debris.Read(styleClass);
+        HashSet<string> large = [.. setups.Select(body => (Bone: body.Get<string>("BoneName"), Shapes: ArcBodyHitReader.Shapes(body, every: true)))
+            .Where(body => debris.IsMoved([.. tags[body.Bone]], body.Shapes)).Select(body => body.Bone)];
         return new ArcWalker(arc, bodies)
         {
             Carried =
             [
                 .. from bone in Enumerable.Range(0, skeleton.Count)
-                   where !simulated.Contains(skeleton[bone].Name) && tags[skeleton[bone].Name].Contains(SearchedTag)
-                   let body = Above(skeleton, simulated, bone) ?? throw new InvalidDataException($"{asset.Name}: {skeleton[bone].Name} sits on no body")
-                   select new ArcWalkerPart(bone, body, Relative(skeleton, bone, bodies[0].PartId).Translation),
+                   let name = skeleton[bone].Name
+                   let searched = tags[name].Contains(SearchedTag)
+                   where !simulated.Contains(name) && (searched || large.Contains(name))
+                   let body = Above(skeleton, simulated, bone) ?? throw new InvalidDataException($"{asset.Name}: {name} sits on no body")
+                   let place = Relative(skeleton, bone, bodies[0].PartId)
+                   select new ArcWalkerPart(bone, body, place.Translation) { Rotation = place.Rotation, Empty = !searched },
             ],
             Trample = _trample.Read(classExport),
             BodyHit = _bodyHits.Read(classExport, model, [.. setups.SelectMany(body => Shapes(skeleton, simulated, body))]),
+            Shapes = [.. setups.SelectMany(body => Shapes(skeleton, simulated, body, traced: true))],
         };
     }
 
@@ -137,13 +148,13 @@ internal sealed class ArcWalkerReader
     }
 
     // The shapes of a physics body, which move with the nearest moving body when it is not one itself; none for one that hangs from none.
-    private static IEnumerable<ArcBodyShape> Shapes(IReadOnlyList<SkeletonBone> skeleton, HashSet<string> simulated, PropertyBag setup)
+    private static IEnumerable<ArcBodyShape> Shapes(IReadOnlyList<SkeletonBone> skeleton, HashSet<string> simulated, PropertyBag setup, bool traced = false)
     {
         string name = setup.Get<string>("BoneName");
         int bone = Enumerable.Range(0, skeleton.Count).First(index => skeleton[index].Name == name);
         if (simulated.Contains(name))
         {
-            return ArcBodyHitReader.Shapes(setup).Select(points => new ArcBodyShape(bone, bone, points));
+            return ArcBodyHitReader.Shapes(setup, traced: traced).Select(points => new ArcBodyShape(bone, bone, points));
         }
 
         if (Above(skeleton, simulated, bone) is not { } body)
@@ -152,7 +163,7 @@ internal sealed class ArcWalkerReader
         }
 
         Transform place = Relative(skeleton, bone, body);
-        return ArcBodyHitReader.Shapes(setup).Select(points => new ArcBodyShape(bone, body,
+        return ArcBodyHitReader.Shapes(setup, traced: traced).Select(points => new ArcBodyShape(bone, body,
             [.. points.Select(point => TransformMath.Compose(new Transform(Quaternion.Identity, point, new Vector3D(1, 1, 1)), place).Translation)]));
     }
 

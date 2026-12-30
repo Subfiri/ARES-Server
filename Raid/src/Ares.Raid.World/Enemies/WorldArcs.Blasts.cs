@@ -2,7 +2,9 @@ using System.Globalization;
 using Ares.Common.Game.Enemies;
 using Ares.Common.GameData;
 using Ares.Raid.World.Actors;
+using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Abilities;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
 
@@ -33,18 +35,26 @@ public sealed partial class WorldArcs
     /// <summary>Called for every explosion with where it goes off, once it is known which players and ARCs it reaches: what else it reaches is the callee's to hurt.</summary>
     public Action<ArcExplosion, Vector3D>? Blasted { get; init; }
 
-    /// <summary>The balls the ARCs that can be hit take up, wrecks left out.</summary>
+    /// <summary>What the ARCs that can be hit take up, wrecks left out.</summary>
     public IEnumerable<ArcBlastBody> Bodies => _arcs
         .Where(arc => !arc.Destroyed && !IsWreck(arc) && _motions[arc.Index] is { Health: not null, Movement: not null })
-        .Select(arc => new ArcBlastBody(arc.Index, Pose(arc).Location, _motions[arc.Index].Movement!.BodyRadius) { Velocity = Pose(arc).Velocity });
+        .Select(arc => new ArcBlastBody(arc.Index, Pose(arc).Location, _motions[arc.Index].Movement!.BodyRadius) { Velocity = Pose(arc).Velocity, Hull = _motions[arc.Index].Hull });
+
+    // The shapes of a new ARC's parts; none for one that does not walk, and in game data extracted before there were any.
+    private ArcHull? HullOf(WorldArc arc, ArcHealth health, ArcGround? ground) =>
+        ground is ArcWalking walking && _builds[arc.Class].Walker is { Shapes.Count: > 0 } walker
+            ? new ArcHull(walker, (_builds[arc.Class].Profile.Movement as ArcWalkingProfile)?.Head?.Bone, walking, part => Attached(health, part),
+                () => LiftOf(arc) is { } lift ? Double3.From(lift.Carried(default)) : default)
+            : null;
 
     /// <summary>The round of a player's launcher explodes: the ARCs it reaches take its damage and go into combat on the shooter.</summary>
     /// <param name="explosion">The explosion.</param>
     /// <param name="origin">Where it goes off, in world centimetres.</param>
     /// <param name="shooter">The player who fired it.</param>
     /// <param name="now">Raid clock, in seconds.</param>
+    /// <param name="struck">The ARC and the part of it the round hit; null when the part is not known.</param>
     /// <returns>Whom it reaches; the players among them are the caller's to hurt. Null when explosions reach no one.</returns>
-    public ArcBlastHits? Explode(ArcExplosion explosion, Vector3D origin, RoundShooter shooter, double now)
+    public ArcBlastHits? Explode(ArcExplosion explosion, Vector3D origin, RoundShooter shooter, double now, (int Arc, int PartId)? struck = null)
     {
         ArgumentNullException.ThrowIfNull(explosion);
         ArgumentNullException.ThrowIfNull(shooter);
@@ -52,7 +62,7 @@ public sealed partial class WorldArcs
         foreach (ArcBlastArcHit hit in hits?.Arcs ?? [])
         {
             if (Reached(hit, explosion, shooter.Pawn, string.Create(CultureInfo.InvariantCulture, $"blasted by 0x{shooter.Pawn:x} ({explosion.Name})"),
-                    ArcDeathCause.Blasted, now) && !shooter.Vanished)
+                    ArcDeathCause.Blasted, now, struck is { } on && on.Arc == hit.Index ? on.PartId : null) && !shooter.Vanished)
             {
                 Provoke(_arcs[hit.Index], shooter.Target, shooter.Location, now);
             }
@@ -92,7 +102,7 @@ public sealed partial class WorldArcs
     public BlastReach? Around(Vector3D origin, double radius, bool throughWalls) => Blast?.Around(origin, radius, throughWalls, Players?.Invoke() ?? [], Bodies);
 
     // Deals the damage of an explosion that is no ARC's own to an ARC it reaches; false when the ARC takes none anymore.
-    private bool Reached(ArcBlastArcHit hit, ArcExplosion explosion, uint instigator, string what, ArcDeathCause cause, double now)
+    private bool Reached(ArcBlastArcHit hit, ArcExplosion explosion, uint instigator, string what, ArcDeathCause cause, double now, int? struck = null)
     {
         if (_motions[hit.Index].Health is not { Life: not ArcLife.Dead } health)
         {
@@ -100,7 +110,10 @@ public sealed partial class WorldArcs
         }
 
         bool whole = _motions[hit.Index].Movement!.BodyRadius <= explosion.Area.Radius;
-        Hurt(_arcs[hit.Index], explosion, ArcExplosionRules.Reached(_damage, health.Model, health.Health, hit.Share, whole), instigator, what, cause, now);
+        IReadOnlyList<double> shares = struck is { } part && !whole
+            ? ArcExplosionRules.Struck(health.Health, part, hit.Share)
+            : ArcExplosionRules.Reached(_damage, health.Model, health.Health, hit.Share, whole);
+        Hurt(_arcs[hit.Index], explosion, shares, instigator, what, cause, now);
         return true;
     }
 

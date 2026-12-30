@@ -51,6 +51,31 @@ public sealed class ScrappyTests : IDisposable
         Assert.Equal("item_not_upgradable", Error(store.Commit(new InventoryOperationsRequest([new UpgradeItem(instance, null, 0)], ""), DateTimeOffset.UnixEpoch)));
     }
 
+    [RealDataFact]
+    public void After_each_upgrade_the_next_raid_gives_the_finds_of_his_new_level()
+    {
+        InventoryStore store = Create();
+        string instance = Scrappy(store).InstanceId;
+        List<long> collected = [];
+        foreach ((long level, long next) in Content.Levels.Zip(Content.Levels.Skip(1)))
+        {
+            Prepare(store, Cost(Assert.Single(Upgrades(level))), store.Inventory.Workshop!, []);
+            Assert.Equal(200, store.Commit(new InventoryOperationsRequest([new UpgradeItem(instance, null, 0)], ""), DateTimeOffset.UnixEpoch).StatusCode);
+
+            Raid(store, LongRaid);
+
+            OfferDescription offer = Content.Offer(Assert.Single(Transactions(store)).OfferId);
+            Assert.Equal(next, offer.OwnerGameAssetId);
+            Assert.Equal(200, store.CollectScrappy(DateTimeOffset.UnixEpoch).StatusCode);
+            Assert.All(offer.RewardPackage.RewardedItems, reward => Assert.Equal(reward.Amount, Amount(store.Inventory, reward.GameAssetId)));
+            collected.Add(store.Inventory.Stash.Items.Sum(item => item.Quantity));
+        }
+
+        // The first level's find is the smallest, and no upgrade makes one smaller.
+        Assert.Equal(collected.Order(), collected);
+        Assert.True(collected[^1] > collected[0]);
+    }
+
     [RealDataTheory]
     [InlineData(59.9, false, null)]
     [InlineData(60, false, 1)]
@@ -203,7 +228,8 @@ public sealed class ScrappyTests : IDisposable
         ServiceReply again = store.CollectScrappy(DateTimeOffset.UnixEpoch);
 
         Assert.Equal(200, first.StatusCode);
-        Assert.Equal(fruitMix.RewardPackage.RewardedItems.Select(item => (item.GameAssetId, 9L)).Order(),
+        ItemAssetAmount extra = Content.Extra(fruitMix.OfferId, fed[0].Id)!;
+        Assert.Equal(fruitMix.RewardPackage.RewardedItems.Select(item => (item.GameAssetId, 9L)).Append((extra.GameAssetId, extra.Amount)).Order(),
             collected.Stash.Items.GroupBy(item => TestCatalog.Real.AssetId(item.Type)).Select(stacks => (stacks.Key, stacks.Sum(item => item.Quantity))).Order());
         Assert.Equal([fed[1]], collected.Scrappy!.Food);
         Assert.Empty(Assert.IsType<ClaimRoundCraftingOffersResponse>(again.Body).Changeset.Items.Created);

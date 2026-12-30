@@ -43,6 +43,9 @@ internal sealed record MapExtraction
     /// <summary>The levels the map places as a whole.</summary>
     public required ImmutableArray<PlacedLevel> PlacedLevels { get; init; }
 
+    /// <summary>The levels the map's cells place as a whole.</summary>
+    public required ImmutableArray<PlacedLevel> CellLevels { get; init; }
+
     public required MapCollision Collision { get; init; }
 
     public required CollisionSummary Summary { get; init; }
@@ -98,6 +101,7 @@ internal sealed record MapExtraction
             LootAreas = MapWorldExtractor.ExtractLootAreas(packages, layouts, mapPackage, cells, dataLayers),
             Rules = gameplay ? MapRulesExtractor.Extract(packages, layouts, mapPackage, world.World, cells, dataLayers, placedLevels, RoundConfigurationAssets.Regular) : null,
             PlacedLevels = [.. placedLevels.Select(level => level.Level)],
+            CellLevels = PlacedLevelReader.ReadCells(packages, cells),
             CollisionTime = collisionTime,
             ReadTime = Stopwatch.GetElapsedTime(start),
         };
@@ -138,7 +142,11 @@ internal sealed record MapExtraction
         if (Rules is not null)
         {
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"Gameplay tables: {Rules.ArcSpawnNodes.Length:N0} ARC activity nodes, {Rules.Doors.Length:N0} doors, {Rules.ExploitPreventionAreas.Length:N0} exploit prevention areas, {Rules.SplinePaths.Length:N0} spline paths, {Rules.PlayableAreas.Length:N0} playable areas, {Rules.IndoorVolumes.Length:N0} indoor volumes, {Rules.DistantLandings.Sum(actor => actor.Landings.Length):N0} distant landings, {Rules.Rounds.Length:N0} round configurations, {Rules.LightingScenarios.Length:N0} lighting scenarios, {Rules.RoundLightingGroups.Length:N0} round lighting groups, {Rules.Extraction.Points.Length:N0} extraction points, {Rules.Hatches.Placements.Length:N0} raider hatches, {Rules.MultiProbes.Points.Length:N0} MultiProbe points, {Rules.QuestObjects.Length:N0} quest objects"));
+                $"Gameplay tables: {Rules.ArcSpawnNodes.Length:N0} ARC activity nodes, {Rules.Doors.Length:N0} doors, {Rules.ExploitPreventionAreas.Length:N0} exploit prevention areas, {Rules.SplinePaths.Length:N0} spline paths, {Rules.PlayableAreas.Length:N0} playable areas, {Rules.IndoorVolumes.Length:N0} indoor volumes, {Rules.DistantLandings.Sum(actor => actor.Landings.Length):N0} distant landings, {Rules.Rounds.Length:N0} round configurations, {Rules.LightingScenarios.Length:N0} lighting scenarios, {Rules.RoundLightingGroups.Length:N0} round lighting groups, {Rules.Extraction.Points.Length:N0} extraction points, {Rules.Hatches.Placements.Length:N0} raider hatches, {Rules.MultiProbes.Points.Length:N0} MultiProbe points, {Rules.QuestObjects.Length:N0} quest objects, {Rules.Lifts.Lifts.Length:N0} lifts"));
+            foreach (SkippedLift lift in Rules.Lifts.Skipped)
+            {
+                output.WriteLine($"Warning: lift not extracted: {lift.Path}: {lift.Reason}");
+            }
         }
 
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Phase times: read in {ReadTime.TotalSeconds:F1} s (collision {CollisionTime.TotalSeconds:F1} s)"));
@@ -152,6 +160,11 @@ internal sealed record MapExtraction
         if (!PlacedLevels.IsEmpty)
         {
             writer.WriteTable(MapTables.PlacedLevels(Name), PlacedLevels, json.PlacedLevel);
+        }
+
+        if (!CellLevels.IsEmpty)
+        {
+            writer.WriteTable(MapTables.CellLevels(Name), CellLevels, json.PlacedLevel);
         }
 
         writer.WriteTable(MapTables.DataLayers(Name), World.DataLayers, json.DataLayer);
@@ -258,6 +271,11 @@ internal sealed record MapExtraction
         if (!rules.Bridges.IsEmpty)
         {
             writer.WriteTable(MapTables.Bridges(Name), rules.Bridges, json.BridgeGroup);
+        }
+
+        if (!rules.Lifts.Lifts.IsEmpty)
+        {
+            writer.WriteTable(MapTables.Lifts(Name), rules.Lifts.Lifts, json.MovableLift);
         }
 
         writer.WriteTable(MapTables.PowerCircuits(Name), rules.PowerCircuits, json.PowerCircuit);

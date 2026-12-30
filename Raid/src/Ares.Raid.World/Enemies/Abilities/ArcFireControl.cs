@@ -600,7 +600,8 @@ internal sealed class ArcFireControl
     private ArcPatternSummary Summary(double now, string? interruption) =>
         new(Target, _distance, Forced, _startedAt, now, _delays?.Count, Shots, _reached, interruption);
 
-    private void Restamp(double now) => Stamp = (int)Math.Clamp(Math.Round(Profile.AimStampPerSecond * (now - _worldStart)), 0, int.MaxValue);
+    // Never ahead of the raid's clock, not even by a part of a step.
+    private void Restamp(double now) => Stamp = (int)Math.Clamp(Math.Floor(Profile.AimStampPerSecond * (now - _worldStart)), 0, int.MaxValue);
 
     private CapabilityStateChange State(CapabilityStatePath state) => new(_capability, state, _sequence.Next());
 

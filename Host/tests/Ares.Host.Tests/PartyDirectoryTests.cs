@@ -61,6 +61,6 @@ public sealed class PartyDirectoryTests
     {
         EmbarkProfile profile = new(userId, userId + 100, 0, new DisplayName("player" + userId, "0001"), 0, "", true, 0, "0", "player" + userId, "3",
             "2000-01-01", "SE", false, true);
-        return new PartyIdentity(userId, profile, new NotificationStream(s_log, TimeProvider.System));
+        return new PartyIdentity(userId, profile, new NotificationStream(s_log, TimeProvider.System, TimeSpan.FromSeconds(30)));
     }
 }

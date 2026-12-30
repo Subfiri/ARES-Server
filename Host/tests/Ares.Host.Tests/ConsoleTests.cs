@@ -36,6 +36,8 @@ public sealed class ConsoleTests
     [InlineData("raid 0a arc-k", "raid 0a arc-kill")]
     [InlineData("raid 0a arc-s", "raid 0a arc-shoot")]
     [InlineData("raid 0a spawn-arc w", "raid 0a spawn-arc wasp")]
+    [InlineData("raid 0a g", "raid 0a god")]
+    [InlineData("raid 0a god tester of", "raid 0a god tester off")]
     [InlineData("raid list sp", "raid list sp")]
     [InlineData("raid notanid sp", "raid notanid sp")]
     public void Completion_uses_the_command_context(string input, string expected)

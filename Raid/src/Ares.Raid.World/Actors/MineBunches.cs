@@ -120,7 +120,7 @@ public sealed class MineBunches
         return Bunches.Exports(exports, [actor + MeshOffset, actor + InteractionOffset]);
     }
 
-    /// <summary>A mine's interaction: usable while the mine stands there and is not disarmed.</summary>
+    /// <summary>A mine's interaction: usable while the mine stands there.</summary>
     /// <param name="mine">The mine.</param>
     /// <param name="channel">Channel index.</param>
     /// <returns>The bunch.</returns>
@@ -177,13 +177,13 @@ public sealed class MineBunches
     }
 
     /// <summary>Tells a client why a mine is destroyed, for it to show that.</summary>
-    /// <param name="mine">The mine, which is gone.</param>
+    /// <param name="mine">The mine, which burst or was taken away.</param>
     /// <param name="channel">Channel index.</param>
     /// <returns>The bunch.</returns>
     public ChannelBunch EndBunch(RaidMine mine, int channel)
     {
         ArgumentNullException.ThrowIfNull(mine);
-        ulong reason = mine.Phase == MinePhase.Burst ? JumpMines.Burst : mine.Health <= 0 ? JumpMines.Broken : JumpMines.TakenAway;
+        ulong reason = mine.Phase == MinePhase.Burst ? JumpMines.Burst : JumpMines.TakenAway;
         return Call(channel, JumpMines.Destroy, new Dictionary<string, object?> { [PropertyNames.DestructionTriggerType] = reason });
     }
 

@@ -29,11 +29,17 @@ public sealed record HiddenBunker(
 
 /// <summary>An interaction of a device of the Hidden Bunker, over the standard interaction's class defaults.</summary>
 /// <param name="Type">Whether one press starts it and it goes on by itself, or the player keeps the button down.</param>
-/// <param name="HoldSeconds">Seconds the character stays at it after its alignment, whatever its type; 0 when the press alone does it.</param>
+/// <param name="HoldSeconds">Seconds the character stays at it after its alignment, whatever its type; 0 when the press alone does it, and for one that goes on until something ends it.</param>
 /// <param name="AlignmentSeconds">Seconds the character lines up with the device before a press succeeds or the hold starts.</param>
 /// <param name="AnimationContainer">Package of the interaction animation container, or <see langword="null"/>.</param>
 public readonly record struct BunkerInteraction(StandardInteractionType Type, double HoldSeconds, double AlignmentSeconds, string? AnimationContainer)
 {
+    /// <summary>Whether it goes on until the player moves or the device ends it (<see cref="StandardInteractionType.Continuous"/>).</summary>
+    public bool GoesOn => Type == StandardInteractionType.Continuous;
+
+    /// <summary>Whether the press alone does it.</summary>
+    public bool IsPress => !GoesOn && HoldSeconds <= 0;
+
     /// <summary>Time the hold starts, or a press succeeds.</summary>
     /// <param name="pressedAt">Time of the press, in seconds.</param>
     /// <returns>The time, after the alignment.</returns>

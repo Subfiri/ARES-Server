@@ -31,12 +31,15 @@ public sealed record ArcCrawlingProfile(double BodyRadius, double Mass, double H
 
     /// <summary>
     /// Whether it hovers above the ground on thrusters: it rises and sinks smoothly where the ground does so in steps, and
-    /// stays upright whatever the slope unless it tilts (<see cref="Tilt"/>).
+    /// stays upright whatever the slope unless it tilts (<see cref="Tilt"/>) or leans (<see cref="Lean"/>).
     /// </summary>
     public bool Hovers { get; init; }
 
-    /// <summary>How its body tilts, or null for one that stays upright, or that does not hover.</summary>
+    /// <summary>How its body tilts with the ground, or null for one that does not, or that does not hover.</summary>
     public ArcHoverTiltProfile? Tilt { get; init; }
+
+    /// <summary>How it leans ahead as it moves, or null for one that does not, or that does not hover; never along with <see cref="Tilt"/>.</summary>
+    public ArcHoverLeanProfile? Lean { get; init; }
 
     /// <summary>
     /// How it slows down as it loses thrusters: the first entry with one broken, the second with two, and so on; the last

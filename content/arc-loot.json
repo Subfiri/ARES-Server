@@ -100,7 +100,18 @@
         { "item": "DA_Item_Salvage_Mat_HeavyGunParts" },
         { "item": "DA_Item_LauncherAmmo", "amount": { "min": 3, "max": 6 } },
         { "item": "DA_Item_Salvage_CollectorKeyComponent_03", "weight": 0.1 }
-      ]
+      ],
+      "otherParts": {
+        "guaranteed": [],
+        "extraStacks": { "min": 1, "max": 2 },
+        "extra": [
+          { "item": "DA_Item_Salvage_Mat_ARC_Metal", "amount": { "min": 1, "max": 3 } },
+          { "item": "DA_Item_Salvage_ElectricalComponents", "amount": { "min": 1, "max": 2 } },
+          { "item": "DA_Item_Salvage_AdvancedARCPowercell" },
+          { "item": "DA_Item_Salvage_Mat_ArcCircuitBoard" },
+          { "item": "DA_Item_Salvage_Mat_ArcMechanism" }
+        ]
+      }
     },
     "DA_EnemyType_BullCrab": {
       "guaranteed": [

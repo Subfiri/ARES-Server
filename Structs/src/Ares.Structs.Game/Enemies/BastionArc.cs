@@ -1,4 +1,3 @@
-using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.World;
 
@@ -51,7 +50,7 @@ public static class BastionArc
             new PendulumVariable(8, 37, 1, 33, []),
         ]),
         ArcAttributeSets.OnePartSet,
-        30000,
+        60000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [BastionGun.StateMachineClass] = BastionGun.States })
     {
         GroundAgent = GroundAgents.Large,
@@ -61,15 +60,6 @@ public static class BastionArc
         SearchedPart = ("Scavengeable Part", HeadPartId),
         OtherSearchedParts = [4, 5, 6, 7, 16, 17, 22, 23, 28, 29, 34, 35, 40, 41, 46, 47],
         ThrowOff = new ArcThrowOff(ThrowOffCapabilityId, HeadPivotPartId),
-
-        // The armour plates on the left are those on the right turned over; the rear ones lean by 5 degrees.
-        HeadPartTurns = new Dictionary<int, Quaternion>
-        {
-            [4] = new(0, -1, 0, 0),
-            [5] = Quaternion.Identity,
-            [6] = new(0, -0.999048, 0, 0.043619),
-            [7] = new(0, 0.043619, 0, 0.999048),
-        },
 
         // It plays back two seconds in, to be over when the gun has cooled down.
         Animations = new ArcAnimationSet(AnimationsSlot, 1, [])

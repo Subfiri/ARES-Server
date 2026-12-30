@@ -352,7 +352,7 @@ public sealed class PlayerDownedTests
             Assert.False(victim.Channels.TeleportPending);
         }
 
-        Assert.Equal(AdminRefusal.None, victim.Channels.Down(out _));
+        Assert.Equal(AdminRefusal.None, victim.Channels.Down(out _, out _));
         List<ChannelBunch> received = [];
         List<ShownDown> shown = Follow(victim, watcher, channel, ref seen, ref frame, ref at, there, 60, received: received);
         Assert.All(shown, shot => Assert.Equal(CharacterStance.Dbno, shot.Stance));

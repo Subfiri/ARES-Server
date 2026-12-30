@@ -12,10 +12,10 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-14-0-0"></a>Torch Ginger | Not implemented |  |
-| <a id="content-root-14-0-1"></a>Apricot | Not implemented |  |
-| <a id="content-root-14-0-2"></a>Lemon Tree | Not implemented |  |
-| <a id="content-root-14-0-3"></a>Olive | Not implemented |  |
+| <a id="content-root-14-0-0"></a>Torch Ginger | Present | Not yet shown in a live run. |
+| <a id="content-root-14-0-1"></a>Apricot | Present | A kick makes the fruit fall to the ground, which is not yet shown in a live run. How many trees bear fruit and how much falls are guesses. |
+| <a id="content-root-14-0-2"></a>Lemon Tree | Present | A kick makes the fruit fall to the ground, which is not yet shown in a live run. How many trees bear fruit and how much falls are guesses. |
+| <a id="content-root-14-0-3"></a>Olive | Present | A kick makes the fruit fall to the ground, which is not yet shown in a live run. How many trees bear fruit and how much falls are guesses. |
 | <a id="content-root-14-0-4"></a>Candle Berries | Present | The berries go straight into the backpack and disappear from the bush for everyone, which is not yet shown in a live run. How many bushes there are is a guess. |
 | <a id="content-root-14-0-5"></a>Rover 01 | Present | Can be searched on Stella Montis; not yet shown in a live run. Drop rates are provisional. |
 | <a id="content-root-14-0-6"></a>Rocketparts 01 A Lid | Present | Can be searched on Spaceport and Stella Montis; not yet shown in a live run. Drop rates are provisional. |
@@ -118,7 +118,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-14-0-103"></a>Rsr Cart Shelf M 01 Drawer 02 | Working | Drop rates are provisional. |
 | <a id="content-root-14-0-104"></a>Rsr Cart Shelf M 01 Drawer 05 | Not implemented |  |
 | <a id="content-root-14-0-105"></a>Rsr Cart Shelf M 01 Drawer 06 | Not implemented |  |
-| <a id="content-root-14-0-106"></a>Console 03 A | Present | Can be searched on Pendola Pass and Stella Montis; not yet shown in a live run. Drop rates are provisional. |
+| <a id="content-root-14-0-106"></a>Console 03 A | Working | Can be searched on Pendola Pass and Stella Montis. Drop rates are provisional. |
 | <a id="content-root-14-0-107"></a>Rsr Electrical Cabinet 01 A | Working | Drop rates are provisional. |
 | <a id="content-root-14-0-108"></a>Fax Machine 01 A | Present | Can be searched on Pendola Pass; not yet shown in a live run. Drop rates are provisional. |
 | <a id="content-root-14-0-109"></a>Rsr Lockers 01 | Working | Drop rates are provisional. |
@@ -141,11 +141,11 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-14-0-126"></a>Alpine Wardrobe Door 01 | Present | Can be searched on Pendola Pass; not yet shown in a live run. Drop rates are provisional. |
 | <a id="content-root-14-0-127"></a>Res Closet 01 A Lid 01 A | Working | Drop rates are provisional. |
 | <a id="content-root-14-0-128"></a>Res Closet 02 Lid 01 A | Present | Can be searched on Buried City, Blue Gate, Riven Tides and Pendola Pass; not yet shown in a live run. Drop rates are provisional. |
-| <a id="content-root-14-0-129"></a>Res Closet 02 Lid 02 A | Present | Can be searched on Buried City, Blue Gate, Riven Tides and Pendola Pass; not yet shown in a live run. Drop rates are provisional. |
+| <a id="content-root-14-0-129"></a>Res Closet 02 Lid 02 A | Working | Can be searched on Buried City, Blue Gate, Riven Tides and Pendola Pass. Drop rates are provisional. |
 | <a id="content-root-14-0-130"></a>Console Chest Drawer 01 | Working | Can be searched on Pendola Pass. Drop rates are provisional. |
 | <a id="content-root-14-0-131"></a>Res Drawer 01 Shelf A | Working | Drop rates are provisional. |
 | <a id="content-root-14-0-132"></a>Res Drawer Medical 01 A | Working | Drop rates are provisional. |
-| <a id="content-root-14-0-133"></a>Res Dumpster Lid 01 | Present | Can be searched on Buried City, Spaceport, Blue Gate, Riven Tides and Pendola Pass; not yet shown in a live run. Drop rates are provisional. |
+| <a id="content-root-14-0-133"></a>Res Dumpster Lid 01 | Working | Can be searched on Buried City, Spaceport, Blue Gate, Riven Tides and Pendola Pass. Drop rates are provisional. |
 | <a id="content-root-14-0-134"></a>Res Bench Kitchen 01 175x125 D | Working | Drop rates are provisional. |
 | <a id="content-root-14-0-135"></a>Res Bench Kitchen 01 175x125 Lid 01 C | Working | Drop rates are provisional. |
 | <a id="content-root-14-0-136"></a>Res Bench Kitchen 01 Lid 01 175x125 C | Working | Drop rates are provisional. |
@@ -160,7 +160,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-14-0-145"></a>Res Trash Bin 01 Lid | Working | Drop rates are provisional. |
 | <a id="content-root-14-0-146"></a>Res Tv Unit 01 A Lid 01 | Working | Drop rates are provisional. |
 | <a id="content-root-14-0-147"></a>Venetian Drawer 01 A | Present | Can be searched on Pendola Pass; not yet shown in a live run. Drop rates are provisional. |
-| <a id="content-root-14-0-148"></a>Sct Crate 01 A | Present | Can be searched on Blue Gate, Riven Tides, Pendola Pass and Stella Montis; not yet shown in a live run. Drop rates are provisional. |
+| <a id="content-root-14-0-148"></a>Sct Crate 01 A | Working | Can be searched on Blue Gate, Riven Tides, Pendola Pass and Stella Montis. Drop rates are provisional. |
 | <a id="content-root-14-0-149"></a>Sct Locker 01 A | Working | Can be searched on Blue Gate, Riven Tides, Pendola Pass and Stella Montis. Drop rates are provisional. |
 | <a id="content-root-14-0-150"></a>Sct Locker Medical 01 A | Present | Can be searched on Blue Gate, Riven Tides, Pendola Pass and Stella Montis; not yet shown in a live run. Drop rates are provisional. |
 | <a id="content-root-14-0-151"></a>Truck Scanner 01 Lid A | Present | Can be searched on Blue Gate and Pendola Pass; not yet shown in a live run. Drop rates are provisional. |
@@ -186,16 +186,17 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-14-0-171"></a>Mushroom Cluster 01 A | Present | Not yet shown in a live run. |
 | <a id="content-root-14-0-172"></a>Volcanic Rock Temp | Not implemented |  |
 | <a id="content-root-14-0-173"></a>Snow piles | Present | Can be searched in Cold Snap and Snowblind raids, and a few in every raid on Pendola Pass. They fill up again a few seconds after they were emptied. What they hold is a guess; not yet shown in a live run. |
-| <a id="content-root-14-0-174"></a>ARC husks | Present | The wrecks the maps place: Rocketeers and Wasps on Pendola Pass, Wasps on the Dam and Spaceport, a Baron's head on the Dam, Spaceport and Blue Gate, and piles in ARC Frigate raids. Each has one prompt: raiders pry it open and search it, a Baron after its breach. What they hold is a guess. The husks don't harm or call ARCs on whoever opens them, as some do in the game; not yet shown in a live run. |
+| <a id="content-root-14-0-174"></a>ARC husks | Working | Dead Rocketeers and Wasps lie on every map, at other places in every raid and as many as the map condition says (only Wasps on Stella Montis). Some always lie at the same place: a Baron's head on the Dam, Spaceport and Blue Gate, a few Wasps on the Dam and Spaceport, many of both on Pendola Pass, and piles in ARC Frigate raids. Raiders pry one open and search it, a Baron after its breach; that is shown live on the Rocketeers. What they hold is a guess. The husks don't harm or call ARCs on whoever opens them, as some do in the game, and where a husk that shocks whoever comes close would lie there is nothing yet. |
 | <a id="content-root-14-0-175"></a>Crashed ARC Couriers | Present | Wrecks under a plume of smoke on every map but Stella Montis, as many as the map condition says. Raiders breach the hatch, then anyone can search the wreck. What it holds is a guess, Spotter Relays among it. Not yet shown in a live run. |
 | <a id="content-root-14-0-176"></a>Crashed ARC Probes | Present | Wrecks under a plume of smoke on every map but Stella Montis and Pendola Pass, as many as the map condition says. Raiders breach the hatch, then anyone can search the wreck. A breach is loud, and a third of them call a Hornet and a Wasp. What it holds, how far ARCs hear it and how they come are guesses. Not yet shown in a live run. |
 | <a id="content-root-14-0-177"></a>Landed ARC Probes | Present | Come down during most raids on every map but Stella Montis and Pendola Pass, and take off again when nobody breaches them. Raiders breach the hatch, then anyone can search the three sides. A breach is loud and may call ARCs. What they hold is a guess. One that lands hurts nobody yet. Not yet shown in a live run. |
-| <a id="content-root-14-0-178"></a>Buried loot | Present | Ammo boxes, medical bags, weapon cases, suitcases and single items under the ground of every map but Stella Montis. Raiders find them with a metal detector and dig them up; some bring up a Tick or a mine that goes off under who steps off it. What a suitcase holds is a guess, and the places with the key of the Storm Huts give nothing yet. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
-| <a id="content-root-14-0-179"></a>Weapon racks | Present | Stand on every map, and only raiders with the skill that opens security lockers can search them. Not yet shown in a live run. |
-| <a id="content-root-14-0-180"></a>Raider medical bags | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
-| <a id="content-root-14-0-181"></a>Raider grenade crates | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
-| <a id="content-root-14-0-182"></a>Raider backpacks | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
-| <a id="content-root-14-0-183"></a>Raider ammo boxes | Not implemented | The server can't place them yet. |
+| <a id="content-root-14-0-178"></a>ARC Frigate containers | Present | The 65 containers aboard the Frigate can be searched once it has come down. What they hold is a guess. Not yet shown in a live run. |
+| <a id="content-root-14-0-179"></a>Buried loot | Present | Ammo boxes, medical bags, weapon cases, suitcases and single items under the ground of every map but Stella Montis. Raiders find them with a metal detector and dig them up; some bring up a Tick or a mine that goes off under who steps off it. What a suitcase holds is a guess, and the places with the key of the Storm Huts give nothing yet. Not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
+| <a id="content-root-14-0-180"></a>Weapon racks | Present | Stand on every map, and only raiders with the skill that opens security lockers can search them. Not yet shown in a live run. |
+| <a id="content-root-14-0-181"></a>Raider medical bags | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
+| <a id="content-root-14-0-182"></a>Raider grenade crates | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
+| <a id="content-root-14-0-183"></a>Raider backpacks | Present | The server can place them, but the default loot settings leave them out. Not yet shown in a live run. |
+| <a id="content-root-14-0-184"></a>Raider ammo boxes | Present | Can be searched. Not yet shown in a live run. |
 
 <a id="content-root-14-1"></a>
 
@@ -204,4 +205,5 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | Content | Status | Details |
 | --- | --- | --- |
 | <a id="content-root-14-1-0"></a>Regular doors | Working | Six locked doors stay closed because the game files name no key for them: one on the Dam, one on Stella Montis and four on Riven Tides. |
-| <a id="content-root-14-1-1"></a>Placed ladders | Done |  |
+| <a id="content-root-14-1-1"></a>ARC Frigate doors | Present | Seven of the eleven open by themselves for raiders in front of them once the Frigate has come down. That they do so without power is inferred. The other four wait for weak points that can't be destroyed yet. The gate to the cargo hold opens for good once all six power cores are out. Not yet shown in a live run. |
+| <a id="content-root-14-1-2"></a>Placed ladders | Done |  |

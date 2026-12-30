@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using Ares.Common.Game.Enemies;
 using Ares.Common.GameData;
@@ -77,6 +78,22 @@ public sealed class ArcDormancyTests
         Assert.Equal(ArcAiState.Combat, arcs.AiState(wasp).Alertness);
     }
 
+    [Theory]
+    [InlineData(nameof(Arcs.Turret))]
+    [InlineData(nameof(Arcs.Pop))]
+    public void One_asleep_hears_a_gun_farther_away_than_clients_have_it(string name)
+    {
+        ArcClass type = Arcs.All.Single(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        WorldArcs arcs = Raid(collision: Floor());
+        WorldArc arc = arcs.Spawn(type, s_arc with { Z = 100 }, default)!;
+        _player = s_arc with { X = 18000 };
+        double time = Until(arcs, 0, 60, () => arcs.Sleeps(arc));
+        arcs.HearShot(Player, _player, 1, time);
+        arcs.Advance(time + Step);
+        Assert.False(arcs.Relevant(arc, _player));
+        Assert.False(arcs.Sleeps(arc));
+    }
+
     [Fact]
     public void One_an_operator_holds_stays_awake()
     {
@@ -86,6 +103,18 @@ public sealed class ArcDormancyTests
         Run(arcs, 0, 1);
         Assert.False(arcs.Sleeps(wasp));
         Assert.Equal(ArcAiState.Idle, arcs.AiState(wasp).Alertness);
+    }
+
+    [Fact]
+    public void One_held_idle_in_its_sleep_is_logged_as_dormant_before()
+    {
+        WorldArcs arcs = Raid();
+        WorldArc wasp = arcs.Spawn(Arcs.Wasp, s_arc, default)!;
+        Run(arcs, 0, 1);
+        Assert.True(arcs.Sleeps(wasp));
+        arcs.ForceAlertness(wasp, new ArcForcedAlertness(ArcAiState.Idle, 0));
+        ArcAlertnessChange change = arcs.AlertnessEvents[^1].Change;
+        Assert.Equal(("dormant", "idle"), (ArcAlertnessChange.Name(change.From), ArcAlertnessChange.Name(change.To)));
     }
 
     [Fact]
@@ -140,6 +169,111 @@ public sealed class ArcDormancyTests
         Assert.InRange(ArcRoutes.Distance(asleep.Location, arcs.Pose(arc).Location), 0, 50);
     }
 
+    [Theory]
+    [InlineData(nameof(Arcs.Queen))]
+    [InlineData(nameof(Arcs.Matriarch))]
+    public void A_giant_walks_on_beside_a_vanished_player_and_sinks_on_fewer_legs(string name)
+    {
+        ArcClass type = Arcs.All.Single(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        Assert.SkipUnless(TestGameData.Raid.ArcBuilds[type].Walker is not null, "The game data was extracted before it had walkers");
+        WorldArcs arcs = new ArcYard { Collision = Floor(), Dormancy = true, Players = () => [], PlayerLocations = () => [_player] }.Build();
+        WorldArc giant = arcs.Spawn(type, s_arc with { Z = TestGameData.Raid.ArcBuilds[type].Profile.Movement!.GroundHeight!.Value }, default)!;
+        _player = s_arc with { X = 3000 };
+        double time = Until(arcs, 0, 60, () => Speed(arcs.Pose(giant)) > 100);
+        double high = arcs.Pose(giant).Location.Z;
+
+        foreach (int leg in type.Feet!.LowerLegs.Take(3))
+        {
+            Assert.NotNull(arcs.Break(giant, leg.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        time = Run(arcs, time, 20);
+        Assert.InRange(arcs.Pose(giant).Location.Z, 0, 0.93 * high);
+        time = Until(arcs, time, 60, () => Speed(arcs.Pose(giant)) > 50);
+        Assert.False(arcs.Sleeps(giant));
+        Assert.Equal((ArcAiState.Idle, 0UL), (arcs.AiState(giant).Alertness, arcs.AiState(giant).Target));
+
+        _player = s_far;
+        Until(arcs, time, 60, () => arcs.Sleeps(giant));
+    }
+
+    [Theory]
+    [InlineData(nameof(Arcs.Queen), 1000)]
+    [InlineData(nameof(Arcs.Matriarch), 1000)]
+    [InlineData(nameof(Arcs.Bastion), 600)]
+    [InlineData(nameof(Arcs.Bombardier), 600)]
+    [InlineData(nameof(Arcs.Bully), 600)]
+    [InlineData(nameof(Arcs.Leaper), 600)]
+    public void A_large_arc_is_seen_from_afar_and_awake_there(string name, int metres)
+    {
+        ArcClass type = Arcs.All.Single(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        ArcBuild build = TestGameData.Raid.ArcBuilds[type];
+        Assert.SkipUnless(build.Walker is not null, "The game data was extracted before it had walkers");
+        WorldArcs arcs = Raid(collision: Floor());
+        WorldArc arc = arcs.Spawn(type, s_arc with { Z = build.Profile.Movement!.GroundHeight!.Value }, default)!;
+        _player = s_arc with { X = (metres * 100) - 1000 };
+        double time = Run(arcs, 0, 5);
+        Assert.True(arcs.Relevant(arc, _player));
+        Assert.False(arcs.Sleeps(arc));
+
+        _player = s_arc with { X = (metres * 100) + 20000 };
+        Assert.False(arcs.Relevant(arc, _player));
+        Until(arcs, time, 60, () => arcs.Sleeps(arc));
+    }
+
+    [Theory]
+    [InlineData(nameof(Arcs.Rocketeer), 600)]
+    [InlineData(nameof(Arcs.Snitch), 600)]
+    [InlineData(nameof(Arcs.Spotter), 600)]
+    [InlineData(nameof(Arcs.Surveyor), 500)]
+    [InlineData(nameof(Arcs.Wasp), 300)]
+    [InlineData(nameof(Arcs.Comet), 200)]
+    [InlineData(nameof(Arcs.Shredder), 200)]
+    [InlineData(nameof(Arcs.Pop), 100)]
+    [InlineData(nameof(Arcs.Fireball), 100)]
+    [InlineData(nameof(Arcs.Turret), 100)]
+    [InlineData(nameof(Arcs.Tick), 75)]
+    public void A_client_has_an_arc_as_far_away_as_its_class_says(string name, int metres)
+    {
+        ArcClass type = Arcs.All.Single(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        WorldArcs arcs = Raid();
+        WorldArc arc = arcs.Spawn(type, s_arc, default)!;
+        Assert.True(arcs.Relevant(arc, s_arc with { X = (metres * 100) - 100 }));
+        Assert.False(arcs.Relevant(arc, s_arc with { X = (metres * 100) + 100 }));
+    }
+
+    [Theory]
+    [InlineData(nameof(Arcs.Queen), false)]
+    [InlineData(nameof(Arcs.Queen), true)]
+    [InlineData(nameof(Arcs.Matriarch), false)]
+    [InlineData(nameof(Arcs.Matriarch), true)]
+    public void A_giant_without_legs_lies_on_its_body_whether_it_slept_or_not(string name, bool slept)
+    {
+        ArcClass type = Arcs.All.Single(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        ArcBuild build = TestGameData.Raid.ArcBuilds[type];
+        Assert.SkipUnless(build.Walker is not null, "The game data was extracted before it had walkers");
+        double belly = ((ArcWalkingProfile)build.Profile.Movement!).Belly;
+        WorldArcs arcs = Raid(collision: Floor());
+        _player = slept ? s_far : s_arc with { X = 50000 };
+        WorldArc giant = arcs.Spawn(type, s_arc with { Z = build.Profile.Movement!.GroundHeight!.Value }, default)!;
+        double time = slept ? Until(arcs, 0, 30, () => arcs.Sleeps(giant)) : Run(arcs, 0, 1);
+
+        foreach (int leg in type.Feet!.LowerLegs)
+        {
+            Assert.NotNull(arcs.Break(giant, leg.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        time = Run(arcs, time, 10);
+        Assert.InRange(arcs.Pose(giant).Location.Z, belly - 5, belly + 5);
+        Assert.InRange(Speed(arcs.Pose(giant)), 0, 1);
+
+        // Awake again, it stays down.
+        _player = s_arc with { X = 50000 };
+        Run(arcs, time, 10);
+        Assert.False(arcs.Sleeps(giant));
+        Assert.InRange(arcs.Pose(giant).Location.Z, belly - 5, belly + 5);
+    }
+
     [Fact]
     public void A_rocket_or_fire_reaches_a_sleeping_arc()
     {
@@ -158,6 +292,29 @@ public sealed class ArcDormancyTests
         arcs.Advance(time);
         Assert.False(arcs.Sleeps(tick));
         Assert.True(arcs.IsWreck(tick));
+    }
+
+    // Clients show a death only when its time is no older than a few seconds.
+    [Theory]
+    [InlineData(nameof(Arcs.Tick))]
+    [InlineData(nameof(Arcs.Shredder))]
+    [InlineData(nameof(Arcs.Comet))]
+    public void One_killed_in_its_sleep_dies_at_the_time_of_the_kill(string name)
+    {
+        WorldArcs arcs = Raid(collision: Floor());
+        ArcClass type = Arcs.All.Single(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        WorldArc arc = arcs.Spawn(type, s_arc with { Z = 60 }, default)!;
+        double time = Until(arcs, 0, 60, () => arcs.Sleeps(arc));
+        time = Run(arcs, time, 60);
+        Assert.True(arcs.Sleeps(arc));
+
+        ArcHealth health = arcs.Health(arc)!;
+        int frame = health.Model.FramePartId;
+        Assert.Equal(frame, arcs.Break(arc, frame.ToString(CultureInfo.InvariantCulture)));
+        ArcDamageEntry death = Assert.Single(health.Table.Entries, entry => entry.AffectedPartId == frame);
+        Assert.Equal(ArcDamageReason.Destroyed, death.Reason);
+        Assert.InRange(death.ServerEventTime, time - (2 * Step), time);
+        Assert.DoesNotContain(health.TableBeforeDeath.Entries, entry => entry.AffectedPartId == frame);
     }
 
     private static double Speed(ArcPose pose) => ArcRoutes.Distance(default, pose.Velocity);

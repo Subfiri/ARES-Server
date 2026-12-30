@@ -41,26 +41,32 @@ public sealed class DepartureTests
         Assert.True(session.Member.Departed);
         Assert.Matches(@"^0@\d+\.\d{3}$", session.Channels.Departure);
 
-        // Once the client has it: quest progress, the experience (the time survived), no reconnect, the transition, an empty journey.
+        // Once the client has it: the inventory (start and surviving end loadout), quest progress, the experience (the time survived), no reconnect, the transition.
         session.Sent.Clear();
         session.Service(leaves + 0.1);
         List<(string Name, Dictionary<string, object?> Parameters)> calls = Calls(session);
         Assert.Equal(
         [
+            EndOfRoundPrefix + FunctionNames.ClientFinalizeInventory,
             EndOfRoundPrefix + FunctionNames.ClientFinalizeQuestProgress,
             FunctionNames.ReceiveXpData,
             FunctionNames.ClientClearReconnectData,
             FunctionNames.ClientStartEndOfRoundTransition,
-            FunctionNames.ReceiveEndOfRoundJourneySummary,
-            FunctionNames.EndOfRoundJourneyDataTransferComplete,
         ], calls.Select(call => call.Name));
-        Assert.Equal(true, calls[0].Parameters[PropertyNames.PlayerWon]);
-        Assert.Single(Assert.IsType<object[]>(Members(calls[1].Parameters, PropertyNames.XpEventLog)[PropertyNames.Entries]));
-        Assert.Equal(true, calls[3].Parameters[PropertyNames.PlayerWon]);
-        Assert.All(Members(calls[4].Parameters, PropertyNames.Summary).Values, value => Assert.True(value is false or 0));
+        Assert.Equal(true, calls[1].Parameters[PropertyNames.PlayerWon]);
+        Assert.Single(Assert.IsType<object[]>(Members(calls[2].Parameters, PropertyNames.XpEventLog)[PropertyNames.Entries]));
+        Assert.Equal(true, calls[4].Parameters[PropertyNames.PlayerWon]);
         Assert.Matches(@"^0@\d+\.\d{3} transition@\d+\.\d{3}$", session.Channels.Departure);
         Assert.False(session.Member.Left);
         Assert.False(session.Raid.Ended);
+
+        // Then the journey: how much there is with its first part, and that it was all.
+        session.Sent.Clear();
+        session.Service(leaves + 0.15);
+        Assert.Equal([FunctionNames.ReceiveEndOfRoundJourneySummary, FunctionNames.ReceiveEndOfRoundJourneyData], Calls(session).Select(call => call.Name));
+        session.Sent.Clear();
+        session.Service(leaves + 0.2);
+        Assert.Equal(FunctionNames.EndOfRoundJourneyDataTransferComplete, Assert.Single(Calls(session)).Name);
 
         // Nothing more until the client is ready; its input no longer moves the character.
         PlayerMotion motion = session.Member.Motion!;
@@ -75,8 +81,10 @@ public sealed class DepartureTests
     public void The_clients_readiness_brings_the_end_of_round_and_its_disconnect_leaves_the_raid()
     {
         (ScriptedPlayer session, double leaves) = Departing();
-        session.Service(leaves + 0.05);
-        session.Service(leaves + 0.1);
+        for (int step = 1; step <= 4; step++)
+        {
+            session.Service(leaves + (0.05 * step));
+        }
 
         session.ComponentCall(ControllerChannel, session.Player.Controller, PlayerClasses.SpectatorManagerComponent, ReadyToSpectate(session));
         session.Sent.Clear();
@@ -103,6 +111,8 @@ public sealed class DepartureTests
         session.Service(leaves + 0.05);
         double transition = leaves + 0.1;
         session.Service(transition);
+        session.Service(transition + 0.05);
+        session.Service(transition + 0.1);
 
         session.Sent.Clear();
         session.Service(transition + FallbackSeconds - 0.5);
@@ -265,10 +275,12 @@ public sealed class DepartureTests
         Assert.IsType<Dictionary<string, object?>>(parameters[name]);
 
     // The calls sent on the controller channel, in order: the controller's by name, its end-of-round component's with
-    // a prefix; other content of the channel is skipped.
-    internal static List<(string Name, Dictionary<string, object?> Parameters)> Calls(ScriptedPlayer session)
+    // a prefix; other content of the channel is skipped. The assets are the classes, by id, of those the calls may name: by
+    // default the ones of the player's own inventory.
+    internal static List<(string Name, Dictionary<string, object?> Parameters)> Calls(ScriptedPlayer session, IReadOnlyDictionary<ulong, string>? assets = null)
     {
-        RpcCodec codec = session.Raid.State.Replication.Calls(session.Raid.State.Objects([session.Player.Controller]));
+        assets ??= EndOfRoundInventory.Of(session.Raid, session.Member).Objects;
+        RpcCodec codec = session.Raid.State.Replication.Calls(session.Raid.State.Objects([session.Player.Controller]).Concat(assets).ToDictionary());
         List<(string, Dictionary<string, object?>)> result = [];
         foreach (ChannelBunch bunch in session.Sent.Where(bunch => bunch is { Channel: ControllerChannel, PackageExports: false }))
         {

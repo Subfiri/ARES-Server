@@ -98,7 +98,7 @@ internal sealed partial class PlayerArcs
         }
 
         BulletHitData data = new(Projectile(player, message.ProjectileClass), impact.Point, QuantizedDirection.Compress(impact.Normal),
-            QuantizedDirection.Compress(impact.Direction), NetObjectReference.None, true);
+            QuantizedDirection.Compress(impact.Direction), NetObjectReference.None, true, false);
         sender.QueueUnreliable(Bunches.Actor(ChannelLayout.Controller, new StableSubobjectContent(player.Player.BulletProxy, new BulletHitEffect(data).ToBlock()).Write),
             UnreliableContent.BulletEffect);
     }

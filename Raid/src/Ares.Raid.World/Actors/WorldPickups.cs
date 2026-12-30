@@ -32,6 +32,15 @@ public sealed record WorldPickup(int Index, ulong Guid, ulong DataAsset, Contain
     /// <summary>The pickup's collision mesh component.</summary>
     public ulong RootCollider => Guid + 4;
 
+    /// <summary>The pickup's optional dynamic component (such as Fossilized Lightning's glow component).</summary>
+    public ulong ExtraComponent => Guid + 6;
+
+    /// <summary>
+    /// Static id of an extra dynamic component class attached to this pickup (such as the Fossilized Lightning glow
+    /// component), or null for none.
+    /// </summary>
+    public ulong? ComponentClass { get; init; }
+
     /// <summary>
     /// Changes since the spawn (coming to rest, merges and pickups); clients that have an older revision get the pickup
     /// again. The movement of a falling pickup is no change.
@@ -59,6 +68,9 @@ public sealed record WorldPickup(int Index, ulong Guid, ulong DataAsset, Contain
     /// <summary>The raid spawned the item: an operator's stack, or what a breach gave. No player dropped it.</summary>
     public bool FromRaid { get; init; }
 
+    /// <summary>The item took the place of something that stood there. Clients get no drop time, so they play no drop effects.</summary>
+    public bool Left { get; init; }
+
     /// <summary>The character that picked the whole stack up, once one has.</summary>
     public ulong? PickedUpBy { get; init; }
 
@@ -70,8 +82,8 @@ public sealed record WorldPickup(int Index, ulong Guid, ulong DataAsset, Contain
 }
 
 /// <summary>
-/// The item stacks lying in a raid: the loose items the map places at the start, player drops and the stacks the raid
-/// spawns for an operator or a breach. A drop joins the
+/// The item stacks lying in a raid: the loose items the map places at the start, player drops, the stacks the raid
+/// spawns for an operator or a breach and the mines that were disarmed. A drop joins the
 /// same player's nearby pickup of the item when it can, or spawns a pickup actor; a pickup is taken whole or in part,
 /// first come first served; a pickup taken whole floats to its picker on the clients and is destroyed shortly after.
 /// Drops and spawned stacks fall to the ground below them and rest there; a resting pickup is not simulated.
@@ -91,15 +103,16 @@ public sealed class WorldPickups
     private const ulong FirstExportGuid = 0x3F0001;
 
     // Dynamic ids start here, or above the raid's loot containers when they reach further: clear of the players'
-    // actors, the ladders and the loot containers. Each pickup takes its actor id and the two after it.
+    // actors, the ladders and the loot containers. Each pickup takes its actor id and the three after it.
     private const ulong FirstGuid = 0x400000;
-    private const ulong GuidStride = 6;
+    private const ulong GuidStride = 8;
 
     private readonly ReplicationContext _replication;
     private readonly RaidItems _items;
     private readonly WorldState _state;
     private readonly ulong _firstGuid;
-    private readonly ObjectExports _exports;
+    private readonly NamedExports _namedExports;
+    private ObjectExports _exports;
     private readonly Dictionary<ushort, ulong> _dataAssets = [];
     private readonly List<WorldPickup> _pickups = [];
     private readonly List<string> _events = [];
@@ -129,14 +142,14 @@ public sealed class WorldPickups
         }
 
         _firstGuid = Math.Max(FirstGuid, firstFreeGuid);
-        NamedExports exports = new(FirstExportGuid);
-        Archetype = exports.Add(Pickups.Class.Archetype);
+        _namedExports = new NamedExports(FirstExportGuid);
+        Archetype = _namedExports.Add(Pickups.Class.Archetype);
         foreach ((ushort index, ItemDefinition item) in items.Carried)
         {
-            _dataAssets[index] = exports.Add(item.DataAsset);
+            _dataAssets[index] = _namedExports.Add(item.DataAsset);
         }
 
-        _exports = exports.Build();
+        _exports = _namedExports.Build();
     }
 
     /// <summary>Static id of the pickup class default, the archetype of every pickup.</summary>
@@ -147,6 +160,11 @@ public sealed class WorldPickups
 
     /// <summary>What happened to the pickups, oldest first, one line each.</summary>
     public IReadOnlyList<string> Events => _events;
+
+    /// <summary>The data asset of an item a player can carry, whether or not one lies in the raid.</summary>
+    /// <param name="item">Usable index of the item.</param>
+    /// <returns>Its static id, for <see cref="ExportBunch"/>.</returns>
+    public ulong DataAsset(ushort item) => _dataAssets[item];
 
     /// <summary>The pickup an interaction target names: the pickup's interaction component or the actor itself.</summary>
     /// <param name="target">Object id.</param>
@@ -200,8 +218,9 @@ public sealed class WorldPickups
     /// <param name="location">Where the pickup stands.</param>
     /// <param name="rotation">The pickup's rotation.</param>
     /// <param name="vanishesAt">Raid world time what is left of it vanishes, or null for never.</param>
+    /// <param name="componentClass">Optional class path of an extra dynamic component to attach (such as Fossilized Lightning's glow component).</param>
     /// <returns>The pickup.</returns>
-    public WorldPickup Place(ContainerItem item, Vector3D location, Rotator rotation, double? vanishesAt = null)
+    public WorldPickup Place(ContainerItem item, Vector3D location, Rotator rotation, double? vanishesAt = null, string? componentClass = null)
     {
         ArgumentNullException.ThrowIfNull(item);
         if (!_dataAssets.TryGetValue(item.AssetIndex, out ulong dataAsset))
@@ -209,7 +228,18 @@ public sealed class WorldPickups
             throw new InvalidOperationException("The item has no data asset to show in the world");
         }
 
-        WorldPickup placed = new(_pickups.Count, _firstGuid + (GuidStride * (ulong)_pickups.Count), dataAsset, item, location, rotation, 0, 0, 0) { FromMap = true };
+        ulong? component = null;
+        if (componentClass is not null)
+        {
+            component = _namedExports.Add(componentClass);
+            _exports = _namedExports.Build();
+        }
+
+        WorldPickup placed = new(_pickups.Count, _firstGuid + (GuidStride * (ulong)_pickups.Count), dataAsset, item, location, rotation, 0, 0, 0)
+        {
+            FromMap = true,
+            ComponentClass = component,
+        };
         _pickups.Add(placed);
         if (vanishesAt is { } at)
         {
@@ -235,6 +265,27 @@ public sealed class WorldPickups
         _pickups[spawned.Index] = spawned;
         _events.Add($"spawn #{spawned.Index} {Describe(item)} for {player} at {Describe(spawned.Location)} guid 0x{spawned.Guid:x}");
         return spawned;
+    }
+
+    /// <summary>
+    /// Leaves an item in the place of something that stood there: a pickup no player dropped, which never takes merges and
+    /// falls from where that stood. Clients get neither a drop time nor a dropping player.
+    /// </summary>
+    /// <param name="player">User id of the player whose doing it is, for the event line.</param>
+    /// <param name="item">The stack.</param>
+    /// <param name="location">Where it stood.</param>
+    /// <param name="rotation">How it stood.</param>
+    /// <param name="worldSeconds">Raid world time.</param>
+    public void Leave(long player, ContainerItem item, Vector3D location, Rotator rotation, double worldSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        WorldPickup left = Add(item, PickupFall.At(_collision, _items.PickupBodies.GetValueOrDefault(item.AssetIndex), location, rotation), worldSeconds) with
+        {
+            FromRaid = true,
+            Left = true,
+        };
+        _pickups[left.Index] = left;
+        _events.Add($"leave #{left.Index} {Describe(item)} by {player} at {Describe(left.Location)} guid 0x{left.Guid:x}");
     }
 
     /// <summary>
@@ -393,14 +444,15 @@ public sealed class WorldPickups
             .OrderBy(pickup => Distance(pickup.Location, location)).ThenBy(pickup => pickup.Index)];
 
     /// <summary>Exports pickup class defaults and data assets by name; the client loads them.</summary>
-    /// <param name="roots">Ids to export: <see cref="Archetype"/> or a pickup's <see cref="WorldPickup.DataAsset"/>.</param>
+    /// <param name="roots">Ids to export: <see cref="Archetype"/>, a pickup's <see cref="WorldPickup.DataAsset"/> or an item's (<see cref="DataAsset"/>).</param>
     /// <returns>The bunch.</returns>
     public ChannelBunch ExportBunch(IReadOnlyList<ulong> roots) => Bunches.Exports(_exports, roots);
 
     /// <summary>
     /// Opens a pickup's channel: spawns the actor where it lies with all its properties, or, for a client that keeps
     /// it dormant, names the actor it already has and brings it up to date. A map pickup sends no rounds in the clip,
-    /// drop time or dropping player; an operator's pickup sends no dropping player.
+    /// drop time or dropping player; an operator's pickup sends no dropping player, and one left in the place of something
+    /// else no drop time either.
     /// </summary>
     /// <param name="pickup">The pickup.</param>
     /// <param name="channel">Channel index.</param>
@@ -417,7 +469,7 @@ public sealed class WorldPickups
             Movement = Movement(pickup),
             DataAsset = pickup.DataAsset,
             Item = Item(pickup.Item, clip: !pickup.FromMap),
-            DropServerWorldTime = pickup.FromMap ? null : pickup.DroppedAt,
+            DropServerWorldTime = pickup.FromMap || pickup.Left ? null : pickup.DroppedAt,
             DroppingPlayerId = pickup.FromMap || pickup.FromRaid ? null : pickup.DroppingPlayerId,
             PickedUpBy = pickup.PickedUpBy,
         };
@@ -456,7 +508,14 @@ public sealed class WorldPickups
             [PropertyNames.CurrentInteractionState] = (ulong)InteractionState(pickup),
             [PropertyNames.ProxyPromptComponentOrStyle] = new ComponentOrStyle(pickup.RootCollider),
         }, new Dictionary<ulong, string> { [pickup.RootCollider] = Pickups.RootColliderClass });
-        return Bunches.Actor(channel, writer => new StableSubobjectContent(pickup.Interaction, interaction).Write(writer));
+        return Bunches.Actor(channel, writer =>
+        {
+            new StableSubobjectContent(pickup.Interaction, interaction).Write(writer);
+            if (pickup.ComponentClass is { } componentClass)
+            {
+                new DynamicSubobjectContent(pickup.ExtraComponent, componentClass, new ActorContentBlock([], 0, false), null).Write(writer);
+            }
+        });
     }
 
     /// <summary>
@@ -515,14 +574,17 @@ public sealed class WorldPickups
     }
 
     // Adds a pickup that falls from where a character lets go of it.
-    private WorldPickup Release(ContainerItem item, PickupRelease release, double worldSeconds)
+    private WorldPickup Release(ContainerItem item, PickupRelease release, double worldSeconds) =>
+        Add(item, PickupFall.Start(_collision, _items.PickupBodies.GetValueOrDefault(item.AssetIndex), release), worldSeconds);
+
+    // Adds a pickup that falls.
+    private WorldPickup Add(ContainerItem item, PickupFall fall, double worldSeconds)
     {
         if (!_dataAssets.TryGetValue(item.AssetIndex, out ulong dataAsset))
         {
             throw new InvalidOperationException("The item has no data asset to show in the world");
         }
 
-        PickupFall fall = PickupFall.Start(_collision, _items.PickupBodies.GetValueOrDefault(item.AssetIndex), release);
         WorldPickup released = new(_pickups.Count, _firstGuid + (GuidStride * (ulong)_pickups.Count), dataAsset, item, fall.Location, fall.Rotation, 0, 0, worldSeconds)
         {
             Simulated = true,
@@ -547,13 +609,13 @@ public sealed class WorldPickups
     // rounds in the clip only with a clip.
     private static PickupItem Item(ContainerItem item, bool clip)
     {
-        int durability = (int)Math.Round(item.Durability * InventoryBlackboard.DurabilityScale);
+        sbyte durability = ItemDurability.Quantize(item.Durability);
         return new PickupItem
         {
             DataAssetIndex = item.AssetIndex,
             Quality = checked((sbyte)item.Quality),
             Amount = item.Amount,
-            QuantizedDurability = durability < InventoryBlackboard.DurabilityScale ? (sbyte)durability : null,
+            QuantizedDurability = durability < ItemDurability.Full ? durability : null,
             AmmoInClip = clip ? checked((ushort)item.AmmoInClip) : null,
             Guid = item.Id,
         };

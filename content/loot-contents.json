@@ -399,6 +399,7 @@
     {
       "name": "RaiderAmmo",
       "classes": [
+        "/Game/Pioneer/Environment/Props/Raider/AmmoBox_01/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_Dynamic.BP_SocketContainer_Raider_AmmoBox_01_Lid_A_Dynamic_C",
         "/Game/Pioneer/Environment/Props/Raider/AmmoBox_01/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier.BP_SocketContainer_Raider_AmmoBox_01_Lid_A_DynamicHighTier_C",
         "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_AmmoBox.BP_BuriedDetectableItem_AmmoBox_C",
         "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_AmmoBox_Frozen.BP_BuriedDetectableItem_AmmoBox_Frozen_C"
@@ -791,6 +792,63 @@
           "amount": {
             "min": 1,
             "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Apricot tree",
+      "tags": [
+        "Socket.LootContainer.Nature.Apricot"
+      ],
+      "stacks": {
+        "min": 1,
+        "max": 1
+      },
+      "entries": [
+        {
+          "item": "DA_Item_Consumable_Apricot",
+          "amount": {
+            "min": 1,
+            "max": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lemon tree",
+      "tags": [
+        "Socket.LootContainer.Nature.Lemon"
+      ],
+      "stacks": {
+        "min": 1,
+        "max": 1
+      },
+      "entries": [
+        {
+          "item": "DA_Item_Consumable_Lemon",
+          "amount": {
+            "min": 1,
+            "max": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Olive tree",
+      "tags": [
+        "Socket.LootContainer.Nature.Olive"
+      ],
+      "stacks": {
+        "min": 1,
+        "max": 1
+      },
+      "entries": [
+        {
+          "item": "DA_Item_Consumable_Olives",
+          "amount": {
+            "min": 1,
+            "max": 3
           }
         }
       ]
@@ -1416,6 +1474,96 @@
       ]
     },
     {
+      "name": "Frigate container",
+      "tags": [
+        "Loot.Activity.Frigate.Hatches"
+      ],
+      "stacks": {
+        "min": 2,
+        "max": 4
+      },
+      "entries": [
+        {
+          "dropTag": "Item.Drop.Category.Area.ARC",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 4,
+          "excludedDropTags": [
+            "Item.Drop.Tier.Low"
+          ]
+        },
+        {
+          "dropTag": "Item.Drop.Category.Area.Frigate",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 1,
+          "excludedDropTags": [
+            "Item.Drop.Type.Salvage.Ascension.Module",
+            "Item.Drop.Type.Salvage.Material.Legendary"
+          ]
+        },
+        {
+          "dropTag": "Item.Drop.Category.Area.Frigate",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 0.25,
+          "excludedDropTags": [
+            "Item.Drop.Type.Salvage.Ascension.Upgrade"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Frigate container, lower tier",
+      "tags": [
+        "Loot.Activity.Frigate.HatchesLow"
+      ],
+      "stacks": {
+        "min": 2,
+        "max": 3
+      },
+      "entries": [
+        {
+          "dropTag": "Item.Drop.Category.Area.ARC",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 4,
+          "excludedDropTags": [
+            "Item.Drop.Tier.High",
+            "Item.Drop.Type.Salvage.Material.Epic"
+          ]
+        },
+        {
+          "item": "DA_Item_Salvage_Mat_ARC_Metal",
+          "amount": {
+            "min": 1,
+            "max": 3
+          },
+          "weight": 2
+        },
+        {
+          "dropTag": "Item.Drop.Category.Area.Frigate",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 0.5,
+          "excludedDropTags": [
+            "Item.Drop.Type.Salvage.Ascension.Module",
+            "Item.Drop.Type.Salvage.Material.Legendary"
+          ]
+        }
+      ]
+    },
+    {
       "name": "Supply depot",
       "tags": [
         "Loot.Activity.ColonyDrop"
@@ -1774,6 +1922,78 @@
       "tiers": {
         "Trinkets": 2
       }
+    },
+    {
+      "name": "Loose: cacti",
+      "tag": "Socket.Loot.Nature.Cactus",
+      "only": [
+        {
+          "item": "DA_Item_Consumable_PricklyPear"
+        }
+      ],
+      "add": [
+        {
+          "item": "DA_Item_Consumable_PricklyPear",
+          "amount": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Loose: apricot trees",
+      "tag": "Socket.Loot.Nature.Apricot",
+      "only": [
+        {
+          "item": "DA_Item_Consumable_Apricot"
+        }
+      ],
+      "add": [
+        {
+          "item": "DA_Item_Consumable_Apricot",
+          "amount": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Loose: lemon trees",
+      "tag": "Socket.Loot.Nature.Lemon",
+      "only": [
+        {
+          "item": "DA_Item_Consumable_Lemon"
+        }
+      ],
+      "add": [
+        {
+          "item": "DA_Item_Consumable_Lemon",
+          "amount": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Loose: olive trees",
+      "tag": "Socket.Loot.Nature.Olive",
+      "only": [
+        {
+          "item": "DA_Item_Consumable_Olives"
+        }
+      ],
+      "add": [
+        {
+          "item": "DA_Item_Consumable_Olives",
+          "amount": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
     }
   ],
   "looseItems": {

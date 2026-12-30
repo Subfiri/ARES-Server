@@ -23,7 +23,11 @@ public sealed record GadgetItemDefinition(
     string? GrantedAbility,
     bool UseDynamicActivationCost = false,
     bool UseActivationDelay = false,
-    double ActivationDelay = 0.35,
+    double ActivationDelay = GadgetItemDefaults.ActivationDelay,
     bool ShouldAutomaticallyConsumeActivationCost = true,
     bool CancelAbilityOnStopUse = false,
-    bool StopUsingItemWhenAbilityEnds = true);
+    bool StopUsingItemWhenAbilityEnds = true)
+{
+    /// <summary>What a Powered Descender does while it is used; null for any other gadget and in game data that does not say.</summary>
+    public PoweredDescender? Descender { get; init; }
+}

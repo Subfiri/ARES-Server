@@ -4,10 +4,13 @@ using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Quests;
 using Ares.Common.Game.Skills;
 using Ares.Raid.World.Actors;
+using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Healing;
 using Ares.Raid.World.Inventory;
+using Ares.Raid.World.Journeys;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Quests;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Inventory;
@@ -30,6 +33,10 @@ public sealed class RaidPlayer
     private FieldWorkState _fieldWork = FieldWorkState.None;
     private PlayerRaidEnd? _end;
     private double _spawnedAt = double.NegativeInfinity;
+    private double _taggedUntil = double.NegativeInfinity;
+    private readonly Lock _tagLock = new();
+    private readonly Dictionary<ulong, ShooterTag> _shooterTags = [];
+    private long _shooterTagSequence;
     private readonly Func<double> _clock;
     // Makes the weapon simulation of a new client, which tells the raid of its shots as the last one's did.
     private readonly Func<RaidWeapons, RaidWeapons> _newWeapons;
@@ -60,6 +67,9 @@ public sealed class RaidPlayer
         ShieldBreakBoost = Skills.Has(GameNames.SkillTags.ArmorBreakAdrenalineShot)
             ? new ShieldBreakStaminaBoost(Vitals, gameData.AugmentSkills, () => StaminaLeft is { RechargeBlockedByFumes: true })
             : null;
+        RevivalCloud = Skills.Has(GameNames.SkillTags.RevivalTopUp)
+            ? new RevivalHealingCloud(gameData.AugmentSkills)
+            : null;
         Vitals.Damaged += outcome => DamageTaken += outcome.RawDamage > 0 ? 1 : 0;
         Regeneration = Skills.Has(GameNames.SkillTags.HealthRegeneration) ? new HealthRegeneration(Vitals) : null;
         AugmentRegeneration = (Skills.Value(GameNames.SkillTags.HealthRegenerationAdvanced) ?? Skills.Value(GameNames.SkillTags.HealthRegenerationBasic)) is { } health
@@ -68,11 +78,18 @@ public sealed class RaidPlayer
         DownedRegeneration = Skills.Has(GameNames.SkillTags.FullBodyTourniquet) ? new DownedHealthRegeneration(Vitals) : null;
         Healing = new PlayerHealing(id, Vitals, gameData.Data.Items, healingLog);
         bool canBash = Skills.Has(GameNames.SkillTags.FirearmBash);
+        bool canMobileRepair = Skills.Has(GameNames.SkillTags.MobileRepair);
         double equipMultiplier = Skills.Has(GameNames.SkillTags.Quickdraw) ? RaidWeapons.DefaultQuickdrawEquipMultiplier : 1;
-        Weapons = new RaidWeapons(Inventory, gameData.Data, ItemVitals) { CanBash = canBash, EquipTimeMultiplier = equipMultiplier };
+        Weapons = new RaidWeapons(Inventory, gameData.Data, ItemVitals)
+        {
+            CanBash = canBash,
+            CanMobileRepair = canMobileRepair,
+            EquipTimeMultiplier = equipMultiplier,
+        };
         _newWeapons = last => new RaidWeapons(Inventory, gameData.Data, ItemVitals)
         {
             CanBash = canBash,
+            CanMobileRepair = canMobileRepair,
             EquipTimeMultiplier = equipMultiplier,
             DefibTargetVitals = last.DefibTargetVitals,
             Fired = last.Fired,
@@ -136,9 +153,12 @@ public sealed class RaidPlayer
     // The hardest push since the character's movement last took one.
     private Push _push = Push.None;
 
-    /// <summary>Something pushes the character: an ARC's blast or charge, another player's ability. The hardest push of a tick counts.</summary>
+    /// <summary>
+    /// Something pushes the character: an ARC's blast or charge, another player's ability. The hardest push of a tick counts;
+    /// none moves an <see cref="Invulnerable"/> character.
+    /// </summary>
     /// <param name="push">The push.</param>
-    public void Shove(Push push) => _push = _push.Or(push);
+    public void Shove(Push push) => _push = Invulnerable ? Push.None : _push.Or(push);
 
     // Raid clock from which on the body of a walking ARC can hit the character again.
     private double _bumpedUntil = double.NegativeInfinity;
@@ -201,6 +221,9 @@ public sealed class RaidPlayer
     /// <summary>The stamina a character gets when its shield breaks (Emergency Adrenaline); null without the skill for it.</summary>
     public ShieldBreakStaminaBoost? ShieldBreakBoost { get; }
 
+    /// <summary>The healing cloud a character releases when it is revived (Cloud of Renewal); null without the skill for it.</summary>
+    public RevivalHealingCloud? RevivalCloud { get; }
+
     /// <summary>The health that comes back to the badly hurt character on its own; null without the skill for it.</summary>
     public HealthRegeneration? Regeneration { get; }
 
@@ -215,6 +238,9 @@ public sealed class RaidPlayer
 
     /// <summary>The quests the player is on, which the raid counts until the player's raid ends (<see cref="End"/>).</summary>
     public PlayerQuests Quests { get; }
+
+    /// <summary>The player's way through the raid and what happened to them on it, for their end-of-round screen.</summary>
+    internal PlayerJourney Journey { get; } = new();
 
     /// <summary>How the player's character searches containers, from its skills.</summary>
     public LootRevealModifiers LootReveal { get; set; }
@@ -272,6 +298,21 @@ public sealed class RaidPlayer
     {
         get => Volatile.Read(ref field);
         internal set => Volatile.Write(ref field, value);
+    }
+
+    /// <summary>
+    /// An operator made the character invulnerable (<see cref="PlayerVitals.Invulnerable"/>): no hit takes its health or wears
+    /// its shield, nothing pushes, stuns, gasses or grabs it, and downed it neither bleeds out nor can be knocked out. ARCs and
+    /// raiders still attack it, and an operator's own damage, down and kill still work.
+    /// </summary>
+    public bool Invulnerable
+    {
+        get => Vitals.Invulnerable;
+        internal set
+        {
+            Vitals.Invulnerable = value;
+            _push = value ? Push.None : _push;
+        }
     }
 
     /// <summary>
@@ -478,6 +519,87 @@ public sealed class RaidPlayer
         if (!double.IsFinite(Volatile.Read(ref _spawnedAt)))
         {
             Volatile.Write(ref _spawnedAt, at);
+        }
+    }
+
+    /// <summary>When the player's Tracker Rounds mark ends, in world seconds; negative infinity while unmarked.</summary>
+    private double TaggedUntil
+    {
+        get
+        {
+            lock (_tagLock)
+            {
+                return _taggedUntil;
+            }
+        }
+    }
+
+    /// <summary>Whether the player is marked by Tracker Rounds at <paramref name="now"/> (world seconds).</summary>
+    /// <param name="now">World time, in seconds.</param>
+    /// <returns>True while the mark is active.</returns>
+    public bool IsTagged(double now) => now < TaggedUntil;
+
+    /// <summary>Marks the player as tracked for <paramref name="durationSeconds"/> from <paramref name="now"/>, extending any active mark.</summary>
+    /// <param name="durationSeconds">How long the mark lasts, in seconds.</param>
+    /// <param name="now">World time, in seconds.</param>
+    /// <returns>True if the mark was applied or extended.</returns>
+    public bool MarkTagged(double durationSeconds, double now)
+    {
+        if (durationSeconds <= 0 || !double.IsFinite(durationSeconds) || !double.IsFinite(now))
+        {
+            return false;
+        }
+
+        lock (_tagLock)
+        {
+            _taggedUntil = Math.Max(_taggedUntil, now + durationSeconds);
+            return true;
+        }
+    }
+
+    /// <summary>Whether this shooter currently has any active Tracker Rounds marks to replicate to its client.</summary>
+    internal bool HasShooterTags
+    {
+        get
+        {
+            lock (_tagLock)
+            {
+                return _shooterTags.Count > 0;
+            }
+        }
+    }
+
+    /// <summary>Records or refreshes a Tracker Rounds mark made by this shooter for replication via <c>TaggingComponent</c>.</summary>
+    internal void MarkTargetTagged(ulong netGuid, long victimPlayerId, WorldArc? arc, Vector3D offset, Vector3D location, double durationSeconds, double now)
+    {
+        if (netGuid == 0 || durationSeconds <= 0 || !double.IsFinite(durationSeconds) || !double.IsFinite(now))
+        {
+            return;
+        }
+
+        lock (_tagLock)
+        {
+            long sequence = ++_shooterTagSequence;
+            _shooterTags[netGuid] = new ShooterTag(netGuid, victimPlayerId, arc, offset, location, durationSeconds, now + durationSeconds, sequence);
+        }
+    }
+
+    /// <summary>Returns all active Tracker Rounds marks made by this shooter at <paramref name="now"/>, pruning expired ones.</summary>
+    internal IReadOnlyList<ShooterTag> ActiveShooterTags(double now)
+    {
+        lock (_tagLock)
+        {
+            if (_shooterTags.Count == 0)
+            {
+                return [];
+            }
+
+            foreach (ulong expired in _shooterTags.Where(tag => now >= tag.Value.ExpiresAt).Select(tag => tag.Key).ToList())
+            {
+                _shooterTags.Remove(expired);
+            }
+
+            return [.. _shooterTags.Values];
         }
     }
 

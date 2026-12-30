@@ -65,7 +65,7 @@ internal static class SyntheticHost
     /// <summary>What he finds in a raid of a minute the player extracted from: five Metal Parts.</summary>
     internal const long ScrappyFindId = 5_000_003;
 
-    /// <summary>The one food he eats: Wires, for two Metal Parts.</summary>
+    /// <summary>The one food he eats: Wires, for two Metal Parts and, as its only extra, a rubber duck.</summary>
     internal const long ScrappyFoodId = 5_000_004;
 
     /// <summary>The offer id of the recipe a raider crafts during a raid.</summary>
@@ -201,7 +201,15 @@ internal static class SyntheticHost
             },
             foods = new[]
             {
-                new { offerId = ScrappyFoodId, title = "Wires", minutes = 1, food = Asset(ItemTechnicalNames.Wires), items = new[] { new ItemAssetAmount(Asset(ItemTechnicalNames.MetalParts), 2) } },
+                new
+                {
+                    offerId = ScrappyFoodId,
+                    title = "Wires",
+                    minutes = 1,
+                    food = Asset(ItemTechnicalNames.Wires),
+                    items = new[] { new ItemAssetAmount(Asset(ItemTechnicalNames.MetalParts), 2) },
+                    extras = new[] { new { gameAssetId = Asset(ItemTechnicalNames.RubberDuck), amount = 1, weight = 1 } },
+                },
             },
         });
         Write(directory, AresContent.FieldCraftingFile, new

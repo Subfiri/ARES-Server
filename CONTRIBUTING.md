@@ -51,8 +51,10 @@ matchmaking. Direct-start URLs, scripted travel, map previews and client listen 
 
 ## Pull requests
 
-- One topic per pull request. Two changes that work without each other are two pull requests.
-- At most 5 open at a time per person. Drafts don't count.
+- One pull request is one feature, or one fix, with everything it needs to work: extraction, Host, Raid and tests
+  together, not one pull request each. Several commits in it are welcome, best one per step. Two changes that work
+  without each other are two pull requests.
+- At most 5 open at a time per person, drafts included.
 - More than about 1,000 added lines, tests not counted, need an issue first where the approach is agreed. Link it
   in the description.
 - No game data typed out as code. ARES-GameDataExtract reads it from each operator's installation, see the
@@ -66,6 +68,9 @@ missing, or CI or the check of the commit messages fails, it turns the pull requ
 comment. Edit the description or push a change, and the comment is updated; when nothing is left, mark the pull request
 as ready again, which runs all checks once more. The check can be wrong, most of all about game data. Say so in a
 comment, and a maintainer takes a look.
+
+Labels are set by themselves: the kind from the type in the title (as in [commit messages](#commit-messages)), the area
+from the changed files, and what is still open, such as `needs work` or `conflicts`.
 
 ## Commit messages
 

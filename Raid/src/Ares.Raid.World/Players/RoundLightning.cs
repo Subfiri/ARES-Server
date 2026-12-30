@@ -99,7 +99,7 @@ public sealed class RoundLightning
         if (strike.LeavesFossil && _fossil is { } item)
         {
             _raid.Pickups.Place(new ContainerItem(item, Guid.NewGuid(), 1, 1) { Source = ItemSource.PickupEnvironment }, strike.Place, default,
-                world + _rules.FossilSeconds);
+                world + _rules.FossilSeconds, _rules.FossilGlow);
         }
     }
 

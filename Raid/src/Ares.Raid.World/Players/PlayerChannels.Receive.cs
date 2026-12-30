@@ -298,10 +298,11 @@ public sealed partial class PlayerChannels
     };
 
     // The raid's name of the level a client reports, or null for one the raid does not know. The Frigate's level has the name
-    // the raid gave it; a placed level has the name the client first showed it under, which the raid names its objects by.
+    // the raid gave it where the raid had it loaded; a level the map places, as most maps do the Frigate's, has the name the
+    // client first showed it under, which the raid names its objects by.
     private string? KnownLevel(LevelVisibility report)
     {
-        if (!_raid.GameData.Map.PlacedLevels.ContainsKey(report.File))
+        if (!_raid.GameData.Map.PlacedLevels.ContainsKey(report.File) && !(_raid.Frigate is { Placed: true } ship && report.File == ship.LevelFile))
         {
             return _raid.LevelPackages.Contains(report.Package) && (report.File == report.Package || IsShip(report)) ? report.Package : null;
         }

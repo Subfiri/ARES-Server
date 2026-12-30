@@ -49,6 +49,9 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
 
     private const int AbilityExportsPerBunch = 3;
 
+    // Bunches that wait on the control channel from which on no other family gets its turn. Its queue ends at 255.
+    private const int MostWaitingNames = 128;
+
     private const ulong FirstAbilityGuid = 0x100001;
     private const ulong FirstGadgetAbilityGuid = 0x190001;
 
@@ -126,6 +129,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         _effects = new ShownEffects(raid.State, player);
         _families = new PlayerFamilies(raid);
         _popupsSent = member.Experience.PopupsEnd;
+        _healingCloudSequence = member.RevivalCloud?.EffectSequence ?? 0;
         member.Weapons.DefibTargetVitals = item => DefibTarget(item)?.Healing.Vitals ?? new RaiderVitals(1, 1, false, 0, 0, false, false);
     }
 
@@ -176,6 +180,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         copy._fieldWork = _fieldWork.Copy();
         copy._healingEffects = new Dictionary<int, int>(_healingEffects);
         copy._burnsShown = new Dictionary<string, (double StartedAt, int Id)>(_burnsShown, StringComparer.Ordinal);
+        copy._tagsSent = new Dictionary<ulong, (long Sequence, double LastSentAt)>(_tagsSent);
         return copy;
     }
 
@@ -214,6 +219,10 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         ServiceWorldTime(io.Sender, now);
     }
 
+    // Whether the next family gets its turn. Each says a few dozen names at a time, and all of them together are more than the control
+    // channel's queue holds, so while the client answers slowly the later ones wait: a full queue drops the client.
+    private static bool HasRoomForNames(ReliableSender sender) => sender.Waiting(0) < MostWaitingNames;
+
     // What the player's client is due, in order.
     private void ServiceContent(ChannelIo io, double now)
     {
@@ -223,7 +232,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
             // Map actors (doors, loot, other players...) replicate while the client loads,
             // once the HUD is assigned: their BeginPlay sets up screen helpers. Using them waits for possession.
             _raid.AdvanceWithoutTicks(now);
-            foreach (IPlayerFamily family in _families.All)
+            foreach (IPlayerFamily family in _families.All.TakeWhile(_ => HasRoomForNames(io.Sender)))
             {
                 family.Service(this, io.Sender, now);
             }
@@ -273,11 +282,12 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         ServiceCrabbed(io.Sender);
         ServiceEmote(io.Sender);
         ServiceFieldWork(io.Sender);
+        ServiceTagging(io.Sender, now);
         ServicePlayableArea(io.Sender);
         ServiceTimeAnnouncements(io.Sender, now);
         ServiceShutdownTimes(io.Sender);
         _raid.AdvanceWithoutTicks(now);
-        foreach (IPlayerFamily family in _families.All)
+        foreach (IPlayerFamily family in _families.All.TakeWhile(_ => HasRoomForNames(io.Sender)))
         {
             using LoopProfile.Timer timer = _raid.FamilySections.For(family.GetType()).Time();
             family.Service(this, io.Sender, now);
@@ -432,10 +442,13 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
             {
                 if (use.Item.Kind == HealingEffectKind.Revive && DefibTarget(use.Item) is { } target)
                 {
-                    if (_member.Healing.CompleteDefib(use, target.Id, target.Vitals))
+                    if (!_member.Healing.CompleteDefib(use, target.Id, target.Vitals))
                     {
-                        _raid.Healed(_member, target.Id, use.Item.TechnicalName);
+                        continue;
                     }
+
+                    _raid.Revived(_member, target, use.Item);
+                    target.RevivalCloud?.Trigger(target.Vitals, _raid.WorldSeconds(now), target.Motion?.Motion.Position);
                 }
                 else
                 {
@@ -444,6 +457,16 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
             }
 
             foreach (PlacedMine placed in _member.Weapons.TakePlacedMines())
+            {
+                _raid.PutDown(_member, placed, now);
+            }
+
+            foreach (PlacedBarricade placed in _member.Weapons.TakePlacedBarricades())
+            {
+                _raid.PutDown(_member, placed, now);
+            }
+
+            foreach (PutUpZipline placed in _member.Weapons.TakePutUpZiplines())
             {
                 _raid.PutDown(_member, placed, now);
             }
@@ -963,7 +986,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         string[] statuses =
         [
             .. DownedEffectClasses, .. ElectrifiedEffectClasses, .. CarriedLoadEffectClasses, .. ShieldSpeedEffectClasses, .. BurningEffectClasses,
-            .. ConditionEffectClasses, .. SkillEffectClasses, .. GrabbedEffectClasses, .. JoltMineEffectClasses, .. GassedEffectClasses,
+            .. ConditionEffectClasses, .. SkillEffectClasses, .. GrabbedEffectClasses, .. BlastStunEffectClasses, .. GassedEffectClasses,
             .. GiantStunEffectClasses, .. SeatedEffectClasses,
         ];
         foreach (AbilityGrant grant in DefaultAbilities.Raider.Append(SpawnInEffect.ClassDefault).Concat(healing.Concat(statuses).Select(WorldState.EffectClass)))

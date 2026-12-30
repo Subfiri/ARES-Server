@@ -7,12 +7,20 @@ on:
   workflow_run:
     workflows: [Pull request events, CI, Commit messages]
     types: [completed]
+  workflow_dispatch:
+    inputs:
+      numbers:
+        description: Pull requests to check and label now, for example "12, 34" (at most 50, one list an hour)
+        required: true
 
 permissions: {}
 
 jobs:
   find:
-    if: ${{ github.event.workflow_run.event == 'pull_request' }}
+    # The events workflow is skipped as a whole for a label that changes nothing.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch'
+      || github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -20,7 +28,7 @@ jobs:
       actions: read
       pull-requests: read
     outputs:
-      number: ${{ steps.find.outputs.number }}
+      numbers: ${{ steps.find.outputs.numbers }}
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,17 +39,23 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          PR_NUMBERS: ${{ inputs.numbers }}
         run: node tools/check-pull-request.mjs
 
   check:
     needs: find
-    if: ${{ needs.find.outputs.number }}
+    if: ${{ needs.find.outputs.numbers != '[]' }}
+    strategy:
+      matrix:
+        number: ${{ fromJSON(needs.find.outputs.numbers) }}
+      fail-fast: false
+      max-parallel: 3 # GitHub limits the writes of a minute
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One at a time for each pull request, so that there is never a second comment. A run looks at the pull request as it
     # is then, so of several waiting runs only the newest is needed.
     concurrency:
-      group: pull-requests-${{ needs.find.outputs.number }}
+      group: pull-requests-${{ matrix.number }}
       cancel-in-progress: false
     permissions:
       contents: write # GitHub turns a pull request into a draft only for a token that can also write contents
@@ -54,5 +68,5 @@ jobs:
       - name: Check the pull request against CONTRIBUTING.md
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ needs.find.outputs.number }}
+          PR_NUMBER: ${{ matrix.number }}
         run: node tools/check-pull-request.mjs

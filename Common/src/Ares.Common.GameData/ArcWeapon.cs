@@ -39,7 +39,7 @@ public sealed record ArcWeaponSet(string ArcClass, IReadOnlyList<ArcWeapon> Weap
 /// <paramref name="PartIds"/> (a <c>DamageData</c> section whose query matches the part's tags), else
 /// <see cref="ArcWeaponDefaults.DamageType"/> and <see cref="ArcWeaponDefaults.Damage"/>.
 /// </param>
-/// <param name="Muzzles">The muzzle of each part in <paramref name="PartIds"/>, in the same order.</param>
+/// <param name="Muzzles">The muzzle of each part in <paramref name="PartIds"/>, in the same order; of a <see cref="Barrage"/> those of the parts it is fired from, which are others.</param>
 public sealed record ArcWeapon(
     int CapabilityId,
     string Name,
@@ -63,13 +63,17 @@ public sealed record ArcWeapon(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArcMortar? Mortar { get; init; }
 
+    /// <summary>How it covers a piece of ground with shells, one after the other; null for any other weapon.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArcBarrage? Barrage { get; init; }
+
     /// <summary>The pellets each activation fires, for a shotgun; null for any other weapon.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArcPellets? Pellets { get; init; }
 
     /// <summary>Whether each of its shots is an actor that explodes where it hits, not a bullet.</summary>
     [JsonIgnore]
-    public bool FiresMissiles => Missile is not null || Mortar is not null;
+    public bool FiresMissiles => Missile is not null || Mortar is not null || Barrage is not null;
 
     /// <summary>The class paths of what it fires: its projectile, then the grenades that bursts into if it does.</summary>
     [JsonIgnore]

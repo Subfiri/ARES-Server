@@ -161,6 +161,15 @@ public sealed class PickupFall
         return new PickupFall(collision, known, release, Whole(blocked ? center : ahead), new Rotator(0, release.Yaw, 0), 0);
     }
 
+    /// <summary>Lets an item fall that appears somewhere by itself, turned as it is.</summary>
+    /// <param name="collision">The raid's collision; without one the item lands where it appears.</param>
+    /// <param name="outline">The item's outline, or null when none is known.</param>
+    /// <param name="location">Where the pickup actor is.</param>
+    /// <param name="rotation">Its rotation.</param>
+    /// <returns>The fall.</returns>
+    public static PickupFall At(CollisionWorld? collision, PickupBody? outline, Vector3D location, Rotator rotation) =>
+        new(collision, outline is { Points.Length: > 0 } ? outline : s_unknown, new PickupRelease(location, 0, rotation.Yaw), Whole(location), rotation, 0);
+
     /// <summary>Lets a resting item fall from where it lies, when it lay on or against placed bodies that are gone.</summary>
     /// <param name="collision">The raid's collision.</param>
     /// <param name="outline">The item's outline, or null when none is known.</param>

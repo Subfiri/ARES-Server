@@ -72,6 +72,7 @@ internal sealed class LightningStormReader(MapRuleSources rules, ItemSources sou
             ShockRadius = Number(Members.ShockRadius, script.ShockRadius),
             ShockEffect = rules.Asset(settings, Members.ShockEffect).Path,
             Fossil = rules.Asset(settings, Members.Fossil).Path,
+            FossilGlow = rules.Asset(settings, Members.FossilGlow).Path,
             FossilEverySeconds = Positive(Members.FossilEvery, script.FossilEverySeconds),
             FossilSeconds = Positive(Members.FossilLifetime, script.FossilSeconds),
         };

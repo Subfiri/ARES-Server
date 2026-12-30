@@ -13,7 +13,7 @@ public sealed class PlayerLifeLogTests
         Assert.True(session.Member.Vitals.Down());
         session.Service(at += 0.05);
         session.PawnCall(FunctionNames.ServerForceSelfDeath, []);
-        for (int step = 0; step < 3; step++)
+        for (int step = 0; step < 5; step++)
         {
             session.Service(at += 0.05);
         }

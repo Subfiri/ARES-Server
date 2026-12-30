@@ -13,6 +13,9 @@ public static class RocketeerArc
     /// <summary>How many animations it has.</summary>
     public const int AnimationCount = 3;
 
+    // Its thrusters, each searched by itself where it fell.
+    private static readonly int[] s_thrusterParts = [17, 22, 27, 32];
+
     /// <summary>
     /// The Rocketeer. It has more parts than the damage table of a small ARC holds, so its table is the larger one
     /// (<see cref="ArcDamageTable.LargeDescriptorId"/>) and its parts fill a second part set. It has no
@@ -38,7 +41,7 @@ public static class RocketeerArc
             new PendulumVariable(9, 31, 1, 33, []),
         ]),
         ArcAttributeSets.TwoPartSets,
-        30000,
+        60000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [RocketeerLauncher.StateMachineClass] = RocketeerLauncher.States })
     {
         Pieces =
@@ -55,6 +58,9 @@ public static class RocketeerArc
             new ArcPiece(27, Thruster(new Vector3D(145.6, 160.3, 17.1), new Quaternion(-0.207472, 0.073154, -0.473372, -0.85295))),
             new ArcPiece(32, Thruster(new Vector3D(-87.9, 150.0, 26.1), new Quaternion(-0.1754, -0.0088, -0.7229, -0.6683))),
         ],
+        SearchedPart = (Arcs.FramePartKind, 0),
+        OtherSearchedParts = s_thrusterParts,
+        OtherSearchedKinds = s_thrusterParts.ToDictionary(part => part, _ => "Thruster"),
     };
 
     // A thruster, all four alike but for where they sit.

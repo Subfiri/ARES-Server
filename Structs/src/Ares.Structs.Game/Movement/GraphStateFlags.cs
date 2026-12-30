@@ -43,7 +43,8 @@ public sealed class GraphStateFlags
         Simulated = HeavyLandingRecovery | KnockedBack | LadderClimbing | DodgeRolling | Ramming | Vaulting | LadderSliding
             | Lower(tags.AbilitySprintActive, tags.AbilityCrouch, tags.AttributeStaminaBlockRechargePendulumMove, tags.AbilityBlockInputSprintPendulumMove,
                 tags.AnimationAbilityJumpStarted, tags.AbilityJumpPending, tags.AbilityFlashlightActive, tags.AbilityShoulderSwap, tags.AbilityJump,
-                tags.AbilityLandingRecovery, tags.AttributeStaminaBlockDrainForrestRun, tags.AttributeStaminaBlockRechargeForrestRun);
+                tags.AbilityLandingRecovery, tags.AttributeStaminaBlockDrainForrestRun, tags.AttributeStaminaBlockRechargeForrestRun,
+                tags.AttributePowerBlockRechargePendulumItem);
         HeldItem = Lower(tags.AbilityZooming, tags.AbilityFirePrimaryPendulumWep);
         MeleeAttacking = Lower(tags.AbilityBlockDodgeRollPendulumMelee, tags.AbilityBlockVaultPendulumItem, tags.AbilityBlockEquipItemPendulumMelee,
             tags.AbilityBlockContextInteractPendulumMelee);

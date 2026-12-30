@@ -223,6 +223,7 @@ internal sealed class LootContainerClassReader
         bool immobilized = Value(interaction, B.ForceImmobilize, InteractionMovementParameters.LootSearchImmobilizes)
             || (type < _interactionTypes.Count && _interactionTypes[type] == B.ContinuousInteraction);
         string package = classPath[..classPath.LastIndexOf('.')];
+        LootAcquisitionMethod acquisition = Acquisition(classPath, interaction);
         return new LootContainerClass(
             new ArchetypeClass(classPath, $"{package}.{DefaultPrefix}{classPath[(classPath.LastIndexOf('.') + 1)..]}"),
             ActorClass,
@@ -241,7 +242,8 @@ internal sealed class LootContainerClassReader
             interaction.GetValueOrDefault(B.BreachItems) as string,
             templates.Interactions)
         {
-            Acquisition = Acquisition(classPath, interaction),
+            Acquisition = acquisition,
+            DispenserLocations = acquisition == LootAcquisitionMethod.Dispenser ? DispenserLocations(classPath, interaction) : null,
             HoldsEverySearch = !Value(interaction, B.DisableHoldAfterFirstOpen, LootInteractionDefaults.DisablesHoldAfterFirstOpen),
             ResetSeconds = templates.Restock switch
             {
@@ -260,6 +262,12 @@ internal sealed class LootContainerClassReader
         LootAcquisitionMethod method = (LootAcquisitionMethod)Value(interaction, B.AcquisitionMethod, (byte)LootAcquisitionMethod.LootUi);
         return Enum.IsDefined(method) ? method : throw new InvalidDataException($"{classPath}: loot acquisition method {method}");
     }
+
+    /// <summary>The places the contents of a dispenser fall from.</summary>
+    private static Vector3D[] DispenserLocations(string classPath, Dictionary<string, object?> interaction) =>
+        interaction.GetValueOrDefault(B.DispenserLocations) is object[] { Length: > 0 } places
+            ? [.. places.Cast<Vector3D>()]
+            : throw new InvalidDataException($"{classPath}: a dispenser without places its contents fall from");
 
     /// <summary>
     /// The components the client knows by name, in the order the container sends them: each replicated component (the

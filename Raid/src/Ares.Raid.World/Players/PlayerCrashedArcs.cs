@@ -5,8 +5,8 @@ using Ares.Raid.World.Replication;
 namespace Ares.Raid.World.Players;
 
 /// <summary>
-/// The crashed ARC Couriers and Probes as one player sees and uses them. A client gets one once the player comes near it, and
-/// keeps it from then on.
+/// The wrecks that spawners put on the map as one player sees and uses them. A client gets one once the player comes near it,
+/// and keeps it from then on.
 /// </summary>
 /// <param name="channels">The channels of the wrecks; none in a raid without any.</param>
 internal sealed class PlayerCrashedArcs(ChannelRange channels) : PlayerWrecks

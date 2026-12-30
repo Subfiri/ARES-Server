@@ -24,6 +24,7 @@ public sealed class InventoryAreasTests
     [InlineData(nameof(InventoryArea.Backpack), true)]
     [InlineData(nameof(InventoryArea.QuickUse), true)]
     [InlineData(nameof(InventoryArea.SafePockets), true)]
+    [InlineData(nameof(InventoryArea.Auxiliary), true)]
     [InlineData(nameof(InventoryArea.Stash), false)]
     [InlineData(nameof(InventoryArea.Augment), false)]
     [InlineData(nameof(InventoryArea.Shield), false)]
@@ -41,6 +42,7 @@ public sealed class InventoryAreasTests
     [InlineData(nameof(InventoryArea.Backpack))]
     [InlineData(nameof(InventoryArea.QuickUse))]
     [InlineData(nameof(InventoryArea.SafePockets))]
+    [InlineData(nameof(InventoryArea.Auxiliary))]
     [InlineData(nameof(InventoryArea.Wallet))]
     public void WithItems_AndItems_RoundTripMultiItemAreas(string areaName)
     {

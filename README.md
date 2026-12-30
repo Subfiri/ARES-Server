@@ -11,11 +11,30 @@
 [![Game: ARC Raiders](https://img.shields.io/badge/game-ARC%20Raiders-738456)](#requirements)
 [![Chat on Fluxer](https://img.shields.io/badge/chat-Fluxer-4641d9)](https://fluxer.gg/8OkAz5OZ)
 
-<a href="https://nobodybyname.github.io/ARES-Server/content-map/"><img src="docs/content-map/overview.svg" alt="ARES content map: every map, ARC, item, mechanic and trader, coloured by status" width="820"></a>
+<a href="https://subfiri.github.io/ARES-Server/fork-content-map/"><img src="docs/fork-content-map.svg" alt="Subfiri/ARES-Server fork content map: every map, ARC, item, mechanic and trader, coloured by fork status" width="820"></a>
 
 [Content progress](#content-progress) · [How it fits together](#how-it-fits-together) · [Status](#status) · [Getting started](#getting-started) · [Documentation](#documentation) · [Contributing](#contributing)
 
 </div>
+
+## Fork Notes (Subfiri)
+
+> [!IMPORTANT]
+> This fork is synced with upstream [NobodyByName/ARES-Server](https://github.com/NobodyByName/ARES-Server) `main` (`8ba59a87`) and tracks active gameplay-focused PRs and testing branches.
+> All core architecture, protocol work, and the original documentation below belong to upstream.
+
+- **Companion tool — [ARES Item Giver](https://github.com/Subfiri/ARES-ItemGiver):** Standalone Python stdlib web UI for granting items via `ARES-Host`'s admin API (`POST /admin/command`). Supports local & remote mode, RU/EN toggle, Weapon Tier I–V & mods, plus `download_icons.py` for the 764-icon pack.
+- **Upstream sync status (`main`):**
+  - Synced to upstream `main` (`8ba59a87`), including merged PRs [#142](https://github.com/NobodyByName/ARES-Server/pull/142), [#138](https://github.com/NobodyByName/ARES-Server/pull/138), [#134](https://github.com/NobodyByName/ARES-Server/pull/134), [#118](https://github.com/NobodyByName/ARES-Server/pull/118), [#117](https://github.com/NobodyByName/ARES-Server/pull/117), [#116](https://github.com/NobodyByName/ARES-Server/pull/116), [#115](https://github.com/NobodyByName/ARES-Server/pull/115), [#114](https://github.com/NobodyByName/ARES-Server/pull/114), [#113](https://github.com/NobodyByName/ARES-Server/pull/113), and [#30](https://github.com/NobodyByName/ARES-Server/pull/30).
+  - Open earlier beta PRs ([#24](https://github.com/NobodyByName/ARES-Server/pull/24), [#40](https://github.com/NobodyByName/ARES-Server/pull/40), [#43](https://github.com/NobodyByName/ARES-Server/pull/43)) remain on their dedicated branches.
+- **Current priority focus:** Gameplay-affecting PRs — live Raid mechanics, traps/barricades/ziplines, ARCs, augment skills, Fallen Emperor interior (`LI_Walker_01_Int_04`), and CI/schema fixes.
+- **Fork content map:** [Interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/) · [docs/fork-content-map.md](docs/fork-content-map.md) — live overlay of gameplay PRs, merge-order stacks, absent game-data notes, paused extraction folders, and remaining upstream gaps.
+- **Open gameplay PR highlights:**
+  - **Deployables, traps & barriers:** [#748](https://github.com/NobodyByName/ARES-Server/pull/748) deployable barricades e2e, [#749](https://github.com/NobodyByName/ARES-Server/pull/749) Firework Box trap, [#752](https://github.com/NobodyByName/ARES-Server/pull/752) player-placed ziplines e2e, [#753](https://github.com/NobodyByName/ARES-Server/pull/753) Tesla Coil extract + [#762](https://github.com/NobodyByName/ARES-Server/pull/762) Tesla Coil Raid runtime, [#755](https://github.com/NobodyByName/ARES-Server/pull/755) DoorBlocker extract + [#764](https://github.com/NobodyByName/ARES-Server/pull/764) `WorldDoorBlockers`, [#758](https://github.com/NobodyByName/ARES-Server/pull/758) `WorldLaserTraps` e2e, [#759](https://github.com/NobodyByName/ARES-Server/pull/759) TimedMine extract (`FEmbarkFXHandle`) + [#763](https://github.com/NobodyByName/ARES-Server/pull/763) `WorldTimedMines`.
+  - **ARCs & bosses:** [#751](https://github.com/NobodyByName/ARES-Server/pull/751) / [#756](https://github.com/NobodyByName/ARES-Server/pull/756) Matriarch gas/flashbang/smoke definitions & attack state machines, [#757](https://github.com/NobodyByName/ARES-Server/pull/757) Vaporizer specs & runtime (on [#170](https://github.com/NobodyByName/ARES-Server/pull/170)), [#132](https://github.com/NobodyByName/ARES-Server/pull/132) Hydra stationary ARC, [#169](https://github.com/NobodyByName/ARES-Server/pull/169) Courier, Monolith, and Rose (`Rose.BarrageCount=16` decoded from `GA_Rose_Barrage`).
+  - **Augments, healing & abilities:** [#750](https://github.com/NobodyByName/ARES-Server/pull/750) Emergency Smoke on shield break, [#754](https://github.com/NobodyByName/ARES-Server/pull/754) Cloud of Renewal on revive, [#429](https://github.com/NobodyByName/ARES-Server/pull/429) Running Repair for shield rechargers.
+  - **World, interiors & schemas:** [#760](https://github.com/NobodyByName/ARES-Server/pull/760) Fallen Emperor (`LI_Walker_01_Int_04`) Raid runtime defaults, [#125](https://github.com/NobodyByName/ARES-Server/pull/125) *(draft)* Fallen Emperor / placed level loot, traversal, and power actors, [#133](https://github.com/NobodyByName/ARES-Server/pull/133) *(draft)* lifts and moving platforms foundation, [#761](https://github.com/NobodyByName/ARES-Server/pull/761) `ConstructableGameplayEffect` in `GameplayEffectSchemas`.
+- **Paused extraction work:** Cosmetic/UI `/Game/Pioneer/` `DA_*` extraction folders are currently paused (`Items/Characters`, `Characters/Assets`, `InventoryAssets/LoadoutFrames`, `UI/MetaData`).
 
 > [!NOTE]
 > **Unofficial project.** ARES is independent and is not affiliated with, endorsed by or sponsored by
@@ -45,7 +64,7 @@ flowchart LR
     files[/"game data<br/>+ content"/]
   end
   extract["ARES-GameDataExtract"] -- "reads your game install" --> files
-  editor["ARES-Editor"] -. "edits loot" .-> files
+  editor["ARES-Editor"] -. "edits content" .-> files
   launcher -- "starts" --> game
   launcher -- "server info, keys" --> host
   game -- "HTTP" --> host
@@ -144,7 +163,7 @@ To show somebody a log, [make a copy without personal data](Host/README.md#shari
 | --- | --- |
 | **ARES-Server** | This repo: ARES-Host, ARES-Raid, the Structs library and ARES-GameDataExtract |
 | [ARES-Launcher](https://github.com/NobodyByName/ARES-Launcher) | Player app: adds servers, signs in and starts the unmodified game |
-| [ARES-Editor](https://github.com/NobodyByName/ARES-Editor) | Operator tool: a map's loot containers in 3D and the server's loot content |
+| [ARES-Editor](https://github.com/NobodyByName/ARES-Editor) | Operator tool: everything in `content/` in a window, with a map's loot in 3D |
 
 ## Contributing
 

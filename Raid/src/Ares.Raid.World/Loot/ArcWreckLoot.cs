@@ -24,7 +24,7 @@ public readonly record struct ArcWreckView(CurrentInteractionState State, double
 /// The loot of a raid's destroyed ARCs, shared by its players: each searched part of a wreck holds what was drawn for its ARC
 /// (<see cref="ArcLootSettings"/>) and keeps what the players who searched it left inside. One player at a time holds a
 /// part, from the press until they close it. A part left empty cannot be searched again, and a wreck whose parts all are
-/// goes a little later; any other stays for the raid.
+/// goes a little later; any other stays for the raid. A part that comes off a large ARC can be searched while that lives on.
 /// </summary>
 /// <param name="settings">What wrecks hold and how they are searched.</param>
 /// <param name="seed">The raid's seed.</param>
@@ -56,23 +56,53 @@ public sealed class ArcWreckLoot(ArcLootSettings settings, int seed)
         return FirstContainerId + (arc * ContainerIdsPerArc) + partId;
     }
 
-    /// <summary>An ARC died: its wreck is there to be searched.</summary>
+    /// <summary>A part came off an ARC that lives on: it is there to be searched, and stays the same part once the ARC dies.</summary>
+    /// <param name="part">The part.</param>
+    /// <param name="enemyType">The ARC's enemy type.</param>
+    public void CameOff(WreckPart part, string enemyType)
+    {
+        if (!_wrecks.TryGetValue(part.Arc, out Wreck? wreck))
+        {
+            _wrecks.Add(part.Arc, wreck = new Wreck(enemyType));
+        }
+
+        wreck.Full += _parts.TryAdd(part, new Part()) ? 1 : 0;
+    }
+
+    /// <summary>An ARC died: its wreck is there to be searched, with the parts that came off it before as they are.</summary>
     /// <param name="arc">Index of the ARC.</param>
     /// <param name="enemyType">Its enemy type.</param>
     /// <param name="at">Raid clock.</param>
     /// <param name="parts">How many of its parts are searched.</param>
     public void Died(int arc, string enemyType, double at, int parts = 1)
     {
-        if (!_wrecks.TryAdd(arc, new Wreck(enemyType, at) { Full = parts }))
+        for (int index = 0; index < parts; index++)
+        {
+            CameOff(new WreckPart(arc, index), enemyType);
+        }
+
+        Wreck wreck = _wrecks[arc];
+        if (wreck.DiedAt is not null)
         {
             return;
         }
 
-        for (int index = 0; index < parts; index++)
+        wreck.DiedAt = at;
+        if (wreck.Full == 0)
         {
-            _parts.Add(new WreckPart(arc, index), new Part());
+            _removals[arc] = RemovedAt(at, at);
         }
     }
+
+    /// <summary>Whether anything of an ARC is or was there to be searched.</summary>
+    /// <param name="arc">Index of the ARC.</param>
+    /// <returns>True once it died or a part came off it.</returns>
+    public bool Holds(int arc) => _wrecks.ContainsKey(arc);
+
+    /// <summary>Whether a part of an ARC is or was there to be searched.</summary>
+    /// <param name="part">The part.</param>
+    /// <returns>True once its ARC died or it came off.</returns>
+    public bool Holds(WreckPart part) => _parts.ContainsKey(part);
 
     /// <summary>What a wreck's part holds now; its loot is drawn the first time.</summary>
     /// <param name="part">The part.</param>
@@ -87,16 +117,21 @@ public sealed class ArcWreckLoot(ArcLootSettings settings, int seed)
     /// <summary>Whether all of a wreck was left empty.</summary>
     /// <param name="arc">Index of the ARC.</param>
     /// <returns>True once the last item of its last part is gone and that is closed.</returns>
-    public bool Emptied(int arc) => _wrecks.TryGetValue(arc, out Wreck? wreck) && wreck.Full == 0;
+    public bool Emptied(int arc) => _wrecks.TryGetValue(arc, out Wreck? wreck) && wreck is { Full: 0, DiedAt: not null };
 
-    /// <summary>Whether a wreck's part was left empty.</summary>
+    /// <summary>Whether a part was left empty.</summary>
     /// <param name="part">The part.</param>
     /// <returns>True once its last item is gone and it is closed.</returns>
     public bool Emptied(WreckPart part) => _parts.TryGetValue(part, out Part? searched) && searched.Emptied;
 
-    /// <summary>How many of a wreck's parts still hold something.</summary>
+    /// <summary>Whether a part that came off an ARC was left empty while that lived.</summary>
+    /// <param name="part">The part.</param>
+    /// <returns>True when it was gone before the ARC's death, or the ARC still lives.</returns>
+    public bool EmptiedBeforeDeath(WreckPart part) => _parts.TryGetValue(part, out Part? searched) && searched.EmptiedBeforeDeath;
+
+    /// <summary>How many of an ARC's parts that can be searched still hold something.</summary>
     /// <param name="arc">Index of the ARC.</param>
-    /// <returns>The number; 0 for one that is no wreck.</returns>
+    /// <returns>The number; 0 for one that lost nothing.</returns>
     public int Full(int arc) => _wrecks.TryGetValue(arc, out Wreck? wreck) ? wreck.Full : 0;
 
     /// <summary>How often anything about the searches of a wreck changed: as long as it is the same number, so are they.</summary>
@@ -215,9 +250,11 @@ public sealed class ArcWreckLoot(ArcLootSettings settings, int seed)
         {
             searched.Emptied = true;
             Wreck wreck = _wrecks[part.Arc];
-            if (--wreck.Full == 0)
+            wreck.Full--;
+            searched.EmptiedBeforeDeath = wreck.DiedAt is null;
+            if (wreck is { Full: 0, DiedAt: { } diedAt })
             {
-                _removals[part.Arc] = wreck.DiedAt + (Math.Max(1, Math.Ceiling((now - wreck.DiedAt) / Settings.RemoveEmptiedSeconds)) * Settings.RemoveEmptiedSeconds);
+                _removals[part.Arc] = RemovedAt(diedAt, now);
             }
         }
 
@@ -243,16 +280,21 @@ public sealed class ArcWreckLoot(ArcLootSettings settings, int seed)
         return due;
     }
 
+    // When a wreck that is empty now goes.
+    private double RemovedAt(double diedAt, double now) => diedAt + (Math.Max(1, Math.Ceiling((now - diedAt) / Settings.RemoveEmptiedSeconds)) * Settings.RemoveEmptiedSeconds);
+
     // The first part draws as the whole wreck of an ARC with only one.
     private int HashCode(WreckPart part) => unchecked(((seed ^ ContentSeedSalt) * 397) ^ part.Arc ^ (part.Index * 7919));
 
-    private sealed class Wreck(string enemyType, double diedAt)
+    // An ARC that died, or lost a part that is searched.
+    private sealed class Wreck(string enemyType)
     {
         public string EnemyType { get; } = enemyType;
 
-        public double DiedAt { get; } = diedAt;
+        // Null while it lives.
+        public double? DiedAt { get; set; }
 
-        // How many of its parts were not left empty.
+        // How many of its parts that can be searched were not left empty.
         public int Full { get; set; }
 
         public int Changes { get; set; }
@@ -271,6 +313,8 @@ public sealed class ArcWreckLoot(ArcLootSettings settings, int seed)
         public bool Searched { get; set; }
 
         public bool Emptied { get; set; }
+
+        public bool EmptiedBeforeDeath { get; set; }
 
         // How loud its latest holder searches.
         public double Volume { get; set; } = 1;

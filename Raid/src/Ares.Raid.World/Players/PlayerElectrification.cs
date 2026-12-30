@@ -22,7 +22,7 @@ public enum ElectrifiedPhase : byte
 /// The electric shock of a character (<see cref="ElectrifiedEffects"/>): a stun with its slow, then an immunity. The stun is
 /// refused while one runs, without starting it again, and during the immunity. The immunity ends the slow with the stun; a stun
 /// that lasts longer than the slow goes on without it.
-/// Going down, dying and leaving the raid end the shock, without an immunity. Times are the raid's world time, in seconds.
+/// Going down, dying, becoming invulnerable and leaving the raid end the shock, without an immunity. Times are the raid's world time, in seconds.
 /// </summary>
 public sealed class PlayerElectrification
 {
@@ -35,11 +35,12 @@ public sealed class PlayerElectrification
     private bool _closed;
 
     /// <summary>Creates the state of a character without a shock.</summary>
-    /// <param name="vitals">The character's vitals: only one that is up can be stunned.</param>
+    /// <param name="vitals">The character's vitals: only one that <see cref="PlayerVitals.CanBeAffected"/> is stunned.</param>
     public PlayerElectrification(PlayerVitals vitals)
     {
         _vitals = vitals ?? throw new ArgumentNullException(nameof(vitals));
         _vitals.StatusChanged += _ => End();
+        _vitals.MadeInvulnerable += End;
     }
 
     /// <summary>World time the running shock's stun started; not finite without a shock.</summary>
@@ -54,10 +55,10 @@ public sealed class PlayerElectrification
     /// <summary>An electric shock hits the character now: it is stunned and slowed, then immune.</summary>
     /// <param name="now">World time.</param>
     /// <param name="stun">The stun; null for that of a Hornet.</param>
-    /// <returns>False when it does nothing: the character is stunned or immune already, is not up, or left the raid.</returns>
+    /// <returns>False when it does nothing: the character is stunned or immune already, is not up, is invulnerable, or left the raid.</returns>
     public bool Electrify(double now, GameplayEffectDefinition? stun = null)
     {
-        if (!double.IsFinite(now) || Volatile.Read(ref _closed) || _vitals.Status != PlayerStateStatus.Alive || PhaseAt(now) != ElectrifiedPhase.None)
+        if (!double.IsFinite(now) || Volatile.Read(ref _closed) || !_vitals.CanBeAffected || PhaseAt(now) != ElectrifiedPhase.None)
         {
             return false;
         }

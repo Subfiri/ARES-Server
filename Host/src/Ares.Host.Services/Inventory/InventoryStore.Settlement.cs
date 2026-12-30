@@ -102,6 +102,7 @@ public sealed partial class InventoryStore
                 RaidTicketId = null,
                 Experience = _state.Experience + Math.Min(result.Experience, LevelTracks.MaximumAmount - _state.Experience),
                 RaidsPlayed = Math.Min(_state.KnownRaidsPlayed + 1, LevelTracks.MaximumAmount),
+                RaidsExtracted = result.Outcome == RaidOutcomes.Extracted ? Math.Min(_state.KnownRaidsExtracted + 1, LevelTracks.MaximumAmount) : _state.RaidsExtracted,
                 Scrappy = _state.Scrappy is { } scrappy ? _rules.AfterRaid(scrappy, result.Seconds, result.Outcome == RaidOutcomes.Extracted, now.ToUnixTimeSeconds()) : null,
                 Quests = Catalog.QuestBook.WithProgress(_state.Quests, result.Quests, etag, updatedAt),
             };
@@ -223,6 +224,7 @@ public sealed partial class InventoryStore
             RaidTicketId = null,
             Experience = _state.Experience + Math.Min(result.Experience, LevelTracks.MaximumAmount - _state.Experience),
             RaidsPlayed = Math.Min(_state.KnownRaidsPlayed + 1, LevelTracks.MaximumAmount),
+            RaidsExtracted = result.Outcome == RaidOutcomes.Extracted ? Math.Min(_state.KnownRaidsExtracted + 1, LevelTracks.MaximumAmount) : _state.RaidsExtracted,
             Scrappy = _state.Scrappy is { } scrappy ? _rules.AfterRaid(scrappy, result.Seconds, result.Outcome == RaidOutcomes.Extracted, now.ToUnixTimeSeconds()) : null,
             Quests = Catalog.QuestBook.WithProgress(_state.Quests, result.Quests, etag, updatedAt),
         };
@@ -291,6 +293,7 @@ public sealed partial class InventoryStore
         CarriedPlaces.Backpack => InventoryArea.Backpack,
         CarriedPlaces.QuickUse => InventoryArea.QuickUse,
         CarriedPlaces.SafePockets => InventoryArea.SafePockets,
+        CarriedPlaces.Auxiliary => InventoryArea.Auxiliary,
         _ => throw new InvalidDataException("Invalid carried item place"),
     };
 }

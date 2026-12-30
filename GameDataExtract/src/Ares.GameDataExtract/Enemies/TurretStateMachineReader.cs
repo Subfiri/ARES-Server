@@ -21,7 +21,8 @@ internal sealed record TurretTiming(double WindUpSeconds, double WindDownSeconds
 /// <summary>
 /// Reads the turret settings of a capability's state machine. The capability's Blueprint state machine is a graph of
 /// referenced state machines (Blueprints deriving from the capability state machine script), each with a template that
-/// holds its own values. The turret runs the one the graph starts in; a graph may hold others that nothing leads to.
+/// holds its own values. The turret runs the one the graph starts in; a graph may hold others that nothing leads to. A
+/// class whose graph refers to none and that says itself how long it winds down is the turret.
 /// </summary>
 internal sealed class TurretStateMachineReader
 {
@@ -112,8 +113,9 @@ internal sealed class TurretStateMachineReader
     // The state machine a class starts in, which must declare all of some members.
     private TimedStateMachine Start(ExportRef machineClass, string[] required)
     {
-        ExportRef template = StartingTemplate(machineClass);
-        if (_sources.Packages.Resolve(template.Package, template.Export.Class) is not { } type
+        ExportRef? starting = StartingTemplate(machineClass);
+        ExportRef template = starting ?? ArcBlueprints.ClassDefault(machineClass);
+        if ((starting is null ? machineClass : _sources.Packages.Resolve(template.Package, template.Export.Class)) is not { } type
             || _sources.Layouts.NameOf(_blueprints.ScriptClass(type), "U") is not { } script || !_sources.Derives(script, CapabilityStateMachine))
         {
             throw new UnsupportedCapabilityException($"{machineClass.Path} starts in {template.Export.Name}, which is no capability state machine");
@@ -156,16 +158,26 @@ internal sealed class TurretStateMachineReader
             : null;
     }
 
-    /// <summary>The template of the one referenced state machine the graph of <paramref name="machineClass"/> starts in.</summary>
-    private ExportRef StartingTemplate(ExportRef machineClass)
+    /// <summary>
+    /// The template of the one referenced state machine the graph of <paramref name="machineClass"/> starts in; null for a
+    /// class that refers to none, whose graph has the states of a turret itself.
+    /// </summary>
+    private ExportRef? StartingTemplate(ExportRef machineClass)
     {
         PropertyBag graph = _blueprints.OwnScriptMembers(ArcBlueprints.ClassDefault(machineClass));
+        PropertyBag[] machines =
+        [
+            .. graph.Names.Select(name => graph.Get<object>(name)).OfType<PropertyBag>().Where(node => node.Contains(StateMachineStructs.ReferencedTemplateName)),
+        ];
         string[] starting =
         [
-            .. graph.Names.Select(name => graph.Get<object>(name)).OfType<PropertyBag>()
-                .Where(node => node.Contains(StateMachineStructs.ReferencedTemplateName) && node.Get(StateMachineStructs.IsRootNode, false))
-                .Select(node => node.Get<string>(StateMachineStructs.ReferencedTemplateName)),
+            .. machines.Where(node => node.Get(StateMachineStructs.IsRootNode, false)).Select(node => node.Get<string>(StateMachineStructs.ReferencedTemplateName)),
         ];
+        if (machines.Length == 0 && graph.Names.Contains(WindDownTime))
+        {
+            return null;
+        }
+
         if (starting.Length != 1)
         {
             throw new UnsupportedCapabilityException($"{machineClass.Path} starts in {starting.Length} referenced state machines, expected one");

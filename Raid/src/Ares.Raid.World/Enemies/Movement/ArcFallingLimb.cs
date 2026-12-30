@@ -9,8 +9,8 @@ namespace Ares.Raid.World.Enemies.Movement;
 /// </summary>
 internal sealed class ArcFallingLimb
 {
-    // How thick it is (the radius of the balls at its ends), in centimetres.
-    private const double Thickness = 15;
+    /// <summary>How thick a part of a leg or a piece of armor is (the radius of the balls at its ends), in centimetres.</summary>
+    public const double LimbThickness = 15;
 
     // It lies still once it touched something slower than this (cm/s) for this long (seconds), or fell for the last time.
     private const double RestSpeed = 20;
@@ -22,6 +22,7 @@ internal sealed class ArcFallingLimb
 
     private readonly CollisionWorld? _collision;
     private readonly double _floor;
+    private readonly double _thickness;
     private readonly double _length;
     private End _start;
     private End _end;
@@ -35,15 +36,19 @@ internal sealed class ArcFallingLimb
     /// <param name="velocity">How fast it moves, in centimetres per second.</param>
     /// <param name="collision">The map's collision, or null for level ground.</param>
     /// <param name="floor">How high that level ground is.</param>
-    public ArcFallingLimb(Double3 start, Double3 end, Quaternion turn, Double3 velocity, CollisionWorld? collision, double floor)
+    /// <param name="thickness">How thick it is, in centimetres.</param>
+    public ArcFallingLimb(Double3 start, Double3 end, Quaternion turn, Double3 velocity, CollisionWorld? collision, double floor, double thickness = LimbThickness)
     {
-        (_collision, _floor, Turn) = (collision, floor, turn);
+        (_collision, _floor, Turn, _thickness) = (collision, floor, turn, thickness);
         (_start, _end) = (new End(start, velocity), new End(end, velocity));
         _length = (end - start).Length();
     }
 
     /// <summary>Where it starts.</summary>
     public Double3 Location => _start.At;
+
+    /// <summary>Halfway between its ends.</summary>
+    public Double3 Middle => (_start.At + _end.At) * 0.5;
 
     /// <summary>How it is turned.</summary>
     public Quaternion Turn { get; private set; }
@@ -56,7 +61,7 @@ internal sealed class ArcFallingLimb
     /// <returns>Whether it falls.</returns>
     public bool DropFrom(IReadOnlyList<int> gone)
     {
-        if (!AtRest || !ArcSliding.LayOn(_collision, gone, _start.At, _end.At, Thickness))
+        if (!AtRest || !ArcSliding.LayOn(_collision, gone, _start.At, _end.At, _thickness))
         {
             return false;
         }
@@ -94,10 +99,10 @@ internal sealed class ArcFallingLimb
     {
         Double3 velocity = end.Velocity + (ArcHoverMath.Up * (ArcHoverTuning.GravityZ * seconds));
         Double3 at = end.At;
-        bool touches = ArcSliding.Move(_collision, Thickness, ref at, velocity * seconds, ref velocity);
-        if (_collision is null && at.Z < _floor + Thickness)
+        bool touches = ArcSliding.Move(_collision, _thickness, ref at, velocity * seconds, ref velocity);
+        if (_collision is null && at.Z < _floor + _thickness)
         {
-            (at, velocity, touches) = (at with { Z = _floor + Thickness }, ArcSliding.Rub(velocity, ArcHoverMath.Up), true);
+            (at, velocity, touches) = (at with { Z = _floor + _thickness }, ArcSliding.Rub(velocity, ArcHoverMath.Up), true);
         }
 
         return new End(at, velocity) { Touches = touches };

@@ -135,6 +135,11 @@ public sealed partial class BackendRoutes
         Player(Post, ProgressionPaths.ListInventories, (request, player) =>
             players.PartyInventories(player.Account.UserId, request.Read<ListInventoriesRequest>().EmbarkUserIds ?? []));
         Player(Post, SocialPaths.Notifications, (request, player, token) => player.Notifications.PollAsync(request.Read<NotificationsRequest>(), token));
+        Player(Post, PlatformPaths.Heartbeat, (_, player) =>
+        {
+            player.Notifications.Heartbeat();
+            return EmptyResponse.Instance;
+        });
 
         // Friends and presence.
         Player(Get, SocialPaths.Friends, (_, player) => social.Friends(player.Account.UserId));
@@ -262,7 +267,6 @@ public sealed partial class BackendRoutes
     [
         (Post, PlatformPaths.UnknownUpdate),
         (Post, PlatformPaths.UnknownNotify),
-        (Post, PlatformPaths.Heartbeat),
         (Post, IdentityPaths.TenancyUserSync),
         (Post, ProgressionPaths.GameDataStore),
         (Get, PlatformPaths.Proxy),

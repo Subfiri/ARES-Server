@@ -16,8 +16,9 @@ namespace Ares.Raid.World.Collision;
 /// have no shapes or have a zero scale component are left out. Hulls and meshes take the placement's scale exactly; boxes,
 /// spheres and capsules stay rigid: a box scales each half extent by its body axis's absolute scale, a sphere's
 /// radius by the smallest absolute scale, a capsule's radius by the larger absolute X or Y scale and its full half
-/// height by the absolute Z scale. Read-only after construction but for the raid's doors (<see cref="Doors"/>) and what
-/// comes down during it (<see cref="Arrival"/>), whose states change on the raid's own thread: query there.
+/// height by the absolute Z scale. Read-only after construction but for the raid's doors (<see cref="Doors"/>), what
+/// comes down during it (<see cref="Arrival"/>) and what raiders put up (<see cref="Raise"/>), whose states change on the
+/// raid's own thread: query there.
 /// </summary>
 public sealed partial class CollisionWorld
 {
@@ -49,6 +50,7 @@ public sealed partial class CollisionWorld
         _trees = trees;
         MapCollision map = trees.Map;
         _arrivals = arrivals is { Count: > 0 } && trees.Arrivals is { } shapes ? new ArrivalCollision(shapes, arrivals) : null;
+        _raised = trees.Arrivals is { } raisable ? new RaisedCollision(raisable) : null;
         HashSet<string> active = new(activeDataLayers ?? [], StringComparer.Ordinal);
         bool[] activeCells = [.. map.Cells.Select(cell => cell.IsBaseMap || cell.DataLayers.Any(active.Contains))];
 
@@ -178,6 +180,12 @@ public sealed partial class CollisionWorld
         unit *= 1 / length;
         PlacementRay placementRay = new(this, start, unit, mask, complexity);
         _placementTree.Raycast(start, unit, maxDistance, ref placementRay);
+        if (Raised is { } raised)
+        {
+            placementRay.Raised = raised;
+            raised.Tree.Raycast(start, unit, placementRay.Index >= 0 ? placementRay.Distance : maxDistance, ref placementRay);
+        }
+
         double limit = placementRay.Index >= 0 ? placementRay.Distance : maxDistance;
         TileRay tileRay = new(this, start, unit);
         _tileTree.Raycast(start, unit, limit, ref tileRay);
@@ -371,9 +379,12 @@ public sealed partial class CollisionWorld
 
         public PhysicalSurfaceType Surface { get; private set; }
 
+        /// <summary>What raiders put up while the items are of that; null while they are the world's placements.</summary>
+        public RaisedBodies? Raised { get; set; }
+
         public double Visit(int item, double maxDistance)
         {
-            int placementIndex = world._placements[item];
+            int placementIndex = world.PlacementOf(item, Raised);
             if ((world.PlacementAt(placementIndex).Flags & mask) == 0
                 || !world.RaycastPlacement(placementIndex, complexity, origin, direction, maxDistance, out double t, out Double3 normal, out PhysicalSurfaceType surface)
                 || !world.Stands(placementIndex))

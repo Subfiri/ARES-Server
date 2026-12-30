@@ -92,7 +92,8 @@ internal static class ScriptedClient
             CollisionBody box = SyntheticMaps.Body($"box{index++}", boxes: [SyntheticMaps.Box(halfExtents)]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex };
             builder.AddPlacement(builder.AddBody(box), cell,
                 SyntheticMaps.At(center.X, center.Y, center.Z), PlacementFlags.BlocksPawn | PlacementFlags.BlocksClimbable
-                | CollisionChannelMask.Of(CollisionChannel.Visibility) | CollisionChannelMask.Of(GameCollisionChannels.AiTraceProjectile));
+                | CollisionChannelMask.Of(CollisionChannel.Visibility) | CollisionChannelMask.Of(GameCollisionChannels.AiTraceProjectile)
+                | CollisionChannelMask.Of(GameCollisionChannels.PlayerTraceProjectile));
         }
 
         return builder.Build();

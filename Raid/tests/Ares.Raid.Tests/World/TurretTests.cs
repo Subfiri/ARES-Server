@@ -195,6 +195,40 @@ public sealed class TurretTests
         Assert.InRange(hall.Debris[2].Location.Z, FloorHeight - 20, FloorHeight + 80);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_dead_turret_is_searched_at_its_arm_and_not_at_the_body_it_fell_off(bool ceiling)
+    {
+        Hall hall = new(Arcs.Turret, ceiling ? s_ceiling : null);
+        hall.Run(1);
+        Assert.Equal(TurretArc.BodyPartId, hall.Arcs.Break(hall.Arc, "Body_01"));
+
+        // While they fall, and where they lie: the arm lands well away from the body.
+        foreach (double seconds in (double[])[0.5, 6])
+        {
+            hall.Run(seconds);
+            Vector3D searched = hall.Arcs.WreckLocation(hall.Arc, 0);
+            Vector3D arm = hall.Debris.Single(entry => entry.PartId == TurretArc.ArmPartId).Location;
+            Vector3D center = TurretArc.Class.Pieces.Single(piece => piece.PartId == TurretArc.ArmPartId).Body!.Center;
+            Assert.Equal(ArcRoutes.Distance(center, default), ArcRoutes.Distance(searched, arm), 0.5);
+            Assert.Equal(center, hall.Arcs.WreckSearchPoint(hall.Arc, 0));
+        }
+
+        Assert.True(ArcRoutes.Distance(hall.Arcs.WreckLocation(hall.Arc, 0), hall.Arcs.WreckLocation(hall.Arc)) > 100);
+    }
+
+    [Fact]
+    public void A_dead_sentinel_is_searched_at_its_body()
+    {
+        Hall hall = new(Arcs.Sentinel);
+        hall.Run(1);
+        Assert.Equal(SentinelArc.BodyPartId, hall.Arcs.Break(hall.Arc, "Body"));
+        hall.Run(3);
+        Assert.Equal(hall.Arcs.WreckLocation(hall.Arc), hall.Arcs.WreckLocation(hall.Arc, 0));
+        Assert.Equal(SentinelArc.Class.WreckBody!.Center, hall.Arcs.WreckSearchPoint(hall.Arc, 0));
+    }
+
     [Fact]
     public void A_turret_does_not_outlive_its_arm()
     {

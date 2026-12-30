@@ -50,7 +50,7 @@ there.
 ## Movement
 
 `movement` in a flying ARC's file, such as `arcs/wasp.json`. The others have one of these instead: [`rolling`](#rolling) (Pop,
-Fireball, Comet, Surveyor), [`crawling`](#crawling) (Tick, Shredder, Skulker) or [`standing`](#standing) (Turret, Sentinel).
+Fireball, Comet, Surveyor), [`crawling`](#crawling) (Tick, Shredder, Skulker) or [`standing`](#standing) (Turret, Sentinel, the Frigate's cannon).
 
 | Section | Covers |
 | --- | --- |
@@ -223,6 +223,8 @@ depend on each other, so change one at a time.
 | `centerOfMass` | `[x, y, z]`, X forward and Z up. |
 | `inertia` | Resistance to rotation around each axis (kg·cm²). |
 | `linearDamping`, `angularDamping` | How fast movement and rotation die down, per second. |
+| `corners` | Optional. The outermost points of its body, `[x, y, z]`. It lies on them once it is dead or has fewer than three thrusters left; without them it lies on its `bodyRadius` sphere, which nothing stops from turning. |
+| `wreckCorners` | Optional. The same for its wreck, once the parts that come off it are gone; without them the wreck lies on `corners`. It matters for a large ARC such as the Rocketeer: a wreck that lies too high is out of a raider's reach. |
 
 ### Controller
 
@@ -338,7 +340,7 @@ these values are guesses.
   spawned, walks below it, climbs up, turns over and stays. Where there is none, it roams on the ground. In combat it
   [jumps at its target](arc-combat.md#jumping-at-players), or runs after it when it can't.
 - A **Shredder** hovers. It roams, and in combat it goes straight up to its target to
-  [throw shrapnel](arc-combat.md#shrapnel).
+  [throw shrapnel](arc-combat.md#shrapnel). It leans ahead as it goes.
 - A **Skulker** hovers too, but keeps its distance: it [shoots and hides](#shooting-and-hiding) by turns. Its body tilts with
   the ground, and leans to the side whose thrusters are shot off.
 
@@ -363,7 +365,7 @@ these values are guesses.
 | `uprightSeconds` | How long it takes to turn upright in the air. |
 | `bodyRadius`, `mass`, `height` | Size of its body, its mass in kg, and how far its middle is from the surface it moves on. |
 | `eyeHeight` | Optional: how far above its middle it sees from. |
-| `hovers` | Optional, `true`: it hovers instead of walking on legs, and stays upright on slopes unless it has `tilt`. |
+| `hovers` | Optional, `true`: it hovers instead of walking on legs, and stays upright on slopes unless it has `tilt` or `lean`. |
 | `brokenThrusterMultipliers` | Optional, with `hovers`: slows it down as its thrusters are shot off, or a leg with thrusters. The first entry is for one thruster lost, the second for two, and so on. |
 | `brokenThrusterMultipliers[].speed` | Multiplies its top speeds and `acceleration`, 0 to 1. 0: it stays where it is. |
 | `brokenThrusterMultipliers[].turnRate` | Multiplies its `turnRate`, 0 to 1. |
@@ -374,6 +376,9 @@ these values are guesses.
 | `tilt.play` | How far off the ground's slope it may be before its thrusters push it back at once, in degrees. |
 | `tilt.lostThrusterLeans` | How far it leans over with one thruster lost, with two, and so on, in degrees, 0 to 45. It doesn't lean with two lost at opposite corners, or with all lost. These are guesses. |
 | `tilt.groundedHeight` | How far its middle is above the ground once all its thrusters are lost. A guess. |
+| `lean` | Optional, with `hovers` and without `tilt`: it leans ahead on its way and comes upright where it stops. Only the Shredder has it. |
+| `lean.slowest`, `lean.fastest` | How far it leans at `idleSpeed` and at `chaseSpeed`, in degrees, 0 to 45. |
+| `lean.settleSeconds`, `lean.rate` | How long the last bit of a lean takes, and the fastest it leans in degrees per second. |
 
 ### Shooting and hiding
 
@@ -448,8 +453,8 @@ game's; the rest is the Queen's.
 | `strides[].bob`, `strides[].sway` | How far its body goes up and down, and how many degrees it rolls from side to side: to its right in the first half of a stride, or to its left when `sway` is negative. |
 | `climbs` | Its share of its speed (`share`) on some slopes in degrees (`slope`), from the steepest downhill, which is negative, to the steepest uphill. |
 | `limps` | How it goes on after it lost legs: the first entry is for one leg lost, the second for two, and so on. |
-| `limps[].speed` | Share of its speed and turn rate it keeps. 0: it stays where it is. |
-| `limps[].height` | Share of its `height` it keeps. |
+| `limps[].speed` | Share of its speed and turn rate it keeps. 0: it stays where it is, low over the ground below it. |
+| `limps[].height` | Share of its `height` it keeps. Without any leg left it lies on the ground, whatever this says. |
 | `limps[].sag` | How much lower its body hangs where a leg is gone. |
 | `head` | The head that turns on its body and carries its eyes and its gun. Leave it out for an ARC that looks where its body faces. |
 | `head.bone`, `head.turnRate` | Which part that is, and how fast it turns, in degrees per second. A player who runs around it faster stays ahead of its gun. |
@@ -498,6 +503,10 @@ servers it would rather stay behind cover than see its target.
 its gun, so it only notices players the gun points near to. Idle, it looks at its post's guard points by turns. Alert, it
 turns to where it last noticed something, and in combat to its target. It shoots at most as far off its gun's direction as
 its weapon allows, so a player who runs around it fast enough stays ahead of its gun.
+
+`arcs/frigatecannon.json` has one too. That cannon hangs under the Frigate and turns to the places it
+[shells](arc-combat.md#barrage), at `turnRates.combat`; its shells go there even when the gun isn't there yet. Its
+`turnRates` come from the game, its `bodyRadius` and `mass` are guesses.
 
 **The useful ones for difficulty** are `turnRates.combat` and `turnRates.idle`.
 

@@ -106,7 +106,7 @@
       "height": 100,
       "spreadDegrees": 1.5,
       "trackInBurst": true,
-      "stampPerSecond": 32
+      "stampPerSecond": 30
     },
     "target": {
       "radius": 35,

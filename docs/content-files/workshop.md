@@ -133,6 +133,7 @@ account has him from the start.
 | `levels[].finds[].extracted` | `true` for raids the player extracted from, `false` for the others. |
 | `foods` | What he eats, one piece a raid, oldest first. `minutes` is how long that raid must be. He only eats in a raid that also gives a find. |
 | `foods[].food` | The item he eats. |
+| `foods[].extras` | What else the food can bring. Each piece brings one of them; a higher `weight` makes it more likely. Leave it out for none. |
 | `items` | What a find or a food brings. |
 
 Finds, foods and rewards can only be items that fit in the stash. Each `offerId` is the game's own id for that find or food.
@@ -142,7 +143,8 @@ getting anything for them, and an unknown level becomes Scrappy's first. Host's 
 player (`"scrappy":"left_out_unknown_content"`). It becomes final with the player's next inventory change: until then, putting
 it back and restarting Host brings it back. To keep what players have, change the `minutes` or `items` instead.
 
-ARES doesn't give the extra random item that food can bring in the official game.
+Food waits for the next raid that is long enough, and what it brought then joins his finds. The extra item goes to the stash
+with the rest when the player collects, but the game's screen doesn't show it beforehand.
 
 ## Console commands
 

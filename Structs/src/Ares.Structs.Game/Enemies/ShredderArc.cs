@@ -60,7 +60,7 @@ public static class ShredderArc
             new PendulumVariable(AnimationsSlot, 21, 1, ArcAnimations.DescriptorId, ArcAnimations.Unplayed(AnimationCount).Values()),
         ]),
         ArcAttributeSets.OnePartSet,
-        30000,
+        20000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal))
     {
         TurretAimKind = 0,

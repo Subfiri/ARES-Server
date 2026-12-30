@@ -311,8 +311,7 @@ public sealed partial class WorldArcs
     {
         ArcAiState state = AiState(arc);
         bool follows = state is { Alertness: >= ArcAiState.Combat, Target: not 0 } && !IsWreck(arc);
-        double stampPerSecond = _motions[arc.Index].Caller?.Profile.Scan.StampPerSecond ?? 0;
-        int stamp = (int)Math.Clamp(Math.Round(stampPerSecond * ((_now ?? _worldStart) - _worldStart)), 0, int.MaxValue);
+        int stamp = AimStamp(_motions[arc.Index].Caller?.Profile.Scan.StampPerSecond ?? 0, rests: false);
         return arc.Class.Signals is not { } signals ? ArcTurretAim.None : new ArcTurretAim([
             new ArcGunAim(signals.ScannerPartId, follows ? ArcTurretAim.Tracking : ArcTurretAim.Locked, scanner.Gaze is null ? Pose(arc).Location : scanner.AimPoint,
                 (ArcTurretAim.NeutralOffset, ArcTurretAim.NeutralOffset, ArcTurretAim.NeutralOffset), stamp, follows ? state.Target : 0, arc.Class.TurretAimKind),

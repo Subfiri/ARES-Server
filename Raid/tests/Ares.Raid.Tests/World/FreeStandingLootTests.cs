@@ -15,14 +15,16 @@ public sealed class FreeStandingLootTests
 
     private static readonly Lazy<GameplayTagQuery> s_round = new(() => TestGameData.Dam.Rounds[0].ContentQuery);
 
+    // A class the server doesn't serve, enabled by the test that draws it.
+    private const string Unsupported = "/Game/Pioneer/Environment/Props/Interactables/Android_01/BP_SocketContainer_Android_01_Lid_A.BP_SocketContainer_Android_01_Lid_A_C";
+
     private static readonly Lazy<ReplicationContext> s_replication = new(() => new ScriptedPlayer().Worlds.Current!.State.Replication);
 
     private static readonly Lazy<string[]> s_spawnerClasses = new(() => [.. TestGameData.Dam.DynamicLootSpawners.SelectMany(spawner => spawner.Classes).Select(entry => entry.Class).Distinct()]);
 
-    // A class a spawner may place and the server serves; one it serves but ARES does not enable; one enabled but not served.
+    // A class a spawner may place and the server serves; one it serves but ARES does not enable.
     private static readonly Lazy<string> s_enabled = new(() => s_spawnerClasses.Value.First(path => TestGameData.Raid.LootSpawn.SpawnerClasses.Contains(path) && LootSocketClasses.Served(TestGameData.Loot, path) is not null));
     private static readonly Lazy<string> s_disabled = new(() => s_spawnerClasses.Value.First(path => !TestGameData.Raid.LootSpawn.SpawnerClasses.Contains(path) && LootSocketClasses.Served(TestGameData.Loot, path) is not null));
-    private static readonly Lazy<string> s_unsupported = new(() => s_spawnerClasses.Value.First(path => TestGameData.Raid.LootSpawn.SpawnerClasses.Contains(path) && LootSocketClasses.Served(TestGameData.Loot, path) is null));
 
     [Fact]
     public void A_group_picks_between_its_min_and_max_spawners_the_same_way_for_a_seed()
@@ -114,9 +116,9 @@ public sealed class FreeStandingLootTests
     [Fact]
     public void A_drawn_class_that_is_disabled_or_unsupported_places_nothing()
     {
-        DynamicLootSpawner[] spawners = [Spawner("Enabled", s_enabled.Value), Spawner("Disabled", s_disabled.Value), Spawner("Unsupported", s_unsupported.Value), Spawner("Layered", s_enabled.Value) with { DataLayer = "DataLayer_Inactive" }, Spawner("Elsewhere", s_enabled.Value)];
+        DynamicLootSpawner[] spawners = [Spawner("Enabled", s_enabled.Value), Spawner("Disabled", s_disabled.Value), Spawner("Unsupported", Unsupported), Spawner("Layered", s_enabled.Value) with { DataLayer = "DataLayer_Inactive" }, Spawner("Elsewhere", s_enabled.Value)];
         DynamicLootGroup[] groups = [Group("All/0", ["Root"], 4, 4, spawners[..4]), Group("Other/0", ["Root"], 1, 1, spawners[4..], rounds: ["Coldsnap"])];
-        LootCatalog catalog = Catalog(new FreeStandingLoot(groups, [], TestGameData.Raid.LootSpawn.SpawnerClasses.Contains, TestGameData.Raid.LootSpawn.SpawnerCount), LootSpawnRules.EverySocket);
+        LootCatalog catalog = Catalog(new FreeStandingLoot(groups, [], path => path == Unsupported || TestGameData.Raid.LootSpawn.SpawnerClasses.Contains(path), TestGameData.Raid.LootSpawn.SpawnerCount), LootSpawnRules.EverySocket);
 
         LootSpawnerCounts counts = catalog.Counts.Spawners;
         Assert.Equal(new LootSpawnerCounts(5, 3, 1, 1, 1, 1, 1, 0), counts);

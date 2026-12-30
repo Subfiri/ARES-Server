@@ -125,13 +125,13 @@ public sealed class LootStates(LootCatalog catalog, RaidItems raidItems)
     public double? OpenedAt(int index) => _openedAt.TryGetValue(index, out double at) ? at : null;
 
     /// <summary>
-    /// Whether a container that puts its contents straight into the backpack (<see cref="LootAcquisitionMethod.AutoFill"/>) has
-    /// given everything, so that nobody can use it any more.
+    /// Whether a container without a loot screen (<see cref="LootAcquisitionMethod.AutoFill"/>, <see cref="LootAcquisitionMethod.Dispenser"/>)
+    /// has given everything, so that nobody can use it any more.
     /// </summary>
     /// <param name="index">Container index.</param>
     /// <returns>True once it is spent.</returns>
     public bool IsSpent(int index) =>
-        _openedAt.ContainsKey(index) && catalog.Containers[index].Class.Acquisition == LootAcquisitionMethod.AutoFill && Items(index).All(item => item is null);
+        _openedAt.ContainsKey(index) && catalog.Containers[index].Class.Acquisition != LootAcquisitionMethod.LootUi && Items(index).All(item => item is null);
 
     /// <summary>Whether a container is gone: it was collected, and its class disappears then (<see cref="LootContainerClass.HiddenOnceCollected"/>).</summary>
     /// <param name="index">Container index.</param>

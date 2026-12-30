@@ -37,6 +37,7 @@ public readonly record struct LootPlacedCounts(int Containers, int Spawned, int 
 /// <param name="InactiveLayer">Sockets skipped because their prop streams with a data layer the round leaves inactive.</param>
 /// <param name="NoContainerType">Sockets skipped because no container type has their tag.</param>
 /// <param name="Unsupported">Sockets skipped because the server cannot serve any of their classes yet.</param>
+/// <param name="Facing">Sockets skipped because they face right into another prop's socket (<see cref="FacingSockets"/>).</param>
 /// <param name="Classes">Distinct classes of the spawned containers, from every source.</param>
 /// <param name="SkippedByRoll">Servable sockets whose spawn roll failed.</param>
 /// <param name="SkippedByGroupCap">Servable sockets whose group was full.</param>
@@ -44,7 +45,7 @@ public readonly record struct LootPlacedCounts(int Containers, int Spawned, int 
 /// <param name="SpawnedByLootValue">Containers spawned on sockets, by the loot value of the area around their socket.</param>
 /// <param name="Spawners">The dynamic loot spawners.</param>
 /// <param name="Placed">The containers the map places.</param>
-public readonly record struct LootSpawnCounts(int Sockets, int Spawned, int InactiveLayer, int NoContainerType, int Unsupported, int Classes, int SkippedByRoll, int SkippedByGroupCap, int SkippedByLimiter, IReadOnlyDictionary<PointOfInterestLootValue, int> SpawnedByLootValue, LootSpawnerCounts Spawners, LootPlacedCounts Placed);
+public readonly record struct LootSpawnCounts(int Sockets, int Spawned, int InactiveLayer, int NoContainerType, int Unsupported, int Facing, int Classes, int SkippedByRoll, int SkippedByGroupCap, int SkippedByLimiter, IReadOnlyDictionary<PointOfInterestLootValue, int> SpawnedByLootValue, LootSpawnerCounts Spawners, LootPlacedCounts Placed);
 
 /// <summary>
 /// The loot containers of a raid: among the container sockets of the active data layers whose class the server can
@@ -138,12 +139,19 @@ public sealed class LootCatalog
         _areas = new LootValueAreas(rules.Areas);
         List<LootContainer> containers = _containers;
         List<(LootSocket Socket, List<LootContainerClass> Classes)> servable = [];
-        (int inactive, int untyped, int unsupported) = (0, 0, 0);
+        (int inactive, int untyped, int unsupported, int blocked) = (0, 0, 0, 0);
+        IReadOnlySet<LootSocket> facing = FacingSockets.Find(sockets.Where(socket => socket.DataLayer is not { } layer || active.Contains(layer)));
         foreach (LootSocket socket in sockets)
         {
             if (socket.DataLayer is { } layer && !active.Contains(layer))
             {
                 inactive++;
+                continue;
+            }
+
+            if (facing.Contains(socket))
+            {
+                blocked++;
                 continue;
             }
 
@@ -200,7 +208,7 @@ public sealed class LootCatalog
         Seed = seed;
         FreeStandingAreas names = new(rules.Areas);
         FreeStanding = [.. containers.Where(container => container.Source != LootContainerSource.Socket).Select(container => names.Describe(container.Class.Container.Class, container.Location))];
-        Counts = new LootSpawnCounts(sockets.Count, onSockets, inactive, untyped, unsupported, containers.Select(container => container.Class).Distinct().Count(), selection.SkippedByRoll, selection.SkippedByGroupCap, selection.SkippedByLimiter, Enum.GetValues<PointOfInterestLootValue>().ToDictionary(value => value, selection.Spawned), spawners, placed);
+        Counts = new LootSpawnCounts(sockets.Count, onSockets, inactive, untyped, unsupported, blocked, containers.Select(container => container.Class).Distinct().Count(), selection.SkippedByRoll, selection.SkippedByGroupCap, selection.SkippedByLimiter, Enum.GetValues<PointOfInterestLootValue>().ToDictionary(value => value, selection.Spawned), spawners, placed);
         return;
 
         void Add(LootContainerSource source, Vector3D location, Rotator rotation, LootSocket? socket, LootContainerClass type, string id, string? lootType = null)

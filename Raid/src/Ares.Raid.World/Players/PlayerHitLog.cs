@@ -1,5 +1,6 @@
 using Ares.Common.Game.Players;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Characters;
 using Ares.Structs.Net.GameplayTags;
 
 namespace Ares.Raid.World.Players;
@@ -19,7 +20,21 @@ public sealed record PlayerHitSource(
     Vector3D AttackOrigin,
     Vector3D ImpactLocation,
     Vector3D ImpactNormal,
-    NetGameplayTag DamageTag);
+    NetGameplayTag DamageTag)
+{
+    /// <summary>Technical name of the item that dealt it; null for none, or one that is not known.</summary>
+    public string? Item { get; init; }
+}
+
+/// <summary>A hit with damage a player took, as the raid notes it for the end-of-round screen.</summary>
+/// <param name="Player">The player.</param>
+/// <param name="Outcome">What it did.</param>
+/// <param name="Shown">Where it came from and where it landed.</param>
+/// <param name="Cause">What a downing or killing hit counts as.</param>
+/// <param name="Attacker">User id of the player who dealt it, or null.</param>
+/// <param name="Before">The player's life state before it.</param>
+public sealed record PlayerDamageTaken(RaidPlayer Player, PlayerDamageOutcome Outcome, PlayerHitSource Shown, PlayerDeathCause Cause, long? Attacker,
+    PlayerStateStatus Before);
 
 /// <summary>A hit with damage a player took: what it did and where it came from.</summary>
 /// <param name="Outcome">What it did.</param>

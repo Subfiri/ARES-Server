@@ -57,9 +57,10 @@ public sealed partial class WorldState
                     LightningActor = (channel(index), created.Guid);
                     break;
                 case ClassPaths.FrigateRoundManager:
-                    // The actor that flies the ship down opens later, on the channel after the round's.
+                    // The actor that flies the ship down and the ship open later, on the channels after the round's.
                     FrigateManager = (channel(index), created.Guid);
                     FrigateDescent = (channel(actors.Count), Next());
+                    FrigateShipChannel = channel(actors.Count + 1);
                     break;
             }
 

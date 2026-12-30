@@ -63,8 +63,9 @@ public readonly record struct GrabRemoval(long By, double CompletesAt, double Se
 
 /// <summary>
 /// The ARCs that hold on to a character (<see cref="GrabbedEffects"/>). An escape the character starts while held
-/// (<see cref="GrabEscapes"/>), a player who pulls them off, the end of one hold, going down, dying and leaving the raid free
-/// it of all of them; unless it went down or left, none can hold on for a while. Times are the raid's world time, in seconds.
+/// (<see cref="GrabEscapes"/>), a player who pulls them off, the end of one hold, going down, dying, becoming invulnerable and
+/// leaving the raid free it of all of them; after an escape, a pull or the end of a hold, none can hold on for a while. Times
+/// are the raid's world time, in seconds.
 /// </summary>
 public sealed class PlayerGrabs
 {
@@ -84,13 +85,14 @@ public sealed class PlayerGrabs
     private bool _closed;
 
     /// <summary>Creates the state of a character no ARC holds on to.</summary>
-    /// <param name="vitals">The character's vitals: only one that is up can be held.</param>
+    /// <param name="vitals">The character's vitals: only one that <see cref="PlayerVitals.CanBeAffected"/> is held.</param>
     /// <param name="autoDetachSeconds">When set, automatically detaches all holders after this many seconds (Anti-Tick Field).</param>
     public PlayerGrabs(PlayerVitals vitals, double? autoDetachSeconds = null)
     {
         _vitals = vitals ?? throw new ArgumentNullException(nameof(vitals));
         _autoDetachSeconds = autoDetachSeconds;
         _vitals.StatusChanged += _ => End();
+        _vitals.MadeInvulnerable += End;
     }
 
     /// <summary>Whether an ARC ever held on to the character.</summary>
@@ -194,12 +196,12 @@ public sealed class PlayerGrabs
     /// <param name="arc">The ARC's index in the raid.</param>
     /// <param name="now">World time.</param>
     /// <param name="yaw">The heading it is in, seen from the character and relative to where that faces, in radians: it holds on to the free place nearest to it.</param>
-    /// <returns>Whether it holds on; false for a character that is not up, left the raid or just got rid of one.</returns>
+    /// <returns>Whether it holds on; false for a character that is not up, is invulnerable, left the raid or just got rid of one.</returns>
     public bool Grab(int arc, double now, double yaw = 0)
     {
         lock (_lock)
         {
-            if (_closed || !double.IsFinite(now) || _vitals.Status != PlayerStateStatus.Alive || now - _releasedAt < s_releaseSeconds || _holders.ContainsKey(arc))
+            if (_closed || !double.IsFinite(now) || !_vitals.CanBeAffected || now - _releasedAt < s_releaseSeconds || _holders.ContainsKey(arc))
             {
                 return false;
             }

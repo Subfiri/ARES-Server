@@ -114,6 +114,31 @@ public sealed class ArcCapabilityReaderTests
     }
 
     [Fact]
+    public void A_proxy_component_of_a_style_is_a_part_too()
+    {
+        const string Component = "/Script/EmbarkConstructable.ConstructableStyleProxyComponent";
+        const string GeneratedClass = "/Script/Engine.BlueprintGeneratedClass";
+        const string Actor = "/Script/Engine.Actor";
+
+        // The tags are its first member; the name after the exports' is the tag.
+        CookedPackage style = CookedPackage.Parse(SyntheticArchives.Package("/Game/Style",
+            [
+                ("Style_C", PackageObjectIndex.Null, PackageObjectIndex.FromScriptPath(GeneratedClass), 0, []),
+                ("EyeProxy", PackageObjectIndex.Null, PackageObjectIndex.FromScriptPath(Component), 0,
+                    [.. PropertyBlocks.Header(0), .. BitConverter.GetBytes(1), .. PropertyBlocks.Name(3), 0, 0, 0, 0]),
+            ],
+            extraNames: [Sensor],
+            supers: new Dictionary<int, PackageObjectIndex> { [0] = PackageObjectIndex.FromScriptPath(Actor) }));
+        Dictionary<PackageObjectIndex, string> scripts = new[] { Component, GeneratedClass, Actor }.ToDictionary(PackageObjectIndex.FromScriptPath);
+        ArcBlueprints blueprints = new(new ItemSources(new PackageCache(_ => null, scripts.GetValueOrDefault), AssetRegistry.Parse(SyntheticLootScripts.EmptyRegistry()),
+            ScriptLayouts.Current));
+
+        StaticPart part = Assert.Single(blueprints.StaticParts(new ExportRef(style, style.Exports[0])));
+        Assert.Equal("EyeProxy", part.Name);
+        Assert.Equal([Sensor], part.Tags);
+    }
+
+    [Fact]
     public void Malformed_definitions_are_refused()
     {
         PropertyBag unendedQuery = Bag(("RequiredTags", Bag(("QueryTokenStream", new object[] { (byte)0, (byte)1, (byte)1 }))));

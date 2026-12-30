@@ -178,7 +178,24 @@ public sealed record ArcHearingProfile(double CrouchWalkRange, double WalkRange,
 /// Advantage its current target keeps over the others (1 or more): its awareness counts this many times, its distance this
 /// many times less.
 /// </param>
-public sealed record ArcAlertnessProfile(double AlertAwareness, double HoldSeconds, double DecayPerSecond, double TargetClearSeconds, double TargetInterval, double TargetStickiness);
+public sealed record ArcAlertnessProfile(double AlertAwareness, double HoldSeconds, double DecayPerSecond, double TargetClearSeconds, double TargetInterval, double TargetStickiness)
+{
+    /// <summary>How it treats a player who goes down.</summary>
+    public ArcDownedProfile Downed { get; init; } = new(20, 13, 2);
+}
+
+/// <summary>
+/// How an ARC treats a player who goes down and is out of the fight: it stops fighting them at once and senses nothing more
+/// of them, but stays alert. What it was aware of them holds for <paramref name="HoldSeconds"/> after the last thing it
+/// sensed, then drains.
+/// </summary>
+/// <param name="HoldSeconds">Seconds its awareness of them holds.</param>
+/// <param name="DecayPerSecond">Awareness lost per second once it drains.</param>
+/// <param name="SpeedSeconds">
+/// Seconds over which it averages how fast a downed player moves, which decides whether they are out of the fight in a raid
+/// where ARCs go on at downed players (<see cref="ArcDownedTargets"/>).
+/// </param>
+public sealed record ArcDownedProfile(double HoldSeconds, double DecayPerSecond, double SpeedSeconds);
 
 /// <summary>
 /// How an ARC answers a distress: when a player's bullet hits another ARC (of any group) within <paramref name="Range"/>

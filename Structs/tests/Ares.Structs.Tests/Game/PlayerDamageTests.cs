@@ -164,8 +164,10 @@ public sealed class PlayerDamageTests
     public void Every_expensive_hit_effect_round_trips_bit_for_bit()
     {
         int field = s_bulletProxy.Field(BulletExpensiveHitEffect.Function).Index;
-        foreach ((string hex, long bits) in PlayerDamageVectors.ExpensiveHitEffects)
+        foreach ((string hex, long earlierBits) in PlayerDamageVectors.ExpensiveHitEffects)
         {
+            // The vectors are from a build without the last flag, which is clear in the spare bits of their last byte.
+            long bits = earlierBits + 1;
             BulletExpensiveHitEffect effect = BulletExpensiveHitEffect.Read(Payload(field, hex, bits));
             Assert.True(effect.Hit.BlockingHit);
 

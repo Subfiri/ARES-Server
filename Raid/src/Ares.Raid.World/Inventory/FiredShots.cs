@@ -113,6 +113,11 @@ internal sealed class FiredShots
         return entry?.Shot;
     }
 
+    /// <summary>Whether a projectile is a launcher's round, which the raid flies itself.</summary>
+    /// <param name="projectile">The projectile's number.</param>
+    /// <returns>True when a kept shot of a launcher has the number.</returns>
+    internal bool FromLauncher(int projectile) => _shots.Any(entry => entry.Shot.Stats.Firearm.Projectile is { Launched: not null } && entry.Shot.Fired(projectile));
+
     /// <summary>The latest shot of a gun.</summary>
     /// <param name="gun">Inventory identity of the gun.</param>
     /// <returns>The shot, or null when none is kept.</returns>

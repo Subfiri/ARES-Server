@@ -69,7 +69,7 @@ public sealed class BulletProxyCallTests
     [Fact]
     public void A_break_round_trips()
     {
-        BulletHitData data = new(new NetObjectReference(0x3001), new Vector3D(100, -200, 300), (12, -5), (-128, 127), new NetObjectReference(5427), true);
+        BulletHitData data = new(new NetObjectReference(0x3001), new Vector3D(100, -200, 300), (12, -5), (-128, 127), new NetObjectReference(5427), true, true);
         BulletBreakReport report = new(data, new NetObjectReference(NetObjectReference.PathGuid, new NetObjectReference(0x5003), "Breakable", 0xABCDU), new Vector3D(0.5, 1.5, -2.5));
 
         BulletBreakReport read = Assert.IsType<BulletBreakReport>(RoundTrip(report));

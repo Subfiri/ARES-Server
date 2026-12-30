@@ -1,4 +1,5 @@
 using Ares.Common.Game.Content;
+using Ares.Structs.Backend.Progression;
 
 namespace Ares.Host.Services.Inventory;
 
@@ -26,15 +27,23 @@ internal sealed partial class InventoryRules
     }
 
     /// <summary>
-    /// Moves everything Scrappy gathered, and what the food he ate brought, to the stash. Food still waiting stays. Returns null
-    /// when the stash has no room for all of it.
+    /// Moves everything Scrappy gathered, and what the food he ate brought, to the stash, with the extra item of each piece. Food
+    /// still waiting stays. Returns null when the stash has no room for all of it.
     /// </summary>
     internal PlayerInventory? Collect(PlayerInventory inventory, PlayerScrappy scrappy, string etag, long updatedAt)
     {
-        PlayerInventory? collected = inventory with { Scrappy = scrappy with { Finds = [], Food = [.. scrappy.Food.Where(food => !food.Eaten)] } };
-        foreach ((long offerId, long times) in scrappy.Finds.Select(find => (find.OfferId, (long)find.Rounds)).Concat(scrappy.Food.Where(food => food.Eaten).Select(food => (food.OfferId, 1L))))
+        ScrappyContent content = catalog.Scrappy;
+        ILookup<bool, ScrappyFood> food = scrappy.Food.ToLookup(piece => piece.Eaten);
+        IEnumerable<(OfferRewardPackage Package, long Times)> gathered =
+        [
+            .. scrappy.Finds.Select(find => (content.Offer(find.OfferId).RewardPackage, (long)find.Rounds)),
+            .. food[true].Select(piece => (content.Offer(piece.OfferId).RewardPackage, 1L)),
+            .. food[true].Select(piece => content.Extra(piece.OfferId, piece.Id)).OfType<ItemAssetAmount>().Select(extra => (Reward(extra), 1L)),
+        ];
+        PlayerInventory? collected = inventory with { Scrappy = scrappy with { Finds = [], Food = [.. food[false]] } };
+        foreach ((OfferRewardPackage package, long times) in gathered)
         {
-            collected = Give(collected, catalog.Scrappy.Offer(offerId).RewardPackage, times, etag, updatedAt);
+            collected = Give(collected, package, times, etag, updatedAt);
             if (collected is null)
             {
                 return null;
@@ -42,6 +51,9 @@ internal sealed partial class InventoryRules
         }
 
         return collected;
+
+        static OfferRewardPackage Reward(ItemAssetAmount item) =>
+            new([new OfferRewardedItem(item.GameAssetId, item.Amount, OwnedItem.FullDurability, [], "", MaxAmount: 0, HideInUi: false)]);
     }
 
     // Queues food already paid for. Returns null with the reason when too much would wait.

@@ -257,6 +257,9 @@ public static class SyncedLevelTrackingItems
 {
     /// <summary>The item that counts the raids a player has played.</summary>
     public const long RoundsPlayed = -1869396984;
+
+    /// <summary>The item that counts the raids a player has extracted from.</summary>
+    public const long RoundsExtracted = 573822120;
 }
 
 public sealed record UnknownTrackingPlayerStat;

@@ -23,6 +23,9 @@ public sealed record MapContent
     /// <summary><see cref="MapTables.PlacedLevels"/>, empty when the table is missing.</summary>
     public ImmutableArray<PlacedLevel> PlacedLevels { get; init; } = [];
 
+    /// <summary><see cref="MapTables.CellLevels"/>, empty when the table is missing.</summary>
+    public ImmutableArray<PlacedLevel> CellLevels { get; init; } = [];
+
     /// <summary><see cref="MapTables.DataLayers"/>.</summary>
     public ImmutableArray<DataLayer> DataLayers { get; init; } = [];
 
@@ -181,6 +184,9 @@ public sealed record MapContent
 
     /// <summary><see cref="MapTables.Bridges"/>, empty when the table is missing.</summary>
     public ImmutableArray<BridgeGroup> Bridges { get; init; } = [];
+
+    /// <summary><see cref="MapTables.Lifts"/>, empty when the table is missing.</summary>
+    public ImmutableArray<MovableLift> Lifts { get; init; } = [];
 
     /// <summary><see cref="MapTables.BirdFlocks"/>, empty when the table is missing.</summary>
     public ImmutableArray<BirdFlock> BirdFlocks { get; init; } = [];

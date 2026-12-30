@@ -118,6 +118,7 @@ public sealed partial class ArcHitFlight
         _speed = new ArcHoverSpeed(_physics.RecoverySpeed.MaxLean, _physics.RecoverySpeed.RotationSpeed, _physics.RecoverySpeed.AdditionalForce);
         _centerOfMass = Double3.From(_physics.CenterOfMass);
         _radius = profile.BodyRadius;
+        _corners = ArcBodyCorners.Of(_physics, wreck: false);
         _arriveDistance = profile.ArriveDistance;
         _collision = collision;
         _facing = pose.Yaw * ToDegrees;
@@ -350,9 +351,13 @@ public sealed partial class ArcHitFlight
 
     /// <summary>
     /// Cuts its power for good (a wreck): from the next step its thrusters push no more and it falls and tumbles under
-    /// gravity, rubbing on what it hits, until it comes to rest (<see cref="AtRest"/>).
+    /// gravity, rubbing on what it hits, until it comes to rest (<see cref="AtRest"/>) on what is left of its body.
     /// </summary>
-    public void PowerOff() => _controller.PowerOff();
+    public void PowerOff()
+    {
+        _controller.PowerOff();
+        _corners = ArcBodyCorners.Of(_physics, wreck: true);
+    }
 
     /// <summary>Moves it on to a time on the raid clock; without a clock, the first call only sets it.</summary>
     /// <param name="now">Raid clock, in seconds.</param>
@@ -397,7 +402,7 @@ public sealed partial class ArcHitFlight
         Stepping(before);
         _controller.Step(Steering(before, clock));
         Touching = false;
-        Collide(before, startVelocity, clock);
+        Lie(before, Collide(before, startVelocity, clock), clock);
         MeasureThrusters();
         _time += _stepSeconds;
         KeepTime();
@@ -481,14 +486,15 @@ public sealed partial class ArcHitFlight
     }
 
     // Takes back the part of the step's move that went into the world, and the velocity into what it touched (with friction
-    // once damaged); each surface it meets is an impact at the speed into it it came in with at the start of the step.
-    private void Collide(Double3 before, Double3 startVelocity, double clock)
+    // once damaged); each surface it meets is an impact at the speed into it it came in with at the start of the step. What
+    // no surface stopped of that velocity is left.
+    private Double3 Collide(Double3 before, Double3 startVelocity, double clock)
     {
         ArcRigidBody body = _controller.Body;
         Double3 rest = body.PositionVector - before;
         if (_collision is null || rest.LengthSquared() < 1e-6)
         {
-            return;
+            return startVelocity;
         }
 
         Double3 total = default;
@@ -527,7 +533,7 @@ public sealed partial class ArcHitFlight
             double impact = -Double3.Dot(incoming, normal);
             if (!hit.StartPenetrating && impact >= LeastImpactSpeed)
             {
-                _impacts.Add(new ArcImpact(clock, (at - (normal * _radius)).ToVector3D(), normal.ToVector3D(), impact, _collision.HitName(hit)));
+                _impacts.Add(new ArcImpact(clock, (at - (normal * Girth)).ToVector3D(), normal.ToVector3D(), impact, _collision.HitName(hit)));
                 incoming += normal * impact;
             }
 
@@ -546,30 +552,31 @@ public sealed partial class ArcHitFlight
 
         body.Position = (before + total).ToVector3D();
         body.Velocity = velocity.ToVector3D();
+        return incoming;
     }
 
     // What it overlaps deepest where it is (foliage aside), or null; noted in its overlap.
     private CollisionHit? Overlapped(Double3 at)
     {
-        CollisionHit? found = _collision is null || !Starts(_collision, at) ? null
-            : _collision.WithoutFoliage.SweepSphere(at.ToVector3D(), (at + ArcHoverMath.Up).ToVector3D(), _radius, Channel, CollisionComplexity.Simple);
+        CollisionHit? found = _collision is null || !Starts(_collision, at, Girth) ? null
+            : _collision.WithoutFoliage.SweepSphere(at.ToVector3D(), (at + ArcHoverMath.Up).ToVector3D(), Girth, Channel, CollisionComplexity.Simple);
         CollisionHit? deepest = found is { StartPenetrating: true } ? found : null;
         Overlap = deepest is { } hit ? new ArcOverlap(hit.PenetrationDepth, _collision!.HitName(hit)) : null;
         return deepest;
     }
 
-    // Whether its collision sphere overlaps something at a point.
-    private bool Starts(CollisionWorld world, Double3 at) =>
-        world.SweepSphere(at.ToVector3D(), (at + ArcHoverMath.Up).ToVector3D(), _radius, Channel, CollisionComplexity.Simple) is { StartPenetrating: true };
+    // Whether a sphere overlaps something at a point.
+    private static bool Starts(CollisionWorld world, Double3 at, double radius) =>
+        world.SweepSphere(at.ToVector3D(), (at + ArcHoverMath.Up).ToVector3D(), radius, Channel, CollisionComplexity.Simple) is { StartPenetrating: true };
 
     // The first thing that stops its collision sphere on a straight move, or null. Where it already overlaps something, it
     // flies on through foliage, and a surface it overlaps only stops it from going deeper; everything else stops it as
     // always, so that leaning into one thing never lets it through another.
     private CollisionHit? Meets(CollisionWorld world, Double3 from, Double3 to)
     {
-        CollisionHit? found = world.SweepSphere(from.ToVector3D(), to.ToVector3D(), _radius, Channel, CollisionComplexity.Simple);
+        CollisionHit? found = world.SweepSphere(from.ToVector3D(), to.ToVector3D(), Girth, Channel, CollisionComplexity.Simple);
         return found is { StartPenetrating: true }
-            ? world.WithoutFoliage.SweepSphereOut(from.ToVector3D(), to.ToVector3D(), _radius, Channel, CollisionComplexity.Simple)
+            ? world.WithoutFoliage.SweepSphereOut(from.ToVector3D(), to.ToVector3D(), Girth, Channel, CollisionComplexity.Simple)
             : found;
     }
 

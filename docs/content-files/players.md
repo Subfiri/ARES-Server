@@ -88,6 +88,7 @@ doesn't list it. The interactions of each container and destroyed ARC are in the
 The official value isn't known for:
 
 - `damagePerPoint` of every ARC except the wasp, hornet, surveyor, leaper, bastion, bombardier, rocketeer and matriarch
+- everything for the Frigate's cannon, so it gives nothing
 - every `killAssist`
 - `knockdown` and `knockdownAssist`
 - the amounts for breaching a door, for retrieving data in the Hidden Bunker and for the supply depots
@@ -224,11 +225,11 @@ the rest:
 
 | Field | Meaning |
 | --- | --- |
-| `most` | Most mines in a raid at once, at least 1. One more takes the oldest away: a disarmed one first, and never one that was set off. |
+| `most` | Most mines in a raid at once, at least 1. One more takes the oldest away, but never one that was set off. |
 | `cullDistance` | How far away players see a mine, in centimetres. |
 | `jumpSlowing` | Share of its speed a mine that jumped loses each second, besides what gravity does. 0: only gravity slows it. |
 | `pushesThroughWalls` | Whether a Pulse Mine also pushes players and ARCs behind a wall. |
-| `arcStunSeconds` | How long a Jolt Mine stuns an ARC, in seconds. |
+| `arcStunSeconds` | How long a Jolt Mine or a Showstopper stuns an ARC, in seconds. |
 | `arcStunThrust` | Share of their force the thrusters of a stunned flying ARC keep, from 0 to 1. With little of it the ARC sinks to the ground. |
 | `gasThroughWalls` | Whether a Gas Mine's cloud also takes stamina from players behind a wall. |
 

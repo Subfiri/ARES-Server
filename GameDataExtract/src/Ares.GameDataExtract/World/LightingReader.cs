@@ -14,9 +14,9 @@ internal static class LightingReader
 {
     private const double MaxWeight = 1000;
 
-    /// <summary>The scenarios of the lookup asset <paramref name="lighting"/>.</summary>
+    /// <summary>The scenarios of the lookup asset <paramref name="lighting"/>, with the clouds <paramref name="cloudBottoms"/> (<see cref="SkyReader.Build"/>).</summary>
     /// <exception cref="InvalidDataException">A scenario does not decode, names a lighting level, or has an invalid weight.</exception>
-    public static ImmutableArray<LightingScenario> Scenarios(MapRuleSources sources, ExportRef lighting)
+    public static ImmutableArray<LightingScenario> Scenarios(MapRuleSources sources, ExportRef lighting, IReadOnlyDictionary<string, double> cloudBottoms)
     {
         PropertyBag asset = sources.Members(lighting, LightingAssetMembers.LightingScenarios);
         ImmutableArray<LightingScenario>.Builder rows = ImmutableArray.CreateBuilder<LightingScenario>();
@@ -31,7 +31,10 @@ internal static class LightingReader
             }
 
             (string layer, ulong hash) = sources.PublicExport(lighting.Package, scenario.Get<ObjectReference>(LightingAssetMembers.DataLayer));
-            rows.Add(new LightingScenario(tag, weight, scenario.Get(LightingAssetMembers.FilterTags, Array.Empty<string>()), layer, hash));
+            rows.Add(new LightingScenario(tag, weight, scenario.Get(LightingAssetMembers.FilterTags, Array.Empty<string>()), layer, hash)
+            {
+                CloudBottom = cloudBottoms.TryGetValue(layer, out double bottom) ? bottom : null,
+            });
         }
 
         return rows.ToImmutable();

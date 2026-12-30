@@ -13,7 +13,8 @@ public sealed partial class PlayerChannels
     private Dictionary<string, (double StartedAt, int Id)> _burnsShown = new(StringComparer.Ordinal);
 
     // The classes of the effects that burn a character.
-    private static IEnumerable<string> BurningEffectClasses => BurningEffects.All.Select(effect => effect.Definition.EffectClass);
+    private IEnumerable<string> BurningEffectClasses => BurningEffects.All.Concat(_raid.GameData.Data.Items.FlameSprays.Select(spray => spray.Burn))
+        .Select(effect => effect.Definition.EffectClass);
 
     // Shows the client the burns that started or were put out since the last call.
     private void ServiceBurning(ReliableSender sender)

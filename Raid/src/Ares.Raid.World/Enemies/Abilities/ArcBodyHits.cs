@@ -32,14 +32,7 @@ internal sealed class ArcBodyHits(ArcBodyHit hits, ArcBodyHitProfile profile, Ar
     // Closer than this (centimetres) a direction means nothing.
     private const double Tiny = 1e-3;
 
-    private readonly Part[] _parts =
-    [
-        .. from shape in hits.Shapes
-           group shape by shape.BodyPartId into body
-           let corners = body.SelectMany(shape => shape.Points).Select(Double3.From).ToArray()
-           let middle = corners.Aggregate((one, other) => one + other) * (1.0 / corners.Length)
-           select new Part(body.Key, middle, corners.Max(corner => (corner - middle).Length()), [.. body.Select(shape => (shape.PartId, new Corners([.. shape.Points.Select(Double3.From)])))]),
-    ];
+    private readonly ArcBodyPart[] _parts = ArcBodyPart.Of(hits.Shapes);
 
     // Where the middles of its parts were in the last second, oldest first.
     private readonly Queue<(double At, Double3[] Middles)> _past = new();
@@ -100,7 +93,7 @@ internal sealed class ArcBodyHits(ArcBodyHit hits, ArcBodyHitProfile profile, Ar
         (int, Double3, Double3)? found = null;
         for (int index = 0; index < _parts.Length; index++)
         {
-            Part part = _parts[index];
+            ArcBodyPart part = _parts[index];
             if (situation.Health[part.BodyPartId] <= 0 || (middles[index] - body).Length() > part.Reach + halfHeight + touching)
             {
                 continue;
@@ -112,7 +105,7 @@ internal sealed class ArcBodyHits(ArcBodyHit hits, ArcBodyHitProfile profile, Ar
             Double3 there = ArcHoverMath.Rotate(back, body - place);
             Double3 axis = ArcHoverMath.Rotate(back, upright);
             Double3 raised = there + ArcHoverMath.Rotate(back, new Double3(0, 0, StepHeight));
-            foreach ((int id, Corners shape) in part.Shapes)
+            foreach ((int id, CornersShape shape) in part.Shapes)
             {
                 if (situation.Health[id] <= 0 || Gjk.Distance(there, axis, shape, there - part.Middle, out Double3 on, out Double3 at) is var distance && distance > nearest
                     || Gjk.Distance(raised, axis, shape, raised - part.Middle, out _, out _) > touching)
@@ -139,48 +132,5 @@ internal sealed class ArcBodyHits(ArcBodyHit hits, ArcBodyHitProfile profile, Ar
     }
 
     // Where a part of its body is and how it is turned.
-    private (Double3 Place, Quaternion Turn) PoseOf(int partId)
-    {
-        ArcStride stride = walking.Stride;
-        for (int leg = 0; leg < stride.Legs.Count; leg++)
-        {
-            (ArcLeg shape, ArcLegPose pose) = (stride.Legs[leg], stride.Poses[leg]);
-            if (partId == shape.UpperPartId)
-            {
-                return (pose.Hip, pose.Upper);
-            }
-
-            if (partId == shape.LowerPartId)
-            {
-                return (pose.Knee, pose.Lower);
-            }
-        }
-
-        return (stride.Location, stride.Turn);
-    }
-
-    /// <summary>One moving body with all shapes on it: their middle and how far they reach from it, in its own space.</summary>
-    private sealed record Part(int BodyPartId, Double3 Middle, double Reach, (int PartId, Corners Shape)[] Shapes);
-
-    /// <summary>A convex shape given by its corners.</summary>
-    private readonly record struct Corners(Double3[] Points) : IConvexShape
-    {
-        public int PenetrationAxisCount => 0;
-
-        public Double3 Support(Double3 direction)
-        {
-            (Double3 farthest, double along) = (Points[0], double.NegativeInfinity);
-            foreach (Double3 point in Points)
-            {
-                if (Double3.Dot(point, direction) is var reach && reach > along)
-                {
-                    (farthest, along) = (point, reach);
-                }
-            }
-
-            return farthest;
-        }
-
-        public int PenetrationAxes(Double3 segment, Span<Double3> axes) => 0;
-    }
+    private (Double3 Place, Quaternion Turn) PoseOf(int partId) => walking.Stride.LegPart(partId) ?? (walking.Stride.Location, walking.Stride.Turn);
 }

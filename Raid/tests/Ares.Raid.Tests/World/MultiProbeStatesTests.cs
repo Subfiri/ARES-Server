@@ -52,6 +52,23 @@ public sealed class MultiProbeStatesTests
     }
 
     [Fact]
+    public void A_capsule_touches_down_once_before_its_pods_can_be_used()
+    {
+        MultiProbeModel model = s_model with { ArrivalSeconds = MultiProbeDefaults.TouchdownSeconds + 1 };
+        MultiProbeStates states = new(model, SyntheticMultiProbes.Points, 1, _ => []);
+        Assert.True(states.Call(0, Pressed));
+        states.Advance(Ready - 0.01);
+        Assert.False(states.TryTakeTouchdown(out _));
+
+        states.Advance(Ready);
+        Assert.True(states.TryTakeTouchdown(out MultiProbeCapsule? capsule));
+        Assert.Equal((Ready + 1, false), (capsule.Timestamp, capsule.Usable));
+        states.Advance(Ready + 1);
+        Assert.True(Current(states).Usable);
+        Assert.False(states.TryTakeTouchdown(out _));
+    }
+
+    [Fact]
     public void A_capsule_nobody_enters_warns_and_leaves_at_its_time_and_the_console_can_call_again()
     {
         MultiProbeStates states = Landed();

@@ -67,8 +67,23 @@ public sealed record GameDataContent
     /// <summary><see cref="GameTables.JumpMines"/>, empty when the table is missing: no mine can be put down then.</summary>
     public ImmutableArray<JumpMineDefinition> JumpMines { get; init; } = [];
 
+    /// <summary><see cref="GameTables.Barricades"/>, empty when the table is missing: no barricade can be put up then.</summary>
+    public ImmutableArray<BarricadeDefinition> Barricades { get; init; } = [];
+
+    /// <summary><see cref="GameTables.DeployableZiplines"/>, empty when the table is missing: no zipline can be put up then.</summary>
+    public ImmutableArray<DeployableZiplineDefinition> DeployableZiplines { get; init; } = [];
+
+    /// <summary><see cref="GameTables.DeployableTraps"/>, empty when the table is missing: no extracted deployable trap definitions are loaded then.</summary>
+    public ImmutableArray<DeployableTrapDefinition> DeployableTraps { get; init; } = [];
+
     /// <summary><see cref="GameTables.Throwables"/>, empty when the table is missing: no extracted throwable definitions are loaded then.</summary>
     public ImmutableArray<ThrowableDefinition> Throwables { get; init; } = [];
+
+    /// <summary><see cref="GameTables.HealthSprays"/>, empty when the table is missing: such sprays can only be carried then.</summary>
+    public ImmutableArray<HealthSprayDefinition> HealthSprays { get; init; } = [];
+
+    /// <summary><see cref="GameTables.FlameSprays"/>, empty when the table is missing: such sprays can only be carried then.</summary>
+    public ImmutableArray<FlameSprayDefinition> FlameSprays { get; init; } = [];
 
     /// <summary><see cref="GameTables.EmperorBeacons"/>, empty when the table is missing: no drop can be called then.</summary>
     public ImmutableArray<EmperorBeaconDefinition> EmperorBeacons { get; init; } = [];

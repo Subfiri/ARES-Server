@@ -176,6 +176,11 @@ internal interface IPlayerChannelsContext
     /// <param name="line">The line.</param>
     void RideZipline(uint frame, ZiplineLine line);
 
+    /// <summary>Winds of the Frigate stop for the character from its next frame on: its client knows of it by now.</summary>
+    /// <param name="stopped">All winds that blow no more, a bit for each by its index.</param>
+    /// <returns>False while nothing moves the character yet.</returns>
+    bool StopShipWinds(uint stopped);
+
     /// <summary>Whether a family lets the client use an interaction target it focuses: pawn frames keep it as their focus.</summary>
     /// <param name="target">The focused object.</param>
     /// <returns>True when some family's target is usable now.</returns>

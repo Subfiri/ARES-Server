@@ -76,7 +76,7 @@ public static class BullyArc
             ],
         },
         ArcAttributeSets.TwoPartSets,
-        30000,
+        60000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [BullyLauncher.StateMachineClass] = BullyLauncher.States })
     {
         GroundAgent = GroundAgents.Medium,

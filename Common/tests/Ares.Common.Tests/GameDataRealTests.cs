@@ -161,6 +161,47 @@ public sealed class GameDataRealTests
     }
 
     [RealDataFact]
+    public void The_barricade_holds_the_values_of_its_item_and_actor()
+    {
+        ItemCatalog items = Data.Items;
+        Assert.SkipWhen(items.Barricades.IsEmpty, "The game data was extracted before it held the barricades.");
+        BarricadeDefinition kit = Assert.Single(items.Barricades);
+
+        Assert.Equal(("DA_Item_DeployableBarricade", items.ByTechnicalName["DA_Item_DeployableBarricade"].ItemClass), (kit.TechnicalName, kit.ItemClass));
+        Assert.Equal((1.0, true, true), (kit.HoldDuration, kit.ConsumedOnUse, kit.WalkOnPrimaryUse));
+        Assert.Equal((500.0, true, 350.0, 45.6), (kit.Placement.Range, kit.Placement.AlignWithAim, kit.Placement.GroundTrace, Math.Round(kit.Placement.MostSlope, 1)));
+        Assert.Equal((500.0, true, 0.1), (kit.Health, kit.FriendlyFire, kit.BreakDelay));
+        Assert.InRange(kit.Fit.Height, 360, 380);
+        Assert.Equal((100.0, new LocalBox(new Vector3D(0, 0, 200), new Vector3D(80, 160, 200)), new LocalBox(new Vector3D(0, 0, -10), new Vector3D(40, 300, 200))),
+            (kit.Fit.LedgeDistance, kit.Fit.Room, kit.Fit.Reach));
+        Assert.Equal([-157, 156], kit.Fit.Sockets.Select(socket => Math.Round(socket.Y)));
+    }
+
+    [RealDataFact]
+    public void A_dismantled_barricade_gives_its_kit_back()
+    {
+        BarricadeFold? fold = Data.Items.Barricades.FirstOrDefault()?.Fold;
+        Assert.SkipWhen(fold is null, "The game data was extracted before it held how barricades are dismantled.");
+
+        Assert.Equal(new BarricadeFold(new BunkerInteraction(StandardInteractionType.Hold, 5, 0.5, null), new Vector3D(0, 0, 200), 1, 1, "DA_Item_DeployableBarricade", 1), fold);
+    }
+
+    [RealDataFact]
+    public void The_zipline_holds_the_values_of_its_item_and_anchors()
+    {
+        ItemCatalog items = Data.Items;
+        Assert.SkipWhen(items.DeployableZiplines.IsEmpty, "The game data was extracted before it held the ziplines.");
+        DeployableZiplineDefinition rope = Assert.Single(items.DeployableZiplines);
+
+        Assert.Equal(("DA_Item_Zipline", items.ByTechnicalName["DA_Item_Zipline"].ItemClass), (rope.TechnicalName, rope.ItemClass));
+        Assert.Equal((true, 6000.0, 500.0, 6000.0, 0.5, 200.0), (rope.ConsumedOnUse, rope.Reach, rope.Shortest, rope.Longest, rope.DeploymentTime, rope.ThresholdHome));
+        Assert.Equal((350.0, 310.0), (rope.Start.Height, rope.End.Height));
+        Assert.Equal(new Vector3D(0, 0, 296.5), rope.End.LinePoint);
+        Assert.All([rope.Start.ActorClass, rope.End.ActorClass, rope.LineClass], path => Assert.EndsWith("_C", path, StringComparison.Ordinal));
+        Assert.NotEmpty(rope.BlockedOn);
+    }
+
+    [RealDataFact]
     public void Cameras_hold_what_their_controls_do()
     {
         ItemCatalog items = Data.Items;
@@ -174,6 +215,54 @@ public sealed class GameDataRealTests
         Assert.All(items.Cameras, camera => Assert.Contains(camera.DefaultAperture, camera.Apertures));
         Assert.Equal((false, false, 2), (basic.ManualFocus, basic.ApertureControl, basic.Filters));
         Assert.Equal((true, true, 4), (advanced.ManualFocus, advanced.ApertureControl, advanced.Filters));
+    }
+
+    [RealDataFact]
+    public void Gadgets_hold_the_power_costs_of_their_classes()
+    {
+        Assert.Equal(
+            [
+                ("DA_Item_ARCFriendifierGadgetV2", 10.0, 5.0, false, 0.35, true),
+                ("DA_Item_BasicCamera", 0.0, 0.0, false, 0.35, true),
+                ("DA_Item_Camera", 0.0, 0.0, false, 0.35, true),
+                ("DA_Item_CommonBinoculars", 0.0, 10.0, false, 0.35, true),
+                ("DA_Item_GrapplingHook", 0.0, 0.0, false, 0.35, true),
+                ("DA_Item_IntegratedBinoculars", 0.0, 10.0, false, 0.35, true),
+                ("DA_Item_MetalDetector_01", 20.0, 1.25, false, 0.35, true),
+                ("DA_Item_MetalDetector_02", 20.0, 1.25, false, 0.35, true),
+                ("DA_Item_PoweredDescender", 20.0, 15.0, true, 0.2, true),
+                ("DA_Item_SnapHook", 60.0, 0.0, false, 0.35, true),
+                ("DA_Item_TetherGun", 55.0, 0.0, false, 0.35, false),
+            ],
+            Data.Items.GadgetItems.Select(gadget => (gadget.TechnicalName, gadget.ActivationCost, gadget.ContinuousCost,
+                gadget.UseActivationDelay, gadget.ActivationDelay, gadget.ShouldAutomaticallyConsumeActivationCost)));
+    }
+
+    [RealDataFact]
+    public void The_vita_spray_heals_ten_times_a_second_as_far_as_its_shape_reaches()
+    {
+        Assert.SkipWhen(Data.Items.HealthSprays.IsEmpty, "The game data was extracted before it held the sprays that heal.");
+        HealthSprayDefinition spray = Assert.Single(Data.Items.HealthSprays);
+        Assert.Equal(("DA_Item_HealthSpray", Data.Items.ByTechnicalName["DA_Item_HealthSpray"].ItemClass), (spray.TechnicalName, spray.ItemClass));
+        Assert.Equal((1.0, 0.1, 0.066, 0.066), (spray.HealthPerApplication, spray.ApplicationPeriod, spray.WearPerSecond, spray.SecondaryWearPerSecond));
+        Assert.Equal((110.0, 60.0, 2.5), (spray.Reach.ForwardsOffset, spray.Reach.UpwardsOffset, spray.Reach.Scale));
+
+        // Upright, with its narrow end on top.
+        Assert.Equal([new SprayBall(new Vector3D(0, 0, -25), 35.86), new SprayBall(new Vector3D(0, 0, 25), 13.76)], spray.Reach.Balls);
+    }
+
+    [RealDataFact]
+    public void The_flame_spray_burns_ten_times_a_second_until_it_is_removed()
+    {
+        Assert.SkipWhen(Data.Items.FlameSprays.IsEmpty, "The game data was extracted before it held the sprays that burn.");
+        FlameSprayDefinition spray = Assert.Single(Data.Items.FlameSprays);
+        Assert.Equal(("DA_Item_SprayCan_Fire", Data.Items.ByTechnicalName["DA_Item_SprayCan_Fire"].ItemClass), (spray.TechnicalName, spray.ItemClass));
+        GameplayEffectDefinition burn = spray.Burn.Definition;
+        Assert.Equal((1.3, GameplayEffectDurationPolicy.Infinite, true), (spray.Burn.Damage, burn.DurationPolicy, burn.ExecutePeriodicOnApplication));
+        Assert.Equal(0.1, burn.Period, 1e-6);
+        Assert.Equal([GameNames.BurningTags.Burning], burn.GrantedTags);
+        Assert.Equal((0.05, 110.0, 60.0, 4.5), (spray.WearPerSecond, spray.Reach.ForwardsOffset, spray.Reach.UpwardsOffset, spray.Reach.Scale));
+        Assert.Equal([new SprayBall(new Vector3D(0, 0, 22), 26), new SprayBall(new Vector3D(0, 0, -33), 50)], spray.PartBalls);
     }
 
     [RealDataFact]
@@ -774,6 +863,8 @@ public sealed class GameDataRealTests
         Assert.Equal(-1860648044, Data.MapConditions["HarvestSeason"].AssetId);
         Assert.Equal((360, 2195), (Data.MapConditions["Frigate"].LateJoinSeconds, Data.MapConditions["Frigate"].MaxSessionLength));
         Assert.Equal(1.2, Data.MapConditions["Ceasefire"].ArcBudgetFactor);
+        Assert.Equal(["Ceasefire"], Data.MapConditions.Values.Where(condition => condition.PvE).Select(condition => condition.Key));
+        Assert.All(Data.Maps, map => Assert.DoesNotContain(map.Rounds, round => round.PvE));
         Assert.Equal(["Lighting.Night"], Data.Map(GameNames.Maps.Dam).LightingsOf(night).Select(choice => choice.Tag));
         Assert.Equal(Data.Map(GameNames.Maps.Dam).RaidLightings.Select(row => row.Tag),
             Data.Map(GameNames.Maps.Dam).LightingsOf(Data.Map(GameNames.Maps.Dam).Rounds[0]).Select(choice => choice.Tag));
@@ -864,6 +955,155 @@ public sealed class GameDataRealTests
 
         Assert.Equal([1, 1, 2, 3, 3, 3], Data.Maps.Select(map => map.FrigatePoses.Length).Where(count => count > 0).Order());
         Assert.Equal([0, 0, 157.5], Data.Maps.Single(map => map.WorldName == GameNames.Maps.Dam).FrigatePoses.Select(pose => pose.Yaw).Order());
+    }
+
+    [RealDataFact]
+    public void The_Frigates_cannon_covers_the_ground_below_the_ship()
+    {
+        string cannon = Arcs.FrigateCannon.Class.Class;
+        if (Data.MapConditions["Frigate"].Frigate!.CannonMount is not { } mount || !Data.ArcWeapons.ByClass.TryGetValue(cannon, out ArcWeaponSet? set))
+        {
+            Assert.Skip("The game data was extracted before it had the Frigate's cannon");
+            return;
+        }
+
+        // It hangs upside down below the ship.
+        Assert.Equal((-244.0, 2.4, -5124.6), (Math.Round(mount.Translation.X, 1), Math.Round(mount.Translation.Y, 1), Math.Round(mount.Translation.Z, 1)));
+        Assert.InRange(Math.Abs(mount.Rotation.Y), 0.9999, 1.0001);
+
+        ArcWeapon weapon = Assert.Single(set.Weapons);
+        Assert.Equal((0, 0.0, 6.0, false), (weapon.CapabilityId, weapon.WindUpSeconds, weapon.WindDownSeconds, weapon.RequireTargetToStart));
+        Assert.Equal((8000.0, 3.0, 400.0), (weapon.Ability.MuzzleSpeed, weapon.Ability.GravityScale, weapon.Ability.SpawnLocationOutOffset));
+        Assert.Equal(new ArcAttackDamage(ArcDamageType.Explosive, 75), weapon.Damage);
+        Assert.Equal([5, 6], weapon.Muzzles.Select(muzzle => muzzle.PartId));
+        ArcBarrage barrage = weapon.Barrage!;
+        Assert.Equal((800.0, true, true), (barrage.Area.Radius, barrage.Area.Occluded, barrage.HurtsOwner));
+        Assert.Equal(new BlastSource(100, 1, 1, 1) { Lines = new BlastLines(0.5, 0.4, 0.1) }, barrage.Area.Source);
+        Assert.Equal((4, 4, 1600.0, 0.12, 1500.0, 500.0), (barrage.Columns, barrage.Rows, barrage.CellSize, barrage.Jitter, barrage.ClusterRadius, barrage.CentreOffset));
+        Assert.Equal((0.25, 1.75, 0.35, 0.5), (barrage.WarningInterval, barrage.WarningSeconds, barrage.ShotInterval, barrage.RowInterval));
+        Assert.Equal(new ArcBarragePlayers(20000, 15, 60, 100, 2000, 0.5, 2), barrage.Players);
+
+        ArcDamageModel model = Data.ArcDamage.ByClass[cannon];
+        Assert.Equal(["Barrel_L", "Barrel_R"], model.Parts.Where(part => part.PartId is 5 or 6).Select(part => part.Bone));
+    }
+
+    [RealDataFact]
+    public void Wind_blows_behind_the_eight_exhausts_of_the_Frigate()
+    {
+        if (Data.MapConditions["Frigate"].Frigate!.Winds is not { } winds)
+        {
+            Assert.Skip("The game data was extracted before it had the wind on the Frigate");
+            return;
+        }
+
+        Assert.Equal(8, winds.Count);
+        Assert.Equal(4, winds.Count(wind => wind.Speed is 400));
+        Assert.Equal(4, winds.Count(wind => wind.Speed is 700));
+        Assert.All(winds, wind =>
+        {
+            Assert.Equal(180, Math.Abs(wind.Yaw), 1e-3);
+            Assert.True(wind.Extent is { X: >= 1000, Y: >= 375, Z: >= 125 and <= 200 }, $"{wind.Actor}: {wind.Extent}");
+            Assert.Equal((0, 0), (wind.Cycle[0].Value, wind.Cycle[^1].Value));
+            Assert.Equal((0, 1), (wind.Falloff[0].Time, wind.Falloff[0].Value));
+            Assert.InRange(wind.Falloff[^1].Value, 0.05, 0.5);
+        });
+    }
+
+    [RealDataFact]
+    public void Raiders_search_65_containers_aboard_the_Frigate()
+    {
+        if (Data.MapConditions["Frigate"].Frigate!.Containers is not { } containers)
+        {
+            Assert.Skip("The game data was extracted before it had the containers aboard the Frigate");
+            return;
+        }
+
+        Assert.Equal(65, containers.Placed.Length);
+        Assert.Equal(65, containers.Placed.Select(container => container.Actor).Distinct().Count());
+        Assert.Equal(8, containers.Placed.Count(container => containers.Models[container.Model].Class.EndsWith("_Small_C", StringComparison.Ordinal)));
+        Assert.Equal([33, 32], FrigateContainerClasses.LootTypes.Select(type => containers.Placed.Count(container => containers.Models[container.Model].Containers[0].Container.LootType == type)));
+        Assert.All(containers.Models, model =>
+        {
+            Assert.Null(model.Breach);
+            BeaconContainer container = Assert.Single(model.Containers).Container;
+            Assert.InRange(container.HoldSeconds, 0.1, 15);
+            Assert.InRange(container.SlotCount, 1, 32);
+        });
+
+        // Their places are from the ship, not from where a map keeps it.
+        Assert.All(containers.Placed, container =>
+        {
+            Vector3D place = Assert.Single(container.Searches).Location;
+            Assert.InRange(Math.Sqrt((place.X * place.X) + (place.Y * place.Y) + (place.Z * place.Z)), 0, 20000);
+        });
+    }
+
+    [RealDataFact]
+    public void Doors_aboard_the_Frigate_react_to_who_comes_from_one_side()
+    {
+        if (Data.MapConditions["Frigate"].Frigate!.Doors is not { } all)
+        {
+            Assert.Skip("The game data was extracted before it had the doors aboard the Frigate");
+            return;
+        }
+
+        FrigateDoor[] doors = [.. all.Where(door => !door.OpensWithPower)];
+        Assert.Equal(11, doors.Length);
+        Assert.Equal((3, 4), (doors.Count(door => door.Door.StartAsPowered), doors.Count(door => door.StaysOpen)));
+        Assert.Equal([0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4], doors.Select(door => door.WeakPoints.Count).Order());
+
+        // Nothing aboard gives any of them power, and all that stay open for good have none.
+        FrigateDevices devices = Data.MapConditions["Frigate"].Frigate!.Devices!;
+        HashSet<string> wired = [.. devices.Cores.SelectMany(core => core.GivesPower), .. devices.Relay!.GivesPower];
+        Assert.All(doors, door => Assert.DoesNotContain(door.Door.Actor, wired));
+        Assert.All(doors.Where(door => door.StaysOpen), door => Assert.False(door.Door.StartAsPowered));
+        Assert.All(doors.Select(door => (door.Sensors.Count, door.Door.StartAsOpened, door.Door.StartAsLocked, door.Door.StartAsSealed)), start => Assert.Equal((1, false, false, false), start));
+        Assert.All(doors.Select(door => door.Door.OpeningSeconds!.Value), seconds => Assert.InRange(seconds, 0.2, 10));
+        Assert.All(doors.Select(door => door.Door.StopsClosing), Assert.NotNull);
+    }
+
+    [RealDataFact]
+    public void The_Frigate_leaves_a_hole_in_the_clouds_of_the_lighting_it_brings()
+    {
+        FrigateArrival frigate = Data.MapConditions["Frigate"].Frigate!;
+        if (frigate.CloudHole is not { } hole)
+        {
+            Assert.Skip("The game data was extracted before it had the hole the Frigate leaves in the clouds");
+            return;
+        }
+
+        Assert.EndsWith(".BP_FrigateCloudDispersion_C", hole.Actor, StringComparison.Ordinal);
+        Assert.Equal((1, 61.3), (hole.LeadSeconds, Math.Round(hole.Seconds, 1)));
+        Assert.Equal((0f, (float)frigate.DescentSeconds, 0f), (hole.Up[0].Time, hole.Up[^1].Time, hole.Up[^1].Value));
+        Assert.Equal((0f, 0f), (hole.Forward[^1].Value, hole.Right[^1].Value));
+
+        // From 11 km behind its place and almost 5 km above it.
+        Assert.Equal((-1125, 486), (Math.Round(hole.Forward[0].Value / 1000), Math.Round(hole.Up[0].Value / 1000)));
+
+        (string Map, double Kilometres)[] clouds =
+        [
+            (GameNames.Maps.Dam, 0.84), (GameNames.Maps.BuriedCity, 1.8), (GameNames.Maps.Spaceport, 1.68), (GameNames.Maps.BlueGate, 0.6),
+            (GameNames.Maps.PendolaPass, 1.2), (GameNames.Maps.RivenTides, 3),
+        ];
+        Assert.All(clouds, expected => Assert.Equal(expected.Kilometres * 100000,
+            Data.Map(expected.Map).LightingScenarios.Single(lighting => lighting.Tag.StartsWith("Lighting.frigate.", StringComparison.Ordinal)).CloudBottom!.Value, 1));
+
+        // Only lightings that no raid draws are without.
+        Assert.All(Data.Maps.SelectMany(map => map.LightingScenarios).Where(lighting => lighting.CloudBottom is null), lighting => Assert.Equal(0, lighting.Weight));
+    }
+
+    [RealDataFact]
+    public void Every_map_the_Frigate_comes_to_places_it_but_Riven_Tides()
+    {
+        FrigateArrival frigate = Data.MapConditions["Frigate"].Frigate!;
+        if (Data.Maps.All(map => map.CellLevels.IsEmpty))
+        {
+            Assert.Skip("The game data was extracted before it had the levels the cells of a map place");
+        }
+
+        Assert.All(Data.Maps, map => Assert.Equal(
+            !map.FrigatePoses.IsEmpty && map.WorldName != GameNames.Maps.RivenTides ? [new PlacedLevel(frigate.Level, frigate.Level[(frigate.Level.LastIndexOf('/') + 1)..])] : [],
+            map.CellLevels));
     }
 
     [RealDataFact]

@@ -449,3 +449,58 @@ public static class ScatterMeshComponentMembers
     /// <summary>Script path of the class.</summary>
     public const string ClassPath = "/Script/EmbarkScatter.ScatterMeshComponent";
 }
+
+/// <summary>
+/// Schemas of <c>UActorComponent</c>, <c>FActorComponentTickFunction</c>, and <c>UEmbarkActorComponent</c> used when
+/// decoding native component chains.
+/// </summary>
+public static class ActorComponentMembers
+{
+    /// <summary>Native schema name of <c>UActorComponent</c>.</summary>
+    public const string NativeName = "UActorComponent";
+
+    /// <summary>Native schema name of <c>UEmbarkActorComponent</c>.</summary>
+    public const string EmbarkNativeName = "UEmbarkActorComponent";
+
+    /// <summary>Schema of <c>FActorComponentTickFunction</c>.</summary>
+    public static StructSchema TickFunction { get; } = new("ActorComponentTickFunction",
+    [
+        new PropertyField("TickGroup", PropertyType.ByteEnum),
+        new PropertyField("EndTickGroup", PropertyType.ByteEnum),
+        new PropertyField("bTickEvenWhenPaused", PropertyType.Bool),
+        new PropertyField("bCanEverTick", PropertyType.Bool),
+        new PropertyField("bStartWithTickEnabled", PropertyType.Bool),
+        new PropertyField("bAllowTickOnDedicatedServer", PropertyType.Bool),
+        new PropertyField("TickInterval", PropertyType.Float),
+    ]);
+
+    /// <summary>Schema of <c>UActorComponent</c>.</summary>
+    public static StructSchema Schema { get; } = new("ActorComponent",
+    [
+        new PropertyField("PrimaryComponentTick", PropertyType.StructOf(TickFunction)),
+        new PropertyField("ComponentTags", PropertyType.ArrayOf(PropertyType.Name)),
+        new PropertyField("AssetUserData", PropertyType.ArrayOf(PropertyType.Object)),
+        new PropertyField("UCSSerializationIndex", PropertyType.Int32),
+        new PropertyField("bNetAddressable", PropertyType.Bool),
+        new PropertyField("bReplicateUsingRegisteredSubObjectList", PropertyType.Bool),
+        new PropertyField("bReplicates", PropertyType.Bool),
+        new PropertyField("bUseRepKeyForReplication", PropertyType.Bool),
+        new PropertyField("bUsePushModelSkipUndirty", PropertyType.Bool),
+        new PropertyField("bUseRepKeyForSubobjectReplication", PropertyType.Bool),
+        new PropertyField("bUserRepKeyOnlyForSkipOwner", PropertyType.Bool),
+        new PropertyField("bAutoActivate", PropertyType.Bool),
+        new PropertyField("bOnlyAllowBackgroundTickIfOwnerDoes", PropertyType.Bool),
+        new PropertyField("bAllowBackgroundTick", PropertyType.Bool),
+        new PropertyField("bIsActive", PropertyType.Bool),
+        new PropertyField("bEditableWhenInherited", PropertyType.Bool),
+        new PropertyField("bCanEverAffectNavigation", PropertyType.Bool),
+        new PropertyField("bIsEditorOnly", PropertyType.Bool),
+        new PropertyField("CreationMethod", PropertyType.ByteEnum),
+        new PropertyField("OnComponentActivated", PropertyType.MulticastDelegate),
+        new PropertyField("OnComponentDeactivated", PropertyType.MulticastDelegate),
+        new PropertyField("OnComponentDestroyedEvent", PropertyType.MulticastDelegate),
+    ]);
+
+    /// <summary>Schema of <c>UEmbarkActorComponent</c>.</summary>
+    public static StructSchema EmbarkSchema { get; } = new("EmbarkActorComponent", [], Schema);
+}

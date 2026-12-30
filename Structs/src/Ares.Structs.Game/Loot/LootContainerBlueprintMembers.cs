@@ -79,6 +79,9 @@ public static class LootContainerBlueprintMembers
     /// <summary><c>ULootInteractionComponent.LootAcquisitionMethod</c>: how a raider gets the contents (<see cref="Loot.LootAcquisitionMethod"/>).</summary>
     public const string AcquisitionMethod = "LootAcquisitionMethod";
 
+    /// <summary><c>ULootInteractionComponent.DispenserLocations</c>: the places the contents of a <see cref="Loot.LootAcquisitionMethod.Dispenser"/> fall from.</summary>
+    public const string DispenserLocations = "DispenserLocations";
+
     /// <summary><c>ULootInteractionComponent.WaitDelayOnFirstOpen</c>: the wait before a first search opens the contents.</summary>
     public const string WaitDelayOnFirstOpen = "WaitDelayOnFirstOpen";
 

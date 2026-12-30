@@ -9,9 +9,16 @@ namespace Ares.Common.GameData;
 /// <param name="Bodies">Its moving bodies: the one the legs hang from first, then every other after its parent.</param>
 public sealed record ArcWalker(string ArcClass, IReadOnlyList<ArcWalkerBody> Bodies)
 {
-    /// <summary>The parts searched on its wreck that sit on a moving body without being one, such as armor; none in game data extracted before there were any.</summary>
+    /// <summary>
+    /// The parts that sit on a moving body without being one and that the server moves once they broke off, such as armor;
+    /// none in game data extracted before there were any.
+    /// </summary>
     [AllowNull]
     public IReadOnlyList<ArcWalkerPart> Carried { get; init => field = value ?? []; } = [];
+
+    /// <summary>The shapes of its parts that shots meet, armor included; none in game data extracted before there were any.</summary>
+    [AllowNull]
+    public IReadOnlyList<ArcBodyShape> Shapes { get; init => field = value ?? []; } = [];
 
     /// <summary>What its feet do to those near them; null for one whose feet do nothing, and in game data extracted before there was any.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -26,7 +33,16 @@ public sealed record ArcWalker(string ArcClass, IReadOnlyList<ArcWalkerBody> Bod
 /// <param name="PartId">The part.</param>
 /// <param name="BodyPartId">The part whose body it sits on.</param>
 /// <param name="Location">Where it is at rest in the space of the first body, in centimetres.</param>
-public sealed record ArcWalkerPart(int PartId, int BodyPartId, Vector3D Location);
+public sealed record ArcWalkerPart(int PartId, int BodyPartId, Vector3D Location)
+{
+    /// <summary>How it is turned at rest in the space of the first body; null in game data extracted before there was any.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Quaternion? Rotation { get; init; }
+
+    /// <summary>Whether nothing can be found in it: the server moves it because it is too large for clients to let it fall by themselves.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Empty { get; init; }
+}
 
 /// <summary>One moving body of a walking ARC. Places are in centimetres in the body's own space unless said otherwise.</summary>
 /// <param name="PartId">The part it moves (<see cref="Ares.Structs.Game.Enemies.ArcDamagePart.PartId"/>).</param>

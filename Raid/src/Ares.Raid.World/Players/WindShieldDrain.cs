@@ -22,7 +22,7 @@ public sealed class WindShieldDrain(WindExposure exposure)
         ArgumentNullException.ThrowIfNull(player);
         double seconds = Math.Max(0, now - (_advancedAt ?? now));
         _advancedAt = now;
-        if (!blows || player.Sheltered || player.Vitals is { IsDead: true } or { HasShield: false })
+        if (!blows || player.Sheltered || player.Invulnerable || player.Vitals is { IsDead: true } or { HasShield: false })
         {
             return;
         }

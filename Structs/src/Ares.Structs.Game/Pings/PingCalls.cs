@@ -60,6 +60,19 @@ public static class PingCalls
         return Block(FunctionNames.ClientInteractWithExistingPing, writer, RpcDirection.Client);
     }
 
+    /// <summary>A ping's spoken line for a player outside the squad.</summary>
+    /// <param name="ping">The dialogue ping.</param>
+    /// <param name="tagCount">Tags in the game's network tag list.</param>
+    /// <returns>The call.</returns>
+    public static ActorContentBlock Dialogue(DialoguePing ping, int tagCount)
+    {
+        ArgumentNullException.ThrowIfNull(ping);
+        BitWriter writer = new();
+        writer.WriteBit(true);
+        ping.Write(writer, tagCount);
+        return Block(FunctionNames.ClientMakeDialogueOnlyPing, writer, RpcDirection.Client);
+    }
+
     /// <summary>Where pings are now, for clients that do not have what they are attached to.</summary>
     /// <param name="places">The places.</param>
     /// <returns>The call.</returns>
@@ -115,6 +128,7 @@ public static class PingCalls
                 FunctionNames.ClientSpawnNewPing => new PingCall(function, 0) { Ping = ReadPing(parameters, tagCount) },
                 FunctionNames.ClientRemovePing or FunctionNames.ClientDetachPing => new PingCall(function, ReadId(parameters)),
                 FunctionNames.ClientInteractWithExistingPing => new PingCall(function, ReadId(parameters)) { Ping = ReadPing(parameters, tagCount) },
+                FunctionNames.ClientMakeDialogueOnlyPing => new PingCall(function, 0) { Dialogue = ReadDialogue(parameters, tagCount) },
                 FunctionNames.ClientUpdateBackupWorldPositions => new PingCall(function, 0) { Places = parameters.ReadBit() ? ReadPlaces(parameters) : [] },
                 _ => throw new InvalidPacketException("Not a ping call the server sends"),
             };
@@ -126,6 +140,9 @@ public static class PingCalls
 
     private static Ping ReadPing(BitReader reader, int tagCount) =>
         reader.ReadBit() ? Ping.Read(reader, tagCount) : throw new InvalidPacketException("Ping call without a ping");
+
+    private static DialoguePing ReadDialogue(BitReader reader, int tagCount) =>
+        reader.ReadBit() ? DialoguePing.Read(reader, tagCount) : throw new InvalidPacketException("Dialogue ping call without a ping");
 
     private static PingPlace[] ReadPlaces(BitReader reader)
     {
@@ -173,6 +190,9 @@ public sealed record PingCall(string Function, int PingId)
 {
     /// <summary>The new ping, or the answer.</summary>
     public Ping? Ping { get; init; }
+
+    /// <summary>The dialogue-only ping for a player outside the squad.</summary>
+    public DialoguePing? Dialogue { get; init; }
 
     /// <summary>Where pings are.</summary>
     public IReadOnlyList<PingPlace> Places { get; init; } = [];

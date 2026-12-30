@@ -79,6 +79,7 @@ internal sealed class WalkerYard
             Collision = floor,
             Ways = shutIn ? new Dictionary<string, IGroundPaths> { [type.GroundAgent!] = new NoWay() } : ways,
             Players = () => Players,
+            PlayerLocations = () => [.. Players.Select(static player => player.Location), .. Vanished],
             BulletLanded = Bullets.Add,
             BlastLanded = Blasts.Add,
             BumpLanded = Bumps.Add,
@@ -117,6 +118,9 @@ internal sealed class WalkerYard
     public CollisionWorld Collision { get; }
 
     public List<ArcSensedPlayer> Players { get; } = [];
+
+    /// <summary>Where players are that no ARC notices.</summary>
+    public List<Vector3D> Vanished { get; } = [];
 
     public List<ArcBlastLanding> Blasts { get; } = [];
 

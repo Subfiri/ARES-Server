@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
@@ -27,6 +28,7 @@ public sealed class MultiProbeStates
     private readonly Random _random;
     private readonly PointCycle[] _points;
     private readonly Dictionary<long, MultiProbeDeparture> _departures = [];
+    private readonly Queue<MultiProbeCapsule> _touchedDown = [];
     private int _capsules;
 
     /// <summary>Sets every console to its start state.</summary>
@@ -45,6 +47,7 @@ public sealed class MultiProbeStates
     private enum Step
     {
         Arrive,
+        TouchDown,
         Land,
         Warn,
         UsePod,
@@ -294,6 +297,11 @@ public sealed class MultiProbeStates
         }
     }
 
+    /// <summary>Takes the next capsule that touched down, once each. Its pods are usable a moment later.</summary>
+    /// <param name="capsule">The capsule.</param>
+    /// <returns>False when there is none.</returns>
+    public bool TryTakeTouchdown([NotNullWhen(true)] out MultiProbeCapsule? capsule) => _touchedDown.TryDequeue(out capsule);
+
     // The console that called a capsule, while that one can still take players.
     private PointCycle? Current(int number) => _points.FirstOrDefault(point => point.Current?.Number == number);
 
@@ -314,6 +322,7 @@ public sealed class MultiProbeStates
                 Earlier(_model.Summon.EndsAt(pressed), Step.Arrive, 0);
                 break;
             case ExtractionState.Arriving:
+                Earlier(point.TouchesDownAt, Step.TouchDown, 0);
                 Earlier(state.ReadyAt, Step.Land, 0);
                 break;
             case ExtractionState.Ready when point.Current is { } capsule:
@@ -381,6 +390,10 @@ public sealed class MultiProbeStates
             case Step.Arrive:
                 Arrive(model, index, point, at);
                 break;
+            case Step.TouchDown:
+                point.TouchesDownAt = double.PositiveInfinity;
+                _touchedDown.Enqueue(point.Current!);
+                break;
             case Step.Land:
                 double departsAt = Math.Max(at, Math.Min(at + model.OpenSeconds, point.LatestDeparture));
                 point.State = point.State with { State = ExtractionState.Ready, ChangedAt = at, DepartsAt = departsAt };
@@ -419,6 +432,7 @@ public sealed class MultiProbeStates
         point.Current = capsule;
         point.Boarded = false;
         point.UsedAt = double.NegativeInfinity;
+        point.TouchesDownAt = readyAt - Math.Max(model.ArrivalSeconds - MultiProbeDefaults.TouchdownSeconds, 0);
         point.State = new MultiProbeConsoleState(ExtractionState.Arriving, at, null, capsule.Number, Compass.Direction(point.Placement.Location, spot.Location), readyAt);
     }
 
@@ -534,6 +548,9 @@ public sealed class MultiProbeStates
 
         // Server world time of the latest use of a pod.
         public double UsedAt { get; set; } = double.NegativeInfinity;
+
+        // Server world time its capsule touches down; at no time once it has.
+        public double TouchesDownAt { get; set; } = double.PositiveInfinity;
 
         public bool ShutDown { get; set; }
 

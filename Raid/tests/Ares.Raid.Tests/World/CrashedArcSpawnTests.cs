@@ -11,10 +11,13 @@ using Ares.Structs.Game.World;
 
 namespace Ares.Raid.Tests.World;
 
-/// <summary>Where the maps' spawners put the crashed ARC Couriers and Probes of a raid.</summary>
+/// <summary>Where the maps' spawners put the wrecks of a raid: crashed Couriers and Probes, Rocketeers and Wasps.</summary>
 public sealed class CrashedArcSpawnTests
 {
     private const int Seeds = 5;
+
+    // Wrecks there are ids for before those of the launched ziplines (CrashedArcCatalog).
+    private const int MostIds = 256;
 
     // A character's capsule, and how far from the prompt it may be.
     private const double CapsuleRadius = 30;
@@ -26,18 +29,26 @@ public sealed class CrashedArcSpawnTests
     [InlineData(GameNames.Maps.Spaceport)]
     [InlineData(GameNames.Maps.BlueGate)]
     [InlineData(GameNames.Maps.BuriedCity)]
+    [InlineData(GameNames.Maps.StellaMontis)]
+    [InlineData(GameNames.Maps.RivenTides)]
+    [InlineData(GameNames.Maps.PendolaPass)]
     public void Every_round_has_the_wrecks_its_groups_pick(string name)
     {
         MapData map = Map(name);
         foreach (RoundConfiguration round in map.Rounds.Concat(RealGameData.Data.MapConditions.Values))
         {
             DynamicLootGroup[] groups = [.. map.CrashedArcGroups.Where(group => DynamicLootRuns.InRound(group.Rounds, round.ContentQuery))];
+
+            // A spawner that several groups pick runs once, so only groups without a spawner of an earlier one are sure to add theirs.
+            DynamicLootGroup[] apart = [.. groups.Where((group, index) => !groups.Take(index).Any(earlier => earlier.Spawners.Intersect(group.Spawners).Any()))];
             HashSet<string> places = [];
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 IReadOnlyList<Arrival> wrecks = Places(map, round, seed);
                 Assert.Equal(wrecks.Select(wreck => wreck.Location), Places(map, round, seed).Select(wreck => wreck.Location));
-                Assert.InRange(wrecks.Count, groups.Sum(group => group.Min * group.Spawners.Min(Count)), groups.Sum(group => group.Max * group.Spawners.Max(Count)));
+                Assert.InRange(wrecks.Count, apart.Sum(group => Fewest(group) * group.Spawners.Min(Count)), groups.Sum(group => group.Max * group.Spawners.Max(Count)));
+                Assert.DoesNotContain(wrecks, wreck => wreck.Package is HuskClasses.StunningRocketeer or HuskClasses.StunningWasp);
+                Assert.InRange(wrecks.Count, 0, MostIds);
                 places.Add(string.Join(';', wrecks.Select(wreck => wreck.Location)));
             }
 
@@ -47,22 +58,50 @@ public sealed class CrashedArcSpawnTests
         return;
 
         static int Count(DynamicLootSpawner spawner) => spawner.Count ?? 1;
+
+        // Every spawner of a group that may draw a wreck that shocks may stay empty.
+        static int Fewest(DynamicLootGroup group) => Math.Max(0, group.Min - group.Spawners.Count(spawner => spawner.Classes.Any(entry => HuskClasses.IsStunning(entry.Class))));
     }
 
-    /// <summary>A storm brings far more of them down than a regular raid.</summary>
+    /// <summary>A storm brings far more Couriers and Probes down than a regular raid.</summary>
     [Fact]
-    public void An_Electromagnetic_Storm_has_seventy_wrecks_on_the_Dam()
+    public void An_Electromagnetic_Storm_has_seventy_crashed_ARCs_on_the_Dam()
     {
         MapData map = Map(GameNames.Maps.Dam);
-        Assert.InRange(Places(map, map.Rounds[0], 1).Count, 18, 24);
-        Assert.Equal(70, Places(map, RealGameData.Data.MapConditions["ElectromagneticStorm"], 1).Count);
+        Assert.InRange(Crashed(map.Rounds[0]), 18, 24);
+        Assert.Equal(70, Crashed(RealGameData.Data.MapConditions["ElectromagneticStorm"]));
+        return;
+
+        int Crashed(RoundConfiguration round) => Places(map, round, 1).Count(wreck => wreck.Package is CrashedArcClasses.Courier or CrashedArcClasses.Probe);
+    }
+
+    /// <summary>The Dam always has some, and eight more places where a Wasp lies or one that shocks would.</summary>
+    [Fact]
+    public void A_regular_raid_has_Rocketeers_and_Wasps_on_the_Dam()
+    {
+        MapData map = Map(GameNames.Maps.Dam);
+        Assert.SkipUnless(RealGameData.Data.CrashedArcs.Keys.Any(HuskClasses.IsStunning), "the game data is older than the husks of the spawners");
+        int[] wasps =
+        [
+            .. Enumerable.Range(1, Seeds).Select(seed =>
+            {
+                IReadOnlyList<Arrival> wrecks = Places(map, map.Rounds[0], seed);
+                Assert.InRange(wrecks.Count(wreck => wreck.Package == HuskClasses.Rocketeer), 10, 13);
+                return wrecks.Count(wreck => wreck.Package == HuskClasses.Wasp);
+            }),
+        ];
+        Assert.All(wasps, count => Assert.InRange(count, 15, 18 + 8));
+
+        // The draw of the eight goes both ways.
+        Assert.True(wasps.Distinct().Count() > 1);
     }
 
     /// <summary>The prompts are computed from the wreck's place, so a mistake there would leave them in the air or in the ground.</summary>
     [Theory]
     [InlineData(GameNames.Maps.Dam)]
     [InlineData(GameNames.Maps.BlueGate)]
-    public void Raiders_can_stand_at_the_hatch_of_every_wreck(string name)
+    [InlineData(GameNames.Maps.Spaceport)]
+    public void Raiders_can_stand_at_the_prompt_of_every_wreck(string name)
     {
         MapData map = Map(name);
         CrashedArcs wrecks = Assert.IsType<CrashedArcs>(Of(map, map.Rounds.MaxBy(round => Places(map, round, 1).Count)!, 1));
@@ -72,22 +111,28 @@ public sealed class CrashedArcSpawnTests
 
         // They stand from the raid's first tick on.
         Assert.Empty(world.TakeGone());
+        int buried = 0;
         for (int wreck = 0; wreck < wrecks.States.Count; wreck++)
         {
             DynamicLootPlacement place = wrecks.Place(wreck);
-            Vector3D hatch = wrecks.States.Design(wreck).Breach!.Location;
-            Assert.True(StandsNear(world, hatch), $"nobody reaches the hatch of {place.Class} at {place.Location}");
+            Husk design = wrecks.States.Design(wreck);
+            Assert.True(StandsNear(world, (design.Breach ?? design.Searches[0]).Location), $"nobody reaches the prompt of {place.Class} at {place.Location}");
 
-            // The wreck itself is in the way: somewhere around its middle it is hit from above before what is there without it.
-            int covered = Enumerable.Range(-3, 7).SelectMany(x => Enumerable.Range(-3, 7).Select(y => place.Location with { X = place.Location.X + (x * 50), Y = place.Location.Y + (y * 50) }))
-                .Count(spot => Top(world, spot) > Top(bare, spot) + 10);
-            Assert.True(covered > 3, $"nothing of {place.Class} lies at {place.Location}");
+            // The wreck itself is in the way: somewhere around its middle it is hit from above before what is there without it. A
+            // Rocketeer or a Wasp is small enough to lie under something.
+            (double step, double above) = design.Breach is null ? (20, 80) : (50, 200);
+            int covered = Enumerable.Range(-3, 7).SelectMany(x => Enumerable.Range(-3, 7).Select(y => place.Location with { X = place.Location.X + (x * step), Y = place.Location.Y + (y * step) }))
+                .Count(spot => Top(world, spot, above) > Top(bare, spot, above) + 10);
+            Assert.True(covered > 3 || design.Breach is null, $"only {covered} spots of {place.Class} at {place.Location} are in the way");
+            buried += covered == 0 ? 1 : 0;
         }
 
+        // Spaceport has two spawners for a Wasp at one place half a metre below a surface.
+        Assert.InRange(buried, 0, 2);
         return;
 
-        static double Top(CollisionWorld world, Vector3D place) =>
-            world.Raycast(place with { Z = place.Z + 200 }, -Vector3.UnitZ, 500, CollisionChannel.Pawn, CollisionComplexity.Simple)?.Point.Z ?? place.Z - 300;
+        static double Top(CollisionWorld world, Vector3D place, double above) =>
+            world.Raycast(place with { Z = place.Z + above }, -Vector3.UnitZ, above + 300, CollisionChannel.Pawn, CollisionComplexity.Simple)?.Point.Z ?? place.Z - 300;
     }
 
     // Whether a character fits somewhere around a prompt, with ground under it.

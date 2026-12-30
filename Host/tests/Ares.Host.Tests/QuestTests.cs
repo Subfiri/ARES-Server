@@ -100,6 +100,68 @@ public sealed class QuestTests : IDisposable
         Assert.Empty(Quest(store, Second).Objectives);
     }
 
+    [Theory]
+    [InlineData(RaidOutcomes.Extracted)]
+    [InlineData(RaidOutcomes.Lost)]
+    public void A_quest_behind_a_hidden_one_opens_once_a_raid_did_what_that_asks_for(string outcome)
+    {
+        InventoryStore store = CreateHidden();
+        Assert.Equal([(First, QuestStatuses.Accepted)], States(store));
+
+        // Another raid without it changes nothing.
+        Settle(store, outcome);
+        Assert.Empty(store.Inventory.Quests);
+
+        string ticket = Guid.NewGuid().ToString("D");
+        AcceptedQuest taken = Assert.Single(store.Reserve(ticket).Quests);
+        Assert.Equal(First, taken.QuestId);
+        Assert.Empty(taken.Goals);
+        store.Release(ticket);
+        Settle(store, outcome, new QuestProgress(First, PingGoal, 1));
+
+        Assert.Equal([(First, QuestStatuses.Completed), (Second, QuestStatuses.Awaiting)], States(store));
+        Assert.Equal(States(store), States(Reload(store.Catalog)));
+        Assert.Empty(store.Reserve(Guid.NewGuid().ToString("D")).Quests);
+    }
+
+    [Fact]
+    public void A_hidden_quest_done_in_part_goes_on_in_the_next_raid()
+    {
+        InventoryStore store = CreateHidden(visits: 2);
+
+        Settle(store, RaidOutcomes.Lost, new QuestProgress(First, PingGoal, 1));
+        Assert.Equal([(First, QuestStatuses.Accepted)], States(store));
+
+        Settle(store, RaidOutcomes.Lost, new QuestProgress(First, PingGoal, 2));
+        Assert.Equal([(First, QuestStatuses.Completed), (Second, QuestStatuses.Awaiting)], States(store));
+    }
+
+    [Theory]
+    [InlineData(QuestStatuses.Accepted)]
+    [InlineData(QuestStatuses.Completed)]
+    public void A_player_who_has_the_quest_behind_a_hidden_one_keeps_it(string state)
+    {
+        InventoryStore store = CreateHidden();
+        store.Import(store.Inventory with { Quests = [new PlayerQuestState(Second, state, [], "tag", 1)] }, store.Inventory.Revision);
+
+        Assert.Equal([(First, QuestStatuses.Accepted), (Second, state)], States(Reload(store.Catalog)));
+    }
+
+    [Fact]
+    public void Players_cannot_change_a_hidden_quest_but_an_operator_can_accept_the_one_behind_it()
+    {
+        InventoryStore store = CreateHidden();
+        string hidden = Quest(store, First).InstanceId;
+
+        Assert.Equal(404, store.AcceptQuest(hidden, s_now).StatusCode);
+        Assert.Equal(404, store.CompleteQuest(hidden, s_now).StatusCode);
+        Assert.Null(store.StartQuest(store.Catalog.Quests.Single(quest => quest.Id == Second), s_now));
+
+        Assert.Equal([(First, QuestStatuses.Accepted), (Second, QuestStatuses.Accepted)], States(store));
+    }
+
+    private static IEnumerable<(int, string)> States(InventoryStore store) => store.QuestsResponse().Quests.Select(quest => (quest.GameAssetId, quest.State));
+
     private static PlayerQuestState Accepted(int quest, int pings) => new(quest, QuestStatuses.Accepted, [new QuestGoalAmount(PingGoal, pings)], "tag", 1);
 
     private static PlayerQuestState Completed(int quest) => new(quest, QuestStatuses.Completed, [], "tag", 1);
@@ -111,6 +173,17 @@ public sealed class QuestTests : IDisposable
         string ticket = Guid.NewGuid().ToString("D");
         PlayerLoadout loadout = store.Reserve(ticket);
         Assert.NotEqual(RaidSettlement.NotReserved, store.Settle(new RaidResult(ticket, TestDatabase.UserId, loadout.Revision, outcome, []) { Quests = progress }, s_now));
+    }
+
+    // A hidden quest that asks for visits, and one that waits for it.
+    private InventoryStore CreateHidden(int visits = 1)
+    {
+        string directory = Path.Combine(_database.Directory, "content");
+        _ = SyntheticHost.Content(directory);
+        TestQuests.Write(directory,
+            TestQuests.HiddenQuest(First, [], TestQuests.Goal(PingGoal, QuestActionTypes.VisitPoi, visits, (QuestParameters.Area, "5"))),
+            TestQuests.Quest(Second, [First], TestQuests.Goal(21, QuestActionTypes.Photo)));
+        return Reload(SyntheticHost.CatalogOf(AresContent.Load(directory)));
     }
 
     // Three quests, one after the other; the first asks for pings and metal parts.

@@ -15,6 +15,7 @@ internal sealed class DeployableItemReader(ItemSources sources, ItemClasses clas
     private const string StrategyScript = "UDeployableItemDefaultPlacementStrategy";
     private const string ActorClassMember = "DeployableActorClass";
     private const string StrategyMember = "PlacementStrategy";
+    private const string PreviewMember = "PreviewMeshActorClass";
 
     private readonly ArcBlueprints _blueprints = new(sources);
 
@@ -44,6 +45,11 @@ internal sealed class DeployableItemReader(ItemSources sources, ItemClasses clas
     /// <exception cref="InvalidDataException">The item has none of its own.</exception>
     public ExportRef Strategy(ItemAsset item) =>
         Class(item.Class.DefaultObject, StrategyMember) ?? throw new InvalidDataException($"{item.Class.Path} has no placement strategy of its own");
+
+    /// <summary>The Blueprint class that shows <paramref name="item"/> where it is about to stand.</summary>
+    /// <exception cref="InvalidDataException">The item has none.</exception>
+    public ExportRef Preview(ItemAsset item) =>
+        Class(item.Class.DefaultObject, PreviewMember) ?? throw new InvalidDataException($"{item.Class.Path} shows nothing before it is put down");
 
     /// <summary>The values of the class default of a placement strategy.</summary>
     public PropertyBag Values(ExportRef strategy) => sources.Defaults.Resolve(ArcBlueprints.ClassDefault(strategy));

@@ -14,16 +14,17 @@ public sealed class InteractionMovementTests
         Assert.Equal(InteractionAlignment.LookAtMatrixComponentUp, TestGameData.Data.Names.DoorBreachAnimation.Alignment);
         Assert.Equal(InteractionAlignment.ComponentAlignment, Container("DA_InteractionAnimation_ExtractionElevatorBox").Alignment);
         Assert.Equal(75, Container("DA_InteractionAnimation_ScavengeHold").CrouchHeight);
-        // The table also holds the searches of container classes ARES does not serve (a full-body kick); the server plays none.
+        // The table may also hold the searches of container classes ARES does not serve; the server plays none.
         InteractionAnimationContainer[] unservedOnly = [.. Searches(false).Except(Searches(true))];
-        // Of those it plays, only leaving through a raider hatch and the pods of a MultiProbe capsule use the whole body.
+        // Of those it plays, only a kick against a fruit tree, leaving through a raider hatch and the pods of a MultiProbe capsule use the whole body.
         HashSet<InteractionAnimationContainer?> pods = [.. from model in TestGameData.Data.Maps.Select(map => map.MultiProbeModel).OfType<MultiProbeModel>()
                                                            from interaction in (MultiProbeInteraction[])[model.Enter, model.Abort, model.Reenter]
                                                            from path in new[] { interaction.AnimationContainer, interaction.DownedAnimationContainer }.OfType<string>()
                                                            select TestGameData.Data.Movement.FindInteractionAnimation(path)];
         Assert.All(pods, container => Assert.True(container?.FullBody));
-        Assert.Equal([Container("DA_InteractionAnimation_ExtractionRaiderHatch")],
-            TestGameData.Data.Movement.InteractionAnimationContainers.Except(unservedOnly).Where(container => container.FullBody && !pods.Contains(container)));
+        Assert.Equal([Container("DA_InteractionAnimation_ExtractionRaiderHatch"), Container("DA_InteractionAnimation_Kick")],
+            TestGameData.Data.Movement.InteractionAnimationContainers.Except(unservedOnly).Where(container => container.FullBody && !pods.Contains(container))
+                .OrderBy(container => container.Path, StringComparer.Ordinal));
 
         Assert.Equal(1UL << 62, TestGameData.Flags.InteractionTags);
         Assert.Equal(0x3fUL, TestGameData.Flags.InteractionUpperTags);

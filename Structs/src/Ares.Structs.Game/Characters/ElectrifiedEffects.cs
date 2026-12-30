@@ -21,6 +21,13 @@ public static class ElectrifiedEffects
     public static GameplayEffectDefinition JoltMineStun { get; } = Timed(GameNames.ElectrifiedEffects.JoltMineStun, 4, 0.1, [], [],
         GameNames.ElectrifiedTags.StunGrantedTags);
 
+    /// <summary>The stun of a Showstopper. It ends before its slow would and grants the same tags.</summary>
+    public static GameplayEffectDefinition ShowstopperStun { get; } = Timed(GameNames.ElectrifiedEffects.ShowstopperStun, 2, 0.1, [], [],
+        GameNames.ElectrifiedTags.StunGrantedTags);
+
+    /// <summary>The stuns that the bursts of raiders' own items apply.</summary>
+    public static IReadOnlyList<GameplayEffectDefinition> BlastStuns { get; } = [JoltMineStun, ShowstopperStun];
+
     /// <summary>The stun of a giant's shockwave, which lasts as long as its slow and grants the same tags.</summary>
     public static GameplayEffectDefinition GiantStun { get; } = Timed(GameNames.ElectrifiedEffects.GiantStun, 3, 0.1, [], [],
         GameNames.ElectrifiedTags.StunGrantedTags);

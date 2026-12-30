@@ -30,8 +30,8 @@ public sealed class ArcContentTests : IDisposable
         AresContent content = ShippedContent.Value;
         Assert.All(Arcs.All, arc => Assert.Contains(AresContent.ArcFile(arc), AresContent.FileNames));
         Assert.Equal("arcs/wasp.json", AresContent.ArcFile(Arcs.Wasp));
-        // Each either flies and shoots, burns or calls others in, rolls and rams, blows itself up or burns, stands and shoots,
-        // or crawls and pounces, or hovers and throws shrapnel or shoots. The Leaper walks, jumps and lets out shockwaves, and the
+        // Each either flies and shoots, burns or calls others in, rolls and rams, blows itself up or burns, stands and shoots
+        // or shells the ground, or crawls and pounces, or hovers and throws shrapnel or shoots. The Leaper walks, jumps and lets out shockwaves, and the
         // Bastion, the Bombardier, the Bully, the Queen and the Matriarch walk and shoot.
         Assert.Equal(Arcs.All, content.ArcProfiles.Keys);
         Assert.Equal([Arcs.Wasp, Arcs.Hornet, Arcs.Firefly, Arcs.Rocketeer, Arcs.Snitch, Arcs.Spotter], With(arc => arc.Flight));
@@ -40,8 +40,9 @@ public sealed class ArcContentTests : IDisposable
         Assert.Equal([Arcs.Firefly, Arcs.Fireball], With(arc => arc.Flame));
         Assert.Equal([Arcs.Snitch, Arcs.Spotter], With(arc => arc.Reinforcement));
         Assert.Equal([Arcs.Pop, Arcs.Turret, Arcs.Sentinel, Arcs.Fireball, Arcs.Tick, Arcs.Comet, Arcs.Surveyor, Arcs.Shredder, Arcs.Skulker, Arcs.Leaper, Arcs.Bastion,
-                Arcs.Bombardier, Arcs.Queen, Arcs.Bully, Arcs.Matriarch],
+                Arcs.Bombardier, Arcs.Queen, Arcs.Bully, Arcs.Matriarch, Arcs.FrigateCannon],
             With(arc => arc.Flight is null ? arc.Movement : null));
+        Assert.Equal([Arcs.FrigateCannon], With(arc => arc.Barrage));
         Assert.Equal([Arcs.Bombardier, Arcs.Matriarch], With(arc => arc.Backup));
         Assert.Equal([Arcs.Tick], With(arc => arc.Pounce));
         Assert.Equal([Arcs.Shredder], With(arc => arc.Shrapnel));
@@ -322,6 +323,21 @@ public sealed class ArcContentTests : IDisposable
     }
 
     [Theory]
+    [InlineData("shredder", "\"slowest\": 5", "\"slowest\": 46")]
+    [InlineData("shredder", "\"fastest\": 12", "\"fastest\": -1")]
+    [InlineData("shredder", "\"settleSeconds\": 0.8", "\"settleSeconds\": 0")]
+    [InlineData("skulker", "\"tilt\": {", "\"lean\": { \"slowest\": 5, \"fastest\": 12, \"settleSeconds\": 0.8, \"rate\": 34.4 }, \"tilt\": {")]
+    public void A_lean_out_of_range_or_with_a_tilt_is_refused(string arc, string shipped, string replacement)
+    {
+        ShippedContent.CopyTo(_directory);
+        string path = Path.Combine(_directory, AresContent.ArcFile(Arcs.Find(arc)!));
+        string text = File.ReadAllText(path);
+        Assert.Contains(shipped, text, StringComparison.Ordinal);
+        File.WriteAllText(path, text.Replace(shipped, replacement, StringComparison.Ordinal));
+        Assert.Contains("lean needs", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("\"leastScore\": 0.05", "\"leastScore\": 0")]
     [InlineData("\"combatSeconds\": 4", "\"combatSeconds\": -4")]
     [InlineData("\"aimDegrees\": 45", "\"aimDegrees\": 181")]
@@ -424,10 +440,13 @@ public sealed class ArcContentTests : IDisposable
 
     [Theory]
     [InlineData("tick", null, "bully", "throwOff", "has throwOff, but it throws no one off")]
-    [InlineData("pop", "selfDestruct", null, null, "needs shooting, flame, ram, selfDestruct, reinforcement, pounce, shrapnel, shockwaves, jump, stomp or trample")]
+    [InlineData("pop", "selfDestruct", null, null, "needs shooting, flame, ram, selfDestruct, reinforcement, pounce, shrapnel, shockwaves, jump, stomp, trample or barrage")]
+    [InlineData("pop", null, "frigatecannon", "barrage", "has barrage, which needs standing")]
+    [InlineData("turret", null, "frigatecannon", "barrage", "goes with no shooting")]
+    [InlineData("turret", "shooting", "frigatecannon", "barrage", "has barrage, but is no ARC with one")]
     [InlineData("pop", "rolling", null, null, "needs exactly one of movement, rolling, standing, crawling and walking")]
     [InlineData("pop", null, "wasp", "movement", "needs exactly one of movement, rolling, standing, crawling and walking")]
-    [InlineData("tick", "pounce", null, null, "needs shooting, flame, ram, selfDestruct, reinforcement, pounce, shrapnel, shockwaves, jump, stomp or trample")]
+    [InlineData("tick", "pounce", null, null, "needs shooting, flame, ram, selfDestruct, reinforcement, pounce, shrapnel, shockwaves, jump, stomp, trample or barrage")]
     [InlineData("pop", null, "tick", "pounce", "has pounce, which needs crawling")]
     [InlineData("pop", null, "shredder", "shrapnel", "has shrapnel, which needs crawling")]
     [InlineData("tick", null, "shredder", "shrapnel", "both pounce and shrapnel")]
@@ -570,6 +589,29 @@ public sealed class ArcContentTests : IDisposable
     }
 
     [Fact]
+    public void Every_shipped_flying_arc_has_the_corners_it_lies_on()
+    {
+        IEnumerable<ArcMovementProfile> flights = ShippedContent.Value.ArcProfiles.Values.Select(profile => profile.Flight).OfType<ArcMovementProfile>();
+        Assert.All(flights, flight => Assert.NotEmpty(flight.Physics.Corners));
+    }
+
+    [Theory]
+    [InlineData("corners", "[[1, 2]]")]
+    [InlineData("corners", "[[10, 10, 10], [-10, -10, 10]]")]
+    [InlineData("wreckCorners", "[[1, 2]]")]
+    [InlineData("wreckCorners", "[[10, 10, 10], [-10, -10, 10]]")]
+    public void Corners_that_are_no_body_are_refused(string field, string corners)
+    {
+        ShippedContent.CopyTo(_directory);
+        string path = Path.Combine(_directory, AresContent.ArcFile(Arcs.Wasp));
+        JsonNode document = JsonNode.Parse(File.ReadAllText(path))!;
+        document["movement"]!["physics"]![field] = JsonNode.Parse(corners);
+        File.WriteAllText(path, document.ToJsonString());
+
+        Assert.Contains($"{field} must be points", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_shipped_wasp_contact_loads_and_one_left_out_takes_the_body_radius()
     {
         ArcMovementProfile wasp = ShippedContent.Value.ArcProfiles[Arcs.Wasp].Flight!;
@@ -685,6 +727,12 @@ public sealed class ArcContentTests : IDisposable
         Assert.Contains("maxAwareness", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
         File.WriteAllText(path, text.Replace("\"targetStickiness\": 1.42", "\"targetStickiness\": 0.5", StringComparison.Ordinal));
         Assert.Contains("targetStickiness", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
+        File.WriteAllText(path, text.Replace("\"targetStickiness\": 1.42", "\"targetStickiness\": 1.42, \"downed\": { \"holdSeconds\": 5, \"decayPerSecond\": 50, \"speedSeconds\": 1 }",
+            StringComparison.Ordinal));
+        Assert.Equal(new ArcDownedProfile(5, 50, 1), AresContent.Load(_directory).ArcProfiles[Arcs.Wasp].Awareness.Alertness.Downed);
+        File.WriteAllText(path, text.Replace("\"targetStickiness\": 1.42", "\"targetStickiness\": 1.42, \"downed\": { \"holdSeconds\": 5, \"decayPerSecond\": 0, \"speedSeconds\": 1 }",
+            StringComparison.Ordinal));
+        Assert.Contains("alertness.downed", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
         File.WriteAllText(path, text.Replace("\"trackRange\": 4500", "\"trackRange\": -1", StringComparison.Ordinal));
         Assert.Contains("other sight numbers", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
         File.WriteAllText(path, text.Replace("\"gunshotTargetRange\": 6000", "\"gunshotTargetRange\": -1", StringComparison.Ordinal));

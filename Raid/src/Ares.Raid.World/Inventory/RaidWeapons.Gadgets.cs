@@ -1,3 +1,4 @@
+using Ares.Raid.World.Movement;
 using Ares.Structs.Game.Inventory;
 
 namespace Ares.Raid.World.Inventory;
@@ -27,8 +28,9 @@ public sealed partial class RaidWeapons
     private bool GadgetPowerPaused => _activeGadget is { } active && DelayPassed(_frame, active.StartedAtFrame, active.Definition);
 
     /// <summary>Starts, ticks activation delay or gadget power drain for, or ends a supported gadget in hand for one input frame.</summary>
-    private void UpdateGadget(WeaponInput input, uint frame, HandState hand, double elapsedSeconds)
+    private void UpdateGadget(WeaponInput input, uint frame, HandState hand, double elapsedSeconds, MoodInput mood)
     {
+        bool aiming = input.AnySecondaryDown && !mood.AimBlocked;
         Guid? cancelled = _cancelRequested;
         if (_activeGadget is { } active)
         {
@@ -36,7 +38,10 @@ public sealed partial class RaidWeapons
                 && hand.Phase != WeaponProtocol.EquipPhaseUnequipping;
             bool stillUsable = stillHeld && Belt(active.Item) is { Amount: > 0 }
                 && (active.Definition.DrainPerSecond <= 0 || _hookPower.Power > 0);
-            bool released = active.Definition.CancelAbilityOnStopUse && !input.FireDown;
+            // The power of binoculars is their second zoom step: it lasts while the player aims and holds the button.
+            bool released = IsBinoculars(active.Definition.Kind)
+                ? !input.FireDown || !aiming
+                : active.Definition.CancelAbilityOnStopUse && !input.FireDown;
             if (!stillUsable || input.FireBlocked || cancelled == active.Item || released)
             {
                 EndActiveGadget(active, frame,
@@ -79,11 +84,29 @@ public sealed partial class RaidWeapons
         }
 
         ushort asset = (ushort)node.Asset;
-        if (_items.Gadgets.TryGetValue(asset, out GadgetDefinition? gadget) && CanStartGadget(node.Item, gadget))
+        if (_items.Gadgets.TryGetValue(asset, out GadgetDefinition? gadget)
+            && (!IsBinoculars(gadget.Kind) || aiming)
+            && CanStartGadget(node.Item, gadget))
         {
             StartGadget(node, asset, gadget, frame);
         }
     }
+
+    /// <summary>The held item with what binoculars in hand do to movement: aiming enables zoom and walks slower.</summary>
+    private HeldItemInput WithBinoculars(HeldItemInput held, HandState hand) =>
+        hand.Current.Node is { Asset: >= 0 and <= ushort.MaxValue } node
+            && _items.Gadgets.TryGetValue((ushort)node.Asset, out GadgetDefinition? gadget)
+            && IsBinoculars(gadget.Kind)
+            ? held with
+            {
+                Item = held.Item with { WalkOnSecondaryUse = true },
+                EnablesZoom = true,
+                ZoomAllowed = true,
+            }
+            : held;
+
+    private static bool IsBinoculars(GadgetKind kind) =>
+        kind is GadgetKind.CommonBinoculars or GadgetKind.IntegratedBinoculars;
 
     private bool CanStartGadget(Guid item, GadgetDefinition gadget)
     {

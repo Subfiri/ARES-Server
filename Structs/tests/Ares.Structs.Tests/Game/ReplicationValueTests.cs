@@ -397,13 +397,74 @@ public sealed class ReplicationValueTests
         (NetField questField, ActorFieldPayload questPayload) = Assert.Single(codec.ReadFields(ClassPaths.EndOfRoundComponent, quest, RpcDirection.Client));
         Assert.Equal((3, 1L), (questField.Index, questPayload.PayloadBits));
 
-        // The inventory parameter's members are not known: it can only be sent as not present.
+        // The inventory parameter can be sent as not present, rejects incomplete dicts, and round-trips a full FEndOfRoundInventoryData.
         ActorContentBlock inventory = codec.Call(ClassPaths.EndOfRoundComponent, FunctionNames.ClientFinalizeInventory,
             new Dictionary<string, object?> { [PropertyNames.InData] = null }, RpcDirection.Client);
         Assert.Equal((2, 1L), (codec.ReadFields(ClassPaths.EndOfRoundComponent, inventory, RpcDirection.Client)[0].Field.Index,
             codec.ReadFields(ClassPaths.EndOfRoundComponent, inventory, RpcDirection.Client)[0].Payload.PayloadBits));
         Assert.Throws<InvalidPacketException>(() => codec.Call(ClassPaths.EndOfRoundComponent, FunctionNames.ClientFinalizeInventory,
             new Dictionary<string, object?> { [PropertyNames.InData] = new Dictionary<string, object?>() }, RpcDirection.Client));
+
+        Dictionary<string, object?> emptySnapshot = new()
+        {
+            ["LoadoutFrameItemAssetId"] = 101L,
+            ["AugmentItemAssetId"] = 0L,
+            ["Items"] = Array.Empty<object?>(),
+            ["Weapon0Index"] = -1,
+            ["Weapon1Index"] = -1,
+            ["ArmorIndex"] = -1,
+            ["BackpackIndices"] = Array.Empty<object?>(),
+            ["BeltIndices"] = Array.Empty<object?>(),
+            ["AuxiliaryIndices"] = Array.Empty<object?>(),
+            ["SafePocketIndices"] = new object?[] { 0 },
+            ["LoadoutWeight"] = 1.5,
+            ["MaxLoadoutWeight"] = 35.0,
+        };
+        Dictionary<string, object?> itemGuid = new() { ["A"] = 1, ["B"] = 2, ["C"] = 3, ["D"] = 4 };
+        Dictionary<string, object?> itemData = new()
+        {
+            ["ItemDataAssetBase"] = 0UL,
+            ["ItemAssetId"] = 999L,
+            ["ItemInstanceId"] = itemGuid,
+            ["Amount"] = 2L,
+            ["Durability"] = 0.75,
+            ["Slots"] = new object?[]
+            {
+                new Dictionary<string, object?>
+                {
+                    ["SlotAsset"] = 0UL,
+                    ["InstanceId"] = new Dictionary<string, object?> { ["A"] = 5, ["B"] = 6, ["C"] = 7, ["D"] = 8 },
+                    ["ItemIndex"] = 1,
+                },
+            },
+        };
+        Dictionary<string, object?> populatedSnapshot = new(emptySnapshot)
+        {
+            ["AugmentItemAssetId"] = 202L,
+            ["Items"] = new object?[] { new Dictionary<string, object?> { ["Items"] = new object?[] { itemData } } },
+            ["Weapon0Index"] = 0,
+            ["BackpackIndices"] = new object?[] { 0 },
+        };
+        Dictionary<string, object?> fullData = new()
+        {
+            ["LoadoutStartOfRound"] = populatedSnapshot,
+            ["LoadoutEndOfRound"] = emptySnapshot,
+        };
+        ActorContentBlock fullBlock = codec.Call(ClassPaths.EndOfRoundComponent, FunctionNames.ClientFinalizeInventory,
+            new Dictionary<string, object?> { [PropertyNames.InData] = fullData }, RpcDirection.Client);
+        (NetField fullField, ActorFieldPayload fullPayload) = Assert.Single(codec.ReadFields(ClassPaths.EndOfRoundComponent, fullBlock, RpcDirection.Client));
+        Assert.Equal(2, fullField.Index);
+        Dictionary<string, object?> decoded = codec.ReadParameters(fullField, fullPayload);
+        Dictionary<string, object?> decodedData = Assert.IsType<Dictionary<string, object?>>(decoded[PropertyNames.InData]);
+        Dictionary<string, object?> decodedStart = Assert.IsType<Dictionary<string, object?>>(decodedData["LoadoutStartOfRound"]);
+        Assert.Equal(101L, decodedStart["LoadoutFrameItemAssetId"]);
+        Assert.Equal(202L, decodedStart["AugmentItemAssetId"]);
+        Assert.Equal(0, decodedStart["Weapon0Index"]);
+        Assert.Equal(-1, decodedStart["Weapon1Index"]);
+        Dictionary<string, object?> decodedEnd = Assert.IsType<Dictionary<string, object?>>(decodedData["LoadoutEndOfRound"]);
+        Assert.Equal([0], Assert.IsType<object[]>(decodedEnd["SafePocketIndices"]));
+        Assert.Equal(1.5, decodedEnd["LoadoutWeight"]);
+        Assert.Equal(35.0, decodedEnd["MaxLoadoutWeight"]);
 
         NetFieldTable spectator = codec.Fields(ClassPaths.PioneerSpectatorManagerComponent);
         Assert.Equal((5, 2), (spectator.Count, spectator.Field(FunctionNames.ServerReadyToSpectate).Index));

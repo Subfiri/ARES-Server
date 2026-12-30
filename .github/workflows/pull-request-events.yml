@@ -4,13 +4,15 @@ name: Pull request events
 # for pull requests from forks, that one runs main's code with a token that can write.
 on:
   pull_request:
-    types: [opened, edited, reopened, ready_for_review, synchronize, labeled] # a maintainer's label can waive the rules
+    types: [opened, edited, reopened, ready_for_review, synchronize, labeled]
 
 permissions: {}
 
 jobs:
   event:
     name: pull request event
+    # A maintainer's label can waive the rules. For any other label the job is skipped, and then so is the check.
+    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'rules waived' }}
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:

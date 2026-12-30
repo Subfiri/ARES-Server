@@ -2,6 +2,7 @@ using Ares.Raid.Transport;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
+using Ares.Raid.World.Loot;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
@@ -16,7 +17,8 @@ namespace Ares.Raid.World.Players;
 /// first; with every channel taken, the farthest delivered ARC gives its channel up to one well nearer. A flying ARC's movement, and
 /// any change of its damage table or debris list, follows as blackboard frames (<see cref="ArcFrames"/>). An ARC's death
 /// goes as one reliable bunch once its frame's search interaction is named (<see cref="WorldArcs.DeathBunch"/>); its
-/// wreck's frames follow until it comes to rest, its search interaction following it. A wreck that comes into range
+/// wreck's frames follow until it comes to rest, its search interaction following it. A searched part that breaks off an
+/// ARC that lives on goes the same way (<see cref="WorldArcs.LostPartsBunch"/>). A wreck that comes into range
 /// again is opened as it was just before its death (<see cref="WorldArcs.OpenState"/>) and dies at once. An ARC's target
 /// is named to the client before the first frame that names it. An ARC's weapon fire goes to the clients that have its
 /// channel as calls on its capability service (<see cref="ArcCapabilityService"/>); its bullets and their impacts go to every
@@ -229,7 +231,8 @@ internal sealed partial class PlayerArcs : ILootingFamily
     // An ARC's channel on this connection: its stage and the bunch it waits for, then its blackboard frames: the
     // number of the last one sent and when, the newest one the client confirmed (number and state; no state while a
     // reset is on its way), and the frames whose delivery is not known yet. Once the ARC is dead: whether its search
-    // interaction is named and its death sent, and the last move of that interaction (its bunch, when and where to).
+    // interactions are named and its death sent. Once it is dead or lost a part: which of its searched parts have their search
+    // interaction named and the last bunch that did so, and the last move of these interactions (its bunch and when).
     // Evicted: it gives its channel up to a nearer ARC at its next update. FireCursor: the position in its fire log up to
     // which the client has its calls. StartSentAt: when it was last sent a start of one of its weapons.
     private readonly record struct ArcLink(ActorChannelStage Stage, int Channel, ReliableKey? Key) : IActorChannelLink
@@ -250,18 +253,19 @@ internal sealed partial class PlayerArcs : ILootingFamily
 
         public bool DeathSent { get; init; }
 
+        public IReadOnlyList<int> PartsNamed { get; init; } = [];
+
+        public ReliableKey? PartsKey { get; init; }
+
         public ReliableKey? WreckKey { get; init; }
 
         public double WreckMovedAt { get; init; }
 
-        // Where its search interactions are for the client, one for each searched part.
-        public IReadOnlyList<Vector3D> WreckMovedTo { get; init; } = [];
-
-        // Whether they are where the wreck came to rest.
+        // Whether its search interactions are where the wreck came to rest.
         public bool WreckRests { get; init; }
 
-        // The search of each searched part of the wreck; none before its death.
-        public ShownSearch[] Searches { get; init; } = [];
+        // The search of each searched part, null for one this client was not shown; none before the first is.
+        public ShownSearch?[] Searches { get; init; } = [];
 
         // How often the wreck's searches had changed when they were shown (ArcWreckLoot.Changes).
         public int SearchesAt { get; init; }
@@ -280,9 +284,11 @@ internal sealed partial class PlayerArcs : ILootingFamily
         public int FlameShown { get; init; }
 
         public ActiveEffectKeys FlameKeys { get; init; } = ActiveEffectKeys.Initial;
+
+        public bool TagShown { get; init; }
     }
 
-    // A blackboard frame sent to this client: unreliable, or riding in a reliable bunch (the death).
+    // A blackboard frame sent to this client: unreliable, or riding in a reliable bunch (the death, or parts that broke off).
     private readonly record struct ArcFrame(ReliableKey Key, uint Number, IReadOnlyDictionary<int, PendulumSlot> State, bool Reliable = false);
 
     // What an ARC's channel sends: the classes are exported, the actor spawned with its attribute sets and first frame,
@@ -354,14 +360,14 @@ internal sealed partial class PlayerArcs : ILootingFamily
                 return link;
             }
 
-            link = SendFlame(sender, World, arc, arcs.SendFire(player, sender, arc, SendShield(sender, arc, link), now));
+            link = SendTag(player, sender, World, arc, SendFlame(sender, World, arc, arcs.SendFire(player, sender, arc, SendShield(sender, arc, link), now)), now);
             if (World.IsWreck(arc) && !link.DeathSent)
             {
                 return Die(sender, arc, link);
             }
 
-            link = SendFrame(sender, arc, link);
-            return link.DeathSent ? SendSearch(World, sender, arc, MoveWreck(sender, arc, link)) : link;
+            link = link.DeathSent ? SendFrame(sender, arc, link) : ShowLostParts(sender, arc, link);
+            return link.Searches.Length > 0 ? SendSearch(World, sender, arc, MoveWreck(sender, arc, link)) : link;
         }
 
         // Its dome when it went up or down since the client was told.
@@ -383,15 +389,8 @@ internal sealed partial class PlayerArcs : ILootingFamily
         {
             link = Confirmed(sender, link);
             ArcPose pose = World.Pose(arc);
-            // A reset clears the client's frames: its outcome comes first. So does that of a frame larger than a packet (a blast
-            // that damaged many parts): the ones after it would carry the same damage again.
-            if ((link.State is null && link.InFlight.Length != 0) || link.InFlight.Any(pending => sender.PendingInPieces(pending.Key))
-                || now - link.SentAt < ArcFrames.Interval(ArcRoutes.Distance(pose.Location, player.RelevancePosition)))
-            {
-                return link;
-            }
-
-            if (!arcs.TargetNamed(player, sender, World.Target(arc)))
+            if (HoldsFrame(sender, link) || now - link.SentAt < ArcFrames.Interval(ArcRoutes.Distance(pose.Location, player.RelevancePosition))
+                || !arcs.TargetNamed(player, sender, World.Target(arc)))
             {
                 return link;
             }
@@ -408,55 +407,108 @@ internal sealed partial class PlayerArcs : ILootingFamily
             return Record(link, sent, reset);
         }
 
+        // Whether the next frame waits. A reset clears the client's frames: its outcome comes first. So does that of a frame
+        // larger than a packet (a blast that damaged many parts): the ones after it would carry the same damage again.
+        private static bool HoldsFrame(ReliableSender sender, ArcLink link) =>
+            (link.State is null && link.InFlight.Length != 0) || link.InFlight.Any(pending => sender.PendingInPieces(pending.Key));
+
         // A dead ARC's search interactions are named first; once the client has the names, the death goes as one reliable
-        // bunch carrying the next frame.
+        // bunch carrying the next frame. The client keeps those of the parts that broke off before.
         private ArcLink Die(ReliableSender sender, WorldArc arc, ArcLink link)
         {
+            if (link.PartsKey is { } naming && sender.Pending(naming))
+            {
+                return link;
+            }
+
+            int[] parts = Unshown(arc, link);
             if (!link.WreckNamed)
             {
-                return link with { WreckNamed = true, Key = sender.Queue(World.WreckExportBunch(arc)) };
+                link = link with { WreckNamed = true };
+                int[] unnamed = [.. parts.Except(link.PartsNamed)];
+                if (unnamed.Length > 0)
+                {
+                    return link with { Key = sender.Queue(World.WreckExportBunch(arc, unnamed)) };
+                }
             }
 
             link = Confirmed(sender, link);
-            link = WithSearch(World, arc, link);
+            link = WithSearch(World, arc, link, parts);
             IReadOnlyDictionary<int, PendulumSlot> state = World.DeathState(arc);
             (ActorContentBlock frame, uint number, bool reset) = Next(arc, link, state);
-            ReliableKey key = sender.Queue(World.DeathBunch(arc, link.Channel, frame, [.. link.Searches.Select(search => search.View)]));
+            ReliableKey key = sender.Queue(World.DeathBunch(arc, link.Channel, frame, Views(link, parts)));
             return Record(link, new ArcFrame(key, number, state, Reliable: true), reset) with
             {
                 Key = key,
                 DeathSent = true,
                 WreckMovedAt = now,
-                WreckMovedTo = Places(arc),
             };
         }
 
-        // A wreck's search interactions follow its parts while they move, one move at a time.
+        // The next frame of an ARC that lives, with the search interactions of the searched parts that broke off it since the
+        // last one. These are named first, while the frames go on; once the client has the names, they go as one reliable
+        // bunch with the next frame, since the client takes them only once it saw the parts break.
+        private ArcLink ShowLostParts(ReliableSender sender, WorldArc arc, ArcLink link)
+        {
+            int[] parts = Unshown(arc, link);
+            if (parts.Length == 0 || (link.PartsKey is { } naming && sender.Pending(naming)))
+            {
+                return SendFrame(sender, arc, link);
+            }
+
+            int[] unnamed = [.. parts.Except(link.PartsNamed)];
+            if (unnamed.Length > 0)
+            {
+                return SendFrame(sender, arc, link with { PartsNamed = [.. link.PartsNamed, .. unnamed], PartsKey = sender.Queue(World.WreckExportBunch(arc, unnamed)) });
+            }
+
+            link = Confirmed(sender, link);
+            if (HoldsFrame(sender, link) || !arcs.TargetNamed(player, sender, World.Target(arc)))
+            {
+                return link;
+            }
+
+            link = WithSearch(World, arc, link, parts);
+            IReadOnlyDictionary<int, PendulumSlot> state = World.State(arc);
+            (ActorContentBlock frame, uint number, bool reset) = Next(arc, link, state);
+            ReliableKey key = sender.Queue(World.LostPartsBunch(arc, link.Channel, frame, Views(link, parts)));
+            return Record(link, new ArcFrame(key, number, state, Reliable: true), reset) with { WreckMovedAt = now };
+        }
+
+        // The searched parts whose search this client is to be shown and was not yet.
+        private int[] Unshown(WorldArc arc, ArcLink link) =>
+            World.ShownParts(arc) is { Count: > 0 } parts ? [.. parts.Where(part => link.Searches.Length == 0 || link.Searches[part] is null)] : [];
+
+        // What the search interactions of some parts show, null for the others.
+        private static ArcWreckView?[] Views(ArcLink link, int[] parts) =>
+            [.. link.Searches.Select((search, index) => parts.Contains(index) ? search?.View : null)];
+
+        // The search interactions follow their parts while they move, one move at a time.
         private ArcLink MoveWreck(ReliableSender sender, WorldArc arc, ArcLink link)
         {
-            bool rests = World.WreckAtRest(arc);
+            bool rests = World.WreckAndPartsAtRest(arc);
             if ((rests && link.WreckRests) || now - link.WreckMovedAt < WreckMoveInterval || (link.WreckKey is { } pending && sender.Pending(pending)))
             {
                 return link;
             }
 
-            return Moved(World, arc, link.WreckMovedTo)
-                ? link with { WreckKey = sender.Queue(World.WreckLocationBunch(arc, link.Channel)), WreckMovedAt = now, WreckMovedTo = Places(arc), WreckRests = rests }
-                : link with { WreckRests = rests };
-        }
-
-        private static bool Moved(WorldArcs world, WorldArc arc, IReadOnlyList<Vector3D> places) =>
-            places.Where((place, index) => ArcRoutes.Distance(world.WreckLocation(arc, index), place) >= WreckMoveDistance).Any();
-
-        private Vector3D[] Places(WorldArc arc)
-        {
-            Vector3D[] places = new Vector3D[WorldArcs.SearchedParts(arc)];
-            for (int index = 0; index < places.Length; index++)
+            // A new array: a copy of the link may still be used.
+            ShownSearch?[] searches = [.. link.Searches];
+            List<int> moved = [];
+            for (int index = 0; index < searches.Length; index++)
             {
-                places[index] = World.WreckLocation(arc, index);
+                if (searches[index] is not { } shown || (World.WreckLocation(arc, index) is var place && ArcRoutes.Distance(place, shown.Place) < WreckMoveDistance))
+                {
+                    continue;
+                }
+
+                searches[index] = shown with { Place = place };
+                moved.Add(index);
             }
 
-            return places;
+            return moved.Count > 0
+                ? link with { WreckKey = sender.Queue(World.WreckLocationBunch(arc, link.Channel, moved)), WreckMovedAt = now, Searches = searches, WreckRests = rests }
+                : link with { WreckRests = rests };
         }
 
         // The next frame of a state: its number, and a reset when the client confirmed none recent enough.

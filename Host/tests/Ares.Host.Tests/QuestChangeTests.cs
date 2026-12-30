@@ -13,6 +13,7 @@ using Ares.Host.Services.Players;
 using Ares.Structs.Backend;
 using Ares.Structs.Backend.Platform;
 using Ares.Structs.Backend.Progression;
+using Ares.Structs.Game.World;
 
 namespace Ares.Host.Tests;
 
@@ -231,6 +232,28 @@ public sealed class QuestChangeTests : IDisposable
 
         AresContentException error = Assert.Throws<AresContentException>(() => SyntheticHost.CatalogOf(AresContent.Load(directory)));
         Assert.Contains("item 123", error.Message, StringComparison.Ordinal);
+    }
+
+    [RealDataFact]
+    public void A_visit_to_an_area_the_game_does_not_have_stops_the_launch()
+    {
+        Assert.SkipWhen(TestCatalog.Data.QuestTargets.ById.Count == 0, "The game data has no quest targets.");
+        QuestTarget use = TestCatalog.Data.QuestTargets.ById.Values.First(target => target.Kind == QuestTargetKind.Interaction);
+        string directory = Path.Combine(_database.Directory, "content");
+        ShippedContent.CopyTo(directory);
+
+        Stops("123", (QuestParameters.Area, "123"));
+        Stops(use.AssetId.ToString(CultureInfo.InvariantCulture), (QuestParameters.Area, use.AssetId.ToString(CultureInfo.InvariantCulture)));
+        Stops("0");
+        return;
+
+        void Stops(string area, params IReadOnlyList<(string Name, string Value)> parameters)
+        {
+            TestQuests.Write(directory, TestQuests.HiddenQuest(First, [], TestQuests.Goal(PingGoal, QuestActionTypes.VisitPoi, 1, parameters)));
+            AresContent content = AresContent.Load(directory);
+            AresContentException error = Assert.Throws<AresContentException>(() => new InventoryCatalog(TestCatalog.Data, content, StashUpgradePrices.Of(content.Stash)));
+            Assert.Contains($"goal {PingGoal} to visit area {area}, which the game does not have", error.Message, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

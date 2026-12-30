@@ -1,3 +1,4 @@
+using Ares.Common.Game.Inventory;
 using Ares.Host.Services;
 using Ares.Host.Services.Inventory;
 using Ares.Structs.Backend.Progression;
@@ -43,6 +44,39 @@ public sealed class InventoryAmountTests : IDisposable
         Assert.Contains(changes.Updated, item => item.InstanceId == target && item.Amount == 50);
         Assert.Equal(50, Amount(store, target));
         Assert.DoesNotContain(store.Inventory.Stash.Items, item => item.InstanceId == source);
+    }
+
+    [Fact]
+    public void Unloading_the_backpack_after_a_raid_knows_the_items_by_the_ids_the_raid_gave_them()
+    {
+        InventoryStore store = Create();
+        string stack = AddAmmo(store, 30);
+        string ticket = Guid.NewGuid().ToString("D");
+        PlayerLoadout reserved = store.Reserve(ticket);
+        InventoryItem ammo = Found(ItemTechnicalNames.HeavyAmmo, 20);
+        InventoryItem duck = Found(ItemTechnicalNames.RubberDuck, 1);
+        InventoryItem pocket = Found(ItemTechnicalNames.RubberDuck, 1);
+        Assert.Equal(RaidSettlement.Saved, store.Settle(new RaidResult(ticket, TestDatabase.UserId, reserved.Revision, RaidOutcomes.Extracted,
+        [
+            new CarriedItem(CarriedPlaces.Backpack, 0, ammo),
+            new CarriedItem(CarriedPlaces.Backpack, 3, duck),
+            new CarriedItem(CarriedPlaces.SafePockets, 0, pocket),
+        ]), DateTimeOffset.UnixEpoch));
+
+        // The client tops up the stacks in the stash and moves the rest there, all at once.
+        ServiceReply reply = store.Commit(Request(new MoveItemAmount(ammo.InstanceId, stack, 20), new SetItemParents(duck.InstanceId, [StashSlot(store, 5)]),
+            new SetItemParents(pocket.InstanceId, [StashSlot(store, 6)])), DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(200, reply.StatusCode);
+        Assert.Empty(store.Inventory.Loadout.Backpack.Items);
+        Assert.Empty(store.Inventory.Loadout.SafePockets.Items);
+        Assert.Equal(50, Amount(store, stack));
+        Assert.Contains(store.Inventory.Stash.Items, item => item.InstanceId == duck.InstanceId);
+        Assert.Contains(store.Inventory.Stash.Items, item => item.InstanceId == pocket.InstanceId);
+        return;
+
+        static InventoryItem Found(string item, long amount) => new(Guid.NewGuid().ToString("D"), TestCatalog.Asset(item), amount, [], OwnedItem.FullDurability,
+            OwnedItem.FullDurability, "", "", 0);
     }
 
     [Fact]

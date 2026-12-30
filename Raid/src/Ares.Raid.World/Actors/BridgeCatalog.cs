@@ -11,7 +11,7 @@ namespace Ares.Raid.World.Actors;
 /// The map's bridges that move as clients get them, by bridge index (<see cref="BridgeDevices.Bridges"/>). The map places them:
 /// a bridge is named by its map path, and its channel opens with where it is. Its levers are <see cref="Levers"/>.
 /// </summary>
-public sealed class BridgeCatalog : IPlacedDevices<BridgeState>
+public sealed class BridgeCatalog : IPlacedDevices<PlatformState>
 {
     private readonly ReplicationContext _replication;
     private readonly BridgeDevices _devices;
@@ -52,24 +52,17 @@ public sealed class BridgeCatalog : IPlacedDevices<BridgeState>
     public IReadOnlyList<ChannelBunch> ExportBunches(int device) => [Bunches.Exports(_exports, [_actors[device]])];
 
     /// <inheritdoc />
-    public ChannelBunch OpenBunch(int device, int channel, int sequence, BridgeState state)
+    public ChannelBunch OpenBunch(int device, int channel, int sequence, PlatformState state)
     {
-        Dictionary<string, object?> values = Values(state);
+        Dictionary<string, object?> values = state.Values();
         values[PropertyNames.Role] = (ulong)NetRole.Authority;
         values[PropertyNames.RemoteRole] = (ulong)NetRole.SimulatedProxy;
         return new StaticActorInitialization(new StaticActorReference(_actors[device]), [_replication.Encode(MovableBridgeClasses.BridgeClass, values)]).ToBunch(channel, sequence);
     }
 
     /// <inheritdoc />
-    public ChannelBunch UpdateBunch(int device, int channel, BridgeState previous, BridgeState state) =>
-        Bunches.Actor(channel, _replication.Encode(MovableBridgeClasses.BridgeClass, Values(state)).Write);
-
-    private static Dictionary<string, object?> Values(BridgeState state) => new()
-    {
-        [$"{PropertyNames.PlatformStateSnapshot}.{PropertyNames.State}"] = (ulong)state.State,
-        [$"{PropertyNames.PlatformStateSnapshot}.{PropertyNames.ServerStateChangeTime}"] = state.ChangedAt,
-        [$"{PropertyNames.PlatformStateSnapshot}.{PropertyNames.ServerPlatformProgressOnChange}"] = state.Progress,
-    };
+    public ChannelBunch UpdateBunch(int device, int channel, PlatformState previous, PlatformState state) =>
+        Bunches.Actor(channel, _replication.Encode(MovableBridgeClasses.BridgeClass, state.Values()).Write);
 }
 
 /// <summary>

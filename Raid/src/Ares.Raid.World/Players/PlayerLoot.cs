@@ -398,7 +398,7 @@ internal sealed class PlayerLoot : ILootingFamily
                 // A first search of a pried or kicked container plays it in the interact node.
                 InteractNodeSource? node = held
                     ? InteractNodeSource.Of(raid.GameData.Data, type.SearchAnimation, Offset(pressed.Location, pressed.Rotation.Rotate(type.SearchLocation)),
-                        pressed.Rotation.Yaw * Math.PI / 180, type.AlignmentSeconds, hold, restages: type.Acquisition != LootAcquisitionMethod.AutoFill)
+                        pressed.Rotation.Yaw * Math.PI / 180, type.AlignmentSeconds, hold, restages: type.Acquisition == LootAcquisitionMethod.LootUi)
                     : null;
                 player.ShowInteraction(new PawnInteraction(pressed.Interaction, LastInteractionEvent.AlignmentStarted, requested, requested,
                     requested + type.AlignmentSeconds, 0, type.SearchLocation, pressed.SearchAnimation, Immobilizes: true), null, node);
@@ -417,21 +417,18 @@ internal sealed class PlayerLoot : ILootingFamily
             }
             else if (now >= opensAt && player.InteractorExported)
             {
-                if (container.Class.Acquisition == LootAcquisitionMethod.AutoFill)
+                if (container.Class.Acquisition == LootAcquisitionMethod.LootUi)
                 {
-                    // A loot screen closes for a player who is away; what is collected has no screen.
-                    if (InReach(player, container))
-                    {
-                        Collect(player, sender, container, now);
-                    }
-                    else
-                    {
-                        CancelSearch(player, sender, container);
-                    }
+                    Open(player, sender, container, requestedAt, now);
+                }
+                else if (InReach(player, container))
+                {
+                    Collect(player, sender, container, now);
                 }
                 else
                 {
-                    Open(player, sender, container, requestedAt, now);
+                    // A loot screen closes for a player who is away; what is collected has no screen.
+                    CancelSearch(player, sender, container);
                 }
             }
             else if (raid.WorldSeconds(now) >= holdStartsAt)
@@ -463,9 +460,9 @@ internal sealed class PlayerLoot : ILootingFamily
     private static Vector3D Offset(Vector3D location, Vector3D offset) => new(location.X + offset.X, location.Y + offset.Y, location.Z + offset.Z);
 
     // Whether the player's client can take the container's loot screen now; one without a screen only needs no other to be open.
-    private static bool HasRoom(IPlayerChannelsContext player, LootContainer container) => container.Class.Acquisition == LootAcquisitionMethod.AutoFill
-        ? player.Member.Inventory.OpenLoot is null
-        : player.Member.Inventory.CanOpen(player.Raid.LootStates.Items(container.Index));
+    private static bool HasRoom(IPlayerChannelsContext player, LootContainer container) => container.Class.Acquisition == LootAcquisitionMethod.LootUi
+        ? player.Member.Inventory.CanOpen(player.Raid.LootStates.Items(container.Index))
+        : player.Member.Inventory.OpenLoot is null;
 
     // Whether the player is still where they could press the container; one whose client reports no place counts as there.
     private bool InReach(IPlayerChannelsContext player, LootContainer container) =>
@@ -481,22 +478,14 @@ internal sealed class PlayerLoot : ILootingFamily
         player.ShownInteractionEvent(LastInteractionEvent.Failed);
     }
 
-    // Puts what the container holds into the inventory at the end of its hold, as a pickup goes there. What does not fit stays inside, for a next
-    // search; when nothing fits, the search was for nothing.
+    // Gives what the container holds at the end of its hold: a tree drops its fruit, any other's contents go into the inventory. When none of it
+    // fits there, the search was for nothing.
     private void Collect(IPlayerChannelsContext player, ReliableSender sender, LootContainer container, double now)
     {
         RaidWorld raid = player.Raid;
         LootStates states = raid.LootStates;
-        int taken = 0;
-        List<ContainerItem?> left = [];
-        foreach (ContainerItem? item in states.Items(container.Index))
-        {
-            int carried = item is null ? 0 : player.Member.Inventory.PickUp(item);
-            taken += carried;
-            left.Add(item is null || carried == item.Amount ? null : item with { Amount = item.Amount - carried });
-        }
-
-        if (taken == 0)
+        bool dispenses = container.Class.Acquisition == LootAcquisitionMethod.Dispenser;
+        if ((dispenses ? [] : PickUp(player, states.Items(container.Index))) is not { } left)
         {
             CancelSearch(player, sender, container);
             return;
@@ -504,13 +493,36 @@ internal sealed class PlayerLoot : ILootingFamily
 
         raid.Searched(player.Member, container.Class, container.Interaction, !states.WasOpened(container.Index));
         states.Open(container.Index, raid.WorldSeconds(now));
-        states.Store(container.Index, left);
+        if (dispenses)
+        {
+            raid.Dispense(container, player.Member.Id, raid.WorldSeconds(now));
+        }
+        else
+        {
+            states.Store(container.Index, left);
+        }
+
         states.Release(container.Index, player.Member.Id);
         _search = null;
         Opens++;
         Push(sender, raid, container);
         player.HoldFrames(now + PlayerChannels.BreachEndingSeconds);
         player.ShownInteractionEvent(LastInteractionEvent.Succeeded);
+    }
+
+    // Puts items into the inventory as pickups go there; returns what does not fit, which stays for a next search, or null when nothing fits.
+    private static List<ContainerItem?>? PickUp(IPlayerChannelsContext player, IReadOnlyList<ContainerItem?> items)
+    {
+        int taken = 0;
+        List<ContainerItem?> left = [];
+        foreach (ContainerItem? item in items)
+        {
+            int carried = item is null ? 0 : player.Member.Inventory.PickUp(item);
+            taken += carried;
+            left.Add(item is null || carried == item.Amount ? null : item with { Amount = item.Amount - carried });
+        }
+
+        return taken == 0 ? null : left;
     }
 
     // Opens the container at the end of its hold, its unseen items hidden.

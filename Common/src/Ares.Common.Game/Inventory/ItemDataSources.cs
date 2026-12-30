@@ -29,10 +29,15 @@ namespace Ares.Common.Game.Inventory;
 /// <param name="GrapplingHook">The Grappling Hook.</param>
 /// <param name="HealingItems">The use values of every healing item.</param>
 /// <param name="JumpMines">The mines raiders put down.</param>
+/// <param name="Barricades">The barricades raiders put up; empty when extracted before they were read.</param>
+/// <param name="DeployableZiplines">The ziplines raiders put up; empty when extracted before they were read.</param>
 /// <param name="Throwables">The throwables raiders throw; empty when extracted before they were read.</param>
 /// <param name="EmperorBeacons">The Emperor Beacons raiders set down.</param>
 /// <param name="MetalDetectors">The metal detectors; none without the buried loot's table.</param>
 /// <param name="Cameras">The cameras raiders take photos with.</param>
+/// <param name="Descenders">The Powered Descenders whose thrust the game data says.</param>
+/// <param name="HealthSprays">The sprays that heal; empty when extracted before they were read.</param>
+/// <param name="FlameSprays">The sprays that burn; empty when extracted before they were read.</param>
 /// <param name="FirearmsByClass">The firearm item classes, by class path.</param>
 /// <param name="AmmoTypes">Asset names of the ammunition the character's inventory state counts, in its order.</param>
 /// <param name="Content">The backend item content the menu definitions, frames, recycle packages and quality levels come from.</param>
@@ -54,10 +59,15 @@ internal sealed record ItemDataSources(
     ItemDefinition GrapplingHook,
     IReadOnlyList<HealingItemDefinition> HealingItems,
     IReadOnlyList<JumpMineDefinition> JumpMines,
+    IReadOnlyList<BarricadeDefinition> Barricades,
+    IReadOnlyList<DeployableZiplineDefinition> DeployableZiplines,
     IReadOnlyList<ThrowableDefinition> Throwables,
     IReadOnlyList<EmperorBeaconDefinition> EmperorBeacons,
     IReadOnlyList<MetalDetector> MetalDetectors,
     IReadOnlyList<CameraItemDefinition> Cameras,
+    IReadOnlyList<GadgetItemDefinition> Descenders,
+    IReadOnlyList<HealthSprayDefinition> HealthSprays,
+    IReadOnlyList<FlameSprayDefinition> FlameSprays,
     IReadOnlyDictionary<string, FirearmDefinition> FirearmsByClass,
     IReadOnlyList<string> AmmoTypes,
     BackendItemContent Content)
@@ -77,9 +87,12 @@ internal sealed record ItemDataSources(
             data.Items.ScrapValues, names.Coins.AssetId, menu.Augments.FrameAssetIds, menu.Augments.MaxWeights, menu.Augments.BranchAssetIds, names.AugmentSlotAssetId,
             [.. menu.Shields.Items.Concat(menu.Weapons.Items).Where(row => data.Items.ByAssetId.TryGetValue(row.Description.GameAssetId, out ItemDefinition? item)
                 && item.Category is ItemCategory.Launcher or ItemCategory.Rifle or ItemCategory.Armor)],
-            names.RaiderTool, names.Unarmed, names.SnapHook, names.GrapplingHook, data.Items.HealingItems, data.Items.JumpMines, data.Items.Throwables, data.Items.EmperorBeacons,
+            names.RaiderTool, names.Unarmed, names.SnapHook, names.GrapplingHook, data.Items.HealingItems, data.Items.JumpMines, data.Items.Barricades, data.Items.DeployableZiplines, data.Items.Throwables, data.Items.EmperorBeacons,
             [.. data.BuriedLoot?.Detectors.Where(detector => data.Items.ByTechnicalName.ContainsKey(detector.TechnicalName)) ?? []],
             data.Items.Cameras,
+            [.. data.Items.GadgetItems.Where(gadget => gadget.Descender is not null && data.Items.ByTechnicalName.ContainsKey(gadget.TechnicalName))],
+            [.. data.Items.HealthSprays.Where(spray => data.Items.ByTechnicalName.ContainsKey(spray.TechnicalName))],
+            [.. data.Items.FlameSprays.Where(spray => data.Items.ByTechnicalName.ContainsKey(spray.TechnicalName))],
             data.Items.FirearmsByClass, data.Items.AmmoTypes, content);
     }
 }

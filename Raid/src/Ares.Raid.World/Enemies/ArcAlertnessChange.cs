@@ -110,11 +110,12 @@ public readonly record struct ArcSensing(ArcSense Sense, ulong Player, double? D
 /// <param name="Clock">Raid clock, in seconds.</param>
 public readonly record struct ArcAlertnessChange(int From, int To, ulong FromTarget, ulong ToTarget, ArcSensing Cause, int Awareness, double Clock)
 {
-    /// <summary>The log name of an alertness: <c>idle</c>, <c>alert</c> or <c>combat</c>.</summary>
+    /// <summary>The log name of an alertness: <c>idle</c>, <c>alert</c>, <c>combat</c> or <c>dormant</c>.</summary>
     /// <param name="alertness">The alertness.</param>
     /// <returns>The name.</returns>
     public static string Name(int alertness) => alertness switch
     {
+        ArcAiState.Dormant => "dormant",
         ArcAiState.Idle => "idle",
         ArcAiState.Alert => "alert",
         _ => "combat",

@@ -278,7 +278,7 @@ public sealed class LootSpawnSelectionTests
         Assert.True(counts.SkippedByRoll > 0);
         Assert.Equal(counts.Spawned, counts.SpawnedByLootValue.Values.Sum());
         Assert.True(counts.SpawnedByLootValue[PointOfInterestLootValue.High] > 0);
-        Assert.Equal(counts.Sockets, counts.Spawned + counts.InactiveLayer + counts.NoContainerType + counts.Unsupported + counts.SkippedByRoll + counts.SkippedByGroupCap + counts.SkippedByLimiter);
+        Assert.Equal(counts.Sockets, counts.Spawned + counts.InactiveLayer + counts.NoContainerType + counts.Unsupported + counts.Facing + counts.SkippedByRoll + counts.SkippedByGroupCap + counts.SkippedByLimiter);
     }
 
     // The spawn settings of a copy of the shipped content whose loot-spawn.json has one text replaced.

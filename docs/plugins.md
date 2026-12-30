@@ -280,7 +280,7 @@ The others cost nothing.
 | `OnStarted` | The raid's process starts and has no raid yet. Read and check your settings here. `gameData` has the map, the items, the ARCs |
 | `OnRaidStarted` | The raid begins |
 | `OnTick` | Many times a second, for what your plugin does over time |
-| `CanHurt` | A player is about to hurt another with a shot, a blast or fire, or to knock out a downed one. Answer `true` (also in a ceasefire), `false`, or `null` to leave it to ARES. Nobody asks about players who hurt themselves |
+| `CanHurt` | A player is about to hurt another with a shot, a blast or fire, or to knock out a downed one. Answer `true` (also in a ceasefire), `false`, or `null` to leave it to ARES. Nobody asks about players who hurt themselves. `false` also keeps one from pushing or stunning the other, with a mine for example |
 | `OnPlayerDied` | A player's character died: when, of what, and by whom |
 | `OnArcDamaged` | An ARC took damage, or was destroyed by it |
 | `ResultFor` | A player has left the raid for good, and `OnPlayerDied` has run if they died. Return what your half in Host should know, or `null` |

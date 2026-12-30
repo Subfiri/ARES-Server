@@ -21,13 +21,13 @@ public enum MinePhase
     /// <summary>It jumped and flies.</summary>
     Flying,
 
-    /// <summary>Somebody disarmed it: it only stands there.</summary>
+    /// <summary>Somebody disarmed it: it is gone, and its item lies in its place.</summary>
     Disarmed,
 
     /// <summary>It burst.</summary>
     Burst,
 
-    /// <summary>It is gone without a burst: broken after it was disarmed, or taken away for a newer one.</summary>
+    /// <summary>It was taken away for a newer one.</summary>
     Removed,
 }
 
@@ -38,7 +38,7 @@ public enum MinePhase
 /// <param name="Location">Where it is, in world centimetres.</param>
 /// <param name="Rotation">How it stands.</param>
 /// <param name="PlacedAt">Raid world time it was put down.</param>
-/// <param name="Health">Damage it still takes before it goes off or breaks.</param>
+/// <param name="Health">Damage it still takes before it goes off.</param>
 public sealed record RaidMine(int Index, JumpMineDefinition Mine, RoundShooter Owner, Vector3D Location, Rotator Rotation, double PlacedAt, double Health)
 {
     /// <summary>What it does now.</summary>
@@ -53,11 +53,8 @@ public sealed record RaidMine(int Index, JumpMineDefinition Mine, RoundShooter O
     /// <summary>How long it has flown, in seconds.</summary>
     public double Flown { get; init; }
 
-    /// <summary>Whether it stands there, disarmed or not.</summary>
-    public bool Stands => Phase is MinePhase.Standing or MinePhase.Disarmed;
-
     /// <summary>Whether it is gone.</summary>
-    public bool Gone => Phase is MinePhase.Burst or MinePhase.Removed;
+    public bool Gone => Phase is MinePhase.Disarmed or MinePhase.Burst or MinePhase.Removed;
 }
 
 /// <summary>Somebody a mine may notice: a raider or an ARC.</summary>
@@ -71,8 +68,8 @@ public readonly record struct MineVisitor(long? Player, Vector3D Centre, double 
 /// <summary>
 /// The mines raiders put down in a raid. A mine watches the sphere around it once it is armed. Whoever moves fast enough in
 /// it, is no friend of its owner and is not behind a wall sets it off: a moment later it jumps away from the surface it stands
-/// on, and bursts when its fuse ends or it hits something. Damage sets off a mine as well, armed or not, but only breaks one that
-/// was disarmed. Used on the game loop only.
+/// on, and bursts when its fuse ends or it hits something. Damage sets off a mine as well, armed or not. Used on the game loop
+/// only.
 /// </summary>
 /// <param name="collision">The raid's collision; without, mines hit nothing in their flight.</param>
 /// <param name="rules">The operator's rules.</param>
@@ -108,7 +105,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(placed);
         // One that was set off runs its course, so the raid may have more than that for a moment.
-        if (_live.Count >= rules.Most && (Oldest(MinePhase.Disarmed) ?? Oldest(MinePhase.Standing)) is { } oldest)
+        if (_live.Count >= rules.Most && OldestStanding() is { } oldest)
         {
             End(oldest, MinePhase.Removed, world);
         }
@@ -137,7 +134,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
         }
     }
 
-    /// <summary>Somebody hit a mine. One that is out of health goes off, or breaks if it was disarmed.</summary>
+    /// <summary>Somebody hit a mine. One that is out of health goes off.</summary>
     /// <param name="index">Index of the mine.</param>
     /// <param name="damage">The damage.</param>
     /// <param name="by">User id of the raider.</param>
@@ -146,23 +143,14 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
     public bool Hit(int index, double damage, long by, double world)
     {
         RaidMine mine = _mines[index];
-        if (!mine.Stands || damage <= 0 || (!mine.Mine.Trigger.FriendlyFire && by != mine.Owner.Id && friends(mine.Owner.Id, by)))
+        if (mine.Phase != MinePhase.Standing || damage <= 0 || (!mine.Mine.Trigger.FriendlyFire && by != mine.Owner.Id && friends(mine.Owner.Id, by)))
         {
             return false;
         }
 
         RaidMine hurt = mine with { Health = Math.Max(0, mine.Health - damage) };
         _mines[index] = hurt;
-        if (hurt.Health > 0)
-        {
-            return true;
-        }
-
-        if (hurt.Phase == MinePhase.Disarmed)
-        {
-            End(hurt, MinePhase.Removed, world);
-        }
-        else
+        if (hurt.Health <= 0)
         {
             Trigger(hurt, world);
         }
@@ -170,7 +158,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
         return true;
     }
 
-    /// <summary>Somebody disarms a mine, which then never goes off.</summary>
+    /// <summary>Somebody disarms a mine, which is then gone.</summary>
     /// <param name="index">Index of the mine.</param>
     /// <param name="world">Raid world time.</param>
     /// <returns>Whether they disarmed it; false for one that went off or was disarmed before.</returns>
@@ -182,8 +170,19 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
             return false;
         }
 
-        _mines[index] = mine with { Phase = MinePhase.Disarmed, Since = world };
+        End(mine, MinePhase.Disarmed, world);
         return true;
+    }
+
+    /// <summary>Takes away those that stand in an area.</summary>
+    /// <param name="within">Whether a place is in it.</param>
+    /// <param name="world">Raid world time.</param>
+    public void Clear(Func<Vector3D, bool> within, double world)
+    {
+        foreach (RaidMine mine in (RaidMine[])[.. _live.Select(index => _mines[index]).Where(mine => within(mine.Location))])
+        {
+            End(mine, MinePhase.Removed, world);
+        }
     }
 
     // Whether it matters to a mine who is near it: it watches, or flies, maybe from this tick on.
@@ -292,8 +291,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
         _live.Remove(mine.Index);
     }
 
-    // The oldest mine in a phase that is not gone.
-    private RaidMine? Oldest(MinePhase phase) => _live.Select(index => _mines[index]).FirstOrDefault(mine => mine.Phase == phase);
+    private RaidMine? OldestStanding() => _live.Select(index => _mines[index]).FirstOrDefault(mine => mine.Phase == MinePhase.Standing);
 
     private static Double3 Up(RaidMine mine) => Double3.From(mine.Rotation.Rotate(new Vector3D(0, 0, 1)));
 

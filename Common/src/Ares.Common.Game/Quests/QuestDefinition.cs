@@ -19,6 +19,12 @@ public sealed class QuestDefinition
     /// <summary>The quest's id.</summary>
     public int Id => Description.GameAssetId;
 
+    /// <summary>
+    /// The player never sees the quest: it is accepted as soon as it opens and completed as soon as its goals are done. Other
+    /// quests wait for it, so that they open with something the player does in a raid.
+    /// </summary>
+    public bool IsHidden => Description.Hidden;
+
     /// <summary>Where the goal tree starts: a group, or the only goal.</summary>
     public QuestGoal Root { get; }
 
@@ -149,6 +155,9 @@ public static class QuestParameters
 {
     /// <summary>The item of a <see cref="QuestActionTypes.Deliver"/> or <see cref="QuestActionTypes.Obtain"/> goal, or the weapon a kill needs.</summary>
     public const string Item = "Item";
+
+    /// <summary>The area of a <see cref="QuestActionTypes.VisitPoi"/> goal, or the one another goal has to be done in.</summary>
+    public const string Area = "POIVolume";
 
     internal const string True = "true";
 

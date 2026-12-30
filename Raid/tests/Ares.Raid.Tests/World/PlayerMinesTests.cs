@@ -3,6 +3,7 @@ using Ares.Common.Game.Skills;
 using Ares.Raid.Tests.World.Movement;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Replication;
@@ -69,7 +70,8 @@ public sealed class PlayerMinesTests
 
         RaidMine after = session.Raid.Mines.All[mine.Index];
         Assert.Equal(disarms ? MinePhase.Disarmed : MinePhase.Standing, after.Phase);
-        Assert.Equal(disarms ? 1 : 0, Count(session, session.Raid.MineBunches.InteractionBunch(after with { Phase = MinePhase.Disarmed }, 0)));
+        Assert.Equal(disarms ? 1 : 0, Destroyed(session));
+        Assert.Equal(disarms ? 1 : 0, Left(session).Count);
         if (disarms)
         {
             Assert.Equal(LastInteractionEvent.Succeeded, session.Member.Motion!.Interaction?.Event);
@@ -77,20 +79,54 @@ public sealed class PlayerMinesTests
     }
 
     [Fact]
-    public void A_mine_of_every_kind_can_be_disarmed()
+    public void A_disarmed_mine_of_every_kind_makes_way_for_its_item()
     {
         ScriptedPlayer session = Ready(out uint frame, out double at);
         foreach (JumpMineDefinition kind in TestGameData.Data.Items.JumpMines)
         {
             RaidMine mine = PlaceAt(session, session.Raid.WorldSeconds(at), Self, kind: other => other == kind);
             Run(session, ref frame, ref at, 8);
+            session.Sent.Clear();
             Press(session, ref frame, MineBunches.DisarmInteraction(mine.Index));
             Run(session, ref frame, ref at, Disarmed);
 
+            // The client is told no reason for its end.
             RaidMine after = session.Raid.Mines.All[mine.Index];
+            MineBunches bunches = session.Raid.MineBunches;
             Assert.Equal((kind.TechnicalName, MinePhase.Disarmed), (after.Mine.TechnicalName, after.Phase));
-            Assert.Equal(1, Count(session, session.Raid.MineBunches.InteractionBunch(after, 0)));
+            Assert.Equal((1, 0, 0), (Destroyed(session), Count(session, bunches.EndBunch(after, 0)), Count(session, bunches.EndBunch(after with { Phase = MinePhase.Burst }, 0))));
+
+            WorldPickup left = Left(session)[^1];
+            Assert.Equal((TestGameData.Data.Items.ByTechnicalName[kind.TechnicalName].UsableIndex, 1, 1.0), (left.Item.AssetIndex, left.Item.Amount, left.Item.Durability));
+            Assert.InRange(ArcRoutes.Distance(left.Location, mine.Location), 0, 5);
+            Assert.True(session.Channels.HasPickup(left.Index));
         }
+
+        Assert.Equal(TestGameData.Data.Items.JumpMines.Length, Left(session).Count);
+    }
+
+    [Fact]
+    public void Everybody_near_a_disarmed_mine_sees_its_item_and_the_first_one_to_take_it_has_it()
+    {
+        ScriptedRaiders raid = Pair(out ScriptedPlayer foe);
+        ScriptedPlayer player = raid.First;
+        RaidMine mine = PlaceAt(player, raid.World, Self);
+        raid.Run(2);
+        foe.Sent.Clear();
+        raid.Press(player, MineBunches.DisarmInteraction(mine.Index));
+        raid.Run(JumpMineTrigger.DisarmDuration + 1);
+
+        WorldPickup left = Assert.Single(Left(player));
+        Assert.Equal(1, Destroyed(foe));
+        Assert.True(player.Channels.HasPickup(left.Index));
+        Assert.True(foe.Channels.HasPickup(left.Index));
+
+        HashSet<ushort> item = [left.Item.AssetIndex];
+        int carried = foe.Member.Inventory.Carrying(item);
+        raid.Press(foe, left.Interaction);
+        raid.Run(0.5);
+        Assert.Equal(carried + 1, foe.Member.Inventory.Carrying(item));
+        Assert.NotNull(player.Raid.Pickups.All[left.Index].PickedUpBy);
     }
 
     [Theory]
@@ -185,6 +221,8 @@ public sealed class PlayerMinesTests
         Assert.Equal(MinePhase.Disarmed, foe.Raid.Mines.All[mine.Index].Phase);
         Assert.Equal((LastInteractionEvent.Succeeded, LastInteractionEvent.Failed),
             (foe.Member.Motion!.Interaction?.Event, raid.First.Member.Motion!.Interaction?.Event));
+        raid.Run(1);
+        Assert.Single(Left(foe));
     }
 
     [Fact]
@@ -218,15 +256,15 @@ public sealed class PlayerMinesTests
     }
 
     [Fact]
-    public void A_mine_somebody_disarmed_before_shows_that_from_the_start()
+    public void Of_a_mine_somebody_disarmed_before_a_client_gets_only_the_item()
     {
         ScriptedPlayer session = Ready(out uint frame, out double at);
         RaidMine mine = Place(session, at, Self);
-        Assert.True(session.Raid.Mines.Disarm(mine.Index, session.Raid.WorldSeconds(at)));
-        Run(session, ref frame, ref at, 8);
+        Assert.True(session.Raid.Disarm(mine.Index, Self, session.Raid.WorldSeconds(at)));
+        Run(session, ref frame, ref at, 30);
 
-        MineBunches bunches = session.Raid.MineBunches;
-        Assert.Equal((0, 1), (Count(session, bunches.InteractionBunch(mine, 0)), Count(session, bunches.InteractionBunch(session.Raid.Mines.All[mine.Index], 0))));
+        Assert.DoesNotContain(session.Sent, bunch => bunch.Opened && session.Raid.Channels.Mines.Contains(bunch.Channel));
+        Assert.True(session.Channels.HasPickup(Assert.Single(Left(session)).Index));
     }
 
     [Fact]
@@ -544,6 +582,13 @@ public sealed class PlayerMinesTests
     // The places of a flying mine the client got.
     private static int Moves(ScriptedPlayer session) =>
         session.Sent.Count(bunch => bunch is { Sequence: null, CloseReason: null } && session.Raid.Channels.Mines.Contains(bunch.Channel));
+
+    // The mines the client saw destroyed.
+    private static int Destroyed(ScriptedPlayer session) =>
+        session.Sent.Count(bunch => bunch.CloseReason == Bunches.Destroyed && session.Raid.Channels.Mines.Contains(bunch.Channel));
+
+    // The items disarmed mines left, oldest first.
+    private static List<WorldPickup> Left(ScriptedPlayer session) => [.. session.Raid.Pickups.All.Where(pickup => pickup.Left)];
 
     // Bunches the client got with this content, on whatever channel.
     private static int Count(ScriptedPlayer session, ChannelBunch expected) => session.Sent.Count(bunch => Alike(bunch, expected));

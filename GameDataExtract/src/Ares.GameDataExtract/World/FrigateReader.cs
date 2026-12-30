@@ -34,9 +34,19 @@ internal sealed class FrigateReader(MapRuleSources sources, SceneResolver scenes
             return null;
         }
 
-        string level = sources.Members(actor, FrigateMembers.Level).Get<SoftObjectPath>(FrigateMembers.Level).PackageName;
+        CookedPackage level = sources.Load(sources.Members(actor, FrigateMembers.Level).Get<SoftObjectPath>(FrigateMembers.Level).PackageName);
         ExportRef descent = sources.Asset(actor, FrigateMembers.Descent);
-        return new FrigateArrival(level, Ship(sources, sources.Load(level)), descent.Path, DescentSeconds(sources, descent));
+        ZenExport ship = Ship(sources, level);
+        ExportRef places = SpawnComponent(sources, level, ship);
+        FrigateDevices devices = new FrigateDeviceReader(sources, level).Read(places);
+        return new FrigateArrival(level.Name, ship.Name, descent.Path, DescentSeconds(sources, descent), CannonMount: CannonMount(sources, places))
+        {
+            Winds = FrigateWindReader.Read(sources, level),
+            CloudHole = FrigateCloudReader.Read(sources, descent, Parts(sources, descent)),
+            Devices = devices,
+            Containers = FrigateContainerReader.Read(sources, level),
+            Doors = FrigateDoorReader.Read(sources, level, devices.Relay?.GivesPower ?? []),
+        };
     }
 
     /// <summary>Reads the places in <paramref name="package"/>, the level of <paramref name="cell"/>.</summary>
@@ -68,9 +78,28 @@ internal sealed class FrigateReader(MapRuleSources sources, SceneResolver scenes
     public ImmutableArray<FrigatePose> Build() =>
         [.. _poses.OrderBy(pose => pose.Cell, StringComparer.Ordinal).ThenBy(pose => pose.Actor, StringComparer.Ordinal)];
 
-    // The name of the ship's actor in its level. It must be at the level's origin: clients put the level where the ship comes
-    // down, and one that joins later never sees the ship moved there on its own.
-    private static string Ship(MapRuleSources sources, CookedPackage level)
+    // The ship's component that knows the places aboard and what is attached to the ship.
+    private static ExportRef SpawnComponent(MapRuleSources sources, CookedPackage level, ZenExport ship) =>
+        new(level, level.Exports.FirstOrDefault(export => export.Outer.Kind == PackageObjectKind.Export && export.Outer.ExportIndex == ship.Index
+                && sources.Packages.ScriptPath(export.Class) == FrigateMembers.SpawnComponentClass)
+            ?? throw new InvalidDataException($"The ship of {level.Name} knows no places aboard"));
+
+    // Where the ship's cannon hangs, from the ship: the one place aboard with its tag.
+    private static Transform CannonMount(MapRuleSources sources, ExportRef component)
+    {
+        PropertyBag[] places =
+        [
+            .. sources.Members(component, FrigateMembers.SpawnPlaces).Get<object[]>(FrigateMembers.SpawnPlaces).Cast<PropertyBag>()
+                .Where(place => place.Get(FrigateMembers.SpawnPlaceTag, CookedPackage.NoneName) == FrigateMembers.CannonTag),
+        ];
+        return places is [var only]
+            ? TransformMath.Read(only.Get<PropertyBag>(FrigateMembers.SpawnPlaceTransform))
+            : throw new InvalidDataException($"The ship of {component.Package.Name} has {places.Length} places for its cannon");
+    }
+
+    // The ship's actor in its level. It must be at the level's origin: clients put the level where the ship comes down, and
+    // one that joins later never sees the ship moved there on its own.
+    private static ZenExport Ship(MapRuleSources sources, CookedPackage level)
     {
         ZenExport[] ships = [.. PlacedActors.Actors(level).Where(actor => actor.Class.Kind == PackageObjectKind.PackageImport
             && sources.NativeClassOf(level, actor.Class, level.Name) == FrigateMembers.ShipClass)];
@@ -83,7 +112,7 @@ internal sealed class FrigateReader(MapRuleSources sources, SceneResolver scenes
         Transform place = new ComponentReader(sources.Packages).Scenes.WorldTransform(level, root);
         Rotator rotation = TransformMath.ToRotator(place.Rotation);
         return place.Translation == default && Math.Abs(rotation.Pitch) + Math.Abs(rotation.Yaw) + Math.Abs(rotation.Roll) <= MaxTurn
-            ? ships[0].Name
+            ? ships[0]
             : throw new InvalidDataException($"The ship of {level.Name} is at {place.Translation} with rotation {rotation}, not at the level's origin");
     }
 
@@ -91,15 +120,23 @@ internal sealed class FrigateReader(MapRuleSources sources, SceneResolver scenes
     /// <exception cref="InvalidDataException">The class has no parts, one without a curve, or takes no time.</exception>
     internal static double DescentSeconds(MapRuleSources sources, ExportRef descent)
     {
+        double seconds = Parts(sources, descent).Sum(curve => (double)CurveKeyReader.LatestKeyTime(curve.Package, curve.Export, AnimationFormats.TranslateRotateCurveTrailer));
+        return seconds > 0 ? seconds : throw new InvalidDataException($"{descent.Path} lasts {seconds} s");
+    }
+
+    // The curves of the parts of the way down, in order.
+    private static IReadOnlyList<ExportRef> Parts(MapRuleSources sources, ExportRef descent)
+    {
         ExportRef defaults = sources.Export(descent.Package.Name, $".Default__{descent.Export.Name}");
         (PropertyBag bag, CookedPackage package) = sources.Nearest(defaults, FrigateMembers.Stages) ?? throw new InvalidDataException($"{descent.Path} has no {FrigateMembers.Stages}");
-        double seconds = bag.Get<object[]>(FrigateMembers.Stages).Cast<PropertyBag>().Sum(stage =>
-        {
-            ObjectReference reference = stage.Get<PropertyBag>(FrigateMembers.Motion).Get<ObjectReference>(FrigateMembers.MotionCurve);
-            ExportRef curve = sources.Packages.Reference(package, reference.Value) ?? throw new InvalidDataException($"{descent.Path}: a part of the descent has no curve");
-            return (double)CurveKeyReader.LatestKeyTime(curve.Package, curve.Export, AnimationFormats.TranslateRotateCurveTrailer);
-        });
-        return seconds > 0 ? seconds : throw new InvalidDataException($"{descent.Path} lasts {seconds} s");
+        return
+        [
+            .. bag.Get<object[]>(FrigateMembers.Stages).Cast<PropertyBag>().Select(stage =>
+            {
+                ObjectReference reference = stage.Get<PropertyBag>(FrigateMembers.Motion).Get<ObjectReference>(FrigateMembers.MotionCurve);
+                return sources.Packages.Reference(package, reference.Value) ?? throw new InvalidDataException($"{descent.Path}: a part of the descent has no curve");
+            }),
+        ];
     }
 
     private bool IsPose(CookedPackage package, PackageObjectIndex index) =>

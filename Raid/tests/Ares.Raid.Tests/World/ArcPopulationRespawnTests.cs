@@ -30,6 +30,19 @@ public sealed class ArcPopulationRespawnTests
     }
 
     [Fact]
+    public void The_log_tells_new_arcs_from_those_that_came_back_and_how_long_they_were_gone()
+    {
+        ArcPopulationRaid raid = Filled(Profile with { AirStrike = Strike }, 1);
+        raid.KillAll();
+        raid.Run(156 + ArrivalSeconds);
+
+        string[] spawned = [.. raid.Arcs.DamageEvents.Where(entry => entry.Name == ArcPopulation.SpawnedEventName).Select(entry => entry.Entry)];
+        Assert.Equal(2, spawned.Length);
+        Assert.StartsWith($"arc #0 {raid.Arcs.All[0].Class.Name} new at ", spawned[0], StringComparison.Ordinal);
+        Assert.Matches($@"^arc #1 {raid.Arcs.All[0].Class.Name} back after 15\d\.\d s at ", spawned[1]);
+    }
+
+    [Fact]
     public void Members_of_a_group_that_comes_back_arrive_one_after_the_other()
     {
         ArcPopulationRaid raid = Filled(Profile with { AirStrike = Strike with { MemberMinSeconds = 2, MemberMaxSeconds = 2 } }, 3);

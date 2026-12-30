@@ -71,7 +71,7 @@ public static class LeaperArc
             new PendulumVariable(8, 47, 1, ArcCombatRecord.DescriptorId, []),
         ]),
         ArcAttributeSets.OnePartSet,
-        30000,
+        60000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal))
     {
         GroundAgent = GroundAgents.Medium,

@@ -197,6 +197,9 @@ internal sealed class ScriptedPlayer
     public void AcknowledgeSent(bool received = true) =>
         Channels.Acknowledge(Io, new NotificationHeader(1, (_packet - 1) & PacketSequence.Mask, [received ? uint.MaxValue : 0]));
 
+    // The client got everything but the last packet.
+    public void AcknowledgeAllButLast() => Channels.Acknowledge(Io, new NotificationHeader(1, (_packet - 1) & PacketSequence.Mask, [uint.MaxValue - 1]));
+
     public void Flush(string label)
     {
         Trace.Add($"# {label}");

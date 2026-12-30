@@ -39,11 +39,14 @@ public sealed class ScrappyFeedingTests : IDisposable
         Assert.Equal(1, Quantity(ItemTechnicalNames.Wires));
 
         ExtractAfterAMinute();
+        long ducks = Quantity(ItemTechnicalNames.RubberDuck);
         ItemChanges collected = Assert.IsType<ClaimRoundCraftingOffersResponse>(_store.CollectScrappy(DateTimeOffset.UnixEpoch).Body).Changeset.Items;
 
+        // Five it found, two for the food, and the food's extra.
         Assert.Empty(collected.Created);
-        Assert.Equal(1 + 5 + 2, Assert.Single(collected.Updated).Amount);
-        Assert.Equal(1 + 5 + 2, Quantity(ItemTechnicalNames.MetalParts));
+        Assert.Equal([(SyntheticHost.Asset(ItemTechnicalNames.MetalParts), 1L + 5 + 2), (SyntheticHost.Asset(ItemTechnicalNames.RubberDuck), ducks + 1)],
+            collected.Updated.Select(item => (item.GameAssetId, item.Amount)).OrderByDescending(item => item.Amount));
+        Assert.Equal((1 + 5 + 2, ducks + 1), (Quantity(ItemTechnicalNames.MetalParts), Quantity(ItemTechnicalNames.RubberDuck)));
         Assert.Empty(_store.Inventory.Scrappy!.Food);
     }
 

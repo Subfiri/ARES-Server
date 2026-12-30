@@ -8,11 +8,13 @@ namespace Ares.GameDataExtract.Items;
 /// <summary>
 /// Reads the gadget items of the catalogue (<see cref="GadgetItemDefinition"/>): every item whose class derives from
 /// <c>UGadgetItem</c>, with its <c>ActivationCost</c>, <c>ContinuousCost</c>, <c>GrantedAbility</c>, activation
-/// delay/cost flags, and <c>UGameplayAbilityItem</c> stop/cancel flags.
+/// delay/cost flags, and <c>UGameplayAbilityItem</c> stop/cancel flags, or what its script class sets where its chain
+/// stores none (<see cref="GadgetItemDefaults"/>). A Powered Descender comes with its thrust and wear (<see cref="PoweredDescender"/>).
 /// </summary>
 internal static class GadgetItemReader
 {
     private const string GadgetScriptClass = "UGadgetItem";
+    private const string DataAssetScript = "UItemDataAsset";
     private const string ActivationCostMember = "ActivationCost";
     private const string ContinuousCostMember = "ContinuousCost";
     private const string GrantedAbilityMember = "GrantedAbility";
@@ -22,35 +24,73 @@ internal static class GadgetItemReader
     private const string AutoConsumeActivationCostMember = "bShouldAutomaticallyConsumeActivationCost";
     private const string CancelAbilityOnStopUseMember = "bCancelAbilityOnStopUse";
     private const string StopUsingItemWhenAbilityEndsMember = "bStopUsingItemWhenAbilityEnds";
-    private const double DefaultActivationCost = 50;
-    private const double DefaultContinuousCost = 10;
-    private const double DefaultActivationDelay = 0.35;
 
     /// <summary>Every gadget item of the catalogue, ordered by technical name (ordinal).</summary>
-    /// <exception cref="InvalidDataException">A class default object or its granted ability class cannot be read.</exception>
-    public static ImmutableArray<GadgetItemDefinition> Read(ItemSources sources, ItemClasses classes, IEnumerable<ItemAsset> items)
-    {
-        return [.. items
-            .Where(item => sources.Derives(item.Class.ScriptClass, GadgetScriptClass))
+    /// <exception cref="InvalidDataException">
+    /// A class default object or its granted ability class cannot be read, or the defaults of a gadget's script class are unknown.
+    /// </exception>
+    public static ImmutableArray<GadgetItemDefinition> Read(ItemSources sources, ItemClasses classes, IEnumerable<ItemAsset> items) =>
+    [
+        .. items.Where(item => sources.Derives(item.Class.ScriptClass, GadgetScriptClass))
             .OrderBy(item => item.Row.TechnicalName, StringComparer.Ordinal)
             .Select(item =>
             {
                 PropertyBag values = classes.Defaults(item.Class);
-                string script = item.Class.ScriptClass;
-                return new GadgetItemDefinition(
-                    item.Row.TechnicalName,
-                    item.Class.Path,
-                    sources.Number(values, script, ActivationCostMember, DefaultActivationCost),
-                    sources.Number(values, script, ContinuousCostMember, DefaultContinuousCost),
-                    GrantedAbility(sources, item.Class),
-                    sources.Flag(values, script, UseDynamicActivationCostMember, false),
-                    sources.Flag(values, script, UseActivationDelayMember, false),
-                    // The delay gates the drain whatever the flag says; the flag only moves the switch-on cost to its end.
-                    sources.Number(values, script, ActivationDelayMember, DefaultActivationDelay),
-                    sources.Flag(values, script, AutoConsumeActivationCostMember, true),
-                    sources.Flag(values, script, CancelAbilityOnStopUseMember, false),
-                    sources.Flag(values, script, StopUsingItemWhenAbilityEndsMember, true));
-            })];
+                return Definition(sources, item.Row.TechnicalName, item.Class.Path, item.Class.ScriptClass, values, GrantedAbility(sources, item.Class)) with
+                {
+                    Descender = item.Class.ScriptClass == PoweredDescender.ScriptClass ? Descender(sources, values, item.Values) : null,
+                };
+            }),
+    ];
+
+    /// <summary>What a Powered Descender does while it is used.</summary>
+    /// <param name="sources">The item sources.</param>
+    /// <param name="values">The resolved class default object of its item class.</param>
+    /// <param name="asset">The members of its item asset.</param>
+    /// <exception cref="InvalidDataException">A member holds a value of the wrong type.</exception>
+    public static PoweredDescender Descender(ItemSources sources, PropertyBag values, PropertyBag asset)
+    {
+        PoweredDescender defaults = PoweredDescender.Default;
+        return new PoweredDescender(
+            Number("BaseUpwardsVelocity", defaults.UpwardsAcceleration),
+            Number("MaxUpwardsVelocity", defaults.MaxUpwardsAcceleration),
+            Number("UpwardsVelocityIncrement", defaults.UpwardsAccelerationPerSecond),
+            Number("SlowRampVelocityThreshold", defaults.SlowFallVelocity),
+            Number("SlowRampMultiplier", defaults.SlowFallShare),
+            Number("SidewaysVelocityIncrement", defaults.SidewaysAcceleration),
+            sources.Number(asset, DataAssetScript, "DurabilityConsumedPerSecondWhileUsed", defaults.WearPerSecond));
+
+        double Number(string member, double fallback) => sources.Number(values, PoweredDescender.ScriptClass, member, fallback);
+    }
+
+    /// <summary>
+    /// A gadget from the resolved class default object <paramref name="values"/> of its item class and the class path of the
+    /// ability it grants.
+    /// </summary>
+    /// <exception cref="InvalidDataException">
+    /// A member holds a value of the wrong type, or the defaults of <paramref name="scriptClass"/> are unknown: the install does
+    /// not say what a script class sets, so its parent's values could be wrong for it.
+    /// </exception>
+    public static GadgetItemDefinition Definition(ItemSources sources, string technicalName, string itemClass, string scriptClass, PropertyBag values, string? grantedAbility)
+    {
+        if (!GadgetItemDefaults.ByScriptClass.TryGetValue(scriptClass, out GadgetClassDefaults? defaults))
+        {
+            throw new InvalidDataException($"{itemClass}: the defaults of gadget script class {scriptClass} are not known");
+        }
+
+        return new GadgetItemDefinition(
+            technicalName,
+            itemClass,
+            sources.Number(values, scriptClass, ActivationCostMember, defaults.ActivationCost),
+            sources.Number(values, scriptClass, ContinuousCostMember, defaults.ContinuousCost),
+            grantedAbility,
+            sources.Flag(values, scriptClass, UseDynamicActivationCostMember, GadgetItemDefaults.UseDynamicActivationCost),
+            sources.Flag(values, scriptClass, UseActivationDelayMember, defaults.UseActivationDelay),
+            // The delay gates the drain whatever the flag says; the flag only moves the switch-on cost to its end.
+            sources.Number(values, scriptClass, ActivationDelayMember, GadgetItemDefaults.ActivationDelay),
+            sources.Flag(values, scriptClass, AutoConsumeActivationCostMember, defaults.ShouldAutomaticallyConsumeActivationCost),
+            sources.Flag(values, scriptClass, CancelAbilityOnStopUseMember, GadgetItemDefaults.CancelAbilityOnStopUse),
+            sources.Flag(values, scriptClass, StopUsingItemWhenAbilityEndsMember, GadgetItemDefaults.StopUsingItemWhenAbilityEnds));
     }
 
     /// <summary>

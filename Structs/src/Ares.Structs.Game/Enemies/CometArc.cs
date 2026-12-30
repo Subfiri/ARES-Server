@@ -27,7 +27,7 @@ public static class CometArc
     /// <summary>Slot of its animations (<see cref="ArcAnimations"/>), by the indexes below.</summary>
     public const int AnimationsSlot = 6;
 
-    /// <summary>Slot of its transform (<see cref="ArcGroundTransform"/>).</summary>
+    /// <summary>Slot of its transform (<see cref="ArcHeadTransform"/>).</summary>
     public const int TransformSlot = 7;
 
     /// <summary>Slot of its explosions (<see cref="ArcExplosions"/>).</summary>
@@ -56,11 +56,11 @@ public static class CometArc
             new PendulumVariable(4, 18, 1, ArcAiState.DescriptorId, []),
             new PendulumVariable(5, 19, 1, 25, []),
             new PendulumVariable(AnimationsSlot, 20, 1, ArcAnimations.DescriptorId, ArcAnimations.Unplayed(AnimationCount).Values()),
-            new PendulumVariable(TransformSlot, 21, 1, ArcGroundTransform.DescriptorId, []),
+            new PendulumVariable(TransformSlot, 21, 1, ArcHeadTransform.DescriptorId, []),
             new PendulumVariable(ExplosionsSlot, 22, 1, ArcExplosions.DescriptorId, []),
         ]),
         ArcAttributeSets.OnePartSet,
-        30000,
+        20000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [CometAbilities.SelfDestructStateMachineClass] = CometAbilities.SelfDestruct })
     {
         TurretAimKind = 0,

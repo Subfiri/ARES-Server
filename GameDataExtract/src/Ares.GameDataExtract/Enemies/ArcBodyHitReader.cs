@@ -25,6 +25,9 @@ internal sealed class ArcBodyHitReader
     private const byte PhysicsOnly = 2;
     private const byte QueryAndPhysics = 3;
 
+    // Engine value: the shape stops traces alone.
+    private const byte QueryOnly = 1;
+
     private static readonly Transform s_inPlace = new(Quaternion.Identity, default, new Vector3D(1, 1, 1));
 
     private readonly ItemSources _sources;
@@ -83,8 +86,10 @@ internal sealed class ArcBodyHitReader
 
     /// <summary>The corners of the shapes of a physics body that stop other bodies, in the space of its bone. A round one counts as the box around it.</summary>
     /// <param name="body">The body.</param>
+    /// <param name="every">Whether to take the shapes that stop no body as well.</param>
+    /// <param name="traced">Whether to take the shapes that stop traces, such as those of shots, instead of the ones that stop bodies.</param>
     /// <returns>The corners of each shape.</returns>
-    public static IEnumerable<Vector3D[]> Shapes(PropertyBag body)
+    public static IEnumerable<Vector3D[]> Shapes(PropertyBag body, bool every = false, bool traced = false)
     {
         PropertyBag? all = body.Get<PropertyBag?>("AggGeom", null);
         return
@@ -98,7 +103,7 @@ internal sealed class ArcBodyHitReader
         static double Number(PropertyBag shape, string member) => ArcDamageModelReader.Number(shape, member, 1);
 
         IEnumerable<PropertyBag> Of(string kind) => (all?.Get<object[]>(kind, []) ?? []).Cast<PropertyBag>()
-            .Where(static shape => shape.Get("CollisionEnabled", QueryAndPhysics) is PhysicsOnly or QueryAndPhysics);
+            .Where(shape => every || (shape.Get("CollisionEnabled", QueryAndPhysics) is var enabled && (enabled == QueryAndPhysics || enabled == (traced ? QueryOnly : PhysicsOnly))));
     }
 
     // The corners of a convex shape.

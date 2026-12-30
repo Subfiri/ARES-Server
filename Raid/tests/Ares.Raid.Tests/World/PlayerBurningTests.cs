@@ -54,6 +54,16 @@ public sealed class PlayerBurningTests
     }
 
     [Fact]
+    public void A_burn_that_says_so_also_executes_as_it_is_applied()
+    {
+        PlayerBurning burning = Burning(out _);
+        Assert.True(burning.Apply(FlameSpraysTests.Spray.Burn, Source(), 10));
+        Assert.Equal([1.3], Executed(burning, 10));
+        Assert.Empty(Executed(burning, 10.05));
+        Assert.Equal(10, Executed(burning, 11).Count);
+    }
+
+    [Fact]
     public void Dying_and_leaving_put_the_burns_out()
     {
         PlayerBurning burning = Burning(out PlayerVitals vitals);

@@ -25,7 +25,7 @@ public sealed class RaidResultTests : IAsyncLifetime
         JsonElement items = await HostHarness.Json(await _host.Get("/v1/pioneer/inventory", bearer));
 
         Assert.Null(store.ReservedTicketId);
-        Assert.Equal(1, store.Inventory.RaidsPlayed);
+        Assert.Equal((1, 1), (store.Inventory.RaidsPlayed, store.Inventory.RaidsExtracted));
         Assert.Equal(store.Snapshot.Items.Count, items.GetProperty("items").GetArrayLength());
         Assert.Equal(result.Items[1].Item.InstanceId, Assert.Single(store.Inventory.Loadout.Backpack.Items).InstanceId);
         AllocationSettleRequest settled = _host.Raid.Settled[0];
@@ -49,6 +49,7 @@ public sealed class RaidResultTests : IAsyncLifetime
         Assert.Equal(augment, store.Inventory.Loadout.Augment);
         Assert.Empty(store.Inventory.Loadout.Backpack.Items);
         Assert.Equal(experience + 120, store.Inventory.Experience);
+        Assert.Equal((1, 0), (store.Inventory.RaidsPlayed, store.Inventory.KnownRaidsExtracted));
         Assert.Equal([TestDatabase.UserId], _host.Raid.Settled[0].UserIds);
         string line = Assert.Single(_host.Log.Split('\n'), entry => entry.Contains("returned_loadout_after_server_error", StringComparison.Ordinal));
         Assert.Equal(TestDatabase.UserId, JsonDocument.Parse(line).RootElement.GetProperty("player").GetInt64());
@@ -96,12 +97,7 @@ public sealed class RaidResultTests : IAsyncLifetime
         Assert.Null(store.ReservedTicketId);
         long revision = store.Inventory.Revision;
 
-        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        while (_host.Raid.Settled.Count == 0)
-        {
-            await Task.Delay(50, timeout.Token);
-        }
+        await Waiting.Until(() => _host.Raid.Settled.Count > 0);
 
         Assert.Equal(revision, store.Inventory.Revision);
         Assert.Equal(ticket, _host.Raid.Settled[0].TicketId);

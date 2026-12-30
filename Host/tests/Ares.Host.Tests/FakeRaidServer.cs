@@ -34,6 +34,9 @@ internal sealed class FakeRaidServer : IAllocationService, IAdminService, IAsync
     /// <summary>While false, reservations answer 503 as from a server still starting.</summary>
     public bool Ready { get; set; } = true;
 
+    /// <summary>How many new tickets are still reserved, but answered like a server that takes longer than Host waits.</summary>
+    public int LateAnswers { get; set; }
+
     /// <summary>Most tickets the raid takes; further reservations answer 409.</summary>
     public int MaxPlayers { get; set; } = int.MaxValue;
 
@@ -101,9 +104,13 @@ internal sealed class FakeRaidServer : IAllocationService, IAdminService, IAsync
                 return AllocationResult.Failure(StatusCodes.Status503ServiceUnavailable, "starting");
             }
 
+            LoadoutReceipt[]? receipts = request.Loadouts?.Select(InventorySnapshots.Receipt).ToArray();
             if (_allocations.TryGetValue(request.TicketId, out Allocation? existing))
             {
-                return AllocationResult.Success(existing);
+                // Like a real Raid server, which keeps a ticket's players with what they brought.
+                return (existing.Loadouts ?? []).SequenceEqual(receipts ?? [])
+                    ? AllocationResult.Success(existing)
+                    : AllocationResult.Failure(StatusCodes.Status409Conflict, "session_allocation_conflict");
             }
 
             if (_allocations.Values.Sum(existingAllocation => existingAllocation.PartyMemberIds.Count) > MaxPlayers - request.PartyMemberIds.Count)
@@ -115,9 +122,15 @@ internal sealed class FakeRaidServer : IAllocationService, IAdminService, IAsync
                 AllocationStates.Available, ServerInitializationStates.Ready, 2,
                 new GameServerEndpoint("raid", "127.0.0.1", 7777, "", false, "LOCAL"),
                 [.. request.PartyMemberIds.Select(id => new PlayerRoute(id, Convert.ToBase64String(BitConverter.GetBytes(id).Concat(new byte[8]).ToArray())))],
-                request.Loadouts?.Select(InventorySnapshots.Receipt).ToArray());
+                receipts);
             _allocations[request.TicketId] = allocation;
-            return AllocationResult.Success(allocation);
+            if (LateAnswers == 0)
+            {
+                return AllocationResult.Success(allocation);
+            }
+
+            LateAnswers--;
+            return AllocationResult.Failure(StatusCodes.Status503ServiceUnavailable, "late");
         }
     }
 

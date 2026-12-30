@@ -34,6 +34,20 @@ public readonly record struct DeployPlacement(Vector3D Location, Rotator Rotatio
         ArgumentNullException.ThrowIfNull(collision);
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(characters);
+        return Aimed(collision, eyes, aim, rules) is { } aimed && aimed.Place.Free(collision, eyes, rules.Range, height, characters)
+            && (aimed.Ahead || aimed.Place.Seen(collision, eyes, height))
+            ? aimed.Place
+            : null;
+    }
+
+    /// <summary>The place a raider aims at, whether or not there is room for the item.</summary>
+    /// <param name="collision">The raid's collision.</param>
+    /// <param name="eyes">Where the raider looks from.</param>
+    /// <param name="aim">Where the raider looks to.</param>
+    /// <param name="rules">The item's rules.</param>
+    /// <returns>The place, the surface there, and whether they look right at it instead of above it; null when nothing is there to stand on.</returns>
+    internal static (DeployPlacement Place, CollisionHit Surface, bool Ahead)? Aimed(CollisionWorld collision, Vector3D eyes, Rotator aim, DeployPlacementRules rules)
+    {
         Double3 from = Double3.From(eyes);
         Double3 end = from + Reach(Double3.From(aim.Rotate(new Vector3D(1, 0, 0))), rules.Range);
         CollisionHit? ahead = Trace(collision, from, end, CollisionComplexity.Simple);
@@ -46,10 +60,8 @@ public readonly record struct DeployPlacement(Vector3D Location, Rotator Rotatio
         }
 
         Double3 normal = Double3.From(surface.Normal).Normalized();
-        Double3 up = rules.AlignToSurface ? normal : ArcHoverMath.Up;
         Double3 place = Double3.From(surface.Point) + (normal * rules.SurfaceOffset);
-        DeployPlacement placement = new(place.ToVector3D(), Facing(rules, normal, aim));
-        return placement.Free(collision, eyes, rules.Range, height, characters) && (ahead is not null || Seen(collision, from, place, up, height)) ? placement : null;
+        return (new DeployPlacement(place.ToVector3D(), Facing(rules, normal, aim)), surface, ahead is not null);
     }
 
     /// <summary>
@@ -70,11 +82,14 @@ public readonly record struct DeployPlacement(Vector3D Location, Rotator Rotatio
         return Free(collision, eyes, rules.Range + DeployPlacementRules.WhileDeployingLeeway, height, characters);
     }
 
+    // Which way is up for what stands there.
+    private Double3 Up => Double3.From(Rotation.Rotate(new Vector3D(0, 0, 1)));
+
     // In reach, with room above it and no character on it.
-    private bool Free(CollisionWorld collision, Vector3D eyes, double range, double height, IEnumerable<Vector3D> characters)
+    internal bool Free(CollisionWorld collision, Vector3D eyes, double range, double height, IEnumerable<Vector3D> characters)
     {
         Double3 place = Double3.From(Location);
-        Double3 up = Double3.From(Rotation.Rotate(new Vector3D(0, 0, 1)));
+        Double3 up = Up;
         return Distance(Double3.From(eyes), place) <= range + Tolerance
             && Trace(collision, place + up, place + (up * Math.Max(2, height)), CollisionComplexity.Simple) is null
             && !characters.Any(middle => InCharacter(place, Double3.From(middle)));
@@ -101,9 +116,13 @@ public readonly record struct DeployPlacement(Vector3D Location, Rotator Rotatio
     }
 
     // A floor below the end of the reach has to be in sight: the foot of the object or its middle.
-    private static bool Seen(CollisionWorld collision, Double3 eyes, Double3 place, Double3 up, double height) =>
-        Trace(collision, eyes, place + (up * Tolerance), CollisionComplexity.Complex) is null
-        || Trace(collision, eyes, place + (up * (height / 2)), CollisionComplexity.Complex) is null;
+    internal bool Seen(CollisionWorld collision, Vector3D eyes, double height)
+    {
+        Double3 from = Double3.From(eyes);
+        Double3 place = Double3.From(Location);
+        return Trace(collision, from, place + (Up * Tolerance), CollisionComplexity.Complex) is null
+            || Trace(collision, from, place + (Up * (height / 2)), CollisionComplexity.Complex) is null;
+    }
 
     private static bool InCharacter(Double3 place, Double3 middle)
     {
@@ -112,7 +131,8 @@ public readonly record struct DeployPlacement(Vector3D Location, Rotator Rotatio
         return (place - (middle + new Double3(0, 0, along))).Length() < body.Radius + DeployPlacementRules.CharacterClearance;
     }
 
-    private static CollisionHit? Trace(CollisionWorld collision, Double3 from, Double3 to, CollisionComplexity complexity)
+    // The first thing in sight on a straight way.
+    internal static CollisionHit? Trace(CollisionWorld collision, Double3 from, Double3 to, CollisionComplexity complexity)
     {
         Vector3 way = (to - from).ToVector3();
         return collision.Raycast(from.ToVector3D(), way, (to - from).Length(), CollisionChannel.Visibility, complexity);

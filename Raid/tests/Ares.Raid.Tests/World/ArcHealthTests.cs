@@ -85,7 +85,7 @@ public sealed class ArcHealthTests
         (ArcDamageEntry thruster, ArcDamageEntry frame) = (written[0], written[1]);
         // The thruster takes 40 x 1.001 x 1.2 = 48.048 and loses its 30; the frame takes the whole 48.048.
         Assert.Equal((ArcDamageSamples.ThrusterLeftFront, 0.0, -1.0, -30.0), (thruster.AffectedPartId, thruster.CurrentHealth, thruster.HealthChangeShare, thruster.HealthChange));
-        Assert.Equal((true, ArcDamageSeverity.Effective, ArcDamageReason.Destroyed, (byte)1), (thruster.FromOriginalSource, thruster.Severity, thruster.Reason, thruster.UnknownCounter));
+        Assert.Equal((true, ArcDamageSeverity.Effective, ArcDamageReason.Destroyed, (byte)1), (thruster.FromOriginalSource, thruster.Severity, thruster.Reason, thruster.ReplicationCounter));
         Assert.Equal((ArcDamageSamples.Frame, false, ArcDamageSeverity.Normal, ArcDamageReason.Damaged), (frame.AffectedPartId, frame.FromOriginalSource, frame.Severity, frame.Reason));
         Assert.Equal(-48.048, frame.HealthChange, Precision);
         Assert.Equal((110 - 48.048) / 110, frame.CurrentHealth, Precision);
@@ -110,7 +110,7 @@ public sealed class ArcHealthTests
         Assert.Equal(ArcLife.Dead, health.Life);
         Assert.Equal([ArcDamageSamples.ThrusterLeftFront, ArcDamageSamples.Frame, ArcDamageSamples.ThrusterLeftRear], health.Table.Entries.Select(entry => (int)entry.AffectedPartId));
         ArcDamageEntry frame = health.Table.Entries[1];
-        Assert.Equal((ArcDamageReason.Destroyed, 0.0, (byte)2, ArcDamageEntry.EventIdFlag | 2), (frame.Reason, frame.CurrentHealth, frame.UnknownCounter, frame.EventId));
+        Assert.Equal((ArcDamageReason.Destroyed, 0.0, (byte)2, ArcDamageEntry.EventIdFlag | 2), (frame.Reason, frame.CurrentHealth, frame.ReplicationCounter, frame.EventId));
         Assert.Equal(-(110 - 57.6), frame.HealthChange, Precision);
         Assert.DoesNotContain(health.Table.Entries, entry => entry.Reason == ArcDamageReason.GroupDestroyed);
     }
@@ -154,11 +154,30 @@ public sealed class ArcHealthTests
 
         // The armor first, then the frame it passed damage to; both entries are the second event, each part's second change.
         Assert.Equal([ArcDamageSamples.ArmorLeft, ArcDamageSamples.Frame], health.Table.Entries.Select(entry => (int)entry.AffectedPartId));
-        Assert.Equal((ArcDamageEntry.EventIdFlag | 2, (byte)2, true), (health.Table.Entries[0].EventId, health.Table.Entries[0].UnknownCounter, health.Table.Entries[0].FromOriginalSource));
-        Assert.Equal((ArcDamageEntry.EventIdFlag | 2, (byte)2, false), (health.Table.Entries[1].EventId, health.Table.Entries[1].UnknownCounter, health.Table.Entries[1].FromOriginalSource));
+        Assert.Equal((ArcDamageEntry.EventIdFlag | 2, (byte)2, true), (health.Table.Entries[0].EventId, health.Table.Entries[0].ReplicationCounter, health.Table.Entries[0].FromOriginalSource));
+        Assert.Equal((ArcDamageEntry.EventIdFlag | 2, (byte)2, false), (health.Table.Entries[1].EventId, health.Table.Entries[1].ReplicationCounter, health.Table.Entries[1].FromOriginalSource));
         Assert.Equal(110 - (2 * 40.04), health.FrameHealth, Precision);
         Assert.Equal(ArcLife.Alive, health.Life);
         Assert.Empty(health.Apply(ArcDamageOutcome.None, Event(3)));
+    }
+
+    [Fact]
+    public void Every_change_of_a_part_gets_another_number_than_the_one_before_however_many_there_are()
+    {
+        ArcDamageModel wasp = ArcDamageSamples.Wasp;
+        ArcHealth health = new(wasp with { Parts = [.. wasp.Parts.Select(part => part with { MaxHealth = 100000 })] });
+        List<byte> numbers = [];
+        for (uint hit = 1; hit <= 600; hit++)
+        {
+            health.Apply(ArcDamageSamples.Shoot(health, ArcDamageSamples.ArmorLeft, ArcDamageSamples.Mid), Event(hit));
+            numbers.Add(health.Table.Entries[0].ReplicationCounter);
+        }
+
+        Assert.All(numbers.Zip(numbers.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+
+        // 0 is what a part that never changed has.
+        Assert.DoesNotContain((byte)0, numbers);
+        Assert.Equal([254, 255, 1, 2], numbers.Skip(253).Take(4).Select(number => (int)number));
     }
 
     private static ArcDamageEvent Event(uint counter) => new(ArcDamageEntry.EventIdFlag | counter, counter, default, Shooter, ArcDamageType.Blunt);

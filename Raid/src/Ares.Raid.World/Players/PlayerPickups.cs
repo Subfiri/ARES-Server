@@ -236,8 +236,11 @@ internal sealed class PlayerPickups : IUsableFamily
         return player.Raid.Release(member, feet, player.InputYaw is { } radians ? radians * 180 / Math.PI : member.Spawn.Yaw);
     }
 
-    // The static objects a pickup's spawn needs: the class default and the item's data asset.
-    private static ulong[] Roots(RaidWorld raid, WorldPickup pickup) => [raid.Pickups.Archetype, pickup.DataAsset];
+    // The static objects a pickup's spawn needs: the class default, the item's data asset and any extra dynamic component class.
+    private static ulong[] Roots(RaidWorld raid, WorldPickup pickup) =>
+        pickup.ComponentClass is { } component
+            ? [raid.Pickups.Archetype, pickup.DataAsset, component]
+            : [raid.Pickups.Archetype, pickup.DataAsset];
 
     // The pickup an interaction target names, when this client has it.
     private WorldPickup? PickableUp(RaidWorld raid, ulong target) =>

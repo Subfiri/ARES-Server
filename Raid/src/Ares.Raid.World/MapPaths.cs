@@ -25,7 +25,13 @@ public sealed class MapPaths(MapData map)
     /// <param name="cell">Cell package.</param>
     /// <returns>The level id.</returns>
     public ulong Level(string cell) =>
-        MapObject(MapObject(MapObject(0, cell), map.PlacedLevels.GetValueOrDefault(cell)?.WorldName ?? map.WorldName), map.World.PersistentLevelName);
+        Level(cell, map.PlacedLevels.GetValueOrDefault(cell)?.WorldName ?? map.WorldName);
+
+    /// <summary>The persistent level of a package with a world of its own, such as one the clients are told to load.</summary>
+    /// <param name="package">The package, as the raid names it.</param>
+    /// <param name="worldName">Name of its world.</param>
+    /// <returns>The level id.</returns>
+    public ulong Level(string package, string worldName) => MapObject(MapObject(MapObject(0, package), worldName), map.World.PersistentLevelName);
 
     /// <summary>A map object the client finds instead of loading.</summary>
     /// <param name="outer">Outer id; 0 for a package.</param>

@@ -21,9 +21,9 @@ public sealed partial class PlayerChannels
     private double _electrifiedShownAt;
     private int[] _electrifiedEffects = [];
 
-    // The classes of the effects of an electric shock, and the stuns of a Jolt Mine's and of a giant's.
+    // The classes of the effects of an electric shock, and the stuns of the bursts of raiders' items and of a giant's.
     private static string[] ElectrifiedEffectClasses => [ElectrifiedEffects.Stun.EffectClass, ElectrifiedEffects.Slow.EffectClass, ElectrifiedEffects.Immunity.EffectClass];
-    private static string[] JoltMineEffectClasses => [ElectrifiedEffects.JoltMineStun.EffectClass];
+    private static string[] BlastStunEffectClasses => [.. ElectrifiedEffects.BlastStuns.Select(stun => stun.EffectClass)];
     private static string[] GiantStunEffectClasses => [ElectrifiedEffects.GiantStun.EffectClass];
 
     private bool Stunned(double now) => _member.Electrification.IsStunned(_raid.WorldSeconds(now));
@@ -98,7 +98,7 @@ public sealed partial class PlayerChannels
         Vector3D? bashAim = _member.Weapons.CanBash ? _input.BashAim(input.Frame, MeleePose.Centre(low) + WeaponBashProtocol.OriginHeight) : null;
         _member.Weapons.Apply(controls, _frames.ItemObjects, stunned || carrying || (movement?.EquipBlocked ?? false), stunned || held || carrying || (movement?.ReloadBlocked ?? false),
             carrying ? mood with { AimBlocked = true } : mood, _input.Aim(input.Frame), _input.Pellets(input.Frame), bashAim,
-            _member.Weapons.PutsDownInHand(input.Frame) ? _raid.PlacingFor(_input.View(input.Frame), now) : null);
+            _member.Weapons.PutsDownInHand(input.Frame) ? _raid.PlacingFor(_input.View(input.Frame), now, _input.Position(input.Frame)) : null);
         foreach (TakenPhoto photo in _member.Weapons.TakePhotos())
         {
             _raid.Photographed(_member, photo, _input.PhotoView(photo.Frame));
@@ -106,12 +106,24 @@ public sealed partial class PlayerChannels
 
         // A fall on an earlier tick of the same packet may have downed the character.
         EndBlockedAttack(stunned, held);
-        if (movement is null || _input.Yaw(input.Frame) is not { } yaw || _input.Pitch(input.Frame) is not { } pitch)
+        MeleePose? aimed = movement is not null && _input.Yaw(input.Frame) is { } yaw && _input.Pitch(input.Frame) is { } pitch
+            ? new MeleePose(movement.Latest.Position, low, yaw, pitch)
+            : null;
+        foreach (SprayApplication spray in _member.Weapons.TakeSprays())
+        {
+            _raid.Sprays.Apply(_member, spray, aimed, now);
+        }
+
+        foreach (FlameSprayDefinition flame in _member.Weapons.TakeFlames())
+        {
+            _raid.FlameSprays.Apply(_member, flame, aimed, now);
+        }
+
+        if (aimed is not { } pose)
         {
             return;
         }
 
-        MeleePose pose = new(movement.Latest.Position, low, yaw, pitch);
         if (_member.Weapons.TakeStroke() is { } stroke)
         {
             _raid.MeleeHits.Land(_member, stroke, pose);

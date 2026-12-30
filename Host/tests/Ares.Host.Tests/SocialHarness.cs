@@ -22,13 +22,7 @@ internal static class SocialHarness
         public async Task<Task<HttpResponseMessage>> Connect(string bearer, long userId)
         {
             Task<HttpResponseMessage> poll = host.Post("/v1/shared/notifications", new { fromNotificationId = "0" }, bearer);
-            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            while (host.Players.Online(userId) is null)
-            {
-                await Task.Delay(10, timeout.Token);
-            }
-
+            await Waiting.Until(() => host.Players.Online(userId) is not null);
             return poll;
         }
 

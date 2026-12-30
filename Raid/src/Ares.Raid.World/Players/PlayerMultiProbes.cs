@@ -362,7 +362,7 @@ internal sealed class PlayerMultiProbes : ITimedFamily
     {
         player.Member.Seated = seated;
         player.Member.Sheltered = seated && player.Raid.GameData.ExtractionCapsules.PodProtection;
-        player.Member.Vitals.HoldBleed(seated);
+        player.Member.Vitals.HoldBleed(BleedHolds.Seat, seated);
     }
 
     // The interaction ended successfully: the character's interactor gets it with its animation set and its end, and no pawn

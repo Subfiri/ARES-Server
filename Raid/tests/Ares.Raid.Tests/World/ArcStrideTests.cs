@@ -25,6 +25,10 @@ public sealed class ArcStrideTests
     // At rest a foot is this near to where it belongs, in centimetres.
     private const double Astray = 30;
 
+    // Half the size of what lands in its way, in centimetres.
+    private const int LandedHalfLength = 300;
+    private const int LandedHalfWidth = 1500;
+
     private static ArcWalkingProfile Profile => (ArcWalkingProfile)ShippedContent.Value.ArcProfiles[Arcs.Leaper].Movement!;
 
     [Fact]
@@ -267,6 +271,32 @@ public sealed class ArcStrideTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void What_landed_in_its_way_stops_it_while_that_stands(bool stands)
+    {
+        ArcStride stride = Place(Landed(new Vector3(2000, 0, 0), () => stands), 0);
+        Run(stride, 20, Toward(new Double3(100000, 0, 0), 300));
+
+        const double Side = 2000 - LandedHalfLength;
+        Assert.Equal(stands, stride.Location.X < Side);
+        Assert.Equal(stands, stride.Location.X > Side - Profile.BodyRadius - 10 && stride.Blocked);
+    }
+
+    [Fact]
+    public void It_slides_along_what_landed_in_its_way()
+    {
+        ArcStride stride = Place(Landed(new Vector3(2000, 0, 0), () => true), 45);
+        for (int step = 0; step < 30 * 20; step++)
+        {
+            stride.Step(Step, Toward(stride.Location + new Double3(3000, 3000, 0), 300));
+            Assert.True(stride.Location.Y > LandedHalfWidth || stride.Location.X < 2000 - LandedHalfLength - Profile.BodyRadius + 1);
+        }
+
+        Assert.True(stride.Location.Y > LandedHalfWidth);
+    }
+
+    [Theory]
     [InlineData(0.2)]
     [InlineData(0.4)]
     [InlineData(0.6)]
@@ -401,6 +431,22 @@ public sealed class ArcStrideTests
     }
 
     private static CollisionWorld Ramp(double slope) => World(slope, null);
+
+    // Level ground with a big box on it that came down there during the raid.
+    private static CollisionWorld Landed(Vector3 place, Func<bool> stands)
+    {
+        const string Box = "/Game/Test/Landed";
+        PlacementFlags blocks = CollisionChannelMask.Of(GameCollisionChannels.Minion);
+        MapCollisionBuilder ground = SyntheticMaps.Builder();
+        int slab = ground.AddBody(SyntheticMaps.Body("/Game/Test/SM_Slab.SM_Slab", boxes: [SyntheticMaps.Box(new Vector3(20000, 20000, 10))]));
+        ground.AddPlacement(slab, ground.AddCell("/Game/Cell", []), SyntheticMaps.At(0, 0, -10), blocks);
+        MapCollisionBuilder shapes = SyntheticMaps.Builder();
+        int box = shapes.AddBody(SyntheticMaps.Body("/Game/Test/SM_Landed.SM_Landed", boxes: [SyntheticMaps.Box(new Vector3(LandedHalfLength, LandedHalfWidth, 500))]));
+        shapes.AddPlacement(box, shapes.AddCell(Box, []), SyntheticMaps.At(0, 0, 500), blocks);
+        CollisionWorld world = new(new CollisionTrees(ground.Build(), shapes.Build()), arrivals: [new Arrival(Box, new Vector3D(place.X, place.Y, place.Z), default, stands)]);
+        world.TakeGone();
+        return world;
+    }
 
     // Ground that rises along X through the origin, with a block 3 m long at a place, if any, half as high as given.
     private static CollisionWorld World(double slope, Vector3? block, float halfHeight = 40)
