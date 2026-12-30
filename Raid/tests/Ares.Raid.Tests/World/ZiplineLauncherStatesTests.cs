@@ -74,6 +74,25 @@ public sealed class ZiplineLauncherStatesTests
         Assert.Equal((false, CurrentInteractionState.Ongoing), Shown(launchers, Folded));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_do_not_wedge_launcher(double badTime)
+    {
+        ZiplineLauncherStates launchers = Raid();
+        Assert.False(launchers.Hold(Folded, Player, badTime));
+        Assert.Equal(CurrentInteractionState.Idle, launchers.Get(Folded).Interaction);
+        launchers.Advance(badTime);
+        Assert.False(launchers.Get(Folded).Deployed);
+
+        Assert.True(launchers.Hold(Folded, Player, 100));
+        launchers.Advance(badTime);
+        Assert.Equal(CurrentInteractionState.Ongoing, launchers.Get(Folded).Interaction);
+        launchers.Advance(100 + Activation);
+        Assert.Equal(CurrentInteractionState.SuccessDisabled, launchers.Get(Folded).Interaction);
+    }
+
     private static (bool Line, CurrentInteractionState Interaction) Shown(ZiplineLauncherStates launchers, int launcher) =>
         (launchers.Get(launcher).Deployed, launchers.Get(launcher).Interaction);
 

@@ -124,6 +124,25 @@ public sealed class BridgeStatesTests
         Assert.Equal(1, bridges.Moves);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_do_not_wedge_bridge_levers(double badTime)
+    {
+        BridgeStates bridges = Raid();
+        Assert.False(bridges.Hold(0, Player, badTime));
+        Assert.Equal(CurrentInteractionState.Idle, bridges.Lever(0).Interaction);
+        bridges.Advance(badTime);
+        Assert.Equal(0, bridges.Moves);
+
+        Assert.True(bridges.Hold(0, Player, 100));
+        bridges.Advance(badTime);
+        Assert.Equal(CurrentInteractionState.Ongoing, bridges.Lever(0).Interaction);
+        bridges.Advance(100.5);
+        Assert.Equal(1, bridges.Moves);
+    }
+
     private static BridgeStates Raid() => BridgeStates.Of(s_groups, [], Rules())!;
 
     private static BridgeRules Rules(bool canBeRaised = true) => new(canBeRaised, 1.5);

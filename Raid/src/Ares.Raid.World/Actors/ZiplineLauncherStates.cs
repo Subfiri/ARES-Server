@@ -82,7 +82,7 @@ public sealed class ZiplineLauncherStates
     /// <returns>Whether the player activates it now.</returns>
     public bool Hold(int launcher, long player, double at)
     {
-        if (!Present(launcher) || _states[launcher].Interaction != CurrentInteractionState.Idle)
+        if (!double.IsFinite(at) || !Present(launcher) || _states[launcher].Interaction != CurrentInteractionState.Idle)
         {
             return false;
         }
@@ -110,6 +110,11 @@ public sealed class ZiplineLauncherStates
     /// <param name="world">Server world time, in seconds.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int launcher = 0; launcher < _states.Length; launcher++)
         {
             ZiplineLauncherState state = _states[launcher];
