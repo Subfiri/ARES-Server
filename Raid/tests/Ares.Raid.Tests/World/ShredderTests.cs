@@ -265,6 +265,17 @@ public sealed class ShredderTests
         Assert.Equal(ShredderArc.RootPartId, yard.Arcs.SearchedPartId(yard.Arc));
     }
 
+    [Fact]
+    public void Shipped_shredder_profile_has_valid_movement_and_combat_bounds()
+    {
+        Ares.Common.Game.Enemies.ArcProfile profile = ShippedContent.Value.ArcProfiles[Arcs.Shredder];
+        Assert.NotNull(profile.Movement);
+        Assert.NotNull(profile.Awareness);
+        Assert.NotNull(profile.Damage);
+        Assert.True(profile.Movement!.Mass > 0);
+        Assert.True(profile.Movement.IdleSpeed > 0);
+    }
+
     [RealDataFact]
     public void At_its_spawners_on_the_dam_it_roams_and_hunts()
     {

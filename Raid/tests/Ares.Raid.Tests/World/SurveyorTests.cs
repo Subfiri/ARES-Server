@@ -181,6 +181,17 @@ public sealed class SurveyorTests
         Assert.DoesNotContain(Enumerable.Range(0, 3), side => yard.Mode(side) == ArcAnimationPlayMode.Forward);
     }
 
+    [Fact]
+    public void Shipped_surveyor_profile_has_ram_and_valid_movement_bounds()
+    {
+        Ares.Common.Game.Enemies.ArcProfile profile = ShippedContent.Value.ArcProfiles[Arcs.Surveyor];
+        Assert.NotNull(profile.Movement);
+        Assert.NotNull(profile.Ram);
+        Assert.True(profile.Movement!.Mass > 0);
+        Assert.True(profile.Movement.IdleSpeed > 0);
+        Assert.True(SurveyorArc.FramePartId >= 0);
+    }
+
     [RealDataFact]
     public void A_broken_armor_part_falls_off_it()
     {
