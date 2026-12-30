@@ -20,7 +20,7 @@
 ## Fork Notes (Subfiri)
 
 > [!IMPORTANT]
-> **91 PRs merged into `Subfiri/ARES-Server:main` (`2026-12-30`):** synced with upstream [NobodyByName/ARES-Server](https://github.com/NobodyByName/ARES-Server) `main` (`b4506f33`) plus **91 PRs merged on GitHub** (including `#96`–`#104`, plus `#52` merged locally at `c85056af`; **1 PR open**: `#105`). Latest code head `b6549782`.
+> **196 PRs merged into `Subfiri/ARES-Server:main` (`2026-12-30`):** synced with upstream [NobodyByName/ARES-Server](https://github.com/NobodyByName/ARES-Server) `main` (`b4506f33`) plus **196 PRs merged on GitHub** (including `#139` and `#143`–`#210`, plus `#52` merged locally at `c85056af`; **9+ PRs open**: `#211`–`#219+`). Latest code head `1bc77eef`.
 > All core architecture, protocol work, and the original documentation below belong to upstream.
 
 - **Companion tool — [ARES Item Giver](https://github.com/Subfiri/ARES-ItemGiver):** Standalone Python stdlib web UI for granting items via `ARES-Host`'s admin API (`POST /admin/command`). Supports local & remote mode, RU/EN toggle, Weapon Tier I–V & mods, plus `download_icons.py` for the 764-icon pack.

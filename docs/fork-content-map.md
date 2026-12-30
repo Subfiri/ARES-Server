@@ -12,6 +12,83 @@ It lives outside `docs/content-map/` so future upstream syncs never conflict wit
 - **Snapshot date:** `2026-12-29`
 - **Upstream map:** [`docs/content-map/README.md`](content-map/README.md)
 
+## Hardening & Synthetic Tests Sweep Merged (`#139`, `#143`–`#210`, 2026-12-30)
+
+- **Fork main base:** `1bc77eef` (upstream `b4506f33` + **196 PRs merged on GitHub**, plus `#52` merged locally at `c85056af`; open queue continuing from `#211`)
+- **Merged in this sweep (69 PRs, all squash-merged into `Subfiri/ARES-Server:main`):**
+  - `#139` (`40e7f43d`) — fix(raid): ЁЯРЫ guard gadget power drain/spend and weapon switch timer underflow
+  - `#143` (`4ba2abec`) — fix(raid): ЁЯРЫ guard non-finite revive, stamina, and slide-steering inputs
+  - `#144` (`f1f84a78`) — test(raid,host): тЬЕ Add synthetic coverage for Leaper walker profile, carryable rest, and emote defaults
+  - `#145` (`e7706ff7`) — fix(common): ЁЯРЫ Guard FreeLoadoutContent, RollKit weight overflow, and negative WorkshopContent.ShownSlot
+  - `#146` (`487e5936`) — fix(host): ЁЯРЫ Guard store cost overflow/negative prices and reward pass XP cap overflow
+  - `#147` (`e456b604`) — fix(host): ЁЯРЫ Guard notification cursors, token lifetimes, and invite normalization
+  - `#148` (`c61e9045`) — fix(raid): ЁЯРЫ guard melee and weapon bash speed scale and stamina cost
+  - `#149` (`2d498681`) — fix(raid): ЁЯРЫ Guard non-finite inputs in ARC scanner, beacon panels, and extraction points
+  - `#150` (`2f2c0c00`) — fix(raid): ЁЯРЫ guard non-finite fall damage, wall-run, and knockback inputs
+  - `#151` (`e2aee0cd`) — test(raid): тЬЕ Add synthetic coverage for grenade classification, ARC seeking, and buried loot classes
+  - `#152` (`709d9a07`) — test(host): тЬЕ Add deterministic unit tests for rate limiter, voice tickets, registration modes, identity IDs, and readiness
+  - `#153` (`e353726f`) — fix(common): ЁЯРЫ Guard null mod lists and entries in RaidResults, WeaponModifierSum, and FirearmStats
+  - `#154` (`cd9852fc`) — fix(raid): ЁЯРЫ guard sound traps, laser traps, and tesla coil against non-finite values
+  - `#155` (`2a09512f`) — fix(host): ЁЯРЫ Guard raid reconnect overflow, blank account keys, and lobby confirm ids
+  - `#156` (`8f300e23`) — fix(raid): ЁЯРЫ Guard non-finite timestamps and volumes in supply depots, lifts, and MultiProbe capsules
+  - `#157` (`84fb983c`) — fix(raid): ЁЯРЫ guard non-finite slide, grappling hook aim, and zipline geometry inputs
+  - `#158` (`822b454f`) — fix(common): ЁЯРЫ Reject non-canonical trailing padding bits in RawCid.Decode
+  - `#159` (`950a0fa6`) — fix(common): ЁЯРЫ Preserve and compare EquippedItemSkins in InventorySnapshots.Copy and Same
+  - `#160` (`f334a597`) — test(raid): тЬЕ Add synthetic coverage for ARC blast occlusion, engaged flight, and awareness
+  - `#161` (`8c5af4a4`) — fix(raid): ЁЯРЫ guard mines and remote flare traps against non-finite damage and null FriendlyFire
+  - `#162` (`cd88dd3e`) — fix(common): ЁЯРЫ Enforce RFC 1123 label rules in ConnectionHost.Validate
+  - `#163` (`37a49f9b`) — fix(raid): ЁЯРЫ Guard non-finite timestamps in power generators, zipline launchers, and bridges
+  - `#164` (`f9d2d334`) — fix(raid): ЁЯРЫ guard non-finite dodge-roll, shield slowdown, and reported speed inputs
+  - `#165` (`c2313f1b`) — test(raid): тЬЕ Add synthetic coverage for frigate doors, ARC roller pilot, and Pop profile
+  - `#166` (`1a5960d0`) — fix(host): ЁЯРЫ Guard inbox ids, quest lookup/progress bounds, and skin equip ids
+  - `#167` (`9b87fff3`) — fix(host): ЁЯРЫ Guard ItemSkinBranches.Equip, duplicate skin attachment, and null ItemSkinRules input
+  - `#168` (`10364343`) — fix(common): ЁЯРЫ Guard LootFill.InArea against non-finite multipliers and weights
+  - `#169` (`31b37227`) — fix(raid): ЁЯРЫ guard barricades, door blockers, and Trigger 'Nade against non-finite inputs
+  - `#170` (`d513795d`) — fix(raid): ЁЯРЫ Guard non-finite timestamps in bunker downloads, power circuits, and signal circuits
+  - `#171` (`410e0c29`) — test(raid): тЬЕ Add synthetic coverage for Shredder, Skulker, and Surveyor ARC profiles
+  - `#172` (`8e085ab9`) — fix(raid): ЁЯРЫ guard non-finite air motion, scramble push, and ice movement inputs
+  - `#173` (`4191ee1e`) — fix(host): ЁЯРЫ Guard CosmeticBranches.Equip and CosmeticDescriptions default child
+  - `#174` (`8ed808a7`) — fix(raid): ЁЯРЫ guard smoke volumes, gas clouds, and beacons against non-finite inputs
+  - `#175` (`83b461b6`) — fix(host): ЁЯРЫ guard level progression bounds, voice room ids, and condition turns
+  - `#176` (`ea5f3af3`) — fix(common): ЁЯРЫ scope QuestProgress uniqueness by quest and reject empty CLI option names
+  - `#177` (`8be6c854`) — fix(raid): ЁЯРЫ Guard non-finite inputs in power stations, launch tower boxes, and harvester core
+  - `#178` (`aa1d2f27`) — test(raid): тЬЕ Add synthetic coverage for Comet, Frigate cannon, and RoundFrigate ARC definitions
+  - `#179` (`ec47c714`) — fix(host): ЁЯРЫ Guard CosmeticRules default child/null inputs and eager-validate ItemSkinDescriptions.Of
+  - `#180` (`7b616ae4`) — fix(common): ЁЯРЫ guard DownedFlareFlight against NaN inputs and avoid Int64 overflow in MapConditionClock
+  - `#181` (`6ab7eed9`) — fix(raid): ЁЯРЫ Guard non-finite inputs in hidden bunker antennas, landed extractors, and harvester lockers
+  - `#182` (`317cd6a0`) — fix(raid): ЁЯРЫ guard grenade throw/roll, bouncing ball steps, and placed zipline timestamps
+  - `#183` (`a652c6ae`) — fix(raid): ЁЯРЫ Guard carried movement slowdown, movement modifiers, and flow state
+  - `#184` (`17a446de`) — fix(host): ЁЯРЫ guard envoy rotation window math, stash tier costs, and party limits
+  - `#185` (`407c44a2`) — fix(cosmetics): ЁЯРЫ guard SkinSelections missing metadata and cycles
+  - `#186` (`9606d865`) — fix(common): ЁЯРЫ guard ArcDamageCalculator and PlayerDamageCalculator against non-finite inputs
+  - `#187` (`ab1c3132`) — test(raid): тЬЕ Add synthetic coverage for cloud holes, ice blockers, and lifts
+  - `#188` (`ece3fbef`) — fix(raid): ЁЯРЫ Guard non-finite inputs in bird flocks, frigate devices, and ARC husks
+  - `#189` (`4f3b4580`) — fix(raid): ЁЯРЫ guard firework box trap and walker interior trap runtime against non-finite inputs
+  - `#190` (`41b944ea`) — fix(raid): ЁЯРЫ Guard ship wind, ram movement, and root motion against non-finite inputs
+  - `#191` (`6d5bf856`) — fix(host): ЁЯРЫ guard free-loadout rules, skill item bounds, and party match limits
+  - `#192` (`0ed20d4c`) — fix(loot): ЁЯРЫ guard LootRules null arguments and EmperorBeacon debris container
+  - `#193` (`e13f7782`) — fix(common): ЁЯРЫ guard ArcExplosionRules against non-finite shares and damage
+  - `#194` (`f3ce6be0`) — test(raid): тЬЕ Add synthetic coverage for air navigation, sight blockers, and ice wall collision
+  - `#195` (`e8694779`) — fix(raid): ЁЯРЫ Guard push, position reseed, and rope swing against non-finite inputs
+  - `#196` (`38c5d756`) — fix(inventory): ЁЯРЫ guard LoadoutDefinitions frame and branch slot lookups
+  - `#197` (`eec067e1`) — fix(raid): ЁЯРЫ Guard non-finite inputs in exploit areas, frigate rising core, and shared containers
+  - `#198` (`3aa8926b`) — fix(host): ЁЯРЫ guard offer stock overflow, emote catalog, and inventory area nulls
+  - `#199` (`e5a38c35`) — fix(common): ЁЯРЫ filter non-finite and non-positive weights in ArcLootList.Roll
+  - `#200` (`5edb3810`) — fix(raid): ЁЯРЫ guard flares, timed mines, and weapon recoil against non-finite inputs
+  - `#201` (`d48bacf8`) — fix(raid): ЁЯРЫ Guard pawn mood, descender use, and heavy landing edge cases
+  - `#202` (`4d2b7e4d`) — fix(content): ЁЯРЫ guard BreachItemsContent and LootRulesContent against null fields
+  - `#203` (`e9b06a1c`) — test(raid): тЬЕ Add synthetic coverage for shipped quests, map conditions, and long falls
+  - `#204` (`0d30aa9f`) — fix(common): ЁЯРЫ reject blank dependency ids in PluginManifest.Read
+  - `#205` (`d1a56d1f`) — fix(raid): ЁЯРЫ guard non-finite inputs in extractor operations, buried mines, and Tesla coil traps
+  - `#206` (`7b342c2c`) — fix(host): ЁЯРЫ guard reward pass, store purchase overflow, and parent move nulls
+  - `#207` (`dcd93a14`) — fix(content): ЁЯРЫ guard FieldCraftingContent null documents and non-positive outputs
+  - `#208` (`11c54028`) — fix(raid): ЁЯРЫ guard metal detector wear, carryables timestamps, and spread blend against non-finite inputs
+  - `#209` (`5b828302`) — fix(raid): ЁЯРЫ Guard ship wind, body motion, and snap hook throw edge cases
+  - `#210` (`1bc77eef`) — test(common): тЬЕ Add synthetic coverage for ARC flames, weapons, and loot content
+- **Rebase / hygiene fixes applied during sweep:**
+  - `#145`: stripped UTF-8 BOM from `Common/tests/Ares.Common.Tests/FreeLoadoutContentTests.cs` (`6f3749df`) to clear `CHARSET` check.
+  - `#167`: rebased onto `fork/main` after `#166` merged, resolving `Host/src/Ares.Host.Services/Inventory/ItemSkinRules.cs` (`9be4f387`) keeping both `ArgumentNullException.ThrowIfNull(ownedSkinIds)` and positive ID guards.
+
 ## Parallel Streams Batch Merged (`#96`–`#104`, 2026-12-30)
 
 - **Fork main base:** `b6549782` (upstream `b4506f33` + **91 PRs merged on GitHub**, plus `#52` merged locally at `c85056af` — **1 PR open**: `#105`)
