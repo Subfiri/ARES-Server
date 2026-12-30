@@ -250,7 +250,7 @@ public sealed partial class HostDatabase : IDisposable
             return;
         }
 
-        Execute(() =>
+        ExecuteWithRetry(() =>
         {
             using IClientSessionHandle session = _client.StartSession();
             return session.WithTransaction((transaction, cancellationToken) =>
@@ -374,6 +374,48 @@ public sealed partial class HostDatabase : IDisposable
 
     /// <summary>Releases this Host's MongoDB client connections.</summary>
     public void Dispose() => _client.Dispose();
+
+    private const int WriteConflictCode = 112;
+    private const int DefaultRetryAttempts = 5;
+
+    internal static bool IsTransientWriteConflict(Exception error) => error switch
+    {
+        MongoCommandException command => command.Code == WriteConflictCode
+            || command.HasErrorLabel("TransientTransactionError")
+            || command.HasErrorLabel("UnknownTransactionCommitResult"),
+        MongoWriteException write => write.WriteError?.Code == WriteConflictCode
+            || write.HasErrorLabel("TransientTransactionError")
+            || write.HasErrorLabel("UnknownTransactionCommitResult"),
+        MongoException mongo => mongo.HasErrorLabel("TransientTransactionError")
+            || mongo.HasErrorLabel("UnknownTransactionCommitResult"),
+        _ => false,
+    };
+
+    internal static T ExecuteWithRetry<T>(Func<T> operation, Action<TimeSpan>? delay = null, int maxAttempts = DefaultRetryAttempts)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxAttempts, 1);
+        Action<TimeSpan> wait = delay ?? Thread.Sleep;
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return operation();
+            }
+            catch (Exception error) when (attempt < maxAttempts && IsTransientWriteConflict(error))
+            {
+                int backoffMs = Math.Min(500, 20 << (attempt - 1));
+                wait(TimeSpan.FromMilliseconds(backoffMs));
+            }
+            catch (Exception error) when (error is MongoConnectionException or TimeoutException)
+            {
+                throw new PersistenceException($"MongoDB is unreachable or stopped responding ({error.GetType().Name}); check that mongod is running and the connection URI", error);
+            }
+            catch (MongoException error)
+            {
+                throw new PersistenceException($"MongoDB rejected the operation: {error.Message}", error);
+            }
+        }
+    }
 
     private static T Execute<T>(Func<T> operation)
     {
