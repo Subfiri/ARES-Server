@@ -21,19 +21,29 @@ namespace Ares.Raid.World;
 /// <param name="BreakLength">Distance beyond which the tether snaps, in centimetres (<c>BreakLength</c>).</param>
 /// <param name="ExpiresAt">Raid clock second when the tether expires (<c>TimeToLive</c>).</param>
 /// <param name="Springiness">Tether springiness factor (<c>Springiness</c>).</param>
+/// <param name="LinkId">Monotonic identifier replicated in <c>FTetherLink.LinkID</c>.</param>
+/// <param name="CreatedAt">Raid clock second when the tether attached (<c>CreationTime</c>).</param>
+/// <param name="EndLocation">Latest world location of the tethered actor (<c>EndBLocation</c>).</param>
+/// <param name="LuckPercentage">Tether luck percentage (<c>LuckPercentage</c>).</param>
 public sealed record ActiveTether(
     ulong Target,
     Vector3D Anchor,
     double RestLength,
     double BreakLength,
     double ExpiresAt,
-    double Springiness);
+    double Springiness,
+    int LinkId = 0,
+    double CreatedAt = 0,
+    Vector3D EndLocation = default,
+    double LuckPercentage = 0);
 
 /// <content>Standard timed grenades thrown by raiders.</content>
 public sealed partial class RaidWorld
 {
     private readonly Dictionary<ulong, double> _taggedUntil = [];
     private readonly List<ActiveTether> _tethers = [];
+    private int _nextTetherLinkId = 1;
+    private int _tethersVersion;
 
     /// <summary>The standard timed grenades thrown by raiders. Used on the game loop only.</summary>
     public WorldGrenades Grenades { get; }
@@ -44,8 +54,22 @@ public sealed partial class RaidWorld
     /// <summary>What clients are sent about the grenades.</summary>
     public GrenadeBunches GrenadeBunches { get; }
 
-    /// <summary>Active server-side tethers created by tether grenades (client <c>TetherLink</c> replication is not wired yet).</summary>
+    /// <summary>What clients are sent about active tether links on <c>ATetherSystem</c>.</summary>
+    public TetherLinkBunches TetherBunches { get; private set; } = null!;
+
+    /// <summary>Active server-side tethers created by tether grenades.</summary>
     public IReadOnlyList<ActiveTether> ActiveTethers => _tethers;
+
+    /// <summary>Monotonic revision incremented whenever <see cref="ActiveTethers"/> attaches, moves, or breaks.</summary>
+    public int TethersVersion => _tethersVersion;
+
+    /// <summary>Actor channel of the raid's global <c>ATetherSystem</c>, or null if absent from the map layout.</summary>
+    public int? TetherSystemChannel =>
+        Imports.GlobalActors
+            .Select((actor, index) => (actor.Actor.Class, index))
+            .Where(entry => entry.Class == TetherLinkBunches.ActorClass)
+            .Select(entry => (int?)Channels.Globals.Channel(entry.index))
+            .FirstOrDefault();
 
     /// <summary>Whether <paramref name="target"/> is currently marked by a tagging grenade at <paramref name="worldNow"/>.</summary>
     public bool IsTagged(ulong target, double worldNow) =>
@@ -190,12 +214,14 @@ public sealed partial class RaidWorld
             }
         }
 
+        bool tethersChanged = false;
         for (int i = _tethers.Count - 1; i >= 0; i--)
         {
             ActiveTether tether = _tethers[i];
             if (worldNow >= tether.ExpiresAt)
             {
                 _tethers.RemoveAt(i);
+                tethersChanged = true;
                 continue;
             }
 
@@ -203,7 +229,20 @@ public sealed partial class RaidWorld
                 || ArcRoutes.Distance(position, tether.Anchor) > tether.BreakLength)
             {
                 _tethers.RemoveAt(i);
+                tethersChanged = true;
+                continue;
             }
+
+            if (ArcRoutes.Distance(position, tether.EndLocation) >= 1.0)
+            {
+                _tethers[i] = tether with { EndLocation = position };
+                tethersChanged = true;
+            }
+        }
+
+        if (tethersChanged)
+        {
+            _tethersVersion++;
         }
     }
 
@@ -246,20 +285,50 @@ public sealed partial class RaidWorld
         }
 
         double expiresAt = worldNow + config.TimeToLiveSeconds;
+        bool attached = false;
         foreach (ReachedPlayer player in reach.Players)
         {
             if (Unsheltered(player.Target) is not null)
             {
                 _tethers.RemoveAll(t => t.Target == player.Target);
-                _tethers.Add(new ActiveTether(player.Target, anchor, config.RestLength, config.BreakLength, expiresAt, config.Springiness));
+                Vector3D endLocation = TargetPosition(player.Target) ?? anchor;
+                _tethers.Add(new ActiveTether(
+                    player.Target,
+                    anchor,
+                    config.RestLength,
+                    config.BreakLength,
+                    expiresAt,
+                    config.Springiness,
+                    LinkId: _nextTetherLinkId++,
+                    CreatedAt: worldNow,
+                    EndLocation: endLocation,
+                    LuckPercentage: config.LuckPercentage));
+                attached = true;
             }
         }
 
         foreach (ReachedArc arc in reach.Arcs)
         {
-            ulong target = Arcs.All[arc.Index].Guid;
+            WorldArc worldArc = Arcs.All[arc.Index];
+            ulong target = worldArc.Guid;
             _tethers.RemoveAll(t => t.Target == target);
-            _tethers.Add(new ActiveTether(target, anchor, config.RestLength, config.BreakLength, expiresAt, config.Springiness));
+            _tethers.Add(new ActiveTether(
+                target,
+                anchor,
+                config.RestLength,
+                config.BreakLength,
+                expiresAt,
+                config.Springiness,
+                LinkId: _nextTetherLinkId++,
+                CreatedAt: worldNow,
+                EndLocation: worldArc.Location,
+                LuckPercentage: config.LuckPercentage));
+            attached = true;
+        }
+
+        if (attached)
+        {
+            _tethersVersion++;
         }
     }
 
