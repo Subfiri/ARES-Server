@@ -94,6 +94,14 @@ public static class SkilledCharacter
         return none with { DamageMultiplier = skills.Value(GameNames.SkillTags.FallDamage) ?? none.DamageMultiplier };
     }
 
+    /// <summary>What falls do to the character, including active armor modifier and crash pad landing state.</summary>
+    /// <param name="skills">The player's skills.</param>
+    /// <param name="armorModifier">Whether the character has the fall-damage armor modifier effect.</param>
+    /// <param name="crashPad">Whether the character lands on a crash pad.</param>
+    /// <returns>The fall damage modifiers.</returns>
+    public static FallDamageModifiers Falls(CharacterSkills skills, bool armorModifier, bool crashPad) =>
+        Falls(skills) with { ArmorModifier = armorModifier, CrashPad = crashPad };
+
     /// <summary>How the character searches containers.</summary>
     /// <param name="skills">The player's skills.</param>
     /// <returns>The search modifiers.</returns>

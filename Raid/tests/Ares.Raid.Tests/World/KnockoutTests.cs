@@ -60,6 +60,52 @@ public sealed class KnockoutTests
     }
 
     [Fact]
+    public void Letting_go_of_the_knockout_key_stops_the_knockout_and_keeps_the_victim_downed()
+    {
+        (ScriptedPlayer victim, ScriptedPlayer attacker, double at) = Downed();
+        WorldState state = victim.Raid.State;
+        ulong knockout = state.DownedInteractionsOf(victim.Player).Knockout;
+        Vector3D there = victim.Member.Motion!.Motion.Position;
+        uint frame = attacker.Channels.InputFrame!.Value;
+        attacker.Input(frame, frame + 1, knockout, knockout, there);
+        frame++;
+        at = Hold(victim, attacker, ref frame, at, 2);
+        Assert.NotNull(victim.Member.Vitals.Knockout);
+
+        victim.Sent.Clear();
+        attacker.Sent.Clear();
+        // Release the interact key on the focused knockout interaction (request = 0).
+        attacker.Input(frame, frame + 1, knockout, knockout, there, request: 0);
+        frame++;
+        Hold(victim, attacker, ref frame, at, 40);
+
+        Assert.Null(victim.Member.Vitals.Knockout);
+        Assert.True(victim.Member.Vitals.IsDbno);
+        Assert.Equal((0, 1), (attacker.Channels.Knockouts, attacker.Channels.InterruptedKnockouts));
+        Assert.Contains(victim.Sent, bunch => Same(bunch, Bunches.Actor(ChannelLayout.Pawn, state.DownedInteractionContent(knockout, false, CurrentInteractionState.Idle).Write)));
+        Assert.Contains(attacker.Sent, bunch => BunchBits.EndsWith(bunch, Bunches.Actor(PawnChannel(victim), state.DownedInteractionContent(knockout, false, CurrentInteractionState.Idle).Write)));
+    }
+
+    [Fact]
+    public void Letting_go_before_the_knockout_hold_starts_cancels_the_pending_press()
+    {
+        (ScriptedPlayer victim, ScriptedPlayer attacker, double at) = Downed();
+        ulong knockout = victim.Raid.State.DownedInteractionsOf(victim.Player).Knockout;
+        Vector3D there = victim.Member.Motion!.Motion.Position;
+        uint frame = attacker.Channels.InputFrame!.Value;
+        attacker.Input(frame, frame + 1, knockout, knockout, there);
+        frame++;
+        // Release before Service starts the hold.
+        attacker.Input(frame, frame + 1, knockout, knockout, there, request: 0);
+        frame++;
+        Hold(victim, attacker, ref frame, at, 40);
+
+        Assert.Null(victim.Member.Vitals.Knockout);
+        Assert.True(victim.Member.Vitals.IsDbno);
+        Assert.Equal((0, 0), (attacker.Channels.Knockouts, attacker.Channels.InterruptedKnockouts));
+    }
+
+    [Fact]
     public void Moving_away_stops_the_knockout_and_the_downed_player_stays_downed()
     {
         (ScriptedPlayer victim, ScriptedPlayer attacker, double at) = Downed();
