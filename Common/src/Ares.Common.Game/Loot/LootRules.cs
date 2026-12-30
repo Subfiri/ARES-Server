@@ -208,7 +208,7 @@ public sealed record LootFill(IReadOnlyDictionary<int, double> Weights)
     /// <returns>The numbers, capped at <paramref name="sockets"/>, with their weights.</returns>
     public (int Count, double Weight)[] InArea(int sockets, double areaMultiplier)
     {
-        (int Count, double Weight)[] entries = [.. Weights.Where(entry => entry.Value > 0).OrderBy(entry => entry.Key)
+        (int Count, double Weight)[] entries = [.. Weights.Where(entry => entry.Value > 0 && double.IsFinite(entry.Value)).OrderBy(entry => entry.Key)
             .Select(entry => (Count: Math.Min(entry.Key, Math.Max(sockets, 0)), Weight: entry.Value))];
         if (areaMultiplier is 1d || entries.Length == 0)
         {
@@ -218,6 +218,12 @@ public sealed record LootFill(IReadOnlyDictionary<int, double> Weights)
         if (!(areaMultiplier > 0))
         {
             return [.. entries.Select(entry => (entry.Count, entry.Count == 0 ? entry.Weight : 0))];
+        }
+
+        if (!double.IsFinite(areaMultiplier))
+        {
+            int maxCount = entries.Max(entry => entry.Count);
+            return [.. entries.Select(entry => (entry.Count, entry.Count == maxCount ? entry.Weight : 0))];
         }
 
         // In logarithms, less the largest, so a high factor on a large group cannot overflow.
