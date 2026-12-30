@@ -228,6 +228,23 @@ public sealed class FrigateRisingCoreTests
         Assert.Equal(409, (await AdminCommands.Run(AdminCommands.For(FrigateDeviceTests.Aboard().First), "frigate-controls")).StatusCode);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_are_ignored(double badTime)
+    {
+        FrigateDeviceStates states = Landed();
+        FrigateRisingCoreState core = states.RisingCore!;
+        Assert.False(core.TryHold(0, Player, badTime));
+        Assert.True(core.Free(0));
+
+        Hold(states, 0, 1, 2);
+        Assert.False(core.Advance(badTime));
+        Assert.Equal(0.0, core.Progress);
+        Assert.Null(core.RaisedAt);
+    }
+
     // Three raiders at the controls until it rises.
     private static void Raise(FrigateDeviceStates states)
     {
