@@ -38,6 +38,33 @@ public sealed class LootSettingsContentTests : IDisposable
             HuskClasses.LootTypes.Concat(CrashedArcClasses.LootTypes).Concat(FrigateContainerClasses.LootTypes).Append(SupplyDepotClasses.LootType).ToHashSet(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public void The_shipped_settings_enable_raider_medical_bags_grenade_crates_and_backpacks_with_loot_pools()
+    {
+        string[] expectedClasses =
+        [
+            "/Game/Pioneer/Environment/Props/Raider/MedicalBag_01/BP_SocketContainer_Raider_MedicalBag_01_Lid_A__Dynamic.BP_SocketContainer_Raider_MedicalBag_01_Lid_A__Dynamic_C",
+            "/Game/Pioneer/Environment/Props/Raider/GrenadeContainer_01/BP_SocketContainer_Raider_GrenadeContainer_01_Lid_A_Dynamic.BP_SocketContainer_Raider_GrenadeContainer_01_Lid_A_Dynamic_C",
+            "/Game/Pioneer/Environment/Props/_Generic/HikingBag/BP_SocketContainer_Raider_Backpack_Dynamic.BP_SocketContainer_Raider_Backpack_Dynamic_C",
+        ];
+
+        JsonArray spawnerClasses = JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedContent.Directory, AresContent.LootSpawnFile)))!["spawnerClasses"]!.AsArray();
+        HashSet<string> enabled = spawnerClasses.Select(node => node!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+
+        JsonArray typePools = JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedContent.Directory, AresContent.LootContentsFile)))!["typePools"]!.AsArray();
+        HashSet<string> pooled = typePools
+            .SelectMany(pool => pool?["classes"]?.AsArray() ?? [])
+            .Select(node => node!.GetValue<string>())
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (string classPath in expectedClasses)
+        {
+            Assert.True(LootContainerSupport.IsSupported(classPath), $"Expected {classPath} to be supported.");
+            Assert.Contains(classPath, enabled);
+            Assert.Contains(classPath, pooled);
+        }
+    }
+
     [RealDataFact]
     public void The_shipped_loot_settings_resolve_against_the_game_data()
     {
