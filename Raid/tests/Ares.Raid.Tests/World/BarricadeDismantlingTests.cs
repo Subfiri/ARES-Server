@@ -188,6 +188,52 @@ public sealed class BarricadeDismantlingTests
         Assert.Equal((1, 1), (Count(late, BarricadeBunches.ComponentExportBunch(placed.Index)), Count(late, bunches.InteractionBunch(now, 0))));
     }
 
+    [Fact]
+    public void Synthetic_barricade_fold_timing_and_interaction_guid_round_trip()
+    {
+        BarricadeDefinition definition = WorldBarricadesTests.Definition;
+        Assert.NotNull(definition.Fold);
+        BarricadeFold fold = definition.Fold!;
+
+        Assert.Equal(5.5, fold.Interaction.EndsAt(0), 1e-6);
+        Assert.Equal(1, fold.UsableAfter, 1e-6);
+        Assert.Equal(1, fold.Duration, 1e-6);
+        Assert.Equal(1, fold.Amount);
+
+        ulong foldGuid = BarricadeBunches.FoldInteraction(7);
+        Assert.Equal(7, BarricadeBunches.IndexOfInteraction(foldGuid));
+        Assert.Null(BarricadeBunches.IndexOf(foldGuid));
+    }
+
+    [Fact]
+    public void Synthetic_barricade_hold_and_break_lifecycle()
+    {
+        BarricadeDefinition definition = WorldBarricadesTests.Definition;
+        WorldBarricades barricades = new(collision: null, most: 8, friends: (a, b) => a == b);
+        RaidBarricade placed = barricades.Place(new RoundShooter(Self, 100, 0, default, false), definition, new DeployPlacement(default, default), world: 10);
+
+        Assert.Equal(BarricadePhase.Standing, placed.Phase);
+        barricades.Advance(world: 12);
+        Assert.Equal(CurrentInteractionState.Idle, barricades.All[placed.Index].Interaction);
+        Assert.True(barricades.Hold(placed.Index, Self, world: 12));
+        barricades.Advance(world: 12.2);
+        Assert.Equal((CurrentInteractionState.Ongoing, Self), (barricades.All[placed.Index].Interaction, barricades.All[placed.Index].Hold?.Player));
+        Assert.False(barricades.Hold(placed.Index, Other, world: 12.5));
+
+        barricades.Release(Self);
+        barricades.Advance(world: 12.6);
+        Assert.Equal(CurrentInteractionState.Idle, barricades.All[placed.Index].Interaction);
+        Assert.Null(barricades.All[placed.Index].Hold);
+        Assert.True(barricades.Hold(placed.Index, Other, world: 13));
+
+        Assert.True(barricades.Hurt(placed.Index, definition.Health, null, world: 14));
+        barricades.Advance(world: 14 + definition.BreakDelay + 0.1);
+        RaidBarricade broken = barricades.All[placed.Index];
+        Assert.Equal(BarricadePhase.Broken, broken.Phase);
+        Assert.Null(broken.Hold);
+        Assert.False(barricades.Hold(placed.Index, Self, world: 15));
+    }
+
     // The kit of the game data. Data extracted before it held how it is dismantled gets made-up values.
     private static BarricadeDefinition Kit()
     {
