@@ -190,6 +190,64 @@ public sealed class PlayerPlacedZiplinesTests
         MinePlacing Placing() => Assert.IsType<MinePlacing>(player.Raid.PlacingFor(new CameraView(new Vector3D(0, 0, 160), default), player.Raid.Clock(), default(Vector3D)));
     }
 
+    [Fact]
+    public void Synthetic_zipline_site_finds_valid_span_and_rejects_blocked_or_out_of_reach()
+    {
+        PlacementFlags everything = PlacementFlags.BlocksPawn | CollisionChannelMask.Of(CollisionChannel.Visibility);
+        MapCollisionBuilder builder = SyntheticMaps.Builder();
+        int cell = builder.AddCell("/Game/Cell", []);
+        builder.AddPlacement(
+            builder.AddBody(SyntheticMaps.Body("floor", boxes: [SyntheticMaps.Box(new Vector3(9000, 9000, 50))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex }),
+            cell,
+            SyntheticMaps.At(0, 0, -50),
+            everything);
+        builder.AddPlacement(
+            builder.AddBody(SyntheticMaps.Body("wall", boxes: [SyntheticMaps.Box(new Vector3(20, 500, 500))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex }),
+            cell,
+            SyntheticMaps.At(1200, 0, 500),
+            everything);
+        CollisionWorld world = new(builder.Build());
+        DeployableZiplineAnchor anchor = new("/Game/Test/BP_Anchor.BP_Anchor_C", Height: 120, Cable: new Vector3D(0, 0, 100), LinePoint: new Vector3D(0, 0, 100));
+        DeployableZiplineDefinition rope = new(
+            "DA_Test_Zipline",
+            "/Game/Test/BP_Zipline.BP_Zipline_C",
+            ConsumedOnUse: true,
+            Reach: 4000,
+            Shortest: 200,
+            Longest: 5000,
+            anchor,
+            anchor,
+            "/Game/Test/BP_Line.BP_Line_C",
+            DeploymentTime: 0.5,
+            ThresholdHome: 150,
+            []);
+
+        ZiplineSite clear = new(world, rope, _ => false, (_, _) => false);
+        ZiplinePlace? place = clear.Find(new Vector3D(0, 0, 160), new Rotator(0, 0, 0), default);
+        Assert.NotNull(place);
+        Assert.Equal(2, place.On.Length);
+
+        ZiplineSite arcBlocked = new(world, rope, _ => false, (_, _) => true);
+        Assert.Null(arcBlocked.Find(new Vector3D(0, 0, 160), new Rotator(0, 0, 0), default));
+
+        ZiplineSite surfaceBlocked = new(world, rope, _ => true, (_, _) => false);
+        Assert.Null(surfaceBlocked.Find(new Vector3D(0, 0, 160), new Rotator(0, 0, 0), default));
+
+        Assert.Null(clear.Find(new Vector3D(0, 0, 160), new Rotator(60, 0, 0), default));
+    }
+
+    [Fact]
+    public void Synthetic_zipline_span_preserves_anchor_placements_and_surface_ids()
+    {
+        DeployPlacement start = new(new Vector3D(300, 0, 0), default);
+        DeployPlacement end = new(new Vector3D(2300, 0, 0), new Rotator(0, 180, 0));
+        ZiplinePlace place = new(new ZiplineSpan(start, end), [1, 2]);
+
+        Assert.Equal(start, place.Span.Start);
+        Assert.Equal(end, place.Span.End);
+        Assert.Equal([1, 2], place.On);
+    }
+
     // What the free loadouts put into the belt.
     private static string[] FreeQuickItems()
     {
