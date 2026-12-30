@@ -1,4 +1,4 @@
-﻿using Ares.Common.Game.Content;
+using Ares.Common.Game.Content;
 using Ares.Common.Testing;
 using Ares.Structs.Backend.Progression;
 
