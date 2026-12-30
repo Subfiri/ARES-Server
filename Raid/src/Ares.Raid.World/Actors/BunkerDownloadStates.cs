@@ -105,7 +105,7 @@ public sealed class BunkerDownloadStates
     /// <returns>Whether the player uses it now.</returns>
     public bool Hold(int index, BunkerDownloadRole role, BunkerDownloadHold hold)
     {
-        if (!Usable(index, role, hold.Squad))
+        if (!double.IsFinite(hold.PressedAt) || !Usable(index, role, hold.Squad))
         {
             return false;
         }
@@ -141,12 +141,17 @@ public sealed class BunkerDownloadStates
     /// <param name="index">Index of the console.</param>
     /// <param name="world">Server world time, in seconds.</param>
     /// <returns>True while a download runs, until its noise ends.</returns>
-    public bool Loud(int index, double world) => _consoles[index] is { State: BunkerDownloadState.Download } console && world < console.ChangedAt + _downloads.NoiseSeconds;
+    public bool Loud(int index, double world) => double.IsFinite(world) && _consoles[index] is { State: BunkerDownloadState.Download } console && world < console.ChangedAt + _downloads.NoiseSeconds;
 
     /// <summary>Moves the consoles on to where the time puts them, each change at its exact time.</summary>
     /// <param name="world">Server world time, in seconds.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int index = 0; index < _consoles.Length; index++)
         {
             while (Next(index, world) is { } next)

@@ -163,4 +163,26 @@ public sealed class SignalCircuitStatesTests
         Assert.Equal(SignalState.Active, circuits.Get(3).State);
         Assert.Equal(DoorPowerState.Powered, doors.Get(1).State.Power);
     }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_are_ignored(double badTime)
+    {
+        DoorStates doors = new(s_doors, []);
+        SignalCircuitStates circuits = SignalCircuitStates.Of(s_circuits, s_doors, doors, [], static (_, _) => true, 1)!;
+        Assert.False(circuits.Hold(0, Player, badTime));
+        Assert.Null(circuits.Get(0).Hold);
+        Assert.Equal(CurrentInteractionState.Idle, circuits.Get(0).Interaction);
+
+        Assert.True(circuits.Hold(0, Player, 10));
+        circuits.Advance(badTime);
+        Assert.False(circuits.Get(0).Satisfied);
+        Assert.Equal(CurrentInteractionState.Ongoing, circuits.Get(0).Interaction);
+
+        circuits.Advance(10.5);
+        Assert.True(circuits.Get(0).Satisfied);
+        Assert.Equal(SignalState.Transitioning, circuits.Get(0).State);
+    }
 }

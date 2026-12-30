@@ -152,7 +152,7 @@ public sealed class SignalCircuitStates
     /// <summary>A player starts inserting a carried object into a drop zone, or pressing a button.</summary>
     public bool Hold(int device, long player, double at)
     {
-        if ((device >= _devices.Dropzones && !IsButton(device)) || !Present(device) || _states[device].Interaction != CurrentInteractionState.Idle)
+        if (!double.IsFinite(at) || (device >= _devices.Dropzones && !IsButton(device)) || !Present(device) || _states[device].Interaction != CurrentInteractionState.Idle)
         {
             return false;
         }
@@ -174,6 +174,11 @@ public sealed class SignalCircuitStates
     /// <summary>Completes inserts and presses whose interaction finished, advances relays, and powers doors once satisfied.</summary>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int button = _devices.PlacedCount; button < Count; button++)
         {
             if (_states[button].Hold is not { } press)
