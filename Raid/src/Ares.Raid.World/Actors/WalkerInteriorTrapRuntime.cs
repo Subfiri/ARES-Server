@@ -39,7 +39,7 @@ public static class WalkerInteriorTrapRuntime
     /// Samples <paramref name="curve"/> at <paramref name="timeSeconds"/> using the curve's cooked interpolation mode
     /// (<c>linear</c> or <c>cubic</c> Hermite). Clamps outside the curve's key domain when <paramref name="loop"/> is false.
     /// </summary>
-    public static double SampleCurve(WalkerCurveDefinition curve, double timeSeconds, bool loop = false)
+    private static double SampleCurve(WalkerCurveDefinition curve, double timeSeconds, bool loop = false)
     {
         ArgumentNullException.ThrowIfNull(curve);
         switch (curve.Keys.Count)
@@ -94,12 +94,9 @@ public static class WalkerInteriorTrapRuntime
     public static double SampleLaserCurve(string blueprint, double elapsedSeconds, bool loop = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(blueprint);
-        if (!WalkerInteriorClasses.LaserCurvesByBlueprint.TryGetValue(blueprint, out WalkerCurveDefinition? curve))
-        {
-            throw new ArgumentException($"Unknown laser Blueprint '{blueprint}'.", nameof(blueprint));
-        }
-
-        return SampleCurve(curve, elapsedSeconds, loop);
+        return WalkerInteriorClasses.LaserCurvesByBlueprint.TryGetValue(blueprint, out WalkerCurveDefinition? curve)
+            ? SampleCurve(curve, elapsedSeconds, loop)
+            : throw new ArgumentException($"Unknown laser Blueprint '{blueprint}'.", nameof(blueprint));
     }
 
     /// <summary>
