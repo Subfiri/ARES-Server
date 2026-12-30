@@ -21,12 +21,7 @@ public sealed class HostDatabaseRetryTests
         bool result = HostDatabase.ExecuteWithRetry(() =>
         {
             attempts++;
-            if (attempts < 3)
-            {
-                throw WriteConflict();
-            }
-
-            return true;
+            return attempts < 3 ? throw WriteConflict() : true;
         }, delays.Add);
 
         Assert.True(result);

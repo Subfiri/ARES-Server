@@ -1,5 +1,5 @@
-using Ares.Raid.World.Enemies;
 using Ares.Structs.Game.Enemies;
+using VaporizerArc = Ares.Raid.World.Enemies.VaporizerArc;
 
 namespace Ares.Raid.Tests.Enemies;
 

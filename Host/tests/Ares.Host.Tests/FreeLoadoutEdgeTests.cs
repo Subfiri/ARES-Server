@@ -93,26 +93,32 @@ public sealed class FreeLoadoutEdgeTests
     [Fact]
     public async Task BackendGate_serializes_concurrent_start_and_cancel_transitions()
     {
-        using BackendGate gate = new();
+        BackendGate gate = new();
         int active = 0;
         int maxConcurrent = 0;
-
-        Task[] tasks = [.. Enumerable.Range(0, 6).Select(async _ =>
+        try
         {
-            using BackendGate.Releaser lease = await gate.EnterAsync();
-            int current = Interlocked.Increment(ref active);
-            int observed;
-            do
+            Task[] tasks = [.. Enumerable.Range(0, 6).Select(async _ =>
             {
-                observed = maxConcurrent;
-            }
-            while (current > observed && Interlocked.CompareExchange(ref maxConcurrent, current, observed) != observed);
+                using BackendGate.Releaser lease = await gate.EnterAsync();
+                int current = Interlocked.Increment(ref active);
+                int observed;
+                do
+                {
+                    observed = maxConcurrent;
+                }
+                while (current > observed && Interlocked.CompareExchange(ref maxConcurrent, current, observed) != observed);
 
-            await Task.Yield();
-            Interlocked.Decrement(ref active);
-        })];
+                await Task.Yield();
+                Interlocked.Decrement(ref active);
+            })];
 
-        await Task.WhenAll(tasks);
+            await Task.WhenAll(tasks);
+        }
+        finally
+        {
+            gate.Dispose();
+        }
         Assert.Equal(1, maxConcurrent);
         Assert.Equal(0, active);
     }

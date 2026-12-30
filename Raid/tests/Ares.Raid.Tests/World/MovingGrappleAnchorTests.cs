@@ -219,11 +219,11 @@ public sealed class MovingGrappleAnchorTests
     [Fact]
     public void Hook_retracts_immediately_when_moving_anchor_teleports()
     {
-        Vector3D anchorPos = new(300, 0, 200);
+        Vector3D[] anchorPos = [new(300, 0, 200)];
         GrappleAnchorBinding binding = new(7, 42, new Vector3D(10, 0, 0), new Vector3D(-1, 0, 0));
         GrappleTargets targets = new(
             (_, _) => null,
-            b => b == binding ? new GrappleAnchorPose(anchorPos, new Vector3D(-1, 0, 0)) : null);
+            b => b == binding ? new GrappleAnchorPose(anchorPos[0], new Vector3D(-1, 0, 0)) : null);
 
         CharacterState character = new(0, default, false) { Velocity = new Vector3D(250, 0, 120) };
         GrapplingHookControls controls = new(new GrapplingHookInHand(true, false), false, false, GrappleReport.Holding, default, 0, 0);
@@ -241,12 +241,12 @@ public sealed class MovingGrappleAnchorTests
             Swing: new RopeSwingState(400));
 
         // Normal small step stays attached.
-        anchorPos = new Vector3D(305, 0, 200);
+        anchorPos[0] = new Vector3D(305, 0, 200);
         GrapplingHookUse held = attached.StepItem(controls, 10, character, null, targets);
         Assert.True(held.Hook.Attached);
 
         // Teleport > 500 cm in a single tick detaches immediately and drops the swing.
-        anchorPos = new Vector3D(1200, 0, 200);
+        anchorPos[0] = new Vector3D(1200, 0, 200);
         GrapplingHookUse detached = held.StepItem(controls, 11, character, null, targets);
         Assert.False(detached.Hook.Attached);
         Assert.True(detached.Hook.Retracting);

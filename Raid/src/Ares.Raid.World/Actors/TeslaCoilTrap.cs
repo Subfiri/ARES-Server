@@ -73,7 +73,6 @@ public sealed record TeslaCoilDischarge(
 /// </summary>
 public sealed class TeslaCoilTrap
 {
-    private readonly TeslaCoilTrapConfig _config;
     private readonly double _rangeSquared;
 
     /// <summary>Creates a deployed Tesla Coil trap at <paramref name="location"/>.</summary>
@@ -84,7 +83,7 @@ public sealed class TeslaCoilTrap
 
         Id = id;
         Location = location;
-        _config = config;
+        Config = config;
         _rangeSquared = config.RangeCm * config.RangeCm;
         PlacedAt = placedAt;
         RemainingCharges = config.InitialCharges;
@@ -99,7 +98,7 @@ public sealed class TeslaCoilTrap
     public Vector3D Location { get; }
 
     /// <summary>Configuration governing range, target cap, cooldown, EMP stun, and battery charges.</summary>
-    public TeslaCoilTrapConfig Config => _config;
+    public TeslaCoilTrapConfig Config { get; }
 
     /// <summary>Raid world time when the coil was placed, in seconds.</summary>
     public double PlacedAt { get; }
@@ -161,17 +160,17 @@ public sealed class TeslaCoilTrap
             return null;
         }
 
-        double stunUntil = now + _config.StunDurationSeconds;
+        double stunUntil = now + Config.StunDurationSeconds;
         foreach (int arcIndex in struck)
         {
-            applyEmpStun(arcIndex, stunUntil, _config.StunThrust);
+            applyEmpStun(arcIndex, stunUntil, Config.StunThrust);
         }
 
         RemainingCharges--;
-        NextFireAt = now + _config.CooldownSeconds;
+        NextFireAt = now + Config.CooldownSeconds;
         Phase = RemainingCharges == 0 ? TeslaCoilTrapPhase.Depleted : TeslaCoilTrapPhase.Cooldown;
 
-        return new TeslaCoilDischarge(now, struck, stunUntil, _config.StunThrust, RemainingCharges);
+        return new TeslaCoilDischarge(now, struck, stunUntil, Config.StunThrust, RemainingCharges);
     }
 
     /// <summary>
@@ -226,7 +225,7 @@ public sealed class TeslaCoilTrap
             return cmp != 0 ? cmp : left.ArcIndex.CompareTo(right.ArcIndex);
         });
 
-        int count = Math.Min(_config.MaxTargets, inRange.Count);
+        int count = Math.Min(Config.MaxTargets, inRange.Count);
         List<int> result = new(count);
         for (int i = 0; i < count; i++)
         {

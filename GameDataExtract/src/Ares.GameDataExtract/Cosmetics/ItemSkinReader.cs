@@ -55,7 +55,6 @@ internal static class ItemSkinReader
                 string identityTag = tags.FirstOrDefault(t => t.StartsWith("ItemSkin.Identity.", StringComparison.Ordinal)) ?? "";
                 string releaseTag = tags.FirstOrDefault(t => t.StartsWith("Online.Release.", StringComparison.Ordinal)) ?? "";
                 int devAvail = values.Get(DevAvailabilityMember, 0);
-                Dictionary<string, string> skinnable = new(StringComparer.Ordinal);
 
                 // Parse SkinnableItemTagToVisualAssetLookup pairs (TagName -> soft object path)
                 foreach (string tag in tags.Where(t => t.StartsWith("ItemSkin.SkinnableItem.", StringComparison.Ordinal)))
@@ -82,7 +81,7 @@ internal static class ItemSkinReader
                     DisplayName: "",
                     RecipeAssetId: null,
                     UnlockAssetId: null,
-                    SkinnableItems: skinnable,
+                    SkinnableItems: new Dictionary<string, string>(StringComparer.Ordinal),
                     Tags: tags,
                     PackagePath: asset.PackageName));
             }

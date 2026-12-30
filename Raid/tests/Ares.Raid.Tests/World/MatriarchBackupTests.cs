@@ -64,9 +64,9 @@ public sealed class MatriarchBackupTests
             Arrival: new ArcArrivalProfile(4, 6, 1200, 300, 206, []) { TowardTarget = 5000 },
             Calls:
             [
-                new("mobility", 0, 90, 20, 300, 48, [], []),
-                new("closeRange", 10, 90, 20, 300, 48, [], []),
-                new("intimidating", 30, 300, 40, 360, 48, [], []),
+                new ArcBackupCall("mobility", 0, 90, 20, 300, 48, [], []),
+                new ArcBackupCall("closeRange", 10, 90, 20, 300, 48, [], []),
+                new ArcBackupCall("intimidating", 30, 300, 40, 360, 48, [], []),
             ]);
 
         SurroundingsProxy proxy = DispatchProxy.Create<IArcSurroundings, SurroundingsProxy>() is SurroundingsProxy p

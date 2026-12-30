@@ -127,7 +127,7 @@ public sealed class WorldActorTeardownTests
         BuriedMines mines = new(definition);
         mines.Lay(default, default, 0);
 
-        MineVisitor[] visitors = [new MineVisitor(42, new Vector3D(0, 0, 90), 30, 90, 0)];
+        MineVisitor[] visitors = [new(42, new Vector3D(0, 0, 90), 30, 90, 0)];
         mines.Advance(1, () => visitors);
         mines.Advance(3, () => visitors);
 

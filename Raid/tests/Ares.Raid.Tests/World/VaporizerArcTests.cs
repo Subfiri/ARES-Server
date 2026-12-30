@@ -9,6 +9,7 @@ using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.World;
+using VaporizerArc = Ares.Structs.Game.Enemies.VaporizerArc;
 
 namespace Ares.Raid.Tests.World;
 

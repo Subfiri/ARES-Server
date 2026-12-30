@@ -111,15 +111,9 @@ public static class ArcHearing
             return priority;
         }
 
-        // Closer stimulus wins on equal priority.
+        // Closer stimulus wins on equal priority; more recent event wins on exact tie.
         int distance = leftDistSq.CompareTo(rightDistSq);
-        if (distance != 0)
-        {
-            return distance;
-        }
-
-        // More recent event wins on exact tie.
-        return right.Timestamp.CompareTo(left.Timestamp);
+        return distance != 0 ? distance : right.Timestamp.CompareTo(left.Timestamp);
     }
 
     private static double DistanceSquared(Vector3D a, Vector3D b)
