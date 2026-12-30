@@ -152,7 +152,7 @@ public sealed class WorkshopContent
 
     /// <summary>The slot of the room that shows the station <paramref name="assetId"/> built in <paramref name="slot"/>; -1 when the room does not show it.</summary>
     public int ShownSlot(long assetId, int slot) =>
-        StationOrder.Count > 0 ? StationOrder.ToList().IndexOf(FirstLevel(assetId)) : slot < StationSlots ? slot : -1;
+        StationOrder.Count > 0 ? StationOrder.ToList().IndexOf(FirstLevel(assetId)) : slot >= 0 && slot < StationSlots ? slot : -1;
 }
 
 /// <summary><c>workshop.json</c>: the workshop structure.</summary>
