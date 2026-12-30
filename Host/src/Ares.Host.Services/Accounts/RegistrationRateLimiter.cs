@@ -24,6 +24,9 @@ public sealed class RegistrationRateLimiter(
 
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
     private readonly Lock _lock = new();
+    private readonly int _maxTrackedAddresses = maxTrackedAddresses > 0
+        ? maxTrackedAddresses
+        : throw new ArgumentOutOfRangeException(nameof(maxTrackedAddresses), "Maximum tracked addresses must be positive.");
     private long _nextToken;
 
     /// <summary>
@@ -51,12 +54,12 @@ public sealed class RegistrationRateLimiter(
                     _entries.Remove(key);
                 }
             }
-            else if (_entries.Count >= maxTrackedAddresses)
+            else if (_entries.Count >= _maxTrackedAddresses)
             {
                 EvictOne(now);
             }
 
-            int nextCount = existing.Count + 1;
+            int nextCount = existing.Count == int.MaxValue ? int.MaxValue : existing.Count + 1;
             TimeSpan wait = WaitDuration(nextCount);
             long token = ++_nextToken;
             Entry updated = new(nextCount, now + wait, token);

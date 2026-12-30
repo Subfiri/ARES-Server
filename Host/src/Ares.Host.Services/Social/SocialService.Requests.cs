@@ -138,7 +138,8 @@ public sealed partial class SocialService
             return ServiceReply.Error(404, "unknown_local_player");
         }
 
-        if (database.BlockedBy(account.UserId).Count >= maxBlockedPlayers)
+        IReadOnlyList<long> blocked = database.BlockedBy(account.UserId);
+        if (!blocked.Contains(other.UserId) && blocked.Count >= maxBlockedPlayers)
         {
             return ServiceReply.Error(409, "local_block_limit_reached");
         }

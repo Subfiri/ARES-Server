@@ -20,6 +20,8 @@ public sealed class VoiceTickets(TimeProvider time)
     /// <summary>Issues a fresh random token for <paramref name="userId"/> in <paramref name="roomId"/>.</summary>
     public string Issue(string roomId, long userId)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(roomId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId);
         DateTimeOffset now = time.GetUtcNow();
         foreach (KeyValuePair<string, VoiceTicket> old in _tickets.Where(entry => now - entry.Value.Issued > s_lifetime))
         {
@@ -32,6 +34,14 @@ public sealed class VoiceTickets(TimeProvider time)
     }
 
     /// <summary>The ticket of <paramref name="token"/> while it is valid.</summary>
-    internal VoiceTicket? Find(string? token) =>
-        token is not null && _tickets.TryGetValue(token, out VoiceTicket? ticket) && time.GetUtcNow() - ticket.Issued <= s_lifetime ? ticket : null;
+    internal VoiceTicket? Find(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token) || !_tickets.TryGetValue(token, out VoiceTicket? ticket))
+        {
+            return null;
+        }
+
+        TimeSpan age = time.GetUtcNow() - ticket.Issued;
+        return age >= TimeSpan.Zero && age <= s_lifetime ? ticket : null;
+    }
 }
