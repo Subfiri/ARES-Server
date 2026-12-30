@@ -25,14 +25,22 @@ public sealed class ScrappyContent
 
     internal ScrappyContent(ScrappyDocument file, Func<string, AresContentException> invalid)
     {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(invalid);
         if (file.StoredRounds <= 0 || file.FoodQueue < 0)
         {
             throw invalid("storedRounds must be positive, and foodQueue zero or more");
         }
 
-        if (file.Levels.Count == 0 || file.Levels.DistinctBy(level => level.GameAssetId).Count() != file.Levels.Count)
+        if (file.Levels is null || file.Levels.Count == 0 || file.Levels.Any(level => level is null)
+            || file.Levels.DistinctBy(level => level.GameAssetId).Count() != file.Levels.Count)
         {
             throw invalid("levels must list at least one level, each another item");
+        }
+
+        if (file.Foods is null || file.Foods.Any(food => food is null))
+        {
+            throw invalid("foods must be an array without null entries");
         }
 
         if (file.Levels.SelectMany(level => level.UpgradeCost).Concat(file.Levels.SelectMany(level => level.Finds).SelectMany(find => find.Items))
@@ -106,6 +114,7 @@ public sealed class ScrappyContent
     /// <param name="piece">The id of the piece.</param>
     public ItemAssetAmount? Extra(long offerId, string piece)
     {
+        ArgumentNullException.ThrowIfNull(piece);
         IReadOnlyList<ScrappyExtraRow> extras = _foods[offerId];
         if (extras.Count == 0)
         {
@@ -126,7 +135,9 @@ public sealed class ScrappyContent
 
     /// <summary>The offer Scrappy at <paramref name="level"/> finds in a raid the player was in for <paramref name="seconds"/>; null when it was too short.</summary>
     public long? Find(long level, double seconds, bool extracted) =>
-        _finds[level].FirstOrDefault(find => find.Extracted == extracted && seconds >= find.Minutes * SecondsPerMinute)?.OfferId;
+        !double.IsFinite(seconds) || seconds < 0
+            ? null
+            : _finds[level].FirstOrDefault(find => find.Extracted == extracted && seconds >= find.Minutes * SecondsPerMinute)?.OfferId;
 
     // Every level names the first as its base item.
     private static ItemDescription Definition(ScrappyLevelRow level, long first, int index, long? next) =>
