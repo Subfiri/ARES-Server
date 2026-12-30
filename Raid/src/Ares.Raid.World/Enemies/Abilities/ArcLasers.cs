@@ -37,10 +37,11 @@ internal readonly record struct ArcLaserAim(int PartId, bool Tracks, Vector3D Pl
 /// <param name="profile">When it fires which.</param>
 /// <param name="body">The players' bodies.</param>
 /// <param name="gun">Its launcher; null for none.</param>
-/// <param name="ground">What moves it.</param>
+/// <param name="ground">What moves it on the ground; null for a flying ARC.</param>
 /// <param name="log">The ARC's log.</param>
 /// <param name="seed">Seed of where its beams go.</param>
-internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserProfile profile, ArcTargetBody body, ArcGun? gun, ArcGround ground, ArcFireLog log, int seed) : IArcAbility
+/// <param name="flight">What moves it in the air; null for a ground ARC.</param>
+internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserProfile profile, ArcTargetBody body, ArcGun? gun, ArcGround? ground, ArcFireLog log, int seed, ArcFlight? flight = null) : IArcAbility
 {
     // Name of the log line of each laser, once it is out.
     private const string EventName = "raid_arc_laser";
@@ -123,7 +124,7 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
             Cool(now, arc, running.Laser, world);
             _runs = null;
             _delays = null;
-            ground.Aim = null;
+            ground?.Aim = null;
             world.Log(EventName, arc, string.Create(CultureInfo.InvariantCulture, $"fired {_beams} of its {running.Laser.Name}, hurting players {_hits} times"), now);
         }
 
@@ -171,7 +172,7 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
         }
 
         Double3 muzzle = Muzzle(chosen);
-        return !ground.HoldsFire(muzzle.ToVector3D(), centre.ToVector3D(), profile.AimDegrees) && Clear(muzzle, centre, world.Collision) ? chosen : null;
+        return !HoldsFire(muzzle, centre) && Clear(muzzle, centre, world.Collision) ? chosen : null;
     }
 
     // Whether its grenades are the better attack and may still come.
@@ -256,7 +257,7 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
         }
 
         _movedAt = now;
-        ground.Aim = run.WindsDown || run.Idle ? null : (run.Acts && laser.Beams == 1 ? _place : Middle(_feet)).ToVector3D();
+        ground?.Aim = run.WindsDown || run.Idle ? null : (run.Acts && laser.Beams == 1 ? _place : Middle(_feet)).ToVector3D();
     }
 
     // A beam goes out: one that sweeps does so from here on over where its target is now.
@@ -383,7 +384,30 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
         }
     }
 
-    private Double3 Muzzle(ArcLaserOption option) => Double3.From(ArcGunnery.Muzzle(ground.GunPose, option.Laser.Muzzles[0].Transform));
+    private bool HoldsFire(Double3 muzzle, Double3 centre)
+    {
+        if (ground is not null)
+        {
+            return ground.HoldsFire(muzzle.ToVector3D(), centre.ToVector3D(), profile.AimDegrees);
+        }
+
+        if (flight is null || profile.AimDegrees <= 0)
+        {
+            return false;
+        }
+
+        Double3 way = centre - muzzle;
+        if (way is { X: 0, Y: 0 })
+        {
+            return false;
+        }
+
+        double diff = Math.Abs(Math.IEEERemainder(Math.Atan2(way.Y, way.X) - flight.Pose.Yaw, 2 * Math.PI));
+        return diff > profile.AimDegrees * Math.PI / 180;
+    }
+
+    private Double3 Muzzle(ArcLaserOption option) =>
+        Double3.From(ArcGunnery.Muzzle(ground?.GunPose ?? flight?.Pose ?? default, option.Laser.Muzzles[0].Transform));
 
     private Double3 Middle(Double3 feet) => feet with { Z = feet.Z + body.MiddleHeight };
 

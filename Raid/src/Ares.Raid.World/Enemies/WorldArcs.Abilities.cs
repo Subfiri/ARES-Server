@@ -118,9 +118,9 @@ public sealed partial class WorldArcs : IArcSurroundings
             : null;
 
     // The lasers of a new ARC it has a capability, game data and a profile for; none for one without any.
-    private ArcLasers? LasersOf(ArcClass arc, ArcGround? ground, ArcGun? gun, ArcCapabilitySequence sequence, ArcFireLog log, int seed)
+    private ArcLasers? LasersOf(ArcClass arc, ArcGround? ground, ArcFlight? flight, ArcGun? gun, ArcCapabilitySequence sequence, ArcFireLog log, int seed)
     {
-        if (ground is null || _builds[arc] is not { Lasers: { Count: > 0 } lasers, Profile: { Lasers: { } profile, Shooting: { } shooting } })
+        if ((ground is null && flight is null) || _builds[arc] is not { Lasers: { Count: > 0 } lasers, Profile: { Lasers: { } profile, Shooting: { } shooting } })
         {
             return null;
         }
@@ -133,7 +133,7 @@ public sealed partial class WorldArcs : IArcSurroundings
                join choice in profile.Choices on laser.CapabilityId equals choice.CapabilityId
                select new ArcLaserOption(laser, ability, choice, body, sequence, log),
         ];
-        return options.Length == 0 ? null : new ArcLasers(options, profile, body, gun, ground, log, seed);
+        return options.Length == 0 ? null : new ArcLasers(options, profile, body, gun, ground, log, seed, flight);
     }
 
     // The dome of a new ARC; none for one without.
