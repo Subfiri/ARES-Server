@@ -67,6 +67,14 @@ public sealed class ArcSpawnTablesTests
         Assert.Contains("is negative", Assert.Throws<GameDataException>(() => Data([], [new ArcSpawnCost(Arc, -1)])).Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Empty_enemy_tables_and_spawn_costs_build_cleanly()
+    {
+        GameDataSet data = Data([], []);
+        Assert.Empty(data.EnemyTables);
+        Assert.Empty(data.ArcSpawnCosts);
+    }
+
     [RealDataFact]
     public void Every_arc_has_its_enemy_table_and_its_cost()
     {

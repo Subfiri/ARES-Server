@@ -96,6 +96,16 @@ public sealed class ArcSpawnerContentTests : IDisposable
         Assert.Contains(expected, Assert.Throws<AresContentException>(() => AresContent.Load(_directory).ArcSpawners(data)).Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Arc_spawners_file_uses_expected_maps_path_for_every_world()
+    {
+        Assert.All(GameNames.Maps.All, world =>
+        {
+            string file = AresContent.ArcSpawnersFile(world);
+            Assert.Equal($"maps/{world}/arc-spawners.json", file);
+        });
+    }
+
     [RealDataFact]
     public void The_spawners_of_every_extracted_map_keep_to_its_routes_and_enemy_tables()
     {
