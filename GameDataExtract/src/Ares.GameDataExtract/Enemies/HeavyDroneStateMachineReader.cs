@@ -96,7 +96,7 @@ internal sealed class HeavyDroneStateMachineReader
     /// JSON serializer options guaranteeing camelCase keys and explicit emission of all fields
     /// (including null optional values) with no omitted properties.
     /// </summary>
-    public static JsonSerializerOptions SerializerOptions { get; } = new()
+    private static JsonSerializerOptions SerializerOptions { get; } = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
@@ -152,7 +152,7 @@ internal sealed class HeavyDroneStateMachineReader
     }
 
     /// <summary>Reads timing and activation fields from a node template export.</summary>
-    public HeavyDroneStateTiming ReadTiming(ExportRef template)
+    private HeavyDroneStateTiming ReadTiming(ExportRef template)
     {
         StructSchema schema = _sources.ChainOf(template);
         HashSet<string?> declared = [.. Enumerable.Range(0, schema.ChainLength).Select(i => schema.At(i).Field?.Name)];
@@ -179,7 +179,7 @@ internal sealed class HeavyDroneStateMachineReader
         string memberName,
         PropertyBag entry,
         HeavyDroneStateNodeKind kind,
-        IReadOnlyDictionary<string, ZenExport> children)
+        Dictionary<string, ZenExport> children)
     {
         string? templateName = kind == HeavyDroneStateNodeKind.StateMachine
             ? OptionalString(entry, StateMachineStructs.ReferencedTemplateName)
@@ -188,12 +188,9 @@ internal sealed class HeavyDroneStateMachineReader
         HeavyDroneStateTiming? timing = null;
         if (!string.IsNullOrEmpty(templateName))
         {
-            if (!children.TryGetValue(templateName, out ZenExport? templateExport))
-            {
-                throw new InvalidDataException($"{machineClass.Path} has no state machine template '{templateName}' for node '{memberName}'");
-            }
-
-            timing = ReadTiming(new ExportRef(machineClass.Package, templateExport));
+            timing = children.TryGetValue(templateName, out ZenExport? templateExport)
+                ? ReadTiming(new ExportRef(machineClass.Package, templateExport))
+                : throw new InvalidDataException($"{machineClass.Path} has no state machine template '{templateName}' for node '{memberName}'");
         }
 
         return new HeavyDroneStateNode(
@@ -279,7 +276,7 @@ internal sealed class HeavyDroneStateMachineReader
             Guid guid => guid.ToString("D"),
             string text => text,
             null => string.Empty,
-            object other => other.ToString() ?? string.Empty,
+            var other => other.ToString() ?? string.Empty,
         };
     }
 }

@@ -153,13 +153,14 @@ public sealed class HeavyDroneStateMachineReaderTests
 
     private static void AssertHasExactProperties(JsonElement element, IEnumerable<string> expected)
     {
+        string[] expectedNames = [.. expected];
         HashSet<string> actual = [.. element.EnumerateObject().Select(static p => p.Name)];
-        foreach (string name in expected)
+        foreach (string name in expectedNames)
         {
             Assert.True(actual.Contains(name), $"Missing serialized field '{name}' in {element.GetRawText()}");
         }
 
-        Assert.Equal(expected.Count(), actual.Count);
+        Assert.Equal(expectedNames.Length, actual.Count);
     }
 
     private static (HeavyDroneStateMachineReader Reader, ExportRef Graph) CreateReader(string templateName, bool includeTemplate)
@@ -217,18 +218,27 @@ public sealed class HeavyDroneStateMachineReaderTests
         ];
 
         Dictionary<int, PackageObjectIndex> templates = [];
-        if (includeTemplate)
+        if (!includeTemplate)
         {
-            exportList.Add((ActualTemplate, PackageObjectIndex.FromExport(0), Import(0, 0), 0, template));
-            templates[2] = Import(0, 1);
+            return CookedPackage.Parse(SyntheticArchives.Package(GraphPackage,
+                [.. exportList],
+                importedPackages: [LaserChasePackage],
+                importedHashes: [1, 2],
+                imports: [PackageObjectIndex.FromScriptPath(MachineScript), PackageObjectIndex.FromScriptPath(GraphMachine)],
+                extraNames: [templateName, .. s_typeNames, .. members],
+                templates: templates,
+                supers: new Dictionary<int, PackageObjectIndex> { [0] = PackageObjectIndex.FromScriptPath(MachineScript) }));
         }
+
+        exportList.Add((ActualTemplate, PackageObjectIndex.FromExport(0), Import(0, 0), 0, template));
+        templates[2] = Import(0, 1);
 
         return CookedPackage.Parse(SyntheticArchives.Package(GraphPackage,
             [.. exportList],
             importedPackages: [LaserChasePackage],
             importedHashes: [1, 2],
             imports: [PackageObjectIndex.FromScriptPath(MachineScript), PackageObjectIndex.FromScriptPath(GraphMachine)],
-            extraNames: includeTemplate ? [.. s_typeNames, .. members] : [templateName, .. s_typeNames, .. members],
+            extraNames: [.. s_typeNames, .. members],
             templates: templates,
             supers: new Dictionary<int, PackageObjectIndex> { [0] = PackageObjectIndex.FromScriptPath(MachineScript) }));
     }
