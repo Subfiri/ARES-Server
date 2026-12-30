@@ -22,7 +22,9 @@ public sealed class StaminaOverTimeRun
         StartedAt = startedAt;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(effect.Period, nameof(effect));
         _firstAt = effect.ExecutePeriodicOnApplication ? 0 : effect.Period;
-        Executions = (int)Math.Floor(((Duration - _firstAt) / effect.Period) + PeriodTolerance) + 1;
+        Executions = Duration + PeriodTolerance < _firstAt
+            ? 0
+            : (int)Math.Floor(((Duration - _firstAt) / effect.Period) + PeriodTolerance) + 1;
     }
 
     /// <summary>Number of the effect among the effects of healing items the character had, counting from 1.</summary>
