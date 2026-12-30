@@ -222,6 +222,19 @@ public sealed class LootRulesTests
         Assert.Equal(0.5, rules.SpawnChance(SocketId, [ServerDoor]));
     }
 
+    [Fact]
+    public void Null_arguments_are_rejected_eagerly_even_with_no_rules()
+    {
+        Assert.Throws<ArgumentNullException>(() => LootRules.None.SpawnChance(SocketId, null!));
+        Assert.Throws<ArgumentNullException>(() => LootRules.None.RevealDelaySeconds(SocketId, null!));
+        Assert.Throws<ArgumentNullException>(() => LootRules.None.SocketSpawn(null!, Tech));
+        Assert.Throws<ArgumentNullException>(() => LootRules.None.SocketSpawn(SocketId, null!));
+        Assert.Throws<ArgumentNullException>(() => new LootFill(null!).InArea(2, 1));
+        Assert.Throws<ArgumentNullException>(() => LootTags.OfContainers(null!));
+        Assert.Throws<ArgumentNullException>(() => LootTags.IsTagOrBelow(null!, Tech));
+        Assert.Throws<ArgumentNullException>(() => LootTags.IsTagOrBelow(Tech, null!));
+    }
+
     private static LootList List() => new(null, []);
 
     private static LootRule Rule(string[]? tags = null, string[]? containers = null, double? chance = null, LootList? loot = null, LootFill? fill = null,
