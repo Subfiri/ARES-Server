@@ -291,6 +291,22 @@ public sealed class ItemSkinTests
             [new SetItemParents("itemskins/skins/unowned", [slotInstance])],
             displacedBad,
             out _));
+
+        // Null move, null/multi parent lists, and partial-failure batches are rejected without mutating displaced.
+        Assert.Null(branches.Equip(equipped, [null!], displacedBad, out _));
+        Assert.Null(branches.Equip(equipped, [new SetItemParents(skin1Instance, null!)], displacedBad, out _));
+        Assert.Null(branches.Equip(equipped, [new SetItemParents(skin1Instance, [slotInstance, slotInstance])], displacedBad, out _));
+        Assert.Null(branches.Equip(
+            equipped,
+            [new SetItemParents(skin1Instance, [slotInstance]), new SetItemParents(incompatibleInstance, [slotInstance])],
+            displacedBad,
+            out bool batchChanged));
+        Assert.False(batchChanged);
+        Assert.Empty(displacedBad);
+
+        // Null owned set on rules throws ArgumentNullException.
+        ItemSkinRules rules = new(catalog);
+        Assert.Throws<ArgumentNullException>(() => rules.CanEquip(smgSlot.AssetId, ownedSkin1, null!));
     }
 
     [Fact]

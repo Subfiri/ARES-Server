@@ -45,6 +45,7 @@ internal sealed class ItemSkinBranches
             List<string> children = [];
             if (equippedSkins.TryGetValue(slot.AssetId, out long skinId)
                 && _ownedSkinIds.Contains(skinId)
+                && !heldSkins.Contains(skinId)
                 && catalog.IsCompatible(slot.AssetId, skinId)
                 && catalog.TryGetSkin(skinId, out ItemSkinItem? skin)
                 && skin is not null)
@@ -97,12 +98,17 @@ internal sealed class ItemSkinBranches
     {
         changed = false;
         Dictionary<long, long> next = new(currentEquipped);
+        List<string> stagedDisplaced = [];
+        bool anyChanged = false;
         foreach (SetItemParents move in moves)
         {
-            if (move.ParentInstanceIds.Count == 0
+            if (move is null
+                || move.ParentInstanceIds is not { Count: 1 } parents
+                || move.ItemInstanceId is null
+                || parents[0] is null
                 || !_skinByInstance.TryGetValue(move.ItemInstanceId, out long skinId)
                 || !_ownedSkinIds.Contains(skinId)
-                || !_slotByInstance.TryGetValue(move.ParentInstanceIds[0], out long slotId)
+                || !_slotByInstance.TryGetValue(parents[0], out long slotId)
                 || !_catalog.IsCompatible(slotId, skinId))
             {
                 return null;
@@ -117,14 +123,25 @@ internal sealed class ItemSkinBranches
 
                 if (_skinInstanceById.TryGetValue(previousSkinId, out string? previousInstanceId))
                 {
-                    displaced.Add(previousInstanceId);
+                    stagedDisplaced.Add(previousInstanceId);
                 }
             }
 
             next[slotId] = skinId;
-            changed = true;
+            anyChanged = true;
         }
 
-        return changed ? next.AsReadOnly() : currentEquipped;
+        if (!anyChanged)
+        {
+            return currentEquipped;
+        }
+
+        foreach (string id in stagedDisplaced)
+        {
+            displaced.Add(id);
+        }
+
+        changed = true;
+        return next.AsReadOnly();
     }
 }
