@@ -492,7 +492,8 @@ public sealed partial class RaidWorld
     public IReadOnlyList<long> PlayersInside(int index)
     {
         ExtractionPoint point = Extraction.Points[index];
-        return [.. Players.Where(player => player is { Left: false, Departed: false, Vitals.IsDead: false, Motion: { } motion } && point.Contains(motion.Motion.Position))
+        return [.. Players.Where(player => player is { Left: false, Departed: false, Vitals.IsDead: false, Motion: { } motion }
+            && point.Contains(motion.Motion.Position, player.Vitals.IsDbno ? ExtractionPoint.DownedBottomToleranceCm : 0))
             .Select(player => player.Id)];
     }
 
