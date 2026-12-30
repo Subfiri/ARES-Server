@@ -48,7 +48,9 @@ internal readonly record struct MoveLimit(double Along, double Up)
     /// <summary>The limit of a kind of motion.</summary>
     /// <param name="kind">The kind.</param>
     /// <returns>The limit.</returns>
-    public static MoveLimit Of(MoveKind kind) => s_limits[(int)kind];
+    public static MoveLimit Of(MoveKind kind) => (uint)kind < (uint)s_limits.Length
+        ? s_limits[(int)kind]
+        : throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown move kind.");
 
     /// <summary>The kind of motion of a simulated character. In the air it keeps the speed of what it left.</summary>
     /// <param name="character">The character after a tick; null for a tick that was not simulated.</param>

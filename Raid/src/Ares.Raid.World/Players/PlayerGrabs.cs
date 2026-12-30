@@ -254,7 +254,7 @@ public sealed class PlayerGrabs
     {
         lock (_lock)
         {
-            if (_holders.Count == 0 || _removal is not null)
+            if (!double.IsFinite(now) || _holders.Count == 0 || _removal is not null)
             {
                 return false;
             }
@@ -286,7 +286,7 @@ public sealed class PlayerGrabs
     {
         lock (_lock)
         {
-            if (_removal is not { } removal || removal.By != by || now < removal.CompletesAt)
+            if (!double.IsFinite(now) || _removal is not { } removal || removal.By != by || now < removal.CompletesAt)
             {
                 return false;
             }
@@ -330,7 +330,7 @@ public sealed class PlayerGrabs
     {
         _holders.Clear();
         _removal = null;
-        _releasedAt = now;
+        _releasedAt = double.IsFinite(now) ? now : double.NegativeInfinity;
     }
 
     private void End()
