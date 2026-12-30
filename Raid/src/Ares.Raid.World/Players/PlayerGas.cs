@@ -36,6 +36,11 @@ public sealed class PlayerGas
     /// <param name="now">World time.</param>
     public void Breathe(double now)
     {
+        if (!double.IsFinite(now))
+        {
+            return;
+        }
+
         lock (_lock)
         {
             if (_closed || !_vitals.CanBeAffected)
@@ -53,6 +58,11 @@ public sealed class PlayerGas
     /// <returns>The time, or null when it has none in it.</returns>
     public double? SinceAt(double now)
     {
+        if (!double.IsFinite(now))
+        {
+            return null;
+        }
+
         lock (_lock)
         {
             return _breath is { } breath && now < breath.EndsAt ? breath.StartedAt : null;
@@ -64,6 +74,11 @@ public sealed class PlayerGas
     /// <returns>The stamina; 0 when it cost none.</returns>
     public float Take(double now)
     {
+        if (!double.IsFinite(now))
+        {
+            return 0;
+        }
+
         lock (_lock)
         {
             Execute(now);

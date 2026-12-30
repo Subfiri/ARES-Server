@@ -73,6 +73,11 @@ public sealed class PlayerElectrification
     public ElectrifiedPhase PhaseAt(double now)
     {
         Shock shock = Volatile.Read(ref _shock);
+        if (!double.IsFinite(now) || !double.IsFinite(shock.At) || now < shock.At)
+        {
+            return ElectrifiedPhase.None;
+        }
+
         double elapsed = now - shock.At;
         return elapsed switch
         {

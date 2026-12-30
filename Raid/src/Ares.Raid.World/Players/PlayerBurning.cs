@@ -115,6 +115,11 @@ public sealed class PlayerBurning
     public void Advance(double now, Action<PlayerHit, BurnSource> execute)
     {
         ArgumentNullException.ThrowIfNull(execute);
+        if (!double.IsFinite(now))
+        {
+            return;
+        }
+
         while (Next(now) is { } burn)
         {
             execute(new PlayerHit([new PlayerDamagePart(ArcDamageType.Thermal, burn.Effect.Damage), .. burn.Source.ExtraDamage], null), burn.Source);
