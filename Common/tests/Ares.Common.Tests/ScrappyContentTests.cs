@@ -102,6 +102,25 @@ public sealed class ScrappyContentTests : IDisposable
         Refused(file => file["foods"]![0]!["offerId"] = file["foods"]![1]!["offerId"]!.GetValue<long>(), "twice");
     }
 
+    [Fact]
+    public void Null_documents_null_pieces_and_non_finite_or_negative_durations_are_guarded()
+    {
+        ScrappyDocument valid = new(1, 0, [new ScrappyLevelRow(1, [], [])], []);
+        Func<string, AresContentException> invalid = message => new AresContentException(message);
+
+        Assert.Throws<ArgumentNullException>(() => new ScrappyContent(null!, invalid));
+        Assert.Throws<ArgumentNullException>(() => new ScrappyContent(valid, null!));
+        Assert.Contains("levels must list", Assert.Throws<AresContentException>(() => new ScrappyContent(valid with { Levels = null! }, invalid)).Message);
+        Assert.Contains("foods must be an array", Assert.Throws<AresContentException>(() => new ScrappyContent(valid with { Foods = null! }, invalid)).Message);
+
+        long foodOffer = Shipped.Offers.First(offer => Shipped.IsFood(offer.OfferId)).OfferId;
+        Assert.Throws<ArgumentNullException>(() => Shipped.Extra(foodOffer, null!));
+        Assert.Null(Shipped.Find(Shipped.Levels[0], double.NaN, false));
+        Assert.Null(Shipped.Find(Shipped.Levels[0], double.PositiveInfinity, false));
+        Assert.Null(Shipped.Find(Shipped.Levels[0], double.NegativeInfinity, true));
+        Assert.Null(Shipped.Find(Shipped.Levels[0], -10, true));
+    }
+
     private JsonArray ShippedFoods()
     {
         ShippedContent.CopyTo(_directory);
