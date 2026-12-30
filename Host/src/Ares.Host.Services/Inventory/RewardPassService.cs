@@ -129,7 +129,13 @@ public static class RewardPassService
         }
 
         long maxXp = definition.Tiers[^1].RequiredXp;
-        long nextXp = Math.Min(maxXp, checked(progress.Experience + amount));
+        if (progress.Experience >= maxXp)
+        {
+            return progress;
+        }
+
+        long remaining = maxXp - progress.Experience;
+        long nextXp = amount >= remaining ? maxXp : progress.Experience + amount;
         return progress with { Experience = nextXp };
     }
 

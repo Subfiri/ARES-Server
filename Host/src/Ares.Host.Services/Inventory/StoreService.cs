@@ -72,19 +72,23 @@ public static class StoreService
             return StorePurchaseResult.Failed("unsupported_cost_type", existingTransactions, currentRaiderTokens);
         }
 
-        long unitCost = itemCost.ItemAmounts
-            .Where(item => item.GameAssetId == raiderTokenAssetId)
-            .Sum(item => item.Amount);
         if (itemCost.ItemAmounts.Any(item => item.GameAssetId != raiderTokenAssetId))
         {
             return StorePurchaseResult.Failed("unsupported_currency", existingTransactions, currentRaiderTokens);
         }
 
-        long totalCost = checked(unitCost * quantity);
-        if (totalCost > currentRaiderTokens)
+        if (itemCost.ItemAmounts.Any(item => item.Amount < 0))
+        {
+            return StorePurchaseResult.Failed("invalid_cost", existingTransactions, currentRaiderTokens);
+        }
+
+        long unitCost = itemCost.ItemAmounts.Sum(item => item.Amount);
+        if (unitCost > 0 && quantity > currentRaiderTokens / unitCost)
         {
             return StorePurchaseResult.Failed("insufficient_raider_tokens", existingTransactions, currentRaiderTokens);
         }
+
+        long totalCost = unitCost * quantity;
 
         IReadOnlyList<PlayerOfferTransaction>? updatedTransactions = OfferStock.Buy(existingTransactions, offer, quantity, nowUnixSeconds);
         if (updatedTransactions is null)
