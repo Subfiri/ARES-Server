@@ -220,6 +220,11 @@ public sealed class PlayerDownedState
     // Runs every execution due up to the time, earliest first (the bleed before the movement bleed at the same time).
     private void RunTo(double now)
     {
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "World time must be finite");
+        }
+
         if (now < _time)
         {
             throw new ArgumentOutOfRangeException(nameof(now), now, $"World time went back from {_time}");

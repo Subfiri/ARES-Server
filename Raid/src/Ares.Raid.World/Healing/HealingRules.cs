@@ -74,6 +74,11 @@ public static class HealingRules
     /// <summary><paramref name="value"/> raised by <paramref name="amount"/>, at most <paramref name="max"/>.</summary>
     public static double Restore(double value, double amount, double max)
     {
+        if (!double.IsFinite(amount) || amount <= 0)
+        {
+            return value;
+        }
+
         return Math.Max(value, Math.Min(max, value + amount));
     }
 
@@ -150,7 +155,7 @@ public static class HealingRules
     /// </summary>
     internal static int StepsDueBy(double elapsedSeconds, double firstAt, double period, int count)
     {
-        if (elapsedSeconds < firstAt - StepTolerance)
+        if (count <= 0 || !double.IsFinite(elapsedSeconds) || elapsedSeconds < firstAt - StepTolerance)
         {
             return 0;
         }
