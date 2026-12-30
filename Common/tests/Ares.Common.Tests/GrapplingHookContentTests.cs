@@ -36,4 +36,12 @@ public sealed class GrapplingHookContentTests : IDisposable
         Assert.Contains(AresContent.GrapplingHookFile, error.Message, StringComparison.Ordinal);
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Null_document_or_invalid_callback_is_refused()
+    {
+        GrapplingHookDocument valid = new(0.02);
+        Assert.Throws<ArgumentNullException>(() => GrapplingHookContent.Rules(null!, message => new AresContentException(message)));
+        Assert.Throws<ArgumentNullException>(() => GrapplingHookContent.Rules(valid, null!));
+    }
 }

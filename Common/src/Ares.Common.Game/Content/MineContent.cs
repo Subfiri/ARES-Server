@@ -22,6 +22,8 @@ internal static class MineContent
     /// <returns>The rules.</returns>
     public static MineRules Rules(MineDocument document, Func<string, AresContentException> invalid)
     {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(invalid);
         if (document.Most < 1)
         {
             throw invalid("most must be at least 1");

@@ -25,6 +25,8 @@ internal static class CarryingContent
     /// <returns>The rules.</returns>
     public static CarryingRules Rules(CarryingDocument document, Func<string, AresContentException> invalid)
     {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(invalid);
         if (document.LettingGoSeconds is not (>= 0 and <= MostLettingGoSeconds))
         {
             throw invalid("lettingGoSeconds must be from 0 to 0.8");
@@ -46,6 +48,9 @@ internal static class CarryingContent
     /// <param name="invalid">Makes the error for a problem.</param>
     public static void Check(CarryingRules rules, GameDataSet data, Func<string, AresContentException> invalid)
     {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(invalid);
         string[] names = [.. data.Carryables.Select(carryable => CarryingRules.NameOf(carryable.Class))];
         if (rules.LeftOut.Except(names, StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal).FirstOrDefault() is { } unknown)
         {

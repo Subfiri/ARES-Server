@@ -14,8 +14,12 @@ internal static class GrapplingHookContent
     /// <param name="document">The file.</param>
     /// <param name="invalid">Makes the error for a problem.</param>
     /// <returns>The rules.</returns>
-    public static GrapplingHookRules Rules(GrapplingHookDocument document, Func<string, AresContentException> invalid) =>
-        document.DurabilityPerHook is >= 0 and <= 1
+    public static GrapplingHookRules Rules(GrapplingHookDocument document, Func<string, AresContentException> invalid)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(invalid);
+        return document.DurabilityPerHook is >= 0 and <= 1
             ? new GrapplingHookRules(document.DurabilityPerHook)
             : throw invalid("durabilityPerHook must be from 0 to 1");
+    }
 }

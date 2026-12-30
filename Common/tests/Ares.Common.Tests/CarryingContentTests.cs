@@ -72,6 +72,20 @@ public sealed class CarryingContentTests : IDisposable
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Null_arguments_are_refused()
+    {
+        CarryingDocument valid = new(0.2, 1000, []);
+        CarryingRules rules = ShippedContent.Value.Carrying;
+        Func<string, AresContentException> invalid = message => new AresContentException(message);
+
+        Assert.Throws<ArgumentNullException>(() => CarryingContent.Rules(null!, invalid));
+        Assert.Throws<ArgumentNullException>(() => CarryingContent.Rules(valid, null!));
+        Assert.Throws<ArgumentNullException>(() => CarryingContent.Check(null!, new SyntheticGameData().Build(), invalid));
+        Assert.Throws<ArgumentNullException>(() => CarryingContent.Check(rules, null!, invalid));
+        Assert.Throws<ArgumentNullException>(() => CarryingContent.Check(rules, new SyntheticGameData().Build(), null!));
+    }
+
     // The shipped content with one text of carrying.json replaced.
     private AresContent Changed(string find, string replacement)
     {
