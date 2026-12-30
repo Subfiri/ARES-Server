@@ -86,10 +86,16 @@ internal sealed class CosmeticBranches
     {
         changed = false;
         Dictionary<long, long> equipped = new(cosmetics.Equipped);
+        List<string> stagedDisplaced = [];
+        bool anyChanged = false;
         foreach (SetItemParents move in moves)
         {
-            if (!_byInstance.TryGetValue(move.ItemInstanceId, out CosmeticItem? item) || item.Kind is not (CosmeticKind.Part or CosmeticKind.Skin)
-                || !_byInstance.TryGetValue(move.ParentInstanceIds[0], out CosmeticItem? slot) || slot.Kind != CosmeticKind.Slot
+            if (move is null
+                || move.ParentInstanceIds is not { Count: 1 } parents
+                || move.ItemInstanceId is null
+                || parents[0] is null
+                || !_byInstance.TryGetValue(move.ItemInstanceId, out CosmeticItem? item) || item.Kind is not (CosmeticKind.Part or CosmeticKind.Skin)
+                || !_byInstance.TryGetValue(parents[0], out CosmeticItem? slot) || slot.Kind != CosmeticKind.Slot
                 || !slot.Children.Contains(item.AssetId))
             {
                 return null;
@@ -102,10 +108,21 @@ internal sealed class CosmeticBranches
                 continue;
             }
 
-            displaced.Add(_instances[previous.AssetId]);
-            changed = true;
+            stagedDisplaced.Add(_instances[previous.AssetId]);
+            anyChanged = true;
         }
 
-        return changed ? cosmetics with { Equipped = equipped.AsReadOnly() } : cosmetics;
+        if (!anyChanged)
+        {
+            return cosmetics;
+        }
+
+        foreach (string id in stagedDisplaced)
+        {
+            displaced.Add(id);
+        }
+
+        changed = true;
+        return cosmetics with { Equipped = equipped.AsReadOnly() };
     }
 }
