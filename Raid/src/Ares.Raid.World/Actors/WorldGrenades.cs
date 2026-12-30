@@ -143,11 +143,24 @@ public sealed class WorldGrenades(
             && (definition.Blast?.Damage is not null || definition.Push is not null);
     }
 
+    /// <summary>Whether a throwable definition is a supported homing cluster rocket throwable (Seeker Grenade / Wolfpack).</summary>
+    /// <param name="definition">Extracted definition.</param>
+    /// <returns>True when it is non-remote, has positive launch speed, a cluster spec with positive count and search radius, and an impact or timed trigger.</returns>
+    public static bool IsHomingCluster(ThrowableDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        return !definition.RemoteTrigger
+            && definition.MaxLaunchVelocity > 0
+            && definition.Cluster is { Count: > 0, SearchRadius: > 0 }
+            && (string.Equals(definition.TriggerType, "Impact", StringComparison.Ordinal)
+                || (string.Equals(definition.TriggerType, "Start", StringComparison.Ordinal) && definition.FuseSeconds is > 0));
+    }
+
     /// <summary>Whether a throwable definition can be thrown and detonated by <see cref="WorldGrenades"/>.</summary>
     /// <param name="definition">Extracted definition.</param>
-    /// <returns>True for standard timed blast and impact throwables and the <see cref="Showstopper"/>.</returns>
+    /// <returns>True for standard timed blast and impact throwables, homing cluster throwables, and the <see cref="Showstopper"/>.</returns>
     public static bool IsSupported(ThrowableDefinition definition) =>
-        IsStandardTimed(definition) || IsImpact(definition) || IsShowstopper(definition);
+        IsStandardTimed(definition) || IsImpact(definition) || IsHomingCluster(definition) || IsShowstopper(definition);
 
     /// <summary>
     /// How far from the raider's hand a throwable starts (<c>UThrowableItem.GetThrowableOffset_Shared</c>): ahead along the
@@ -208,7 +221,8 @@ public sealed class WorldGrenades(
         Vector3D velocity = new((unit.X * speed) + takenAlong.X, (unit.Y * speed) + takenAlong.Y, (unit.Z * speed) + UpwardVelocity + takenAlong.Z);
         Rotator rotation = new(0, Math.Atan2(unit.Y, unit.X) * (180.0 / Math.PI), 0);
 
-        bool impact = IsImpact(definition);
+        bool impact = IsImpact(definition)
+            || (IsHomingCluster(definition) && string.Equals(definition.TriggerType, "Impact", StringComparison.Ordinal));
         double fuseSeconds = impact ? double.PositiveInfinity : definition.FuseSeconds is > 0 ? definition.FuseSeconds.Value : DefaultFuseSeconds;
         RaidGrenade grenade = new(_all.Count, owner, definition, now, fuseSeconds, origin, rotation, velocity)
         {

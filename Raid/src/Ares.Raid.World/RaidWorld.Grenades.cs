@@ -14,9 +14,28 @@ using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World;
 
+/// <summary>A homing cluster sub-munition rocket spawned when a Seeker Grenade or Wolfpack detonates.</summary>
+/// <param name="GrenadeIndex">Index of the parent grenade in <see cref="WorldGrenades.All"/>.</param>
+/// <param name="Index">Zero-based rocket index within this salvo.</param>
+/// <param name="TargetArcIndex">Index of the locked ARC target.</param>
+/// <param name="Origin">Parent detonation location, in world centimetres.</param>
+/// <param name="TargetLocation">Target ARC centre at lock-on, in world centimetres.</param>
+/// <param name="Distance">Distance from <paramref name="Origin"/> to <paramref name="TargetLocation"/>, in centimetres.</param>
+/// <param name="LaunchAt">Raid world time (seconds) when homing guidance engages.</param>
+public sealed record HomingSubMunition(
+    int GrenadeIndex,
+    int Index,
+    int TargetArcIndex,
+    Vector3D Origin,
+    Vector3D TargetLocation,
+    double Distance,
+    double LaunchAt);
+
 /// <content>Standard timed grenades thrown by raiders.</content>
 public sealed partial class RaidWorld
 {
+    private readonly List<HomingSubMunition> _clusterRockets = [];
+
     /// <summary>The standard timed grenades thrown by raiders. Used on the game loop only.</summary>
     public WorldGrenades Grenades { get; }
 
@@ -25,6 +44,9 @@ public sealed partial class RaidWorld
 
     /// <summary>What clients are sent about the grenades.</summary>
     public GrenadeBunches GrenadeBunches { get; }
+
+    /// <summary>Homing cluster sub-munition rockets spawned after Seeker Grenade / Wolfpack detonations.</summary>
+    public IReadOnlyList<HomingSubMunition> ClusterRockets => _clusterRockets;
 
     // Throws a standard timed grenade along the aim, from a little ahead of where a Grappling Hook leaves the raider too.
     internal void ThrowGrenade(RaidPlayer player, ThrownGrenade thrown, CameraView? view, double now)
@@ -106,7 +128,7 @@ public sealed partial class RaidWorld
         }
     }
 
-    // Applies blast damage, stuns and radial pushback when a throwable detonates.
+    // Applies blast damage, stuns, radial pushback, and homing cluster rocket spawns when a throwable detonates.
     private void Detonate(RaidGrenade grenade)
     {
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
@@ -122,6 +144,83 @@ public sealed partial class RaidWorld
         if (grenade.Definition.Push is { } push)
         {
             Shove(grenade.Owner.Id, grenade.Location, push, throughWalls: grenade.Definition.Blast is { Area.Occluded: false });
+        }
+
+        if (grenade.Definition.Cluster is { Count: > 0, SearchRadius: > 0 } cluster)
+        {
+            SpawnClusterRockets(grenade, cluster, Clock());
+        }
+    }
+
+    /// <summary>
+    /// Selects valid live ARC targets within <paramref name="cluster"/>'s search radius and plans homing sub-munition locks.
+    /// </summary>
+    internal static IReadOnlyList<HomingSubMunition> PlanClusterRockets(
+        RaidGrenade grenade,
+        IEnumerable<ArcBlastBody> arcs,
+        HomingClusterSpec cluster,
+        double now)
+    {
+        if (cluster.Count <= 0 || cluster.SearchRadius <= 0)
+        {
+            return [];
+        }
+
+        List<(ArcBlastBody Body, double Distance)> inRange = [];
+        foreach (ArcBlastBody body in arcs)
+        {
+            double distance = ArcRoutes.Distance(grenade.Location, body.Centre);
+            if (distance <= cluster.SearchRadius)
+            {
+                inRange.Add((body, distance));
+            }
+        }
+
+        if (inRange.Count == 0)
+        {
+            return [];
+        }
+
+        inRange.Sort((a, b) =>
+        {
+            int byDistance = a.Distance.CompareTo(b.Distance);
+            return byDistance != 0 ? byDistance : a.Body.Index.CompareTo(b.Body.Index);
+        });
+
+        List<(ArcBlastBody Body, double Distance)> targets = inRange;
+        if (cluster.TargetingRadiusBeyondFirstTarget > 0)
+        {
+            Vector3D firstCentre = inRange[0].Body.Centre;
+            targets = [inRange[0], .. inRange.Skip(1).Where(candidate =>
+                ArcRoutes.Distance(firstCentre, candidate.Body.Centre) <= cluster.TargetingRadiusBeyondFirstTarget)];
+        }
+
+        double launchAt = now + Math.Max(0, cluster.TargetDelaySeconds);
+        HomingSubMunition[] rockets = new HomingSubMunition[cluster.Count];
+        for (int i = 0; i < cluster.Count; i++)
+        {
+            (ArcBlastBody body, double distance) = targets[i % targets.Count];
+            rockets[i] = new HomingSubMunition(grenade.Index, i, body.Index, grenade.Location, body.Centre, distance, launchAt);
+        }
+
+        return rockets;
+    }
+
+    private void SpawnClusterRockets(RaidGrenade grenade, HomingClusterSpec cluster, double now)
+    {
+        IReadOnlyList<HomingSubMunition> rockets = PlanClusterRockets(grenade, Arcs.Bodies, cluster, now);
+        if (rockets.Count == 0)
+        {
+            return;
+        }
+
+        _clusterRockets.AddRange(rockets);
+        if (cluster.SubMunitionBlast is { Damage: { } subDamage } subBlast)
+        {
+            foreach (HomingSubMunition rocket in rockets)
+            {
+                Hurt(grenade.Owner, grenade.Definition.TechnicalName, rocket.TargetLocation, subBlast.Area, subDamage, subBlast.HurtsOwner);
+            }
         }
     }
 
