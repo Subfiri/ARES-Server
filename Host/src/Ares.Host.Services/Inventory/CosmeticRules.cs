@@ -59,6 +59,8 @@ internal sealed class CosmeticRules
     /// </summary>
     internal PlayerCosmetics Grant(PlayerCosmetics cosmetics, IEnumerable<CosmeticItem> items, out int granted)
     {
+        ArgumentNullException.ThrowIfNull(cosmetics);
+        ArgumentNullException.ThrowIfNull(items);
         HashSet<long> owned = [.. cosmetics.Owned];
         List<long> added = [];
         Dictionary<long, long> equipped = new(cosmetics.Equipped);
@@ -72,7 +74,9 @@ internal sealed class CosmeticRules
             added.Add(item.AssetId);
             foreach (long slot in item.Children)
             {
-                equipped.TryAdd(slot, Catalog.Get(slot).DefaultChild!.Value);
+                CosmeticItem slotItem = Catalog.Get(slot);
+                equipped.TryAdd(slot, slotItem.DefaultChild
+                    ?? throw new InvalidOperationException($"Cosmetic slot {slotItem.TechnicalName} has no default child."));
             }
         }
 
@@ -81,8 +85,15 @@ internal sealed class CosmeticRules
     }
 
     /// <summary>The item <paramref name="slot"/> holds: its choice in <paramref name="equipped"/> when that is one of its children, else its default.</summary>
-    internal CosmeticItem Held(CosmeticItem slot, IReadOnlyDictionary<long, long> equipped) =>
-        Catalog.Get(equipped.TryGetValue(slot.AssetId, out long chosen) && slot.Children.Contains(chosen) ? chosen : slot.DefaultChild!.Value);
+    internal CosmeticItem Held(CosmeticItem slot, IReadOnlyDictionary<long, long> equipped)
+    {
+        ArgumentNullException.ThrowIfNull(slot);
+        ArgumentNullException.ThrowIfNull(equipped);
+        long id = equipped.TryGetValue(slot.AssetId, out long chosen) && slot.Children.Contains(chosen)
+            ? chosen
+            : slot.DefaultChild ?? throw new InvalidOperationException($"Cosmetic slot {slot.TechnicalName} has no default child.");
+        return Catalog.Get(id);
+    }
 
     /// <summary>The raider's appearance for a raid: the skin selection of the character tree as <paramref name="cosmetics"/> equips it.</summary>
     internal PlayerAppearance Appearance(long userId, PlayerCosmetics? cosmetics)

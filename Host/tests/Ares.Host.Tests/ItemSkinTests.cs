@@ -220,6 +220,9 @@ public sealed class ItemSkinTests
         Assert.Equal("OnlineItem", unlockDesc.ItemType);
         Assert.False(unlockDesc.Unique);
         Assert.Contains("Item.Flag.Unlock", unlockDesc.Tags);
+
+        Assert.Throws<ArgumentNullException>(() => ItemSkinDescriptions.Of(null!, existing));
+        Assert.Throws<ArgumentNullException>(() => ItemSkinDescriptions.Of(catalog, null!));
     }
 
     [Fact]
