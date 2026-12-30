@@ -7,6 +7,8 @@ using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Enemies;
 
@@ -38,6 +40,48 @@ public sealed partial class WorldArcs
 
     /// <summary>Where players in such a fire are reported, each at every moment it burns; without, nowhere.</summary>
     public Action<ArcGroundFireHit>? GroundFireLanded { get; init; }
+
+    /// <summary>Spreads incendiary fire on the ground where a launched round with <see cref="IncendiaryFireSpread.IncendiarySpreadAscended"/> hit an ARC.</summary>
+    /// <param name="arcIndex">Index of the struck ARC.</param>
+    /// <param name="location">Where the explosion went off, in world centimetres.</param>
+    /// <param name="impactItem">The projectile's <see cref="FirearmProjectile.ImpactItem"/> class path.</param>
+    /// <param name="now">Raid clock, in seconds.</param>
+    /// <returns>True when a fire patch was spawned.</returns>
+    public bool IgniteImpact(int arcIndex, Vector3D location, string? impactItem, double now)
+    {
+        if (Collision is null || (uint)arcIndex >= (uint)_arcs.Count
+            || IncendiaryFireSpread.Of(impactItem) is not { } spread
+            || spread != IncendiaryFireSpread.IncendiarySpreadAscended)
+        {
+            return false;
+        }
+
+        if (_builds.Values.Select(build => build.Profile.Flame).FirstOrDefault(flame => flame?.GroundFire is not null) is not { GroundFire: { } fire } profile)
+        {
+            return false;
+        }
+
+        WorldArc arc = _arcs[arcIndex];
+        int number = _firesLit++;
+        int seed = _motions[arcIndex].Seed ^ GroundFireSalt ^ (number * 397);
+        _fires.Add(new WorldFirePatch(
+            number,
+            arc,
+            location,
+            new Rotator(0, 0, 0),
+            now,
+            new ArcTargetBody(profile.TargetHalfHeight, profile.TargetRadius, profile.TargetHalfHeight),
+            fire,
+            Collision,
+            new Random(seed),
+            ArcFireLook.IncendiarySpreadAscended,
+            spread.MaxParticles ?? ArcFirePatches.MaxFlames,
+            spread.Lifetime ?? ArcFirePatches.Seconds,
+            spread.ApplyGameplayEffectTickRate));
+        DamageEvents.Add(new ArcDamageLogEntry(GroundFireEventName, string.Create(CultureInfo.InvariantCulture,
+            $"{Describe(arc)} ignited by {impactItem} at ({location.X:0}, {location.Y:0}, {location.Z:0})")));
+        return true;
+    }
 
     // An ARC that just died leaves its fire where it is. Without collision there is no ground to burn.
     private void LeaveFire(WorldArc arc, ArcMotion motion, double now)

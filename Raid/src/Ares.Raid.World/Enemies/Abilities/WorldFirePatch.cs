@@ -17,26 +17,37 @@ public sealed class WorldFirePatch : WorldArcFire
     private const double Still = 1e-6;
 
     private readonly ArcGroundFireProfile _fire;
+    private readonly ArcFireLook _look;
+    private readonly double _seconds;
+    private readonly double _burnInterval;
     private readonly List<BouncingBall> _balls = [];
     private int _steps;
     private int _burns;
 
     /// <summary>Throws the fire.</summary>
     /// <param name="number">Its number in the raid, from 0.</param>
-    /// <param name="arc">The ARC that left it.</param>
-    /// <param name="location">Where the ARC died, in world centimetres.</param>
-    /// <param name="rotation">How the ARC lay.</param>
+    /// <param name="arc">The ARC that left it (or was struck by an incendiary round).</param>
+    /// <param name="location">Where the fire started, in world centimetres.</param>
+    /// <param name="rotation">How the actor lies.</param>
     /// <param name="litAt">Raid clock at that moment.</param>
-    /// <param name="profile">The ARC's flame profile, for the size of a player.</param>
+    /// <param name="body">The players' bodies.</param>
     /// <param name="fire">How the balls fly.</param>
     /// <param name="collision">The map's collision.</param>
     /// <param name="random">Draws the throw.</param>
-    internal WorldFirePatch(int number, WorldArc arc, Vector3D location, Rotator rotation, double litAt, ArcFlameProfile profile, ArcGroundFireProfile fire,
-        CollisionWorld collision, Random random)
-        : base(number, arc, location, rotation, litAt, new ArcTargetBody(profile.TargetHalfHeight, profile.TargetRadius, profile.TargetHalfHeight))
+    /// <param name="look">What the actor is to clients; defaults to <see cref="ArcFireLook.Patch"/>.</param>
+    /// <param name="maxFlames">Most flames to throw; defaults to <see cref="ArcFirePatches.MaxFlames"/>.</param>
+    /// <param name="seconds">How long the patch burns; defaults to <see cref="ArcFirePatches.Seconds"/>.</param>
+    /// <param name="burnInterval">Seconds between burns; defaults to <see cref="ArcFirePatches.BurnInterval"/>.</param>
+    internal WorldFirePatch(int number, WorldArc arc, Vector3D location, Rotator rotation, double litAt, ArcTargetBody body, ArcGroundFireProfile fire,
+        CollisionWorld collision, Random random, ArcFireLook? look = null, int maxFlames = ArcFirePatches.MaxFlames,
+        double seconds = ArcFirePatches.Seconds, double burnInterval = ArcFirePatches.BurnInterval)
+        : base(number, arc, location, rotation, litAt, body)
     {
         _fire = fire;
-        for (int ball = 0; ball < ArcFirePatches.MaxFlames; ball++)
+        _look = look ?? ArcFireLook.Patch;
+        _seconds = seconds;
+        _burnInterval = burnInterval;
+        for (int ball = 0; ball < maxFlames; ball++)
         {
             double speed = Between(random, ArcFirePatches.MinThrowSpeed, ArcFirePatches.MaxThrowSpeed);
             double pitch = Between(random, fire.MinPitchDegrees, fire.MaxPitchDegrees) * Math.PI / 180;
@@ -46,11 +57,17 @@ public sealed class WorldFirePatch : WorldArcFire
         }
     }
 
-    /// <inheritdoc/>
-    public override double EndsAt => LitAt + ArcFirePatches.Seconds;
+    internal WorldFirePatch(int number, WorldArc arc, Vector3D location, Rotator rotation, double litAt, ArcFlameProfile profile, ArcGroundFireProfile fire,
+        CollisionWorld collision, Random random)
+        : this(number, arc, location, rotation, litAt, new ArcTargetBody(profile.TargetHalfHeight, profile.TargetRadius, profile.TargetHalfHeight), fire, collision, random)
+    {
+    }
 
     /// <inheritdoc/>
-    public override ArcFireLook Look => ArcFireLook.Patch;
+    public override double EndsAt => LitAt + _seconds;
+
+    /// <inheritdoc/>
+    public override ArcFireLook Look => _look;
 
     /// <inheritdoc/>
     public override BurningEffect Burn => BurningEffects.Fire;
@@ -83,7 +100,7 @@ public sealed class WorldFirePatch : WorldArcFire
         }
 
         // It burns whoever is in it every so often, but not again as it goes out; advances that skipped one burn once.
-        int burns = Math.Min((int)Math.Floor((age / ArcFirePatches.BurnInterval) + Still), (int)Math.Ceiling(ArcFirePatches.Seconds / ArcFirePatches.BurnInterval) - 1);
+        int burns = Math.Min((int)Math.Floor((age / _burnInterval) + Still), (int)Math.Ceiling(_seconds / _burnInterval) - 1);
         if (burns <= _burns)
         {
             return [];
