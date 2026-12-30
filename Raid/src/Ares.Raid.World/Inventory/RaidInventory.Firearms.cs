@@ -124,8 +124,9 @@ public sealed partial class RaidInventory
             return;
         }
 
+        double safeWear = double.IsFinite(wear) && wear > 0 ? wear : 0;
         ItemContainerState[] updated = [.. Containers];
-        Replace(updated, target, gun with { AmmoInClip = gun.AmmoInClip - 1, Durability = Math.Max(0, gun.Durability - DurabilityLost(Math.Max(0, wear))) });
+        Replace(updated, target, gun with { AmmoInClip = gun.AmmoInClip - 1, Durability = Math.Max(0, gun.Durability - DurabilityLost(safeWear)) });
         Commit(updated);
     }
 

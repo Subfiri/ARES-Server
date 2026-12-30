@@ -37,7 +37,7 @@ internal class TriggerFiring : FirearmFiring
                 break;
             case FiringMode.Burst when ready:
                 gun.State = WeaponProtocol.IdleState;
-                gun.SetTimer(tick.Frame, (long)Units(tick.Stats.CooldownSeconds), beforeStep: false);
+                gun.SetTimer(tick.Frame, (long)Units(NonNegativeFinite(tick.Stats.CooldownSeconds)), beforeStep: false);
                 break;
             case FiringMode.BoltAction when !tick.Broken:
                 gun.State = FirearmProtocol.WaitForBoltActionState;
@@ -81,10 +81,13 @@ internal class TriggerFiring : FirearmFiring
     private protected virtual void Shoot(in FiringTick tick)
     {
         HeldFirearm gun = tick.Gun;
-        long left = gun.Carry(tick.Frame) + (long)Units(60 / tick.Stats.FireRate);
+        double interval = double.IsFinite(tick.Stats.FireRate) && tick.Stats.FireRate > 0 ? 60 / tick.Stats.FireRate : 0;
+        long left = gun.Carry(tick.Frame) + (long)Units(interval);
         gun.SetTimer(tick.Frame, left, beforeStep: false);
         gun.FireCooldownFrom = tick.Frame;
-        gun.FireCooldownUnits = tick.Stats.FiringMode == FiringMode.BoltAction ? Units(tick.Stats.CooldownSeconds) : (ulong)Math.Max(0, left);
+        gun.FireCooldownUnits = tick.Stats.FiringMode == FiringMode.BoltAction
+            ? Units(NonNegativeFinite(tick.Stats.CooldownSeconds))
+            : (ulong)Math.Max(0, left);
         gun.Shots++;
         gun.ConsecutiveShots = Math.Min(MaximumConsecutiveShots, gun.ConsecutiveShots + 1);
         gun.State = WeaponProtocol.FiringState;
@@ -93,4 +96,6 @@ internal class TriggerFiring : FirearmFiring
 
     /// <summary>The charge a shot is fired with, 0 to 1 (<see cref="Common.Game.Inventory.ShotDamage.At"/>).</summary>
     private protected virtual double Charge(uint frame) => ChargeProgress;
+
+    private static double NonNegativeFinite(double seconds) => double.IsFinite(seconds) && seconds > 0 ? seconds : 0;
 }
