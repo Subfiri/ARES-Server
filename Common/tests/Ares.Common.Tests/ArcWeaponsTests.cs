@@ -234,6 +234,17 @@ public sealed class ArcWeaponsTests
         _ = Build(With(s_set.Weapons[0] with { Missile = Missile(Homing) }));
     }
 
+    [Fact]
+    public void Empty_weapon_set_round_trips_through_json_without_weapons()
+    {
+        ArcWeaponSet empty = s_set with { Weapons = [] };
+        string json = JsonSerializer.Serialize(empty, GameDataJsonContext.Default.ArcWeaponSet);
+        ArcWeaponSet read = JsonSerializer.Deserialize(json, GameDataJsonContext.Default.ArcWeaponSet)!;
+
+        Assert.Equal(empty.ArcClass, read.ArcClass);
+        Assert.Empty(read.Weapons);
+    }
+
     [RealDataFact]
     public void The_extracted_matriarch_fires_homing_missiles()
     {

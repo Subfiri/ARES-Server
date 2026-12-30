@@ -71,4 +71,11 @@ public sealed class ArcFlameTests
             (ArcFlame[])[flame with { PartIds = [2] }, flame with { Range = 80 }, flame with { TravelSpeed = 0 }, flame with { MaxTraces = 0 }, flame with { MinGapSeconds = 1 }],
             wrong => Assert.Throws<GameDataException>(() => new ArcFlameSets([new ArcFlameSet(arc.ArcClass, [wrong])], damage)));
     }
+
+    [Fact]
+    public void Empty_flame_sets_have_no_entries_by_class()
+    {
+        ArcDamageModels damage = new SyntheticGameData().With(content => content with { ArcDamageModels = [ArcDamageCalculatorTests.Wasp] }).Build().ArcDamage;
+        Assert.Empty(new ArcFlameSets([], damage).ByClass);
+    }
 }
