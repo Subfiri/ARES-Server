@@ -82,6 +82,9 @@ public sealed partial class WorldArcs
     /// <summary>The bushes and tree canopies that conceal players from ARCs; without, none does.</summary>
     public VisibilityBlockerIndex? SightBlockers { get; init; }
 
+    /// <summary>Active smoke volumes that block ARC sight lines; without, none does.</summary>
+    public Func<IReadOnlyList<SightVolume>>? SmokeVolumes { get; init; }
+
     /// <summary>Share of their normal sight range ARCs keep at a raid clock reading; without, 1.</summary>
     public Func<double, double>? SightScale { get; init; }
 
@@ -89,7 +92,7 @@ public sealed partial class WorldArcs
     public Func<double, double>? HearingScale { get; init; }
 
     // What blocks and conceals the ARCs' sight lines, built on first use.
-    private SightLines Lines => field ??= new SightLines(Collision, SightBlockers);
+    private SightLines Lines => field ??= new SightLines(Collision, SightBlockers, SmokeVolumes);
 
     /// <summary>
     /// An ARC's AI state now: the alertness and target the operator holds it at, else what it perceives; its sight cone

@@ -211,6 +211,7 @@ public sealed partial class RaidWorld
             PlayerLocations = () => [.. PlayerLocations()],
             Dormancy = true,
             SightBlockers = SightBlockers,
+            SmokeVolumes = () => Smoke.Active,
             SightScale = now => Hazards.Wind?.StrongAt(WorldSeconds(now)) == true ? GameData.StormSenses.Sight : 1,
             HearingScale = now => Hazards.Wind?.StrongAt(WorldSeconds(now)) == true ? GameData.StormSenses.Hearing : 1,
             GroundPaths = GameData.GroundPaths(worlds.BridgeDecks, Bridges is { } bridges ? bridges.IsFlat : null),
@@ -230,7 +231,7 @@ public sealed partial class RaidWorld
             WreckLoot = new ArcWreckLoot(GameData.ArcLoot, seed),
             Damaged = ArcDamaged,
         };
-        SightLines sight = new(Collision, SightBlockers);
+        SightLines sight = new(Collision, SightBlockers, () => Smoke.Active);
         Population = new ArcPopulation(GameData.ArcPopulation.WithBudget(round.ArcBudgetFactor), round.ContentQuery, seed, Arcs, Collision,
             (place, player) => sight.Clearness(player with { Z = player.Z + EyeHeight }, place, 0) > 0);
         Flares = new WorldFlares(replication, State, GameData.DownedFlare, Collision, seed) { CharacterRoot = CharacterRoot };
@@ -460,6 +461,9 @@ public sealed partial class RaidWorld
 
     /// <summary>The bushes and tree canopies that block AI sight in the raid (base map and active data layers).</summary>
     private VisibilityBlockerIndex SightBlockers { get; }
+
+    /// <summary>The active smoke grenade clouds that block line of sight in the raid. Mutated on the game loop only.</summary>
+    public SmokeGrenadeVolumes Smoke { get; } = new();
 
     /// <summary>The extraction points: elevators, metro stations and airshafts.</summary>
     public ExtractionCatalog Extraction { get; }
@@ -748,6 +752,7 @@ public sealed partial class RaidWorld
         Grenades.Tick(world);
         TriggerNades.Tick(world);
         Gas.Advance(world);
+        Smoke.Advance(world);
         AdvancePlayers(now);
         Flares.Advance(now);
         Pickups.Advance(world);
