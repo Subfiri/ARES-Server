@@ -88,7 +88,7 @@ public sealed class BeaconPanelStates
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
-        if (!Opens)
+        if (!Opens || !double.IsFinite(world))
         {
             return;
         }
@@ -115,7 +115,9 @@ public sealed class BeaconPanelStates
     /// <param name="volume">How loud they search.</param>
     /// <returns>False when they can't.</returns>
     public bool TrySearch(int panel, long player, double holdStartsAt, double volume) =>
-        _panels[panel].State == BeaconPanelState.Open && _panels[panel].Container.TrySearch(player, holdStartsAt, volume);
+        double.IsFinite(holdStartsAt) && double.IsFinite(volume)
+        && _panels[panel].State == BeaconPanelState.Open
+        && _panels[panel].Container.TrySearch(player, holdStartsAt, volume);
 
     /// <summary>Whether a raider is at a panel: false from the moment it shuts on them.</summary>
     /// <param name="panel">Panel index.</param>

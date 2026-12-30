@@ -34,18 +34,24 @@ public sealed class ArcScanner(ArcScanProfile profile, double height)
     /// <param name="follows">Whether clients turn it after its target themselves.</param>
     public void Update(double now, ArcPose pose, double? height, Vector3D? focus, bool follows)
     {
-        if (now <= _last)
+        if (!double.IsFinite(now) || now <= _last)
         {
             return;
         }
 
         double elapsed = _last is { } last ? now - last : 0;
         _last = now;
-        double share = Math.Min(elapsed * profile.Response, 1);
-        _height += ((height ?? _height) - _height) * share;
+        double share = double.IsFinite(profile.Response) ? Math.Clamp(elapsed * profile.Response, 0, 1) : 0;
+        if (height is { } nextHeight && double.IsFinite(nextHeight))
+        {
+            _height += (nextHeight - _height) * share;
+        }
+
         _circle += (Math.Floor(_angle / 360 % profile.Circles) - _circle) * share;
         _angle += elapsed * profile.DegreesPerSecond;
-        Vector3D wanted = focus ?? Sweep(pose);
+        Vector3D wanted = focus is { } target && double.IsFinite(target.X) && double.IsFinite(target.Y) && double.IsFinite(target.Z)
+            ? target
+            : Sweep(pose);
         Gaze = Gaze is { } gaze
             ? new Vector3D(gaze.X + ((wanted.X - gaze.X) * share), gaze.Y + ((wanted.Y - gaze.Y) * share), gaze.Z + ((wanted.Z - gaze.Z) * share))
             : wanted;
