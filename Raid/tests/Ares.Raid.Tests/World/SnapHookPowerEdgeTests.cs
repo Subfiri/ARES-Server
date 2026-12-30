@@ -1,4 +1,4 @@
-﻿using Ares.Common.GameData;
+using Ares.Common.GameData;
 using Ares.Common.Testing;
 using Ares.Raid.World.Inventory;
 using Ares.Structs.Game.Movement;
