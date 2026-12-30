@@ -137,14 +137,22 @@ public sealed class LootRules
     /// <param name="id">Its id.</param>
     /// <param name="tags">Its tags.</param>
     /// <returns>The chance, or null to keep the game's decision.</returns>
-    public double? SpawnChance(string? id, IReadOnlyCollection<string> tags) => Rules.LastOrDefault(rule => rule.SpawnChance is not null && rule.Covers(id, tags))?.SpawnChance;
+    public double? SpawnChance(string? id, IReadOnlyCollection<string> tags)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        return Rules.LastOrDefault(rule => rule.SpawnChance is not null && rule.Covers(id, tags))?.SpawnChance;
+    }
 
     /// <summary>The rule that decides whether a container socket spawns: the last covering rule that sets a spawn chance or a group fill.</summary>
     /// <param name="id">The socket's container id.</param>
     /// <param name="tag">The socket's tag.</param>
     /// <returns>The rule, or null to keep the game's decision.</returns>
-    public LootRule? SocketSpawn(string id, string tag) =>
-        Rules.LastOrDefault(rule => (rule.SpawnChance is not null || rule.GroupFill is not null) && rule.Covers(id, [tag]));
+    public LootRule? SocketSpawn(string id, string tag)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(tag);
+        return Rules.LastOrDefault(rule => (rule.SpawnChance is not null || rule.GroupFill is not null) && rule.Covers(id, [tag]));
+    }
 
     /// <summary>The rule that sets a container's contents or a loose item socket's stack.</summary>
     /// <param name="id">Its id, or null.</param>
@@ -156,8 +164,11 @@ public sealed class LootRules
     /// <param name="id">The container's id, or null.</param>
     /// <param name="tags">The container's tags.</param>
     /// <returns>The delay in seconds, or null to keep the container class's own.</returns>
-    public double? RevealDelaySeconds(string? id, IReadOnlyCollection<string> tags) =>
-        Rules.LastOrDefault(rule => rule.RevealDelaySeconds is not null && rule.Covers(id, tags))?.RevealDelaySeconds;
+    public double? RevealDelaySeconds(string? id, IReadOnlyCollection<string> tags)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        return Rules.LastOrDefault(rule => rule.RevealDelaySeconds is not null && rule.Covers(id, tags))?.RevealDelaySeconds;
+    }
 }
 
 /// <summary>
@@ -208,6 +219,7 @@ public sealed record LootFill(IReadOnlyDictionary<int, double> Weights)
     /// <returns>The numbers, capped at <paramref name="sockets"/>, with their weights.</returns>
     public (int Count, double Weight)[] InArea(int sockets, double areaMultiplier)
     {
+        ArgumentNullException.ThrowIfNull(Weights);
         (int Count, double Weight)[] entries = [.. Weights.Where(entry => entry.Value > 0 && double.IsFinite(entry.Value)).OrderBy(entry => entry.Key)
             .Select(entry => (Count: Math.Min(entry.Key, Math.Max(sockets, 0)), Weight: entry.Value))];
         if (areaMultiplier is 1d || entries.Length == 0)
@@ -275,7 +287,7 @@ public static class LootTags
                 .Concat(FrigateContainerClasses.LootTypes)
                 .Append(SupplyDepotClasses.LootType)
                 .Concat(data.Maps.Where(map => !map.PowerGenerators.IsDefaultOrEmpty).Select(_ => LaunchTowerBoxClasses.LootType))
-                .Concat(data.Items.EmperorBeacons.SelectMany(beacon => beacon.Drop.Debris.Large.Select(piece => piece.Container!.LootType).Prepend(beacon.Drop.Container.LootType)))
+                .Concat(data.Items.EmperorBeacons.SelectMany(beacon => beacon.Drop.Debris.Large.Select(piece => piece.Container?.LootType).Prepend(beacon.Drop.Container?.LootType).OfType<string>()))
                 .Distinct(StringComparer.OrdinalIgnoreCase),
         ];
     }
