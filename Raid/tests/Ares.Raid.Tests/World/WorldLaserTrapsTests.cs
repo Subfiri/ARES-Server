@@ -150,4 +150,45 @@ public sealed class WorldLaserTrapsTests
         WorldLaserTraps traps = new((_, _) => false, _ => { });
         Assert.Throws<ArgumentException>(() => traps.Place(soundTrap, s_owner, default, default, 0.0));
     }
+
+    [Fact]
+    public void Blocked_beam_does_not_false_trigger_until_unoccluded()
+    {
+        bool occluded = true;
+        List<RaidLaserTrap> spawned = [];
+        WorldLaserTraps traps = new((_, _) => false, spawned.Add, (_, _) => !occluded);
+        DeployableTrapDefinition def = LaserTrap("DA_Item_LaserTrap_DoTGrenade", -1996442482L, "/Game/Pioneer/Items/Throwable/DoTGrenade/BP_WItem_IncendiaryGrenade.BP_WItem_IncendiaryGrenade_C");
+
+        RaidLaserTrap placed = traps.Place(def, s_owner, new Vector3D(0, 0, 50), default, 0.0);
+        Assert.True(traps.Arm(placed.Index, 1.0));
+
+        // Occluded by deployable barricade or closed moving door: must not false-trigger.
+        Vector3D target = new(300, 0, 50);
+        Assert.False(traps.IsBeamClear(placed.Index, target));
+        Assert.False(traps.TriggerIfClear(placed.Index, target, 1.5));
+        Assert.Equal(LaserTrapPhase.Armed, traps.All[placed.Index].Phase);
+        traps.Advance(5.0);
+        Assert.Empty(spawned);
+
+        // Once the barricade is removed or the moving door opens, the clear beam triggers normally.
+        occluded = false;
+        Assert.True(traps.IsBeamClear(placed.Index, target));
+        Assert.True(traps.TriggerIfClear(placed.Index, target, 5.5));
+        Assert.Equal(LaserTrapPhase.Triggered, traps.All[placed.Index].Phase);
+        traps.Advance(5.5 + DestroyDelay);
+        Assert.Single(spawned);
+    }
+
+    [Fact]
+    public void Without_occlusion_callback_beam_is_clear_and_unarmed_trap_never_triggers()
+    {
+        WorldLaserTraps traps = new((_, _) => false, _ => { });
+        DeployableTrapDefinition def = LaserTrap("DA_Item_LaserTrap_SmokeGrenade", 1117674957L, "/Game/Pioneer/Items/Throwable/SmokeGrenade/BP_WItem_SmokeGrenade_NEW.BP_WItem_SmokeGrenade_NEW_C");
+
+        RaidLaserTrap placed = traps.Place(def, s_owner, default, default, 0.0);
+        Vector3D target = new(200, 0, 0);
+        Assert.True(traps.IsBeamClear(placed.Index, target));
+        Assert.False(traps.TriggerIfClear(placed.Index, target, 0.5));
+        Assert.Equal(LaserTrapPhase.Placed, traps.All[placed.Index].Phase);
+    }
 }

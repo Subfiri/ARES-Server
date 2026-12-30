@@ -62,7 +62,14 @@ public sealed record RaidLaserTrap(
 /// </summary>
 /// <param name="friends">Whether a raider is on the same side as a trap's owner (owner or squadmate).</param>
 /// <param name="spawn">Called when a triggered trap completes its <c>OnDestroy_Server</c> delay to spawn <c>Leaves</c>.</param>
-public sealed class WorldLaserTraps(Func<long, long, bool> friends, Action<RaidLaserTrap> spawn)
+/// <param name="clearBeam">
+/// Optional line-of-sight predicate returning whether the laser beam from a trap's origin to a target point is
+/// unobstructed (e.g. not occluded by a deployable barricade, moving door, or world geometry).
+/// </param>
+public sealed class WorldLaserTraps(
+    Func<long, long, bool> friends,
+    Action<RaidLaserTrap> spawn,
+    Func<Vector3D, Vector3D, bool>? clearBeam = null)
 {
     /// <summary>Trigger step name for arming the trap.</summary>
     public const string OnArmedServer = "OnArmed_Server";
@@ -196,6 +203,21 @@ public sealed class WorldLaserTraps(Func<long, long, bool> friends, Action<RaidL
         _traps[index] = trap with { Phase = LaserTrapPhase.Triggered, Since = world };
         return true;
     }
+
+    /// <summary>Whether the beam between a trap and <paramref name="target"/> is unobstructed by barricades, moving doors, or walls.</summary>
+    /// <param name="index">Index of the trap.</param>
+    /// <param name="target">Candidate crossing point in world centimetres.</param>
+    /// <returns>True when clear or when no occlusion check is configured; false when occluded.</returns>
+    public bool IsBeamClear(int index, Vector3D target) =>
+        clearBeam is null || clearBeam(_traps[index].Location, target);
+
+    /// <summary>Triggers an armed trap only if its beam to <paramref name="target"/> is unobstructed.</summary>
+    /// <param name="index">Index of the trap.</param>
+    /// <param name="target">Candidate crossing point in world centimetres.</param>
+    /// <param name="world">Raid world time.</param>
+    /// <returns>Whether the trap triggered; false when not armed or when occluded.</returns>
+    public bool TriggerIfClear(int index, Vector3D target, double world) =>
+        _traps[index].Phase == LaserTrapPhase.Armed && IsBeamClear(index, target) && Trigger(index, world);
 
     /// <summary>Manually triggers an armed trap if it declares <c>OnManualTrigger_Server</c>.</summary>
     /// <param name="index">Index of the trap.</param>

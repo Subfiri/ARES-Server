@@ -248,7 +248,7 @@ public sealed partial class RaidWorld
         CarryableBunches = new CarryableBunches(replication, State, Carryables);
         Mines = new WorldMines(Collision, GameData.Mines, MineVisitors, AreFriends, (from, to) => sight.Clearness(from, to, 0) > 0, Burst);
         MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines);
-        LaserTraps = new WorldLaserTraps(AreFriends, SpawnLaserTrapPayload);
+        LaserTraps = new WorldLaserTraps(AreFriends, SpawnLaserTrapPayload, (from, to) => sight.Clearness(from, to, 0) > 0);
         PlacedZiplines = new WorldPlacedZiplines(ChannelLayout.MostPlacedZiplines);
         PlacedZiplineBunches = new PlacedZiplineBunches(replication, PlacedZiplines, GameData.Data.Items.DeployableZiplines);
         Barricades = new WorldBarricades(Collision, ChannelLayout.BarricadeChannels, AreFriends);
