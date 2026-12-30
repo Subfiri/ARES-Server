@@ -94,12 +94,14 @@ public sealed class SecurityPanelAlarm
         AlarmActive = true;
         ResetAt = now + _config.AlarmDurationSeconds;
 
-        if (now >= _nextReinforcementAt)
+        if (now < _nextReinforcementAt)
         {
-            ReinforcementTriggers++;
-            _nextReinforcementAt = now + _config.ReinforcementCooldownSeconds;
-            triggerReinforcements(Location, now);
+            return true;
         }
+
+        ReinforcementTriggers++;
+        _nextReinforcementAt = now + _config.ReinforcementCooldownSeconds;
+        triggerReinforcements(Location, now);
 
         return true;
     }

@@ -151,11 +151,13 @@ internal sealed class GameDataWriter : IDisposable
         long totalRows = 0;
         foreach (GameDataFileEntry entry in _files.Values)
         {
-            if (entry.RowCount is { } rows)
+            if (entry.RowCount is not { } rows)
             {
-                tableCount++;
-                totalRows += rows;
+                continue;
             }
+
+            tableCount++;
+            totalRows += rows;
         }
 
         using MemoryStream buffer = new();

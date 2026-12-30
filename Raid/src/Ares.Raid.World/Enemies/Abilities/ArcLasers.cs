@@ -220,14 +220,16 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
 
     private static bool InMultiTargetFilter(ArcLaserMultiTarget settings, Double3 muzzle, Double3 primaryDirection, Double3 targetCentre, CollisionWorld? collision)
     {
-        if (settings.TargetConeAngleDegrees is { } coneDegrees && coneDegrees > 0 && primaryDirection.LengthSquared() > 0)
+        if (settings.TargetConeAngleDegrees is not { } coneDegrees || coneDegrees <= 0 || primaryDirection.LengthSquared() <= 0)
         {
-            Double3 way = (targetCentre - muzzle).Normalized();
-            double minDot = Math.Cos(coneDegrees * Math.PI / 180.0);
-            if (way.LengthSquared() == 0 || ((primaryDirection.X * way.X) + (primaryDirection.Y * way.Y) + (primaryDirection.Z * way.Z)) < minDot)
-            {
-                return false;
-            }
+            return settings.MinTargetClearShot is not > 0 || Clear(muzzle, targetCentre, collision);
+        }
+
+        Double3 way = (targetCentre - muzzle).Normalized();
+        double minDot = Math.Cos(coneDegrees * Math.PI / 180.0);
+        if (way.LengthSquared() == 0 || ((primaryDirection.X * way.X) + (primaryDirection.Y * way.Y) + (primaryDirection.Z * way.Z)) < minDot)
+        {
+            return false;
         }
 
         return settings.MinTargetClearShot is not > 0 || Clear(muzzle, targetCentre, collision);

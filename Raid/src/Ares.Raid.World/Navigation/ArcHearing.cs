@@ -78,11 +78,13 @@ public static class ArcHearing
                 continue;
             }
 
-            if (best is null || CompareRank(candidate, distSq, best, bestDistSq) < 0)
+            if (best is not null && CompareRank(candidate, distSq, best, bestDistSq) >= 0)
             {
-                best = candidate;
-                bestDistSq = distSq;
+                continue;
             }
+
+            best = candidate;
+            bestDistSq = distSq;
         }
 
         if (best is null)
@@ -90,16 +92,16 @@ public static class ArcHearing
             return null;
         }
 
-        if (activeInvestigation is not null)
+        if (activeInvestigation is null)
         {
-            double activeDistSq = DistanceSquared(listenerPosition, activeInvestigation.Origin);
-            bool overrides = CompareRank(best, bestDistSq, activeInvestigation, activeDistSq) < 0;
-            return overrides
-                ? new ArcHearingDecision(best, Math.Sqrt(bestDistSq), OverridesPatrol: true)
-                : new ArcHearingDecision(activeInvestigation, Math.Sqrt(activeDistSq), OverridesPatrol: false);
+            return new ArcHearingDecision(best, Math.Sqrt(bestDistSq), OverridesPatrol: true);
         }
 
-        return new ArcHearingDecision(best, Math.Sqrt(bestDistSq), OverridesPatrol: true);
+        double activeDistSq = DistanceSquared(listenerPosition, activeInvestigation.Origin);
+        bool overrides = CompareRank(best, bestDistSq, activeInvestigation, activeDistSq) < 0;
+        return overrides
+            ? new ArcHearingDecision(best, Math.Sqrt(bestDistSq), OverridesPatrol: true)
+            : new ArcHearingDecision(activeInvestigation, Math.Sqrt(activeDistSq), OverridesPatrol: false);
     }
 
     private static int CompareRank(ArcNoiseEvent left, double leftDistSq, ArcNoiseEvent right, double rightDistSq)

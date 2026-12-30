@@ -257,11 +257,13 @@ public sealed partial class RaidWorld
                 continue;
             }
 
-            if (ArcRoutes.Distance(position, tether.EndLocation) >= 1.0)
+            if (ArcRoutes.Distance(position, tether.EndLocation) < 1.0)
             {
-                _tethers[i] = tether with { EndLocation = position };
-                tethersChanged = true;
+                continue;
             }
+
+            _tethers[i] = tether with { EndLocation = position };
+            tethersChanged = true;
         }
 
         if (tethersChanged)
@@ -321,23 +323,25 @@ public sealed partial class RaidWorld
         bool attached = false;
         foreach (ReachedPlayer player in reach.Players)
         {
-            if (Unsheltered(player.Target) is not null)
+            if (Unsheltered(player.Target) is null)
             {
-                _tethers.RemoveAll(t => t.Target == player.Target);
-                Vector3D endLocation = TargetPosition(player.Target) ?? anchor;
-                _tethers.Add(new ActiveTether(
-                    player.Target,
-                    anchor,
-                    config.RestLength,
-                    config.BreakLength,
-                    expiresAt,
-                    config.Springiness,
-                    LinkId: _nextTetherLinkId++,
-                    CreatedAt: worldNow,
-                    EndLocation: endLocation,
-                    LuckPercentage: config.LuckPercentage));
-                attached = true;
+                continue;
             }
+
+            _tethers.RemoveAll(t => t.Target == player.Target);
+            Vector3D endLocation = TargetPosition(player.Target) ?? anchor;
+            _tethers.Add(new ActiveTether(
+                player.Target,
+                anchor,
+                config.RestLength,
+                config.BreakLength,
+                expiresAt,
+                config.Springiness,
+                LinkId: _nextTetherLinkId++,
+                CreatedAt: worldNow,
+                EndLocation: endLocation,
+                LuckPercentage: config.LuckPercentage));
+            attached = true;
         }
 
         foreach (ReachedArc arc in reach.Arcs)

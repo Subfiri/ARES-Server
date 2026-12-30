@@ -199,11 +199,13 @@ public sealed class FireworkBoxTraps(Action<FireworkBurstEvent>? onBurst = null)
         foreach (int index in _live.ToArray())
         {
             FireworkBoxTrap box = _traps[index];
-            if (box.Owner == owner && box.Phase == FireworkBoxPhase.Standing)
+            if (box.Owner != owner || box.Phase != FireworkBoxPhase.Standing)
             {
-                _traps[index] = box with { Phase = FireworkBoxPhase.Firing, TriggeredAt = world };
-                count++;
+                continue;
             }
+
+            _traps[index] = box with { Phase = FireworkBoxPhase.Firing, TriggeredAt = world };
+            count++;
         }
 
         return count;

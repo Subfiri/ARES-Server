@@ -70,12 +70,7 @@ public sealed class WeightTracker
     /// <summary>Computes the authoritative sum of all carried base weights and attached mod weights.</summary>
     public double Recalculate()
     {
-        double sum = 0.0;
-        foreach (ItemEntry item in _items.Values)
-        {
-            sum += item.BaseWeight + item.Mods.Values.Sum();
-        }
-
+        double sum = _items.Values.Sum(item => item.BaseWeight + item.Mods.Values.Sum());
         TotalWeight = sum;
         return sum;
     }

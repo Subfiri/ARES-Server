@@ -96,7 +96,11 @@ public sealed class FreeLoadoutEdgeTests
         using BackendGate gate = new();
         int active = 0;
         int maxConcurrent = 0;
-        Task[] tasks = [.. Enumerable.Range(0, 6).Select(_ => RunSerializedAsync(gate))];
+        Task[] tasks = new Task[6];
+        for (int i = 0; i < tasks.Length; i++)
+        {
+            tasks[i] = RunSerializedAsync(gate);
+        }
         await Task.WhenAll(tasks);
         Assert.Equal(1, maxConcurrent);
         Assert.Equal(0, active);
