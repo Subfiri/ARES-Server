@@ -42,12 +42,7 @@ public static class StoreService
             return false;
         }
 
-        if (offer.EndDate != OfferDescription.NoDate && nowUnixSeconds >= offer.EndDate)
-        {
-            return false;
-        }
-
-        return true;
+        return offer.EndDate == OfferDescription.NoDate || nowUnixSeconds < offer.EndDate;
     }
 
     /// <summary>

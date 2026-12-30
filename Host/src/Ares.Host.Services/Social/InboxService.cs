@@ -73,10 +73,7 @@ public sealed class InboxService
             throw new ArgumentException($"Subject cannot exceed {MaxSubjectLength} characters.", nameof(subject));
         }
 
-        if (body is null)
-        {
-            throw new ArgumentNullException(nameof(body));
-        }
+        ArgumentNullException.ThrowIfNull(body);
 
         if (body.Length > MaxBodyLength)
         {
@@ -120,15 +117,8 @@ public sealed class InboxService
         int offset = 0,
         int limit = DefaultPageSize)
     {
-        if (offset < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(offset));
-        }
-
-        if (limit < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(limit));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(offset);
+        ArgumentOutOfRangeException.ThrowIfNegative(limit);
 
         if (limit == 0)
         {
@@ -254,7 +244,7 @@ public sealed class InboxService
         }
     }
 
-    private static IReadOnlyList<InboxAttachment> ValidateAttachments(IReadOnlyList<InboxAttachment>? attachments)
+    private static List<InboxAttachment> ValidateAttachments(IReadOnlyList<InboxAttachment>? attachments)
     {
         if (attachments is null || attachments.Count == 0)
         {
