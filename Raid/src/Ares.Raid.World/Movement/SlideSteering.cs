@@ -37,7 +37,9 @@ public static class SlideSteering
     /// <summary>Evaluates the downhill input contribution from slope, alignment and current speed.</summary>
     public static Vector3D SlopeNudge(double speed, Vector3D groundNormal, double maximumSpeed, double alignment, double slopeDegrees)
     {
-        if (slopeDegrees > SlideMovementParameters.SlopeStartDegrees)
+        if (!double.IsFinite(maximumSpeed) || maximumSpeed <= 0 || !double.IsFinite(speed)
+            || !double.IsFinite(alignment) || !double.IsFinite(slopeDegrees)
+            || slopeDegrees > SlideMovementParameters.SlopeStartDegrees)
         {
             return default;
         }
@@ -79,5 +81,7 @@ public static class SlideSteering
     }
 
     private static double Map(double value, double start, double end, double outputStart, double outputEnd)
-        => outputStart + ((outputEnd - outputStart) * Math.Clamp((value - start) / (end - start), 0, 1));
+        => !double.IsFinite(value) || start == end
+            ? outputStart
+            : outputStart + ((outputEnd - outputStart) * Math.Clamp((value - start) / (end - start), 0, 1));
 }

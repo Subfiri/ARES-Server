@@ -49,7 +49,7 @@ public sealed partial class PlayerVitals
     {
         double now = Now();
         Advance(now);
-        if (Status != PlayerStateStatus.Dbno || Reviving is not null || Knockout is not null || duration <= 0)
+        if (Status != PlayerStateStatus.Dbno || Reviving is not null || Knockout is not null || !double.IsFinite(duration) || duration <= 0)
         {
             return false;
         }
@@ -91,7 +91,7 @@ public sealed partial class PlayerVitals
     {
         double now = Now();
         Advance(now);
-        if (Status != PlayerStateStatus.Dbno || Knockout is not null || health <= 0)
+        if (Status != PlayerStateStatus.Dbno || Knockout is not null || !double.IsFinite(health) || health <= 0)
         {
             return false;
         }

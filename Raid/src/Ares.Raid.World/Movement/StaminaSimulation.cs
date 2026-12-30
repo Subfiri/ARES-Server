@@ -145,7 +145,7 @@ public static class StaminaSimulation
     /// <param name="height">Height of the vaulted edge above the feet.</param>
     /// <returns>The cost.</returns>
     public static double VaultCost(double height) =>
-        Math.Clamp(height / StaminaParameters.VaultFullCostHeight, 0, 1) * StaminaParameters.VaultCost;
+        double.IsNaN(height) ? 0 : Math.Clamp(height / StaminaParameters.VaultFullCostHeight, 0, 1) * StaminaParameters.VaultCost;
 
     /// <summary>Recharge-rate attribute the traversal component sets for a stance and locomotion.</summary>
     /// <param name="input">What the movement did this tick.</param>
@@ -198,13 +198,15 @@ public static class StaminaSimulation
     public static StaminaState Step(StaminaState state, StaminaInput input, StaminaProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
+        double flow = double.IsFinite(input.FlowCostMultiplier) && input.FlowCostMultiplier >= 0 ? input.FlowCostMultiplier : 1;
+        float given = float.IsFinite(input.Given) ? input.Given : 0;
         StaminaDrain? drain = input.Drain is not { } source ? null
             : state.Drain is { } active && active.Source == source ? active with { Ticks = active.Ticks + 1 }
-            : new StaminaDrain(source, 0) { CostMultiplier = input.FlowCostMultiplier };
-        float stamina = Math.Clamp(state.Stamina + input.Given, 0, profile.Maximum);
+            : new StaminaDrain(source, 0) { CostMultiplier = flow };
+        float stamina = Math.Clamp(state.Stamina + given, 0, profile.Maximum);
         if (!profile.CostsBlocked && state.Fumes is null)
         {
-            stamina = Math.Max(0, stamina - (float)input.Costs.For(profile, input.FlowCostMultiplier));
+            stamina = Math.Max(0, stamina - (float)input.Costs.For(profile, flow));
             stamina = drain is { Executes: true } running
                 ? Math.Max(0, stamina - (float)(DrainCost(running.Source) * profile.TraversalCostMultiplier * running.CostMultiplier))
                 : stamina;
