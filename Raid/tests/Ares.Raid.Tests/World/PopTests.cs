@@ -487,6 +487,16 @@ public sealed class PopTests
         Assert.Equal(chased, blasts.Select(blast => blast.Arc.Index).Distinct().Count());
     }
 
+    [Fact]
+    public void Shipped_pop_profile_has_self_destruct_and_valid_movement_bounds()
+    {
+        Ares.Common.Game.Enemies.ArcProfile profile = ShippedContent.Value.ArcProfiles[Arcs.Pop];
+        Assert.NotNull(profile.Movement);
+        Assert.NotNull(profile.SelfDestruct);
+        Assert.True(profile.Movement!.Mass > 0);
+        Assert.True(profile.Movement.IdleSpeed > 0);
+    }
+
     private static double Speed(Vector3D velocity) => ArcRoutes.Distance(default, velocity);
 
     // A large floor with a Pop above it, the raid clock advanced a frame at a time.

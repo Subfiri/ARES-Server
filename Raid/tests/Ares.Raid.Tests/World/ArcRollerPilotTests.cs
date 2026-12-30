@@ -2,11 +2,14 @@ using System.Diagnostics;
 using System.Numerics;
 using Ares.Common.Game.Enemies;
 using Ares.Common.GameData;
+using Ares.Common.Maps;
 using Ares.Common.Testing;
+using Ares.Raid.Tests.World.Collision;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Navigation;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Collision;
 using static Ares.Raid.Tests.World.ArcMeetings;
 using static Ares.Raid.Tests.World.ArcRollerTests;
 
@@ -328,6 +331,25 @@ public sealed class ArcRollerPilotTests
 
         Report($"{spawners.Length} of them: moving {100.0 * moving / steps:0} %, in the air {100.0 * airborne / steps:0.0} %, {(double)queries / steps:0.0} queries and {seconds / steps * 1e6:0} us a step (busiest {busiest * 1e6:0})");
         Assert.InRange(seconds / steps, 0, 0.0005);
+    }
+
+    [Fact]
+    public void Synthetic_roller_pilot_settles_on_flat_floor_and_stays_finite_while_dormant()
+    {
+        MapCollisionBuilder builder = SyntheticMaps.Builder();
+        int cell = builder.AddCell("/Game/Cell", []);
+        int slab = builder.AddBody(SyntheticMaps.Body("floor", boxes: [SyntheticMaps.Box(new System.Numerics.Vector3(3000, 3000, 20))]));
+        builder.AddPlacement(slab, cell, SyntheticMaps.At(0, 0, -20), CollisionChannelMask.Of(GameCollisionChannels.Minion));
+        CollisionWorld world = new(builder.Build());
+
+        ArcRollerPilot pop = Placed(world, new FakePaths(), 1);
+        Run(pop, 0, 2, ArcRollerMode.Dormant);
+
+        Assert.False(pop.Body.Lost);
+        Assert.True(double.IsFinite(pop.Body.Location.X));
+        Assert.True(double.IsFinite(pop.Body.Location.Y));
+        Assert.True(double.IsFinite(pop.Body.Location.Z));
+        Assert.InRange(pop.Body.Location.Z, 0, s_pop.BodyRadius + 5);
     }
 
     private static ArcRollerPilot Placed(CollisionWorld world, IGroundPaths? paths, int seed) => new(s_pop, new Vector3D(0, 0, s_pop.BodyRadius + 1), 0, world, paths, seed, 0);
