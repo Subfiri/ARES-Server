@@ -56,6 +56,11 @@ internal sealed class VoiceRoom(string id, VoiceServer server)
     /// <summary>The participant with id <paramref name="userToken"/>, if any.</summary>
     internal VoiceParticipant? Find(string userToken)
     {
+        if (string.IsNullOrEmpty(userToken))
+        {
+            return null;
+        }
+
         lock (_gate)
         {
             return _participants.FirstOrDefault(participant => participant.UserToken == userToken);
@@ -154,6 +159,11 @@ internal sealed class VoiceRoom(string id, VoiceServer server)
     /// <summary><c>subscribe</c>: <paramref name="listener"/> wants <paramref name="senderToken"/>'s audio.</summary>
     internal void Subscribe(VoiceParticipant listener, string senderToken, bool audio)
     {
+        if (string.IsNullOrWhiteSpace(senderToken))
+        {
+            return;
+        }
+
         lock (_gate)
         {
             if (!audio)
@@ -172,6 +182,11 @@ internal sealed class VoiceRoom(string id, VoiceServer server)
     /// <summary><c>block</c>: <paramref name="listener"/> stops or resumes hearing <paramref name="senderToken"/>.</summary>
     internal void Block(VoiceParticipant listener, string senderToken, bool block)
     {
+        if (string.IsNullOrWhiteSpace(senderToken))
+        {
+            return;
+        }
+
         lock (_gate)
         {
             if (!block)
