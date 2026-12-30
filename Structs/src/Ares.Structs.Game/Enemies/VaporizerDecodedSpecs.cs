@@ -153,11 +153,11 @@ public static class VaporizerDecodedSpecs
         DestroyedThrusterUnstableFactor: 0.2,
         BrokenThrusterFastMultiplier: 0.95,
         BrokenThrusterVeryFastMultiplier: 0.9,
-        VerySlow: new(16, 0.8, 400),
-        Slow: new(24, 1.6, 800),
-        Normal: new(30, 2.6, 1400),
-        Fast: new(33.5, 5.3, 2700),
-        VeryFast: new(37.5, 6.5, 3600));
+        VerySlow: new VaporizerSpeedTier(16, 0.8, 400),
+        Slow: new VaporizerSpeedTier(24, 1.6, 800),
+        Normal: new VaporizerSpeedTier(30, 2.6, 1400),
+        Fast: new VaporizerSpeedTier(33.5, 5.3, 2700),
+        VeryFast: new VaporizerSpeedTier(37.5, 6.5, 3600));
 
     /// <summary>Verified <c>GE_HeavyDrone_LaserDamage</c>.</summary>
     public static VaporizerEffectSpec LaserDamageEffect { get; } = new(
@@ -223,7 +223,7 @@ public static class VaporizerDecodedSpecs
         TimeBetweenActivationsRandomness: null,
         ShootPastTargetAmount: null,
         DispersionTracePath: null,
-        Chase: new(500, 1000, 650, 3500, 18000.0),
+        Chase: new VaporizerChaseSpec(500, 1000, 650, 3500, 18000.0),
         MaxNumTargets: null,
         TimeBetweenWindups: null,
         TimeBetweenLastWindupAndFirstActivation: null,
@@ -338,10 +338,10 @@ public static class VaporizerDecodedSpecs
         AlertnessStateProgram: "/Game/Pioneer/Enemies/HeavyDrone/HeavyDroneLaser/Behavior/ASM_HeavyDroneLaser.ASM_HeavyDroneLaser_C",
         PotentialThreatThresholds:
         [
-            new("Sight", 0.2),
-            new("Hearing", 0.05),
-            new("Network", 0.001),
-            new("Damage", 0.05),
+            new VaporizerSensingThresholdSpec("Sight", 0.2),
+            new VaporizerSensingThresholdSpec("Hearing", 0.05),
+            new VaporizerSensingThresholdSpec("Network", 0.001),
+            new VaporizerSensingThresholdSpec("Damage", 0.05),
         ],
         LocalNetworkMessageRange: 4000.0,
         LocalNetworkMessageBroadcastIntervalSeconds: 2.0,

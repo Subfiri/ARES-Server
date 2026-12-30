@@ -3,14 +3,14 @@ using Ares.Structs.Game.Enemies;
 
 namespace Ares.Raid.Tests.Enemies;
 
-/// <summary>Focused tests verifying <see cref="VaporizerArc"/> exposes decoded <c>C_HeavyDrone_Laser</c> values without guessing <c>DA_HeavyDroneLaser_AI</c>.</summary>
+/// <summary>Focused tests verifying <see cref="VaporizerArc"/> exposes decoded <c>C_HeavyDrone_Laser</c> and <c>DA_HeavyDroneLaser_AI</c> values.</summary>
 public sealed class VaporizerArcTests
 {
     [Fact]
     public void Vaporizer_arc_exposes_decoded_cdo_hover_and_cooldown_values()
     {
-        Assert.False(VaporizerArc.HasDecodedAiTemplate);
-        Assert.Null(VaporizerArc.Definition.AiTemplate);
+        Assert.True(VaporizerArc.HasDecodedAiTemplate);
+        Assert.NotNull(VaporizerArc.Definition.AiTemplate);
         Assert.Equal(1639912088, VaporizerArc.Definition.EnemyTypeId);
         Assert.Equal(25, VaporizerArc.Cdo.SpawnBudgetCost);
         Assert.Equal(60, VaporizerArc.Cdo.ThreatLevel);

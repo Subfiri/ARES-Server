@@ -4,8 +4,8 @@ using Ares.Structs.Game.Enemies;
 namespace Ares.Raid.World.Enemies;
 
 /// <summary>
-/// Runtime access to the verified Vaporizer (<c>C_HeavyDrone_Laser</c>) constants decoded from Arc Raiders Paks.
-/// Undecoded native <c>DA_HeavyDroneLaser_AI</c> fields remain explicitly <see langword="null"/> (zero guessed values).
+/// Runtime access to the verified Vaporizer (<c>C_HeavyDrone_Laser</c>) constants decoded from Arc Raiders Paks,
+/// including the decoded <c>DA_HeavyDroneLaser_AI</c> template.
 /// </summary>
 public static class VaporizerArc
 {
@@ -45,7 +45,7 @@ public static class VaporizerArc
     /// <summary>All 13 decoded <c>SK_HeavyDrone_Laser_01</c> sockets.</summary>
     public static ImmutableArray<VaporizerSocketSpec> Sockets => VaporizerDecodedSpecs.Sockets;
 
-    /// <summary>Whether <c>DA_HeavyDroneLaser_AI</c> has been decoded (currently <see langword="false"/>).</summary>
+    /// <summary>Whether <c>DA_HeavyDroneLaser_AI</c> has been decoded.</summary>
     public static bool HasDecodedAiTemplate => Definition.AiTemplate is not null;
 
     /// <summary>Looks up a decoded skeletal socket on <c>SK_HeavyDrone_Laser_01</c> by exact name.</summary>
