@@ -53,19 +53,21 @@ internal sealed partial class LootLimiterReader
 
     private readonly SceneResolver _scenes;
     private readonly string _mapPackage;
+    private readonly Dictionary<string, string> _placedLevels;
     private readonly ScriptMemberChain _limiter;
     private readonly ScriptMemberChain _component;
     private readonly ScriptMemberChain _config;
     private readonly List<Row> _rows = [];
 
     /// <summary>
-    /// A reader for the cells of map package <paramref name="mapPackage"/>, with the member chains of <paramref name="layouts"/>.
+    /// A reader for the cells of map package <paramref name="mapPackage"/> and any <paramref name="placedLevels"/>, with the member chains of <paramref name="layouts"/>.
     /// </summary>
     /// <exception cref="InvalidDataException">A class, struct or enum the reader needs changed.</exception>
-    public LootLimiterReader(SceneResolver scenes, ScriptLayouts layouts, string mapPackage)
+    public LootLimiterReader(SceneResolver scenes, ScriptLayouts layouts, string mapPackage, IReadOnlyList<LevelInstance>? placedLevels = null)
     {
         _scenes = scenes;
         _mapPackage = mapPackage;
+        _placedLevels = (placedLevels ?? []).ToDictionary(level => level.Level.Package, level => level.Level.WorldName, StringComparer.Ordinal);
         _limiter = ScriptMemberChain.Of(layouts, LimiterClass, "Root", "LootContainerLimiterSocketGatherer", "Limits");
         _component = ScriptMemberChain.Of(layouts, ComponentClass, "SocketGatheringMethod", "SocketGatheringRadius", "Volumes");
         _config = ScriptMemberChain.Of(layouts, ConfigStruct, "bUnlimited", "Limit", "NumSpawned");
@@ -76,7 +78,7 @@ internal sealed partial class LootLimiterReader
     /// <exception cref="InvalidDataException">A limiter or its components do not decode as expected.</exception>
     public void ReadCell(MapCell cell, CookedPackage package)
     {
-        string cellName = MapCells.Name(cell, _mapPackage);
+        string cellName = MapCells.Name(cell, _mapPackage, _placedLevels.Keys.ToHashSet(StringComparer.Ordinal));
         foreach (ZenExport export in package.Exports.Where(export => export.Class == s_limiter))
         {
             string actor = ExportChains.PlacedActorName(package, export) ?? throw new InvalidDataException($"{package.Header.ExportPath(export.Index)} is not a placed actor");
@@ -237,7 +239,9 @@ internal sealed partial class LootLimiterReader
             string asset = values.Name();
             string subPath = SubPath(package, values);
             Match match = VolumePath().Match(subPath);
-            if (!MapCells.IsLevel(volumePackage, _mapPackage) || asset != _mapPackage[(_mapPackage.LastIndexOf('/') + 1)..] || !match.Success)
+            bool isMapVolume = MapCells.IsLevel(volumePackage, _mapPackage) && asset == _mapPackage[(_mapPackage.LastIndexOf('/') + 1)..];
+            bool isPlacedVolume = _placedLevels.TryGetValue(volumePackage, out string? worldName) && asset == worldName;
+            if ((!isMapVolume && !isPlacedVolume) || !match.Success)
             {
                 throw new InvalidDataException($"volume {volumePackage} {asset} {subPath} is not an actor of the map");
             }

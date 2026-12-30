@@ -86,11 +86,11 @@ internal sealed record MapExtraction
         ImmutableArray<LevelInstance> placedLevels = PlacedLevelReader.Read(packages, persistent);
         (MapCollision collision, CollisionSummary summary) = CollisionExtractor.Extract(packages, profiles, layouts, mapPackage, cells, dataLayers, placedLevels);
         TimeSpan collisionTime = Stopwatch.GetElapsedTime(collisionStart);
-        MapWorldData world = MapWorldExtractor.Extract(packages, layouts, mapPackage, cells, dataLayers);
+        MapWorldData world = MapWorldExtractor.Extract(packages, layouts, mapPackage, cells, dataLayers, placedLevels);
         return new MapExtraction
         {
             Name = name,
-            ContainerClasses = [.. LootDefinitionExtractor.MapContainerClasses(packages, [mapPackage, .. cells])],
+            ContainerClasses = [.. LootDefinitionExtractor.MapContainerClasses(packages, [mapPackage, .. cells, .. placedLevels.Select(level => level.Level.Package)])],
             Collision = collision,
             Summary = summary,
             World = world,
@@ -98,7 +98,7 @@ internal sealed record MapExtraction
             GroundNavigation = GroundNavigationReader.Read(packages, GameBuild.GameDataBuildId, mapPackage, cells,
                 [.. Arcs.All.Select(arc => arc.GroundAgent).OfType<string>().Distinct(StringComparer.Ordinal)]),
             Blockers = VisibilityBlockerReader.Read(packages, GameBuild.GameDataBuildId, mapPackage, cells, dataLayers),
-            LootAreas = MapWorldExtractor.ExtractLootAreas(packages, layouts, mapPackage, cells, dataLayers),
+            LootAreas = MapWorldExtractor.ExtractLootAreas(packages, layouts, mapPackage, cells, dataLayers, placedLevels),
             Rules = gameplay ? MapRulesExtractor.Extract(packages, layouts, mapPackage, world.World, cells, dataLayers, placedLevels, RoundConfigurationAssets.Regular) : null,
             PlacedLevels = [.. placedLevels.Select(level => level.Level)],
             CellLevels = PlacedLevelReader.ReadCells(packages, cells),

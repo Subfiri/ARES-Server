@@ -27,21 +27,23 @@ internal sealed class PlacedLootReader
     private readonly MapRuleSources _sources;
     private readonly SceneResolver _scenes;
     private readonly string _mapPackage;
+    private readonly HashSet<string> _placedLevels;
     private readonly List<PlacedLootContainer> _containers = [];
 
-    /// <summary>A reader for the cells of map package <paramref name="mapPackage"/>.</summary>
-    public PlacedLootReader(MapRuleSources sources, SceneResolver scenes, string mapPackage)
+    /// <summary>A reader for the cells of map package <paramref name="mapPackage"/> and any <paramref name="placedLevels"/>.</summary>
+    public PlacedLootReader(MapRuleSources sources, SceneResolver scenes, string mapPackage, IReadOnlyList<LevelInstance>? placedLevels = null)
     {
         _sources = sources;
         _scenes = scenes;
         _mapPackage = mapPackage;
+        _placedLevels = [.. (placedLevels ?? []).Select(level => level.Level.Package)];
     }
 
     /// <summary>Reads the container actors placed in <paramref name="cell"/>.</summary>
     /// <exception cref="InvalidDataException">A container actor has no root component, or its transform does not decode.</exception>
     public void ReadCell(MapCell cell, CookedPackage package)
     {
-        string cellName = MapCells.Name(cell, _mapPackage);
+        string cellName = MapCells.Name(cell, _mapPackage, _placedLevels);
         foreach (ZenExport actor in PlacedActors.Actors(package))
         {
             if (actor.Class.Kind != PackageObjectKind.PackageImport)

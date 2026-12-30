@@ -152,6 +152,11 @@ internal static class MapRulesExtractor
             doors.ReadLevel(level.Cell, package);
             areas.ReadCell(level.Cell, package);
             indoor.ReadLevel(level.Cell, package);
+            circuits.ReadLevel(level.Cell, package);
+            bridges.ReadLevel(level.Cell, package);
+            generators.ReadLevel(level.Cell, package);
+            powerStations.ReadLevel(level.Cell, package);
+            signalCircuits.ReadLevel(level.Cell, package);
             questObjects.ReadLevel(level.Cell.PackageName, package);
             questPlaces.ReadLevel(level.Cell.PackageName, package);
         }

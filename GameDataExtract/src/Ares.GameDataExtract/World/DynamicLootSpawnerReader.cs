@@ -78,6 +78,7 @@ internal sealed class DynamicLootSpawnerReader
     private readonly SceneResolver _scenes;
     private readonly CarryableClasses _carryables;
     private readonly string _mapPackage;
+    private readonly HashSet<string> _placedLevels;
     private readonly StructSchema _spawner;
     private readonly StructSchema _poweredSpawner;
     private readonly StructSchema _component;
@@ -86,14 +87,15 @@ internal sealed class DynamicLootSpawnerReader
     private readonly List<DynamicLootSpawner> _crashedArcRows = [];
 
     /// <summary>
-    /// A reader for the cells of map package <paramref name="mapPackage"/>, with the member chains of <paramref name="layouts"/>.
+    /// A reader for the cells of map package <paramref name="mapPackage"/> and any <paramref name="placedLevels"/>, with the member chains of <paramref name="layouts"/>.
     /// </summary>
     /// <exception cref="InvalidDataException">A class, struct or enum the reader needs changed.</exception>
-    public DynamicLootSpawnerReader(SceneResolver scenes, CarryableClasses carryables, ScriptLayouts layouts, string mapPackage)
+    public DynamicLootSpawnerReader(SceneResolver scenes, CarryableClasses carryables, ScriptLayouts layouts, string mapPackage, IReadOnlyList<LevelInstance>? placedLevels = null)
     {
         _scenes = scenes;
         _carryables = carryables;
         _mapPackage = mapPackage;
+        _placedLevels = [.. (placedLevels ?? []).Select(level => level.Level.Package)];
         ScriptMemberChain.ExpectEnum(layouts, PlacementEnum, s_placements);
         ScriptMemberChain.ExpectEnum(layouts, RotationEnum, "SpawnerRotation", "Random");
         ScriptMemberChain.ExpectEnum(layouts, ModeEnum, "RandomActor", "AllActors", "AllActorsAtOneLocation");
@@ -129,7 +131,7 @@ internal sealed class DynamicLootSpawnerReader
     /// <exception cref="InvalidDataException">A spawner or its component does not decode as expected.</exception>
     public void ReadCell(MapCell cell, CookedPackage package)
     {
-        string cellName = MapCells.Name(cell, _mapPackage);
+        string cellName = MapCells.Name(cell, _mapPackage, _placedLevels);
         foreach (ZenExport export in package.Exports.Where(export => export.Class == s_spawner || export.Class == s_poweredSpawner))
         {
             if (ExportChains.Chain(package, export).Count != PlacedActorChainLength)
