@@ -44,5 +44,14 @@ public sealed class DamageCooldown
 
     /// <summary>Starts a wait now, in place of the one that runs.</summary>
     /// <param name="seconds">How long it lasts.</param>
-    public void Restart(double seconds) => _readyAt = _vitals.Time + seconds;
+    public void Restart(double seconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        if (double.IsNaN(seconds))
+        {
+            throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "The duration cannot be NaN.");
+        }
+
+        _readyAt = _vitals.Time + seconds;
+    }
 }
