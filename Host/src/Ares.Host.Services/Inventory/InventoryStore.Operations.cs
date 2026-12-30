@@ -55,9 +55,9 @@ public sealed partial class InventoryStore
             CosmeticBranches cosmetics = _projection.Cosmetics;
             ItemSkinBranches itemSkins = _projection.ItemSkins;
             WorkshopBranch workshop = _projection.Workshop;
-            ILookup<bool, SetItemParents> stationMoves = parentMoves.ToLookup(move => workshop.Contains(move.ItemInstanceId) || workshop.Contains(move.ParentInstanceIds[0]));
+            ILookup<bool, SetItemParents> stationMoves = parentMoves.ToLookup(move => workshop.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && workshop.Contains(move.ParentInstanceIds[0])));
             ILookup<bool, SetItemParents> skinMoves = stationMoves[false].ToLookup(move => itemSkins.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && itemSkins.Contains(move.ParentInstanceIds[0])));
-            ILookup<bool, SetItemParents> cosmeticMoves = skinMoves[false].ToLookup(move => cosmetics.Contains(move.ItemInstanceId) || cosmetics.Contains(move.ParentInstanceIds[0]));
+            ILookup<bool, SetItemParents> cosmeticMoves = skinMoves[false].ToLookup(move => cosmetics.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && cosmetics.Contains(move.ParentInstanceIds[0])));
             SetItemParents[] equips = [.. cosmeticMoves[true]];
             SetItemParents[] skinEquips = [.. skinMoves[true]];
             // A raid reservation freezes the carried loadout; the look is not part of it, so a batch of equips alone stays allowed.
