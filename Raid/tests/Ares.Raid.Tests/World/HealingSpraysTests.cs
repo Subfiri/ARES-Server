@@ -1,5 +1,6 @@
 using Ares.Common.Testing;
 using Ares.Raid.World.Actors;
+using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Journeys;
 using Ares.Raid.World.Replication;
@@ -154,5 +155,24 @@ public sealed class HealingSpraysTests
         medic.Member.Vitals.SetHealth(Hurt);
         other.Member.Vitals.SetHealth(Hurt);
         return (other, at);
+    }
+
+    [Theory]
+    [InlineData(100, 0, true)]
+    [InlineData(230, 0, true)]
+    [InlineData(320, 0, false)]
+    [InlineData(100, 180, false)]
+    [InlineData(150, 90, false)]
+    public void Synthetic_spray_shape_matches_distance_and_yaw_bounds(double distance, double turnedDegrees, bool expectedHit)
+    {
+        MeleePose pose = new(new Vector3D(-distance, 0, 0), Low: false, Yaw: double.DegreesToRadians(turnedDegrees), Pitch: 0);
+        WorldBall[] balls = SprayShape.Balls(SprayTests.Spray.Reach, SprayTests.Spray.Reach.Balls, pose);
+        Assert.Equal(SprayTests.Spray.Reach.Balls.Length, balls.Length);
+
+        ArcSensedPlayer target = new(Target: 99, Location: default, Velocity: default, Stance: default, Crouched: false, Locomotion: default, SpawnedAt: 0)
+        {
+            Status = PlayerStateStatus.Alive,
+        };
+        Assert.Equal(expectedHit, SprayShape.Touches(balls, target));
     }
 }

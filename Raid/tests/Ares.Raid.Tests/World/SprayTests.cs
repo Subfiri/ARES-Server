@@ -204,4 +204,36 @@ public sealed class SprayTests
         PendulumVariable node = weapons.Variables(frame, objects).Single(variable => variable.DescriptorId == QuickItemNodes.PlainItemNodeDescriptor);
         return PendulumCodec.Integer(PendulumRegistry.Descriptors[node.DescriptorId].Fields[field], PendulumCodec.Default.Value(node.DescriptorId, node.Values));
     }
+
+    [Fact]
+    public void Synthetic_spray_definition_and_application_preserve_reach_and_wear_settings()
+    {
+        SprayReach reach = Spray.Reach;
+        Assert.Equal(110, reach.ForwardsOffset, precision: 6);
+        Assert.Equal(60, reach.UpwardsOffset, precision: 6);
+        Assert.Equal(2.5, reach.Scale, precision: 6);
+        Assert.Equal(2, reach.Balls.Length);
+
+        Assert.Equal(1, Spray.HealthPerApplication, precision: 6);
+        Assert.Equal(0.1, Spray.ApplicationPeriod, precision: 6);
+        Assert.Equal(Wear, Spray.WearPerSecond, precision: 6);
+        Assert.Equal(Wear, Spray.SecondaryWearPerSecond, precision: 6);
+        Assert.True(Spray.BlockSprintDuringUse);
+
+        SprayApplication selfOnly = new(Spray, OnSelf: true, Ahead: false);
+        SprayApplication aheadOnly = new(Spray, OnSelf: false, Ahead: true);
+        Assert.Equal((true, false), (selfOnly.OnSelf, selfOnly.Ahead));
+        Assert.Equal((false, true), (aheadOnly.OnSelf, aheadOnly.Ahead));
+        Assert.Same(Spray, selfOnly.Spray);
+    }
+
+    [Fact]
+    public void Synthetic_flame_spray_definition_uses_primary_only_wear()
+    {
+        FlameSprayDefinition flame = FlameSpraysTests.Spray;
+        Assert.True(flame.Burn.Damage > 0);
+        Assert.NotNull(flame.Burn.Definition);
+        Assert.True(flame.WearPerSecond > 0);
+        Assert.NotEmpty(flame.Reach.Balls);
+    }
 }

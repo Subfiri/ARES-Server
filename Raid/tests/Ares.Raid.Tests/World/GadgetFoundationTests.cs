@@ -598,4 +598,73 @@ public sealed class GadgetFoundationTests
 
         return new WeaponInput(frame, flags, GadgetHandle, 1);
     }
+
+    [Fact]
+    public void Synthetic_gadget_power_consumes_down_to_zero_pauses_recharge_and_recharges_when_released()
+    {
+        GameDataSet synthetic = new SyntheticGameData().Build();
+        SnapHookPower power = new(synthetic);
+
+        Assert.Equal(SnapHookParameters.PowerMaximum, power.Power, precision: 6);
+        Assert.Equal((ulong)QuickItemProtocol.GadgetPowerMaximum, power.FieldValue(0));
+        Assert.False(power.Consume(0, 1));
+        Assert.False(power.Consume(-5, 1));
+
+        // Activation drain lowers power and pauseRecharge holds it steady across frames.
+        Assert.True(power.Consume(CloakActivationCost, 2));
+        Assert.Equal(SnapHookParameters.PowerMaximum - CloakActivationCost, power.Power, precision: 6);
+
+        WeaponInput idle = Primary(frame: 3, fireDown: false, firePressed: false);
+        power.Update(idle, frame: 3, itemInHand: true, hookReady: false, pauseRecharge: true);
+        Assert.Equal(SnapHookParameters.PowerMaximum - CloakActivationCost, power.Power, precision: 6);
+
+        // Releasing pauseRecharge restores power monotonically up to maximum.
+        double beforeRecharge = power.Power;
+        for (uint frame = 4; frame < 4 + 30; frame++)
+        {
+            power.Update(Primary(frame, fireDown: false, firePressed: false), frame, itemInHand: true, hookReady: false, pauseRecharge: false);
+        }
+
+        Assert.True(power.Power > beforeRecharge);
+
+        // Draining more than remaining clamps cleanly at 0.
+        Assert.True(power.Consume(SnapHookParameters.PowerMaximum * 2, 40));
+        Assert.Equal(0, power.Power, precision: 6);
+        Assert.False(power.Consume(1, 41));
+        Assert.Equal(0UL, power.FieldValue(41));
+    }
+
+    [Fact]
+    public void Synthetic_gadget_definition_preserves_defaults_for_cloak_and_binoculars()
+    {
+        GadgetDefinition cloak = new(
+            GadgetCatalog.PhotoelectricCloakTechnicalName,
+            GadgetKind.PhotoelectricCloak,
+            ActivationCost: CloakActivationCost,
+            DrainPerSecond: CloakContinuousCost,
+            SuppressesArcSight: true,
+            GrantedAbility: "/Game/Abilities/GA_Cloak.GA_Cloak_C",
+            CancelAbilityOnStopUse: true);
+        GadgetDefinition binoculars = new(
+            GadgetCatalog.CommonBinocularsTechnicalName,
+            GadgetKind.CommonBinoculars,
+            ActivationCost: 0,
+            DrainPerSecond: 10,
+            SuppressesArcSight: false);
+
+        Assert.True(cloak.SuppressesArcSight);
+        Assert.Equal(GadgetItemDefaults.ActivationDelay, cloak.ActivationDelaySeconds, precision: 6);
+        Assert.True(cloak.CancelAbilityOnStopUse);
+        Assert.True(cloak.StopUsingItemWhenAbilityEnds);
+        Assert.False(binoculars.SuppressesArcSight);
+        Assert.Equal(0, binoculars.ActivationCost, precision: 6);
+        Assert.Equal(10, binoculars.DrainPerSecond, precision: 6);
+
+        Guid itemId = Guid.NewGuid();
+        ActiveGadgetState active = new(itemId, Asset: 12, GadgetKind.PhotoelectricCloak, StartedAtFrame: 10, Active: true, cloak.GrantedAbility);
+        Assert.Equal(itemId, active.Item);
+        Assert.Equal((ushort)12, active.Asset);
+        Assert.True(active.Active);
+        Assert.Equal(cloak.GrantedAbility, active.GrantedAbility);
+    }
 }
