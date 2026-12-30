@@ -117,6 +117,23 @@ public sealed class DistantLandingsTests
         Assert.Equal([0, 0, 1, 0], landings.Starts);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_elapsed_is_rejected_and_non_finite_advance_is_ignored(double badValue)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new DistantLandings(s_placement, s_rules, 1, elapsed: badValue));
+
+        DistantLandings landings = new(s_placement, s_rules, 1);
+        landings.Advance(badValue, 10, []);
+        landings.Advance(FullTime, badValue, []);
+        Assert.Null(landings.BeganAt);
+        Assert.Equal(0, landings.FlightsStarted);
+        Assert.Empty(landings.Starts);
+        Assert.Empty(landings.Events);
+    }
+
     [Fact]
     public void Turned_off_or_without_the_actor_a_raid_has_none()
     {

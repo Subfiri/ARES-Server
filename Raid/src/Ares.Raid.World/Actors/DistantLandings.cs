@@ -69,6 +69,11 @@ public sealed class DistantLandings
     public DistantLandings(DistantLandingsPlacement? placement, DistantLandingRules rules, int seed, double elapsed = 0)
     {
         _rules = rules ?? throw new ArgumentNullException(nameof(rules));
+        if (!double.IsFinite(elapsed))
+        {
+            throw new ArgumentOutOfRangeException(nameof(elapsed), elapsed, "Elapsed time must be finite.");
+        }
+
         _elapsed = elapsed;
         Random random = new(seed ^ RollSalt);
         Rolled = placement is null || !rules.Landings ? [] : [.. placement.Landings.Select(landing => Roll(placement, landing, random))];
@@ -117,6 +122,11 @@ public sealed class DistantLandings
     public void Advance(double timeLeft, double world, IEnumerable<LandingWitness> witnesses)
     {
         ArgumentNullException.ThrowIfNull(witnesses);
+        if (!double.IsFinite(timeLeft) || !double.IsFinite(world))
+        {
+            return;
+        }
+
         BeganAt ??= world - _elapsed;
         if (FlightsStarted < Flights.Count && world - BeganAt >= Flights[FlightsStarted].After)
         {

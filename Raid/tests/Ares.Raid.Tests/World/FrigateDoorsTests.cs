@@ -136,6 +136,22 @@ public sealed class FrigateDoorsTests
         Assert.Equal((false, true), (gate.Stands(0, DoorPartKind.ClosedLeaf), gate.Stands(0, DoorPartKind.OpenLeaf)));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Advance_ignores_non_finite_now(double badNow)
+    {
+        int revision = _doors.Get(0).Revision;
+        _near.Add(Plain);
+
+        _doors.Advance(badNow);
+        Assert.Equal((DoorOpenState.Closed, revision), (_doors.Get(0).State.Open, _doors.Get(0).Revision));
+
+        _doors.Advance(100);
+        Assert.Equal(DoorOpenState.Opening, _doors.Get(0).State.Open);
+    }
+
     /// <summary>Clients are told of each by its name, and the way through it is open or shut with its bodies.</summary>
     [RealDataFact]
     public void Each_door_of_the_game_has_a_state_and_a_leaf_for_open_and_shut()
