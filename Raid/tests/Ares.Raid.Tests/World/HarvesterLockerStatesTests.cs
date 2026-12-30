@@ -83,6 +83,35 @@ public sealed class HarvesterLockerStatesTests
         Assert.True(lockers.Get(0).Breached);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_inputs_are_ignored(double badValue)
+    {
+        HarvesterLockerStates lockers = Raid();
+        Assert.False(lockers.TryBreach(0, Player, badValue, Hold));
+        Assert.False(lockers.TryBreach(0, Player, 100, badValue));
+        Assert.False(lockers.TryBreach(0, Player, 100, -1));
+        Assert.Null(lockers.Get(0).Hold);
+
+        Assert.True(lockers.TryBreach(0, Player, 100, Hold));
+        lockers.Release(0, Player, badValue);
+        Assert.NotNull(lockers.Get(0).Hold);
+        lockers.Advance(badValue);
+        Assert.False(lockers.Get(0).Breached);
+
+        lockers.Advance(100 + Hold);
+        Assert.True(lockers.Get(0).Breached);
+        Assert.False(lockers.TrySearch(0, Player, badValue, 1));
+        Assert.False(lockers.TrySearch(0, Player, 110, badValue));
+        Assert.Null(lockers.Get(0).Hold);
+
+        Assert.True(lockers.TrySearch(0, Player, 110, 1));
+        lockers.Open(0, badValue);
+        Assert.Null(lockers.Get(0).OpenedAt);
+    }
+
     private static IReadOnlyList<ContainerItem?> Fill(HarvesterLocker locker, Vector3D place, Random random) => new ContainerItem?[locker.SlotCount];
 
     private static HarvesterLockerStates Raid() => HarvesterLockerStates.Of(s_harvesters, [Layer], 1, Fill)!;

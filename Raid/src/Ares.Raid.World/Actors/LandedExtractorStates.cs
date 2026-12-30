@@ -73,7 +73,7 @@ public sealed class LandedExtractorStates
     /// <param name="place">The place.</param>
     /// <param name="reach">Largest distance to where it stands, in centimetres.</param>
     /// <returns>True near one.</returns>
-    public bool Near(Vector3D place, double reach) => _extractors.Exists(extractor => !extractor.Shown.Descending
+    public bool Near(Vector3D place, double reach) => double.IsFinite(reach) && reach >= 0 && _extractors.Exists(extractor => !extractor.Shown.Descending
         && (Double3.From(extractor.Shown.Location) - Double3.From(place)).Length() <= reach);
 
     /// <summary>Brings extractors down when they are due and moves those that are there on. Call it every tick once the raid has started.</summary>
@@ -81,6 +81,11 @@ public sealed class LandedExtractorStates
     /// <param name="elapsed">Seconds since the raid started.</param>
     public void Advance(double world, double elapsed)
     {
+        if (!double.IsFinite(world) || !double.IsFinite(elapsed))
+        {
+            return;
+        }
+
         _nextAt ??= world - elapsed + _landings.FirstSeconds + _landings.ApproachSeconds;
         while (_extractors.Count < _arrivals.Length && _nextAt is { } at && world >= at)
         {
@@ -118,7 +123,8 @@ public sealed class LandedExtractorStates
     /// <returns>False when they can do neither.</returns>
     public bool TryHold(ExtractorTarget target, long player, double holdStartsAt, double volume, double world)
     {
-        if (_extractors[target.Extractor].TryHold(target.Hatch, player, holdStartsAt, volume, world) is not { } breaches)
+        if (!double.IsFinite(holdStartsAt) || !double.IsFinite(volume) || !double.IsFinite(world)
+            || _extractors[target.Extractor].TryHold(target.Hatch, player, holdStartsAt, volume, world) is not { } breaches)
         {
             return false;
         }
@@ -138,7 +144,15 @@ public sealed class LandedExtractorStates
     /// <summary>A raider's breach is done: the hatch is open and its rocket disabled. They still hold it, to search it.</summary>
     /// <param name="target">The hatch.</param>
     /// <param name="world">Server world time.</param>
-    public void Open(ExtractorTarget target, double world) => _extractors[target.Extractor].Open(target.Hatch, world);
+    public void Open(ExtractorTarget target, double world)
+    {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
+        _extractors[target.Extractor].Open(target.Hatch, world);
+    }
 
     /// <summary>Keeps what a raider left behind a hatch.</summary>
     /// <param name="target">The hatch.</param>
@@ -154,12 +168,28 @@ public sealed class LandedExtractorStates
     /// <param name="target">The hatch.</param>
     /// <param name="player">User id of the raider.</param>
     /// <param name="world">Server world time.</param>
-    public void Release(ExtractorTarget target, long player, double world) => _extractors[target.Extractor].Release(target.Hatch, player, world);
+    public void Release(ExtractorTarget target, long player, double world)
+    {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
+        _extractors[target.Extractor].Release(target.Hatch, player, world);
+    }
 
     /// <summary>A raider lets go of every hatch they hold.</summary>
     /// <param name="player">User id of the raider.</param>
     /// <param name="world">Server world time.</param>
-    public void ReleaseAll(long player, double world) => _extractors.ForEach(extractor => extractor.ReleaseAll(player, world));
+    public void ReleaseAll(long player, double world)
+    {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
+        _extractors.ForEach(extractor => extractor.ReleaseAll(player, world));
+    }
 
     /// <summary>Takes the oldest call for ARCs nobody took yet.</summary>
     /// <param name="call">The call.</param>

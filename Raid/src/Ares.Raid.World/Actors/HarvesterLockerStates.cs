@@ -124,6 +124,11 @@ public sealed class HarvesterLockerStates
     /// <returns>False when they can't.</returns>
     public bool TryBreach(int locker, long player, double holdStartsAt, double holdSeconds)
     {
+        if (!double.IsFinite(holdStartsAt) || !double.IsFinite(holdSeconds) || holdSeconds < 0)
+        {
+            return false;
+        }
+
         HarvesterLockerState state = _states[locker];
         if (!Present(locker) || state.Breached || state.Hold is not null)
         {
@@ -143,6 +148,11 @@ public sealed class HarvesterLockerStates
     /// <returns>False when they can't.</returns>
     public bool TrySearch(int locker, long player, double holdStartsAt, double volume)
     {
+        if (!double.IsFinite(holdStartsAt) || !double.IsFinite(volume))
+        {
+            return false;
+        }
+
         HarvesterLockerState state = _states[locker];
         if (!Present(locker) || !state.Breached || state.Hold is not null)
         {
@@ -158,6 +168,11 @@ public sealed class HarvesterLockerStates
     /// <param name="world">Server world time.</param>
     public void Open(int locker, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         HarvesterLockerState state = _states[locker];
         if (state is { Breached: true, OpenedAt: null })
         {
@@ -187,6 +202,11 @@ public sealed class HarvesterLockerStates
     /// <param name="world">Server world time.</param>
     public void Release(int locker, long player, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         HarvesterLockerState state = _states[locker];
         if (state.Hold is not { } hold || hold.Player != player)
         {
@@ -219,6 +239,11 @@ public sealed class HarvesterLockerStates
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int locker = 0; locker < _states.Length; locker++)
         {
             if (_states[locker] is { Hold.EndsAt: { } end } state && world >= end)
