@@ -174,6 +174,40 @@ public sealed class HarvesterCoreStatesTests
         Assert.Equal((HarvesterCoreState.Open, 0), (raid.Core.State, raid.Core.Ventings));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_are_ignored(double badTime)
+    {
+        Raid raid = new();
+        Assert.False(raid.Core.Hold(0, HarvesterBoxUse.Hatch, Player, badTime));
+        Assert.Null(raid.Core.Box(0).Hold);
+        Assert.Equal(CurrentInteractionState.Idle, raid.Core.Box(0).Interaction(HarvesterBoxUse.Hatch));
+
+        Assert.True(raid.Core.Hold(0, HarvesterBoxUse.Hatch, Player, raid.Now));
+        raid.Core.Advance(badTime);
+        Assert.Equal(HarvesterBoxState.Closed, raid.Core.Box(0).Hatch);
+        Assert.Equal(CurrentInteractionState.Ongoing, raid.Core.Box(0).Interaction(HarvesterBoxUse.Hatch));
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(0)]
+    [InlineData(-50)]
+    public void Non_finite_or_non_positive_damage_cannot_poison_or_heal_weak_points(double badDamage)
+    {
+        Raid raid = new();
+        raid.Load(0);
+        raid.Load(1);
+        Assert.False(raid.Core.Hurt(0, badDamage));
+        Assert.Equal(new HarvesterWeakPointView(Active: true, Destroyed: false), raid.Core.WeakPoint(0));
+        Assert.True(raid.Core.Hurt(0, Health));
+        Assert.Equal(new HarvesterWeakPointView(Active: false, Destroyed: true), raid.Core.WeakPoint(0));
+    }
+
     private static HarvesterSector Sector(string name) => new(
         new HarvesterBox($"Box{name}", default, new BunkerInteraction(StandardInteractionType.Hold, ButtonSeconds, 0.2, null), s_drop, 5),
         [new HarvesterWeakPoint($"Point{name}1", default, Health), new HarvesterWeakPoint($"Point{name}2", default, Health)]);

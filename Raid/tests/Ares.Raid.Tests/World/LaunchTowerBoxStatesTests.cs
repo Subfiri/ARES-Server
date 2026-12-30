@@ -91,6 +91,35 @@ public sealed class LaunchTowerBoxStatesTests
         Assert.Equal((false, true), (boxes.Searches(1, Player), boxes.Items(1)[0] is null));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_and_volumes_are_ignored(double badValue)
+    {
+        LaunchTowerBoxStates boxes = Raid();
+        Assert.False(boxes.TryUnlock(0, Player, badValue));
+        Assert.Equal((LootActivityState.Idle, CurrentInteractionState.Idle), Shown(boxes, 0));
+
+        Assert.True(boxes.TryUnlock(0, Player, Start));
+        boxes.ReleaseAll(Player, badValue);
+        Assert.True(boxes.Unlocks(0, Player));
+        boxes.Advance(badValue);
+        Assert.Equal(LootActivityState.Unlocking, boxes.Get(0).Loot);
+
+        boxes.Advance(Through + 60);
+        Assert.Equal(LootActivityState.Unlocked, boxes.Get(0).Loot);
+        Assert.False(boxes.TrySearch(0, Player, badValue, 1));
+        Assert.False(boxes.TrySearch(0, Player, Through + 61, badValue));
+        Assert.False(boxes.Searches(0, Player));
+
+        Assert.True(boxes.TrySearch(0, Player, Through + 61, 1));
+        boxes.LookInside(0, badValue);
+        Assert.Equal(LootActivityState.Unlocked, boxes.Get(0).Loot);
+        boxes.LookInside(0, Through + 62);
+        Assert.Equal(LootActivityState.LootOpened, boxes.Get(0).Loot);
+    }
+
     private static LaunchTowerBoxes Design() => new(
         new BunkerInteraction(StandardInteractionType.Hold, 5, 0.5, null),
         new Vector3D(0, 120, 100),
