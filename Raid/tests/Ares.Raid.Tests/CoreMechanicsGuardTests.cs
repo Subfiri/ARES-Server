@@ -1,4 +1,4 @@
-﻿using Ares.Raid.World.Movement;
+using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
 using Ares.Structs.Net.Replication;
 
