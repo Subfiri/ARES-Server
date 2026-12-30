@@ -51,6 +51,12 @@ public sealed partial class RaidWorld
         Mines.Place(PlacedBy(player.Id, placed.Place.Location), placed, WorldSeconds(now));
     }
 
+    // Sets up a stationary health-triggered deployable trap a raider put down.
+    internal void PutDown(RaidPlayer player, PlacedTrap placed, double now)
+    {
+        Mines.PlaceTrap(PlacedBy(player.Id, placed.Place.Location), placed, WorldSeconds(now));
+    }
+
     // A raider disarms a mine: it is gone, and its item lies there for anybody to take. False for one that is not standing any more.
     internal bool Disarm(int index, long by, double world)
     {
@@ -100,7 +106,7 @@ public sealed partial class RaidWorld
         double speed = ArcRoutes.Distance(default, arc.Velocity);
         return arc.Hull is not { } hull
             ? [new MineVisitor(null, arc.Centre, arc.Radius, arc.Radius, speed)]
-            : Mines.All.Where(mine => !mine.Gone).SelectMany(mine => hull.Within(Double3.From(mine.Location), mine.Mine.Trigger.Radius))
+            : Mines.All.Where(mine => mine is { Gone: false, IsStationary: false }).SelectMany(mine => hull.Within(Double3.From(mine.Location), mine.Mine.Trigger.Radius))
                 .Select(part => new MineVisitor(null, part.Point.ToVector3D(), 0, 0, speed));
     }
 
@@ -122,22 +128,23 @@ public sealed partial class RaidWorld
     // What a mine does to those around it as it bursts.
     private void Burst(RaidMine mine)
     {
-        if (mine.Mine.Burst.Blast is { Damage: { } damage } blast)
+        JumpMineBurst burst = mine.BurstEffect;
+        if (burst.Blast is { Damage: { } damage } blast)
         {
-            Hurt(mine.Owner, mine.Mine.TechnicalName, mine.Location, blast.Area, damage, blast.HurtsOwner);
+            Hurt(mine.Owner, mine.TechnicalName, mine.Location, blast.Area, damage, blast.HurtsOwner);
         }
 
-        if (mine.Mine.Burst.Blast is { Effects.Count: > 0 } shock)
+        if (burst.Blast is { Effects.Count: > 0 } shock)
         {
             Stun(mine.Owner.Id, mine.Location, shock);
         }
 
-        if (mine.Mine.Burst.Push is { } push)
+        if (burst.Push is { } push)
         {
             Shove(mine.Owner.Id, mine.Location, push, GameData.Mines.PushesThroughWalls);
         }
 
-        if (GasClouds.Of(mine.Mine.Burst.Leaves) is { } cloud)
+        if (GasClouds.Of(burst.Leaves) is { } cloud)
         {
             Gas.Spread(cloud, mine.Location, mine.Since);
         }

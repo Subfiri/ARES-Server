@@ -250,7 +250,8 @@ public sealed partial class RaidWorld
         Mines = new WorldMines(Collision, GameData.Mines, MineVisitors, AreFriends, (from, to) => sight.Clearness(from, to, 0) > 0, Burst);
         SoundTraps = new WorldSoundTraps(MineVisitors, AreFriends, _soundTrapAlarms.Add, (from, to) => sight.Clearness(from, to, 0) > 0);
         RemoteFlareTraps = new WorldRemoteFlareTraps(AreFriends, DetonateRemoteFlareTrap);
-        MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines);
+        MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines,
+            GameData.Items.Traits.All.Where(item => item.Trap is not null).Select(item => item.Trap!));
         TimedMines = new WorldTimedMines(BurstTimedMine);
         LaserTraps = new WorldLaserTraps(AreFriends, SpawnLaserTrapPayload, (from, to) => sight.Clearness(from, to, 0) > 0);
         PlacedZiplines = new WorldPlacedZiplines(ChannelLayout.MostPlacedZiplines);

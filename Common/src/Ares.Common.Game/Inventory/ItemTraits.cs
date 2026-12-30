@@ -35,6 +35,9 @@ public sealed record ItemTraits(int UsableIndex)
     /// <summary>The mine a use of the item puts down; null for items that put down none.</summary>
     public JumpMineDefinition? Mine { get; init; }
 
+    /// <summary>The stationary deployable trap a use of the item puts down; null for items that put down none.</summary>
+    public DeployableTrapDefinition? Trap { get; init; }
+
     /// <summary>The barricade a use of the item puts down; null for items that put down none.</summary>
     public BarricadeDefinition? Barricade { get; init; }
 
@@ -96,6 +99,9 @@ public sealed class ItemTraitsTable
         // Healing items, mines, barricades, ziplines, beacons, metal detectors, cameras, descenders and the Grappling Hook are held and drawn from the belt like the Snap Hook, with their own class and times.
         Dictionary<int, HealingItemDefinition> healing = sources.HealingItems.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         Dictionary<int, JumpMineDefinition> mines = sources.JumpMines.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
+        Dictionary<int, DeployableTrapDefinition> traps = sources.DeployableTraps
+            .Where(item => (IsHealthTriggeredTrap(item) || IsEmitterTrap(item)) && sources.CatalogueByTechnicalName.ContainsKey(item.TechnicalName))
+            .ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         Dictionary<int, BarricadeDefinition> barricades = sources.Barricades.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         Dictionary<int, DeployableZiplineDefinition> ziplines = sources.DeployableZiplines.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         Dictionary<int, ThrowableDefinition> throwables = sources.Throwables
@@ -108,6 +114,7 @@ public sealed class ItemTraitsTable
         Dictionary<int, HealthSprayDefinition> sprays = sources.HealthSprays.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         Dictionary<int, FlameSprayDefinition> flames = sources.FlameSprays.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         foreach (string technicalName in sources.HealingItems.Select(item => item.TechnicalName).Concat(sources.JumpMines.Select(item => item.TechnicalName))
+            .Concat(traps.Values.Select(item => item.TechnicalName))
             .Concat(sources.Barricades.Select(item => item.TechnicalName)).Concat(sources.DeployableZiplines.Select(item => item.TechnicalName)).Concat(throwables.Values.Select(item => item.TechnicalName))
             .Concat(sources.EmperorBeacons.Select(item => item.TechnicalName)).Append(sources.GrapplingHook.TechnicalName)
             .Concat(sources.MetalDetectors.Select(item => item.TechnicalName)).Concat(sources.Cameras.Select(item => item.TechnicalName))
@@ -152,6 +159,7 @@ public sealed class ItemTraitsTable
                     QuickUse = quickUse.GetValueOrDefault(index),
                     Healing = healing.GetValueOrDefault(index),
                     Mine = mines.GetValueOrDefault(index),
+                    Trap = traps.GetValueOrDefault(index),
                     Barricade = barricades.GetValueOrDefault(index),
                     Zipline = ziplines.GetValueOrDefault(index),
                     Throwable = throwables.GetValueOrDefault(index),
@@ -175,4 +183,30 @@ public sealed class ItemTraitsTable
     /// <summary>The traits of an item; an item the servers do not handle has none.</summary>
     /// <param name="usableIndex">Index of the item in the usable-item catalogue.</param>
     public ItemTraits Of(int usableIndex) => _byUsableIndex.GetValueOrDefault(usableIndex) ?? new ItemTraits(usableIndex);
+
+    /// <summary>
+    /// Whether a deployable trap is backed by real extracted health, trigger, and blast/push/spawn data so Raid can place
+    /// it and detonate it in place when its health is depleted (for example <c>DA_Item_RemoteTrap_FireworkBox</c>).
+    /// </summary>
+    /// <param name="trap">The deployable trap definition.</param>
+    /// <returns>Whether the trap is supported as a health-triggered stationary trap.</returns>
+    public static bool IsHealthTriggeredTrap(DeployableTrapDefinition trap)
+    {
+        ArgumentNullException.ThrowIfNull(trap);
+        return trap.MaxHealth is > 0
+            && trap.ServerTriggers.Any(step => step.OptionalName is "OnHealthDepleted" or "OnHealthDepleted_Server")
+            && (trap.Blast is { Damage: not null } or { Effects.Count: > 0 } || trap.Push is not null || trap.Leaves is not null);
+    }
+
+    /// <summary>
+    /// Whether a deployable trap is backed by real extracted emitter timing and blast/effect data so Raid can place it,
+    /// arm it, and pulse periodically with self-damage (for example <c>DA_Item_EmitterTrap_TeslaCoil</c>).
+    /// </summary>
+    /// <param name="trap">The deployable trap definition.</param>
+    /// <returns>Whether the trap is supported as a periodic emitter trap.</returns>
+    public static bool IsEmitterTrap(DeployableTrapDefinition trap)
+    {
+        ArgumentNullException.ThrowIfNull(trap);
+        return trap is { ArmingTime: >= 0, EffectApplicationInterval: > 0, Blast: { Damage: not null } or { Effects.Count: > 0 } };
+    }
 }

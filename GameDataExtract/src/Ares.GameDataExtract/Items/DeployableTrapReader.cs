@@ -76,6 +76,9 @@ internal sealed class DeployableTrapReader(ItemSources sources, ItemClasses clas
         double? maxHealth = health is not null && health.Contains("MaxHealth") ? sources.Number(health, HealthScript, "MaxHealth") : null;
         bool? friendlyFire = health is not null && health.Contains("bFriendlyFire") ? sources.Flag(health, HealthScript, "bFriendlyFire", false) : null;
 
+        ExportRef cdo = ArcBlueprints.ClassDefault(actor);
+        PropertyBag cdoValues = _blueprints.ScriptMembers(cdo);
+
         return new DeployableTrapDefinition(
             item.Row.TechnicalName,
             item.Class.Path,
@@ -93,9 +96,20 @@ internal sealed class DeployableTrapReader(ItemSources sources, ItemClasses clas
             friendlyFire,
             Blast(actor),
             Push(actor),
-            Leaves(actor));
+            Leaves(actor),
+            OptionalDouble(cdoValues, "ArmingTime"),
+            OptionalDouble(cdoValues, "EffectApplicationInterval"),
+            OptionalBool(cdoValues, "bShouldTargetOwner"),
+            OptionalDouble(cdoValues, "SelfDamagePerZap"),
+            Class(cdo, "ZapEffect")?.Path,
+            Class(cdo, "SelfDamageTargetType")?.Path);
     }
 
+    private static double? OptionalDouble(PropertyBag values, string member) =>
+        values.Contains(member) && values.Get<object?>(member) is { } raw ? Convert.ToDouble(raw, CultureInfo.InvariantCulture) : null;
+
+    private static bool? OptionalBool(PropertyBag values, string member) =>
+        values.Contains(member) ? values.Get<bool>(member) : null;
     private ImmutableArray<DeployableTrapTriggerStep> Triggers(ExportRef actor)
     {
         PropertyBag[] steps = [.. _blueprints.ScriptMembers(ArcBlueprints.ClassDefault(actor)).Get<object[]>(TriggersMember, []).Cast<PropertyBag>()];

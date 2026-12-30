@@ -55,6 +55,30 @@ public sealed record RaidMine(int Index, JumpMineDefinition Mine, RoundShooter O
 
     /// <summary>Whether it is gone.</summary>
     public bool Gone => Phase is MinePhase.Disarmed or MinePhase.Burst or MinePhase.Removed;
+
+    /// <summary>The stationary deployable trap definition when this entry is a health-triggered trap rather than a jump mine.</summary>
+    public DeployableTrapDefinition? Trap { get; init; }
+
+    /// <summary>Whether this entry is a stationary health-triggered deployable trap (does not proximity-trigger or jump).</summary>
+    public bool IsStationary => Trap is not null;
+
+    /// <summary>Whether this entry is a periodic emitter trap (arms after <c>ArmingTime</c> and pulses every <c>EffectApplicationInterval</c>).</summary>
+    public bool IsEmitter => Trap is { ArmingTime: >= 0, EffectApplicationInterval: > 0 };
+
+    /// <summary>Raid world time of the next emitter trap pulse; null for non-emitter devices.</summary>
+    public double? NextPulseAt { get; init; }
+
+    /// <summary>The item's technical name.</summary>
+    public string TechnicalName => Trap?.TechnicalName ?? Mine.TechnicalName;
+
+    /// <summary>The actor class path spawned in the world.</summary>
+    public string ActorClass => Trap?.ActorClass ?? Mine.ActorClass;
+
+    /// <summary>Whether the owner's squad can damage this device.</summary>
+    public bool FriendlyFire => Trap?.FriendlyFire ?? Mine.Trigger.FriendlyFire;
+
+    /// <summary>What the device does when it bursts.</summary>
+    public JumpMineBurst BurstEffect => Trap is not null ? new JumpMineBurst(Trap.Blast, Trap.Push, Trap.Leaves) : Mine.Burst;
 }
 
 /// <summary>Somebody a mine may notice: a raider or an ARC.</summary>
@@ -116,6 +140,35 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
         return mine;
     }
 
+    /// <summary>A raider put a stationary health-triggered deployable trap down.</summary>
+    /// <param name="owner">The raider.</param>
+    /// <param name="placed">The trap and its place.</param>
+    /// <param name="world">Raid world time.</param>
+    /// <returns>The placed trap entry.</returns>
+    public RaidMine PlaceTrap(RoundShooter owner, PlacedTrap placed, double world)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(placed);
+        if (placed.Trap.MaxHealth is not > 0 and var maxHealth)
+        {
+            throw new ArgumentException($"Deployable trap {placed.Trap.TechnicalName} has no positive MaxHealth ({maxHealth}).", nameof(placed));
+        }
+
+        if (_live.Count >= rules.Most && OldestStanding() is { } oldest)
+        {
+            End(oldest, MinePhase.Removed, world);
+        }
+
+        RaidMine trap = new(_mines.Count, null!, owner, placed.Place.Location, placed.Place.Rotation, world, placed.Trap.MaxHealth.Value)
+        {
+            Trap = placed.Trap,
+            NextPulseAt = placed.Trap is { ArmingTime: { } arming, EffectApplicationInterval: > 0 } ? world + arming : null,
+        };
+        _mines.Add(trap);
+        _live.Add(trap.Index);
+        return trap;
+    }
+
     /// <summary>Lets the mines watch, jump, fly and burst up to a time.</summary>
     /// <param name="world">Raid world time.</param>
     public void Advance(double world)
@@ -128,9 +181,35 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
         IReadOnlyList<MineVisitor> near = _live.Any(index => Looks(_mines[index], world)) ? visitors() : [];
         foreach (int index in _live.ToArray())
         {
+            Pulse(_mines[index], world);
             Watch(_mines[index], near, world);
             Jump(_mines[index], world);
             Fly(_mines[index], near, world);
+        }
+    }
+
+    private void Pulse(RaidMine mine, double world)
+    {
+        if (mine.Phase != MinePhase.Standing || mine.Trap is not { EffectApplicationInterval: > 0 and var interval } trap || mine.NextPulseAt is not { } next)
+        {
+            return;
+        }
+
+        double selfDamage = trap.SelfDamagePerZap is > 0 ? trap.SelfDamagePerZap.Value : 0;
+        while (mine.Phase == MinePhase.Standing && world >= next)
+        {
+            burst(mine);
+            double remaining = selfDamage > 0 ? Math.Max(0, mine.Health - selfDamage) : mine.Health;
+            next += interval;
+            mine = mine with { Health = remaining, NextPulseAt = next };
+            _mines[mine.Index] = mine;
+            if (selfDamage <= 0 || remaining > 0)
+            {
+                continue;
+            }
+
+            End(mine, MinePhase.Removed, world);
+            return;
         }
     }
 
@@ -143,14 +222,23 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
     public bool Hit(int index, double damage, long by, double world)
     {
         RaidMine mine = _mines[index];
-        if (mine.Phase != MinePhase.Standing || damage <= 0 || (!mine.Mine.Trigger.FriendlyFire && by != mine.Owner.Id && friends(mine.Owner.Id, by)))
+        if (mine.Phase != MinePhase.Standing || damage <= 0 || (!mine.FriendlyFire && by != mine.Owner.Id && friends(mine.Owner.Id, by)))
         {
             return false;
         }
 
         RaidMine hurt = mine with { Health = Math.Max(0, mine.Health - damage) };
         _mines[index] = hurt;
-        if (hurt.Health <= 0)
+        if (hurt.Health > 0)
+        {
+            return true;
+        }
+
+        if (hurt.IsStationary)
+        {
+            Burst(hurt, world);
+        }
+        else
         {
             Trigger(hurt, world);
         }
@@ -161,11 +249,11 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
     /// <summary>Somebody disarms a mine, which is then gone.</summary>
     /// <param name="index">Index of the mine.</param>
     /// <param name="world">Raid world time.</param>
-    /// <returns>Whether they disarmed it; false for one that went off or was disarmed before.</returns>
+    /// <returns>Whether they disarmed it; false for one that went off, was disarmed before, or cannot be disarmed.</returns>
     public bool Disarm(int index, double world)
     {
         RaidMine mine = _mines[index];
-        if (mine.Phase != MinePhase.Standing)
+        if (mine.Phase != MinePhase.Standing || (mine.Trap is { } trap && !trap.ServerTriggers.Any(step => string.Equals(step.OptionalName, "OnDisarmed", StringComparison.Ordinal))))
         {
             return false;
         }
@@ -186,9 +274,9 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
     }
 
     // Whether it matters to a mine who is near it: it watches, or flies, maybe from this tick on.
-    private static bool Looks(RaidMine mine, double world) => Armed(mine, world) || mine.Phase is MinePhase.Triggered or MinePhase.Flying;
+    private static bool Looks(RaidMine mine, double world) => !mine.IsStationary && (Armed(mine, world) || mine.Phase is MinePhase.Triggered or MinePhase.Flying);
 
-    private static bool Armed(RaidMine mine, double world) => mine.Phase == MinePhase.Standing && world >= mine.PlacedAt + mine.Mine.Trigger.ArmDelay;
+    private static bool Armed(RaidMine mine, double world) => mine is { IsStationary: false, Phase: MinePhase.Standing } && world >= mine.PlacedAt + mine.Mine.Trigger.ArmDelay;
 
     private void Watch(RaidMine mine, IReadOnlyList<MineVisitor> near, double world)
     {
@@ -208,6 +296,11 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
 
     private void Jump(RaidMine mine, double world)
     {
+        if (mine.IsStationary)
+        {
+            return;
+        }
+
         double at = mine.Since + mine.Mine.Trigger.JumpDelay;
         if (mine.Phase == MinePhase.Triggered && world >= at)
         {
