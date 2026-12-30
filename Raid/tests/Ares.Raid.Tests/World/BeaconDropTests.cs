@@ -73,6 +73,36 @@ public sealed class BeaconDropTests
         Assert.False(drops.TrySearch(0, 42, at + 11, 1, at + 11));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_world_times_are_rejected_or_ignored(double badValue)
+    {
+        EmperorBeaconDefinition definition = Definition();
+        WorldBeacons beacons = new();
+        BeaconDrops drops = new(beacons, 1, (_, _) => [Item(), null]);
+        double at = beacons.Place(42, new PlacedBeacon(definition, default, 1), 0).LandsAt + definition.Drop.LockedSeconds;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => drops.Advance(badValue));
+        Assert.Equal(0, drops.Count);
+
+        drops.Advance(at);
+        Assert.Equal(1, drops.Count);
+        Assert.Null(drops.Get(0, badValue));
+        Assert.False(drops.TrySearch(0, 42, badValue, 1, at));
+        Assert.False(drops.TrySearch(0, 42, at, badValue, at));
+        Assert.False(drops.TrySearch(0, 42, at, 1, badValue));
+        Assert.False(drops.Searches(0, 42));
+
+        Assert.True(drops.TrySearch(0, 42, at, 1, at));
+        drops.LookInside(0, badValue);
+        Assert.Null(drops.Get(0, at)!.Value.Container.OpenedAt);
+        Assert.Throws<ArgumentOutOfRangeException>(() => drops.Release(0, 42, badValue));
+        drops.ReleaseAll(42, badValue);
+        Assert.True(drops.Searches(0, 42));
+    }
+
     [Fact]
     public void One_raider_at_a_time_searches_it_and_what_they_leave_stays()
     {

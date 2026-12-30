@@ -65,6 +65,11 @@ public sealed class SmokeGrenadeVolumes
     /// <param name="world">Raid world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         if (_live.RemoveAll(cloud => world >= cloud.EndsAt) > 0)
         {
             Publish();

@@ -73,6 +73,19 @@ public sealed class CloudHoleTests
         Assert.Null(CloudHole.Of(s_hole, s_pose, clouds));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_inputs_return_null(double badValue)
+    {
+        Assert.Null(CloudHole.Of(s_hole, s_pose, badValue));
+        Assert.Null(CloudHole.Of(s_hole, s_pose with { Yaw = badValue }, Clouds));
+        Assert.Null(CloudHole.Of(s_hole, s_pose with { Location = new Vector3D(badValue, 2000, 4000) }, Clouds));
+        Assert.Null(CloudHole.Of(s_hole, s_pose with { Location = new Vector3D(1000, badValue, 4000) }, Clouds));
+        Assert.Null(CloudHole.Of(s_hole, s_pose with { Location = new Vector3D(1000, 2000, badValue) }, Clouds));
+    }
+
     [Fact]
     public void A_raids_ship_leaves_it_open_for_its_time()
     {

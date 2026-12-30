@@ -82,4 +82,18 @@ public sealed class SmokeSightBlockerTests
 
         Assert.NotNull(spottedAt);
     }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Advance_ignores_non_finite_world_times(double badWorld)
+    {
+        SmokeGrenadeVolumes smoke = new();
+        smoke.Spread(new Vector3D(500, 0, 100), radius: 350, seconds: 20, world: 10);
+
+        smoke.Advance(badWorld);
+        Assert.Single(smoke.Live);
+        Assert.Single(smoke.Active);
+    }
 }
