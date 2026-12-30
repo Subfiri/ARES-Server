@@ -32,6 +32,7 @@ public static class SkinSelections
         ArgumentNullException.ThrowIfNull(choices);
         CheckRoot(root);
         List<ushort> indices = [];
+        HashSet<long> visiting = [root.AssetId];
         AddSlots(root);
         return new SkinSelection(cosmetics.RegistryHash, indices);
 
@@ -41,8 +42,22 @@ public static class SkinSelections
             {
                 CosmeticItem slot = cosmetics.Get(slotId);
                 CosmeticItem held = cosmetics.Get(Held(slot, choices));
-                indices.Add(cosmetics.NetIndex(held.AssetId)!.Value);
-                AddSlots(held);
+                ushort netIndex = cosmetics.NetIndex(held.AssetId)
+                    ?? throw new InvalidOperationException($"Cosmetic item {held.TechnicalName} ({held.AssetId}) is missing from the net registry.");
+                indices.Add(netIndex);
+                if (!visiting.Add(held.AssetId))
+                {
+                    throw new InvalidOperationException($"Customization tree contains a cycle through {held.TechnicalName} ({held.AssetId}).");
+                }
+
+                try
+                {
+                    AddSlots(held);
+                }
+                finally
+                {
+                    visiting.Remove(held.AssetId);
+                }
             }
         }
     }
@@ -65,7 +80,8 @@ public static class SkinSelections
         {
             if (item.Kind == CosmeticKind.Slot)
             {
-                defaults[item.AssetId] = item.DefaultChild!.Value;
+                defaults[item.AssetId] = item.DefaultChild
+                    ?? throw new InvalidOperationException($"Cosmetic slot {item.TechnicalName} ({item.AssetId}) has no default child.");
             }
 
             foreach (long child in item.Children)
@@ -91,5 +107,7 @@ public static class SkinSelections
 
     // The item a slot holds: its choice when that is one of its children, else its default child.
     private static long Held(CosmeticItem slot, IReadOnlyDictionary<long, long> choices) =>
-        choices.TryGetValue(slot.AssetId, out long chosen) && slot.Children.Contains(chosen) ? chosen : slot.DefaultChild!.Value;
+        choices.TryGetValue(slot.AssetId, out long chosen) && slot.Children.Contains(chosen)
+            ? chosen
+            : slot.DefaultChild ?? throw new InvalidOperationException($"Cosmetic slot {slot.TechnicalName} ({slot.AssetId}) has no default child.");
 }
