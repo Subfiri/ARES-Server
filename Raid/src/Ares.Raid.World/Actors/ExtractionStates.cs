@@ -66,7 +66,7 @@ public sealed class ExtractionStates
     public ExtractionCall? Call(int index, int button, long player, double at)
     {
         ExtractionPointState state = _states[index];
-        if (state is not { State: ExtractionState.Closed, Call: null } || _models[index].Buttons[button].Role != ExtractionButtonRole.Summon)
+        if (!double.IsFinite(at) || state is not { State: ExtractionState.Closed, Call: null } || _models[index].Buttons[button].Role != ExtractionButtonRole.Summon)
         {
             return null;
         }
@@ -85,7 +85,7 @@ public sealed class ExtractionStates
     public bool Descend(int index, int button, long player, double at)
     {
         ExtractionPointState state = _states[index];
-        if (state.State != ExtractionState.Ready || state.Descent is not null || _models[index].Buttons[button].Role != ExtractionButtonRole.Descend)
+        if (!double.IsFinite(at) || state.State != ExtractionState.Ready || state.Descent is not null || _models[index].Buttons[button].Role != ExtractionButtonRole.Descend)
         {
             return false;
         }
@@ -120,7 +120,7 @@ public sealed class ExtractionStates
     public void ShutDown(int index, double at)
     {
         ExtractionPointState state = _states[index];
-        if (state.ShutAt is not null)
+        if (!double.IsFinite(at) || state.ShutAt is not null)
         {
             return;
         }
@@ -140,6 +140,11 @@ public sealed class ExtractionStates
     /// doors have closed.</param>
     public void Advance(double at, Func<int, IReadOnlyList<long>>? inside = null)
     {
+        if (!double.IsFinite(at))
+        {
+            return;
+        }
+
         for (int index = 0; index < _states.Length; index++)
         {
             ExtractionPointModel model = _models[index];

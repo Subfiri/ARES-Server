@@ -170,6 +170,23 @@ public sealed class BeaconPanelStatesTests
         Assert.True(panels.TrySearch(panel, Player, _now, 1));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_and_volumes_do_not_poison_panels(double badValue)
+    {
+        BeaconPanelStates panels = Raid();
+        panels.Advance(badValue);
+        Assert.All(States(panels), state => Assert.Equal(BeaconPanelState.Closed, state));
+
+        // Valid advance still opens panels normally.
+        int panel = RunUntilOpen(panels);
+        Assert.False(panels.TrySearch(panel, Player, badValue, 1.0));
+        Assert.False(panels.TrySearch(panel, Player, _now, badValue));
+        Assert.True(panels.TrySearch(panel, Player, _now, 1.0));
+    }
+
     private static ContainerItem Beacon => new(1, new Guid(7, 0, 0, new byte[8]), 1, 1);
 
     private static BeaconPanels Design() => new(Layer, 80, 100, 230, 4,
