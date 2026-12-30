@@ -343,7 +343,7 @@ public sealed partial class RaidWorld
 
     private Vector3D? TargetPosition(ulong target)
     {
-        if (PlayerOf(target) is { } player && player.Motion is { } motion)
+        if (PlayerOf(target) is { Left: false, Departed: false, Vitals.IsDead: false, Motion: { } motion })
         {
             return motion.Motion.Position;
         }
@@ -352,7 +352,7 @@ public sealed partial class RaidWorld
         {
             if (arc.Guid == target)
             {
-                return arc.Location;
+                return arc.Destroyed || Arcs.IsWreck(arc) ? null : Arcs.Pose(arc).Location;
             }
         }
 
