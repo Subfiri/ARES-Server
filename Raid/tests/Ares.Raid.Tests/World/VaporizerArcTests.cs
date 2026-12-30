@@ -140,7 +140,7 @@ public sealed class VaporizerArcTests
             LaserLanded = landings.Add,
         };
 
-        ArcSpawner spawner = new("test", "test", "TestSpawner", origin, 0, "TestTable", [arcClass.EnemyType], [], 0, 0);
+        ArcSpawner spawner = new("test", "test", "TestSpawner", origin, 0, "TestTable", [arcClass.EnemyType], [], GroupSearchRadius: 4500, SpawnAreaRadius: 2000);
         WorldArc arc = world.Spawn(arcClass, spawner, [], build.Profile.Movement!, null, 1)!;
         Assert.True(world.ForceAlertness(arc, new ArcForcedAlertness(ArcAiState.Combat, Target)));
 
