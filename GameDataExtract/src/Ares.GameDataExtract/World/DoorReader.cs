@@ -122,6 +122,7 @@ internal sealed class DoorReader
                 StopsClosing = stopsClosing,
                 Held = held,
                 OpensForGood = opensForGood,
+                Class = _sources.Packages.Resolve(package, actor.Class)?.Path,
             });
         }
     }

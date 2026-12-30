@@ -86,6 +86,10 @@ public readonly record struct DoorPlacement(string Cell, string Actor)
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool OpensForGood { get; init; }
+
+    /// <summary>Blueprint class path of the door actor; <see langword="null"/> (left out of the table) in game data older than it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Class { get; init; }
 }
 
 /// <summary>The box in a doorway that makes a closing door open again when someone touches it.</summary>
