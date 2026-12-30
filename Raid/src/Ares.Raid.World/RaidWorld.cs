@@ -252,6 +252,7 @@ public sealed partial class RaidWorld
         RemoteFlareTraps = new WorldRemoteFlareTraps(AreFriends, DetonateRemoteFlareTrap);
         MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines);
         TimedMines = new WorldTimedMines(BurstTimedMine);
+        LaserTraps = new WorldLaserTraps(AreFriends, SpawnLaserTrapPayload, (from, to) => sight.Clearness(from, to, 0) > 0);
         PlacedZiplines = new WorldPlacedZiplines(ChannelLayout.MostPlacedZiplines);
         PlacedZiplineBunches = new PlacedZiplineBunches(replication, PlacedZiplines, GameData.Data.Items.DeployableZiplines);
         Barricades = new WorldBarricades(Collision, ChannelLayout.BarricadeChannels, AreFriends);
@@ -260,7 +261,6 @@ public sealed partial class RaidWorld
             (from, to, radius, owner) => HitBody(from, to, radius, owner, foesOnly: true) is not null);
         GrenadeBunches = new GrenadeBunches(replication, State, GameData.Data.Items.Throwables.Where(WorldGrenades.IsSupported));
         TriggerNades = new WorldTriggerNades(DetonateTriggerNade);
-        LaserTraps = new WorldLaserTraps(AreFriends, SpawnLaserTrapPayload);
         Gas = new WorldGasClouds(Dose);
         DoorBlockers = new WorldDoorBlockers();
         EmperorBeaconExports beaconExports = new(GameData.Data.Items.EmperorBeacons);
