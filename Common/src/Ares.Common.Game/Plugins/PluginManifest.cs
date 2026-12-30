@@ -104,7 +104,7 @@ public sealed partial record PluginManifest(
         }
 
         IEnumerable<string?> others = [.. manifest.Requires ?? [], .. manifest.After ?? [], .. manifest.Incompatible ?? []];
-        if (string.IsNullOrWhiteSpace(manifest.Name) || string.IsNullOrWhiteSpace(manifest.Version) || others.Contains(null))
+        if (string.IsNullOrWhiteSpace(manifest.Name) || string.IsNullOrWhiteSpace(manifest.Version) || others.Any(string.IsNullOrWhiteSpace))
         {
             throw new PluginException($"plugin {folder}: {path} needs a name and a version, and only ids in its lists.");
         }
