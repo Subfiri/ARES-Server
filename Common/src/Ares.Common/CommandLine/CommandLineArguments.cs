@@ -35,6 +35,11 @@ public sealed class CommandLineArguments
             {
                 value = name[(separator + 1)..];
                 name = name[..separator];
+                if (name.Length == 0)
+                {
+                    throw new CommandLineException($"Unexpected argument '{argument}'");
+                }
+
                 if (flags.Contains(name))
                 {
                     throw new CommandLineException($"--{name} does not take a value");

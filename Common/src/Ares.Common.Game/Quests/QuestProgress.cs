@@ -39,8 +39,8 @@ public static class QuestProgressLists
         return left.Count == right.Count && left.Zip(right).All(pair => pair.First.QuestId == pair.Second.QuestId && pair.First.Goals.SequenceEqual(pair.Second.Goals));
     }
 
-    /// <summary>Whether the progress of a raid is well formed: no goal twice, every amount above zero.</summary>
+    /// <summary>Whether the progress of a raid is well formed: no quest goal twice, every amount above zero.</summary>
     public static bool Valid(IReadOnlyList<QuestProgress>? progress) =>
         progress is { Count: <= Maximum } && progress.All(goal => goal is { QuestId: not 0, GoalId: not 0, Amount: > 0 })
-        && progress.DistinctBy(goal => goal.GoalId).Count() == progress.Count;
+        && progress.DistinctBy(goal => (goal.QuestId, goal.GoalId)).Count() == progress.Count;
 }
