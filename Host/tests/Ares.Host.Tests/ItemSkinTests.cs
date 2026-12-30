@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Ares.Common.GameData;
 using Ares.Host.Services.Inventory;
 using Ares.Structs.Backend.Progression;
