@@ -65,6 +65,11 @@ public sealed class WorldPlacedZiplines(int most)
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(place);
+        if (!double.IsFinite(world))
+        {
+            throw new ArgumentOutOfRangeException(nameof(world), world, "World time must be finite.");
+        }
+
         if (_live.Count >= most && _live.Count > 0)
         {
             Remove(_live[0]);
