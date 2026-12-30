@@ -39,13 +39,15 @@ public sealed class LootSettingsContentTests : IDisposable
     }
 
     [Fact]
-    public void The_shipped_settings_enable_raider_medical_bags_grenade_crates_and_backpacks_with_loot_pools()
+    public void The_shipped_settings_enable_raider_medical_bags_grenade_crates_backpacks_ammo_boxes_and_weapon_cases_with_loot_pools()
     {
         string[] expectedClasses =
         [
             "/Game/Pioneer/Environment/Props/Raider/MedicalBag_01/BP_SocketContainer_Raider_MedicalBag_01_Lid_A__Dynamic.BP_SocketContainer_Raider_MedicalBag_01_Lid_A__Dynamic_C",
             "/Game/Pioneer/Environment/Props/Raider/GrenadeContainer_01/BP_SocketContainer_Raider_GrenadeContainer_01_Lid_A_Dynamic.BP_SocketContainer_Raider_GrenadeContainer_01_Lid_A_Dynamic_C",
             "/Game/Pioneer/Environment/Props/_Generic/HikingBag/BP_SocketContainer_Raider_Backpack_Dynamic.BP_SocketContainer_Raider_Backpack_Dynamic_C",
+            "/Game/Pioneer/Environment/Props/Raider/AmmoBox_01/BP_SocketContainer_Raider_AmmoBox_01_Lid_A_Dynamic.BP_SocketContainer_Raider_AmmoBox_01_Lid_A_Dynamic_C",
+            "/Game/Pioneer/Environment/Props/Raider/WeaponCase_01/BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_Dynamic.BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_Dynamic_C",
         ];
 
         JsonArray spawnerClasses = JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedContent.Directory, AresContent.LootSpawnFile)))!["spawnerClasses"]!.AsArray();
