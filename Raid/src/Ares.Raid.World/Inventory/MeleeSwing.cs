@@ -121,7 +121,7 @@ public readonly record struct MeleeSwing
     // the attack.
     private MeleeSwing Start(MeleeInput input, MeleeAttackDefinition previous, double elapsed)
     {
-        bool inTime = previous.CanCombo && elapsed >= NextFrom(previous) - TimeSlack && elapsed <= (previous.MaximumDelaySeconds / previous.SpeedScale) + TimeSlack;
+        bool inTime = previous.CanCombo && elapsed >= NextFrom(previous) - TimeSlack && elapsed <= (previous.MaximumDelaySeconds / SafeSpeedScale(previous.SpeedScale)) + TimeSlack;
         bool chained = inTime && GameNames.MeleeAttackTags.IsFirst(Attack);
         return this with
         {
@@ -131,7 +131,7 @@ public readonly record struct MeleeSwing
             SecondaryBuffered = false,
             Offset = inTime && !chained ? checked((int)SimulationUnits.Units(FollowingAttackOffsetSeconds)) : 0,
             StartedAt = input.Time,
-            StaminaCost = previous.StaminaCost,
+            StaminaCost = double.IsFinite(previous.StaminaCost) && previous.StaminaCost > 0 ? previous.StaminaCost : 0,
         };
     }
 
@@ -145,14 +145,16 @@ public readonly record struct MeleeSwing
         double end = attack.WindUpSeconds
             + (phase >= MeleeAttackPhase.Damage ? attack.DamageSeconds : 0)
             + (phase >= MeleeAttackPhase.Recovery ? attack.RecoverySeconds : 0);
-        return elapsed >= (end / attack.SpeedScale) - TimeSlack ? phase + 1 : phase;
+        return elapsed >= (end / SafeSpeedScale(attack.SpeedScale)) - TimeSlack ? phase + 1 : phase;
     }
 
     /// <summary>Seconds after which the next attack can start; one that cannot be chained to has to end first.</summary>
     /// <param name="attack">The attack.</param>
     /// <returns>The seconds.</returns>
     internal static double NextFrom(MeleeAttackDefinition attack) =>
-        (attack.CanCombo ? attack.MinimumDelaySeconds : attack.WindUpSeconds + attack.DamageSeconds + attack.RecoverySeconds) / attack.SpeedScale;
+        (attack.CanCombo ? attack.MinimumDelaySeconds : attack.WindUpSeconds + attack.DamageSeconds + attack.RecoverySeconds) / SafeSpeedScale(attack.SpeedScale);
+
+    internal static double SafeSpeedScale(double speedScale) => double.IsFinite(speedScale) && speedScale > 0 ? speedScale : MeleeAttackDefaults.SpeedScale;
 
     /// <summary>Time units as seconds, not rounded.</summary>
     /// <param name="units">The time units.</param>
