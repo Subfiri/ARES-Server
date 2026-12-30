@@ -37,4 +37,13 @@ public sealed class BreachItemsContentTests
 
         BreachItemSettings Settings() => BreachItemsContent.Settings(document, message => new AresContentException(message));
     }
+
+    [Fact]
+    public void Null_document_invalid_callback_or_draws_are_refused()
+    {
+        Assert.Throws<ArgumentNullException>(() => BreachItemsContent.Settings(null!, message => new AresContentException(message)));
+        Assert.Throws<ArgumentNullException>(() => BreachItemsContent.Settings(new BreachItemsDocument(new LootCountDocument(1, 1), "ground"), null!));
+        Assert.Equal("draws must have 0 <= min <= max <= 10",
+            Assert.Throws<AresContentException>(() => BreachItemsContent.Settings(new BreachItemsDocument(null!, "ground"), message => new AresContentException(message))).Message);
+    }
 }

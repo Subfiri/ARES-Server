@@ -5,6 +5,7 @@ using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Loot;
 using Ares.Common.GameData;
 using Ares.Common.Testing;
+using Ares.Structs.Backend.Progression;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.World;
@@ -282,6 +283,37 @@ public sealed class LootRulesContentTests : IDisposable
         Write(text);
 
         Assert.Contains("loot-rules.json is not valid content", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Null_arguments_and_null_rules_or_loot_fields_are_refused_without_game_data()
+    {
+        SyntheticGameData synthetic = new();
+        foreach (string name in ItemTechnicalNames.All)
+        {
+            _ = synthetic.AddItem(name);
+        }
+
+        GameDataSet data = synthetic.Build();
+        BackendItemContent content = new([], [], 0, 0, new Dictionary<long, IReadOnlyList<ItemAssetAmount>>(), new Dictionary<long, long>());
+        LoadoutDefinitions items = new(data, content);
+        Func<string, AresContentException> invalid = message => new AresContentException(message);
+
+        Assert.Throws<ArgumentNullException>(() => LootRulesContent.Resolve(null!, data, items, invalid));
+        Assert.Throws<ArgumentNullException>(() => LootRulesContent.Resolve(new LootRulesDocument([]), null!, items, invalid));
+        Assert.Throws<ArgumentNullException>(() => LootRulesContent.Resolve(new LootRulesDocument([]), data, null!, invalid));
+        Assert.Throws<ArgumentNullException>(() => LootRulesContent.Resolve(new LootRulesDocument([]), data, items, null!));
+
+        Assert.Equal("rules must be an array",
+            Assert.Throws<AresContentException>(() => LootRulesContent.Resolve(new LootRulesDocument(null!), data, items, invalid)).Message);
+
+        LootRuleDocument nullLootItems = new("null-items", null, null, null, new LootListDocument(null!));
+        Assert.Contains("loot must list at least one item",
+            Assert.Throws<AresContentException>(() => LootRulesContent.Resolve(new LootRulesDocument([nullLootItems]), data, items, invalid)).Message);
+
+        LootRuleDocument nullItemName = new("null-item", null, null, null, new LootListDocument([new LootItemDocument(null!, 1, null)]));
+        Assert.Contains("loot item must set item",
+            Assert.Throws<AresContentException>(() => LootRulesContent.Resolve(new LootRulesDocument([nullItemName]), data, items, invalid)).Message);
     }
 
     [RealDataTheory]
