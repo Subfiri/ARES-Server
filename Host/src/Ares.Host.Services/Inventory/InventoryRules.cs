@@ -150,7 +150,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
     {
         (InventoryArea area, OwnedItem source) = Find(inventory, transfer.FromInstanceId) ?? throw new InvalidDataException("Unknown amount source");
         ItemDescription definition = catalog.ByAsset[catalog.AssetId(source.Type)];
-        if (!definition.Stackable || transfer.Amount > source.Quantity || transfer.FromInstanceId == transfer.ToInstanceId)
+        if (!definition.Stackable || transfer.Amount <= 0 || transfer.Amount > source.Quantity || transfer.FromInstanceId == transfer.ToInstanceId)
         {
             throw new InvalidDataException("Invalid amount move");
         }
@@ -160,7 +160,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
             emptied ? null : source with { Quantity = source.Quantity - transfer.Amount, ETag = etag, UpdatedAt = updatedAt });
         if (Find(result, transfer.ToInstanceId) is var (targetArea, target))
         {
-            if (target.Type != source.Type || target.Quantity + transfer.Amount > definition.MaxAmount)
+            if (target.Type != source.Type || transfer.Amount > definition.MaxAmount - target.Quantity)
             {
                 throw new InvalidDataException("Invalid amount move");
             }
@@ -169,7 +169,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
         }
         else
         {
-            if (!ValidRequestId(transfer.ToInstanceId) || before.ContainsKey(transfer.ToInstanceId) || consumed.Contains(transfer.ToInstanceId))
+            if (transfer.Amount > definition.MaxAmount || !ValidRequestId(transfer.ToInstanceId) || before.ContainsKey(transfer.ToInstanceId) || consumed.Contains(transfer.ToInstanceId))
             {
                 throw new InvalidDataException("Invalid split stack id");
             }

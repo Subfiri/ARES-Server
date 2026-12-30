@@ -108,10 +108,12 @@ public sealed class InventoryAmountTests : IDisposable
         InventoryOperationsRequest[] rejected =
         [
             Request(new MoveItemAmount(partial, full, 1)),
+            Request(new MoveItemAmount(partial, full, long.MaxValue)),
             Request(new MoveItemAmount(partial, SplitId, 2), new SetItemParents(SplitId, [StashSlot(store, 5)])),
             Request(new MoveItemAmount(full, SplitId, 1)),
             Request(new MoveItemAmount(full, duck, 1)),
             Request(new MoveItemAmount(full, partial, 0)),
+            Request(new MoveItemAmount(full, partial, -1)),
             Request(new MoveItemAmount(full, StashSlot(store, 5), 1), new SetItemParents(StashSlot(store, 5), [StashSlot(store, 6)])),
             Request(new MoveItemAmount(ferro, SplitId, 1), new SetItemParents(SplitId, [StashSlot(store, 5)])),
         ];
@@ -119,6 +121,41 @@ public sealed class InventoryAmountTests : IDisposable
 
         Assert.Equal(before.Revision, store.Inventory.Revision);
         Assert.Equal(before.Stash.Items, store.Inventory.Stash.Items);
+    }
+
+    [Fact]
+    public void Post_raid_partial_merge_and_split_preserve_bounds_without_deleting_items()
+    {
+        InventoryStore store = Create();
+        long max = MaxAmmo(store);
+        string stashStack = AddAmmo(store, max - 5);
+        string ticket = Guid.NewGuid().ToString("D");
+        PlayerLoadout reserved = store.Reserve(ticket);
+        InventoryItem ammo = new(Guid.NewGuid().ToString("D"), TestCatalog.Asset(ItemTechnicalNames.HeavyAmmo), 12, [], OwnedItem.FullDurability,
+            OwnedItem.FullDurability, "", "", 0);
+        Assert.Equal(RaidSettlement.Saved, store.Settle(new RaidResult(ticket, TestDatabase.UserId, reserved.Revision, RaidOutcomes.Extracted,
+        [
+            new CarriedItem(CarriedPlaces.Backpack, 0, ammo),
+        ]), DateTimeOffset.UnixEpoch));
+
+        // Exceeding stash stack capacity is rejected atomically with no item loss.
+        Assert.Equal(400, store.Commit(Request(new MoveItemAmount(ammo.InstanceId, stashStack, 6)), DateTimeOffset.UnixEpoch).StatusCode);
+        Assert.Equal(max - 5, Amount(store, stashStack));
+        Assert.Equal(12, Amount(store, ammo.InstanceId));
+
+        // Topping up the stash stack to max and leaving the remainder in the backpack succeeds.
+        ServiceReply reply = store.Commit(Request(new MoveItemAmount(ammo.InstanceId, stashStack, 5)), DateTimeOffset.UnixEpoch);
+        Assert.Equal(200, reply.StatusCode);
+        Assert.Equal(max, Amount(store, stashStack));
+        Assert.Equal(7, Amount(store, ammo.InstanceId));
+
+        // Splitting the remainder into the stash keeps total quantity exact.
+        ServiceReply splitReply = store.Commit(Request(new MoveItemAmount(ammo.InstanceId, SplitId, 4), new SetItemParents(SplitId, [StashSlot(store, 5)])),
+            DateTimeOffset.UnixEpoch);
+        Assert.Equal(200, splitReply.StatusCode);
+        Assert.Equal(3, Amount(store, ammo.InstanceId));
+        Assert.Equal(4, Amount(store, SplitId));
+        Assert.Equal(max + 7, Amount(store, stashStack) + Amount(store, ammo.InstanceId) + Amount(store, SplitId));
     }
 
     [Fact]
