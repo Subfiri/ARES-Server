@@ -108,6 +108,16 @@ public sealed partial class CollisionWorld
     /// <returns>Whether it is.</returns>
     public bool IsRaised(CollisionHit hit) => hit.Kind == CollisionHitKind.Placement && hit.Index >= FirstRaised;
 
+    /// <summary>Whether something that was hit is part of an arrival that came down during the raid (such as a capsule or extractor).</summary>
+    /// <param name="hit">The hit.</param>
+    /// <returns>Whether it is.</returns>
+    public bool IsArrival(CollisionHit hit) => hit.Kind == CollisionHitKind.Placement && hit.Index >= Map.Placements.Length && hit.Index < FirstRaised;
+
+    /// <summary>Whether something that was hit is part of a lift.</summary>
+    /// <param name="hit">The hit.</param>
+    /// <returns>Whether it is.</returns>
+    public bool IsLift(CollisionHit hit) => hit.Kind == CollisionHitKind.Placement && Doors is not null && Doors.IsLift(hit.Index);
+
     /// <summary>Which placed body was hit: one of the map, one that came down during the raid, or one a raider put up.</summary>
     /// <param name="hit">The hit.</param>
     /// <returns>Its placement, as <see cref="TakeGone"/> tells of it once it moves or goes away; null for anything else.</returns>

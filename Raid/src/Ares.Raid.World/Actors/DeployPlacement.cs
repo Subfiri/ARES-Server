@@ -54,7 +54,7 @@ public readonly record struct DeployPlacement(Vector3D Location, Rotator Rotatio
         CollisionHit? found = ahead ?? (rules.GroundTrace > 0
             ? Trace(collision, end, end - new Double3(0, 0, rules.GroundTrace), CollisionComplexity.Simple)
             : null);
-        if (found is not { } surface || (rules.LevelOnly && surface.Normal.Z < Math.Cos(rules.MostSlope * Math.PI / 180) - Tolerance))
+        if (found is not { } surface || !SlopeAllowed(rules, surface.Normal.Z))
         {
             return null;
         }
@@ -63,6 +63,9 @@ public readonly record struct DeployPlacement(Vector3D Location, Rotator Rotatio
         Double3 place = Double3.From(surface.Point) + (normal * rules.SurfaceOffset);
         return (new DeployPlacement(place.ToVector3D(), Facing(rules, normal, aim)), surface, ahead is not null);
     }
+
+    internal static bool SlopeAllowed(DeployPlacementRules rules, double normalZ) =>
+        !rules.LevelOnly || normalZ >= Math.Cos(rules.MostSlope * Math.PI / 180) - Tolerance;
 
     /// <summary>
     /// Whether the item can still go where the raider began to put it down: they may have moved a little farther away, and
