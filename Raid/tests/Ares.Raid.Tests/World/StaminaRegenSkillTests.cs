@@ -46,8 +46,8 @@ public sealed class StaminaRegenSkillTests
         session.Possess();
         (uint frame, double at) = session.Settle(30, 100);
 
-        const double baseRate = StaminaParameters.StillRechargeRate;
-        Assert.Equal(baseRate, session.Channels.SimulatedCharacter!.Value.Stamina.RechargeRate, 3);
+        const double BaseRate = StaminaParameters.StillRechargeRate;
+        Assert.Equal(BaseRate, session.Channels.SimulatedCharacter!.Value.Stamina.RechargeRate, 3);
 
         session.Member.Vitals.ApplyDamage(new PlayerHit(ArcDamageType.ArmorBypass, 40, ArmorZone.Body));
         CompletedUse use = new(bandage, Guid.NewGuid(), frame);
@@ -57,6 +57,6 @@ public sealed class StaminaRegenSkillTests
         session.Service(at);
         session.Input(frame, frame + 3, position: session.Member.Spawn.Location);
         session.Service(at + 0.1);
-        Assert.Equal(baseRate * expectedMultiplier, session.Channels.SimulatedCharacter!.Value.Stamina.RechargeRate, 3);
+        Assert.Equal(BaseRate * expectedMultiplier, session.Channels.SimulatedCharacter!.Value.Stamina.RechargeRate, 3);
     }
 }
