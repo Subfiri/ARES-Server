@@ -52,4 +52,20 @@ public sealed class RaidWorldRemoteFlareTrapsTests
         Assert.Equal(RemoteFlareTrapPhase.Detonated, raid.RemoteFlareTraps.All[placed.Index].Phase);
         Assert.Empty(raid.RemoteFlareTraps.Live);
     }
+
+    [Fact]
+    public void Disarmed_remote_flare_trap_is_removed_on_lethal_hit_through_RaidWorld()
+    {
+        (ScriptedPlayer session, _, double at) = PlayerShellTests.Ready();
+        RaidWorld raid = session.Raid;
+
+        Vector3D location = session.Member.Motion?.Motion.Position ?? default;
+        RaidRemoteFlareTrap placed = raid.PlaceRemoteFlareTrap(session.Member, RemoteFlareTrap(), location, new Rotator(0, 90, 0), at);
+        Assert.True(raid.DisarmRemoteFlareTrap(placed.Index, at));
+        Assert.Equal(RemoteFlareTrapPhase.Disarmed, raid.RemoteFlareTraps.All[placed.Index].Phase);
+
+        Assert.True(raid.HitRemoteFlareTrap(placed.Index, 15, session.Member.Id, at + 0.1));
+        Assert.Equal(RemoteFlareTrapPhase.Removed, raid.RemoteFlareTraps.All[placed.Index].Phase);
+        Assert.Empty(raid.RemoteFlareTraps.Live);
+    }
 }
