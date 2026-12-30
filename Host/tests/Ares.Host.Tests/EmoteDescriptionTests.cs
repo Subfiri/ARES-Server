@@ -32,6 +32,25 @@ public sealed class EmoteDescriptionTests
         });
     }
 
+    [Fact]
+    public void Emote_descriptions_cover_synthetic_defaults_and_wheel_entries_with_distinct_asset_ids()
+    {
+        EmoteCatalog emotes = new SyntheticGameData().Build().Emotes;
+        ItemDescription[] descriptions = [.. EmoteDescriptions.Of(emotes)];
+        Dictionary<long, ItemDescription> byId = descriptions.ToDictionary(item => item.GameAssetId);
+
+        Assert.NotEmpty(descriptions);
+        Assert.Equal(descriptions.Length, byId.Count);
+        Assert.All(emotes.DefaultEmotes, emote =>
+        {
+            Assert.True(byId.ContainsKey(emote.AssetId));
+            Assert.Equal(EmoteProtocol.ItemType, byId[emote.AssetId].ItemType);
+            Assert.Contains(ItemDataRules.UniqueTag, byId[emote.AssetId].Tags);
+        });
+        Assert.All(emotes.DefaultWheel.Where(emote => emote is not null), emote =>
+            Assert.True(byId.ContainsKey(emote!.AssetId)));
+    }
+
     [RealDataFact]
     public void Every_extracted_emote_is_served_as_an_item_description_without_duplicate_asset_ids()
     {
