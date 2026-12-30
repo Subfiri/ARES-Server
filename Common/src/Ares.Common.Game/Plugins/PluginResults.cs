@@ -28,6 +28,7 @@ public static class PluginResults
     public static void Add(IDictionary<string, JsonElement> results, string plugin, JsonNode value)
     {
         ArgumentNullException.ThrowIfNull(results);
+        ArgumentException.ThrowIfNullOrWhiteSpace(plugin);
         ArgumentNullException.ThrowIfNull(value);
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(value);
         if (json.Length > MaximumBytes)
@@ -35,7 +36,9 @@ public static class PluginResults
             throw new PluginException($"the result for a player has {json.Length} bytes as JSON, and the most is {MaximumBytes}");
         }
 
-        int others = results.Sum(result => Size(result.Key, Encoding.UTF8.GetByteCount(result.Value.GetRawText())));
+        int others = results
+            .Where(result => !string.Equals(result.Key, plugin, StringComparison.Ordinal))
+            .Sum(result => Size(result.Key, Encoding.UTF8.GetByteCount(result.Value.GetRawText())));
         if (others + Size(plugin, json.Length) > MaximumPlayerBytes)
         {
             throw new PluginException($"the results of all plugins for a player have more than {MaximumPlayerBytes} bytes as JSON");
@@ -45,5 +48,5 @@ public static class PluginResults
         results[plugin] = document.RootElement.Clone();
     }
 
-    private static int Size(string plugin, int value) => plugin.Length + value;
+    private static int Size(string plugin, int value) => Encoding.UTF8.GetByteCount(plugin) + value;
 }
