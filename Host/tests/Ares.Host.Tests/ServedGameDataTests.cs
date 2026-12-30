@@ -82,6 +82,64 @@ public sealed class ServedGameDataTests
             Assert.Equal([group.GroupId], Assert.Single(served.ItemDescriptions.ItemDescriptions, item => item.GameAssetId == group.TrackingItemId).GroupIds));
     }
 
+    [Fact]
+    public void Shipped_stash_tiers_match_strictly_increasing_coin_prices()
+    {
+        StashContent stash = ShippedContent.Value.Stash;
+        StashUpgradePrices prices = StashUpgradePrices.Of(stash);
+
+        Assert.NotEmpty(stash.Tiers);
+        Assert.Equal(stash.Tiers.Count - 1, prices.Coins.Count);
+        Assert.All(stash.Tiers.Take(prices.Coins.Count), tier => Assert.NotNull(tier.Upgrade));
+        for (int i = 0; i < prices.Coins.Count; i++)
+        {
+            Assert.True(prices.Coins[i] > 0);
+            if (i > 0)
+            {
+                Assert.True(prices.Coins[i] > prices.Coins[i - 1]);
+            }
+        }
+    }
+
+    [Fact]
+    public void Shipped_item_upgrades_and_repairs_have_positive_amounts()
+    {
+        AresContent content = ShippedContent.Value;
+
+        Assert.NotEmpty(content.ItemUpgrades);
+        Assert.All(content.ItemUpgrades.Values, row =>
+        {
+            Assert.NotEqual(0, row.GameAssetId);
+            Assert.NotEmpty(row.Upgrades);
+            Assert.All(row.Upgrades, upgrade =>
+            {
+                Assert.NotEqual(0, upgrade.NextItemGameAssetId);
+                Assert.All(upgrade.Cost, item => Assert.True(item.Amount > 0));
+            });
+        });
+
+        Assert.NotEmpty(content.ItemRepairs);
+        Assert.All(content.ItemRepairs.Values, row =>
+        {
+            Assert.NotEqual(0, row.GameAssetId);
+            Assert.True(row.Durability > 0);
+            Assert.NotEmpty(row.Cost);
+            Assert.All(row.Cost, item => Assert.True(item.Amount > 0));
+        });
+    }
+
+    [Fact]
+    public void Shipped_experience_levels_are_strictly_increasing()
+    {
+        IReadOnlyList<long> totals = ShippedContent.Value.Experience.Levels.Totals;
+
+        Assert.NotEmpty(totals);
+        for (int i = 1; i < totals.Count; i++)
+        {
+            Assert.True(totals[i] > totals[i - 1]);
+        }
+    }
+
     private static IEnumerable<ItemAssetAmount> Prices(OfferCostPackage cost) => cost.CostItems.Select(price => new ItemAssetAmount(price.GameAssetId, price.Amount));
 
     private static string Json<T>(T value) => JsonSerializer.Serialize(value, BackendJson.Options);
