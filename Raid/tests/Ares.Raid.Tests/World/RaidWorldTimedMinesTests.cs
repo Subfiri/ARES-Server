@@ -10,8 +10,6 @@ namespace Ares.Raid.Tests.World;
 
 public sealed class RaidWorldTimedMinesTests
 {
-    private static readonly RoundShooter s_owner = new(1, 1, 10, default, false);
-
     private static DeployableTrapDefinition TimedMineDefinition() =>
         new(
             WorldTimedMines.TechnicalName,
@@ -43,24 +41,33 @@ public sealed class RaidWorldTimedMinesTests
     [Fact]
     public void RaidWorld_advances_timed_mine_fuse_and_detonates_with_burst_callback()
     {
-        double now = 10.0;
-        RaidWorlds worlds = new(TestGameData.Raid, () => now, null, () => 7);
+        TestClock clock = new(10.0);
+        RaidWorlds worlds = new(TestGameData.Raid, () => clock.Now, null, () => 7);
         worlds.Prepare("timed-mine-test", [1]);
         RaidWorld world = worlds.Current!;
 
         Assert.Empty(world.TimedMines.Live);
 
-        RaidTimedMine placed = world.TimedMines.Place(TimedMineDefinition(), s_owner, new Vector3D(10, 20, 0), new Rotator(0, 0, 0), world.WorldSeconds(now));
+        RaidTimedMine placed = world.PutDownTimedMine(
+            world.Players[0],
+            TimedMineDefinition(),
+            new DeployPlacement(new Vector3D(10, 20, 0), new Rotator(0, 0, 0)),
+            clock.Now);
         Assert.Equal(TimedMinePhase.Placed, placed.Phase);
         Assert.Single(world.TimedMines.Live);
 
-        now = 17.6;
-        world.TimedMines.Step(world.WorldSeconds(now));
+        clock.Now = 17.6;
+        world.TimedMines.Step(world.WorldSeconds(clock.Now));
         Assert.Single(world.TimedMines.Live);
 
-        now = 17.7;
-        world.TimedMines.Step(world.WorldSeconds(now));
+        clock.Now = 17.7;
+        world.TimedMines.Step(world.WorldSeconds(clock.Now));
         Assert.Empty(world.TimedMines.Live);
         Assert.Equal(TimedMinePhase.Detonated, world.TimedMines.All[placed.Index].Phase);
+    }
+
+    private sealed class TestClock(double now)
+    {
+        public double Now { get; set; } = now;
     }
 }
