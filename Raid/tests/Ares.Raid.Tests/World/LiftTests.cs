@@ -234,6 +234,12 @@ public sealed class LiftTests
     }
 
     /// <summary>The levels of a map have their lifts with both buttons, and a lift carries at the place it is at.</summary>
+    [Fact]
+    public void Lift_states_of_empty_list_returns_null()
+    {
+        Assert.Null(LiftStates.Of([], []));
+    }
+
     [RealDataTheory]
     [InlineData(GameNames.Maps.StellaMontis, 9)]
     [InlineData(GameNames.Maps.Dam, 4)]

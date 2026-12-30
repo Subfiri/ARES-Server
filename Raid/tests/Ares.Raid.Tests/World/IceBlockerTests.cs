@@ -241,6 +241,16 @@ public sealed class IceBlockerTests
         Assert.InRange(other.Raid.IceBlockers.View(Wall).Health, 61, 99);
     }
 
+    [Fact]
+    public void Synthetic_ice_blocker_view_preserves_state_and_collision()
+    {
+        IceBlockerView broken = new(0, IceBlockerState.Destroyed, IceBlockerCollision.None, 0, 0, IceBlockerHealthChange.Physical);
+        Assert.Equal(0, broken.Health);
+        Assert.Equal(IceBlockerState.Destroyed, broken.State);
+        Assert.Equal(IceBlockerCollision.None, broken.Collision);
+        Assert.Equal(IceBlockerHealthChange.Physical, broken.Change);
+    }
+
     /// <summary>On the real map too: a doorway may have something else in it on one side of the wall, but never on both.</summary>
     [RealDataFact]
     public void An_explosion_in_front_of_any_wall_of_the_map_reaches_it()
