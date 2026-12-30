@@ -20,7 +20,7 @@ public static class ShipWindMovement
     public static GroundMovementParameters Grip(GroundMovementParameters ground, Vector3D wind)
     {
         double speed = Length(wind);
-        if (speed <= FrigateWindParameters.NoWind || ground.Friction <= 0)
+        if (!double.IsFinite(speed) || speed <= FrigateWindParameters.NoWind || ground.Friction <= 0)
         {
             return ground;
         }
@@ -63,7 +63,7 @@ public static class ShipWindMovement
     public static Vector3D Push(Vector3D velocity, Vector3D wind, double seconds, GroundMovementParameters ground, Vector3D input, Vector3D groundNormal)
     {
         double speed = Length(wind);
-        if (speed <= FrigateWindParameters.NoWind)
+        if (!double.IsFinite(speed) || speed <= FrigateWindParameters.NoWind || !double.IsFinite(seconds) || seconds <= 0)
         {
             return velocity;
         }
@@ -82,7 +82,9 @@ public static class ShipWindMovement
     {
         Vector3D target = Aloft(wind);
         double speed = Length(target);
-        return speed <= FrigateWindParameters.NoWind ? velocity : Drive(velocity, target, speed, Strength(speed, AirMovementParameters.Horizontal(0), seconds));
+        return !double.IsFinite(speed) || speed <= FrigateWindParameters.NoWind || !double.IsFinite(seconds) || seconds <= 0
+            ? velocity
+            : Drive(velocity, target, speed, Strength(speed, AirMovementParameters.Horizontal(0), seconds));
     }
 
     /// <summary>The velocity of a thrown character after a step in the wind.</summary>
@@ -108,7 +110,7 @@ public static class ShipWindMovement
     {
         Vector3D target = airborne ? Aloft(wind) : wind;
         double speed = Length(target);
-        if (speed <= FrigateWindParameters.NoWind)
+        if (!double.IsFinite(speed) || speed <= FrigateWindParameters.NoWind || !double.IsFinite(seconds) || seconds <= 0)
         {
             return animated;
         }
