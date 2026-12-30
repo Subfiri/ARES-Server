@@ -162,6 +162,11 @@ public static class RaidResults
                 throw new InvalidDataException("Invalid or duplicate carried item");
             }
 
+            if (carried.Mods is null)
+            {
+                throw new InvalidDataException("Invalid carried item mods");
+            }
+
             HashSet<int> modSlots = [];
             foreach (CarriedMod mod in carried.Mods)
             {
