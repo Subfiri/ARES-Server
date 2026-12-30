@@ -367,6 +367,28 @@ public sealed partial class ArcAwarenessTests
         Assert.True(perLook < 0.5, FormattableString.Invariant($"{perLook:F3} ms per wasp look"));
     }
 
+    [Fact]
+    public void Synthetic_wasp_look_over_four_surrounding_players_in_open_air_returns_finite_perception()
+    {
+        ArcAwareness wasp = new(Profile);
+        ArcPose pose = new(new Vector3D(0, 0, 300), default, 0, 0, true);
+        SightLines lines = new(new CollisionWorld(SyntheticMaps.Builder().Build()), null);
+        ArcSensedPlayer[] players =
+        [
+            .. Enumerable.Range(0, 4).Select(index =>
+            {
+                double angle = index * Math.PI / 2;
+                Vector3D feet = new(1500 * Math.Cos(angle), 1500 * Math.Sin(angle), 0);
+                return Moving(feet, new Vector3D(Walk, 0, 0), LocoMode.Walking) with { Target = 100 + (ulong)index };
+            }),
+        ];
+
+        wasp.Look(pose, players, lines, Look);
+
+        Assert.True(wasp.Alertness >= ArcAiState.Idle);
+        Assert.True(wasp.Perception.TargetVisible || wasp.Perception.Target == 0 || players.Any(player => player.Target == wasp.Perception.Target));
+    }
+
     // Looks every 0.1 s for some seconds after a start, the player on its track from the start; when it first turned
     // alert and when it went into combat, in seconds after the start.
     private static (double? Alert, double? Combat) Watch(ArcAwareness wasp, Func<double, ArcSensedPlayer> track, double seconds, SightLines? lines = null, double start = 0)

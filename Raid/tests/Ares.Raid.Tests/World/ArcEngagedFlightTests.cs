@@ -325,6 +325,25 @@ public sealed class ArcEngagedFlightTests
         Assert.InRange(watch.Elapsed.TotalSeconds, 0, 8);
     }
 
+    [Fact]
+    public void Synthetic_fighting_wasp_in_open_air_keeps_finite_pose_around_a_walking_player()
+    {
+        Vector3D home = new(0, 0, 600);
+        CollisionWorld world = new(SyntheticMaps.Builder().Build());
+        ArcEngagedFlight flight = Engage(new ArcPose(home, default, 0, 0, true), home, world, 9);
+
+        for (double time = Tick; time <= 10 + 1e-9; time += Tick)
+        {
+            Vector3D player = new(1500 + (1000 * Math.Cos(time * 0.3)), 1000 * Math.Sin(time * 0.3), 300);
+            flight.Advance(time, new ArcPerception(ArcAiState.Combat, Player, player, true, player, time, null, false));
+        }
+
+        Vector3D end = flight.Body.Pose.Location;
+        Assert.True(double.IsFinite(end.X) && double.IsFinite(end.Y) && double.IsFinite(end.Z));
+        Assert.True(double.IsFinite(flight.Body.Pose.Yaw));
+        Assert.InRange(end.Z, 200, 1500);
+    }
+
     // A wasp fighting a target that walks 15 s east at 3 m/s, then 15 s north at 5 m/s: the samples from the sixth second on.
     private static (List<double> Distances, List<double> Heights, List<double> YawErrors, double Fastest, double FastestClimb, ArcPose End) Chase(int seed)
     {
