@@ -35,6 +35,11 @@ public static class FallDamage
     /// <returns>The lowered height.</returns>
     public static double DamageHeight(double fallHeight, FallDamageModifiers modifiers)
     {
+        if (!double.IsFinite(fallHeight))
+        {
+            return 0;
+        }
+
         double height = fallHeight;
         if (modifiers.ArmorModifier)
         {
@@ -46,7 +51,8 @@ public static class FallDamage
             height -= FallDamageParameters.CrashPadHeightReduction;
         }
 
-        return height - modifiers.HeightAddend;
+        double addend = double.IsFinite(modifiers.HeightAddend) ? modifiers.HeightAddend : FallDamageParameters.DefaultHeightAddend;
+        return height - addend;
     }
 
     /// <summary>Whether a landing hurts.</summary>
@@ -68,10 +74,18 @@ public static class FallDamage
     /// <returns>The damage.</returns>
     public static double Damage(double damageHeight, double health, double damageMultiplier)
     {
+        if (!double.IsFinite(damageHeight) || !double.IsFinite(health))
+        {
+            return 0;
+        }
+
         double damage = Map(damageHeight);
+        double multiplier = double.IsFinite(damageMultiplier) && damageMultiplier >= 0
+            ? damageMultiplier
+            : FallDamageParameters.DefaultDamageMultiplier;
         if (damageHeight < FallDamageParameters.MaximumDamageHeight)
         {
-            damage *= damageMultiplier;
+            damage *= multiplier;
         }
 
         if (health > 0 && damage > health && Map(damageHeight - FallDamageParameters.SurvivalHeightMargin) < health)
@@ -79,7 +93,7 @@ public static class FallDamage
             damage = Math.Max(health - FallDamageParameters.SurvivingHealth, FallDamageParameters.MinimumSurvivedDamage);
         }
 
-        return damage;
+        return Math.Max(0, damage);
     }
 
     /// <summary>

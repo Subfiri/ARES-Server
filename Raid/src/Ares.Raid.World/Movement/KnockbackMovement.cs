@@ -102,6 +102,11 @@ public static class KnockbackMovement
     /// <returns>The side, and the turn in radians.</returns>
     public static (KnockbackSide Side, double Turn) SideOf(Vector3D direction, double heading)
     {
+        if (!double.IsFinite(heading) || !double.IsFinite(direction.X) || !double.IsFinite(direction.Y) || !double.IsFinite(direction.Z))
+        {
+            return (KnockbackSide.Forward, 0);
+        }
+
         double length = Math.Sqrt((direction.X * direction.X) + (direction.Y * direction.Y) + (direction.Z * direction.Z));
         if (length > 0 && direction.Z / length < KnockbackParameters.DownwardDirectionZ)
         {
