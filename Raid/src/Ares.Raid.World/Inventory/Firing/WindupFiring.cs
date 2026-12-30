@@ -63,7 +63,8 @@ internal abstract class WindupFiring(double windupSeconds, bool noWindupInCombat
     private protected void FireOnceCharged(in FiringTick tick, double seconds)
     {
         double left = tick.Gun.Remaining(tick.Frame);
-        ChargeProgress = Math.Clamp(1 - (left / Units(seconds)), 0, 1);
+        double total = double.IsFinite(seconds) && seconds > 0 ? Units(seconds) : 0;
+        ChargeProgress = total > 0 ? Math.Clamp(1 - (left / total), 0, 1) : 1;
         if (left <= 0)
         {
             StartFire(tick);
