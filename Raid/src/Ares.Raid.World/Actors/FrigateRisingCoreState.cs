@@ -59,7 +59,7 @@ public sealed class FrigateRisingCoreState(FrigateRisingCore design)
     /// <returns>False when they can't.</returns>
     public bool TryHold(int control, long player, double from)
     {
-        if (!Free(control))
+        if (!double.IsFinite(from) || !Free(control))
         {
             return false;
         }
@@ -92,6 +92,11 @@ public sealed class FrigateRisingCoreState(FrigateRisingCore design)
     /// <returns>Whether the core starts to rise now.</returns>
     public bool Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return false;
+        }
+
         double passed = Math.Max(0, world - (_advanced ?? world));
         _advanced = world;
         if (RaisedAt is { } raised)

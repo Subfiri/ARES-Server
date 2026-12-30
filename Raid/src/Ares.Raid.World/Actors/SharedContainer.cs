@@ -50,7 +50,7 @@ internal sealed class SharedContainer(IReadOnlyList<ContainerItem?> items)
     /// <returns>False when someone is at it already.</returns>
     public bool TrySearch(long player, double holdStartsAt, double volume)
     {
-        if (State.Player is not null)
+        if (!double.IsFinite(holdStartsAt) || !double.IsFinite(volume) || State.Player is not null)
         {
             return false;
         }
@@ -61,7 +61,15 @@ internal sealed class SharedContainer(IReadOnlyList<ContainerItem?> items)
 
     /// <summary>The raider who is at it looks inside.</summary>
     /// <param name="world">Server world time.</param>
-    public void LookInside(double world) => State = State with { OpenedAt = State.OpenedAt ?? world };
+    public void LookInside(double world)
+    {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
+        State = State with { OpenedAt = State.OpenedAt ?? world };
+    }
 
     /// <summary>Keeps what a raider left inside.</summary>
     /// <param name="items">Its slots.</param>
