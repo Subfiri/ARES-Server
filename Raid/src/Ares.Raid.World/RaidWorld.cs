@@ -750,6 +750,7 @@ public sealed partial class RaidWorld
         Flares.Advance(now);
         Pickups.Advance(world);
         LootStates.Advance(world);
+        AdvanceUnstableCaches(world);
         AdvanceCarrying(world);
         DoorStates.Advance(now);
         DropFromGone(now);
