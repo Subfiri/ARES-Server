@@ -6,6 +6,7 @@ using Ares.Raid.World.Actors;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
@@ -187,6 +188,32 @@ public sealed class DoorUnlockTests
             DataLayer = areaLayer,
         };
         return (new ExploitAreaStates([new ExploitArea(0, room, 6, area)], states, resetSeconds, active), states);
+    }
+
+    [Fact]
+    public void An_absent_data_layer_door_is_not_replicated_when_its_cell_is_visible()
+    {
+        ScriptedPlayer session = new(gameData: RealMaps.Game(GameNames.Maps.BlueGate));
+        Door absent = session.Raid.Doors.Doors.First(door => !session.Raid.DoorStates.Present(door.Index));
+        Door present = session.Raid.Doors.Doors.FirstOrDefault(door => session.Raid.DoorStates.Present(door.Index) && door.Cell == absent.Cell)
+            ?? session.Raid.Doors.Doors.First(door => session.Raid.DoorStates.Present(door.Index));
+
+        session.Possess();
+        session.ReportVisible((absent.Cell, true, false));
+        if (present.Cell != absent.Cell)
+        {
+            session.ReportVisible((present.Cell, true, false));
+        }
+
+        foreach (double at in (double[])[100.0, 106.0, .. Enumerable.Range(0, 20).Select(step => 121.0 + (step * 0.5))])
+        {
+            session.Service(at);
+        }
+
+        int absentChannel = session.Raid.Channels.Doors.Channel(absent.Index);
+        int presentChannel = session.Raid.Channels.Doors.Channel(present.Index);
+        Assert.DoesNotContain(session.Sent, bunch => bunch.Channel == absentChannel);
+        Assert.Contains(session.Sent, bunch => bunch is { Opened: true } && bunch.Channel == presentChannel);
     }
 
     [Fact]

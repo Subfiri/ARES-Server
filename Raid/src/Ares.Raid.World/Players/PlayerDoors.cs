@@ -316,7 +316,7 @@ internal sealed class PlayerDoors : ITimedFamily
                     break;
             }
 
-            bool wanted = player.LevelVisible(door.Cell) && !_failed.Contains(door.Index);
+            bool wanted = raid.DoorStates.Present(door.Index) && player.LevelVisible(door.Cell) && !_failed.Contains(door.Index);
             switch (state)
             {
                 case DoorChannel.Closed when wanted && inFlight < MaxDoorsInFlight:
