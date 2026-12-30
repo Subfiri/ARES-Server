@@ -41,7 +41,13 @@ public readonly record struct CarriedMovement(CarriedLoad Load, float SpeedMulti
     public static CarriedMovement Of(float weight, float maximum, int slowdownPercent)
     {
         CarriedLoad load = MovementModifiers.Classify(weight, maximum);
-        return load == CarriedLoad.Normal ? None : new CarriedMovement(load, (float)(1 - (slowdownPercent / 100.0)));
+        if (load == CarriedLoad.Normal)
+        {
+            return None;
+        }
+
+        int clampedPercent = Math.Clamp(slowdownPercent, 0, 100);
+        return new CarriedMovement(load, (float)(1 - (clampedPercent / 100.0)));
     }
 
     /// <summary>The movement input of a character with this load.</summary>
