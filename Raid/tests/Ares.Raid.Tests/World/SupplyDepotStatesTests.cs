@@ -150,6 +150,24 @@ public sealed class SupplyDepotStatesTests
         Assert.Equal(CurrentInteractionState.Idle, depots.Get(0).Delivery);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_and_volumes_do_not_wedge_depot(double badValue)
+    {
+        SupplyDepotStates depots = Raid();
+        Assert.False(depots.TryDeliver(0, Player, badValue));
+        Assert.Equal(CurrentInteractionState.Idle, depots.Get(0).Delivery);
+        depots.Advance(badValue);
+        Assert.Equal(SupplyHatchState.Start, depots.Get(0).Hatch);
+
+        Deliver(depots, Player, Start);
+        Assert.False(depots.TrySearch(0, Player, badValue, 1.0));
+        Assert.False(depots.TrySearch(0, Player, Open, badValue));
+        Assert.True(depots.TrySearch(0, Player, Open, 1.0));
+    }
+
     private static SupplyDepots Design() => new(
         2,
         3,

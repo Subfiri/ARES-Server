@@ -167,7 +167,7 @@ public sealed class LiftStates
     public bool Hold(LiftButtonId button, long player, double at)
     {
         LiftButtonState state = Button(button);
-        if (!Present(button.Lift) || state.Interaction != CurrentInteractionState.Idle)
+        if (!double.IsFinite(at) || !Present(button.Lift) || state.Interaction != CurrentInteractionState.Idle)
         {
             return false;
         }
@@ -210,6 +210,11 @@ public sealed class LiftStates
     /// <param name="world">Server world time, in seconds.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int lift = 0; lift < _states.Length; lift++)
         {
             LiftState state = _states[lift];

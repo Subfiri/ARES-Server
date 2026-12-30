@@ -117,7 +117,7 @@ public sealed class SupplyDepotStates
     /// <returns>False when they can't.</returns>
     public bool TryDeliver(int depot, long player, double world)
     {
-        if (!Present(depot) || Get(depot).Delivery != CurrentInteractionState.Idle)
+        if (!double.IsFinite(world) || !Present(depot) || Get(depot).Delivery != CurrentInteractionState.Idle)
         {
             return false;
         }
@@ -145,7 +145,9 @@ public sealed class SupplyDepotStates
     /// <param name="volume">How loud they search.</param>
     /// <returns>False when they can't.</returns>
     public bool TrySearch(int depot, long player, double holdStartsAt, double volume) =>
-        Present(depot) && _depots[depot].Usable && _depots[depot].Container.TrySearch(player, holdStartsAt, volume);
+        double.IsFinite(holdStartsAt) && double.IsFinite(volume)
+        && Present(depot) && _depots[depot].Usable
+        && _depots[depot].Container.TrySearch(player, holdStartsAt, volume);
 
     /// <summary>The raider who is at a depot looks inside. Its door opens and its lamps go out.</summary>
     /// <param name="depot">Depot index.</param>
@@ -197,6 +199,11 @@ public sealed class SupplyDepotStates
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int depot = 0; depot < _depots.Length; depot++)
         {
             Depot own = _depots[depot];

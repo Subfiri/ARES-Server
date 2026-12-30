@@ -157,6 +157,11 @@ public sealed class MultiProbeStates
     /// <returns>Whether the call started.</returns>
     public bool Call(int point, double at)
     {
+        if (!double.IsFinite(at))
+        {
+            return false;
+        }
+
         Advance(at);
         PointCycle cycle = _points[point];
         if (cycle.State.Summon != CurrentInteractionState.Idle || Array.IndexOf(cycle.Capsules, null) < 0)
@@ -176,6 +181,11 @@ public sealed class MultiProbeStates
     /// <returns>Whether the player started.</returns>
     public bool Enter(int number, int pod, long player, double at)
     {
+        if (!double.IsFinite(at))
+        {
+            return false;
+        }
+
         Advance(at);
         if (Current(number) is not { } point || PodOf(player) is not null)
         {
@@ -201,6 +211,11 @@ public sealed class MultiProbeStates
     /// <returns>Whether the player started.</returns>
     public bool Abort(long player, double at)
     {
+        if (!double.IsFinite(at))
+        {
+            return false;
+        }
+
         Advance(at);
         if (PodOf(player) is not { } seat || Current(seat.Capsule.Number) is not { } point || seat.Capsule.Abort(seat.Pod) != CurrentInteractionState.Idle)
         {
@@ -217,6 +232,11 @@ public sealed class MultiProbeStates
     /// <returns>Whether the player was getting in.</returns>
     public bool StopEntering(long player, double at)
     {
+        if (!double.IsFinite(at))
+        {
+            return false;
+        }
+
         Advance(at);
         if (PodOf(player) is not { } seat || Current(seat.Capsule.Number) is not { } point || seat.Capsule.Pods[seat.Pod] is not { InUse: true, Occupied: false } pod)
         {
@@ -236,7 +256,7 @@ public sealed class MultiProbeStates
     /// <param name="at">Server world time, in seconds.</param>
     public void Vacate(long player, double at)
     {
-        if (StopEntering(player, at) || PodOf(player) is not { } seat || Current(seat.Capsule.Number) is not { } point)
+        if (!double.IsFinite(at) || StopEntering(player, at) || PodOf(player) is not { } seat || Current(seat.Capsule.Number) is not { } point)
         {
             return;
         }
@@ -264,6 +284,11 @@ public sealed class MultiProbeStates
     /// <param name="raidEnds">Server world time the raid ends, in seconds.</param>
     public void ShutDown(double at, double raidEnds)
     {
+        if (!double.IsFinite(at) || !double.IsFinite(raidEnds))
+        {
+            return;
+        }
+
         Advance(at);
         foreach (PointCycle point in _points)
         {
@@ -287,6 +312,11 @@ public sealed class MultiProbeStates
     /// <param name="at">Server world time, in seconds.</param>
     public void Advance(double at)
     {
+        if (!double.IsFinite(at))
+        {
+            return;
+        }
+
         for (int index = 0; index < _points.Length; index++)
         {
             PointCycle point = _points[index];
