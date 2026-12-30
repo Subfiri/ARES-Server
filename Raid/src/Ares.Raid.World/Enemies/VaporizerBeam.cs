@@ -156,12 +156,13 @@ public sealed class VaporizerBeam
     /// <returns>The updated state.</returns>
     public VaporizerBeamState Cancel(double now)
     {
-        if (State.Phase is VaporizerBeamPhase.Telegraphing or VaporizerBeamPhase.Sweeping)
+        if (State.Phase is not (VaporizerBeamPhase.Telegraphing or VaporizerBeamPhase.Sweeping))
         {
-            double elapsed = Math.Max(0, now - _startedAt);
-            State = State with { Phase = VaporizerBeamPhase.Cancelled, ElapsedSeconds = elapsed, IsFiring = false };
+            return State;
         }
 
+        double elapsed = Math.Max(0, now - _startedAt);
+        State = State with { Phase = VaporizerBeamPhase.Cancelled, ElapsedSeconds = elapsed, IsFiring = false };
         return State;
     }
 

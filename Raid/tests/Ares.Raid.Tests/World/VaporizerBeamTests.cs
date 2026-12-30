@@ -86,4 +86,56 @@ public sealed class VaporizerBeamTests
         Assert.Equal(400, VaporizerBeam.SampleSweep(legs, 2.0), precision: 6);
         Assert.Equal(600, VaporizerBeam.SampleSweep(legs, 5.0), precision: 6);
     }
+    [Fact]
+    public void Direct_cancel_and_state_property_reflect_cancelled_phase()
+    {
+        VaporizerBeam beam = new(new VaporizerBeamTiming(ChargeSeconds: 1.0, SweepSeconds: 2.0));
+        Assert.Equal(VaporizerBeamPhase.Idle, beam.State.Phase);
+
+        beam.Start(0, new Vector3D(0, 0, 100), new Vector3D(1000, 0, 100));
+        VaporizerBeamState cancelled = beam.Cancel(0.4);
+        Assert.Equal(VaporizerBeamPhase.Cancelled, cancelled.Phase);
+        Assert.Equal(cancelled, beam.State);
+        Assert.False(beam.State.IsFiring);
+        Assert.Equal(0.4, beam.State.ElapsedSeconds, precision: 6);
+        Assert.Equal(cancelled, beam.Cancel(1.0));
+    }
+
+    [Fact]
+    public void Timing_from_laser_uses_swipe_duration_or_beam_seconds()
+    {
+        ArcLaserSwipeLeg[] legs = [new(-100, 100, 0.8), new(100, 300, 1.2)];
+        ArcLaser withSwipe = new(
+            CapabilityId: 1,
+            Name: "Beam",
+            PartIds: [0],
+            RequiredIntactness: 0,
+            StateMachineClass: "SM",
+            WindUpSeconds: 1.5,
+            WindDownSeconds: 0.5,
+            Beams: 1,
+            BeamGapSeconds: 0,
+            BeamSeconds: 0.5,
+            AbilityClass: "GA",
+            Radius: 10,
+            Beyond: 500,
+            ShootPast: 0,
+            HitsOwner: false,
+            OncePerBeam: false,
+            DamageEffect: "GE",
+            Damage: [],
+            DamageGapSeconds: 0.1,
+            DamageOnTouch: true,
+            Muzzles: [])
+        {
+            Swipe = legs,
+        };
+        VaporizerBeamTiming swipeTiming = VaporizerBeamTiming.FromLaser(withSwipe);
+        Assert.Equal(1.5, swipeTiming.ChargeSeconds, precision: 6);
+        Assert.Equal(2.0, swipeTiming.SweepSeconds, precision: 6);
+
+        ArcLaser noSwipe = withSwipe with { Swipe = null, BeamSeconds = 3.0 };
+        VaporizerBeamTiming beamTiming = VaporizerBeamTiming.FromLaser(noSwipe);
+        Assert.Equal(3.0, beamTiming.SweepSeconds, precision: 6);
+    }
 }
