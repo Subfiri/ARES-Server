@@ -12,11 +12,22 @@ namespace Ares.Host.Services.Social;
 /// the lock and published to the members' streams after it is released. Parties live in memory only; a player without
 /// one gets a party of their own on their next party request.
 /// </summary>
-public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
+public sealed class PartyDirectory
 {
+    private readonly int _maxPartySize;
+    private readonly JsonEventLog _log;
     private readonly Lock _lock = new();
     private readonly Dictionary<string, PartyRecord> _parties = new(StringComparer.Ordinal);
     private readonly Dictionary<long, PartyRecord> _partyOf = [];
+
+    /// <summary>Creates a party directory enforcing a positive <paramref name="maxPartySize"/>.</summary>
+    public PartyDirectory(int maxPartySize, JsonEventLog log)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPartySize);
+        ArgumentNullException.ThrowIfNull(log);
+        _maxPartySize = maxPartySize;
+        _log = log;
+    }
 
     /// <summary>Raised, outside the lock, each time a player joins or leaves a party shared with others.</summary>
     public event Action<PartyChange>? Changed;
@@ -63,7 +74,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
                 outbox.Add(self.Notifications, party.Arrange(self.UserId));
             }
 
-            reply = ServiceReply.Ok(new CreatePartyResponse(party.Snapshot(self.UserId), maxPartySize));
+            reply = ServiceReply.Ok(new CreatePartyResponse(party.Snapshot(self.UserId), _maxPartySize));
         }
 
         outbox.Publish(Changed);
@@ -78,7 +89,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
         PartyStateResponse state;
         lock (_lock)
         {
-            state = EnsureLocked(self, outbox).State(self.UserId, maxPartySize);
+            state = EnsureLocked(self, outbox).State(self.UserId, _maxPartySize);
         }
 
         outbox.Publish(Changed);
@@ -100,7 +111,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
 
             if (party.Leader != self.UserId)
             {
-                log.Write(new JsonObject { ["local_party"] = party.Id, ["ignored_member_attributes"] = self.UserId });
+                _log.Write(new JsonObject { ["local_party"] = party.Id, ["ignored_member_attributes"] = self.UserId });
                 return ServiceReply.Ok(EmptyResponse.Instance);
             }
 
@@ -232,9 +243,9 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
                 party.Privacy = request.PrivacySettings.PartyPrivacy;
             }
 
-            if (request.PrivacySettings?.InvitePermission is { Length: > 0 } permission)
+            if (!string.IsNullOrWhiteSpace(request.PrivacySettings?.InvitePermission))
             {
-                party.InvitePermission = permission;
+                party.InvitePermission = request.PrivacySettings.InvitePermission.Trim();
             }
 
             party.NotifyAll(outbox, new SocialUpdatePartyDataNotification(party.Id, new PartyPrivacySettings(party.Privacy, party.InvitePermission)));
@@ -265,7 +276,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
                 return ServiceReply.Ok(EmptyResponse.Instance);
             }
 
-            if (party.Members.Count >= maxPartySize)
+            if (party.Members.Count >= _maxPartySize)
             {
                 return ServiceReply.Error(409, "local_party_full");
             }
@@ -283,7 +294,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
             }
 
             party.NotifyAll(outbox, new PartyPlayerInviteNotification(party.Id, self.UserId, SenderProvider: "", SenderPlatformData: "", inviter.ShortProfile));
-            log.Write(new JsonObject { ["local_party"] = party.Id, ["invited"] = invitee, ["by"] = self.UserId });
+            _log.Write(new JsonObject { ["local_party"] = party.Id, ["invited"] = invitee, ["by"] = self.UserId });
         }
 
         outbox.Publish(Changed);
@@ -310,7 +321,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
             if (party.Member(self.UserId) is { } existing)
             {
                 existing.Refresh(self);
-                return ServiceReply.Ok(party.State(self.UserId, maxPartySize));
+                return ServiceReply.Ok(party.State(self.UserId, _maxPartySize));
             }
 
             if (!party.Invites.ContainsKey(self.UserId) && party.Privacy != PartyPrivacies.Open)
@@ -318,7 +329,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
                 return ServiceReply.Error(403, "local_party_invite_required");
             }
 
-            if (party.Members.Count >= maxPartySize)
+            if (party.Members.Count >= _maxPartySize)
             {
                 return ServiceReply.Error(409, "local_party_full");
             }
@@ -335,8 +346,8 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
                 Language = request.Language is { ValueKind: JsonValueKind.String } language ? language.GetString()! : "en",
             };
             AddMemberLocked(party, member, outbox);
-            state = party.State(self.UserId, maxPartySize);
-            log.Write(new JsonObject { ["local_party"] = party.Id, ["joined"] = self.UserId, ["members"] = party.Members.Count });
+            state = party.State(self.UserId, _maxPartySize);
+            _log.Write(new JsonObject { ["local_party"] = party.Id, ["joined"] = self.UserId, ["members"] = party.Members.Count });
         }
 
         outbox.Publish(Changed);
@@ -357,10 +368,10 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
             if (_partyOf.GetValueOrDefault(self.UserId) is { Members.Count: > 1 } party)
             {
                 RemoveLocked(party, self.UserId, outbox);
-                log.Write(new JsonObject { ["local_party"] = party.Id, ["left"] = self.UserId });
+                _log.Write(new JsonObject { ["local_party"] = party.Id, ["left"] = self.UserId });
             }
 
-            state = EnsureLocked(self, outbox).State(self.UserId, maxPartySize);
+            state = EnsureLocked(self, outbox).State(self.UserId, _maxPartySize);
         }
 
         outbox.Publish(Changed);
@@ -394,7 +405,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
             outbox.Changed(kicked, party);
             party.NotifyAll(outbox, viewer => party.Arrange(viewer.UserId));
             _ = EnsureLocked(new PartyIdentity(member.UserId, member.Profile, member.Notifications), outbox);
-            log.Write(new JsonObject { ["local_party"] = party.Id, ["kicked"] = kicked });
+            _log.Write(new JsonObject { ["local_party"] = party.Id, ["kicked"] = kicked });
         }
 
         outbox.Publish(Changed);
@@ -415,7 +426,7 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
             PartyMemberState member = party.Member(userId)!;
             RemoveLocked(party, userId, outbox);
             _ = EnsureLocked(new PartyIdentity(userId, member.Profile, member.Notifications), outbox);
-            log.Write(new JsonObject { ["local_party"] = party.Id, ["left_offline"] = userId });
+            _log.Write(new JsonObject { ["local_party"] = party.Id, ["left_offline"] = userId });
         }
 
         outbox.Publish(Changed);
