@@ -245,6 +245,15 @@ public sealed class FrigateCannonTests
     }
 
     /// <summary>The ship it hangs from is solid: it sees past it, and its shells get out, at every place of the ship over the Dam.</summary>
+    [Fact]
+    public void Shipped_frigate_cannon_profile_has_barrage_and_awareness_bounds()
+    {
+        Ares.Common.Game.Enemies.ArcProfile profile = ShippedContent.Value.ArcProfiles[FrigateCannonArc.Class];
+        Assert.NotNull(profile.Awareness);
+        Assert.NotNull(profile.Damage);
+        Assert.NotNull(profile.Barrage);
+    }
+
     [RealDataFact]
     public void On_the_ship_it_reaches_the_ground_of_the_real_map()
     {
