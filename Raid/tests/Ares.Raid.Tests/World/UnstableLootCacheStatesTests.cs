@@ -32,18 +32,21 @@ public sealed class UnstableLootCacheStatesTests
         Assert.Equal(second.Get(0).ServerExplosionTime, view0.ServerExplosionTime);
         Assert.InRange(view1.ServerExplosionTime, 880, 1600);
 
-        // Before the timer expires, nothing explodes.
-        first.Tick(view0.ServerExplosionTime - 0.1);
-        Assert.False(first.Get(0).Exploded);
+        // Before the earliest timer expires, nothing explodes.
+        (int firstIndex, double firstTime) = view0.ServerExplosionTime <= view1.ServerExplosionTime
+            ? (0, view0.ServerExplosionTime)
+            : (1, view1.ServerExplosionTime);
+        first.Tick(firstTime - 0.1);
+        Assert.False(first.Get(firstIndex).Exploded);
         Assert.Empty(first.TakeDetonations());
 
-        // At the timer, the cache explodes once and refuses further searches.
-        first.Tick(view0.ServerExplosionTime);
-        Assert.True(first.Get(0).Exploded);
-        Assert.False(first.Get(0).Searchable);
-        Assert.Equal([0], first.TakeDetonations());
+        // At the earliest timer, that cache explodes once and refuses further searches.
+        first.Tick(firstTime);
+        Assert.True(first.Get(firstIndex).Exploded);
+        Assert.False(first.Get(firstIndex).Searchable);
+        Assert.Equal([firstIndex], first.TakeDetonations());
         Assert.Empty(first.TakeDetonations());
-        Assert.False(first.TrySearch(0, player: 2, holdStartsAt: view0.ServerExplosionTime + 1, volume: 1));
+        Assert.False(first.TrySearch(firstIndex, player: 2, holdStartsAt: firstTime + 1, volume: 1));
     }
 
     [Fact]
