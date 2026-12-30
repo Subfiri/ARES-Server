@@ -79,7 +79,8 @@ public static class SnapHookThrow
     /// <summary>Seconds as simulation time units (the engine's tick-time conversion, rounded).</summary>
     /// <param name="seconds">Seconds.</param>
     /// <returns>The time units.</returns>
-    public static int TimeUnits(double seconds) => (int)Math.Round(seconds * PawnBlackboard.TimePerSecond);
+    public static int TimeUnits(double seconds) =>
+        double.IsFinite(seconds) ? (int)Math.Clamp(Math.Round(seconds * PawnBlackboard.TimePerSecond), int.MinValue, int.MaxValue) : 0;
 
     /// <summary>Whether the item can throw: no hook out and enough gadget power.</summary>
     /// <param name="data">The game data: the snap hook item's range and activation cost.</param>
@@ -103,8 +104,17 @@ public static class SnapHookThrow
     /// <param name="seconds">Simulation step duration.</param>
     /// <param name="blocked">Whether recharging is blocked this tick.</param>
     /// <returns>Gadget power after.</returns>
-    public static double RechargePower(double power, double seconds, bool blocked = false) =>
-        !blocked && power < SnapHookParameters.PowerMaximum ? power + (SnapHookParameters.PowerRechargePerSecond * seconds) : power;
+    public static double RechargePower(double power, double seconds, bool blocked = false)
+    {
+        if (!double.IsFinite(power))
+        {
+            return 0;
+        }
+
+        return !blocked && double.IsFinite(seconds) && seconds > 0 && power < SnapHookParameters.PowerMaximum
+            ? power + (SnapHookParameters.PowerRechargePerSecond * seconds)
+            : power;
+    }
 
     /// <summary>
     /// Throws the hook: a trace from the shooting location towards the aim target, as long as the hook's range,
