@@ -14,9 +14,9 @@ internal static class HandlingRig
     /// <summary>When the first tick starts, in time units: 100 seconds, after which nothing from time 0 matters any more.</summary>
     private const int Start = 60_000;
 
-    /// <summary>A gun that fires once a second, by its spread and its recoil.</summary>
-    internal static FirearmStats Gun(SpreadProfile? spread = null, RecoilProfile? recoil = null) => FirearmStats.Of(
-        SyntheticFirearms.Ferro with { FireRate = 60, Spread = spread ?? SpreadProfile.Default, Recoil = recoil ?? RecoilProfile.Default }, 0, []);
+    /// <summary>A gun that fires once a second, by its spread, its recoil, and any installed mods.</summary>
+    internal static FirearmStats Gun(SpreadProfile? spread = null, RecoilProfile? recoil = null, IReadOnlyCollection<WeaponModDefinition>? mods = null) => FirearmStats.Of(
+        SyntheticFirearms.Ferro with { FireRate = 60, Spread = spread ?? SpreadProfile.Default, Recoil = recoil ?? RecoilProfile.Default }, 0, mods ?? []);
 
     /// <summary>The tick of that number, from 0: standing still, neither aiming nor firing.</summary>
     internal static HandlingTick Tick(int number, FirearmStats? gun = null, Guid? weapon = null) => new(Start + (number * PawnBlackboard.TimePerTick), gun, weapon,
