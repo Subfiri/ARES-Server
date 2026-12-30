@@ -85,7 +85,7 @@ public sealed class LaunchTowerBoxStates
     /// <returns>False when they can't.</returns>
     public bool TryUnlock(int box, long player, double world)
     {
-        if (Get(box).Unlock != CurrentInteractionState.Idle)
+        if (!double.IsFinite(world) || Get(box).Unlock != CurrentInteractionState.Idle)
         {
             return false;
         }
@@ -108,7 +108,8 @@ public sealed class LaunchTowerBoxStates
     /// <param name="holdStartsAt">Server world time their hold starts.</param>
     /// <param name="volume">How loud they search.</param>
     /// <returns>False when they can't.</returns>
-    public bool TrySearch(int box, long player, double holdStartsAt, double volume) => Get(box).Open && _boxes[box].Container.TrySearch(player, holdStartsAt, volume);
+    public bool TrySearch(int box, long player, double holdStartsAt, double volume) =>
+        double.IsFinite(holdStartsAt) && double.IsFinite(volume) && Get(box).Open && _boxes[box].Container.TrySearch(player, holdStartsAt, volume);
 
     /// <summary>Whether a raider is at an open box.</summary>
     /// <param name="box">Box index.</param>
@@ -121,6 +122,11 @@ public sealed class LaunchTowerBoxStates
     /// <param name="world">Server world time.</param>
     public void LookInside(int box, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         _boxes[box].Container.LookInside(world);
         if (_boxes[box].Loot != LootActivityState.LootOpened)
         {
@@ -148,6 +154,11 @@ public sealed class LaunchTowerBoxStates
     /// <param name="world">Server world time.</param>
     public void ReleaseAll(long player, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int box = 0; box < _boxes.Length; box++)
         {
             Release(box, player);
@@ -165,6 +176,11 @@ public sealed class LaunchTowerBoxStates
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int box = 0; box < _boxes.Length; box++)
         {
             if (_boxes[box].Hold is { } hold && world >= hold.EndsAt)

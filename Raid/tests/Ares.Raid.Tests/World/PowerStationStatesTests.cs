@@ -92,4 +92,27 @@ public sealed class PowerStationStatesTests
         Assert.Equal(CurrentInteractionState.Idle, stations.Get(0).Interaction(1));
         Assert.Equal(DoorPowerState.Unpowered, doors.Get(0).State.Power);
     }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_are_ignored(double badTime)
+    {
+        DoorStates doors = new(s_doors, []);
+        PowerStationStates stations = PowerStationStates.Of(s_stations, s_doors, doors, [], static (_, _) => true)!;
+
+        Assert.False(stations.Hold(0, Player, badTime));
+        Assert.Null(stations.Get(0).Hold);
+        Assert.Equal(CurrentInteractionState.Idle, stations.Get(0).Interaction(1));
+
+        Assert.True(stations.Hold(0, Player, 10));
+        stations.Advance(badTime);
+        Assert.Equal(0, stations.Get(0).Drops);
+        Assert.Equal(CurrentInteractionState.Ongoing, stations.Get(0).Interaction(1));
+
+        stations.Advance(10.5);
+        Assert.Equal(1, stations.Get(0).Drops);
+        Assert.Equal(DoorPowerState.Powered, doors.Get(0).State.Power);
+    }
 }

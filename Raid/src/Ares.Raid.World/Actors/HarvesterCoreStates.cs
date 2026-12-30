@@ -142,7 +142,7 @@ public sealed class HarvesterCoreStates
     /// <returns>Whether the player uses it now.</returns>
     public bool Hold(int box, HarvesterBoxUse use, long player, double at)
     {
-        if (_boxes[box].Hold is not null || _boxes[box].Interaction(use) != CurrentInteractionState.Idle)
+        if (!double.IsFinite(at) || _boxes[box].Hold is not null || _boxes[box].Interaction(use) != CurrentInteractionState.Idle)
         {
             return false;
         }
@@ -172,7 +172,7 @@ public sealed class HarvesterCoreStates
     /// <returns>Whether that destroyed it.</returns>
     public bool Hurt(int weakPoint, double damage)
     {
-        if (!WeakPoint(weakPoint).Active)
+        if (!double.IsFinite(damage) || damage <= 0 || !WeakPoint(weakPoint).Active)
         {
             return false;
         }
@@ -185,6 +185,11 @@ public sealed class HarvesterCoreStates
     /// <param name="world">Server world time, in seconds.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int box = 0; box < _boxes.Length; box++)
         {
             AdvanceBox(box, world);

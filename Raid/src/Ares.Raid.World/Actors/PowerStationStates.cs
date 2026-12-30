@@ -81,7 +81,7 @@ public sealed class PowerStationStates
     /// <summary>A player starts inserting a carried object into a station.</summary>
     public bool Hold(int station, long player, double at)
     {
-        if (!Present(station) || _states[station].Hold is not null || _states[station].Interaction(_stations[station].Slots) != CurrentInteractionState.Idle)
+        if (!double.IsFinite(at) || !Present(station) || _states[station].Hold is not null || _states[station].Interaction(_stations[station].Slots) != CurrentInteractionState.Idle)
         {
             return false;
         }
@@ -106,6 +106,11 @@ public sealed class PowerStationStates
     /// <summary>Completes inserts whose interaction finished and powers doors once a station is full.</summary>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int station = 0; station < _states.Length; station++)
         {
             PowerStationState state = _states[station];
