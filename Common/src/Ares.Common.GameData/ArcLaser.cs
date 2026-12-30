@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Ares.Structs.Core.Assets;
 using Ares.Structs.Game.Enemies;
 
 namespace Ares.Common.GameData;
@@ -70,9 +71,42 @@ public sealed record ArcLaser(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArcLaserScorch? Scorch { get; init; }
 
+    /// <summary>The multi-target windup and shot schedule of a <c>UMultiTargetLaserAbility</c>; null for a single-target laser.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArcLaserMultiTarget? MultiTarget { get; init; }
+
     /// <summary>The procedural pattern that spaces its beams; null for a fixed burst or a single duration beam.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArcActivationPattern? Pattern { get; init; }
+}
+
+/// <summary>
+/// How a multi-target laser winds up on each target and staggers its shots (<c>UMultiTargetLaserAbility</c>). Any field the
+/// cooked Blueprint does not set is <see langword="null"/>. Times are in seconds; angles are in degrees.
+/// </summary>
+/// <param name="MaxNumTargets">Maximum targets it can acquire in one activation (<c>MaxNumTargets</c>).</param>
+/// <param name="TargetConeAngleDegrees">Target acquisition cone angle (<c>TargetConeAngleDegrees</c>).</param>
+/// <param name="TimeBetweenWindups">Delay between winding up successive targets (<c>TimeBetweenWindups</c>).</param>
+/// <param name="TimeBetweenLastWindupAndFirstActivation">Delay from the last windup to the first beam (<c>TimeBetweenLastWindupAndFirstActivation</c>).</param>
+/// <param name="TimeBetweenShots">Delay between consecutive target beams (<c>TimeBetweenShots</c>).</param>
+/// <param name="TrackTargetDuringWindup">Whether it keeps tracking targets while winding up (<c>bTrackTargetDuringWindup</c>).</param>
+/// <param name="TrackTargetDuringActive">Whether it keeps tracking targets while firing (<c>bTrackTargetDuringActive</c>).</param>
+/// <param name="AllowIntentionalMisses">Whether intentional misses are allowed (<c>bShouldAllowIntentionalMisses</c>).</param>
+/// <param name="MinTargetClearShot">Minimum clear-shot value required for a target (<c>MinTargetClearShot</c>).</param>
+public sealed record ArcLaserMultiTarget(
+    int? MaxNumTargets,
+    double? TargetConeAngleDegrees,
+    double? TimeBetweenWindups,
+    double? TimeBetweenLastWindupAndFirstActivation,
+    double? TimeBetweenShots,
+    bool? TrackTargetDuringWindup,
+    bool? TrackTargetDuringActive,
+    bool? AllowIntentionalMisses,
+    double? MinTargetClearShot)
+{
+    /// <summary>Utility curve by number of viable targets (<c>NumViableTargetsUtilityCurve</c>); null when unset.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<FloatCurveKey>? NumViableTargetsUtilityCurve { get; init; }
 }
 
 /// <summary>How the place a beam is aimed at goes after its target: faster the farther the target is from the ARC.</summary>
