@@ -45,13 +45,20 @@ public static class IdentityTokens
     /// <exception cref="TokenRejectedException">The token is not acceptable.</exception>
     public static IdentityPrincipal Validate(string? token, ReadOnlySpan<byte> key, string issuer, DateTimeOffset now, string audience = EmbarkIdentity.Audience)
     {
+        if (string.IsNullOrWhiteSpace(issuer))
+        {
+            throw new TokenRejectedException("Identity issuer cannot be blank");
+        }
+
         JsonElement claims = Hs256Jwt.Verify(token, key).Claims;
         double seconds = now.ToUnixTimeMilliseconds() / 1000.0;
         double issuedAt = Time(claims, "iat");
         double notBefore = Time(claims, "nbf");
         double expiresAt = Time(claims, "exp");
         if (!HasString(claims, "iss", issuer) || !HasAudience(claims, audience)
-            || expiresAt <= seconds || notBefore > seconds || issuedAt > seconds + IssuedAtSkewSeconds || expiresAt <= issuedAt)
+            || issuedAt < 0 || notBefore < 0 || expiresAt <= 0
+            || expiresAt <= seconds || notBefore > seconds || issuedAt > seconds + IssuedAtSkewSeconds
+            || expiresAt <= issuedAt || expiresAt <= notBefore)
         {
             throw new TokenRejectedException("Identity issuer, audience or lifetime rejected");
         }

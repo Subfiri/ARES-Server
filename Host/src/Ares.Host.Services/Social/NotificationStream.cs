@@ -35,7 +35,18 @@ public sealed class NotificationStream(JsonEventLog log, TimeProvider time, Time
         {
             lock (_lock)
             {
-                return _polls > 0 || (_lastSign is { } last && time.GetUtcNow() - last < offlineAfter);
+                if (_polls > 0)
+                {
+                    return true;
+                }
+
+                if (_lastSign is not { } last)
+                {
+                    return false;
+                }
+
+                TimeSpan age = time.GetUtcNow() - last;
+                return age >= TimeSpan.Zero && age < offlineAfter;
             }
         }
     }
@@ -43,6 +54,7 @@ public sealed class NotificationStream(JsonEventLog log, TimeProvider time, Time
     /// <summary>Appends <paramref name="payload"/> and wakes the waiting poll.</summary>
     public void Publish(NotificationPayload payload)
     {
+        ArgumentNullException.ThrowIfNull(payload);
         long sequence;
         TaskCompletionSource published;
         lock (_lock)
@@ -94,7 +106,7 @@ public sealed class NotificationStream(JsonEventLog log, TimeProvider time, Time
     public async Task<ServiceReply> PollAsync(NotificationsRequest request, CancellationToken cancellationToken)
     {
         string text = string.IsNullOrEmpty(request.FromNotificationId) ? "0" : request.FromNotificationId.Trim();
-        if (!long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long cursor))
+        if (!long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long cursor))
         {
             return ServiceReply.Error(400, "invalid_notification_cursor");
         }

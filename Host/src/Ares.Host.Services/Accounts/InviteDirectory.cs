@@ -53,12 +53,13 @@ public sealed class InviteDirectory(HostDatabase database, TimeProvider time)
 
     private static string? Normalize(string? code)
     {
-        if (string.IsNullOrWhiteSpace(code) || code.Length > 128)
+        if (string.IsNullOrWhiteSpace(code))
         {
             return null;
         }
 
-        return code.Trim().ToUpperInvariant();
+        string trimmed = code.Trim();
+        return trimmed.Length > 128 ? null : trimmed.ToUpperInvariant();
     }
 
     private static string HashCode(string code) => Sha256Hex(code.Trim().ToUpperInvariant());
