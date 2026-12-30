@@ -1,7 +1,9 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using Ares.Common.GameData;
+using Ares.Common.Maps;
 using Ares.Common.Testing;
+using Ares.Raid.Tests.World.Collision;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Structs.Core.Geometry;
@@ -59,6 +61,33 @@ public sealed class CarryableRestTests
         CollisionHit floor = Assert.NotNull(world.Raycast(above, -Vector3.UnitZ, 1000, CollisionChannel.WorldDynamic, CollisionComplexity.Simple));
         Assert.True(middle.Z > floor.Point.Z - Contact, $"{body.Item} lies {floor.Point.Z - middle.Z:F0} cm under the floor at {middle}");
         Assert.InRange(middle.Z - floor.Point.Z, -Contact, body.BoundsRadius + Contact);
+    }
+
+    [Fact]
+    public void A_dropped_carryable_comes_to_rest_above_a_synthetic_floor()
+    {
+        MapCollisionBuilder builder = SyntheticMaps.Builder();
+        int cell = builder.AddCell("/Game/Cell", []);
+        int slab = builder.AddBody(SyntheticMaps.Body("floor", boxes: [SyntheticMaps.Box(new Vector3(3000, 3000, 20))]));
+        builder.AddPlacement(slab, cell, SyntheticMaps.At(0, 0, -20), CollisionChannelMask.Of(CollisionChannel.WorldDynamic));
+        CollisionWorld world = new(builder.Build());
+
+        Vector3D lowest = new(-15, -15, -10);
+        Vector3D highest = new(15, 15, 10);
+        ImmutableArray<Vector3D> corners =
+        [
+            .. from x in new[] { lowest.X, highest.X } from y in new[] { lowest.Y, highest.Y } from z in new[] { lowest.Z, highest.Z } select new Vector3D(x, y, z),
+        ];
+        PickupBody body = new("cell", 25, default, corners);
+        PickupRelease release = new(new Vector3D(0, 0, 120), CapsuleHalfHeight, 0);
+        CarryRelease carry = new(release, 0, default, false);
+
+        PickupFall fall = PickupFall.Throw(world, body, release, carry.Hands, carry.Throw);
+        fall.Advance(LongestFallSeconds, int.MaxValue);
+
+        Assert.True(fall.Resting);
+        Assert.True(fall.Location.Z > -Contact);
+        Assert.InRange(fall.Location.Z, -Contact, body.BoundsRadius + Contact);
     }
 
     // Where a raider can stand a metre around a place, looking at it.

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Ares.Common.Game.Enemies;
 using Ares.Common.Testing;
 using Ares.Raid.World;
 using Ares.Raid.World.Collision;
@@ -49,6 +50,19 @@ public sealed class WalkerPlaceTests
         }
 
         Assert.True(stood.Count == 0, string.Join('\n', stood));
+    }
+
+    [Fact]
+    public void Shipped_leaper_profile_has_valid_walker_movement_bounds()
+    {
+        ArcProfile profile = ShippedContent.Value.ArcProfiles[Arcs.Leaper];
+        Assert.NotNull(profile.Movement);
+        IArcMovement movement = profile.Movement!;
+
+        Assert.True(movement.Mass > 0);
+        Assert.True(movement.IdleSpeed > 0);
+        Assert.NotNull(movement.GroundHeight);
+        Assert.True(movement.GroundHeight > 0);
     }
 
     // How it ends for a player who stands still on the ground below a place.
