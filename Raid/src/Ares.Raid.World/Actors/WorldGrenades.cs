@@ -155,11 +155,26 @@ public sealed class WorldGrenades(
             && definition is { TriggerType: "Impact" } or { TriggerType: "Start", FuseSeconds: > 0 };
     }
 
+    /// <summary>Whether a throwable definition is a supported light stick (glowstick).</summary>
+    /// <param name="definition">Extracted definition.</param>
+    /// <returns>True for the four extracted glowstick throwables.</returns>
+    public static bool IsGlowstick(ThrowableDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        return !definition.RemoteTrigger
+            && definition.MaxLaunchVelocity > 0
+            && definition is { Blast: null, Push: null, Cluster: null }
+            && definition.TechnicalName is "DA_Item_Throwable_Glowstick_Blue"
+                or "DA_Item_Throwable_Glowstick_Green"
+                or "DA_Item_Throwable_Glowstick_Red"
+                or "DA_Item_Throwable_Glowstick_Yellow";
+    }
+
     /// <summary>Whether a throwable definition can be thrown and detonated by <see cref="WorldGrenades"/>.</summary>
     /// <param name="definition">Extracted definition.</param>
-    /// <returns>True for standard timed blast and impact throwables, homing cluster throwables, and the <see cref="Showstopper"/>.</returns>
+    /// <returns>True for standard timed blast and impact throwables, homing cluster throwables, glowsticks, and the <see cref="Showstopper"/>.</returns>
     public static bool IsSupported(ThrowableDefinition definition) =>
-        IsStandardTimed(definition) || IsImpact(definition) || IsHomingCluster(definition) || IsShowstopper(definition);
+        IsStandardTimed(definition) || IsImpact(definition) || IsHomingCluster(definition) || IsShowstopper(definition) || IsGlowstick(definition);
 
     /// <summary>
     /// How far from the raider's hand a throwable starts (<c>UThrowableItem.GetThrowableOffset_Shared</c>): ahead along the
@@ -222,7 +237,8 @@ public sealed class WorldGrenades(
 
         bool impact = IsImpact(definition)
             || (IsHomingCluster(definition) && string.Equals(definition.TriggerType, "Impact", StringComparison.Ordinal));
-        double fuseSeconds = impact ? double.PositiveInfinity : definition.FuseSeconds is > 0 ? definition.FuseSeconds.Value : DefaultFuseSeconds;
+        bool glowstick = IsGlowstick(definition);
+        double fuseSeconds = impact || glowstick ? double.PositiveInfinity : definition.FuseSeconds is > 0 ? definition.FuseSeconds.Value : DefaultFuseSeconds;
         RaidGrenade grenade = new(_all.Count, owner, definition, now, fuseSeconds, origin, rotation, velocity)
         {
             Ball = new BouncingBall(origin, velocity, radius, collision, Damping),
