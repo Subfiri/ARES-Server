@@ -173,6 +173,22 @@ public static class InventorySnapshots
             throw new InvalidDataException("Invalid quest items in the stash");
         }
 
+        if (loadout.EquippedItemSkins is null || loadout.EquippedItemSkins.Count > MaximumRecipeUnlocks)
+        {
+            throw new InvalidDataException("Invalid equipped item skins");
+        }
+
+        Dictionary<long, long> equippedItemSkins = new(loadout.EquippedItemSkins.Count);
+        foreach ((long slot, long skin) in loadout.EquippedItemSkins.OrderBy(entry => entry.Key))
+        {
+            if (slot == 0 || skin == 0)
+            {
+                throw new InvalidDataException("Invalid equipped item skins");
+            }
+
+            equippedItemSkins.Add(slot, skin);
+        }
+
         InventorySnapshot copy = Copy(new InventorySnapshot(loadout.UserId, loadout.Revision, loadout.Items, []));
         return new PlayerLoadout(copy.UserId, copy.Revision, copy.Items)
         {
@@ -180,15 +196,18 @@ public static class InventorySnapshots
             RecipeUnlocks = unlocks,
             Quests = QuestProgressLists.Copy(loadout.Quests),
             QuestItemsInStash = stashed,
+            EquippedItemSkins = equippedItemSkins.AsReadOnly(),
         };
     }
 
-    /// <summary>Compares a retry with the original snapshot, including ordered slot references, skills, recipe unlocks and quests.</summary>
+    /// <summary>Compares a retry with the original snapshot, including ordered slot references, skills, recipe unlocks, quests and equipped item skins.</summary>
     public static bool Same(PlayerLoadout left, PlayerLoadout right)
     {
         if (left.UserId != right.UserId || left.Revision != right.Revision || left.Items.Count != right.Items.Count || !left.Skills.SequenceEqual(right.Skills)
             || !left.RecipeUnlocks.SequenceEqual(right.RecipeUnlocks) || !QuestProgressLists.Same(left.Quests, right.Quests)
-            || !left.QuestItemsInStash.SequenceEqual(right.QuestItemsInStash))
+            || !left.QuestItemsInStash.SequenceEqual(right.QuestItemsInStash)
+            || left.EquippedItemSkins.Count != right.EquippedItemSkins.Count
+            || !left.EquippedItemSkins.All(entry => right.EquippedItemSkins.TryGetValue(entry.Key, out long skin) && skin == entry.Value))
         {
             return false;
         }
