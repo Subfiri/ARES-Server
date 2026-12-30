@@ -5,6 +5,7 @@ using Ares.Raid.World;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Movement;
@@ -158,5 +159,19 @@ public sealed class VaporizerArcTests
         Assert.True(sawAim);
         Assert.NotEmpty(landings);
         Assert.All(landings, hit => Assert.Equal(Target, hit.Target));
+    }
+
+    [Fact]
+    public void Game_data_without_the_vaporizer_damage_model_builds_a_raid_without_it()
+    {
+        GameDataContent content = GadgetFoundationTests.BaseContent;
+        string vaporizer = Arcs.Vaporizer.Class.Class;
+        GameDataSet data = GameDataSet.Create(content with
+        {
+            ArcDamageModels = [.. content.ArcDamageModels.Where(model => model.ArcClass != vaporizer)],
+        });
+
+        RaidGameData raid = new(data, data.Map(GameNames.Maps.Dam), ShippedContent.Value);
+        Assert.False(raid.ArcBuilds.ContainsKey(Arcs.Vaporizer));
     }
 }
