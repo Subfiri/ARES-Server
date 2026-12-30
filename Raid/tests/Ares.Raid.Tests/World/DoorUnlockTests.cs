@@ -39,6 +39,42 @@ public sealed class DoorUnlockTests
     }
 
     [Fact]
+    public void Keyless_locked_and_unpowered_doors_stay_shut_and_expose_no_unlock_button()
+    {
+        DoorPlacement[] placements =
+        [
+            new("cell", "keyless_locked") { StartAsLocked = true, StartAsPowered = false },
+            new("cell", "keyless_locked_powered") { StartAsLocked = true, StartAsPowered = true },
+            new("cell", "unpowered_keyed") { StartAsLocked = true, StartAsPowered = false, UnlockItems = [new DoorUnlockItem("/Game/Key.Key_C", 1, true)] },
+            new("cell", "unpowered_sealed") { StartAsSealed = true, StartAsPowered = false },
+        ];
+        DoorStates states = new(placements, []);
+
+        foreach (int index in new[] { 0, 1 })
+        {
+            Assert.False(states.Unlockable(index));
+            Assert.False(states.Usable(index));
+            Assert.False(states.Breachable(index));
+            Assert.True(states.RoomLocked(index));
+            Assert.False(states.Press(index, 1.0));
+            Assert.False(states.Unlock(index));
+            Assert.Equal(new DoorButtons(CurrentInteractionState.Disabled, CurrentInteractionState.Disabled, CurrentInteractionState.Disabled), states.Buttons(index));
+        }
+
+        // Unpowered keyed doors (e.g. Spaceport Hidden Bunker entrances) stay un-unlockable and closed while unpowered.
+        Assert.False(states.Unlockable(2));
+        Assert.False(states.Usable(2));
+        Assert.True(states.RoomLocked(2));
+        Assert.False(states.Unlock(2));
+        Assert.Equal(new DoorButtons(CurrentInteractionState.Disabled, CurrentInteractionState.Disabled, CurrentInteractionState.Disabled), states.Buttons(2));
+
+        // Unpowered sealed doors (e.g. Launch Tower doors) stay barricaded and cannot be breached while unpowered.
+        Assert.True(states.Barricaded(3));
+        Assert.False(states.Breachable(3));
+        Assert.Equal(CurrentInteractionState.Disabled, states.Buttons(3).Breach);
+    }
+
+    [Fact]
     public void An_armed_area_fires_while_a_player_is_inside_and_resets_after_the_last_one_left()
     {
         (ExploitAreaStates areas, DoorStates doors) = Trap(resetSeconds: 10);
