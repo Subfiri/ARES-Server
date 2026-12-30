@@ -265,6 +265,18 @@ public sealed class BuriedLootTests
 
     private static LootSpawnRules Rules() => LootSpawnRules.EverySocket with { FreeStanding = FreeStandingLoot.Of(s_raid.Value.Map, s_raid.Value.LootSpawn) };
 
+    [Fact]
+    public void Buried_loot_class_prefix_identifies_only_buried_containers()
+    {
+        Assert.True(BuriedLootClasses.IsContainer($"/Game/Pioneer/Interactables/LootActivity/{BuriedLootClasses.ContainerPrefix}AmmoBox_C"));
+        Assert.True(BuriedLootClasses.IsContainer($"/Game/Pioneer/Interactables/LootActivity/{BuriedLootClasses.ContainerPrefix}SpawnItem_C"));
+        Assert.False(BuriedLootClasses.IsContainer("/Game/Pioneer/Interactables/LootActivity/BP_OtherContainer_C"));
+        Assert.False(BuriedLootClasses.IsContainer(string.Empty));
+        Assert.Throws<ArgumentNullException>(() => BuriedLootClasses.IsContainer(null!));
+        Assert.StartsWith("/Game/Pioneer/Interactables/LootActivity/", BuriedLootClasses.BaseBlueprint, StringComparison.Ordinal);
+        Assert.False(string.IsNullOrWhiteSpace(BuriedLootClasses.ScriptActor));
+    }
+
     // Has a player who found a container dig it up.
     private static void Dig(ScriptedRaiders raid, ScriptedPlayer player, int index)
     {
