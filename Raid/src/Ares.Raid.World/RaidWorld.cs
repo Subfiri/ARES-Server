@@ -250,6 +250,7 @@ public sealed partial class RaidWorld
         Mines = new WorldMines(Collision, GameData.Mines, MineVisitors, AreFriends, (from, to) => sight.Clearness(from, to, 0) > 0, Burst);
         SoundTraps = new WorldSoundTraps(MineVisitors, AreFriends, _soundTrapAlarms.Add, (from, to) => sight.Clearness(from, to, 0) > 0);
         MineBunches = new MineBunches(replication, State, GameData.Data.Items.JumpMines);
+        TimedMines = new WorldTimedMines(BurstTimedMine);
         PlacedZiplines = new WorldPlacedZiplines(ChannelLayout.MostPlacedZiplines);
         PlacedZiplineBunches = new PlacedZiplineBunches(replication, PlacedZiplines, GameData.Data.Items.DeployableZiplines);
         Barricades = new WorldBarricades(Collision, ChannelLayout.BarricadeChannels, AreFriends);
@@ -747,6 +748,7 @@ public sealed partial class RaidWorld
         Rounds.Advance(now);
         Mines.Advance(world);
         SoundTraps.Advance(world);
+        TimedMines.Step(world);
         AdvanceBarricades(world);
         PlacedZiplines.Advance(world);
         Grenades.Tick(world);
