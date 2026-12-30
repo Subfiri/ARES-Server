@@ -82,7 +82,7 @@ public sealed class HatchStates
     public bool Unlock(int index, double at)
     {
         HatchState state = _states[index];
-        if (state is not { State: ExtractionState.Closed, UnlockedAt: null })
+        if (!double.IsFinite(at) || state is not { State: ExtractionState.Closed, UnlockedAt: null })
         {
             return false;
         }
@@ -99,7 +99,7 @@ public sealed class HatchStates
     public bool Extract(int index, long player, double at)
     {
         HatchState state = _states[index];
-        if (state is not { State: ExtractionState.Ready, Exit: null } || at >= state.ChangedAt + _openSeconds)
+        if (!double.IsFinite(at) || state is not { State: ExtractionState.Ready, Exit: null } || at >= state.ChangedAt + _openSeconds)
         {
             return false;
         }
@@ -126,6 +126,11 @@ public sealed class HatchStates
     /// <param name="at">Server world time, in seconds.</param>
     public void Advance(double at)
     {
+        if (!double.IsFinite(at))
+        {
+            return;
+        }
+
         for (int index = 0; index < _states.Length; index++)
         {
             HatchState state = _states[index];

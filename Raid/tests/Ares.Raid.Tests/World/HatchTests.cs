@@ -84,6 +84,34 @@ public sealed class HatchTests
         Assert.False(states.Extract(0, 2, 35.5));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_do_not_wedge_hatch_unlock_or_exit(double badTime)
+    {
+        HatchStates states = new(s_hatch, openSeconds: 15, count: 1);
+
+        Assert.False(states.Unlock(0, badTime));
+        Assert.Equal(new HatchState(ExtractionState.Closed, 0), states.Get(0));
+
+        Assert.True(states.Unlock(0, 10));
+        states.Advance(badTime);
+        Assert.Equal(ExtractionState.Closed, states.Get(0).State);
+        Assert.Equal(10, states.Get(0).UnlockedAt);
+
+        states.Advance(11);
+        Assert.Equal(ExtractionState.Ready, states.Get(0).State);
+        Assert.False(states.Extract(0, 1, badTime));
+        Assert.Null(states.Get(0).Exit);
+
+        Assert.True(states.Extract(0, 1, 12));
+        states.Advance(badTime);
+        Assert.Null(states.Departure(1));
+        states.Advance(15);
+        Assert.Equal(new HatchDeparture(0, 12, 14), states.Departure(1));
+    }
+
     [Fact]
     public void A_hatch_spawns_closed_at_its_marker_with_only_its_unlock_usable()
     {

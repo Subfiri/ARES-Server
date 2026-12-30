@@ -59,7 +59,7 @@ public sealed class ArcSquadAlert(ArcSquadAlertRules rules)
         Action<ArcAlertEvent>? onAlert = null)
     {
         ArgumentNullException.ThrowIfNull(units);
-        if (_maxHops == 0 || OnCooldown(senderIndex, now))
+        if (!double.IsFinite(now) || _maxHops == 0 || OnCooldown(senderIndex, now))
         {
             return 0;
         }
@@ -96,7 +96,8 @@ public sealed class ArcSquadAlert(ArcSquadAlertRules rules)
                     continue;
                 }
 
-                if (DistanceSquared(current.Location, candidate.Location) > _radiusSquared)
+                double distSq = DistanceSquared(current.Location, candidate.Location);
+                if (!double.IsFinite(distSq) || distSq > _radiusSquared)
                 {
                     continue;
                 }
@@ -115,7 +116,7 @@ public sealed class ArcSquadAlert(ArcSquadAlertRules rules)
 
     /// <summary>Returns whether a unit is still within its alert cooldown window at <paramref name="now"/>.</summary>
     public bool OnCooldown(int unitIndex, double now) =>
-        _lastAlertedAt.TryGetValue(unitIndex, out double last) && (now - last) < _cooldown;
+        double.IsFinite(now) && _lastAlertedAt.TryGetValue(unitIndex, out double last) && (now - last) < _cooldown;
 
     /// <summary>Clears cooldown state for a single unit (e.g. when respawned or reset).</summary>
     public void ResetCooldown(int unitIndex) => _lastAlertedAt.Remove(unitIndex);

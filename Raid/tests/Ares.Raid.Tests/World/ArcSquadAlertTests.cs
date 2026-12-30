@@ -73,4 +73,27 @@ public sealed class ArcSquadAlertTests
         Assert.Equal(1, count);
         Assert.Equal(2, events[0].ReceiverIndex);
     }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Ignores_non_finite_timestamps_and_unit_locations(double badValue)
+    {
+        ArcSquadAlert coordinator = new(new ArcSquadAlertRules(Radius: 500, CooldownSeconds: 4.0));
+        ArcAlertUnit[] units =
+        [
+            new(0, new Vector3D(0, 0, 0), Alive: true),
+            new(1, new Vector3D(badValue, 0, 0), Alive: true),
+            new(2, new Vector3D(200, 0, 0), Alive: true),
+        ];
+
+        Assert.Equal(0, coordinator.Propagate(0, SampleAlert(), units, now: badValue));
+        Assert.False(coordinator.OnCooldown(0, badValue));
+
+        List<ArcAlertEvent> events = [];
+        int count = coordinator.Propagate(0, SampleAlert(10.0), units, now: 10.0, events.Add);
+        Assert.Equal(1, count);
+        Assert.Equal(2, events[0].ReceiverIndex);
+    }
 }

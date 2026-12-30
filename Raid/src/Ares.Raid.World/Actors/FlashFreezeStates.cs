@@ -84,6 +84,11 @@ public sealed class FlashFreezeStates
     /// <param name="elapsed">Seconds the raid has run.</param>
     public void Advance(double world, double elapsed)
     {
+        if (!double.IsFinite(world) || !double.IsFinite(elapsed))
+        {
+            return;
+        }
+
         if (_drawn == 0)
         {
             _coming = Draw(world - elapsed, Design.StartSeconds);
