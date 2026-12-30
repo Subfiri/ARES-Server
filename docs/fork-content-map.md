@@ -12,6 +12,21 @@ It lives outside `docs/content-map/` so future upstream syncs never conflict wit
 - **Snapshot date:** `2026-12-29`
 - **Upstream map:** [`docs/content-map/README.md`](content-map/README.md)
 
+## Parallel Streams Batch Merged (`#96`–`#104`, 2026-12-30)
+
+- **Fork main base:** `b6549782` (upstream `b4506f33` + **91 PRs merged on GitHub**, plus `#52` merged locally at `c85056af` — **1 PR open**: `#105`)
+- **Merged in this batch (9 PRs, all squash-merged with emoji-compliant conventional commits):**
+  - `#96` (`6fdc16b7`) — guard `PlayerDoors.Service` against absent door layers
+  - `#97` (`e8f1938d`, inspect fixes `e99b9a88`) — `InboxService`, `RewardPassService`, `StoreService`
+  - `#98` (`4a3ced18`) — portable `ItemSkinTests` synthetic coverage
+  - `#99` (`3dd0ded2`) — cancel knockout hold on key release + fall-damage modifiers
+  - `#100` (`2782e1f2`) — real-data integrity checks across all 7 raid maps
+  - `#101` (`cd99f890`) — lobby readiness, raid lifecycle, and challenge tracker services
+  - `#102` (`e49d6b7b`) — non-outpost blueprint and hidden crafting offer invariants
+  - `#103` (`b6549782`) — incendiary launcher fire spread on ARC impact
+  - `#104` (`015e0600`) — remaining 5 unsupported world loot containers
+- **CI fixes pushed earlier (`3fe07fa8`):** cleared the previous 10 `inspect` annotations and raised `AccountStore.SetKeys` `MaxConflictAttempts` from `5` to `12` with `Thread.Yield()`.
+
 ## Final Merged State (2026-12-30)
 
 - **Fork main base:** `84feed1e` (upstream `b4506f33` + **82 PRs merged on GitHub**, plus `#52` merged locally at `c85056af` — **0 PRs open**; 13 closed unmerged including `#95` superseded earlier and `#52` whose stacked base branch could not be retargeted on GitHub after its commits landed on `main`)

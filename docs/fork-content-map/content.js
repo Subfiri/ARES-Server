@@ -42,7 +42,7 @@ globalThis.AresContent = {
               "name": "Fall damage",
               "id": "fall-damage",
               "status": "working",
-              "note": "Crash pads and the fall-damage armor modifier are not applied. The fall skills are, but not yet shown in a live run, and neither are falls while down or on a hook's rope."
+              "note": "Merged PR #99 (3dd0ded2): fall-damage modifiers wired into Raid world; live raid test pending."
             },
             {
               "name": "Being knocked back",
@@ -136,7 +136,7 @@ globalThis.AresContent = {
               "name": "Downed state and revives",
               "id": "downed-revive",
               "status": "working",
-              "note": "Downed players crawl, bleed out, fire their flare and can be knocked out, but letting go of the key doesn't cancel a knockout yet. Revives by squadmates and with defibrillators are not yet shown in a live run."
+              "note": "Merged PR #99 (3dd0ded2): cancels knockout hold on key release in Raid; live raid test pending."
             },
             {
               "name": "Death",
@@ -594,12 +594,14 @@ globalThis.AresContent = {
             {
               "name": "Store",
               "id": "store",
-              "status": "missing"
+              "status": "working",
+              "note": "Merged PR #97 (e8f1938d, inspect fixes e99b9a88): StoreService domain service added in Host; end-to-end client wiring untested in a live run."
             },
             {
               "name": "Reward Pass",
               "id": "reward-pass",
-              "status": "missing"
+              "status": "working",
+              "note": "Merged PR #97 (e8f1938d): RewardPassService domain service added in Host; end-to-end client wiring untested in a live run."
             },
             {
               "name": "Codex",
@@ -609,7 +611,8 @@ globalThis.AresContent = {
             {
               "name": "Mail",
               "id": "mail",
-              "status": "missing"
+              "status": "working",
+              "note": "Merged PR #97 (e8f1938d, inspect fixes e99b9a88): InboxService domain service added in Host; end-to-end client wiring untested in a live run."
             }
           ]
         },
@@ -13517,7 +13520,7 @@ globalThis.AresContent = {
               "name": "Regular doors",
               "technical": "BreachableDoorActor",
               "status": "working",
-              "note": "Six locked doors stay closed because the game files name no key for them: one on the Dam, one on Stella Montis and four on Riven Tides."
+              "note": "Merged PR #96 (6fdc16b7): guards PlayerDoors.Service against absent data-layer doors using DoorStates.Present."
             },
             {
               "name": "Placed ladders",
