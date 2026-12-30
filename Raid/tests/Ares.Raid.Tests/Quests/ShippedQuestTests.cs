@@ -51,6 +51,15 @@ public sealed class ShippedQuestTests
         Assert.All(player.Goals.Where(goal => goal.Open), goal => Assert.True(raid.Listens(goal.Goal.Kind)));
     }
 
+    [Fact]
+    public void An_empty_quest_raid_does_not_listen_for_any_goal_kind()
+    {
+        RaidQuests raid = new(new QuestPlaces([]));
+        Assert.False(raid.Listens(RaidGoalKind.Kill));
+        Assert.False(raid.Listens(RaidGoalKind.Visit));
+        Assert.False(raid.Listens(RaidGoalKind.Use));
+    }
+
     [RealDataFact]
     public void Every_goal_a_raid_counts_can_be_reached_on_a_map_but_those_known_to_be_missing()
     {

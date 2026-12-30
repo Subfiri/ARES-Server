@@ -288,6 +288,17 @@ public sealed class MapConditionTests
         Assert.Equal(2, log.Events.Count);
     }
 
+    [Fact]
+    public void Zero_damage_player_hit_preserves_zone_and_zero_part_amount()
+    {
+        PlayerHit hit = new([new PlayerDamagePart(ArcDamageType.Blunt, 0)], ArmorZone.Body);
+        PlayerDamagePart part = Assert.Single(hit.Damage);
+
+        Assert.Equal(ArmorZone.Body, hit.Zone);
+        Assert.Equal(ArcDamageType.Blunt, part.Type);
+        Assert.Equal(0, part.Amount);
+    }
+
     [RealDataFact]
     public void A_ceasefire_raid_ignores_player_bullets()
     {
