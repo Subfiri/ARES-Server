@@ -44,4 +44,35 @@ public sealed class CosmeticBranchesTests
         Assert.False(changed);
         Assert.Empty(displaced);
     }
+
+    [Fact]
+    public void Equip_rejects_null_and_malformed_parent_moves()
+    {
+        CosmeticBranches branches = new(
+            rules: null!,
+            cosmetics: null,
+            structure: (_, _, _) => throw new InvalidOperationException("No nodes should be built."));
+        PlayerCosmetics cosmetics = new(
+            Owned: [1],
+            Equipped: new Dictionary<long, long>().AsReadOnly());
+        SetItemParents?[] invalidMoves =
+        [
+            null,
+            new SetItemParents("item", null!),
+            new SetItemParents("item", []),
+            new SetItemParents("item", ["slot-a", "slot-b"]),
+            new SetItemParents(null!, ["slot-a"]),
+            new SetItemParents("item", [null!]),
+        ];
+
+        foreach (SetItemParents? move in invalidMoves)
+        {
+            List<string> displaced = [];
+            PlayerCosmetics? result = branches.Equip(cosmetics, [move!], displaced, out bool changed);
+
+            Assert.Null(result);
+            Assert.False(changed);
+            Assert.Empty(displaced);
+        }
+    }
 }

@@ -20,7 +20,8 @@ internal static class CosmeticDescriptions
     {
         BaseGameAssetId = item.AssetId,
         SlotConfig = item.Kind == CosmeticKind.Slot
-            ? new SingleItemSlot(CosmeticCatalog.ListedChildren(item), IsRequired: true, item.DefaultChild!.Value)
+            ? new SingleItemSlot(CosmeticCatalog.ListedChildren(item), IsRequired: true,
+                item.DefaultChild ?? throw new InvalidOperationException($"Cosmetic slot {item.TechnicalName} has no default child."))
             : new StructuralItemSlots(CosmeticCatalog.ListedChildren(item)),
     };
 }
