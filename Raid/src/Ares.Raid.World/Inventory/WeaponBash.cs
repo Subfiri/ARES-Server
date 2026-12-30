@@ -61,7 +61,8 @@ public readonly record struct WeaponBash
         WeaponBash bash = this with { Available = available, StaminaCost = 0 };
         if (available && input.Pressed)
         {
-            bash = bash with { Phase = MeleeAttackPhase.WindUp, StartedAt = input.Time, StaminaCost = attack.StaminaCost };
+            double stamina = double.IsFinite(attack.StaminaCost) && attack.StaminaCost > 0 ? attack.StaminaCost : 0;
+            bash = bash with { Phase = MeleeAttackPhase.WindUp, StartedAt = input.Time, StaminaCost = stamina };
         }
 
         if (!bash.Running)
