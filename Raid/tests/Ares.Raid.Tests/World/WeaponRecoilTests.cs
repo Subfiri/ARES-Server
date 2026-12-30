@@ -133,6 +133,53 @@ public sealed class WeaponRecoilTests
         Assert.Equal(DefaultFlags & ~WeaponHandlingFields.FirePendingFlag, recoil.Flags);
     }
 
+    [Theory]
+    [InlineData("StableStock01", 0.8)]
+    [InlineData("StableStock02", 0.65)]
+    [InlineData("StableStock03", 0.5)]
+    public void Stable_stock_speeds_up_recoil_recovery(string modName, double recoveryAddMultiply)
+    {
+        // Grounded in weapon-mods.json: Stable Stock I/II/III set RecoilRecoveryTime addMultiply to 0.8 / 0.65 / 0.5.
+        WeaponModDefinition stock = new(modName, 1, new WeaponModifiers(
+            new Dictionary<WeaponStat, WeaponStatModifier> { [WeaponStat.RecoilRecoveryTime] = new(0, recoveryAddMultiply, 1) },
+            null, null, 0));
+        FirearmStats gun = Gun(recoil: s_recoil, mods: [stock]);
+
+        WeaponRecoil recoil = new WeaponRecoil().Advance(Tick(0, gun, s_gun) with { Fired = true });
+        recoil = recoil.Advance(Tick(1, gun, s_gun));
+        recoil = recoil.Advance(Tick(2, gun, s_gun));
+
+        // One tick of recovery leaves 1 - 4 * (1 / (30 * 0.2 * m))^3 of the 2-degree kick.
+        double scaledRecovery = s_recoil.RecoverySeconds * recoveryAddMultiply;
+        double expected = 2 * (1 - (4 * Math.Pow(1 / (30 * scaledRecovery), 3)));
+        Assert.Equal(expected, Degrees(recoil, WeaponHandlingFields.RecoilPitchField), Tolerance);
+    }
+
+    [Theory]
+    [InlineData("AngledGrip03", 1.0, 0.6)]
+    [InlineData("VerticalGrip03", 0.6, 1.0)]
+    [InlineData("HorizontalGrip01", 0.7, 0.7)]
+    public void Grips_scale_vertical_and_horizontal_recoil(string modName, double verticalAddMultiply, double horizontalAddMultiply)
+    {
+        // Grounded in weapon-mods.json: Angled Grip III (0.6 horiz), Vertical Grip III (0.6 vert), Horizontal Grip (0.7 both).
+        Dictionary<WeaponStat, WeaponStatModifier> stats = new();
+        if (verticalAddMultiply != 1.0)
+        {
+            stats[WeaponStat.VerticalRecoil] = new(0, verticalAddMultiply, 1);
+        }
+
+        if (horizontalAddMultiply != 1.0)
+        {
+            stats[WeaponStat.HorizontalRecoil] = new(0, horizontalAddMultiply, 1);
+        }
+
+        WeaponModDefinition grip = new(modName, 2, new WeaponModifiers(stats, null, null, 0));
+        WeaponRecoil recoil = new WeaponRecoil().Advance(Tick(0, Gun(recoil: s_recoil, mods: [grip]), s_gun) with { Fired = true });
+
+        Assert.Equal(2 * verticalAddMultiply, Degrees(recoil, WeaponHandlingFields.RecoilPitchField), Tolerance);
+        Assert.Equal(-1 * horizontalAddMultiply, Degrees(recoil, WeaponHandlingFields.RecoilYawField), Tolerance);
+    }
+
     private static double Degrees(WeaponRecoil recoil, int field) => Read(recoil.Values(), field, -WeaponHandlingFields.MostRecoil, WeaponHandlingFields.MostRecoil);
 
     private static double CurveTime(WeaponRecoil recoil) => Read(recoil.Values(), WeaponHandlingFields.PitchCurveTimeField, 0, WeaponHandlingFields.MostCurveTime);

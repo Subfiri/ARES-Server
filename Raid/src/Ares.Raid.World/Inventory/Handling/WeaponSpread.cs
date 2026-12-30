@@ -198,7 +198,7 @@ public readonly record struct WeaponSpread()
         double zoomTime = tick.Since(ZoomedAt);
         if (Zoom.Current < Zoom.To)
         {
-            zoomTime *= tick.Apply(WeaponStat.ZoomSpeed, mode.OverridesZoom ? 1 / mode.ZoomDuration : profile.ZoomDuration);
+            zoomTime *= tick.Apply(WeaponStat.ZoomSpeed, mode.OverridesZoom && mode.ZoomDuration > 0 ? 1 / mode.ZoomDuration : profile.ZoomDuration);
         }
 
         next = next with { Zoom = Zoom.At(curves.Zoom.Count == 0 ? 0 : WeightedCurve.Evaluate(curves.Zoom, zoomTime)) };
