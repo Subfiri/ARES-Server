@@ -19,9 +19,14 @@ public sealed class ItemSkinRules(ItemSkinCatalog catalog)
         Catalog.Unlocks.Select(u => u.AssetId).ToArray();
 
     /// <summary>Returns true if the skin is known, the slot is known, the skin is compatible with the slot, and owned.</summary>
-    public bool CanEquip(long slotAssetId, long skinAssetId, IReadOnlySet<long> ownedSkinIds) =>
-        ownedSkinIds.Contains(skinAssetId)
-        && Catalog.IsCompatible(slotAssetId, skinAssetId);
+    public bool CanEquip(long slotAssetId, long skinAssetId, IReadOnlySet<long> ownedSkinIds)
+    {
+        ArgumentNullException.ThrowIfNull(ownedSkinIds);
+        return slotAssetId > 0
+            && skinAssetId > 0
+            && ownedSkinIds.Contains(skinAssetId)
+            && Catalog.IsCompatible(slotAssetId, skinAssetId);
+    }
 
     /// <summary>Resolves the cooked weapon visuals asset path for an equipped skin on a given skinnable weapon tag.</summary>
     public string? ResolveWeaponVisuals(long skinAssetId, string skinnableItemTag) =>
