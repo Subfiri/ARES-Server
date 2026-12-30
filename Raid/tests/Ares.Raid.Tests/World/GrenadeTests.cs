@@ -1021,4 +1021,43 @@ public sealed class GrenadeTests
         session.Raid.Tick(detonatedAt + spec.TetherConfig!.TimeToLiveSeconds + 0.1);
         Assert.Empty(session.Raid.ActiveTethers);
     }
+
+    [Theory]
+    [InlineData("DA_Item_Throwable_Glowstick_Blue", "Glowstick_Blue", -1411069838)]
+    [InlineData("DA_Item_Throwable_Glowstick_Green", "Glowstick_Green", -1318412075)]
+    [InlineData("DA_Item_Throwable_Glowstick_Red", "Glowstick_Red", 1967335777)]
+    [InlineData("DA_Item_Throwable_Glowstick_Yellow", "Glowstick_Yellow", -237588358)]
+    public void Glowsticks_are_supported_thrown_and_stay_lit_without_detonating(string technicalName, string folder, int assetId)
+    {
+        ThrowableDefinition glowstick = new(
+            technicalName,
+            $"/Game/Pioneer/Items/Throwable/{folder}/BP_Item_Throwable_{folder}.BP_Item_Throwable_{folder}_C",
+            assetId,
+            $"/Game/Pioneer/Items/Throwable/{folder}/BP_WItem_Throwable_{folder}.BP_WItem_Throwable_{folder}_C",
+            RemoteTrigger: false,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true);
+
+        Assert.True(WorldGrenades.IsGlowstick(glowstick));
+        Assert.True(WorldGrenades.IsSupported(glowstick));
+        Assert.False(WorldGrenades.IsStandardTimed(glowstick));
+        Assert.False(WorldGrenades.IsImpact(glowstick));
+        Assert.NotNull(HandItemUse.Of(new ItemTraits(assetId) { Throwable = glowstick }));
+
+        List<RaidGrenade> detonated = [];
+        WorldGrenades grenades = new(Floor(), detonated.Add);
+        RaidGrenade thrown = grenades.Throw(s_owner, glowstick, new Vector3D(0, 0, 100), new Vector3D(1, 0, 0), radius: 5, now: 0);
+
+        Assert.False(thrown.DetonateOnImpact);
+        Assert.Equal(double.PositiveInfinity, thrown.FuseSeconds);
+
+        grenades.Tick(30.0);
+
+        Assert.Empty(detonated);
+        Assert.False(thrown.Detonated);
+        Assert.False(thrown.Expired);
+        Assert.True(thrown.Location.X > 0);
+    }
 }
