@@ -12,7 +12,9 @@ internal sealed partial class InventoryRules
     internal PlayerScrappy AfterRaid(PlayerScrappy scrappy, double seconds, bool extracted, long now)
     {
         ScrappyContent content = catalog.Scrappy;
-        if (scrappy.Finds.Sum(find => find.Rounds) >= content.StoredRounds || content.Find(scrappy.Level, seconds, extracted) is not { } found)
+        if (!double.IsFinite(seconds) || seconds < 0
+            || scrappy.Finds.Sum(find => find.Rounds) >= content.StoredRounds
+            || content.Find(scrappy.Level, seconds, extracted) is not { } found)
         {
             return scrappy;
         }
@@ -60,7 +62,7 @@ internal sealed partial class InventoryRules
     private PlayerInventory? Feed(PlayerInventory inventory, long offerId, long times, long now, out string rejection)
     {
         rejection = "scrappy_not_hungry";
-        return inventory.Scrappy is { } scrappy && times <= catalog.Scrappy.FoodQueue - scrappy.Food.Count(food => !food.Eaten)
+        return times > 0 && inventory.Scrappy is { } scrappy && times <= catalog.Scrappy.FoodQueue - scrappy.Food.Count(food => !food.Eaten)
             ? inventory with
             {
                 Scrappy = scrappy with { Food = [.. scrappy.Food, .. Enumerable.Range(0, (int)times).Select(_ => new ScrappyFood(Guid.NewGuid().ToString("D"), offerId, now, Eaten: false))] },
