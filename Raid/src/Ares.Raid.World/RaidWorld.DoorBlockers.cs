@@ -35,13 +35,15 @@ public sealed partial class RaidWorld
     public bool HitDoorBlocker(int index, double damage)
     {
         bool applied = DoorBlockers.Hit(index, damage, WorldSeconds(Clock()));
-        if (applied && index >= 0 && index < DoorBlockers.All.Count)
+        if (!applied || index < 0 || index >= DoorBlockers.All.Count)
         {
-            int door = DoorBlockers.All[index].Door;
-            if (!DoorBlockers.IsBlocked(door) && door >= 0 && door < Doors.Doors.Count)
-            {
-                _ = DoorStates.SetDoorBlocker(door, sealedWithBlocker: false);
-            }
+            return applied;
+        }
+
+        int door = DoorBlockers.All[index].Door;
+        if (!DoorBlockers.IsBlocked(door) && door >= 0 && door < Doors.Doors.Count)
+        {
+            _ = DoorStates.SetDoorBlocker(door, sealedWithBlocker: false);
         }
 
         return applied;
