@@ -91,9 +91,9 @@ public sealed class WorldDoorBlockers
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(owner);
-        if (maxHealth is <= 0)
+        if (maxHealth is { } health && (!double.IsFinite(health) || health <= 0))
         {
-            throw new ArgumentOutOfRangeException(nameof(maxHealth), "Health must be positive when specified.");
+            throw new ArgumentOutOfRangeException(nameof(maxHealth), "Health must be finite and positive when specified.");
         }
 
         if (_byDoor.ContainsKey(door))
@@ -118,7 +118,7 @@ public sealed class WorldDoorBlockers
     public bool Hit(int index, double damage, double world)
     {
         RaidDoorBlocker blocker = _blockers[index];
-        if (!blocker.Active || damage <= 0 || blocker.Health is not { } current)
+        if (!blocker.Active || !double.IsFinite(damage) || damage <= 0 || blocker.Health is not { } current)
         {
             return false;
         }
