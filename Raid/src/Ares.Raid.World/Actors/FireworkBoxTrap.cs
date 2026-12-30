@@ -152,22 +152,29 @@ public sealed class FireworkBoxTraps(Action<FireworkBurstEvent>? onBurst = null)
             throw new ArgumentException("Firework Box must fire at least one rocket.", nameof(cadence));
         }
 
-        if (cadence.FirstRocketDelay < 0)
+        if (!double.IsFinite(cadence.FirstRocketDelay) || cadence.FirstRocketDelay < 0)
         {
-            throw new ArgumentException("FirstRocketDelay cannot be negative.", nameof(cadence));
+            throw new ArgumentException("FirstRocketDelay must be finite and non-negative.", nameof(cadence));
         }
 
-        if (cadence.DelayBetweenRockets < 0)
+        if (!double.IsFinite(cadence.DelayBetweenRockets) || cadence.DelayBetweenRockets < 0)
         {
-            throw new ArgumentException("DelayBetweenRockets cannot be negative.", nameof(cadence));
+            throw new ArgumentException("DelayBetweenRockets must be finite and non-negative.", nameof(cadence));
         }
 
-        if (cadence.SoundPingRadius < 0 || cadence.BurnRadius < 0 || cadence.BurnDamage < 0)
+        if (!double.IsFinite(cadence.SoundPingRadius) || cadence.SoundPingRadius < 0
+            || !double.IsFinite(cadence.BurnRadius) || cadence.BurnRadius < 0
+            || !double.IsFinite(cadence.BurnDamage) || cadence.BurnDamage < 0)
         {
-            throw new ArgumentException("Radii and burn damage cannot be negative.", nameof(cadence));
+            throw new ArgumentException("Radii and burn damage must be finite and non-negative.", nameof(cadence));
         }
 
-        double maxHealth = trap.MaxHealth is { } h and > 0 ? h : 1;
+        if (!double.IsFinite(world))
+        {
+            throw new ArgumentOutOfRangeException(nameof(world), world, "World time must be finite.");
+        }
+
+        double maxHealth = trap.MaxHealth is { } h && double.IsFinite(h) && h > 0 ? h : 1;
         FireworkBoxTrap box = new(_traps.Count, trap, cadence, owner, location, rotation, world, maxHealth);
         _traps.Add(box);
         _live.Add(box.Index);
@@ -214,7 +221,7 @@ public sealed class FireworkBoxTraps(Action<FireworkBurstEvent>? onBurst = null)
     /// <summary>Applies damage to a trap; destroys it if health drops to zero or below.</summary>
     public bool Hit(int index, double damage)
     {
-        if (index < 0 || index >= _traps.Count || damage <= 0)
+        if (index < 0 || index >= _traps.Count || !double.IsFinite(damage) || damage <= 0)
         {
             return false;
         }
