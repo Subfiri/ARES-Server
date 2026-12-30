@@ -187,6 +187,10 @@ internal sealed class PartyMatch(string ticketId, string scenarioName, string? m
 {
     private readonly Lock _lock = new();
     private readonly HashSet<long> _confirmed = [members[0].UserId];
+
+    // Each member's free loadout, or null for their own, the same for every try: a Raid server that answered too late already
+    // holds the ticket with them. Only the reservation attempt in progress uses it.
+    private readonly Dictionary<long, PlayerLoadoutState?> _generated = [];
     private Task<(ServiceReply? Error, Allocation? Allocation)>? _reserving;
     private Allocation? _allocation;
     private long? _cancelledBy;
@@ -352,9 +356,15 @@ internal sealed class PartyMatch(string ticketId, string scenarioName, string? m
             List<PlayerAppearance> appearances = [];
             foreach (MatchMember member in members)
             {
-                PlayerLoadoutState? generated = member.Settings?.IsFreeLoadoutSelected() == true
-                    ? (member.FreeLoadout ?? throw new InvalidOperationException("Free loadout configuration is required when free loadout is selected.")).BuildLoadoutState(time.GetUtcNow(), member.FreeLoadoutRng)
-                    : null;
+                if (!_generated.TryGetValue(member.UserId, out PlayerLoadoutState? generated))
+                {
+                    generated = member.Settings?.IsFreeLoadoutSelected() == true
+                        ? (member.FreeLoadout ?? throw new InvalidOperationException("Free loadout configuration is required when free loadout is selected."))
+                            .BuildLoadoutState(time.GetUtcNow(), member.FreeLoadoutRng)
+                        : null;
+                    _generated.Add(member.UserId, generated);
+                }
+
                 loadouts.Add(member.Inventory.Reserve(ticketId, generated));
                 reserved.Add(member);
                 EmbarkProfile profile = member.Profiles.Create();

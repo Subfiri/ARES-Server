@@ -178,6 +178,21 @@ public sealed partial class PlayerChannels
         }
     }
 
+    /// <summary>
+    /// The power cores aboard the raid's Frigate: those this client has, the breaches this player finished and broke off, the
+    /// winds that stopped, and the shields something happened to in the raid, by their actors; empty in a raid without the ship.
+    /// </summary>
+    public string FrigateCores
+    {
+        get
+        {
+            PlayerFrigateCores own = _families.Of<PlayerFrigateCores>();
+            return _raid.Frigate?.Devices is { } devices
+                ? string.Create(CultureInfo.InvariantCulture, $"ready={own.Ready} breached={own.Breached} cancelled={own.Cancelled} winds=0x{StoppedShipWinds:x} {devices.Describe()}")
+                : "";
+        }
+    }
+
     /// <summary>Loot containers whose actor and search interaction this client has.</summary>
     public int LootReady => _families.Of<PlayerLoot>().Ready;
 
@@ -520,6 +535,9 @@ public sealed partial class PlayerChannels
 
     /// <summary>The same of the wrecks that spawners put on the map; empty in a raid without any.</summary>
     public string CrashedArcs => _raid.CrashedArcs is null ? "" : Wrecks(_families.Of<PlayerCrashedArcs>());
+
+    /// <summary>The same of the loot containers aboard the Frigate; empty in a raid without any.</summary>
+    public string FrigateContainers => _raid.FrigateContainers is null ? "" : Wrecks(_families.Of<PlayerFrigateContainers>());
 
     /// <summary>The same of the ARC Probes that land, with what each is doing now; empty in a raid without any.</summary>
     public string LandedProbes => _raid.LandedProbes is { } probes

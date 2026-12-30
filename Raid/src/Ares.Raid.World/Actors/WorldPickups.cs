@@ -161,6 +161,11 @@ public sealed class WorldPickups
     /// <summary>What happened to the pickups, oldest first, one line each.</summary>
     public IReadOnlyList<string> Events => _events;
 
+    /// <summary>The data asset of an item a player can carry, whether or not one lies in the raid.</summary>
+    /// <param name="item">Usable index of the item.</param>
+    /// <returns>Its static id, for <see cref="ExportBunch"/>.</returns>
+    public ulong DataAsset(ushort item) => _dataAssets[item];
+
     /// <summary>The pickup an interaction target names: the pickup's interaction component or the actor itself.</summary>
     /// <param name="target">Object id.</param>
     /// <returns>The pickup, or null.</returns>
@@ -439,7 +444,7 @@ public sealed class WorldPickups
             .OrderBy(pickup => Distance(pickup.Location, location)).ThenBy(pickup => pickup.Index)];
 
     /// <summary>Exports pickup class defaults and data assets by name; the client loads them.</summary>
-    /// <param name="roots">Ids to export: <see cref="Archetype"/> or a pickup's <see cref="WorldPickup.DataAsset"/>.</param>
+    /// <param name="roots">Ids to export: <see cref="Archetype"/>, a pickup's <see cref="WorldPickup.DataAsset"/> or an item's (<see cref="DataAsset"/>).</param>
     /// <returns>The bunch.</returns>
     public ChannelBunch ExportBunch(IReadOnlyList<ulong> roots) => Bunches.Exports(_exports, roots);
 

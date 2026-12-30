@@ -189,17 +189,24 @@ internal static class BunkerEnemyTable
 internal static class BunkerInteractionReader
 {
     /// <summary>The interaction of the component template <paramref name="template"/>.</summary>
-    /// <exception cref="InvalidDataException">The template does not decode as expected, or is neither pressed nor held.</exception>
-    public static BunkerInteraction Read(MapRuleSources sources, ExportRef template)
+    /// <param name="sources">The packages and script layouts.</param>
+    /// <param name="template">The component template.</param>
+    /// <param name="expected">
+    /// The type a template of its class has when it sets none, if that is not the standard interaction's. Only such a class may go on
+    /// until something ends it; nothing else ARES reads does.
+    /// </param>
+    /// <exception cref="InvalidDataException">The template does not decode as expected, or has a type its device can't have.</exception>
+    public static BunkerInteraction Read(MapRuleSources sources, ExportRef template, StandardInteractionType expected = StandardInteractionDefaults.InteractionType)
     {
         PropertyBag settings = sources.Members(template, ExtractionMembers.InteractionType, ExtractionMembers.HoldDuration, ExtractionMembers.AlignmentTime);
-        StandardInteractionType type = (StandardInteractionType)settings.Get(ExtractionMembers.InteractionType, (byte)StandardInteractionDefaults.InteractionType);
-        if (type is not (StandardInteractionType.Press or StandardInteractionType.Hold))
+        StandardInteractionType type = (StandardInteractionType)settings.Get(ExtractionMembers.InteractionType, (byte)expected);
+        if (type != expected && type is not (StandardInteractionType.Press or StandardInteractionType.Hold))
         {
             throw new InvalidDataException($"{template.Path} is a {type} interaction");
         }
 
-        double hold = settings.Contains(ExtractionMembers.HoldDuration) ? LootNumbers.Single(settings.Get<float>(ExtractionMembers.HoldDuration)) : StandardInteractionDefaults.HoldSeconds;
+        double hold = type == StandardInteractionType.Continuous ? 0
+            : settings.Contains(ExtractionMembers.HoldDuration) ? LootNumbers.Single(settings.Get<float>(ExtractionMembers.HoldDuration)) : StandardInteractionDefaults.HoldSeconds;
         double alignment = settings.Contains(ExtractionMembers.AlignmentTime)
             ? LootNumbers.Single(settings.Get<float>(ExtractionMembers.AlignmentTime))
             : InteractionMovementParameters.DefaultAlignmentSeconds;

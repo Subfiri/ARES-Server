@@ -495,13 +495,18 @@ public sealed partial class RaidWeapons
             values.Add(new PendulumIntegerValue(countField, Signed((Belt(node.Item)?.Amount ?? 0) + taken)));
         }
 
+        ulong invalid = node.InvalidFrom <= frame ? 1UL << QuickItemNodes.InvalidBit : 0;
         if (node.Uses.LastOrDefault(use => use.Start <= frame) is { } latest)
         {
             Add(layout.UseStartTimeField, Time(latest.Start));
             Add(layout.LastUseStateField, (ulong)LastItemUseState.PrimaryUse);
-            Add(layout.UseBitsField, latest.Running(frame)
+            Add(layout.UseBitsField, invalid | (latest.Running(frame)
                 ? (1UL << QuickItemNodes.ItemBeingUsedBit) | (latest.CostPaidAt <= frame ? 1UL << QuickItemNodes.SwitchOnCostPaidBit : 0)
-                : 0);
+                : 0));
+        }
+        else if (invalid != 0)
+        {
+            Add(layout.UseBitsField, invalid);
         }
 
         if (node.Uses.LastOrDefault(use => use.NodeEnd <= frame) is { } last)

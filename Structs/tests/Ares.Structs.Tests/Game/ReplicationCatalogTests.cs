@@ -1,6 +1,8 @@
+using System.Numerics;
 using System.Reflection;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.Scripts;
 using Ares.Structs.Net.Replication;
 
 namespace Ares.Structs.Tests.Game;
@@ -12,9 +14,9 @@ public sealed class ReplicationCatalogTests
     [Fact]
     public void Catalog_holds_every_class_and_property()
     {
-        // 259 classes with replication data plus the package, world and level classes.
-        Assert.Equal(262, Catalog.Classes.Count);
-        Assert.Equal(1988, Catalog.Properties.Count);
+        // 261 classes with replication data plus the package, world and level classes.
+        Assert.Equal(265, Catalog.Classes.Count);
+        Assert.Equal(1996, Catalog.Properties.Count);
         Assert.Equal(30, Catalog.ReferenceClasses.Count);
     }
 
@@ -57,6 +59,16 @@ public sealed class ReplicationCatalogTests
             (PropertyNames.LastStateChangeTime, 7),
         ];
         Assert.All(handles, expected => Assert.Equal(expected.Handle, signal.Command(expected.Path).Handle));
+    }
+
+    [Fact]
+    public void The_actor_that_opens_the_clouds_replicates_when_it_opened_them_and_which_way_after_its_parents_members()
+    {
+        PropertyLayout opening = new(Catalog, ClassPaths.ReplicatedCloudDispersionActor);
+        int last = opening.Command(PropertyNames.StartTimestamp).Handle;
+        Assert.Equal(last + 1, opening.Command(PropertyNames.GrowthFrame).Handle);
+        Assert.Equal(Catalog.Records(ClassPaths.EmbarkActor).Count + 2, Catalog.Records(ClassPaths.ReplicatedCloudDispersionActor).Count);
+        Assert.Equal("float", Catalog.Properties[$"{ClassPaths.ReplicatedCloudDispersionActor}.{PropertyNames.StartTimestamp}"].CppType);
     }
 
     [Fact]
@@ -166,6 +178,58 @@ public sealed class ReplicationCatalogTests
     }
 
     [Fact]
+    public void Script_structs_hold_the_members_the_scripts_declare()
+    {
+        PropertyDefinition[] structs =
+        [
+            .. Catalog.Properties.Values.Where(property => property is { Kind: PropertyKind.StructProperty, Children.Count: > 0, TypePath: { } path } && path.StartsWith(ScriptTypeSchemas.ScriptPackage, StringComparison.Ordinal))
+                .DistinctBy(property => property.TypePath),
+        ];
+
+        Assert.NotEmpty(structs);
+        Assert.All(structs, property => Assert.Equal(
+            ScriptTypes.ByName["F" + property.TypePath![ScriptTypeSchemas.ScriptPackage.Length..]].Members.Select(member => member.Name),
+            property.Children.Select(Catalog.Property).OrderBy(member => member.LayoutIndex).Select(member => member.Name),
+            StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Script_classes_and_structs_replicate_what_the_scripts_declare()
+    {
+        Dictionary<string, string[]> catalog = Catalog.Classes.Values.Where(schema => InScripts(schema.Path)).ToDictionary(schema => schema.Path, schema => (string[])
+        [
+            .. schema.OwnProperties.Select(Catalog.Property).Select(Declaration),
+            .. schema.Functions.Select(function => $"{function.Name}({string.Join(", ", function.Parameters.Select(Catalog.Property).Select(TypeOf))})"),
+        ]);
+        foreach (PropertyDefinition property in Catalog.Properties.Values)
+        {
+            if (property is { Kind: PropertyKind.StructProperty, Children.Count: > 0, TypePath: { } path } && InScripts(path))
+            {
+                catalog[path] = [.. property.Children.Select(Catalog.Property).OrderBy(member => member.LayoutIndex).Select(Declaration)];
+            }
+        }
+
+        Assert.Equal(DeclaredReplication.ByPath.Keys.Order(StringComparer.Ordinal), catalog.Keys.Order(StringComparer.Ordinal));
+        Assert.All(DeclaredReplication.ByPath, declared => Assert.Equal(declared.Value, catalog[declared.Key], StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Known_script_enums_have_the_names_and_width_the_scripts_declare()
+    {
+        EnumDefinition[] enums = [.. typeof(KnownEnums).GetProperties().Select(property => property.GetValue(null)).OfType<EnumDefinition>().Where(known => InScripts(known.Path))];
+
+        Assert.NotEmpty(enums);
+        Assert.All(enums, known =>
+        {
+            ScriptEnumDefinition declared = ScriptTypes.Enums[known.Path[ScriptTypeSchemas.ScriptPackage.Length..]];
+            Assert.Equal(declared.Values.Zip(declared.Names).OrderBy(entry => entry.First).Select(entry => entry.Second), known.Names, StringComparer.OrdinalIgnoreCase);
+
+            // A script enum gets one more value after its largest; both decide the width.
+            Assert.Equal(BitOperations.Log2((uint)declared.Values.Max() + 1), BitOperations.Log2((uint)known.MaxValue));
+        });
+    }
+
+    [Fact]
     public void Known_enums_are_used_by_replicated_properties()
     {
         Assert.Equal(KnownEnums.NetRole.Path, Catalog.Property("/Script/Engine.Actor.Role").TypePath);
@@ -181,4 +245,33 @@ public sealed class ReplicationCatalogTests
         Assert.Throws<KeyNotFoundException>(() => Catalog.Property("/Script/Missing.Class.Value"));
         Assert.Throws<KeyNotFoundException>(() => Catalog.IsA("/Script/Missing.Class", ClassPaths.Object));
     }
+
+    private static bool InScripts(string path) => path.StartsWith(ScriptTypeSchemas.ScriptPackage, StringComparison.Ordinal);
+
+    private static string Declaration(PropertyDefinition property) => $"{property.Name} {TypeOf(property)}";
+
+    // The type of a property as DeclaredReplication names it.
+    private static string TypeOf(PropertyDefinition property) => property.Kind switch
+    {
+        PropertyKind.BoolProperty => "bool",
+        PropertyKind.Int8Property => "int8",
+        PropertyKind.Int16Property => "int16",
+        PropertyKind.IntProperty => "int32",
+        PropertyKind.Int64Property => "int64",
+        PropertyKind.UInt16Property => "uint16",
+        PropertyKind.UInt32Property => "uint32",
+        PropertyKind.UInt64Property => "uint64",
+        PropertyKind.FloatProperty => "float",
+        PropertyKind.DoubleProperty => "double",
+        PropertyKind.NameProperty => "name",
+        PropertyKind.StrProperty => "string",
+        PropertyKind.TextProperty => "text",
+        PropertyKind.SoftObjectProperty => "soft",
+        PropertyKind.ByteProperty when property.TypePath is null => "uint8",
+        PropertyKind.ByteProperty or PropertyKind.EnumProperty => "enum:" + property.TypePath![(property.TypePath!.LastIndexOf('.') + 1)..],
+        PropertyKind.StructProperty => "struct:" + property.CppType,
+        PropertyKind.ArrayProperty => $"array<{TypeOf(Catalog.Property(property.Inner!))}>",
+        PropertyKind.MapProperty => $"map<{TypeOf(Catalog.Property(property.MapKey!))},{TypeOf(Catalog.Property(property.MapValue!))}>",
+        _ => "object",
+    };
 }

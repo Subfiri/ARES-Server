@@ -100,6 +100,16 @@ public sealed class WorldPlacedZiplines(int most)
         }
     }
 
+    /// <summary>Takes away those of which an anchor stands in an area.</summary>
+    /// <param name="within">Whether a place is in it.</param>
+    public void Clear(Func<Vector3D, bool> within)
+    {
+        foreach (int index in (int[])[.. _live.Where(index => within(_ziplines[index].Place.Span.Start.Location) || within(_ziplines[index].Place.Span.End.Location))])
+        {
+            Remove(index);
+        }
+    }
+
     private void Remove(int index)
     {
         _ziplines[index] = _ziplines[index] with { Phase = PlacedZiplinePhase.Removed };

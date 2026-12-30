@@ -7,6 +7,7 @@ using Ares.Raid.World.Collision;
 using Ares.Raid.World.Inventory;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.Tests.World;
 
@@ -25,7 +26,10 @@ public sealed class WorldBarricadesTests
         new DeployPlacementRules(500, AlignWithAim: true, MostSlope: Barricades.MostSlope, GroundTrace: 350),
         new BarricadeFit(370, 100, new LocalBox(new Vector3D(0, 0, 200), new Vector3D(80, 160, 200)), new LocalBox(new Vector3D(0, 0, -10), new Vector3D(40, 300, 200)),
             [new Vector3D(8, -157, 16), new Vector3D(8, 156, 16)]),
-        500, true, 0.1);
+        500, true, 0.1)
+    {
+        Fold = new BarricadeFold(new BunkerInteraction(StandardInteractionType.Hold, 5, 0.5, null), new Vector3D(0, 0, 200), 1, 1, "DA_Item_Barricade", 1),
+    };
 
     [Fact]
     public void A_barricade_is_put_up_by_holding_the_button()
@@ -132,6 +136,107 @@ public sealed class WorldBarricadesTests
     {
         Assert.Equal([0, 5], ((int[])[0, 5]).Select(index => BarricadeBunches.IndexOf(BarricadeBunches.Guid(index))));
         Assert.All((ulong[])[0, BarricadeBunches.Guid(0) + 2, MineBunches.Guid(0)], guid => Assert.Null(BarricadeBunches.IndexOf(guid)));
+        Assert.Equal([0, 5], ((int[])[0, 5]).Select(index => BarricadeBunches.IndexOfInteraction(BarricadeBunches.FoldInteraction(index))));
+        Assert.All((ulong[])[0, 4, BarricadeBunches.Guid(0), BarricadeBunches.Guid(1), MineBunches.DisarmInteraction(0)], guid => Assert.Null(BarricadeBunches.IndexOfInteraction(guid)));
+    }
+
+    [Fact]
+    public void A_raider_dismantles_it_and_the_way_is_free_once_it_has_folded_up()
+    {
+        CollisionWorld world = World();
+        WorldBarricades barricades = new(world, 4, (_, _) => false);
+        Vector3D middle = new(1000, 2000, 100);
+        int index = barricades.Place(s_owner, Definition, new DeployPlacement(middle with { Z = 0 }, default), 0).Index;
+        Assert.False(barricades.Hold(index, 1, 0.5));
+        Assert.False(barricades.Hold(index + 1, 1, 0.5));
+        Assert.Empty(barricades.Advance(1));
+
+        Assert.True(barricades.Hold(index, 3, 1));
+        Assert.False(barricades.Hold(index, 1, 1));
+        Assert.Empty(barricades.Advance(6.4));
+        Assert.Equal((CurrentInteractionState.Ongoing, 3), (barricades.All[index].Interaction, barricades.All[index].Hold?.Player));
+
+        Assert.Empty(barricades.Advance(6.5));
+        Assert.Equal((CurrentInteractionState.SuccessDisabled, 3), (barricades.All[index].Interaction, barricades.All[index].Folding?.By));
+        Assert.False(barricades.Hold(index, 1, 6.6));
+        Assert.Empty(barricades.Advance(7.4));
+        Assert.True(ArrivalCollisionTests.Blocked(world, middle));
+
+        Assert.Equal(index, Assert.Single(barricades.Advance(7.5)).Index);
+        Assert.Equal((BarricadePhase.Dismantled, true), (barricades.All[index].Phase, barricades.All[index].Gone));
+        Assert.False(ArrivalCollisionTests.Blocked(world, middle));
+        Assert.Empty(barricades.Live);
+        Assert.Empty(barricades.Advance(8));
+    }
+
+    [Fact]
+    public void Who_lets_go_starts_anew()
+    {
+        WorldBarricades barricades = new(null, 4, (_, _) => false);
+        int index = Unfolded(barricades);
+        Assert.True(barricades.Hold(index, 3, 1));
+        barricades.Release(1);
+        Assert.Equal(CurrentInteractionState.Ongoing, barricades.All[index].Interaction);
+        barricades.Release(3);
+        Assert.True(barricades.Hold(index, 1, 5));
+
+        Assert.Empty(barricades.Advance(10.4));
+        Assert.Null(barricades.All[index].Folding);
+        Assert.Empty(barricades.Advance(10.5));
+        Assert.Equal(1, barricades.All[index].Folding?.By);
+    }
+
+    [Fact]
+    public void One_that_breaks_or_makes_room_for_another_is_not_dismantled()
+    {
+        WorldBarricades barricades = new(null, 2, (_, _) => false);
+        int broken = Unfolded(barricades);
+        int removed = Unfolded(barricades);
+        Assert.True(barricades.Hold(broken, 1, 1));
+        Assert.True(barricades.Hurt(broken, 500, null, 2));
+        Assert.Equal((CurrentInteractionState.Disabled, null), (barricades.All[broken].Interaction, barricades.All[broken].Hold));
+        Assert.Empty(barricades.Advance(2.1));
+
+        Assert.True(barricades.Hold(removed, 1, 3));
+        _ = Unfolded(barricades);
+        _ = Unfolded(barricades);
+        Assert.Empty(barricades.Advance(20));
+        Assert.Equal([BarricadePhase.Broken, BarricadePhase.Removed], barricades.All.Take(2).Select(barricade => barricade.Phase));
+        Assert.All(barricades.All.Take(2), barricade => Assert.Null(barricade.Hold));
+    }
+
+    /// <summary>It stands until it has folded up, so it can still break. What comes first counts.</summary>
+    [Theory]
+    [InlineData(7, BarricadePhase.Broken)]
+    [InlineData(7.45, BarricadePhase.Dismantled)]
+    public void One_that_folds_up_can_still_break(double shotAt, BarricadePhase end)
+    {
+        WorldBarricades barricades = new(null, 4, (_, _) => false);
+        int index = Unfolded(barricades);
+        Assert.True(barricades.Hold(index, 1, 1));
+        _ = barricades.Advance(6.5);
+        Assert.True(barricades.Hurt(index, 500, null, shotAt));
+
+        RaidBarricade[] dismantled = [.. ((double[])[7.2, 7.5, 8]).SelectMany(barricades.Advance)];
+        Assert.Equal((end, end == BarricadePhase.Dismantled ? 1 : 0), (barricades.All[index].Phase, dismantled.Length));
+    }
+
+    /// <summary>Game data from before this was read still works.</summary>
+    [Fact]
+    public void Without_what_the_game_says_about_it_nobody_dismantles_it()
+    {
+        WorldBarricades barricades = new(null, 4, (_, _) => false);
+        int index = barricades.Place(s_owner, Definition with { Fold = null }, default, 0).Index;
+        Assert.Empty(barricades.Advance(10));
+        Assert.False(barricades.Hold(index, 1, 10));
+    }
+
+    // A barricade that was put up at 0 and has unfolded by 1.
+    private static int Unfolded(WorldBarricades barricades)
+    {
+        int index = barricades.Place(s_owner, Definition, default, 0).Index;
+        Assert.Empty(barricades.Advance(1));
+        return index;
     }
 
     // A floor, and the shapes of a barricade.

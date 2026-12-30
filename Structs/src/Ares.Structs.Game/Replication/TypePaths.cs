@@ -86,6 +86,8 @@ public static class ClassPaths
     public const string FlashFreezeArea = "/Script/Angelscript.FlashFreezeArea";
     public const string Frigate = "/Script/Angelscript.Frigate";
     public const string FrigatePose = "/Script/Angelscript.FrigatePose";
+    public const string FrigatePowerCore = "/Script/Angelscript.FrigatePowerCore";
+    public const string FrigateRelay = "/Script/Angelscript.FrigateRelay";
     public const string FrigateRoundManager = "/Script/Angelscript.FrigateRoundManager";
     public const string GadgetItem = "/Script/Angelscript.GadgetItem";
     public const string GameModeAnnouncementComponent = "/Script/Angelscript.GameModeAnnouncementComponent";
@@ -175,6 +177,7 @@ public static class ClassPaths
     public const string ProjectileDeflectService = "/Script/Angelscript.ProjectileDeflectService";
     public const string RemoteEffectPlayerProxy = "/Script/Angelscript.RemoteEffectPlayerProxy";
     public const string RepairInteractionComponent = "/Script/Angelscript.RepairInteractionComponent";
+    public const string ReplicatedCloudDispersionActor = "/Script/Angelscript.ReplicatedCloudDispersionActor";
     public const string ReplicatedMultiSphereDamageActor = "/Script/Angelscript.ReplicatedMultiSphereDamageActor";
     public const string SalvageExtractionMultiProbeContainer = "/Script/Angelscript.SalvageExtractionMultiProbeContainer";
     public const string SalvageExtractionPoint = "/Script/Angelscript.SalvageExtractionPoint";

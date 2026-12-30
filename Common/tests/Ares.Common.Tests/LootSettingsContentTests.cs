@@ -35,7 +35,7 @@ public sealed class LootSettingsContentTests : IDisposable
         GameDataSet data = SyntheticGameData.Create();
         Assert.All(data.Maps, map => Assert.Equal((null, null), (map.Husks, map.SupplyDepots)));
         Assert.Subset(LootTags.OfContainers(data).ToHashSet(StringComparer.Ordinal),
-            HuskClasses.LootTypes.Concat(CrashedArcClasses.LootTypes).Append(SupplyDepotClasses.LootType).ToHashSet(StringComparer.Ordinal));
+            HuskClasses.LootTypes.Concat(CrashedArcClasses.LootTypes).Concat(FrigateContainerClasses.LootTypes).Append(SupplyDepotClasses.LootType).ToHashSet(StringComparer.Ordinal));
     }
 
     [RealDataFact]

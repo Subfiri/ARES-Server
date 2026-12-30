@@ -27,7 +27,7 @@ internal sealed class DoorReader
     private const int MaxClassDepth = 32;
     private const string LevelPrefix = "PersistentLevel.";
     private const int PlaceDigits = 4;
-    private const int SecondsDigits = 4;
+    internal const int SecondsDigits = 4;
 
     private static readonly string[] s_flags = [.. DoorStartFlagMembers.Defaults.Select(flag => flag.Member)];
 
@@ -88,7 +88,7 @@ internal sealed class DoorReader
             bool opensForGood;
             try
             {
-                stopsClosing = package.Child(actor.Index, DoorClasses.StopClosingComponent) is { } trigger ? Stop(package, trigger) : null;
+                stopsClosing = package.Child(actor.Index, DoorClasses.StopClosingComponent) is { } trigger ? Stop(_components, package, trigger) : null;
                 seconds = DoorPartReader.MoveSeconds(_sources, package, actor);
                 places = ButtonPlaces(package, actor, holds);
                 held = holds ? Held(package, actor) : null;
@@ -165,11 +165,14 @@ internal sealed class DoorReader
     }
 
     /// <summary>The box <paramref name="trigger"/> that keeps a door from closing, and who touches it.</summary>
+    /// <param name="components">What resolves components.</param>
+    /// <param name="package">The door's package.</param>
+    /// <param name="trigger">The box's component.</param>
     /// <exception cref="InvalidDataException">The box does not decode, or its collision profile is another one.</exception>
-    private DoorStop Stop(CookedPackage package, ZenExport trigger)
+    public static DoorStop Stop(ComponentReader components, CookedPackage package, ZenExport trigger)
     {
-        string? profile = _components.Collision(package, trigger).ProfileName;
-        return new DoorStop(TriggerBoxReader.Read(_components, package, trigger), profile switch
+        string? profile = components.Collision(package, trigger).ProfileName;
+        return new DoorStop(TriggerBoxReader.Read(components, package, trigger), profile switch
         {
             DoorClasses.PlayersAndArcsProfile => true,
             DoorClasses.PlayersProfile => false,
@@ -240,6 +243,18 @@ internal sealed class DoorReader
         return area.SubPath.StartsWith(LevelPrefix, StringComparison.Ordinal) && area.SubPath.IndexOf('.', LevelPrefix.Length) < 0
             ? (area.PackageName, area.SubPath[LevelPrefix.Length..])
             : throw new InvalidDataException($"The exploit prevention area {area.Path} is not an actor of a level");
+    }
+
+    /// <summary>The state a door starts in.</summary>
+    /// <param name="sources">What the level refers to.</param>
+    /// <param name="door">The placed door.</param>
+    /// <returns>The state.</returns>
+    /// <exception cref="InvalidDataException">The door does not decode.</exception>
+    public static DoorState StartState(MapRuleSources sources, ExportRef door)
+    {
+        IReadOnlyDictionary<string, bool> flags = sources.Flags(door, s_flags);
+        return DoorState.Start(Flag(flags, DoorStartFlagMembers.StartAsOpened), Flag(flags, DoorStartFlagMembers.StartAsSealed), Flag(flags, DoorStartFlagMembers.StartAsLocked),
+            Flag(flags, DoorStartFlagMembers.StartAsPowered));
     }
 
     private static bool Flag(IReadOnlyDictionary<string, bool> flags, string name) => flags.GetValueOrDefault(name, s_defaults[name]);

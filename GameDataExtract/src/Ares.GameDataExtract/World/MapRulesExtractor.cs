@@ -121,6 +121,7 @@ internal static class MapRulesExtractor
         IndoorVolumeReader indoor = new(packages, components);
         StormPointReader storms = new(sources, scenes);
         FrigateReader frigate = new(sources, scenes);
+        SkyReader skies = new(sources, dataLayers);
         HiddenBunkerReader bunker = new(sources, components);
         PowerCircuitReader circuits = new(sources, scenes);
         MovableBridgeReader bridges = new(sources, scenes);
@@ -165,6 +166,7 @@ internal static class MapRulesExtractor
             indoor.ReadLevel(cell, package);
             storms.ReadLevel(cell, package);
             frigate.ReadLevel(cell, package);
+            skies.ReadLevel(cell, package);
             bunker.ReadLevel(cell, package);
             circuits.ReadLevel(cell, package);
             bridges.ReadLevel(cell, package);
@@ -231,7 +233,7 @@ internal static class MapRulesExtractor
             questPlaces.PhotoTargets(),
             landings.Build(),
             [.. rounds.Select(round => RoundReader.Read(sources, round))],
-            LightingReader.Scenarios(sources, lighting),
+            LightingReader.Scenarios(sources, lighting, skies.Build()),
             LightingReader.Groups(sources, roundLighting),
             extraction.Build(),
             hatches.Build(),

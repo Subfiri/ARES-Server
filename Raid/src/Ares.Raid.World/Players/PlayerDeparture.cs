@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using Ares.Raid.Transport;
 using Ares.Raid.World.Actors;
@@ -7,6 +8,7 @@ using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Net.GameplayTags;
+using Ares.Structs.Net.Session;
 
 namespace Ares.Raid.World.Players;
 
@@ -26,12 +28,14 @@ internal sealed class PlayerDeparture
     private const int MostWaiting = 36;
 
     // This player's departure (the extraction point's index, hatch or probe and its index, or operator, and the server world time
-    // they left), or the server world time of their defeat; whether an operator asked for an extraction, the export naming
-    // the controller's end-of-round component, and the server world times of each end-of-round step.
+    // they left), or the server world time of their defeat; whether an operator asked for an extraction, the inventory at the end
+    // of the round, the exports naming the controller's end-of-round component and the inventory's assets, and the server world
+    // times of each end-of-round step.
     private (string Exit, double At)? _departure;
     private double? _defeatAt;
     private bool _requested;
-    private ReliableKey? _endOfRoundExport;
+    private EndOfRoundInventory? _inventory;
+    private ImmutableArray<ReliableKey> _endOfRoundExports = [];
     private double? _transitionAt;
     private double? _readyAt;
     private double? _endAt;
@@ -114,7 +118,7 @@ internal sealed class PlayerDeparture
 
                 _defeatAt = at;
                 player.ReleaseLoot();
-                _endOfRoundExport = sender.Queue(Bunches.Exports(raid.State.EndOfRoundExports(player.Player), [player.Player.EndOfRound]));
+                PrepareInventory(player, sender);
                 LogLife(player, PlayerLifeLog.EndOfRoundComponentSent, at);
                 return;
             }
@@ -141,14 +145,14 @@ internal sealed class PlayerDeparture
                 : probe is not null ? raid.GameData.Map.MultiProbeModel!.ExtractionType
                 : point?.Model.ExtractionType ?? ScriptWiring.ElevatorExtractionType;
             player.QueueControllerCall(sender, FunctionNames.ClientNotifyExtracted, new Dictionary<string, object?> { [PropertyNames.ExtractionType] = new GameplayTag(type) });
-            _endOfRoundExport = sender.Queue(Bunches.Exports(raid.State.EndOfRoundExports(player.Player), [player.Player.EndOfRound]));
+            PrepareInventory(player, sender);
             return;
         }
 
         bool won = _defeatAt is null;
         if (_transitionAt is null)
         {
-            if (_endOfRoundExport is { } export && sender.Pending(export))
+            if (_endOfRoundExports.Any(sender.Pending))
             {
                 return;
             }
@@ -263,12 +267,25 @@ internal sealed class PlayerDeparture
         _journeyComplete = true;
     }
 
-    // The extraction's end-of-round data once the client has the end-of-round component: quest progress, the experience
-    // earned, no reconnect, the transition.
-    private static void ServiceExtraction(IPlayerChannelsContext player, ReliableSender sender)
+    // Settles the inventory at the end of the round and names what the calls that follow need: the controller's end-of-round
+    // component, and the assets of the inventory.
+    private void PrepareInventory(IPlayerChannelsContext player, ReliableSender sender)
     {
-        RaidWorld raid = player.Raid;
-        sender.Queue(Bunches.Actor(ChannelLayout.Controller, raid.State.EndOfRoundCall(player.Player, FunctionNames.ClientFinalizeQuestProgress,
+        _inventory = EndOfRoundInventory.Of(player.Raid, player.Member);
+        ChannelBunch component = Bunches.Exports(player.Raid.State.EndOfRoundExports(player.Player), [player.Player.EndOfRound]);
+        _endOfRoundExports = [.. _inventory.Exports().Prepend(component).Select(sender.Queue)];
+    }
+
+    private void QueueInventory(IPlayerChannelsContext player, ReliableSender sender) =>
+        sender.Queue(Bunches.Actor(ChannelLayout.Controller, player.Raid.State.EndOfRoundCall(player.Player, FunctionNames.ClientFinalizeInventory,
+            new Dictionary<string, object?> { [PropertyNames.InData] = _inventory!.Data }, _inventory.Objects).Write));
+
+    // The extraction's end-of-round data once the client has the end-of-round component: the inventory (what the player brought and
+    // what they bring home), quest progress, the experience earned, no reconnect, the transition.
+    private void ServiceExtraction(IPlayerChannelsContext player, ReliableSender sender)
+    {
+        QueueInventory(player, sender);
+        sender.Queue(Bunches.Actor(ChannelLayout.Controller, player.Raid.State.EndOfRoundCall(player.Player, FunctionNames.ClientFinalizeQuestProgress,
             new Dictionary<string, object?> { [PropertyNames.PlayerWon] = true }).Write));
         QueueExperience(player, sender);
         player.QueueControllerCall(sender, FunctionNames.ClientClearReconnectData, []);
@@ -276,16 +293,14 @@ internal sealed class PlayerDeparture
     }
 
     // The defeat's end of round once the client has the end-of-round component, in the order the game sends it: the
-    // inventory as the client's end-of-round screen reads it (left at its defaults: neither loadout is sent) and the lost
-    // quest progress, the experience earned, no reconnect (unreliably), the lost transition; then the character's defeat (no
-    // inventory, defeated, no weight, no shield capacity), and the player state's defeat with the round
-    // finished. No extraction is announced, and the character stays in the raid as the player's body.
-    private static void ServiceDefeat(IPlayerChannelsContext player, ReliableSender sender, double at)
+    // inventory (what the player brought and what they keep) and the lost quest progress, the experience earned, no reconnect
+    // (unreliably), the lost transition; then the character's defeat (no inventory, defeated, no weight, no shield capacity), and
+    // the player state's defeat with the round finished. No extraction is announced, and the character stays in the raid as the
+    // player's body.
+    private void ServiceDefeat(IPlayerChannelsContext player, ReliableSender sender, double at)
     {
-        RaidWorld raid = player.Raid;
-        WorldState state = raid.State;
-        sender.Queue(Bunches.Actor(ChannelLayout.Controller, state.EndOfRoundCall(player.Player, FunctionNames.ClientFinalizeInventory,
-            new Dictionary<string, object?> { [PropertyNames.InData] = null }).Write));
+        WorldState state = player.Raid.State;
+        QueueInventory(player, sender);
         LogLife(player, FunctionNames.ClientFinalizeInventory, at);
         sender.Queue(Bunches.Actor(ChannelLayout.Controller, state.EndOfRoundCall(player.Player, FunctionNames.ClientFinalizeQuestProgress,
             new Dictionary<string, object?> { [PropertyNames.PlayerWon] = false }).Write));

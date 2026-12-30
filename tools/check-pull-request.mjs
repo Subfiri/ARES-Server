@@ -58,8 +58,9 @@ const trimmedLines = text => text.split(/\r\n|\r|\n/).map(line => line.trim());
 // People write "## Tests:" or "**fix**" too.
 const plain = text => text.replace(/[*_]/g, "").replaceAll("’", "'").trim().replace(/[\s:#]+$/, "").toLowerCase();
 const headingOf = line => /^#{1,6}\s/.test(line) ? plain(line.replace(/^#+/, "")) : undefined;
+// The template's boxes are no list, as GitHub counts those of a list as open tasks. Older descriptions have them in one.
 const boxOf = line => {
-    const box = /^[-*+] \[([ x])\] (.*)$/i.exec(line);
+    const box = /^(?:[-*+] )?\[([ x])\] (.*)$/i.exec(line);
     return box && { ticked: box[1] !== " ", label: plain(box[2]) };
 };
 /** The template's headings, each with the labels of its boxes. */

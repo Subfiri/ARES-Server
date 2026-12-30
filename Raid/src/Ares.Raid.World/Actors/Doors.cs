@@ -535,6 +535,17 @@ public sealed class DoorStates
         return true;
     }
 
+    /// <summary>Starts opening a closed door, or closing an open one, by its own sensor, which works without power as well; ignored while it moves.</summary>
+    /// <param name="index">Door index.</param>
+    /// <param name="now">Current time in seconds.</param>
+    public void Turn(int index, double now)
+    {
+        if (Get(index).Until is null)
+        {
+            Move(index, now);
+        }
+    }
+
     /// <summary>A player starts to hold a button of a door that is held open; ignored unless the door is closed and nobody else holds it.</summary>
     /// <param name="index">Door index.</param>
     /// <param name="player">User id of the player.</param>
@@ -919,10 +930,6 @@ public sealed class DoorStates
     private bool IsBarrier(int index) => _placements[index].MetroTag is not null;
 
     // What the door script applies at BeginPlay from the placed door's start flags.
-    private static DoorState StartState(DoorPlacement placement) => new(
-        placement.StartAsOpened ? DoorOpenState.Open : DoorOpenState.Closed,
-        placement.StartAsSealed ? DoorSealState.Sealed : DoorSealState.Unsealed,
-        placement.StartAsLocked ? DoorLockState.Locked : DoorLockState.Unlocked,
-        placement.StartAsPowered ? DoorPowerState.Powered : DoorPowerState.Unpowered,
-        DoorSwingDirection.Forward);
+    private static DoorState StartState(DoorPlacement placement) =>
+        DoorState.Start(placement.StartAsOpened, placement.StartAsSealed, placement.StartAsLocked, placement.StartAsPowered);
 }

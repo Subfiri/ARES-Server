@@ -6,6 +6,7 @@ using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Loot;
+using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
@@ -307,6 +308,25 @@ public sealed partial class ArcWreckLootTests
         scene.RunUntil(() => first.Member.Inventory.OpenLoot is not null, 2);
     }
 
+    /// <summary>The client walks the character to the place it is told, and closes the wreck when that takes it out of reach.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_client_is_told_to_search_at_the_part_itself_wherever_the_player_stands(bool turret)
+    {
+        Scene scene = new(turret ? Arcs.Turret : Arcs.Wasp) { Beside = 0, Offset = new Vector3D(120, 40, 0) };
+        scene.Run(5);
+        scene.Press(scene.First);
+        scene.RunUntil(() => scene.First.Member.Inventory.OpenLoot is not null, 2);
+        scene.Run(3);
+
+        Assert.NotNull(scene.First.Member.Inventory.OpenLoot);
+        PawnInteraction searched = scene.First.Member.Motion!.Interaction!.Value;
+        Assert.Equal(scene.Arc.FrameInteraction, searched.Current);
+        Vector3D middle = turret ? TurretArc.Class.Pieces.Single(piece => piece.PartId == TurretArc.ArmPartId).Body!.Center : Arcs.Wasp.WreckBody?.Center ?? default(Vector3D);
+        Assert.Equal(middle, searched.Location);
+    }
+
     [Fact]
     public void A_pop_s_wreck_is_searched_by_the_part_its_class_names()
     {
@@ -421,6 +441,7 @@ public sealed partial class ArcWreckLootTests
         Vector3D[] places = [.. Enumerable.Range(0, WorldArcs.SearchedParts(scene.Arc)).Select(index => scene.Arcs.WreckLocation(scene.Arc, index))];
         Vector3D middle = scene.Arcs.Pose(scene.Arc).Location;
         Assert.All(places, place => Assert.InRange(ArcRoutes.Distance(place, middle), 0, 500));
+        Assert.All(places, (_, index) => Assert.Null(scene.Arcs.WreckSearchPoint(scene.Arc, index)));
 
         // Every prompt has a place of its own.
         Assert.All(places, (place, index) => Assert.All(places[..index], other => Assert.True(ArcRoutes.Distance(place, other) > 20)));

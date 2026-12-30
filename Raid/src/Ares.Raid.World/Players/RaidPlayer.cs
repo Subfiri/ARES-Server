@@ -4,11 +4,13 @@ using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Quests;
 using Ares.Common.Game.Skills;
 using Ares.Raid.World.Actors;
+using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Healing;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Journeys;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Quests;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Inventory;
@@ -31,6 +33,10 @@ public sealed class RaidPlayer
     private FieldWorkState _fieldWork = FieldWorkState.None;
     private PlayerRaidEnd? _end;
     private double _spawnedAt = double.NegativeInfinity;
+    private double _taggedUntil = double.NegativeInfinity;
+    private readonly Lock _tagLock = new();
+    private readonly Dictionary<ulong, ShooterTag> _shooterTags = [];
+    private long _shooterTagSequence;
     private readonly Func<double> _clock;
     // Makes the weapon simulation of a new client, which tells the raid of its shots as the last one's did.
     private readonly Func<RaidWeapons, RaidWeapons> _newWeapons;
@@ -513,6 +519,87 @@ public sealed class RaidPlayer
         if (!double.IsFinite(Volatile.Read(ref _spawnedAt)))
         {
             Volatile.Write(ref _spawnedAt, at);
+        }
+    }
+
+    /// <summary>When the player's Tracker Rounds mark ends, in world seconds; negative infinity while unmarked.</summary>
+    private double TaggedUntil
+    {
+        get
+        {
+            lock (_tagLock)
+            {
+                return _taggedUntil;
+            }
+        }
+    }
+
+    /// <summary>Whether the player is marked by Tracker Rounds at <paramref name="now"/> (world seconds).</summary>
+    /// <param name="now">World time, in seconds.</param>
+    /// <returns>True while the mark is active.</returns>
+    public bool IsTagged(double now) => now < TaggedUntil;
+
+    /// <summary>Marks the player as tracked for <paramref name="durationSeconds"/> from <paramref name="now"/>, extending any active mark.</summary>
+    /// <param name="durationSeconds">How long the mark lasts, in seconds.</param>
+    /// <param name="now">World time, in seconds.</param>
+    /// <returns>True if the mark was applied or extended.</returns>
+    public bool MarkTagged(double durationSeconds, double now)
+    {
+        if (durationSeconds <= 0 || !double.IsFinite(durationSeconds) || !double.IsFinite(now))
+        {
+            return false;
+        }
+
+        lock (_tagLock)
+        {
+            _taggedUntil = Math.Max(_taggedUntil, now + durationSeconds);
+            return true;
+        }
+    }
+
+    /// <summary>Whether this shooter currently has any active Tracker Rounds marks to replicate to its client.</summary>
+    internal bool HasShooterTags
+    {
+        get
+        {
+            lock (_tagLock)
+            {
+                return _shooterTags.Count > 0;
+            }
+        }
+    }
+
+    /// <summary>Records or refreshes a Tracker Rounds mark made by this shooter for replication via <c>TaggingComponent</c>.</summary>
+    internal void MarkTargetTagged(ulong netGuid, long victimPlayerId, WorldArc? arc, Vector3D offset, Vector3D location, double durationSeconds, double now)
+    {
+        if (netGuid == 0 || durationSeconds <= 0 || !double.IsFinite(durationSeconds) || !double.IsFinite(now))
+        {
+            return;
+        }
+
+        lock (_tagLock)
+        {
+            long sequence = ++_shooterTagSequence;
+            _shooterTags[netGuid] = new ShooterTag(netGuid, victimPlayerId, arc, offset, location, durationSeconds, now + durationSeconds, sequence);
+        }
+    }
+
+    /// <summary>Returns all active Tracker Rounds marks made by this shooter at <paramref name="now"/>, pruning expired ones.</summary>
+    internal IReadOnlyList<ShooterTag> ActiveShooterTags(double now)
+    {
+        lock (_tagLock)
+        {
+            if (_shooterTags.Count == 0)
+            {
+                return [];
+            }
+
+            foreach (ulong expired in _shooterTags.Where(tag => now >= tag.Value.ExpiresAt).Select(tag => tag.Key).ToList())
+            {
+                _shooterTags.Remove(expired);
+            }
+
+            return [.. _shooterTags.Values];
         }
     }
 

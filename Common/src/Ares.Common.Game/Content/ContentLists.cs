@@ -83,6 +83,7 @@ internal sealed class ContentLists
             $.levels[].finds[].items    whole
             $.foods                     offerId
             $.foods[].items             whole
+            $.foods[].extras            gameAssetId
             """),
         [AresContent.RecyclingFile] = new("""
             $               gameAssetId

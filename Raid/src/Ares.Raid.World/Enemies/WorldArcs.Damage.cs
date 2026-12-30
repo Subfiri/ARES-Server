@@ -136,6 +136,10 @@ public sealed partial class WorldArcs
         Apply(arc, motion, health, outcome, impactPoint, instigator, _now ?? 0,
             string.Create(CultureInfo.InvariantCulture, $"shot by 0x{instigator:x} ({shot.Firearm}) bone {bone} part {part.PartId} at {distance / 100:0.0} m: raw {outcome.RawDamage:0.0} taken {outcome.TakenDamage:0.0} {outcome.Severity}"),
             ArcDeathCause.Shot, item: shot.Firearm);
+        if (shot.Stats.TaggingSeconds > 0)
+        {
+            _ = Tag(arc, shot.Stats.TaggingSeconds, _now ?? 0);
+        }
     }
 
     /// <summary>

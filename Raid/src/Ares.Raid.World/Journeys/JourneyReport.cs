@@ -1,6 +1,6 @@
-using System.Buffers.Binary;
 using System.Collections.Immutable;
 using Ares.Raid.World.Players;
+using Ares.Raid.World.Replication;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
@@ -204,7 +204,7 @@ internal sealed class JourneyReport
         {
             [PropertyNames.Timestamp] = loot.At,
             [PropertyNames.ItemAssetId] = loot.AssetId,
-            [PropertyNames.ItemInstanceId] = Members(loot.Id),
+            [PropertyNames.ItemInstanceId] = GuidMembers.Of(loot.Id),
             [PropertyNames.Amount] = loot.Amount,
             [PropertyNames.PickupLocation] = loot.Location,
         },
@@ -230,20 +230,6 @@ internal sealed class JourneyReport
         UniqueNetId id => id,
         _ => throw new InvalidOperationException($"A journey has no {entry.GetType().Name}"),
     };
-
-    // An id as the engine splits it: four numbers, its hexadecimal digits in order.
-    private static Dictionary<string, object?> Members(Guid id)
-    {
-        Span<byte> bytes = stackalloc byte[16];
-        _ = id.TryWriteBytes(bytes, bigEndian: true, out _);
-        return new Dictionary<string, object?>
-        {
-            [PropertyNames.A] = BinaryPrimitives.ReadInt32BigEndian(bytes),
-            [PropertyNames.B] = BinaryPrimitives.ReadInt32BigEndian(bytes[4..]),
-            [PropertyNames.C] = BinaryPrimitives.ReadInt32BigEndian(bytes[8..]),
-            [PropertyNames.D] = BinaryPrimitives.ReadInt32BigEndian(bytes[12..]),
-        };
-    }
 
     private UniqueNetId Id(long? player) => player is { } known && _ids.TryGetValue(known, out UniqueNetId? id) ? id : UniqueNetId.Empty;
 

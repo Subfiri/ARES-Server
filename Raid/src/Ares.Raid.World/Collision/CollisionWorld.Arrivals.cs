@@ -119,6 +119,20 @@ public sealed partial class CollisionWorld
     public string? ArrivalPackage(CollisionHit hit) =>
         PlacementOf(hit) is { } index && index >= Map.Placements.Length && index < FirstRaised ? _arrivals!.Placed.Cells[PlacementAt(index).CellIndex].PackageName : null;
 
+    /// <summary>What aboard something that came down during the raid was hit, for one that comes and goes on its own (<see cref="Arrival.Parts"/>).</summary>
+    /// <param name="hit">The hit.</param>
+    /// <returns>Its name and the part that was hit, or null for anything else.</returns>
+    public (string Actor, DoorPartKind Kind)? ArrivalPart(CollisionHit hit) =>
+        PlacementOf(hit) is { } index && index >= Map.Placements.Length && index < FirstRaised ? _arrivals!.PartAt(index - Map.Placements.Length) : null;
+
+    /// <summary>The placed bodies of something aboard what comes down during the raid, whether they are in the way now or not.</summary>
+    /// <param name="parts">What it is one of (<see cref="Arrival.Parts"/>).</param>
+    /// <param name="index">Its index there.</param>
+    /// <param name="kind">Which part of it.</param>
+    /// <returns>Its placements, as <see cref="Touches"/> takes them; empty when its shapes are not known.</returns>
+    public IReadOnlyList<int> PartsOf(IArrivalParts parts, int index, DoorPartKind kind) =>
+        _arrivals is null ? [] : [.. _arrivals.PlacementsOf(parts, index, kind).Select(placement => Map.Placements.Length + placement)];
+
     // Index of the first placement of what raiders put up.
     private int FirstRaised => Map.Placements.Length + (_arrivals?.Placed.Placements.Length ?? 0);
 

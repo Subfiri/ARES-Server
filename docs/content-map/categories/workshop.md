@@ -81,7 +81,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-6-7-0"></a>Scrappy I | Working | Every account has him from the start, and his finds can be collected. Food doesn't bring its extra random item yet. |
+| <a id="content-root-6-7-0"></a>Scrappy I | Working | Every account has him from the start, and his finds can be collected. The extra random item his food brings is not yet shown in a live run. |
 | <a id="content-root-6-7-1"></a>Scrappy II | Working | Upgraded from the level below in the game. What he finds at this level is not yet shown in a live run. |
 | <a id="content-root-6-7-2"></a>Scrappy III | Working | Upgraded from the level below in the game. What he finds at this level is not yet shown in a live run. |
 | <a id="content-root-6-7-3"></a>Scrappy IV | Working | Upgraded from the level below in the game. What he finds at this level is not yet shown in a live run. |

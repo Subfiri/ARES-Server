@@ -57,7 +57,7 @@ internal static class SharedLogFields
         dtls_started elevator_calls elevator_changes elevator_departures elevator_descents elevator_requests elevator_states elevators_ready
         emote_activations engaged error_code error_view experience explore extension_profile extraction_calls extraction_departures
         extraction_point_changes extraction_point_states extraction_points_ready extraction_requests extractor_version file fill_seconds finds
-        fingerprint_matches first_byte flash_freezes food forced free_standing from from_target game_build game_data game_sign_in gc gen0 gen1 gen2
+        fingerprint_matches first_byte flash_freezes food forced free_standing frigate_containers frigate_cores from from_target game_build game_data game_sign_in gc gen0 gen1 gen2
         grab_removals grounded harvester_core harvester_lockers hatch_exits hatch_states hatch_unlocks hatches_ready header_bytes height
         height_fields held_back hidden_fields hidden_line hidden_lines high hits hook hook_throws http_error husks ice_walls identity_tokens ignored_door_requests input
         input_ahead_of_clock input_decode_error input_decode_failures input_equip_change input_equip_target input_frame input_position
@@ -75,7 +75,7 @@ internal static class SharedLogFields
         power_circuits power_generators previous_navigation probe_states probe_use probes_ready purpose quest_goals quest_objects quick_item_frame_holds
         quick_item_last_hold quick_item_requests raid_appearance raid_arc_alertness raid_arc_back_out raid_arc_barrage raid_arc_call raid_arc_damage raid_arc_died
         raid_arc_ground_fire raid_arc_inside raid_arc_jump raid_arc_laser raid_arc_leap raid_arc_missile raid_arc_part_destroyed raid_arc_ram raid_arc_shield
-        raid_arc_shockwave raid_arc_shot raid_arc_shotgun raid_arc_shrapnel raid_arc_spawned raid_arc_staggered raid_arc_stomp raid_arc_throw_off raid_arc_wreck_opened raid_arc_wreck_press_rejected raid_bullet_hit raid_capacity raid_carry raid_clock_pause raid_event raid_landing raid_loot
+        raid_arc_shockwave raid_arc_shot raid_arc_shotgun raid_arc_shrapnel raid_arc_spawned raid_arc_staggered raid_arc_stomp raid_arc_throw_off raid_arc_wreck_opened raid_arc_wreck_press_rejected raid_bullet_hit raid_capacity raid_carry raid_clock_pause raid_event raid_landing raid_launcher_round raid_loot
         raid_loot_open raid_photo raid_pickup raid_player_damage raid_player_heal raid_player_life raid_players raid_results_unsettled raid_server raid_sky_lights
         raid_slot raid_weather receive refused_downed_interactions refused_interaction_requests refused_quest_change refused_skill_change refused_upgrade
         rejected_emote_calls rejected_inventory_log rejected_inventory_requests reload_log reloads_completed reported_speed requested round

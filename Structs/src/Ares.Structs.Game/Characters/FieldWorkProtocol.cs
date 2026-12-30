@@ -20,7 +20,7 @@ public static class FieldWorkProtocol
     /// <summary>Object name of the character's repair component.</summary>
     public const string RepairComponent = "FieldRepairComponent";
 
-    // Clients send a bit after the last parameter of some calls (see EmotePickCall).
+    // One spare bit after the parameters is let through; the calls declare none.
     private const int ToleratedTrailingBits = 1;
 
     /// <summary>Reads whether the client starts (true) or stops crafting (<c>ServerStartOrStopCrafting</c>).</summary>

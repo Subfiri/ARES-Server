@@ -2,6 +2,7 @@ using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.World;
 using Ares.Structs.Net.Replication;
 using Ares.Structs.Net.Session;
 
@@ -21,6 +22,7 @@ public sealed class BarricadeBunches
     private const ulong GuidStride = 8;
     private const ulong AttributeSetOffset = 2;
     private const ulong AbilitySystemOffset = 4;
+    private const ulong InteractionOffset = 6;
 
     private readonly ReplicationContext _replication;
     private readonly WorldState _state;
@@ -71,6 +73,16 @@ public sealed class BarricadeBunches
             ? (int)index
             : null;
 
+    /// <summary>The interaction that dismantles a barricade.</summary>
+    /// <param name="index">Index of the barricade.</param>
+    /// <returns>Its dynamic id.</returns>
+    public static ulong FoldInteraction(int index) => Guid(index) + InteractionOffset;
+
+    /// <summary>The barricade whose interaction a client names.</summary>
+    /// <param name="guid">Object id.</param>
+    /// <returns>Index the barricade has if there is one; null for another object.</returns>
+    public static int? IndexOfInteraction(ulong guid) => guid > FirstGuid ? IndexOf(guid - InteractionOffset) : null;
+
     /// <summary>The class default of a barricade, which a client needs before the barricade.</summary>
     /// <param name="barricade">The barricade.</param>
     /// <returns>Its static id.</returns>
@@ -110,6 +122,42 @@ public sealed class BarricadeBunches
         ActorContentBlock actor = _replication.Encode(Barricades.ActorClass, values, named ? _state.Objects([barricade.Owner.Pawn]) : null);
         return new ActorInitialization(new ActorSpawn(Guid(barricade.Index), Archetype(barricade), 0, barricade.Location, barricade.Rotation), null, [actor])
             .ToBunch(channel, sequence, []);
+    }
+
+    /// <summary>Names the interaction that dismantles a barricade, which the client made with it.</summary>
+    /// <param name="index">Index of the barricade.</param>
+    /// <returns>The bunch.</returns>
+    public static ChannelBunch ComponentExportBunch(int index)
+    {
+        ulong actor = Guid(index);
+        ObjectExports exports = new([new DynamicActorExport(actor), new StableSubobjectExport(FoldInteraction(index), actor, Barricades.FoldInteraction, 0)]);
+        return Bunches.Exports(exports, [FoldInteraction(index)]);
+    }
+
+    /// <summary>
+    /// The interaction that dismantles a barricade: whether it is usable, and since when somebody holds it. Once it is done the
+    /// client is also told that the barricade goes without falling apart.
+    /// </summary>
+    /// <param name="barricade">The barricade, which can be dismantled.</param>
+    /// <param name="channel">Channel index.</param>
+    /// <returns>The bunch.</returns>
+    public ChannelBunch InteractionBunch(RaidBarricade barricade, int channel)
+    {
+        ArgumentNullException.ThrowIfNull(barricade);
+        Dictionary<string, object?> values = new() { [PropertyNames.CurrentInteractionState] = (ulong)barricade.Interaction };
+        if (barricade is { Interaction: CurrentInteractionState.Ongoing, Hold: { } hold, Barricade.Fold: { } fold })
+        {
+            values[PropertyNames.InteractionServerHoldStartedTime] = fold.Interaction.HoldStartsAt(hold.PressedAt);
+        }
+
+        StableSubobjectContent interaction = new(FoldInteraction(barricade.Index), _replication.Encode(Barricades.InteractionClass, values));
+        ActorContentBlock? quiet = barricade.Folding is null ? null
+            : _replication.Encode(Barricades.ActorClass, new Dictionary<string, object?> { [PropertyNames.DontSpawnDestroyedVfx] = true });
+        return Bunches.Actor(channel, writer =>
+        {
+            quiet?.Write(writer);
+            interaction.Write(writer);
+        });
     }
 
     /// <summary>Names the owner's character on a barricade whose owner the client got later.</summary>
@@ -170,7 +218,7 @@ public sealed class BarricadeBunches
         return Bunches.Actor(channel, _replication.Calls().Call(
             Barricades.ActorClass,
             JumpMines.Destroy,
-            new Dictionary<string, object?> { [PropertyNames.DestructionTriggerType] = barricade.Phase == BarricadePhase.Broken ? JumpMines.Burst : JumpMines.TakenAway },
+            new Dictionary<string, object?> { [PropertyNames.DestructionTriggerType] = barricade.Phase == BarricadePhase.Removed ? JumpMines.TakenAway : JumpMines.Burst },
             RpcDirection.Multicast));
     }
 

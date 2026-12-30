@@ -105,7 +105,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-3-0-4-12"></a>Amplified Hairpin (Incendiary Rounds) | Present | Draws, aims, fires and reloads like the Hairpin, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run. |
 | <a id="content-root-3-0-4-13"></a>Amplified Hairpin (Semi Auto) | Present | Draws, aims, fires and reloads like the Hairpin, with its own changes; not yet shown in a live run. |
 | <a id="content-root-3-0-4-14"></a>Amplified Hairpin (Semi Auto, Sprint Shooting) | Present | Draws, aims, fires and reloads like the Hairpin, with its own changes; not yet shown in a live run. |
-| <a id="content-root-3-0-4-15"></a>Amplified Hairpin (Tracker Rounds) | Present | Its rounds don't mark what they hit. |
+| <a id="content-root-3-0-4-15"></a>Amplified Hairpin (Tracker Rounds) | Present | Draws, aims, fires and reloads like the Hairpin, with its own changes, and its rounds mark raiders and ARCs they hit; not yet shown in a live run. |
 
 <a id="content-root-3-0-5"></a>
 
@@ -148,8 +148,8 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-3-0-7-2"></a>Amplified Osprey | Present | Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run. |
 | <a id="content-root-3-0-7-3"></a>Amplified Osprey (Straight Bolt) | Present | Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run. |
 | <a id="content-root-3-0-7-4"></a>Amplified Osprey (Straight Bolt, Anti Weak Point) | Present | Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run. |
-| <a id="content-root-3-0-7-5"></a>Amplified Osprey (Tracker Rounds) | Present | Its rounds don't mark what they hit. |
-| <a id="content-root-3-0-7-6"></a>Amplified Osprey (Tracker Rounds, Straight Bolt) | Present | Its rounds don't mark what they hit. |
+| <a id="content-root-3-0-7-5"></a>Amplified Osprey (Tracker Rounds) | Present | Marks hit ARCs and players with Status.Tagged and sends Client_AddTag / Client_UpdateLocation on TaggingComponent for TaggingTime (5 s from firearms.json); not yet shown in a live run. |
+| <a id="content-root-3-0-7-6"></a>Amplified Osprey (Tracker Rounds, Straight Bolt) | Present | Marks hit ARCs and players with Status.Tagged and sends Client_AddTag / Client_UpdateLocation on TaggingComponent for TaggingTime (5 s from firearms.json); not yet shown in a live run. |
 | <a id="content-root-3-0-7-7"></a>Jupiter | Working | Draws, aims, charges, fires, works its bolt and reloads. |
 | <a id="content-root-3-0-7-8"></a>Amplified Jupiter | Present | Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run. |
 | <a id="content-root-3-0-7-9"></a>Amplified Jupiter (Bigger Mag) | Present | Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run. |
@@ -166,12 +166,12 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-3-0-8-0"></a>Hullcracker | Working | Draws, aims, fires rounds that explode and reloads. It destroys turrets. Its rounds hit the legs and every other part of walking ARCs such as the Matriarch; that is not yet shown in a live run. |
+| <a id="content-root-3-0-8-0"></a>Hullcracker | Working | Draws, aims, fires rounds that explode and reloads. It destroys turrets. Its rounds hurt the legs and every other part of walking ARCs such as the Matriarch. That their explosions show is fixed for hits up to 50 meters away, not yet shown in a live run. |
 | <a id="content-root-3-0-8-1"></a>Amplified Hullcracker | Present | Draws, aims, fires and reloads like the Hullcracker, with its own changes; not yet shown in a live run. |
 | <a id="content-root-3-0-8-2"></a>Amplified Hullcracker (Incendiary Rounds) | Present | Its rounds explode but leave no fire on the ground. |
 | <a id="content-root-3-0-8-3"></a>Amplified Hullcracker (Incendiary Rounds, Mag Reload) | Present | Its rounds explode but leave no fire on the ground. |
 | <a id="content-root-3-0-8-4"></a>Amplified Hullcracker (Mag Reload) | Present | Draws, aims, fires and reloads like the Hullcracker, with its own changes; not yet shown in a live run. |
-| <a id="content-root-3-0-8-5"></a>Rascal | Working | Draws, aims, fires rounds that explode and reloads. It destroys turrets. |
+| <a id="content-root-3-0-8-5"></a>Rascal | Working | Draws, aims, fires rounds that explode and reloads. It destroys turrets. That its explosions did not show where they hit is fixed for hits up to 50 meters away, not yet shown in a live run. |
 | <a id="content-root-3-0-8-6"></a>Amplified Rascal | Present | Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run. |
 | <a id="content-root-3-0-8-7"></a>Amplified Rascal (High Velocity) | Present | Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run. |
 | <a id="content-root-3-0-8-8"></a>Amplified Rascal (High Velocity, Incendiary Rounds) | Present | Its rounds explode but leave no fire on the ground. |

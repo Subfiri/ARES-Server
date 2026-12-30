@@ -89,6 +89,9 @@ public static partial class GameNames
     /// <summary>Inventory structures of the menu item tables and loadout frames, by technical name.</summary>
     public static class ItemStructures
     {
+        /// <summary>The folder of the assets of a firearm's mod slots, each named by its technical name.</summary>
+        public const string ModSlotFolder = "/Game/Pioneer/Items/Firearms/Shared/ModSlots";
+
         /// <summary>A firearm's muzzle mod slot.</summary>
         public const string MuzzleModSlot = "DA_ModSlot_Firearm_Muzzle";
 

@@ -7,7 +7,6 @@ using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
-using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
@@ -37,10 +36,10 @@ public sealed record RoundShooter(long Id, uint Pawn, ulong Target, Vector3D Loc
 public sealed record RoundPlayerHit(RoundShooter Shooter, FiredShot Shot, string ProjectileClass, ulong Target, PlayerHit Hit, bool Exploded, Vector3D Origin, Vector3D Impact, Vector3D Normal);
 
 /// <summary>
-/// The rounds of the players' launchers (<see cref="LaunchedProjectile"/>). Clients report no hits of them, so the raid
-/// flies them itself: along their curved path until they meet an ARC, a player other than the shooter, or the world. On an
-/// ARC a round explodes; on anything else it is a dud, which only hurts the player it hits. Clients are told of each round
-/// and of where it hit through <see cref="Feed"/>.
+/// The rounds of the players' launchers (<see cref="LaunchedProjectile"/>). The raid flies them itself, whatever the
+/// shooter's client reports of them: along their curved path until they meet an ARC, a player other than the shooter, or
+/// the world. On an ARC a round explodes; on anything else it is a dud, which only hurts the player it hits. Clients are
+/// told of each round and of where it hit through <see cref="Feed"/>; the shooter's own shows no explosion before that.
 /// </summary>
 /// <param name="arcs">The raid's ARCs.</param>
 /// <param name="collision">The raid's collision; without, rounds fly through the world.</param>
@@ -61,7 +60,6 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
     private const double DomeStep = 30;
 
     private readonly List<Round> _flying = [];
-    private readonly BoundedLog _events = new(256);
 
     /// <summary>What clients are told of the rounds.</summary>
     public ArcFireLog Feed { get; } = new();
@@ -69,8 +67,8 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
     /// <summary>Rounds in flight.</summary>
     public int Flying => _flying.Count;
 
-    /// <summary>Where each round ended, oldest first.</summary>
-    public IReadOnlyList<string> Events => _events;
+    /// <summary>Where each round ended, and what it hit there.</summary>
+    public EventLog<string> Events { get; } = [];
 
     /// <summary>A launcher fires a round.</summary>
     /// <param name="shooter">Who fires it.</param>
@@ -94,6 +92,7 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
         ArcBulletImpact? impact = collision is null ? null : ArcBulletTrace.Trace(collision, aim.From, velocity, range, gravity);
         if (_flying.Count == MaxFlying)
         {
+            Note(_flying[0], "was dropped for newer rounds", _flying[0].Path.Location, _flying[0].Path.Seconds);
             _flying.RemoveAt(0);
         }
 
@@ -129,7 +128,7 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
             {
                 // It is gone there, without going off.
                 arcs.Deflect(dome.Arc, dome.Place, now);
-                End(round, round.FiredAt + round.Path.Stop(dome.Place), new RoundEnd(dome.Place, dome.Normal, round.Path.Velocity, null, null, 0), now);
+                End(round, round.FiredAt + round.Path.Stop(dome.Place), new RoundEnd(dome.Place, dome.Normal, round.Path.Velocity, null, null, 0) { Dome = dome.Arc.Index }, now);
                 return;
             }
 
@@ -147,6 +146,10 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
         if (round.Path is { HitWorld: true, Impact: { } impact })
         {
             End(round, round.FiredAt + impact.Seconds, new RoundEnd(impact.Point, Double3.From(impact.Normal).ToVector3D(), Double3.From(impact.Direction).ToVector3D(), null, null, 0), now);
+        }
+        else if (round.Path.Ended)
+        {
+            Note(round, "met nothing within its range and ended", round.Path.Location, round.Path.Seconds);
         }
     }
 
@@ -213,9 +216,7 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
         Double3 direction = Double3.From(end.Direction);
         Vector3 unit = direction.LengthSquared() > 0 ? direction.Normalized().ToVector3() : default;
         Feed.Add(new ArcImpactMessage(at, new ArcBulletImpact(end.Point, Double3.From(end.Normal).ToVector3(), unit, at - round.FiredAt), shown));
-        string struck = end.Arc is { } arc ? $"arc #{arc}{(end.PartId is { } part ? $" part {part}" : "")}" : end.Player is { } player ? $"player 0x{player:x}" : "the world";
-        _events.Add(string.Create(CultureInfo.InvariantCulture,
-            $"{round.Shot.Firearm} of {round.Shooter.Id} hit {struck} at ({end.Point.X:0}, {end.Point.Y:0}, {end.Point.Z:0}) after {at - round.FiredAt:0.00} s"));
+        Note(round, $"hit {Struck(end)}", end.Point, at - round.FiredAt);
         if (explodes)
         {
             Explode(round, end, now);
@@ -226,6 +227,18 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
             playerHit(new RoundPlayerHit(round.Shooter, round.Shot, shown, target, hit, false, round.From, end.Point, end.Normal));
         }
     }
+
+    private static string Struck(RoundEnd end) => end switch
+    {
+        { Arc: { } arc, PartId: { } part } => $"arc #{arc} part {part}",
+        { Arc: { } arc } => $"arc #{arc}",
+        { Player: { } player } => $"player 0x{player:x}",
+        { Dome: { } dome } => $"the shield dome of arc #{dome}",
+        _ => "the world",
+    };
+
+    private void Note(Round round, string what, Vector3D place, double seconds) => Events.Add(string.Create(CultureInfo.InvariantCulture,
+        $"{round.Shot.Firearm} of {round.Shooter.Id} {what} at ({place.X:0}, {place.Y:0}, {place.Z:0}) after {seconds:0.00} s"));
 
     private void Explode(Round round, RoundEnd end, double now)
     {
@@ -258,5 +271,8 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
     {
         // The part of the ARC it hit, where the shapes of its parts are known.
         public int? PartId { get; init; }
+
+        // The ARC whose shield dome it hit.
+        public int? Dome { get; init; }
     }
 }

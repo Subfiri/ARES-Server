@@ -123,7 +123,7 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
             // The gun may have left its slot since the latest input: nothing is in hand then.
             if (_active is not { } active || !_guns.TryGetValue(active, out HeldFirearm? gun) || InSlot(active) is not { } item)
             {
-                return WithCamera(held, hand);
+                return WithBinoculars(WithCamera(held, hand), hand);
             }
 
             return Aimed(held, gun, Stats(item)) with
@@ -210,7 +210,7 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
         }
 
         double elapsed = previous == 0 ? 0 : (frame - first + 1) * PawnBlackboard.TickSeconds;
-        UpdateGadget(input, frame, hand, elapsed);
+        UpdateGadget(input, frame, hand, elapsed, mood);
         UpdateCamera(input, frame, hand, mood, elapsed);
         UseItem(input, frame, hand, placing);
         UseSecondary(input, frame, hand, mood);

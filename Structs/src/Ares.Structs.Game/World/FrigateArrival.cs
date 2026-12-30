@@ -29,6 +29,21 @@ public sealed record FrigateArrival(
 
     /// <summary>Where wind blows on the ship, by the name of the exhaust; null in game data that does not hold it.</summary>
     public IReadOnlyList<FrigateWind>? Winds { get; init; }
+
+    /// <summary>The hole the ship leaves in the clouds; null for a ship that leaves none, and in game data that does not hold it.</summary>
+    public FrigateCloudHole? CloudHole { get; init; }
+
+    /// <summary>What aboard has a state; null in game data that does not hold it.</summary>
+    public FrigateDevices? Devices { get; init; }
+
+    /// <summary>
+    /// The loot containers aboard (<see cref="FrigateContainerClasses"/>), described like wrecks without a hatch: raiders search them
+    /// right away. Their places are from the ship. Null in game data that does not hold them.
+    /// </summary>
+    public Husks? Containers { get; init; }
+
+    /// <summary>The doors aboard that open for who comes near them. Null in game data that does not hold them.</summary>
+    public IReadOnlyList<FrigateDoor>? Doors { get; init; }
 }
 
 /// <summary>A place of a map the Frigate can stay over (<c>AFrigatePose</c>).</summary>
@@ -78,7 +93,10 @@ public static class FrigateMembers
     /// <summary><c>AirToGroundSpawnTag</c>: the tag of the place the ship's cannon appears at.</summary>
     public const string CannonTag = "Spawn_AirToGround";
 
-    /// <summary>The ship's component that knows the places aboard, up to these.</summary>
+    /// <summary>The actors attached to the ship, by path, in the order <c>GetAttachedActors</c> gives them.</summary>
+    public const string Attached = "AttachedActors";
+
+    /// <summary>The ship's component that knows the places aboard, up to what is attached to the ship.</summary>
     public static StructSchema SpawnComponent { get; } = new("PioneerRuntimeSpawnComponent",
     [
         new PropertyField(SpawnPlaces, PropertyType.ArrayOf(PropertyType.StructOf(new StructSchema("RuntimeSpawnPlace",
@@ -86,6 +104,9 @@ public static class FrigateMembers
             new PropertyField(SpawnPlaceTransform, PropertyType.StructOf(EngineStructs.Transform)),
             new PropertyField(SpawnPlaceTag, PropertyType.Name),
         ])))),
+        null,
+        new PropertyField("AttachedCollision", PropertyType.SoftObject),
+        new PropertyField(Attached, PropertyType.ArrayOf(PropertyType.SoftObject)),
     ]);
 
     /// <summary><c>AMultiStageSpawnOrchestrator.SpawnStages</c>: the parts of the descent, one after the other.</summary>

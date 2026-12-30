@@ -17,7 +17,7 @@ namespace Ares.GameDataExtract.Collision;
 /// relative to where the actor stands. A capsule's are the components of its class default. The ones its Blueprint adds hang on
 /// something only its construction script names, so they are left out: its doors, and the boxes above it that stop players. An
 /// extractor's and a barricade's are the bodies of its skeletal mesh, in the mesh's reference pose. A Frigate is a level of its own: a cell with
-/// everything it places, relative to the ship, with its doors and hatches as the level has them. A crashed ARC's, and those of
+/// everything it places, relative to the ship, with its doors, hatches and shields in each of their states. A crashed ARC's, and those of
 /// an ARC Probe that lands, are the meshes its Blueprint adds, without the parts its breach changes.
 /// </content>
 internal sealed partial class CollisionExtractor
@@ -56,7 +56,7 @@ internal sealed partial class CollisionExtractor
 
         foreach (string ship in ships)
         {
-            extractor.AddLevel(extractor.Blueprint(ship), extractor._builder.AddCell(ship, []), doorsMove: false);
+            extractor.AddLevel(extractor.Blueprint(ship), extractor._builder.AddCell(ship, []), doorsMove: true);
         }
 
         // Nearly all of a ship is a single mesh, so what is left out here is not little, as it is on a map.

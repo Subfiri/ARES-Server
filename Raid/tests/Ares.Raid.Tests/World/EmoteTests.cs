@@ -148,7 +148,7 @@ public sealed class EmoteTests
                 [PropertyNames.IsValid] = true,
             },
         }));
-        first.SubobjectCall(ChannelLayout.Pawn, first.Player.Emote, EmoteCall(first, FunctionNames.ServerSetEmoteData, new Dictionary<string, object?> { [PropertyNames.Index] = 3 }));
+        first.SubobjectCall(ChannelLayout.Pawn, first.Player.Emote, EmoteCall(first, FunctionNames.ServerSetEmoteData, new Dictionary<string, object?> { [PropertyNames.Index] = 3, [PropertyNames.Unknown2] = 0 }));
         Activate(first, RaidEmotes.AbilityHandle, 96);
         _ = Run(first, second, at);
 
@@ -196,11 +196,13 @@ public sealed class EmoteTests
         Assert.Equal(first.Raid.GameData.Emotes.List[3], first.Member.Emote!.Emote);
     }
 
-    // The stock client's picks: index 0 left out (2 bits) and index 1 (34 bits), each with its trailing bit.
+    // The stock client's picks: index 0 left out (2 bits) and index 1 (34 bits), both without a second
+    // value; then a pick made up with a second value, which changes nothing.
     [Theory]
     [InlineData(2, "00", 0)]
     [InlineData(34, "0300000000", 1)]
-    public void A_stock_client_pick_with_its_trailing_bit_selects_the_emote(int bits, string hex, int index)
+    [InlineData(66, "030000000600000000", 1)]
+    public void A_pick_selects_the_emote_whatever_its_second_value(int bits, string hex, int index)
     {
         (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair();
         NetFieldTable table = first.Raid.State.Replication.Calls().Fields(EmoteProtocol.ComponentClass);
@@ -278,7 +280,7 @@ public sealed class EmoteTests
     // The client picks an emote on its emote component, named by path.
     private static void Pick(ScriptedPlayer player, int index) =>
         player.ComponentCall(ChannelLayout.Pawn, player.Player.Pawn, EmoteProtocol.ComponentName,
-            EmoteCall(player, FunctionNames.ServerSetEmoteData, new Dictionary<string, object?> { [PropertyNames.Index] = index }));
+            EmoteCall(player, FunctionNames.ServerSetEmoteData, new Dictionary<string, object?> { [PropertyNames.Index] = index, [PropertyNames.Unknown2] = 0 }));
 
     private static ActorContentBlock EmoteCall(ScriptedPlayer player, string function, Dictionary<string, object?> parameters) =>
         player.Raid.State.Replication.Calls().Call(EmoteProtocol.ComponentClass, function, parameters, RpcDirection.Server);

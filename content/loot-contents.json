@@ -1474,6 +1474,96 @@
       ]
     },
     {
+      "name": "Frigate container",
+      "tags": [
+        "Loot.Activity.Frigate.Hatches"
+      ],
+      "stacks": {
+        "min": 2,
+        "max": 4
+      },
+      "entries": [
+        {
+          "dropTag": "Item.Drop.Category.Area.ARC",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 4,
+          "excludedDropTags": [
+            "Item.Drop.Tier.Low"
+          ]
+        },
+        {
+          "dropTag": "Item.Drop.Category.Area.Frigate",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 1,
+          "excludedDropTags": [
+            "Item.Drop.Type.Salvage.Ascension.Module",
+            "Item.Drop.Type.Salvage.Material.Legendary"
+          ]
+        },
+        {
+          "dropTag": "Item.Drop.Category.Area.Frigate",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 0.25,
+          "excludedDropTags": [
+            "Item.Drop.Type.Salvage.Ascension.Upgrade"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Frigate container, lower tier",
+      "tags": [
+        "Loot.Activity.Frigate.HatchesLow"
+      ],
+      "stacks": {
+        "min": 2,
+        "max": 3
+      },
+      "entries": [
+        {
+          "dropTag": "Item.Drop.Category.Area.ARC",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 4,
+          "excludedDropTags": [
+            "Item.Drop.Tier.High",
+            "Item.Drop.Type.Salvage.Material.Epic"
+          ]
+        },
+        {
+          "item": "DA_Item_Salvage_Mat_ARC_Metal",
+          "amount": {
+            "min": 1,
+            "max": 3
+          },
+          "weight": 2
+        },
+        {
+          "dropTag": "Item.Drop.Category.Area.Frigate",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 0.5,
+          "excludedDropTags": [
+            "Item.Drop.Type.Salvage.Ascension.Module",
+            "Item.Drop.Type.Salvage.Material.Legendary"
+          ]
+        }
+      ]
+    },
+    {
       "name": "Supply depot",
       "tags": [
         "Loot.Activity.ColonyDrop"

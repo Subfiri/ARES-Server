@@ -1,6 +1,9 @@
 namespace Ares.Common.Maps;
 
-/// <summary>What a placed body is of the door, of the bridge that moves, of the lift, or of the ice wall it belongs to.</summary>
+/// <summary>
+/// What a placed body is of the door, of the bridge that moves, of the lift, or of the ice wall it belongs to. The hatches of
+/// the Frigate have leaves as doors do, and the shell of a shield aboard is one that opens once it is breached.
+/// </summary>
 public enum DoorPartKind : byte
 {
     /// <summary>A board or bar nailed over the door: it is there only while the door is barricaded.</summary>
@@ -29,6 +32,9 @@ public enum DoorPartKind : byte
 
     /// <summary>A moving part of a lift, where it is while the lift is up.</summary>
     RaisedLift = 8,
+
+    /// <summary>A part of something raiders can destroy, which goes with it.</summary>
+    Breakable = 9,
 }
 
 /// <summary>A placed body that collides only while its door, or the bridge, lift or ice wall it is of, is in some state.</summary>

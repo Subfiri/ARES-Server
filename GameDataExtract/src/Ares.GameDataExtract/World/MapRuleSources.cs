@@ -3,6 +3,7 @@ using Ares.GameDataExtract.Properties;
 using Ares.GameDataExtract.Scripts;
 using Ares.Structs.Core.Assets;
 using Ares.Structs.Game.Collision;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.Scripts;
@@ -29,7 +30,7 @@ internal sealed class MapRuleSources
     {
         Packages = packages;
         Layouts = layouts;
-        ScriptTypeSchemas schemas = layouts.Schemas(new Dictionary<string, StructSchema>(StringComparer.Ordinal)
+        Dictionary<string, StructSchema> natives = new(ItemAssetSchemas.Natives, StringComparer.Ordinal)
         {
             [RoundConfigurationMembers.NativeBase] = RoundConfigurationMembers.PersistenceDataAsset,
             [WorldSettingsMembers.NativeBase] = WorldSettingsMembers.Schema,
@@ -40,13 +41,17 @@ internal sealed class MapRuleSources
             [BunkerEntranceMembers.AudioGrainName] = BunkerEntranceMembers.AudioGrain,
             [LootContainerBlueprintMembers.ComponentSelectionStruct] = LootContainerBlueprintMembers.ComponentSelection,
             [InteractQuestMembers.EventName] = InteractQuestMembers.Event,
-        });
+            [ActorComponentMembers.EmbarkNativeName] = ActorComponentMembers.EmbarkSchema,
+            [ActorComponentMembers.NativeName] = ActorComponentMembers.Schema,
+        };
+        ScriptTypeSchemas schemas = layouts.Schemas(natives);
         _classes = new ClassSchemas(packages, path => path switch
         {
             LevelScriptMembers.TimerHandlePath => LevelScriptMembers.TimerHandle,
             SplineComponentMembers.ClassPath => SplineComponentMembers.Schema,
             ClassPaths.Actor => ActorMembers.Schema(ClassPaths.Actor, 0),
             FrigateMembers.SpawnComponentClass => FrigateMembers.SpawnComponent,
+            SkyMembers.CloudsClass => SkyMembers.CloudsSchema,
             _ => schemas.ForPath(path),
         });
         _defaults = new ObjectDefaults(packages, _classes.ForObject);

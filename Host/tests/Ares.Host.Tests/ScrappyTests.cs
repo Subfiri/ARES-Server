@@ -228,7 +228,8 @@ public sealed class ScrappyTests : IDisposable
         ServiceReply again = store.CollectScrappy(DateTimeOffset.UnixEpoch);
 
         Assert.Equal(200, first.StatusCode);
-        Assert.Equal(fruitMix.RewardPackage.RewardedItems.Select(item => (item.GameAssetId, 9L)).Order(),
+        ItemAssetAmount extra = Content.Extra(fruitMix.OfferId, fed[0].Id)!;
+        Assert.Equal(fruitMix.RewardPackage.RewardedItems.Select(item => (item.GameAssetId, 9L)).Append((extra.GameAssetId, extra.Amount)).Order(),
             collected.Stash.Items.GroupBy(item => TestCatalog.Real.AssetId(item.Type)).Select(stacks => (stacks.Key, stacks.Sum(item => item.Quantity))).Order());
         Assert.Equal([fed[1]], collected.Scrappy!.Food);
         Assert.Empty(Assert.IsType<ClaimRoundCraftingOffersResponse>(again.Body).Changeset.Items.Created);

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Ares.GameDataExtract.Blueprints;
 using Ares.GameDataExtract.Packages;
+using Ares.Structs.Core.Geometry;
 
 namespace Ares.GameDataExtract.Tests;
 
@@ -129,6 +130,56 @@ public sealed class BlueprintFunctionTests
     }
 
     [Fact]
+    public void Bound_functions_and_vectors_decode()
+    {
+        // FireRate = this.Noise; Stats += FireRate; (1, 2, 3)
+        ImmutableArray<ScriptExpression> statements = Read(
+        [
+            Bind(FireRate, Noise),
+            FunctionBytes.Of(ScriptToken.AddMulticastDelegate, FunctionBytes.Of(ScriptToken.InstanceVariable, FunctionBytes.Field(Stats)), FunctionBytes.Local(FireRate)),
+            FunctionBytes.Of(ScriptToken.VectorConstant, [.. ((double[])[1, 2, 3]).Select(value => new FunctionBytes(BitConverter.GetBytes(value), 8))]),
+            .. FunctionBytes.End,
+        ]);
+
+        (int Offset, ScriptToken Token, object? Value)[] expected =
+        [
+            (0, ScriptToken.BindDelegate, "Noise"),
+            (13, ScriptToken.LocalVariable, "FireRate"),
+            (22, ScriptToken.Self, null),
+            (23, ScriptToken.AddMulticastDelegate, null),
+            (24, ScriptToken.InstanceVariable, "Stats"),
+            (33, ScriptToken.LocalVariable, "FireRate"),
+            (42, ScriptToken.VectorConstant, new Vector3D(1, 2, 3)),
+            (67, ScriptToken.Return, null),
+            (68, ScriptToken.Nothing, null),
+            (69, ScriptToken.EndOfScript, null),
+        ];
+        Assert.Equal(expected, statements.SelectMany(Flatten));
+    }
+
+    [Fact]
+    public void A_timer_is_found_by_the_function_it_calls()
+    {
+        ImmutableArray<ScriptExpression> statements = Read(
+        [
+            Bind(FireRate, Noise), Timer(FireRate, FunctionBytes.Float(1.5f)), Bind(PhysicalDamage, OverrideFiringMode), Timer(PhysicalDamage, FunctionBytes.Double(2)),
+            Bind(Stats, ReturnValue), Timer(Stats, FunctionBytes.Local(Noise)), .. FunctionBytes.End,
+        ]);
+
+        // The last one's time is not a constant, and nothing starts a timer for the name after it.
+        Assert.Equal([1.5, 2.0, null, null], ((string[])["Noise", "OverrideFiringMode", "ReturnValue", "Stats"]).Select(function => BlueprintTimers.Delay(statements, function)));
+    }
+
+    [Fact]
+    public void A_function_with_two_timers_has_no_single_time()
+    {
+        ImmutableArray<ScriptExpression> statements =
+            Read([Bind(FireRate, Noise), Timer(FireRate, FunctionBytes.Double(1)), Timer(FireRate, FunctionBytes.Double(2)), .. FunctionBytes.End]);
+
+        Assert.Null(BlueprintTimers.Delay(statements, "Noise"));
+    }
+
+    [Fact]
     public void An_unknown_expression_is_refused() =>
         Assert.Contains("an expression 0x60 at 9", Refused(FunctionBytes.Export([], [FunctionBytes.Local(Stats), FunctionBytes.Of((ScriptToken)0x60), .. FunctionBytes.End])),
             StringComparison.Ordinal);
@@ -157,6 +208,14 @@ public sealed class BlueprintFunctionTests
     [Fact]
     public void A_script_without_its_end_is_refused() =>
         Assert.Contains("the script ends at 9 of 9", Refused(FunctionBytes.Export([], FunctionBytes.Local(Stats))), StringComparison.Ordinal);
+
+    // Binds a function of the object itself to a local variable, both by name-map index.
+    private static FunctionBytes Bind(int variable, int function) =>
+        FunctionBytes.Of(ScriptToken.BindDelegate, FunctionBytes.Name(function), FunctionBytes.Local(variable), FunctionBytes.Of(ScriptToken.Self));
+
+    // ReturnValue = StartTimer(variable, time, false)
+    private static FunctionBytes Timer(int variable, FunctionBytes time) => FunctionBytes.Of(ScriptToken.Let, FunctionBytes.Field(ReturnValue), FunctionBytes.Local(ReturnValue),
+        FunctionBytes.Call(-3, FunctionBytes.Local(variable), time, FunctionBytes.Of(ScriptToken.False)));
 
     private static ImmutableArray<ScriptExpression> Read(FunctionBytes[] statements) => BlueprintFunction.Read(Function(FunctionBytes.Export([], statements)));
 

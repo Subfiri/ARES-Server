@@ -84,6 +84,9 @@ public static class QuickItemNodes
     /// <summary>Use bit set while the item's secondary use runs (<c>bSecondaryIsBeingUsed</c>).</summary>
     public const int SecondaryBeingUsedBit = 1;
 
+    /// <summary>Use bit set once the item in hand is no longer in the belt, used up or moved out of it (<c>bInvalidNode</c>).</summary>
+    public const int InvalidBit = 2;
+
     /// <summary>Use bit set once a use whose switch-on cost waits for the activation delay has paid it, until it ends (<c>bHasAppliedInitialPowerCost</c>).</summary>
     public const int SwitchOnCostPaidBit = 4;
 

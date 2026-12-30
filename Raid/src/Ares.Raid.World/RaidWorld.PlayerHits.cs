@@ -4,6 +4,7 @@ using Ares.Common.Game.Players;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Plugins;
@@ -41,11 +42,12 @@ public sealed partial class RaidWorld
         PlayerHit playerHit = GameData.PlayerHitZones.ShotHit(damage, hit.Hit.BoneName.Text, falloff);
         PlayerHitSource shown = new(who.Pawn, null, null, origin, hit.ImpactPoint, hit.Hit.ImpactNormal, GameData.Data.Names.BulletDamageTag) { Item = shot.Firearm };
         Ignite(victim, hit.Shooter, shot, shown);
+        MarkTagged(victim, hit.Shooter, shot, hit);
         return PlayerDamage.Apply(victim, playerHit, string.Create(CultureInfo.InvariantCulture, $"player {hit.Shooter} ({shot.Firearm})"), shown,
             attacker: hit.Shooter, bone: hit.Hit.BoneName.Text);
     }
 
-    // Lands a bullet that hit neither an ARC nor a player on the mine, the barricade, the weak point, the missile or the wall of ice it hit, if it did.
+    // Lands a bullet that hit neither an ARC nor a player on the mine, the barricade, the weak point, the missile, the wall of ice or the shield it hit, if it did.
     private void HitDevice(BulletHit hit)
     {
         // A missile has a single point of health, so any shot that hurts will do.
@@ -59,6 +61,7 @@ public sealed partial class RaidWorld
         HitBuriedMine(hit);
         HurtWeakPoint(hit);
         HurtWall(hit);
+        HurtShield(hit);
     }
 
     /// <summary>What a client's hit on an object landed on.</summary>
@@ -126,7 +129,44 @@ public sealed partial class RaidWorld
         _ = victim.Burning.Apply(burn, source, WorldSeconds(Clock()));
     }
 
-    // The pellets of a player's energy shotgun hit ARCs, players, weak points and walls of ice: a bullet hit for each of them. The client says how
+    // Marks a player when hit by a firearm with Tracker Rounds (TaggingTime > 0) and queues Client_AddTag on the shooter's TaggingComponent.
+    private void MarkTagged(RaidPlayer victim, long shooterId, FiredShot shot, BulletHit hit)
+    {
+        if (Ceasefire || shot.Stats.TaggingSeconds <= 0)
+        {
+            return;
+        }
+
+        double worldNow = WorldSeconds(hit.At);
+        _ = victim.MarkTagged(shot.Stats.TaggingSeconds, worldNow);
+        if (Player(shooterId) is not { } shooter || State.FindPlayer(victim.Id) is not { } victimWorld)
+        {
+            return;
+        }
+
+        Vector3D location = victim.Motion?.Motion.Position ?? hit.ImpactPoint;
+        Rotator facing = new(0, double.RadiansToDegrees(victim.Motion?.Motion.Yaw ?? 0), 0);
+        shooter.MarkTargetTagged(victimWorld.Pawn, victim.Id, arc: null, OffsetOn(location, facing, hit), location, shot.Stats.TaggingSeconds, worldNow);
+    }
+
+    // Queues Client_AddTag on the shooter's TaggingComponent when an ARC is hit by Tracker Rounds (TaggingTime > 0).
+    private void TagArcForShooter(BulletHit hit)
+    {
+        if (hit is not { Arc: { } arc, Shot: { Stats.TaggingSeconds: > 0 } shot } || Player(hit.Shooter) is not { } shooter)
+        {
+            return;
+        }
+
+        ArcPose pose = Arcs.Pose(arc);
+        Rotator facing = new(double.RadiansToDegrees(pose.Pitch), double.RadiansToDegrees(pose.Yaw), double.RadiansToDegrees(pose.Roll));
+        shooter.MarkTargetTagged(arc.Guid, victimPlayerId: 0, arc, OffsetOn(pose.Location, facing, hit), pose.Location, shot.Stats.TaggingSeconds, WorldSeconds(hit.At));
+    }
+
+    // Where a bullet hit a target, seen from the target's place and the way it faces.
+    private static Vector3D OffsetOn(Vector3D place, Rotator facing, BulletHit hit) =>
+        facing.Unrotate((Double3.From(hit.ImpactPoint) - Double3.From(place)).ToVector3D());
+
+    // The pellets of a player's energy shotgun hit ARCs, players, weak points, walls of ice and shields: a bullet hit for each of them. The client says how
     // far the pellets went, not their directions, so a hit lies on the shot's middle line. The parts of one body it names
     // share the full damage of the shot.
     private void Strike(RaidPlayer player, PelletStrike strike)
@@ -138,7 +178,7 @@ public sealed partial class RaidWorld
             int before = landed.GetValueOrDefault(target.Actor);
             BulletHitTarget? body = arc is not null ? BulletHitTarget.Arc
                 : victim != 0 ? BulletHitTarget.Player
-                : IsWeakPoint(target.Actor) || IsIceWall(target.Actor) || BarricadeOf(target.Actor) is not null || Arcs.ShootableMissile(target.Actor) is not null ? BulletHitTarget.World
+                : IsWeakPoint(target.Actor) || IsIceWall(target.Actor) || IsShipShield(target.Actor) || BarricadeOf(target.Actor) is not null || Arcs.ShootableMissile(target.Actor) is not null ? BulletHitTarget.World
                 : null;
             if (body is not { } struck || strike.Shot.Together(target.Pellets, before) is not { } shot)
             {

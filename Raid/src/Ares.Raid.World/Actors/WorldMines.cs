@@ -174,6 +174,17 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
         return true;
     }
 
+    /// <summary>Takes away those that stand in an area.</summary>
+    /// <param name="within">Whether a place is in it.</param>
+    /// <param name="world">Raid world time.</param>
+    public void Clear(Func<Vector3D, bool> within, double world)
+    {
+        foreach (RaidMine mine in (RaidMine[])[.. _live.Select(index => _mines[index]).Where(mine => within(mine.Location))])
+        {
+            End(mine, MinePhase.Removed, world);
+        }
+    }
+
     // Whether it matters to a mine who is near it: it watches, or flies, maybe from this tick on.
     private static bool Looks(RaidMine mine, double world) => Armed(mine, world) || mine.Phase is MinePhase.Triggered or MinePhase.Flying;
 

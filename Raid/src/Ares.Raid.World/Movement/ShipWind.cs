@@ -38,12 +38,19 @@ public sealed class ShipWind
     /// <param name="point">The middle of a character's body.</param>
     /// <param name="time">World time, in seconds.</param>
     /// <param name="world">What can shelter the character, or null for nothing.</param>
+    /// <param name="stopped">The winds that blow no more, a bit for each by its index.</param>
     /// <returns>Its velocity, zero where and when none blows.</returns>
-    public Vector3D At(Vector3D point, double time, CollisionWorld? world)
+    public Vector3D At(Vector3D point, double time, CollisionWorld? world, uint stopped = 0)
     {
         Vector3D total = default;
-        foreach ((FrigateWind wind, Vector3D centre, Vector3D way) in _zones)
+        for (int zone = 0; zone < _zones.Length; zone++)
         {
+            if ((stopped & (1u << zone)) != 0)
+            {
+                continue;
+            }
+
+            (FrigateWind wind, Vector3D centre, Vector3D way) = _zones[zone];
             Vector3D from = new(point.X - centre.X, point.Y - centre.Y, point.Z - centre.Z);
             double along = (from.X * way.X) + (from.Y * way.Y);
             double across = (from.Y * way.X) - (from.X * way.Y);

@@ -87,7 +87,10 @@ public sealed record ArcAttackDamage(ArcDamageType Type, double Amount);
 /// <param name="Severity">How effective the hit was.</param>
 /// <param name="Reason">Why the health changed.</param>
 /// <param name="DamageType">The kind of damage.</param>
-/// <param name="UnknownCounter">1 on the part's first health change, rising with its later changes (exact rule unknown).</param>
+/// <param name="ReplicationCounter">
+/// 1 on the part's first health change, and never the number of the change before: a client passes over an entry with the number it last
+/// saw of the part.
+/// </param>
 /// <param name="Instigator">Network id of the pawn that caused the change (the ARC itself for a chain destruction), 0 for none.</param>
 public sealed record ArcDamageEntry(
     Vector3D ImpactLocation,
@@ -101,7 +104,7 @@ public sealed record ArcDamageEntry(
     ArcDamageSeverity Severity,
     ArcDamageReason Reason,
     ArcDamageType DamageType,
-    byte UnknownCounter,
+    byte ReplicationCounter,
     uint Instigator)
 {
     /// <summary>Quantization of each impact location axis.</summary>
@@ -145,7 +148,7 @@ public sealed record ArcDamageEntry(
             (ulong)Severity,
             (ulong)Reason,
             (ulong)DamageType,
-            UnknownCounter,
+            ReplicationCounter,
             Instigator,
         ];
         return ArcSlotValues.Changed(Fields, wire);

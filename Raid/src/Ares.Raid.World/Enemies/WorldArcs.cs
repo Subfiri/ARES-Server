@@ -744,6 +744,9 @@ public sealed partial class WorldArcs
         // When its stagger is over; negative infinity while it has none.
         public double StaggeredUntil { get; set; } = double.NegativeInfinity;
 
+        // When its Tracker Rounds mark is over; negative infinity while unmarked.
+        public double TaggedUntil { get; set; } = double.NegativeInfinity;
+
         public bool Staggered => !double.IsNegativeInfinity(StaggeredUntil);
 
         // Whether it can do nothing by itself.

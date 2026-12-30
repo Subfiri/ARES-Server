@@ -11,7 +11,11 @@ public sealed record LightingScenario(
     double Weight,
     IReadOnlyList<string> FilterTags,
     string DataLayerPackage,
-    ulong DataLayerExportHash);
+    ulong DataLayerExportHash)
+{
+    /// <summary>World altitude of the underside of its clouds, in centimetres; null for a lighting without clouds, and in game data that does not hold it.</summary>
+    public double? CloudBottom { get; init; }
+}
 
 /// <summary>A lighting choice of a round lighting group.</summary>
 /// <param name="Tag">Lighting tag.</param>

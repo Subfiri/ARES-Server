@@ -60,14 +60,15 @@ public sealed partial class RaidWorld
             ? body.Points.Max(point => ArcRoutes.Distance(point, body.CenterOfMass))
             : 0;
 
-    // Returns the earliest entry point along [from, to] where an impact throwable first touches a raider (other than its thrower) or an ARC.
-    private Vector3D? HitBody(Vector3D from, Vector3D to, double radius, RoundShooter owner)
+    // Returns the earliest entry point along [from, to] where a throwable first touches a raider (other than its thrower, or than their squad) or an ARC.
+    private Vector3D? HitBody(Vector3D from, Vector3D to, double radius, RoundShooter owner, bool foesOnly = false)
     {
         double nearest = double.PositiveInfinity;
         Vector3D? hitAt = null;
         foreach (ArcSensedPlayer player in SensedPlayers())
         {
-            if (player.Target == owner.Target || player.Status is not (PlayerStateStatus.Alive or PlayerStateStatus.Dbno))
+            if (player.Target == owner.Target || player.Status is not (PlayerStateStatus.Alive or PlayerStateStatus.Dbno)
+                || (foesOnly && PlayerOf(player.Target) is { } other && AreFriends(owner.Id, other.Id)))
             {
                 continue;
             }
@@ -96,12 +97,17 @@ public sealed partial class RaidWorld
         }
     }
 
-    // Applies blast damage and radial pushback when a throwable detonates.
+    // Applies blast damage, stuns and radial pushback when a throwable detonates.
     private void Detonate(RaidGrenade grenade)
     {
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
         {
             Hurt(grenade.Owner, grenade.Definition.TechnicalName, grenade.Location, blast.Area, damage, blast.HurtsOwner);
+        }
+
+        if (grenade.Definition.Blast is { Effects.Count: > 0 } shock)
+        {
+            Stun(grenade.Owner.Id, grenade.Location, shock);
         }
 
         if (grenade.Definition.Push is { } push)

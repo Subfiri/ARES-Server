@@ -101,7 +101,7 @@ public sealed class GrenadeTests
     }
 
     [Fact]
-    public void Supported_throwable_filters_accept_impact_and_reject_crash_mat_and_timed_stun()
+    public void Supported_throwable_filters_accept_impact_and_showstopper_and_reject_crash_mat_and_other_stuns()
     {
         ThrowableDefinition stun = new(
             "DA_Item_StunGrenade",
@@ -152,7 +152,10 @@ public sealed class GrenadeTests
             Push: new JumpMinePush(ForceMagnitude.Small, ForceMagnitude.VerySmall, true));
 
         Assert.False(WorldGrenades.IsStandardTimed(stun));
-        Assert.False(WorldGrenades.IsSupported(stun));
+        Assert.True(WorldGrenades.IsSupported(stun));
+        Assert.False(WorldGrenades.IsSupported(stun with { TechnicalName = "DA_Item_Salvage_Hornet" }));
+        Assert.False(WorldGrenades.IsSupported(stun with { FuseSeconds = null }));
+        Assert.False(WorldGrenades.IsSupported(stun with { Blast = null }));
 
         Assert.False(WorldGrenades.IsImpact(crashMat));
         Assert.False(WorldGrenades.IsSupported(crashMat));

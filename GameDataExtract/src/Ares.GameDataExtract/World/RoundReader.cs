@@ -19,6 +19,9 @@ internal static class RoundReader
     private const long EveryPoint = 0;
     private const long NumberOfPoints = 1;
 
+    // The mode of a raid of the players against the ARCs only. A modifier of the mode that stores none sets this one.
+    private const long PvE = 1;
+
     private static readonly string[] s_members =
     [
         RoundConfigurationMembers.ConfigurationName,
@@ -36,6 +39,7 @@ internal static class RoundReader
         RoundConfigurationMembers.DisallowLateJoinsAfter,
         RoundConfigurationMembers.ActorsToSpawn,
         RoundConfigurationMembers.GrantComponentsToPlayers,
+        RoundConfigurationMembers.SessionModifiers,
         RoundConfigurationMembers.Identifier,
         RoundConfigurationMembers.AssetId,
     ];
@@ -84,7 +88,24 @@ internal static class RoundReader
             components.Length == 0 ? null : [.. components.Select(component => sources.ClassPath(asset.Package, component))],
             Defaults(sources, asset, actors, ColdExposureMembers.ActorClass) is { } cold ? ColdExposureReader.Read(sources, cold) : null,
             Wind(sources, Defaults(sources, asset, actors, WindExposureMembers.ActorClass)),
-            Frigate: FrigateReader.Arrival(sources, Defaults(sources, asset, actors, FrigateMembers.ActorClass)));
+            Frigate: FrigateReader.Arrival(sources, Defaults(sources, asset, actors, FrigateMembers.ActorClass)),
+            PvE: bag.Get(RoundConfigurationMembers.SessionModifiers, Array.Empty<object>()).Cast<PropertyBag>().Any(entry => SetsPvE(sources, asset, entry)));
+    }
+
+    // Whether a session modifier of a round makes the raid one of the players against the ARCs only.
+    private static bool SetsPvE(MapRuleSources sources, ExportRef asset, PropertyBag entry)
+    {
+        ExportRef modifier = sources.Packages.Reference(asset.Package, entry.Get(RoundConfigurationMembers.ModifierAsset, default(ObjectReference)).Value)
+            ?? throw new InvalidDataException($"{asset.Path}: a session modifier names no asset");
+        ObjectReference reference = sources.Members(modifier, RoundConfigurationMembers.ModifierType).Get(RoundConfigurationMembers.ModifierType, default(ObjectReference));
+        ExportRef type = sources.Packages.Reference(modifier.Package, reference.Value) ?? throw new InvalidDataException($"{modifier.Path}: no modifier type");
+        if (sources.ScriptClassOf(type.Package, type.Export.Class, type.Path).Path != RoundConfigurationMembers.VsModeModifierClass)
+        {
+            return false;
+        }
+
+        PropertyBag mode = sources.Own(type, [RoundConfigurationMembers.VsMode]);
+        return !mode.Contains(RoundConfigurationMembers.VsMode) || Number(mode, RoundConfigurationMembers.VsMode) == PvE;
     }
 
     // The Blueprint class of an actor the round adds to the raid.

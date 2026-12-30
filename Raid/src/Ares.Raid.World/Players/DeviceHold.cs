@@ -1,5 +1,6 @@
 using Ares.Raid.World.Movement;
 using Ares.Structs.Game.Movement;
+using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Players;
@@ -18,10 +19,14 @@ internal interface IHeldDevices<in TDevice>
     /// <returns>The interaction.</returns>
     BunkerInteraction Interaction(IPlayerChannelsContext player, TDevice device);
 
+    /// <summary>Whether the character takes its raider tool in hand first, when its client says it does not have it there.</summary>
+    /// <returns>Always false for devices that need no tool.</returns>
+    bool DrawsTool() => false;
+
     /// <summary>The player starts to use a device. Most are theirs alone until they are done.</summary>
     /// <param name="player">The player.</param>
     /// <param name="device">The device.</param>
-    /// <param name="world">Server world time.</param>
+    /// <param name="world">Server world time, once the character has its raider tool in hand if it has to draw it.</param>
     /// <returns>False when they can't, for example because someone else has it.</returns>
     bool TryHold(IPlayerChannelsContext player, TDevice device, double world);
 
@@ -82,7 +87,10 @@ internal sealed class DeviceHold<TDevice>
     /// <param name="now">Raid clock.</param>
     public void Start(IPlayerChannelsContext player, IHeldDevices<TDevice> devices, TDevice device, InteractionRequest request, double now)
     {
-        double at = player.Raid.WorldSeconds(now);
+        double draw = devices.DrawsTool() && (request.Request & PendulumInput.EquipToolRequestFlag) != 0
+            ? PlayerLoot.ToolDrawSeconds(player.Raid.GameData.Items, player.Member.Weapons)
+            : 0;
+        double at = player.Raid.WorldSeconds(now) + draw;
         if (Running || !devices.TryHold(player, device, at))
         {
             return;
@@ -90,11 +98,12 @@ internal sealed class DeviceHold<TDevice>
 
         _hold = (device, request.Frame, request.Frame);
         BunkerInteraction interaction = devices.Interaction(player, device);
-        bool press = interaction.HoldSeconds <= 0;
+        bool press = interaction.IsPress;
+        double hold = interaction.GoesOn ? double.PositiveInfinity : interaction.HoldSeconds;
         player.Member.Weapons.InteractionBlocksReload(request.Frame);
         player.ShowInteraction(new PawnInteraction(request.Target, LastInteractionEvent.AlignmentStarted, at, at, interaction.HoldStartsAt(at), 0, Immobilizes: true),
             press ? interaction.EndsAt(at) : null,
-            InteractNodeSource.Of(player.Raid.GameData.Data, interaction.AnimationContainer, null, 0, interaction.AlignmentSeconds, press ? 0 : interaction.HoldSeconds, restages: false));
+            InteractNodeSource.Of(player.Raid.GameData.Data, interaction.AnimationContainer, null, 0, interaction.AlignmentSeconds, press ? 0 : hold, restages: false));
         if (press)
         {
             player.ExtendFrameHold(now + interaction.EndsAt(0) + PlayerChannels.BreachEndingSeconds);
@@ -114,7 +123,7 @@ internal sealed class DeviceHold<TDevice>
 
         // What the raid ended has happened, whatever the player did since. Anything else a movement still stops, even one that
         // arrives late: after the use has lasted long enough.
-        bool press = devices.Interaction(player, hold.Device).HoldSeconds <= 0;
+        bool press = devices.Interaction(player, hold.Device).IsPress;
         bool goesOn = devices.Holds(player, hold.Device);
         if (goesOn && !press && player.MovedSince(hold.Press))
         {

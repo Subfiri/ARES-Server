@@ -27,6 +27,9 @@ public sealed partial class RaidWorld
     /// <summary>The Frigate of the round's map condition, null without any. Advanced on the game loop only.</summary>
     public RoundFrigate? Frigate { get; }
 
+    /// <summary>What clients are sent about the hole the Frigate leaves in the clouds, or null in a raid without one.</summary>
+    internal CloudHoleBunches? CloudHoleBunches { get; }
+
     /// <summary>The cannon of the raid's Frigate, null until the ship has come down.</summary>
     public WorldArc? FrigateCannon { get; private set; }
 
@@ -52,6 +55,12 @@ public sealed partial class RaidWorld
     private void AdvanceFrigate(double now, double world)
     {
         Frigate?.Advance(world, Timer.Elapsed(now));
+        if (Frigate is { Down: true })
+        {
+            FrigateDoors?.Advance(world);
+        }
+
+        HearCores(now, world);
         if (FrigateCannon is null && Frigate is { Cannon: { } mount } && Frigate.Landed(world) && GameData.ArcBuilds.ContainsKey(FrigateCannonArc.Class))
         {
             FrigateCannon = Arcs.SpawnMounted(FrigateCannonArc.Class, mount.Location, mount.Rotation);

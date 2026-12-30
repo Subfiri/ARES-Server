@@ -439,6 +439,7 @@ public static class PropertyNames
     public const string GraphKind = "GraphKind";
     public const string GravityMod = "GravityMod";
     public const string GravityScaleModifier = "GravityScaleModifier";
+    public const string GrowthFrame = "GrowthFrame";
     public const string Guid = "Guid";
     public const string HackedFactor = "HackedFactor";
     public const string Handle = "Handle";
@@ -1064,6 +1065,7 @@ public static class PropertyNames
     public const string StartStageTimer = "StartStageTimer";
     public const string StartTime = "StartTime";
     public const string StartTimeStamp = "StartTimeStamp";
+    public const string StartTimestamp = "StartTimestamp";
     public const string StartTransform = "StartTransform";
     public const string StartWorldTime = "StartWorldTime";
     public const string Started = "Started";
@@ -1153,6 +1155,7 @@ public static class PropertyNames
     public const string UnderlyingType = "UnderlyingType";
     public const string UniqueId = "UniqueID";
     public const string UniqueJoinsOnServer = "UniqueJoinsOnServer";
+    public const string Unknown2 = "Unknown2";
     public const string UpdatedPosition = "UpdatedPosition";
     public const string UpdatedPositionsForPings = "UpdatedPositionsForPings";
     public const string UsedItemAssetId = "UsedItemAssetId";
@@ -1246,6 +1249,7 @@ public static class PropertyNames
     public const string FinishedRound = "bFinishedRound";
     public const string First = "bFirst";
     public const string Flag = "bFlag";
+    public const string FriendlyFire = "bFriendlyFire";
     public const string FromPreviousLevel = "bFromPreviousLevel";
     public const string HadRecording = "bHadRecording";
     public const string HasAdditiveSources = "bHasAdditiveSources";
@@ -1378,8 +1382,9 @@ public static class PropertyNames
     public const string TimeStampKnownClient = "bTimeStampKnown_Client";
     public const string TriggerNewSyncedAnim = "bTriggerNewSyncedAnim";
     public const string TryMakeVisible = "bTryMakeVisible";
-    public const string Unknown2 = "bUnknown2";
+    public const string BUnknown2 = "bUnknown2";
     public const string Unknown3 = "bUnknown3";
+    public const string Unknown4 = "bUnknown4";
     public const string UseAnimationContainer = "bUseAnimationContainer";
     public const string UseLocalPlayerPosition = "bUseLocalPlayerPosition";
     public const string UseWaitDelayForAnimationNonLocal = "bUseWaitDelayForAnimationNonLocal";
@@ -1551,12 +1556,18 @@ public static class FunctionNames
     public const string MulticastNextLandingImpact = "Multicast_NextLandingImpact";
     public const string MulticastOnCraftingSuccess = "Multicast_OnCraftingSuccess";
     public const string MulticastOnDeflect = "Multicast_OnDeflect";
+    public const string MulticastOnFullyDestroyed = "Multicast_OnFullyDestroyed";
     public const string MulticastOnHealthChanged = "Multicast_OnHealthChanged";
     public const string MulticastOnImpulse = "Multicast_OnImpulse";
     public const string MulticastOnSimpleAction = "Multicast_OnSimpleAction";
     public const string MulticastPlayItemFloatToInventory = "Multicast_PlayItemFloatToInventory";
+    public const string MulticastPlayShockwaveEffects = "Multicast_PlayShockwaveEffects";
+    public const string MulticastPlayShockwavePrepareEffects = "Multicast_PlayShockwavePrepareEffects";
+    public const string MulticastRemoveShockwavePrepareEffects = "Multicast_RemoveShockwavePrepareEffects";
     public const string MulticastSendAnimationHitReactData = "Multicast_SendAnimationHitReactData";
     public const string MulticastSetAnimData = "Multicast_SetAnimData";
+    public const string MulticastSpawnImpactEffect = "Multicast_SpawnImpactEffect";
+    public const string MulticastSpawnLandingEffect = "Multicast_SpawnLandingEffect";
     public const string MulticastTakeDamage = "Multicast_TakeDamage";
     public const string NetMulticastInvokeGameplayCueAdded = "NetMulticast_InvokeGameplayCueAdded";
     public const string NetMulticastInvokeGameplayCueAddedAndWhileActiveFromSpec = "NetMulticast_InvokeGameplayCueAddedAndWhileActive_FromSpec";

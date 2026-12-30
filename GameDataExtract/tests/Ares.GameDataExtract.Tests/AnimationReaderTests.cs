@@ -228,6 +228,20 @@ public sealed class AnimationReaderTests
     }
 
     [Fact]
+    public void The_value_a_curve_has_without_keys_is_passed_over()
+    {
+        CookedPackage package = CookedPackage.Parse(SyntheticArchives.Package("/Game/Curves", [("Curves", PackageObjectIndex.Null, PackageObjectIndex.Null, 0,
+        [
+            0x00, 0x05,
+            0x00, 0x05, .. BitConverter.GetBytes(1), 0, 0, 0, .. Floats(2f, 5f, 0f, 0f, 0f, 0f), .. Floats(7f),
+            0x00, 0x03, .. BitConverter.GetBytes(1), 0, 0, 0, .. Floats(3f, 6f, 0f, 0f, 0f, 0f), 0, 0, 0, 0,
+        ])]));
+
+        Assert.Equal([new FloatCurveKey(2, 5, CurveInterpolation.Linear, 0, 0)], CurveKeyReader.ReadUnweighted(package, package.Exports[0], 8, 0));
+        Assert.Equal([new FloatCurveKey(3, 6, CurveInterpolation.Linear, 0, 0)], CurveKeyReader.ReadUnweighted(package, package.Exports[0], 8, 1));
+    }
+
+    [Fact]
     public void Cubic_keys_with_and_without_weights_make_one_weighted_curve()
     {
         // From 0 to 3 in 3 seconds: a tangent of slope 1 without a weight, and a flat one with a weight.

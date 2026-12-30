@@ -15,10 +15,11 @@ internal static class TriggerBoxReader
     /// <param name="components">What resolves components.</param>
     /// <param name="package">The component's package.</param>
     /// <param name="component">The component.</param>
+    /// <param name="scriptDefault">The size the script class of its actor gives it when nothing stores one; null when it is not known.</param>
     /// <exception cref="InvalidDataException">The box does not decode.</exception>
-    public static TriggerBox Read(ComponentReader components, CookedPackage package, ZenExport component)
+    public static TriggerBox Read(ComponentReader components, CookedPackage package, ZenExport component, ComponentShape? scriptDefault = null)
     {
-        Vector3D extent = components.Shape(package, component, CollisionComponentKind.Box).BoxExtent;
+        Vector3D extent = components.Shape(package, component, CollisionComponentKind.Box, scriptDefault).BoxExtent;
         Transform world = components.Scenes.WorldTransform(package, component);
         Vector3D half = new(
             extent.X * Math.Abs(world.Scale3D.X),

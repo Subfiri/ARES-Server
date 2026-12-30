@@ -37,6 +37,9 @@ public sealed partial class RaidWeapons
         internal uint From { get; } = from;
         internal uint? To { get; set; }
 
+        /// <summary>The frame from which the item in hand counts as gone from the belt; null while it is there.</summary>
+        internal uint? InvalidFrom { get; set; }
+
         /// <summary>The camera the item is; null for other items.</summary>
         internal CameraNode? Camera { get; init; }
 
@@ -318,8 +321,8 @@ public sealed partial class RaidWeapons
     }
 
     /// <summary>
-    /// A quick-use item that left the belt ends whatever named it: in hand it leaves empty hands; put away or being drawn,
-    /// the item in hand stays. Its node is gone from this frame.
+    /// What becomes of a quick-use item that left the belt, used up or moved out of it. In hand, it stays until its use and any
+    /// switch are over (<see cref="ReplaceItemInHand"/>); put away, its node is gone from this frame.
     /// </summary>
     private void DropQuickItemsOutsideTheBelt(uint frame)
     {
@@ -328,25 +331,63 @@ public sealed partial class RaidWeapons
             _queued = null;
         }
 
-        List<ItemNode> gone = [.. _nodes.Where(node => (node.To is null || node.Live(frame)) && Belt(node.Item) is null)];
+        HandState now = State(frame);
+        ItemNode? left = now.Current.Node is { } held && Belt(held.Item) is null ? held : null;
+        if (left is { InvalidFrom: null } && _using != left && now.Target is null)
+        {
+            left.InvalidFrom = frame;
+            Version++;
+        }
+
+        if (frame < Latest.LastLeg?.End)
+        {
+            return;
+        }
+
+        if (left is not null)
+        {
+            if (_using != left && _queued is null)
+            {
+                ReplaceItemInHand(now, left, frame);
+            }
+
+            return;
+        }
+
+        List<ItemNode> gone = [.. _nodes.Where(node => node.Live(frame) && Belt(node.Item) is null)];
         if (gone.Count == 0)
         {
             return;
         }
 
-        HandState now = State(frame);
-        Held current = now.Current.Node is { } held && gone.Contains(held) ? new Held(DefaultUnarmed()) : now.Current;
-        Held putAway = now.PutAway.Node is { } away && gone.Contains(away) ? current : now.PutAway;
-        HandState settled = new(current, null, putAway, current.Node is null ? null : now.Offhand, now.LastWanted, WeaponProtocol.EquipPhaseIdle, 0);
-        foreach (ItemNode node in _nodes.Where(node => node.To is null || node.To > frame))
+        foreach (ItemNode node in gone)
         {
-            if (node != settled.Current.Node && node != settled.PutAway.Node)
-            {
-                node.To = frame;
-            }
+            node.To = frame;
         }
 
-        _eras.Add(new Era(frame, settled, []));
+        AddEra(new Era(frame, now with { PutAway = now.PutAway.Node is { } away && gone.Contains(away) ? now.Current : now.PutAway }, []));
+        Version++;
+    }
+
+    /// <summary>
+    /// Replaces a quick-use item in hand that left the belt: another stack of the same item is in hand at once. Without one, the
+    /// firearm or hand item held before is wanted again on this frame, and the switch to it starts with the next one: the item is
+    /// put away over its own put-away time like any other.
+    /// </summary>
+    private void ReplaceItemInHand(HandState now, ItemNode left, uint frame)
+    {
+        if (inventory.Containers[inventory.Belt].Items.Concat(inventory.Containers[inventory.Auxiliary].Items)
+            .FirstOrDefault(item => item?.AssetIndex == left.Asset) is { } another)
+        {
+            Swap(now, left, new Held(another.Id, Allocate(another.Id, left.Asset, frame)), frame);
+        }
+        else
+        {
+            Guid wanted = now.LastWanted is { } last && last != left.Item ? last : DefaultUnarmed();
+            AddEra(new Era(frame, now with { Target = new Held(wanted) }, []));
+            Plan(now, wanted, frame + 1);
+        }
+
         Version++;
     }
 

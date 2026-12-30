@@ -45,6 +45,7 @@ internal sealed class PlayerFamilies
             new PlayerLaunchTowerBoxes(raid.Channels.TowerBoxes),
             new PlayerHusks(raid.Channels.Husks),
             new PlayerCrashedArcs(raid.Channels.CrashedArcs),
+            new PlayerFrigateContainers(raid.Channels.FrigateContainers),
             new PlayerLandedProbes(raid.Channels.LandedProbes, raid.Channels.LandedProbeMotions),
             new PlayerSupplyDepots(raid.Channels.SupplyDepots),
             new PlayerBirdFlocks(raid.Channels.BirdFlocks),
@@ -73,6 +74,8 @@ internal sealed class PlayerFamilies
             new PlayerIceBlockers(raid.Channels.IceBlockers),
             new PlayerLightning(),
             new PlayerFrigate(),
+            new PlayerFrigateCores(raid.Channels.FrigateDevices),
+            new PlayerCloudHole(raid.Channels.CloudHole),
             new PlayerQuestObjects(raid.Channels.QuestObjects),
             new PlayerQuestLog(),
         ])

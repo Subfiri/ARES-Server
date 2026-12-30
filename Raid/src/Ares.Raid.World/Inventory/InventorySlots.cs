@@ -39,9 +39,10 @@ public sealed class InventorySlots
     /// <param name="slot">A slot <see cref="Allocate"/> gave.</param>
     public int ItemPosition(int slot)
     {
-        int last = Array.FindLastIndex(_gunPages, pages => pages > 0);
-        int guns = last < 0 ? WeaponProtocol.FirstWeaponPosition : GunPosition(last) + _gunPages[last];
-        return guns + _items.TakeWhile(entry => entry.Slot != slot).Where(entry => !HoldsGun(entry.Slot)).Sum(entry => entry.Pages);
+        // The first weapon slot always has a node, even for a raider who never held a gun. A client whose item shares its page
+        // crashes when it reads the weapon slot after the item.
+        int last = Math.Max(0, Array.FindLastIndex(_gunPages, pages => pages > 0));
+        return GunPosition(last + 1) + _items.TakeWhile(entry => entry.Slot != slot).Where(entry => !HoldsGun(entry.Slot)).Sum(entry => entry.Pages);
     }
 
     /// <summary>

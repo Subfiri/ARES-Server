@@ -37,6 +37,9 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
     // The map condition in force when the player started the ticket; the raid has it even if the next one begins meanwhile.
     private string? _mapCondition;
     private bool _freeLoadout;
+
+    // The ticket's free loadout, the same for every try: a Raid server that answered too late already holds the ticket with it.
+    private PlayerLoadoutState? _generatedLoadout;
     private string? _cancelledTicketId;
     private long _revision;
     private Allocation? _assignment;
@@ -171,6 +174,7 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
         long user = party.LeaderLocked;
         _mapCondition = mapCondition;
         _freeLoadout = settings?.IsFreeLoadoutSelected() == true;
+        _generatedLoadout = null;
         _ticket = new MatchTicket(inventory.ReservedTicketId ?? Guid.NewGuid().ToString("D"), PollingInterval, region, MatchStates.Matching, 0, [user], [user], scenario.Name);
         _cancelledTicketId = null;
         _failedTicket = null;
@@ -552,10 +556,13 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
         Allocation? allocation;
         try
         {
-            PlayerLoadoutState? generated = _freeLoadout
-                ? (freeLoadout ?? throw new InvalidOperationException("Free loadout configuration is required when free loadout is selected.")).BuildLoadoutState(time.GetUtcNow(), freeLoadoutRng)
-                : null;
-            PlayerLoadout loadout = inventory.Reserve(_ticket.TicketId, generated);
+            if (_freeLoadout)
+            {
+                _generatedLoadout ??= (freeLoadout ?? throw new InvalidOperationException("Free loadout configuration is required when free loadout is selected."))
+                    .BuildLoadoutState(time.GetUtcNow(), freeLoadoutRng);
+            }
+
+            PlayerLoadout loadout = inventory.Reserve(_ticket.TicketId, _generatedLoadout);
             EmbarkProfile profile = profiles.Create();
             CompactPlayerProfile compact = new(new TenancyUserId((ulong)profile.TenancyUserId), profile.DisplayName.Name, profile.DisplayName.Discriminator,
                 profile.ThirdPartyUserId, profile.ThirdPartyLastSeenAccountName);

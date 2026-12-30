@@ -2,12 +2,14 @@ using Ares.Common.Game.Enemies;
 using Ares.Common.Game.Inventory;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Inventory;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.World;
 using Ares.Structs.Net.Replication;
 using static Ares.Raid.Tests.World.FirearmRig;
 
@@ -135,6 +137,25 @@ public sealed class LauncherTests
         Assert.Contains("player 0x", Assert.Single(shooter.Raid.Rounds.Events), StringComparison.Ordinal);
         Assert.Equal(0, shooter.Member.Hits.End);
         Assert.Equal(shot.Stats.Firearm.Projectile!.Launched!.DudDamage, Assert.Single(victim.Member.Hits.Since(0)).Outcome.RawDamage);
+    }
+
+    [Fact]
+    public void Each_round_says_once_where_it_ended_even_when_nothing_was_there()
+    {
+        ScriptedPlayer session = Raid();
+        FiredShot shot = Shot(Hullcracker);
+        Vector3D muzzle = High(session);
+        LaunchedRounds rounds = new(session.Raid.Arcs, null, PlayerStartCapsule.Group, TestGameData.Raid.PlayerHitZones, () => [], static _ => { });
+
+        rounds.Launch(Shooter(session), shot, new WeaponAim(muzzle, muzzle, new Vector3D(1, 0, 0)), 0);
+        rounds.Advance(1);
+        Assert.Empty(rounds.Events);
+        rounds.Advance(1000);
+        rounds.Advance(1001);
+
+        Assert.Contains("met nothing within its range", Assert.Single(rounds.Events.Take()), StringComparison.Ordinal);
+        Assert.Empty(rounds.Events);
+        Assert.DoesNotContain(rounds.Feed.Since(0), message => message is ArcImpactMessage);
     }
 
     [Fact]

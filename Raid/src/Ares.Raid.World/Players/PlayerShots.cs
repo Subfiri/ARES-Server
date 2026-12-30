@@ -77,7 +77,7 @@ internal sealed class PlayerShots : IPlayerFamily
                 }
 
                 Call(player, sender, new BulletHitEffect(new BulletHitData(projectile, impact.Point, QuantizedDirection.Compress(impact.Normal), QuantizedDirection.Compress(impact.Direction),
-                    NetObjectReference.None, true)).ToBlock());
+                    NetObjectReference.None, true, false)).ToBlock());
                 return true;
             default:
                 return true;

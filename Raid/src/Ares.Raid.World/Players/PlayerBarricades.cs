@@ -1,18 +1,27 @@
 using Ares.Raid.Transport;
 using Ares.Raid.World.Actors;
+using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
+using Ares.Raid.World.Movement;
 using Ares.Raid.World.Replication;
+using Ares.Structs.Game.Movement;
+using Ares.Structs.Game.Pendulum;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Players;
 
-/// <summary>The channels of the barricades raiders put down (<see cref="WorldBarricades"/>) on one player's connection.</summary>
-internal sealed class PlayerBarricades : IPlayerFamily
+/// <summary>
+/// The barricades raiders put up (<see cref="WorldBarricades"/>) as one player sees them, each on a channel of its own while it
+/// is near, and the player's dismantling of one: a hold that ends when they move. One raider at a time can be at a barricade.
+/// </summary>
+internal sealed class PlayerBarricades : ITimedFamily, IHeldDevices<int>
 {
     private readonly ChannelRange _channels;
     private ActorChannelPool<BarricadeLink> _links;
     private Dictionary<ulong, ReliableKey> _exports = [];
     private HashSet<int> _failed = [];
     private double _relevantAt;
+    private DeviceHold<int> _hold = new();
 
     /// <summary>Creates the barricade channels of a connection that has sent nothing yet.</summary>
     /// <param name="channels">The barricade channels in the connection's layout.</param>
@@ -29,6 +38,7 @@ internal sealed class PlayerBarricades : IPlayerFamily
         copy._links = _links.Copy();
         copy._exports = new Dictionary<ulong, ReliableKey>(_exports);
         copy._failed = [.. _failed];
+        copy._hold = _hold.Copy();
         return copy;
     }
 
@@ -53,6 +63,66 @@ internal sealed class PlayerBarricades : IPlayerFamily
 
         return false;
     }
+
+    /// <inheritdoc />
+    public bool TryHandle(IPlayerChannelsContext player, InteractionRequest request, bool repeated, double now)
+    {
+        if (player.Raid.BarricadeToDismantle(request.Target) is not { } barricade)
+        {
+            return false;
+        }
+
+        if (!repeated && (request.Request & PendulumInput.PressRequest) != 0 && Usable(player, request.Target))
+        {
+            _hold.Start(player, this, barricade.Index, request, now);
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Whoever put it up, everybody may dismantle it, foes too: the game shows all of them the same prompt.</remarks>
+    public bool Usable(IPlayerChannelsContext player, ulong target) =>
+        player.Phase == DeliveryPhase.Possessed && !_hold.Running
+        && player.Raid.BarricadeToDismantle(target) is { Interaction: CurrentInteractionState.Idle } barricade
+        && _links.TryGet(barricade.Index, out BarricadeLink link) && link.Stage == ActorChannelStage.Open && !_failed.Contains(barricade.Index);
+
+    /// <inheritdoc />
+    public PromptReach? ReachOf(IPlayerChannelsContext player, ulong target) => player.Raid.BarricadeToDismantle(target) is { Barricade.Fold: { } fold } barricade
+        ? PromptReach.Of((Double3.From(barricade.Location) + Double3.From(barricade.Rotation.Rotate(fold.Prompt))).ToVector3D(), InteractionMovementParameters.StationaryPromptDistance)
+        : null;
+
+    /// <inheritdoc />
+    public bool Knows(IPlayerChannelsContext player, ulong target) => player.Raid.BarricadeToDismantle(target) is not null;
+
+    /// <inheritdoc />
+    public bool UsableWhileDowned(IPlayerChannelsContext player, ulong target) => false;
+
+    /// <inheritdoc />
+    public bool NeedsFreeHands(IPlayerChannelsContext player, ulong target) => Knows(player, target);
+
+    /// <inheritdoc />
+    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) => false;
+
+    /// <inheritdoc />
+    public bool HoldsFrames(IPlayerChannelsContext player) => _hold.Running;
+
+    /// <inheritdoc />
+    public void FollowInput(IPlayerChannelsContext player, double now) => _hold.Follow(player, this, now);
+
+    /// <inheritdoc />
+    public InterruptionOutcome Interrupt(IPlayerChannelsContext player, ReliableSender sender, Interruption cause, double now) => _hold.LetGo(player, this);
+
+    BunkerInteraction IHeldDevices<int>.Interaction(IPlayerChannelsContext player, int device) => player.Raid.Barricades.All[device].Barricade.Fold!.Interaction;
+
+    bool IHeldDevices<int>.TryHold(IPlayerChannelsContext player, int device, double world) => player.Raid.Barricades.Hold(device, player.Member.Id, world);
+
+    // Until the hold is over or the barricade breaks or goes.
+    bool IHeldDevices<int>.Holds(IPlayerChannelsContext player, int device) => player.Raid.Barricades.All[device].Hold?.Player == player.Member.Id;
+
+    void IHeldDevices<int>.LetGo(IPlayerChannelsContext player) => player.Raid.Barricades.Release(player.Member.Id);
+
+    bool IHeldDevices<int>.Ended(IPlayerChannelsContext player, int device, uint frame) => player.Raid.Barricades.All[device].Folding?.By == player.Member.Id;
 
     /// <inheritdoc />
     public void Service(IPlayerChannelsContext player, ReliableSender sender, double now)
@@ -140,6 +210,9 @@ internal sealed class PlayerBarricades : IPlayerFamily
 
         // The health the client knows of; null while it knows of none, which is one that nothing hurt.
         public double? Health { get; init; }
+
+        // The interaction as the client knows it: its state and who is at it. Null while it knows nothing of it.
+        public (CurrentInteractionState State, BarricadeHold? Hold)? Interaction { get; init; }
     }
 
     private readonly struct BarricadeSteps(PlayerBarricades barricades, IPlayerChannelsContext player) : IActorChannelSteps<BarricadeLink>
@@ -163,14 +236,25 @@ internal sealed class PlayerBarricades : IPlayerFamily
             };
         }
 
-        // The client uses none of its components by name.
-        public BarricadeLink Name(ReliableSender sender, int index, BarricadeLink link) => link with { Stage = ActorChannelStage.Naming, Key = null };
+        // One that can't be dismantled has no component the client is told about by name.
+        public BarricadeLink Name(ReliableSender sender, int index, BarricadeLink link) => link with
+        {
+            Stage = ActorChannelStage.Naming,
+            Key = Barricade(index).Barricade.Fold is null ? null : sender.Queue(BarricadeBunches.ComponentExportBunch(index)),
+        };
 
-        public BarricadeLink Fill(ReliableSender sender, int index, BarricadeLink link) => link with { Stage = ActorChannelStage.Open };
+        public BarricadeLink Fill(ReliableSender sender, int index, BarricadeLink link) => WithInteraction(sender, Barricade(index), link with { Stage = ActorChannelStage.Open });
 
         public BarricadeLink Update(ReliableSender sender, int index, BarricadeLink link, bool waiting)
         {
             RaidBarricade barricade = Barricade(index);
+
+            // A client that does not know that it was dismantled would see it fall apart.
+            if (!barricade.Gone || barricade.Folding is not null)
+            {
+                link = WithInteraction(sender, barricade, link);
+            }
+
             if (barricade.Gone)
             {
                 if (barricade.Phase == BarricadePhase.Broken && link.Health is null)
@@ -210,6 +294,12 @@ internal sealed class PlayerBarricades : IPlayerFamily
         public void Closed(int index, BarricadeLink link)
         {
         }
+
+        // Shows the interaction that dismantles it when it is not as the client knows it.
+        private BarricadeLink WithInteraction(ReliableSender sender, RaidBarricade barricade, BarricadeLink link) =>
+            barricade.Barricade.Fold is null || link.Interaction == (barricade.Interaction, barricade.Hold)
+                ? link
+                : link with { Interaction = (barricade.Interaction, barricade.Hold), Key = sender.Queue(Bunch.InteractionBunch(barricade, link.Channel)) };
 
         // Names the raider who put it up as soon as the client knows their pawn.
         private BarricadeLink WithOwner(ReliableSender sender, int index, BarricadeLink link)

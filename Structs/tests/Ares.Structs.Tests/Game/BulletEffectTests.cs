@@ -23,6 +23,8 @@ public sealed class BulletEffectTests
         NetField hit = s_table.Field(BulletHitEffect.Function).RequireDirection(RpcDirection.Client);
         Assert.Equal(["Data"], hit.Function!.Parameters.Select(Name));
         Assert.Equal((2, 5), (spawn.Index, hit.Index));
+        Assert.Equal(["ProjectileClass", "ImpactPoint", "ImpactNormal", "Direction", "PhysicalMaterial", "bMainHit", "bFriendlyFire"],
+            GameReplication.Catalog.Property(hit.Function.Parameters[0]).Children.Select(GameReplication.Catalog.Property).OrderBy(member => member.LayoutIndex).Select(member => member.Name));
     }
 
     [Fact]
@@ -39,14 +41,14 @@ public sealed class BulletEffectTests
     }
 
     [Fact]
-    public void A_hit_effect_codes_as_official_sends_it()
+    public void A_hit_effect_ends_with_the_friendly_fire_flag()
     {
-        BulletHitEffect hit = new(new BulletHitData(new NetObjectReference(5633), new Vector3D(443376, 561701, -37722), (63, -74), (-26, 19), new NetObjectReference(4969), true));
+        BulletHitEffect hit = new(new BulletHitData(new NetObjectReference(5633), new Vector3D(443376, 561701, -37722), (63, -74), (-26, 19), new NetObjectReference(4969), true, false));
 
         BitWriter writer = new();
         hit.WriteParameters(writer);
 
-        Assert.Equal(("07b0aaf0c3a6441299b2fd1f5bf38969a6", 136L), (Convert.ToHexStringLower(writer.ToArray()), writer.Length));
+        Assert.Equal(("07b0aaf0c3a6441299b2fd1f5bf38969a600", 137L), (Convert.ToHexStringLower(writer.ToArray()), writer.Length));
         Assert.Equal(hit, BulletHitEffect.Read(RoundTrip(hit.ToBlock())));
     }
 

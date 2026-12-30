@@ -6,6 +6,7 @@ using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
@@ -13,6 +14,7 @@ using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.Physics;
@@ -132,6 +134,66 @@ public sealed class MultiProbeTests
         raid.Run(1.5);
         Assert.Equal((false, true), (raid.Players[0].Member.Departed, raid.Players[1].Member.Departed));
         Assert.StartsWith("probe0@", raid.Players[1].Channels.Departure, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_player_outside_the_hull_sphere_is_not_extracted_by_a_leaving_capsule()
+    {
+        Raiders raid = new(players: 2);
+        MultiProbeModel model = Raiders.Model;
+        MultiProbeCapsule capsule = raid.Call(raid.Players[0], 0);
+        double leaves = capsule.Timestamp + model.OpenSeconds;
+        raid.RunTo(leaves + model.ExtractionDelaySeconds - 1);
+
+        Vector3D offset = capsule.Spot.Rotation.Rotate(model.OutsideCenter);
+        Vector3D spot = capsule.Spot.Location;
+        double tooFar = model.OutsideRadius + PlayerStartCapsule.Group.Radius + 50;
+        raid.Place(raid.Players[1], new Vector3D(spot.X + offset.X + tooFar, spot.Y + offset.Y, spot.Z + offset.Z));
+        raid.Run(1.5);
+        Assert.Equal((false, false), (raid.Players[0].Member.Departed, raid.Players[1].Member.Departed));
+    }
+
+    [Fact]
+    public void A_capsule_that_touches_down_pushes_players_away_and_clears_what_raiders_put_up()
+    {
+        Assert.NotEmpty(TestGameData.Data.Movement.KnockbackLevels);
+        Raiders raid = new(players: 2);
+        ScriptedPlayer near = raid.Players[0];
+        ScriptedPlayer far = raid.Players[1];
+        RaidWorld world = near.Raid;
+        MultiProbeModel model = Raiders.Model;
+
+        raid.Press(near, world.MultiProbes.Consoles[0].Summon);
+        raid.Run(model.Summon.EndsAt(0) + Tick);
+        MultiProbeCapsule capsule = raid.Capsule(world.MultiProbeStates.Get(0).Capsule!.Value);
+        Vector3D spot = capsule.Spot.Location;
+        raid.Place(near, Away(50));
+        raid.Place(far, Away(MultiProbeDefaults.LandingPushRadius + PlayerStartCapsule.Group.Radius + 50));
+
+        const double Inside = MultiProbeDefaults.LandingClearRadius - 10;
+        const double Outside = MultiProbeDefaults.LandingClearRadius + 10;
+        RoundShooter owner = new(near.Member.Id, 0, 0, spot, false);
+        JumpMineDefinition mine = TestGameData.Data.Items.JumpMines[0];
+        BarricadeDefinition barricade = TestGameData.Data.Items.Barricades[0];
+        RaidMine[] mines =
+        [
+            world.Mines.Place(owner, new PlacedMine(mine, new DeployPlacement(Away(Inside), default), 0), raid.World),
+            world.Mines.Place(owner, new PlacedMine(mine, new DeployPlacement(Away(Outside), default), 0), raid.World),
+        ];
+        RaidBarricade[] barricades =
+        [
+            world.Barricades.Place(owner, barricade, new DeployPlacement(Away(Inside), default), raid.World),
+            world.Barricades.Place(owner, barricade, new DeployPlacement(Away(Outside), default), raid.World),
+        ];
+
+        raid.RunTo(capsule.Timestamp - Math.Max(model.ArrivalSeconds - MultiProbeDefaults.TouchdownSeconds, 0) + (2 * Tick));
+        Assert.True(near.Channels.SimulatedCharacter is { Knockback.Running: true });
+        Assert.False(far.Channels.SimulatedCharacter is { Knockback.Running: true });
+        Assert.Equal([MinePhase.Removed, MinePhase.Standing], mines.Select(placed => world.Mines.All[placed.Index].Phase));
+        Assert.Equal([BarricadePhase.Removed, BarricadePhase.Standing], barricades.Select(placed => world.Barricades.All[placed.Index].Phase));
+        return;
+
+        Vector3D Away(double distance) => spot with { X = spot.X + distance };
     }
 
     [Fact]

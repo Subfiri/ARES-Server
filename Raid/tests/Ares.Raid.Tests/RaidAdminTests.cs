@@ -51,6 +51,8 @@ public sealed class RaidAdminTests
     [InlineData("revive", "42")]
     [InlineData("time-left", "0")]
     [InlineData("time-left", "605.5")]
+    [InlineData("frigate-controls")]
+    [InlineData("frigate-controls", "OFF")]
     public void Valid_commands_are_read(string name, params string[] arguments)
     {
         (AdminRequest? request, IReadOnlyList<string> problem) = RaidAdmin.Parse(TestGameData.Loot, new AdminCommand(name, arguments));
@@ -79,6 +81,8 @@ public sealed class RaidAdminTests
     [InlineData("spawn-arc", "wasp", "42", "NaN")]
     [InlineData("spawn-arc", "wasp", "42", "20", "30")]
     [InlineData("despawn-arcs", "42")]
+    [InlineData("frigate-controls", "maybe")]
+    [InlineData("frigate-controls", "on", "42")]
     [InlineData("arc-break", "0")]
     [InlineData("arc-break", "-1", "Frame_01")]
     [InlineData("arc-kill", "wasp")]

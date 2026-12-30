@@ -90,6 +90,9 @@ public static class AdminApi
     /// <summary>Sets the time left in the raid, as players see it.</summary>
     public const string TimeLeft = "time-left";
 
+    /// <summary>Holds the controls of the Frigate's central core that no raider is at, while a raider is at one, or ends it.</summary>
+    public const string FrigateControls = "frigate-controls";
+
     /// <summary>The call carried no valid operator token.</summary>
     public const string AuthenticationRequired = "operator_authentication_required";
 
@@ -113,7 +116,7 @@ public static class AdminApi
 
     /// <summary>Command names.</summary>
     public static IReadOnlyList<string> Commands { get; } = [Players, Teleport, TeleportToLoot, SpawnLoot, SpawnItem, SpawnArc, SpawnArcAt, DespawnArcs, ArcBreak, ArcKill, ArcAlert, ArcShoot, ArcLift, Extract, Vanish, God, Damage, Heal, Down,
-        Kill, Revive, TimeLeft];
+        Kill, Revive, TimeLeft, FrigateControls];
 
     /// <summary>Commands that act on one player, and where the player is among their arguments.</summary>
     public static IReadOnlyDictionary<string, int> PlayerArgument { get; } = new Dictionary<string, int>(StringComparer.Ordinal)
@@ -163,5 +166,6 @@ public static class AdminApi
         "kill <player>  Kill a player on the spot, even when damage is not lethal",
         "revive <player>  Revive a downed player",
         "time-left <seconds>  Set the time left in the raid, as players see it on their map (0 starts the grace period)",
+        "frigate-controls [on|off]  Let one raider raise the central core of the Frigate alone: while they are at one of its controls, the others count as held (on without on/off)",
     ];
 }

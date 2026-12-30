@@ -284,6 +284,8 @@ internal sealed partial class PlayerArcs : ILootingFamily
         public int FlameShown { get; init; }
 
         public ActiveEffectKeys FlameKeys { get; init; } = ActiveEffectKeys.Initial;
+
+        public bool TagShown { get; init; }
     }
 
     // A blackboard frame sent to this client: unreliable, or riding in a reliable bunch (the death, or parts that broke off).
@@ -358,7 +360,7 @@ internal sealed partial class PlayerArcs : ILootingFamily
                 return link;
             }
 
-            link = SendFlame(sender, World, arc, arcs.SendFire(player, sender, arc, SendShield(sender, arc, link), now));
+            link = SendTag(player, sender, World, arc, SendFlame(sender, World, arc, arcs.SendFire(player, sender, arc, SendShield(sender, arc, link), now)), now);
             if (World.IsWreck(arc) && !link.DeathSent)
             {
                 return Die(sender, arc, link);

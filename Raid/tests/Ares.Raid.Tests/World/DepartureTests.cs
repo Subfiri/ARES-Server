@@ -41,20 +41,21 @@ public sealed class DepartureTests
         Assert.True(session.Member.Departed);
         Assert.Matches(@"^0@\d+\.\d{3}$", session.Channels.Departure);
 
-        // Once the client has it: quest progress, the experience (the time survived), no reconnect, the transition.
+        // Once the client has it: the inventory (start and surviving end loadout), quest progress, the experience (the time survived), no reconnect, the transition.
         session.Sent.Clear();
         session.Service(leaves + 0.1);
         List<(string Name, Dictionary<string, object?> Parameters)> calls = Calls(session);
         Assert.Equal(
         [
+            EndOfRoundPrefix + FunctionNames.ClientFinalizeInventory,
             EndOfRoundPrefix + FunctionNames.ClientFinalizeQuestProgress,
             FunctionNames.ReceiveXpData,
             FunctionNames.ClientClearReconnectData,
             FunctionNames.ClientStartEndOfRoundTransition,
         ], calls.Select(call => call.Name));
-        Assert.Equal(true, calls[0].Parameters[PropertyNames.PlayerWon]);
-        Assert.Single(Assert.IsType<object[]>(Members(calls[1].Parameters, PropertyNames.XpEventLog)[PropertyNames.Entries]));
-        Assert.Equal(true, calls[3].Parameters[PropertyNames.PlayerWon]);
+        Assert.Equal(true, calls[1].Parameters[PropertyNames.PlayerWon]);
+        Assert.Single(Assert.IsType<object[]>(Members(calls[2].Parameters, PropertyNames.XpEventLog)[PropertyNames.Entries]));
+        Assert.Equal(true, calls[4].Parameters[PropertyNames.PlayerWon]);
         Assert.Matches(@"^0@\d+\.\d{3} transition@\d+\.\d{3}$", session.Channels.Departure);
         Assert.False(session.Member.Left);
         Assert.False(session.Raid.Ended);
@@ -274,10 +275,12 @@ public sealed class DepartureTests
         Assert.IsType<Dictionary<string, object?>>(parameters[name]);
 
     // The calls sent on the controller channel, in order: the controller's by name, its end-of-round component's with
-    // a prefix; other content of the channel is skipped.
-    internal static List<(string Name, Dictionary<string, object?> Parameters)> Calls(ScriptedPlayer session)
+    // a prefix; other content of the channel is skipped. The assets are the classes, by id, of those the calls may name: by
+    // default the ones of the player's own inventory.
+    internal static List<(string Name, Dictionary<string, object?> Parameters)> Calls(ScriptedPlayer session, IReadOnlyDictionary<ulong, string>? assets = null)
     {
-        RpcCodec codec = session.Raid.State.Replication.Calls(session.Raid.State.Objects([session.Player.Controller]));
+        assets ??= EndOfRoundInventory.Of(session.Raid, session.Member).Objects;
+        RpcCodec codec = session.Raid.State.Replication.Calls(session.Raid.State.Objects([session.Player.Controller]).Concat(assets).ToDictionary());
         List<(string, Dictionary<string, object?>)> result = [];
         foreach (ChannelBunch bunch in session.Sent.Where(bunch => bunch is { Channel: ControllerChannel, PackageExports: false }))
         {

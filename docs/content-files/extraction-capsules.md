@@ -47,8 +47,13 @@ its number.
     doesn't wait for anyone then.
 16. While the capsule flies off, the other players see a character in a pod lean over with it. The angle is that of the capsule's
     own animation.
+17. A capsule that touches down pushes players away in even steps: hardest right below it, weaker towards the edge at 4 m.
+18. It clears away everything raiders put up within 6 m: mines, barricades and ziplines.
 
 `extraction-capsules.json` changes 3, 4, 10 and 12. The others are fixed.
 
-Missing: a landing capsule neither knocks players back nor clears what they placed there, and a player who hooked themselves
-to it with a Snap Hook only leaves with it when they are close enough to its hull.
+A capsule touches down about a second before its pods can be used. It then pushes away the players within 4 m, and the mines,
+barricades and ziplines that raiders put up within 6 m are gone.
+
+Missing: a player who still stands under the capsule after the push isn't moved out of the way, and one who hooked themselves to
+it with a Snap Hook only leaves with it when they are close enough to its hull.

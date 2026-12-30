@@ -11,7 +11,7 @@ using Ares.Structs.Game.Inventory;
 namespace Ares.Raid.World;
 
 /// <content>
-/// The barricades raiders put up, and what breaks them: bullets of raiders and ARCs, and explosions. What reaches one in other
+/// The barricades raiders put up and dismantle, and what breaks them: bullets of raiders and ARCs, and explosions. What reaches one in other
 /// ways, such as blows, flames, a laser or an ARC that rams it, leaves it alone: whether the game lets it is not known.
 /// </content>
 public sealed partial class RaidWorld
@@ -25,6 +25,25 @@ public sealed partial class RaidWorld
     // Sets up a barricade a raider put up.
     internal void PutDown(RaidPlayer player, PlacedBarricade placed, double now) =>
         _ = Barricades.Place(PlacedBy(player.Id, placed.Place.Location), placed.Barricade, placed.Place, WorldSeconds(now));
+
+    // Moves the barricades on. Where one was dismantled its item lies for anybody to take: a whole one, whatever hurt the barricade.
+    private void AdvanceBarricades(double world)
+    {
+        foreach (RaidBarricade barricade in Barricades.Advance(world))
+        {
+            if (barricade is not { Folding: { } folding, Barricade.Fold: { } fold })
+            {
+                continue;
+            }
+
+            ushort item = checked((ushort)GameData.Data.Items.ByTechnicalName[fold.Item].UsableIndex);
+            Pickups.Leave(folding.By, new ContainerItem(item, Guid.NewGuid(), fold.Amount, 1), barricade.Location, barricade.Rotation, world);
+        }
+    }
+
+    // The barricade whose interaction a client names, if raiders can dismantle it.
+    internal RaidBarricade? BarricadeToDismantle(ulong guid) =>
+        BarricadeBunches.IndexOfInteraction(guid) is { } index && index < Barricades.All.Count && Barricades.All[index] is { Barricade.Fold: not null } barricade ? barricade : null;
 
     // The barricade a client names by its actor.
     internal RaidBarricade? BarricadeOf(ulong guid) =>
@@ -56,18 +75,20 @@ public sealed partial class RaidWorld
         static double Past(double from, double half) => Math.Max(0, Math.Abs(from) - half);
     }
 
-    // Lands an ARC's bullet that hit the world on the wall of ice or the barricade there.
+    // Lands an ARC's bullet that hit the world on the wall of ice, the barricade or the Frigate's shield there.
     private void HurtObjects(ArcWeapon weapon, ArcBulletImpact impact)
     {
         HurtWall(weapon, impact);
         HurtBarricade(weapon, impact);
+        HurtShield(weapon, impact);
     }
 
-    // Deals the damage of an explosion to the walls of ice and the barricades it reaches.
+    // Deals the damage of an explosion to the walls of ice, the barricades and the Frigate's shields it reaches.
     private void BlastObjects(ArcExplosion explosion, Vector3D origin)
     {
         BlastWalls(explosion, origin);
         BlastBarricades(explosion, origin);
+        BlastShields(explosion, origin);
     }
 
     // Lands a raider's bullet on the barricade their client says it hit, if it landed there.

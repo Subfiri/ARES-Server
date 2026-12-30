@@ -24,8 +24,14 @@ public static class DoorAnimationMembers
     /// <summary><c>FSimpleAnimationSequenceTrack.ComponentIdentificationType</c>: how the track names its component.</summary>
     public const string IdentifiedBy = "ComponentIdentificationType";
 
-    /// <summary>The <see cref="IdentifiedBy"/> of a track that names its component in <see cref="Picker"/>, as those of all doors do.</summary>
+    /// <summary>The <see cref="IdentifiedBy"/> of a track that names its component in <see cref="NamedComponent"/>, as those of a gate of the Frigate do.</summary>
+    public const byte ByName = 0;
+
+    /// <summary>The <see cref="IdentifiedBy"/> of a track that names its component in <see cref="Picker"/>, as those of all other doors do.</summary>
     public const byte ByPicker = 2;
+
+    /// <summary><c>FSimpleAnimationSequenceTrack.TrackForComponentName</c>.</summary>
+    public const string NamedComponent = "TrackForComponentName";
 
     /// <summary><c>FSimpleAnimationSequenceTrack.ComponentPicker</c>.</summary>
     public const string Picker = "ComponentPicker";

@@ -73,6 +73,32 @@ public sealed class RoundFrigateTests
     }
 
     [Fact]
+    public void What_is_aboard_turns_with_the_ship()
+    {
+        // The ship is at (4, 5, 6) and turned by a quarter.
+        RoundFrigate frigate = RoundFrigate.Of(s_round, [s_poses[1]], [], 1)!;
+        Assert.InRange(ArcRoutes.Distance(frigate.InWorld(new Vector3D(100, 20, -30)), new Vector3D(-16, 105, -24)), 0, 0.001);
+        Assert.Equal(new Rotator(10, 120, 5), frigate.InWorld(new Rotator(10, 30, 5)));
+    }
+
+    /// <summary>A client finds something aboard by the name its own level of the ship has, and that of the world inside, which never changes.</summary>
+    /// <param name="map">A map that places the ship, or one whose clients load it.</param>
+    [Theory]
+    [InlineData(GameNames.Maps.Dam)]
+    [InlineData(GameNames.Maps.RivenTides)]
+    public void What_is_aboard_is_named_in_the_level_the_raid_knows_the_ship_by(string map)
+    {
+        GameDataSet data = TestGameData.Data;
+        RoundConfiguration round = data.MapConditions[Condition];
+        MapData place = data.Map(map);
+        MapPaths paths = new(place);
+        ulong thing = paths.MapObject(RoundFrigate.LevelIn(paths, round, place.CellLevels), "Thing_0");
+        string[] names = [.. Records(Bunches.Exports(paths.Exports(), [thing])).Select(record => record.Path)];
+        string package = RoundFrigate.LevelPackageOf(round.Frigate!, RoundFrigate.LevelOf(round)!, place.CellLevels);
+        Assert.Equal(((string[])[package, round.Frigate!.Level.Split('/')[^1], place.World.PersistentLevelName, "Thing_0"]).Order(), names.Order());
+    }
+
+    [Fact]
     public void The_ship_arrives_a_minute_into_the_raid_whenever_that_started()
     {
         RoundFrigate frigate = RoundFrigate.Of(s_round, s_poses, [], 1)!;

@@ -52,6 +52,42 @@ public sealed class ScrappyContentTests : IDisposable
         Assert.All(Shipped.Definitions, definition => Assert.Equal(Shipped.Levels[0], definition.BaseGameAssetId));
     }
 
+    [Fact]
+    public void Each_piece_of_food_brings_one_extra_by_its_weight_and_always_the_same()
+    {
+        const int Pieces = 4000;
+        JsonArray foods = ShippedFoods();
+        Assert.All(foods, food =>
+        {
+            long offer = food!["offerId"]!.GetValue<long>();
+            JsonArray extras = food["extras"]!.AsArray();
+            double weights = extras.Sum(extra => extra!["weight"]!.GetValue<double>());
+            string[] pieces = [.. Enumerable.Range(0, Pieces).Select(piece => new Guid(piece, 0, 0, new byte[8]).ToString("D"))];
+            ILookup<ItemAssetAmount, string> drawn = pieces.ToLookup(piece => Shipped.Extra(offer, piece)!);
+
+            Assert.Equal(extras.Select(extra => extra!["gameAssetId"]!.GetValue<long>()), Shipped.Extras(offer));
+            Assert.Equal(Pieces, extras.Sum(extra => drawn[Amount(extra!)].Count()));
+            Assert.All(extras, extra => Assert.Equal(extra!["weight"]!.GetValue<double>() / weights, drawn[Amount(extra)].Count() / (double)Pieces, tolerance: 0.03));
+            Assert.Equal(Shipped.Extra(offer, pieces[0]), Shipped.Extra(offer, pieces[0]));
+        });
+
+        Assert.Empty(Shipped.Extras(Shipped.Offers.First(offer => !Shipped.IsFood(offer.OfferId)).OfferId));
+        return;
+
+        static ItemAssetAmount Amount(JsonNode extra) => new(extra["gameAssetId"]!.GetValue<long>(), extra["amount"]!.GetValue<long>());
+    }
+
+    [Fact]
+    public void Food_without_extras_brings_none_and_an_extra_without_weight_is_refused()
+    {
+        long offer = ShippedFoods()[0]!["offerId"]!.GetValue<long>();
+        Write(file => file["foods"]![0]!.AsObject().Remove("extras"));
+        Assert.Null(AresContent.Load(_directory).Scrappy.Extra(offer, "piece"));
+
+        Refused(file => file["foods"]![0]!["extras"]![0]!["weight"] = 0, "positive amount and weight");
+        Refused(file => file["foods"]![0]!["extras"]![0]!["amount"] = 0, "positive amount and weight");
+    }
+
     [Theory]
     [InlineData("storedRounds", 0, "storedRounds must be positive")]
     [InlineData("foodQueue", -1, "foodQueue zero or more")]
@@ -66,13 +102,25 @@ public sealed class ScrappyContentTests : IDisposable
         Refused(file => file["foods"]![0]!["offerId"] = file["foods"]![1]!["offerId"]!.GetValue<long>(), "twice");
     }
 
-    private void Refused(Action<JsonObject> change, string problem)
+    private JsonArray ShippedFoods()
+    {
+        ShippedContent.CopyTo(_directory);
+        return JsonNode.Parse(File.ReadAllText(Path.Combine(_directory, AresContent.ScrappyFile)))!["foods"]!.AsArray();
+    }
+
+    // Copies the shipped content with a change to Scrappy's file.
+    private void Write(Action<JsonObject> change)
     {
         ShippedContent.CopyTo(_directory);
         string path = Path.Combine(_directory, AresContent.ScrappyFile);
         JsonObject file = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
         change(file);
         File.WriteAllText(path, file.ToJsonString());
+    }
+
+    private void Refused(Action<JsonObject> change, string problem)
+    {
+        Write(change);
 
         AresContentException error = Assert.Throws<AresContentException>(() => AresContent.Load(_directory));
 

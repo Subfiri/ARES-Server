@@ -12,10 +12,13 @@ public static partial class GameNames
         /// <summary>The stun of a Jolt Mine.</summary>
         public const string JoltMineStun = "/Game/Pioneer/Items/Deployables/JumpMine_Stun/GE_JoltMine_Stun_Players.GE_JoltMine_Stun_Players_C";
 
+        /// <summary>The stun of a Showstopper.</summary>
+        public const string ShowstopperStun = "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/StunGrenade/GE_StunGrenade_Stun_Players.GE_StunGrenade_Stun_Players_C";
+
         /// <summary>The stun of a Queen's shockwave.</summary>
         public const string GiantStun = "/Game/Pioneer/Enemies/MintType/Shared/Capabilities/GE_MintType_Stun.GE_MintType_Stun_C";
 
-        /// <summary>The strong stun of an ARC, which a Jolt Mine applies too.</summary>
+        /// <summary>The strong stun of an ARC, which a Jolt Mine and a Showstopper apply too.</summary>
         public const string StrongArcStun = "/Game/Pioneer/Enemies/Shared/Effects/StunHitGameplayEffects/GE_ArcStunHit_High.GE_ArcStunHit_High_C";
 
         /// <summary>The slow the stun applies with itself.</summary>

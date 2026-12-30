@@ -229,7 +229,7 @@ the rest:
 | `cullDistance` | How far away players see a mine, in centimetres. |
 | `jumpSlowing` | Share of its speed a mine that jumped loses each second, besides what gravity does. 0: only gravity slows it. |
 | `pushesThroughWalls` | Whether a Pulse Mine also pushes players and ARCs behind a wall. |
-| `arcStunSeconds` | How long a Jolt Mine stuns an ARC, in seconds. |
+| `arcStunSeconds` | How long a Jolt Mine or a Showstopper stuns an ARC, in seconds. |
 | `arcStunThrust` | Share of their force the thrusters of a stunned flying ARC keep, from 0 to 1. With little of it the ARC sinks to the ground. |
 | `gasThroughWalls` | Whether a Gas Mine's cloud also takes stamina from players behind a wall. |
 

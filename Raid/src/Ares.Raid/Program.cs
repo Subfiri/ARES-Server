@@ -251,6 +251,24 @@ if (raidData.LacksFrigateWind(condition))
     });
 }
 
+if (raidData.LacksFrigateContainers(condition))
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "nobody can search the containers aboard the Frigate: the game data does not hold them; extract the game data again",
+        ["file"] = GameTables.MapConditions,
+    });
+}
+
+if (raidData.LacksFrigateCloudHole(condition))
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "the Frigate leaves no hole in the clouds: the game data does not hold it; extract the game data again",
+        ["file"] = GameTables.MapConditions,
+    });
+}
+
 if (raidData.LacksTowerBoxes(condition))
 {
     log.Write(new JsonObject
@@ -265,6 +283,15 @@ if (raidData.LacksFrigateCannon(condition))
     log.Write(new JsonObject
     {
         ["warning"] = "the Frigate has no cannon: the game data does not hold it; extract the game data again",
+        ["file"] = GameTables.MapConditions,
+    });
+}
+
+if (raidData.LacksFrigateDevices(condition))
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "nothing reacts aboard the Frigate: the game data does not hold its power cores; extract the game data again",
         ["file"] = GameTables.MapConditions,
     });
 }

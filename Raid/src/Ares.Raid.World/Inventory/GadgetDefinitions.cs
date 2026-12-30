@@ -7,6 +7,12 @@ public enum GadgetKind
 {
     /// <summary>Photoelectric Cloak (<c>DA_Item_ARCFriendifierGadgetV2</c>): suppresses ARC visual sight while active, grants its ability, and consumes activation and continuous energy.</summary>
     PhotoelectricCloak,
+
+    /// <summary>Binoculars (<c>DA_Item_CommonBinoculars</c>): held gadget wired from <c>gadget-items.json</c> (activation cost 0, continuous cost 10/s).</summary>
+    CommonBinoculars,
+
+    /// <summary>Integrated Binoculars (<c>DA_Item_IntegratedBinoculars</c>): augment-integrated held gadget wired from <c>gadget-items.json</c> (activation cost 0, continuous cost 10/s).</summary>
+    IntegratedBinoculars,
 }
 
 /// <summary>Server-side behavior definition for a supported gadget, derived from extracted game data.</summary>
@@ -61,10 +67,18 @@ public static class GadgetCatalog
     /// <summary>Technical name of the Photoelectric Cloak in <c>usable-items.json</c>.</summary>
     public const string PhotoelectricCloakTechnicalName = "DA_Item_ARCFriendifierGadgetV2";
 
+    /// <summary>Technical name of the Binoculars in <c>usable-items.json</c>.</summary>
+    public const string CommonBinocularsTechnicalName = "DA_Item_CommonBinoculars";
+
+    /// <summary>Technical name of the Integrated Binoculars in <c>usable-items.json</c>.</summary>
+    public const string IntegratedBinocularsTechnicalName = "DA_Item_IntegratedBinoculars";
+
     /// <summary>Supported gadget kinds keyed by verified technical name.</summary>
     public static IReadOnlyDictionary<string, GadgetKind> KindsByTechnicalName { get; } =
         new Dictionary<string, GadgetKind>(StringComparer.Ordinal)
         {
             [PhotoelectricCloakTechnicalName] = GadgetKind.PhotoelectricCloak,
+            [CommonBinocularsTechnicalName] = GadgetKind.CommonBinoculars,
+            [IntegratedBinocularsTechnicalName] = GadgetKind.IntegratedBinoculars,
         };
 }

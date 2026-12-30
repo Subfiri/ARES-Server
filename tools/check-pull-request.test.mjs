@@ -17,8 +17,8 @@ function describe({ what = "Doors creak now.", ticks = ["fix", "not yet"], table
         .replace("Tables or maps that changed:", `Tables or maps that changed: ${tables}`)
         .replace("## Seen in the game", `${tests}\n\n## Seen in the game`) + `\n${usedBy}\n`;
     for (const tick of ticks) {
-        assert.ok(body.includes(`- [ ] ${tick}\n`), tick);
-        body = body.replace(`- [ ] ${tick}\n`, `- [x] ${tick}\n`);
+        assert.ok(body.includes(`\n[ ] ${tick}\n`), tick);
+        body = body.replace(`\n[ ] ${tick}\n`, `\n[x] ${tick}\n`);
     }
     return body;
 }
@@ -70,6 +70,13 @@ test("seen in the game needs a picture and one answer", () => {
     assert.match(seen("See https://example.org/clip").join(), /no screenshot or clip/);
     assert.deepEqual(problems(describe({ ticks: ["fix", "yes"] }).replace("[x] yes", "[x] yes, https://example.org/clip")), []);
     assert.match(problems(describe({ ticks: ["fix", "yes", "not yet"] })).join(), /tick one box/);
+});
+
+test("the boxes are no tasks for GitHub, and count in a list as well", () => {
+    assert.doesNotMatch(template, /^\s*(?:[-*+]|\d+[.)]) \[/m);
+    const inList = body => body.replace(/^\[(?=[ x]\] )/gm, "- [");
+    assert.equal(problems(inList(template)).length, 3); // what changes, kind, tests
+    assert.deepEqual(problems(inList(describe({ ticks: ["gameplay", "own play", "not yet"] }))), []);
 });
 
 test("boxes count with a capital X, another list sign or a remark, unknown boxes don't", () => {

@@ -332,7 +332,7 @@ public sealed class HealingItemUseTests
     }
 
     [Fact]
-    public void Using_the_last_item_of_a_stack_empties_its_slot_and_leaves_empty_hands()
+    public void Using_the_last_item_of_a_stack_empties_its_slot_and_brings_the_gun_back()
     {
         (RaidInventory inventory, RaidWeapons weapons, Dictionary<Guid, ulong> objects, HealingItemDefinition item, Guid id) = Prepare(Bandage, 1);
         uint completion = Start + Frames(item.HoldDuration);
@@ -341,14 +341,33 @@ public sealed class HealingItemUseTests
         Run(weapons, objects, Start + 1, completion, Hold);
 
         Assert.Single(weapons.TakeCompletedUses());
-        weapons.Apply(new WeaponInput(completion + 1, Allowed, Healing, 1), objects);
         Assert.Null(Belt(inventory, id));
-        IReadOnlyList<PendulumVariable> variables = weapons.Variables(completion + 1, objects);
-        Assert.DoesNotContain(variables, variable => variable.DescriptorId == QuickItemNodes.PlainItemNodeDescriptor);
-        PendulumVariable inventoryNode = variables.Single(variable => variable.Slot == WeaponProtocol.InventorySlot);
-        Assert.Equal((ulong)WeaponProtocol.UnarmedHandle, PendulumCodec.Integer(
-            PendulumRegistry.Descriptors[WeaponProtocol.InventoryDescriptor].Fields[WeaponProtocol.InventoryCurrentField],
-            PendulumCodec.Default.Value(inventoryNode.DescriptorId, inventoryNode.Values)));
+        Assert.Null(weapons.Firearm);
+
+        // The next frame shows the used-up item still in hand, with the Ferro wanted; the one after starts to put it away.
+        uint gone = completion + 1;
+        weapons.Apply(new WeaponInput(gone, Allowed, Healing, 1), objects);
+        PendulumVariable node = Node(weapons, gone, objects);
+        Assert.Equal(Signed(0), Field(node, QuickItemNodes.PlainItemNodeCountField));
+        Assert.Equal(1UL << QuickItemNodes.InvalidBit, Field(node, QuickItemNodes.PlainItemNodeUseBitsField));
+        Assert.Equal((ulong)node.Slot, InventoryField(weapons, gone, objects, WeaponProtocol.InventoryCurrentField));
+        Assert.Equal((ulong)WeaponProtocol.FirstWeaponSlot, InventoryField(weapons, gone, objects, WeaponProtocol.InventoryTargetField));
+        Assert.Equal((ulong)WeaponProtocol.EquipPhaseIdle, InventoryField(weapons, gone, objects, WeaponProtocol.InventoryEquipPhaseField));
+
+        double putAway = TestGameData.Data.Items.ByTechnicalName[item.TechnicalName].UnequipSeconds;
+        uint drawn = gone + 1 + Frames(putAway);
+        uint idle = drawn + Frames(TestGameData.Items.FerroI.ReEquipFromItemSeconds);
+        Run(weapons, objects, gone + 1, drawn - 1, Allowed);
+        Assert.Equal((ulong)WeaponProtocol.EquipPhaseUnequipping, InventoryField(weapons, gone + 1, objects, WeaponProtocol.InventoryEquipPhaseField));
+        Assert.Equal((ulong)WeaponProtocol.EquipPhaseUnequipping, InventoryField(weapons, drawn - 1, objects, WeaponProtocol.InventoryEquipPhaseField));
+        Assert.Equal((ulong)WeaponProtocol.FirstWeaponSlot, InventoryField(weapons, drawn - 1, objects, WeaponProtocol.InventoryOffhandField));
+        Run(weapons, objects, drawn, idle, Allowed);
+        Assert.Equal((ulong)WeaponProtocol.EquipPhaseEquipping, InventoryField(weapons, drawn, objects, WeaponProtocol.InventoryEquipPhaseField));
+        Assert.Equal((ulong)WeaponProtocol.EquipPhaseIdle, InventoryField(weapons, idle, objects, WeaponProtocol.InventoryEquipPhaseField));
+        Assert.Equal((ulong)WeaponProtocol.FirstWeaponSlot, InventoryField(weapons, idle, objects, WeaponProtocol.InventoryCurrentField));
+        Assert.Equal((ulong)WeaponProtocol.NoItemHandle, InventoryField(weapons, idle, objects, WeaponProtocol.InventoryOffhandField));
+        Assert.DoesNotContain(weapons.Variables(idle, objects), variable => variable.DescriptorId == QuickItemNodes.PlainItemNodeDescriptor);
+        Assert.NotNull(weapons.Firearm);
     }
 
     [Theory]

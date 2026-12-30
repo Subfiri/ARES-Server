@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.World;
 
 namespace Ares.Structs.Game.Inventory;
 
@@ -34,10 +35,23 @@ public sealed record BarricadeDefinition(
     bool FriendlyFire,
     double BreakDelay)
 {
+    /// <summary>How raiders dismantle it; null when they can't, or for data extracted before this was read.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BarricadeFold? Fold { get; init; }
+
     /// <summary>Package of the barricade, which its shapes go by.</summary>
     [JsonIgnore]
     public string ActorPackage => ActorClass[..ActorClass.LastIndexOf('.')];
 }
+
+/// <summary>How raiders dismantle a barricade: it folds up and leaves an item where it stood.</summary>
+/// <param name="Interaction">What a raider does for it.</param>
+/// <param name="Prompt">Where the prompt is, relative to where the barricade stands and faces, in centimetres.</param>
+/// <param name="UsableAfter">Seconds a barricade takes to unfold once it is put up. It can be dismantled after that.</param>
+/// <param name="Duration">Seconds it takes to fold up after the interaction, until the item lies there in its place.</param>
+/// <param name="Item">Asset name of the item (<see cref="ItemDefinition.TechnicalName"/>).</param>
+/// <param name="Amount">How many of it.</param>
+public sealed record BarricadeFold(BunkerInteraction Interaction, Vector3D Prompt, double UsableAfter, double Duration, string Item, int Amount);
 
 /// <summary>The room a barricade needs, and how it lines up with others. All of it is relative to where it stands and faces.</summary>
 /// <param name="Height">How high it is, in centimetres: it needs that much room above its place.</param>
@@ -63,6 +77,12 @@ public static class Barricades
 
     /// <summary>Class of the attribute set that holds a barricade's health.</summary>
     public const string AttributeSetClass = ClassPaths.PioneerDamageModelAttributeSet;
+
+    /// <summary>Class of the interaction that dismantles a barricade.</summary>
+    public const string InteractionClass = ClassPaths.StandardInteractionComponent;
+
+    /// <summary>Name of that interaction among the barricade's components.</summary>
+    public const string FoldInteraction = "FoldInteraction";
 
     /// <summary>Package of its Blueprint.</summary>
     public const string ActorPackage = "/Game/Pioneer/Items/Deployables/DeployableBarricade/BP_WItem_DeployableBarricade";

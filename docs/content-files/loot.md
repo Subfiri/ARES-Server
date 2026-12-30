@@ -238,6 +238,19 @@ Other [ARC Probes](arc-probes.md) land during the raid. They have pools of their
 | `Loot.Activity.ARCProbeLanded` | Those that land in most raids |
 | `Loot.Activity.ARCProbeLandedHighTier` | Those with better loot |
 
+### Containers aboard the ARC Frigate
+
+The Frigate has 65 containers to search once it has come down. The game files split them in two kinds, each with a pool of
+`typePools`:
+
+| Tag | Containers |
+| --- | --- |
+| `Loot.Activity.Frigate.Hatches` | 33 of them |
+| `Loot.Activity.Frigate.HatchesLow` | The other 32, with poorer loot |
+
+The game files don't say what is in them, so both pools are a guess: ARC parts, and now and then an item the game files tie to
+the Frigate.
+
 ### Loose items
 
 Each socket holds one stack. By default it's an item of the listed `tables` that is allowed at that spot, drawn by tier,

@@ -23,16 +23,18 @@ public sealed record BulletHitActor(NetObjectReference Actor, Vector3D Location,
 /// <param name="Direction">Quantized pitch and yaw of the bullet's direction.</param>
 /// <param name="PhysicalMaterial">Physical material of the hit surface.</param>
 /// <param name="MainHit">Whether this is the bullet's main hit.</param>
+/// <param name="FriendlyFire">Whether the bullet hit someone on the shooter's side.</param>
 public sealed record BulletHitData(
     NetObjectReference ProjectileClass,
     Vector3D ImpactPoint,
     (sbyte Pitch, sbyte Yaw) ImpactNormal,
     (sbyte Pitch, sbyte Yaw) Direction,
     NetObjectReference PhysicalMaterial,
-    bool MainHit)
+    bool MainHit,
+    bool FriendlyFire)
 {
     /// <summary>The data of an absent struct: every member zero or empty.</summary>
-    public static BulletHitData None { get; } = new(NetObjectReference.None, default, default, default, NetObjectReference.None, false);
+    public static BulletHitData None { get; } = new(NetObjectReference.None, default, default, default, NetObjectReference.None, false, false);
 
     /// <summary>Writes the members, one after another without presence bits of their own.</summary>
     /// <param name="writer">Destination.</param>
@@ -49,6 +51,7 @@ public sealed record BulletHitData(
 
         PhysicalMaterial.Write(writer);
         writer.WriteBit(MainHit);
+        writer.WriteBit(FriendlyFire);
     }
 
     /// <summary>Reads the members.</summary>
@@ -63,6 +66,7 @@ public sealed record BulletHitData(
             ((sbyte)reader.ReadByte(), (sbyte)reader.ReadByte()),
             ((sbyte)reader.ReadByte(), (sbyte)reader.ReadByte()),
             NetObjectReference.Read(reader),
+            reader.ReadBit(),
             reader.ReadBit());
     }
 }

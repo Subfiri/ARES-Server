@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Ares.Structs.Core.Assets;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Physics;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Net.Replication;
 
@@ -370,4 +371,19 @@ public static class MultiProbeDefaults
 
     /// <summary><see cref="MultiProbeMembers.OutsideDelay"/>, in seconds.</summary>
     public const double OutsideDelaySeconds = 10;
+
+    /// <summary>Seconds into its arrival animation at which a capsule touches down (<c>KnockbackDelayAfterArrivalStart</c>).</summary>
+    public const double TouchdownSeconds = 30;
+
+    /// <summary>How far from a capsule that touches down players are pushed away, in centimetres (<c>KnockbackRadius</c>).</summary>
+    public const double LandingPushRadius = 400;
+
+    /// <summary>How hard it pushes whoever is right below it (<c>KnockbackMaxForce</c>).</summary>
+    public const ForceMagnitude HardestLandingPush = ForceMagnitude.VeryHeavy;
+
+    /// <summary>How hard it pushes at the edge of <see cref="LandingPushRadius"/> (<c>KnockbackMinForce</c>).</summary>
+    public const ForceMagnitude WeakestLandingPush = ForceMagnitude.Small;
+
+    /// <summary>How far around it what raiders put down is cleared away, in centimetres (<c>DeployableCleanupRadius</c>).</summary>
+    public const double LandingClearRadius = 600;
 }

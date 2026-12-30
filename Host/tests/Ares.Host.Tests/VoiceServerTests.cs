@@ -14,7 +14,7 @@ public sealed class VoiceServerTests
     [Fact]
     public async Task Two_participants_join_set_up_media_in_both_DTLS_roles_and_hear_each_other_and_themselves_when_subscribed_unless_blocked()
     {
-        await using StringWriter output = new();
+        await using LiveOutput output = new();
         using VoiceServer server = new(IPAddress.Loopback, 0, IPAddress.Loopback, "ws://test/", new JsonEventLog(output), TimeProvider.System);
         await using VoiceTestClient first = await VoiceTestClient.ConnectAsync(server);
         await using VoiceTestClient second = await VoiceTestClient.ConnectAsync(server);
@@ -87,12 +87,34 @@ public sealed class VoiceServerTests
     [Fact]
     public async Task A_join_with_an_unknown_ticket_is_closed_without_an_answer()
     {
-        await using StringWriter output = new();
+        await using LiveOutput output = new();
         using VoiceServer server = new(IPAddress.Loopback, 0, IPAddress.Loopback, "ws://test/", new JsonEventLog(output), TimeProvider.System);
         await using VoiceTestClient client = await VoiceTestClient.ConnectAsync(server);
 
         await client.SendJoinAsync("not-issued", "1");
         await client.Closed.WaitAsync(Waiting.Limit, TestContext.Current.CancellationToken);
         Assert.Contains("voice_join_rejected", output.ToString(), StringComparison.Ordinal);
+    }
+
+    // What the server logs, readable while its threads still write.
+    private sealed class LiveOutput : StringWriter
+    {
+        private readonly Lock _lock = new();
+
+        public override void WriteLine(string? value)
+        {
+            lock (_lock)
+            {
+                base.WriteLine(value);
+            }
+        }
+
+        public override string ToString()
+        {
+            lock (_lock)
+            {
+                return base.ToString();
+            }
+        }
     }
 }

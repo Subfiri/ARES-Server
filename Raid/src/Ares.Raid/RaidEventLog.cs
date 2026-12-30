@@ -88,6 +88,12 @@ internal sealed class RaidEventLog(JsonEventLog log, Func<RaidWorld?> currentRai
             log.Write("raid_bullet_call_hex", entry);
         }
 
+        // Where the rounds of launchers ended.
+        foreach (string entry in raid.Rounds.Events.Take())
+        {
+            log.Write("raid_launcher_round", entry);
+        }
+
         // ARC damage, broken parts and deaths.
         foreach (ArcDamageLogEntry entry in raid.Arcs.DamageEvents.Take())
         {

@@ -63,10 +63,10 @@ public sealed partial class RaidWorld
         Plugins = worlds.Plugins;
         MapData map = GameData.Map;
         RoundConfiguration round = worlds.Condition ?? map.Rounds[seed % map.Rounds.Length];
-        Ceasefire = round.ContentQuery.Matches([RoundConfigurationAssets.CeasefireContentTag]);
+        (Ceasefire, PvE) = (round.ContentQuery.Matches([RoundConfigurationAssets.CeasefireContentTag]), round.PvE);
         Lighting = lighting;
         Welcome = new ControlWelcome(map.MapPackage, map.GameMode.GameModeClass, "");
-        Frigate = RoundFrigate.Of(round, map.FrigatePoses, map.CellLevels, seed);
+        Frigate = RoundFrigate.Of(round, map.FrigatePoses, map.CellLevels, seed, map.LightingScenarios.Single(row => row.Tag == lighting).CloudBottom);
         LevelPackages = new HashSet<string>([map.MapPackage, .. map.StreamingCells, .. Frigate is null ? Array.Empty<string>() : [Frigate.LevelPackage]], StringComparer.Ordinal);
         (ActiveDataLayers, IReadOnlyList<string> loadedLayers) = DataLayerNames(map, lighting, round);
         DoorStates = new DoorStates(map.Doors, ActiveDataLayers) { InTheWay = InTheWay };
@@ -102,6 +102,8 @@ public sealed partial class RaidWorld
         Bridges = BridgeStates.Of(map.Bridges, ActiveDataLayers, GameData.Bridges);
         LiftCatalog = worlds.Lifts;
         Lifts = LiftStates.Of(map.Lifts, ActiveDataLayers);
+        FrigateCatalog = Frigate is null ? null : worlds.FrigateDevices;
+        FrigateDoors = HangDoors(round.Frigate?.Doors);
         IceBlockerCatalog = worlds.IceBlockers;
         IceBlockers = IceBlockerCatalog is null ? null : new IceBlockerStates(map.IceBlockers, place => FlashFreezes?.Over(place) == true);
         Extraction = worlds.Extraction;
@@ -147,6 +149,8 @@ public sealed partial class RaidWorld
         TowerBoxCatalog = worlds.TowerBoxes;
         TowerBoxes = LaunchTowerBoxStates.Of(map.LaunchTowerBoxes, Generators is not null, seed,
             (container, place, random) => FillHatch(container.LootType, LaunchTowerBoxClasses.Box.Class, container.SlotCount, lootValues.At(place), random));
+        FrigateContainerCatalog = worlds.FrigateContainers;
+        FrigateContainers = FillFrigate(round.Frigate?.Containers, lootValues, seed);
         HuskCatalog = worlds.Husks;
         QuestObjects = worlds.QuestObjects;
         Husks = HuskStates.Of(map.Husks, ActiveDataLayers, seed,
@@ -175,7 +179,7 @@ public sealed partial class RaidWorld
         CoreLoot = FillCore(map, seed, lootValues);
         Collision = worlds.Collision is { } trees
             ? new CollisionWorld(trees, ActiveDataLayers,
-                [.. MultiProbeStates.Arrivals, .. Extractors?.Arrivals ?? [], .. Frigate is null ? Array.Empty<Arrival>() : [Frigate.Arrival], .. CrashedArcs?.Arrivals ?? [],
+                [.. MultiProbeStates.Arrivals, .. Extractors?.Arrivals ?? [], .. Frigate is null ? Array.Empty<Arrival>() : [ArrivalOf(Frigate)], .. CrashedArcs?.Arrivals ?? [],
                     .. LandedProbes?.Arrivals ?? []])
             {
                 Air = GameData.AirNavigation,
@@ -235,7 +239,7 @@ public sealed partial class RaidWorld
         Rounds = new LaunchedRounds(Arcs, Collision, PlayerStartCapsule.Group, GameData.PlayerHitZones, SensedPlayers, ApplyRound);
         MeleeHits = new MeleeHits(this);
         Sprays = new HealingSprays(this);
-        BulletHits.Sink = new ArcHitReactions(Arcs, GameData.BulletImpacts, Shooter, hit => ApplyPlayerBullet(hit)) { OtherHit = HitDevice };
+        BulletHits.Sink = new ArcHitReactions(Arcs, GameData.BulletImpacts, Shooter, hit => ApplyPlayerBullet(hit)) { OtherHit = HitDevice, ArcHit = TagArcForShooter };
         LooseLoot = LooseLoot.Roll(GameData.LooseRolls, map.LooseItemSockets, lootRules, GameData.LootRules, ActiveDataLayers, seed, Collision,
             GameData.Items.PickupBodies);
         LooseLoot.Place(Pickups);
@@ -248,7 +252,8 @@ public sealed partial class RaidWorld
         PlacedZiplineBunches = new PlacedZiplineBunches(replication, PlacedZiplines, GameData.Data.Items.DeployableZiplines);
         Barricades = new WorldBarricades(Collision, ChannelLayout.BarricadeChannels, AreFriends);
         BarricadeBunches = new BarricadeBunches(replication, State, GameData.Data.Items.Barricades);
-        Grenades = new WorldGrenades(Collision, Detonate, HitBody);
+        Grenades = new WorldGrenades(Collision, Detonate, (from, to, radius, owner) => HitBody(from, to, radius, owner),
+            (from, to, radius, owner) => HitBody(from, to, radius, owner, foesOnly: true) is not null);
         GrenadeBunches = new GrenadeBunches(replication, State, GameData.Data.Items.Throwables.Where(WorldGrenades.IsSupported));
         Gas = new WorldGasClouds(Dose);
         EmperorBeaconExports beaconExports = new(GameData.Data.Items.EmperorBeacons);
@@ -261,7 +266,9 @@ public sealed partial class RaidWorld
             HarvesterCore?.Boxes ?? 0, HarvesterCore?.WeakPoints ?? 0, BeaconPanels?.Count ?? 0, TowerBoxes?.Count ?? 0, Husks?.Count ?? 0,
             FlashFreezes is null ? 0 : 1, FlashFreezes?.Lamps ?? 0, QuestObjects.Count, Launchers?.Count ?? 0,
             Bridges?.Devices.Bridges.Length ?? 0, Bridges?.Devices.Levers.Length ?? 0, SupplyDepots?.Count ?? 0, BirdFlocks?.Count ?? 0,
-            CrashedArcs?.States.Count ?? 0, LandedProbes?.States.Count ?? 0, IceBlockers?.Count ?? 0, PowerStations?.Count ?? 0, SignalCircuits?.Count ?? 0, Lifts?.Lifts.Length ?? 0);
+            CrashedArcs?.States.Count ?? 0, LandedProbes?.States.Count ?? 0, IceBlockers?.Count ?? 0, PowerStations?.Count ?? 0, SignalCircuits?.Count ?? 0, Lifts?.Lifts.Length ?? 0,
+            Frigate?.CloudHole is null ? 0 : 1, FrigateCatalog?.Count ?? 0, FrigateContainers?.Count ?? 0);
+        CloudHoleBunches = Frigate?.CloudHole is { } hole ? new CloudHoleBunches(replication, hole) : null;
         Debris = new FallingDebris(Beacons, Collision, Channels.BeaconDebris.Count, GameData.EmperorBeacons.DebrisHeight, seed, (debris, place, random) =>
             debris.Container is { } container ? FillHatch(container.LootType, debris.ActorClass, container.SlotCount, lootValues.At(place), random) : []);
         DebrisBunches = new DebrisBunches(replication, beaconExports, Debris);
@@ -339,12 +346,15 @@ public sealed partial class RaidWorld
         BeaconPanels?.ReleaseAll(player);
         TowerBoxes?.ReleaseAll(player, WorldSeconds(Clock()));
         Husks?.ReleaseAll(player, WorldSeconds(Clock()));
+        FrigateContainers?.ReleaseAll(player, WorldSeconds(Clock()));
         CrashedArcs?.States.ReleaseAll(player, WorldSeconds(Clock()));
         LandedProbes?.States.ReleaseAll(player, WorldSeconds(Clock()));
         SupplyDepots?.ReleaseAll(player);
         BeaconDrops.ReleaseAll(player, WorldSeconds(Clock()));
         Debris.ReleaseAll(player);
         Extractors?.ReleaseAll(player, WorldSeconds(Clock()));
+        Frigate?.Devices?.Release(player);
+        Barricades.Release(player);
         Carryables.LetGo(player, WorldSeconds(Clock()));
 
         // A capsule that is leaving takes its players along, whose pods stay theirs.
@@ -380,7 +390,7 @@ public sealed partial class RaidWorld
         Players.FirstOrDefault(player => State.FindPlayer(player.Id) is { } world && world.AiTarget == target) is { Left: false, Departed: false, Vanished: false } found ? found : null;
 
     // What ARCs perceive of the characters in the raid: those whose movement is known, that have not left and have not
-    // vanished, with their life state (ARCs drop downed and dead ones) and whether a capsule's seat hides them.
+    // vanished, with their life state (ARCs drop dead ones, and go on at downed ones in PvE raids only) and whether a capsule's seat hides them.
     internal List<ArcSensedPlayer> SensedPlayers()
     {
         List<ArcSensedPlayer> sensed = [];
@@ -395,7 +405,7 @@ public sealed partial class RaidWorld
             bool crouched = character is { } state && (state.Stance == CharacterStance.Crouch || state.MovementStance == CharacterStance.Crouch);
             ArcSensedPlayer sensedPlayer = new(world.AiTarget, position, velocity, character?.Stance ?? CharacterStance.Stand, crouched,
                 character?.MovementLocomotion ?? LocoMode.Still, player.SpawnedAt);
-            sensed.Add(sensedPlayer with { Status = player.Vitals.Status, Covered = player.Seated, OnMovingObject = motion.OnMovingObject, Pawn = checked((uint)world.Pawn), Cloaked = player.Weapons.Cloaked });
+            sensed.Add(sensedPlayer with { Status = player.Vitals.Status, HuntedDowned = PvE, Covered = player.Seated, OnMovingObject = motion.OnMovingObject, Pawn = checked((uint)world.Pawn), Cloaked = player.Weapons.Cloaked });
         }
 
         return sensed;
@@ -417,6 +427,9 @@ public sealed partial class RaidWorld
 
     /// <summary>Whether players cannot hurt or knock out each other in this raid, unless a plugin lets them.</summary>
     public bool Ceasefire { get; }
+
+    // Whether the raid is one of the players against the ARCs only, where ARCs go on at downed players.
+    private bool PvE { get; }
 
     /// <summary>Lighting tag.</summary>
     public string Lighting { get; }
@@ -488,9 +501,7 @@ public sealed partial class RaidWorld
         Players.Where(player => player is { Left: false, Departed: false, Motion: not null }).Select(player => player.Motion!.Motion.Position);
 
     // Whether a living player, or an ARC where those count, keeps a door from closing.
-    private bool InTheWay(DoorStop stop) =>
-        Players.Any(player => player is { Left: false, Departed: false, Vitals.IsDead: false, Motion: { } motion } && stop.Box.Touches(motion.Motion.Position, PlayerStartCapsule.Group))
-        || (stop.Arcs && Arcs.Bodies.Any(body => stop.Box.Touches(body.Centre, body.Radius)));
+    private bool InTheWay(DoorStop stop) => RaiderIn(stop.Box) || (stop.Arcs && Arcs.Bodies.Any(body => stop.Box.Touches(body.Centre, body.Radius)));
 
     /// <summary>Door state of this raid.</summary>
     public DoorStates DoorStates { get; }
@@ -727,7 +738,7 @@ public sealed partial class RaidWorld
         Arcs.Advance(now);
         Rounds.Advance(now);
         Mines.Advance(world);
-        Barricades.Advance(world);
+        AdvanceBarricades(world);
         PlacedZiplines.Advance(world);
         Grenades.Tick(world);
         Gas.Advance(world);
@@ -807,7 +818,7 @@ public sealed partial class RaidWorld
     private void AdvancePlayers(double now)
     {
         double world = WorldSeconds(now);
-        MultiProbeStates.Advance(world);
+        AdvanceMultiProbes(world);
         Shutdowns.Advance(Timer.DisplayedTimeLeft(now), world);
         foreach ((int door, int station) in _barriers)
         {
@@ -902,7 +913,7 @@ public sealed partial class RaidWorld
         double world = WorldSeconds(now);
         ExtractionStates.Advance(world, PlayersInside);
         HatchStates.Advance(world);
-        MultiProbeStates.Advance(world);
+        AdvanceMultiProbes(world);
         return !player.Vitals.IsDead && Leaving(player.Id);
     }
 

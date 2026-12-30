@@ -57,6 +57,17 @@ public sealed class ShipWindTests
         Assert.Equal(default, turned.At(new Vector3D(1000, 0, 1200), 10, null));
     }
 
+    [Fact]
+    public void A_wind_that_lost_its_power_no_longer_adds_to_the_others()
+    {
+        Vector3D point = new(1000, 0, 1200);
+        ShipWind wind = new([s_exhaust, s_exhaust with { Actor = "Exhaust_1", Speed = 100 }], s_pose);
+        double both = wind.At(point, 10, null).Y;
+        Assert.Equal(both * 0.8, wind.At(point, 10, null, stopped: 0b10).Y, 1e-3);
+        Assert.Equal(both * 0.2, wind.At(point, 10, null, stopped: 0b01).Y, 1e-3);
+        Assert.Equal(default, wind.At(point, 10, null, stopped: 0b11));
+    }
+
     /// <summary>A wall between the raider, who is 700 cm in front of the back of the box, and the exhaust.</summary>
     /// <param name="distance">How far the wall is from the raider.</param>
     /// <param name="share">How much of the wind reaches the raider.</param>
@@ -169,6 +180,51 @@ public sealed class ShipWindTests
         RoundFrigate calm = RoundFrigate.Of(condition with { Frigate = condition.Frigate! with { Winds = null } }, [s_pose], [], 1)!;
         calm.Advance(0, 0);
         Assert.Null(calm.WindOn(point, lands, null));
+    }
+
+    /// <summary>Two exhausts blow on a raider who stands still; each stops for them from its own frame on, also when that one has run already.</summary>
+    [Fact]
+    public void A_raider_is_pushed_only_by_the_winds_that_have_not_stopped_for_them()
+    {
+        const uint First = 100;
+        FrigateWind steady = new("Exhaust_0", new Vector3D(0, 0, 100), 0, new Vector3D(15000, 15000, 500), 400, 0, [Key(0, 1), Key(10, 1)], [Key(0, 1), Key(1, 1)]);
+        RoundConfiguration condition = TestGameData.Data.MapConditions["Frigate"];
+        RoundConfiguration windy = condition with { Frigate = condition.Frigate! with { Winds = [steady, steady with { Actor = "Exhaust_1", Yaw = 90 }] } };
+        RoundFrigate frigate = RoundFrigate.Of(windy, [s_pose with { Location = default }], [], 1)!;
+        frigate.Advance(0, 1000);
+        PlayerMovement movement = new(TestGameData.Data, TestGameData.Dam, First, default, 0, s_floor, double.PositiveInfinity) { Frigate = frigate };
+        InputHistory history = new();
+
+        Stand(30);
+        Assert.True(movement.Latest.Velocity is { X: > 50, Y: > 50 });
+
+        movement.StopWinds(movement.Frame + 1, 0b01);
+        Stand(60);
+        Assert.InRange(movement.Latest.Velocity.X, 0, 10);
+        Assert.True(movement.Latest.Velocity.Y > 50);
+
+        // The other one had stopped 30 frames ago already: those run again without it.
+        uint stopped = movement.Frame - 29;
+        Vector3D before = movement.Latest.Position;
+        movement.StopWinds(stopped, 0b11);
+        Assert.Equal(stopped, movement.Revise(history));
+        Assert.True(movement.Latest.Position.Y < before.Y);
+        Stand(60);
+        Assert.Equal(0, movement.Latest.Velocity.Y, 1);
+        return;
+
+        void Stand(uint ticks)
+        {
+            uint first = movement.Frame;
+            for (uint latest = first + 3; latest <= first + ticks; latest += 3)
+            {
+                PlayerMovementTests.Send(history, latest == First + 3 ? 0 : latest - 3, latest, _ => (0, MovementButtons.None, 0));
+                for (int frame = 0; frame < 3; frame++)
+                {
+                    movement.Advance(history, armed: false);
+                }
+            }
+        }
     }
 
     private static FloatCurveKey Key(float time, float value) => new(time, value, CurveInterpolation.Linear, 0, 0);

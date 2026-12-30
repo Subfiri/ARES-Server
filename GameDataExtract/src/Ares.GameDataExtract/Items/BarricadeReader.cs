@@ -1,25 +1,29 @@
 using System.Collections.Immutable;
+using Ares.GameDataExtract.Blueprints;
 using Ares.GameDataExtract.Bodies;
 using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Enemies;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Properties;
+using Ares.GameDataExtract.World;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Collision;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.World;
 
 namespace Ares.GameDataExtract.Items;
 
 /// <summary>
 /// Reads the barricades of the catalogue (<see cref="BarricadeDefinition"/>): every item that puts up a barricade. How long it is
 /// held and where it goes is in the item class and its placement strategy, the room it needs in the actor that shows it before it
-/// is up, the rest in what then stands there.
+/// is up, the rest, with how it is dismantled, in what then stands there.
 /// </summary>
 /// <param name="sources">The game's assets.</param>
 /// <param name="classes">The item classes.</param>
-internal sealed class BarricadeReader(ItemSources sources, ItemClasses classes)
+/// <param name="maps">Reads the interaction that dismantles one.</param>
+internal sealed class BarricadeReader(ItemSources sources, ItemClasses classes, MapRuleSources maps)
 {
     private const string StrategyScript = "UDeployableItemSnappingPlacementStrategy";
     private const string HealthScript = "HealthWorldItemComponent";
@@ -28,6 +32,10 @@ internal sealed class BarricadeReader(ItemSources sources, ItemClasses classes)
 
     // The timed step that takes away a barricade without health.
     private const string Broken = "OnDestroy";
+
+    // The functions of its Blueprint that a timer calls once it has unfolded, and once it has folded up again.
+    private const string Unfolded = "OnAnimationFinished";
+    private const string FoldedUp = "SpawnPickupAndDestroy";
 
     private readonly DeployableItemReader _deployables = new(sources, classes);
     private readonly ArcBlueprints _blueprints = new(sources);
@@ -63,7 +71,35 @@ internal sealed class BarricadeReader(ItemSources sources, ItemClasses classes)
             Fit(_deployables.Preview(item), barricade, sources.Number(strategy, StrategyScript, "MinimumAllowedDistanceFromLedge")),
             sources.Number(health, $"U{HealthScript}", "MaxHealth"),
             sources.Flag(health, $"U{HealthScript}", "bFriendlyFire", false),
-            BreakDelay(barricade));
+            BreakDelay(barricade))
+        {
+            Fold = Fold(barricade),
+        };
+    }
+
+    // How the barricade is dismantled: what the raider does is in the interaction, the rest in the Blueprint's event graph.
+    private BarricadeFold? Fold(ExportRef barricade)
+    {
+        if (_blueprints.Component(barricade, Barricades.FoldInteraction) is not { } interaction)
+        {
+            return null;
+        }
+
+        ZenExport graph = barricade.Package.ChildrenOf(barricade.Export.Index)
+            .FirstOrDefault(export => export.Name.StartsWith(LootContainerBlueprintMembers.EventGraphPrefix, StringComparison.Ordinal)) ?? throw Missing(barricade, "event graph");
+        ImmutableArray<ScriptExpression> script = BlueprintFunction.Read(new ExportRef(barricade.Package, graph));
+        QuestItemSpawn left = QuestItemScript.Item(sources.Packages, barricade) ?? throw new InvalidDataException($"{barricade.Path} leaves no item when it is dismantled");
+        Vector3D prompt = _components.Scenes.WorldTransform(interaction.Package, interaction.Export).Translation;
+        return new BarricadeFold(
+            BunkerInteractionReader.Read(maps, interaction),
+            new Vector3D(Math.Round(prompt.X, 2), Math.Round(prompt.Y, 2), Math.Round(prompt.Z, 2)),
+            Delay(Unfolded),
+            Delay(FoldedUp),
+            left.Item,
+            left.Amount);
+
+        double Delay(string function) =>
+            BlueprintTimers.Delay(script, function) ?? throw new InvalidDataException($"{barricade.Path} has no single timer that calls {function}");
     }
 
     private BarricadeFit Fit(ExportRef preview, ExportRef barricade, double ledge)

@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Serialization;
 using Ares.Structs.Backend.Progression;
 
@@ -7,7 +10,7 @@ namespace Ares.Common.Game.Content;
 /// Scrappy, the rooster who gathers materials while his owner is in a raid (<see cref="AresContent.ScrappyFile"/>). Each of his
 /// levels is an item of its own that upgrades into the next. A raid gives one find: the longest of his level the player stayed
 /// for, which also depends on whether they extracted. He keeps the finds of a few raids until the player collects them.
-/// Food the player queues is eaten one a raid and gives more.
+/// Food the player queues is eaten one a raid and gives more, with an extra item drawn for each piece.
 /// </summary>
 public sealed class ScrappyContent
 {
@@ -18,7 +21,7 @@ public sealed class ScrappyContent
 
     private readonly Dictionary<long, IReadOnlyList<ScrappyFindRow>> _finds;
     private readonly Dictionary<long, OfferDescription> _offers;
-    private readonly HashSet<long> _foods;
+    private readonly Dictionary<long, IReadOnlyList<ScrappyExtraRow>> _foods;
 
     internal ScrappyContent(ScrappyDocument file, Func<string, AresContentException> invalid)
     {
@@ -44,6 +47,11 @@ public sealed class ScrappyContent
             throw invalid("minutes must be zero or more");
         }
 
+        if (file.Foods.SelectMany(food => food.Extras ?? []).Any(extra => extra.Amount <= 0 || !(extra.Weight > 0) || !double.IsFinite(extra.Weight)))
+        {
+            throw invalid("the extras of a food need a positive amount and weight");
+        }
+
         if (file.Levels.Any(level => level.Finds.DistinctBy(find => (find.Minutes, find.Extracted)).Count() != level.Finds.Count))
         {
             throw invalid("a level must have one find for the same minutes and extracted");
@@ -66,7 +74,7 @@ public sealed class ScrappyContent
         }
 
         _offers = Offers.ToDictionary(offer => offer.OfferId);
-        _foods = [.. file.Foods.Select(food => food.OfferId)];
+        _foods = file.Foods.ToDictionary(food => food.OfferId, food => food.Extras ?? []);
     }
 
     /// <summary>How many raids of finds Scrappy keeps; then he gathers nothing until the player collects.</summary>
@@ -85,7 +93,30 @@ public sealed class ScrappyContent
     public IReadOnlyList<OfferDescription> Offers { get; }
 
     /// <summary>Whether <paramref name="offerId"/> feeds Scrappy.</summary>
-    public bool IsFood(long offerId) => _foods.Contains(offerId);
+    public bool IsFood(long offerId) => _foods.ContainsKey(offerId);
+
+    /// <summary>Every item the food <paramref name="offerId"/> can bring as its extra; none for a find.</summary>
+    public IEnumerable<long> Extras(long offerId) => _foods.GetValueOrDefault(offerId, []).Select(extra => extra.GameAssetId);
+
+    /// <summary>
+    /// The extra item one eaten piece of food brings, drawn by the weights; null for food without extras. The same piece always
+    /// brings the same, so asking again after a full stash changes nothing.
+    /// </summary>
+    /// <param name="offerId">The food.</param>
+    /// <param name="piece">The id of the piece.</param>
+    public ItemAssetAmount? Extra(long offerId, string piece)
+    {
+        IReadOnlyList<ScrappyExtraRow> extras = _foods[offerId];
+        if (extras.Count == 0)
+        {
+            return null;
+        }
+
+        double share = BinaryPrimitives.ReadUInt64LittleEndian(SHA256.HashData(Encoding.UTF8.GetBytes(piece))) / Math.Pow(2, 64);
+        double left = share * extras.Sum(extra => extra.Weight);
+        ScrappyExtraRow drawn = extras.FirstOrDefault(extra => (left -= extra.Weight) < 0) ?? extras[^1];
+        return new ItemAssetAmount(drawn.GameAssetId, drawn.Amount);
+    }
 
     /// <summary>Whether <paramref name="offerId"/> is something Scrappy finds in a raid; players cannot buy it.</summary>
     public bool IsFind(long offerId) => _offers.ContainsKey(offerId) && !IsFood(offerId);
@@ -150,9 +181,20 @@ internal sealed record ScrappyFindRow(
 /// <param name="Minutes">How long the player must be in a raid for him to eat it.</param>
 /// <param name="Food">The item he eats, one at a time.</param>
 /// <param name="Items">What he brings for it.</param>
+/// <param name="Extras">What else he may bring for it, one of them each time; null for nothing.</param>
 internal sealed record ScrappyFoodRow(
     [property: JsonPropertyName("offerId")] long OfferId,
     [property: JsonPropertyName("title")] string Title,
     [property: JsonPropertyName("minutes")] int Minutes,
     [property: JsonPropertyName("food")] long Food,
-    [property: JsonPropertyName("items")] IReadOnlyList<ItemAssetAmount> Items);
+    [property: JsonPropertyName("items")] IReadOnlyList<ItemAssetAmount> Items,
+    [property: JsonPropertyName("extras")] IReadOnlyList<ScrappyExtraRow>? Extras = null);
+
+/// <summary>An extra item food can bring.</summary>
+/// <param name="GameAssetId">The item.</param>
+/// <param name="Amount">How many of it.</param>
+/// <param name="Weight">How likely it is next to the food's other extras.</param>
+internal sealed record ScrappyExtraRow(
+    [property: JsonPropertyName("gameAssetId")] long GameAssetId,
+    [property: JsonPropertyName("amount")] long Amount,
+    [property: JsonPropertyName("weight")] double Weight);

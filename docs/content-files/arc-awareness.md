@@ -15,7 +15,8 @@ the ARC senses nothing new.
 | Alert | Awareness of someone reaches `alertAwareness`, or it hears something loud in the world. |
 | Combat | Awareness of someone reaches 255, that player's bullet hits it, or it sees them very close. |
 
-Noise alone never starts combat with the shipped values. ARCs ignore downed and dead players.
+Noise alone never starts combat with the shipped values. ARCs ignore dead players, and [downed ones](#downed-players) outside
+Ceasefire.
 
 **To make ARCs easier to sneak past:** lower `sight.gains[].perSecond`, `hearing.ranges` or `hearing.bump`, or raise
 `alertness.decayPerSecond`.
@@ -96,6 +97,22 @@ them. Walls and other solid objects block sight completely.
 
 It targets the nearest player it has identified, or else the one it's most aware of.
 
+## Downed players
+
+When its target goes down, an ARC stops fighting at once. It stays alert for about 40 seconds, then goes idle, and doesn't
+notice them again while they are down. Anyone else it notices takes over as its target.
+
+In a PvE raid, which of the shipped conditions only Ceasefire is, ARCs keep fighting a downed player who crawls, and their shots
+hurt them. Lying still for some seconds ends that. An ARC prefers players who are up.
+
+`downed` in `alertness` is optional. Left out, these values count:
+
+| Field in `downed` | Meaning | Value |
+| --- | --- | --- |
+| `holdSeconds` | How long awareness of a downed player holds. | 20 |
+| `decayPerSecond` | How fast it then drains. | 13 |
+| `speedSeconds` | How long a time their crawling speed is averaged over in a PvE raid. Lower makes lying still work sooner. This one is a guess. | 2 |
+
 ## Warning other ARCs
 
 **`groupShare`**: an alert ARC tells the other ARCs of its own spawner.
@@ -136,4 +153,4 @@ angle, how clear the sight line was, the awareness, and the cause:
 | Sight | `sight`, `instant` |
 | Noise | `step-crouch`, `step-walk`, `step-run`, `step-sprint`, `slide`, `landing`, `gunshot`, `near-miss` |
 | World | `world-elevator-call`, `world-elevator-departure`, `world-door-breach` |
-| Other | `hit`, `group`, `distress`, `decay`, `forced` |
+| Other | `hit`, `group`, `distress`, `decay` (also when its target goes down), `forced` |

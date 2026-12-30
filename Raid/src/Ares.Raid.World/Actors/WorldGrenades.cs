@@ -68,6 +68,8 @@ public sealed class RaidGrenade(
     internal int Stepped { get; set; }
 
     internal bool DetonateOnImpact { get; init; }
+
+    internal bool DetonateNearFoes { get; init; }
 }
 
 /// <summary>
@@ -77,10 +79,12 @@ public sealed class RaidGrenade(
 /// <param name="collision">The raid's collision world; null in collision-free synthetic tests.</param>
 /// <param name="onDetonate">Invoked once when a grenade detonates.</param>
 /// <param name="bodyHit">Optional callback returning the earliest contact point with a raider or ARC along an impact throwable's step.</param>
+/// <param name="foeNear">Optional callback telling whether an ARC or a raider of another squad was within a radius along a <see cref="Showstopper"/>'s step.</param>
 public sealed class WorldGrenades(
     CollisionWorld? collision,
     Action<RaidGrenade> onDetonate,
-    Func<Vector3D, Vector3D, double, RoundShooter, Vector3D?>? bodyHit = null)
+    Func<Vector3D, Vector3D, double, RoundShooter, Vector3D?>? bodyHit = null,
+    Func<Vector3D, Vector3D, double, RoundShooter, bool>? foeNear = null)
 {
     /// <summary>Longest time (seconds) an impact throwable may fly without hitting anything before ending without an explosion.</summary>
     public const double MaxFlightSeconds = 15;
@@ -140,9 +144,9 @@ public sealed class WorldGrenades(
 
     /// <summary>Whether a throwable definition can be thrown and detonated by <see cref="WorldGrenades"/>.</summary>
     /// <param name="definition">Extracted definition.</param>
-    /// <returns>True for standard timed blast and impact throwables.</returns>
+    /// <returns>True for standard timed blast and impact throwables and the <see cref="Showstopper"/>.</returns>
     public static bool IsSupported(ThrowableDefinition definition) =>
-        IsStandardTimed(definition) || IsImpact(definition);
+        IsStandardTimed(definition) || IsImpact(definition) || IsShowstopper(definition);
 
     /// <summary>
     /// How far from the raider's hand a throwable starts (<c>UThrowableItem.GetThrowableOffset_Shared</c>): ahead along the
@@ -179,7 +183,7 @@ public sealed class WorldGrenades(
     /// <c>UThrowableItem.CalculateLaunchVelocity</c>.
     /// </summary>
     /// <param name="owner">Who threw it.</param>
-    /// <param name="definition">Extracted grenade definition (must satisfy <see cref="IsStandardTimed"/>).</param>
+    /// <param name="definition">Extracted grenade definition (must satisfy <see cref="IsSupported"/>).</param>
     /// <param name="origin">World start location in centimetres.</param>
     /// <param name="direction">Aim direction (normalized internally).</param>
     /// <param name="radius">Its radius, in centimetres.</param>
@@ -210,6 +214,7 @@ public sealed class WorldGrenades(
             Ball = new BouncingBall(origin, velocity, radius, collision, Damping),
             Radius = radius,
             DetonateOnImpact = impact,
+            DetonateNearFoes = IsShowstopper(definition),
         };
         _all.Add(grenade);
         return grenade;
@@ -234,6 +239,12 @@ public sealed class WorldGrenades(
         return (new Vector3D(velocity.X - (sliding.X * Lost), velocity.Y - (sliding.Y * Lost), velocity.Z - (sliding.Z * Lost)),
             new Vector3D(spin.X + (gained.X * turned), spin.Y + (gained.Y * turned), spin.Z + (gained.Z * turned)));
     }
+
+    // The Showstopper, whose blast stuns and hurts nobody, with a fuse and the effects it applies.
+    private static bool IsShowstopper(ThrowableDefinition definition) => !definition.RemoteTrigger
+        && string.Equals(definition.TechnicalName, Showstopper.TechnicalName, StringComparison.Ordinal)
+        && string.Equals(definition.TriggerType, "Start", StringComparison.Ordinal)
+        && definition is { FuseSeconds: > 0, MaxLaunchVelocity: > 0, Blast.Effects.Count: > 0 };
 
     private static Vector3D Cross(Vector3D a, Vector3D b) => new((a.Y * b.Z) - (a.Z * b.Y), (a.Z * b.X) - (a.X * b.Z), (a.X * b.Y) - (a.Y * b.X));
 
@@ -283,6 +294,7 @@ public sealed class WorldGrenades(
                         break;
                     }
 
+                    impacted |= grenade.DetonateNearFoes && foeNear?.Invoke(from, ball.Location, Showstopper.ProximityRadius, grenade.Owner) == true;
                     if (impacted)
                     {
                         break;

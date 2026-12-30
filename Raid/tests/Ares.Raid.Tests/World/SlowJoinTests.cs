@@ -14,14 +14,19 @@ public sealed class SlowJoinTests
     // Bunches that may wait on the control channel, whose queue ends at 255: what players do meanwhile needs some of it too.
     private const int MostWaiting = 200;
 
-    /// <summary>The extracted maps; one empty name, which every test skips, without real game data.</summary>
-    public static TheoryData<string> Maps => RealGameData.IsConfigured ? [.. RealGameData.Data.Maps.Select(map => map.WorldName)] : [""];
+    // The condition that adds the most to a map: wrecks with many parts, and the ship.
+    private const string Fullest = "Frigate";
+
+    /// <summary>The extracted maps, each without a condition and with the fullest one; one empty name, which every test skips, without real game data.</summary>
+    public static TheoryData<string, string?> Maps => RealGameData.IsConfigured
+        ? [.. RealGameData.Data.Maps.SelectMany(map => (IEnumerable<(string, string?)>)[(map.WorldName, null), (map.WorldName, Fullest)])]
+        : [("", null)];
 
     [Theory]
     [MemberData(nameof(Maps))]
-    public void A_client_that_stalls_with_every_level_loaded_stays_in_the_raid_and_gets_the_map(string name)
+    public void A_client_that_stalls_with_every_level_loaded_stays_in_the_raid_and_gets_the_map(string name, string? condition)
     {
-        ScriptedPlayer session = new(gameData: RealMaps.Game(name)) { HoldAcknowledgements = true };
+        ScriptedPlayer session = new(gameData: RealMaps.Game(name), condition: condition is null ? null : RealGameData.Data.MapConditions[condition]) { HoldAcknowledgements = true };
         AdvanceTo(session, DeliveryPhase.WorldOpensPending);
         foreach (string[] levels in session.Raid.LevelPackages.Order(StringComparer.Ordinal).Chunk(4))
         {

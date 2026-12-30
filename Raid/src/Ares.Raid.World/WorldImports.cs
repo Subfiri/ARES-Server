@@ -146,7 +146,7 @@ public sealed class WorldImports
         // A level loaded under another name keeps the name of its world.
         if (RoundFrigate.LevelOf(condition) is { } shipLevel && condition?.Frigate is { } frigate)
         {
-            FrigateShip = Add(Level(RoundFrigate.LevelPackageOf(frigate, shipLevel, map.CellLevels), frigate.Level[(frigate.Level.LastIndexOf('/') + 1)..]), frigate.Ship, MapObjectChecksum, noLoad: true);
+            FrigateShip = Add(Level(RoundFrigate.LevelPackageOf(frigate, shipLevel, map.CellLevels), RoundFrigate.WorldOf(frigate)), frigate.Ship, MapObjectChecksum, noLoad: true);
             (string descentPackage, string descentName) = Split(frigate.Descent);
             FrigateDescent = Add(Add(0, descentPackage, package), $"Default__{descentName}", UncheckedChecksum);
             foreach (IGrouping<string, FrigatePose> cell in map.FrigatePoses.GroupBy(pose => pose.Cell, StringComparer.Ordinal))

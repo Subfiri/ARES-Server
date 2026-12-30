@@ -84,7 +84,8 @@ internal sealed class BlueprintFunction
             ScriptToken.Jump or ScriptToken.PushExecutionFlow or ScriptToken.IntConstant or ScriptToken.SkipOffsetConstant => Of(Int32()),
             ScriptToken.JumpIfNot => Of(Int32(), Next()),
             ScriptToken.Let => Of(Field(), Next(), Next()),
-            ScriptToken.LetBool or ScriptToken.LetObject or ScriptToken.ArrayElement => Of(null, Next(), Next()),
+            ScriptToken.LetBool or ScriptToken.LetObject or ScriptToken.ArrayElement or ScriptToken.AddMulticastDelegate => Of(null, Next(), Next()),
+            ScriptToken.BindDelegate => Of(Name(), Next(), Next()),
             ScriptToken.Context or ScriptToken.ContextFailSilent => Context(),
             ScriptToken.VirtualFunction or ScriptToken.LocalVirtualFunction => new ScriptExpression(token, offset, Name(), Until(ScriptToken.EndFunctionParameters)),
             ScriptToken.FinalFunction or ScriptToken.LocalFinalFunction or ScriptToken.CallMath or ScriptToken.CallMulticastDelegate =>
@@ -93,6 +94,7 @@ internal sealed class BlueprintFunction
             ScriptToken.DoubleConstant => Of(Double()),
             ScriptToken.Int64Constant => Of(Int64()),
             ScriptToken.RotationConstant => Of(new Rotator(Double(), Double(), Double())),
+            ScriptToken.VectorConstant => Of(new Vector3D(Double(), Double(), Double())),
             ScriptToken.ObjectConstant => Of(Object()),
             ScriptToken.NameConstant => Of(Name()),
             ScriptToken.ByteConstant or ScriptToken.IntConstantByte => Of((int)Byte()),

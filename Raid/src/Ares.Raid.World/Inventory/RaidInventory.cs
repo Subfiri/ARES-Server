@@ -133,6 +133,7 @@ public sealed partial class RaidInventory
             throw new WorldPreparationException(error.Message);
         }
 
+        StartWeight = Weight;
         return;
 
         void Add(string name, IReadOnlyList<ContainerItem?> contents, long? branchAsset = null)
@@ -228,6 +229,9 @@ public sealed partial class RaidInventory
             return carried - ((1 - LighterWeaponShare) * weapons.OfType<ContainerItem>().Sum(WeightOf));
         }
     }
+
+    /// <summary><see cref="Weight"/> as the raid began for the player.</summary>
+    public double StartWeight { get; }
 
     // What a carried item weighs with its installed mods and chambered rounds.
     private double WeightOf(ContainerItem carried) => InstalledMods(carried).Prepend(carried)
@@ -751,7 +755,8 @@ public sealed partial class RaidInventory
         return rounds;
     }
 
-    private static double DurabilityFraction(InventoryItem item) => item.MaxDurability == 0 ? 1 : item.Durability / item.MaxDurability;
+    // Durability as the client has it: a share of the item's maximum, 1 for an item that has none.
+    internal static double DurabilityFraction(InventoryItem item) => item.MaxDurability == 0 ? 1 : item.Durability / item.MaxDurability;
 
     // The client indexes the container list with every weapon's and armor item's mod container and stops its whole
     // character tick when the index is invalid. An item entering the set with mod slots gets a mod container of its own

@@ -727,6 +727,12 @@ public sealed class ArcContentTests : IDisposable
         Assert.Contains("maxAwareness", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
         File.WriteAllText(path, text.Replace("\"targetStickiness\": 1.42", "\"targetStickiness\": 0.5", StringComparison.Ordinal));
         Assert.Contains("targetStickiness", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
+        File.WriteAllText(path, text.Replace("\"targetStickiness\": 1.42", "\"targetStickiness\": 1.42, \"downed\": { \"holdSeconds\": 5, \"decayPerSecond\": 50, \"speedSeconds\": 1 }",
+            StringComparison.Ordinal));
+        Assert.Equal(new ArcDownedProfile(5, 50, 1), AresContent.Load(_directory).ArcProfiles[Arcs.Wasp].Awareness.Alertness.Downed);
+        File.WriteAllText(path, text.Replace("\"targetStickiness\": 1.42", "\"targetStickiness\": 1.42, \"downed\": { \"holdSeconds\": 5, \"decayPerSecond\": 0, \"speedSeconds\": 1 }",
+            StringComparison.Ordinal));
+        Assert.Contains("alertness.downed", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
         File.WriteAllText(path, text.Replace("\"trackRange\": 4500", "\"trackRange\": -1", StringComparison.Ordinal));
         Assert.Contains("other sight numbers", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
         File.WriteAllText(path, text.Replace("\"gunshotTargetRange\": 6000", "\"gunshotTargetRange\": -1", StringComparison.Ordinal));

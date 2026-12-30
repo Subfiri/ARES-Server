@@ -34,12 +34,13 @@ public sealed class DoorPartReaderTests
 
     /// <summary>The curves end 50 cm along X and turned by 90°; the handle is 10 cm along the leaf's X, and the leaf at Y 100.</summary>
     [Theory]
-    [InlineData(M.Replaces, 0, 0, 10)]
-    [InlineData(Adds, 0, 100, 110)]
-    [InlineData(Adds, MirrorsZ, 100, 90)]
-    public void A_leaf_and_what_hangs_on_it_end_where_the_curves_of_the_animation_end(byte mode, byte mirrored, double leafY, double handleY)
+    [InlineData(M.ByPicker, M.Replaces, 0, 0, 10)]
+    [InlineData(M.ByPicker, Adds, 0, 100, 110)]
+    [InlineData(M.ByPicker, Adds, MirrorsZ, 100, 90)]
+    [InlineData(M.ByName, Adds, 0, 100, 110)]
+    public void A_leaf_and_what_hangs_on_it_end_where_the_curves_of_the_animation_end(byte identifiedBy, byte mode, byte mirrored, double leafY, double handleY)
     {
-        CookedPackage level = Level(Track(M.ByPicker, mode, mirrored));
+        CookedPackage level = Level(Track(identifiedBy, mode, mirrored));
 
         AssertAt(new Vector3D(1050, leafY, 0), Read(level, Leaf));
         AssertAt(new Vector3D(1050, handleY, 0), Read(level, Handle));
@@ -93,6 +94,14 @@ public sealed class DoorPartReaderTests
         Assert.Null(Read(level, Frame));
     }
 
+    [Fact]
+    public void The_core_that_raiders_raise_goes_up_like_a_lift()
+    {
+        PlacedDoorPart core = Assert.NotNull(Read(Level(Track(M.ByPicker, Adds, mirrored: 0), FrigateDeviceMembers.RisingAnimation, FrigateDeviceMembers.RisingCoreBlueprints[0]), Leaf));
+        Assert.Equal(("Door_1", DoorPartKind.LoweredLift, null), (core.Door, core.Kind, core.MovedAs));
+        Assert.Equal((new Vector3D(1000, 100, 0), new Vector3D(1050, 100, 0)), (core.Placed.Translation, core.Moved.Translation));
+    }
+
     /// <summary>The boxes of an ice wall stay where they are; which of them is in the way changes.</summary>
     [Fact]
     public void An_ice_wall_has_boxes_for_when_it_is_whole_and_for_when_it_is_damaged()
@@ -112,6 +121,24 @@ public sealed class DoorPartReaderTests
         }
 
         Assert.Null(Read(level, "Mesh"));
+    }
+
+    /// <summary>The lids of the Frigate's hatches are leaves; each pair of its relay moves on its own, so it goes by a name of its own.</summary>
+    [Fact]
+    public void The_lids_of_the_Frigates_hatches_and_of_its_relay_open_with_their_animations()
+    {
+        byte[] track = Track(M.ByPicker, Adds, mirrored: 0);
+        AssertLid("Door_1", Level(track, FrigateDeviceMembers.HatchAnimation, FrigateDeviceMembers.HatchBlueprints[0]));
+        AssertLid(FrigateDeviceMembers.RelayPart("Door_1", 2), Level(track, FrigateDeviceMembers.RelayPairAnimation(2), FrigateDeviceMembers.RelayBlueprints[0]));
+        return;
+
+        static void AssertLid(string name, CookedPackage level)
+        {
+            PlacedDoorPart lid = Assert.NotNull(Read(level, Leaf));
+            Assert.Equal((name, DoorPartKind.ClosedLeaf), (lid.Door, lid.Kind));
+            Assert.Equal((new Vector3D(1000, 100, 0), new Vector3D(1050, 100, 0)), (lid.Placed.Translation, lid.Moved.Translation));
+            Assert.Null(Read(level, Frame));
+        }
     }
 
     /// <summary>The scale curves end at 2, 1 and 0.5.</summary>
@@ -208,8 +235,10 @@ public sealed class DoorPartReaderTests
         string[] members = [.. ScriptTypes.ByName["FSimpleAnimationSequenceTrack"].Members.Select(member => member.Name)];
         (string Member, byte[] Value)[] stored =
         [
+            // What does not count names another component.
             (M.IdentifiedBy, [identifiedBy]),
-            (M.Picker, [.. PropertyBlocks.Header(1), .. PropertyBlocks.Name(Array.IndexOf(s_exports, Leaf) + 1)]),
+            (M.NamedComponent, PropertyBlocks.Name(Array.IndexOf(s_exports, identifiedBy == M.ByName ? Leaf : Frame) + 1)),
+            (M.Picker, [.. PropertyBlocks.Header(1), .. PropertyBlocks.Name(Array.IndexOf(s_exports, identifiedBy == M.ByName ? Frame : Leaf) + 1)]),
             (M.Curve, Reference("Curve")),
             (M.ScaleCurve, scales ? Reference("Size") : new byte[sizeof(int)]),
             (M.MirroredRotation, [mirrored]),

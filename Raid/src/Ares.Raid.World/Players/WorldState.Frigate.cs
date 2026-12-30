@@ -52,12 +52,37 @@ public sealed partial class WorldState
             values[$"{PropertyNames.LevelStreamingData}.{PropertyNames.AssetPath}"] = frigate.LevelFile;
         }
 
+        if (frigate.Devices is { } devices)
+        {
+            // Both have all their entries from the start: a client that has the ship by then ignores what comes to be in them later.
+            values[PropertyNames.FrigateActorStates] = States(devices);
+            values[PropertyNames.FrigateDoorStates] = DoorStates(devices);
+        }
+
         if (landed)
         {
             values[PropertyNames.HasFinishedEntryServer] = true;
         }
 
         return Replication.Encode(ClassPaths.FrigateRoundManager, values);
+    }
+
+    /// <summary>What <see cref="FrigateManager"/> tells the clients when the state of something aboard changes: the client shows the change by itself.</summary>
+    /// <param name="devices">What is aboard.</param>
+    /// <returns>The actor's content.</returns>
+    public ActorContentBlock FrigateStatesContent(FrigateDeviceStates devices)
+    {
+        ArgumentNullException.ThrowIfNull(devices);
+        return Replication.Encode(ClassPaths.FrigateRoundManager, new Dictionary<string, object?> { [PropertyNames.FrigateActorStates] = States(devices) });
+    }
+
+    /// <summary>What it tells them when the state of a door aboard changes.</summary>
+    /// <param name="devices">What is aboard.</param>
+    /// <returns>The actor's content.</returns>
+    public ActorContentBlock FrigateDoorStatesContent(FrigateDeviceStates devices)
+    {
+        ArgumentNullException.ThrowIfNull(devices);
+        return Replication.Encode(ClassPaths.FrigateRoundManager, new Dictionary<string, object?> { [PropertyNames.FrigateDoorStates] = DoorStates(devices) });
     }
 
     /// <summary>What <see cref="FrigateManager"/> tells the clients once the ship has come down.</summary>
@@ -115,6 +140,10 @@ public sealed partial class WorldState
             Rotation = heading,
         };
     }
+
+    private static object?[] States(FrigateDeviceStates devices) => [.. devices.States.Select(object? (state) => (ulong)state)];
+
+    private static object?[] DoorStates(FrigateDeviceStates devices) => [.. devices.DoorStates.Select(object? (state) => state)];
 
     private static double Entry(RoundFrigate frigate) => frigate.EntersAt ?? throw new InvalidOperationException("The raid has not started");
 }

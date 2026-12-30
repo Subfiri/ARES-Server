@@ -140,13 +140,14 @@ public sealed record BulletHitEffect(BulletHitData Data)
 /// <summary>
 /// A client call on the damaged player's bullet proxy component (<see cref="BulletProxyCall.ComponentName"/>) that shows a
 /// bullet hitting the player (<c>Client_SpawnExpensiveHitEffect</c>): the hit (always sent), whether it is the bullet's main
-/// hit, the projectile class (left out when none) and whether the shield kept health from being damaged.
+/// hit, the projectile class (left out when none), whether the shield kept health from being damaged and one more flag.
 /// </summary>
 /// <param name="Hit">The hit.</param>
 /// <param name="MainHit">Whether this is the bullet's main hit.</param>
 /// <param name="ProjectileClass">The projectile class.</param>
 /// <param name="NoHealthDamageWhileArmored">Whether the hit dealt no health damage because of the shield.</param>
-public sealed record BulletExpensiveHitEffect(HitResult Hit, bool MainHit, NetObjectReference ProjectileClass, bool NoHealthDamageWhileArmored)
+/// <param name="UnknownFlag">The call's last flag; its meaning is not known.</param>
+public sealed record BulletExpensiveHitEffect(HitResult Hit, bool MainHit, NetObjectReference ProjectileClass, bool NoHealthDamageWhileArmored, bool UnknownFlag)
 {
     /// <summary>The function (<c>Client_SpawnExpensiveHitEffect</c>).</summary>
     public const string Function = FunctionNames.ClientSpawnExpensiveHitEffect;
@@ -163,6 +164,7 @@ public sealed record BulletExpensiveHitEffect(HitResult Hit, bool MainHit, NetOb
         writer.WriteBit(MainHit);
         ProjectileClass.WriteParameter(writer);
         writer.WriteBit(NoHealthDamageWhileArmored);
+        writer.WriteBit(UnknownFlag);
     }
 
     /// <summary>The call as a content block for the player's bullet proxy component.</summary>
@@ -184,8 +186,9 @@ public sealed record BulletExpensiveHitEffect(HitResult Hit, bool MainHit, NetOb
         bool mainHit = reader.ReadBit();
         NetObjectReference projectileClass = NetObjectReference.ReadParameter(reader);
         bool noHealthDamage = reader.ReadBit();
+        bool unknownFlag = reader.ReadBit();
         return reader.Remaining == 0
-            ? new BulletExpensiveHitEffect(hit, mainHit, projectileClass, noHealthDamage)
+            ? new BulletExpensiveHitEffect(hit, mainHit, projectileClass, noHealthDamage, unknownFlag)
             : throw new InvalidPacketException("Trailing bullet effect bits");
     }
 }

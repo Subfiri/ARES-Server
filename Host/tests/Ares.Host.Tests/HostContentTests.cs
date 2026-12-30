@@ -50,6 +50,16 @@ public sealed class HostContentTests : IDisposable
             """);
 
         Assert.Contains("cannot go to the stash", Assert.Throws<AresContentException>(() => SyntheticHost.CatalogOf(AresContent.Load(_directory))).Message, StringComparison.Ordinal);
+
+        long parts = SyntheticHost.Asset(ItemTechnicalNames.MetalParts);
+        Write(AresContent.ScrappyFile, $$"""
+            {"storedRounds": 1, "foodQueue": 0, "levels": [{"gameAssetId": 4000030, "upgradeCost": [],
+              "finds": [{"offerId": 1, "minutes": 1, "extracted": true, "items": [{"gameAssetId": {{parts}}, "amount": 1}]}]}],
+              "foods": [{"offerId": 2, "title": "Parts", "minutes": 1, "food": {{parts}}, "items": [{"gameAssetId": {{parts}}, "amount": 1}],
+                "extras": [{"gameAssetId": {{SyntheticHost.OfferedStation}}, "amount": 1, "weight": 1}]}]}
+            """);
+
+        Assert.Contains("cannot go to the stash", Assert.Throws<AresContentException>(() => SyntheticHost.CatalogOf(AresContent.Load(_directory))).Message, StringComparison.Ordinal);
     }
 
     [Fact]

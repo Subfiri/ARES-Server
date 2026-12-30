@@ -186,9 +186,6 @@ public sealed partial class PlayerMovement
     /// <summary>The raid's wind storm, which pushes the character, or null for none.</summary>
     public StormWind? Wind { get; init; }
 
-    /// <summary>The raid's Frigate, whose wind pushes the character once it has come down, or null for none.</summary>
-    public RoundFrigate? Frigate { get; init; }
-
     /// <summary>
     /// What the client adds to a frame's simulation time to get the raid's world time (<see cref="PawnBlackboard.TimeOffsetField"/>),
     /// by which it reads the wind.
@@ -279,6 +276,7 @@ public sealed partial class PlayerMovement
         copy._loads = _loads.Copy();
         copy._shields = _shields.Copy();
         copy._stamina = _stamina.Copy();
+        copy._stoppedWinds = _stoppedWinds.Copy();
         copy._staminaGiven = new Dictionary<uint, float>(_staminaGiven);
         copy._hits = [.. _hits];
         copy._pushes = new Dictionary<uint, PushedTick>(_pushes);
@@ -651,7 +649,7 @@ public sealed partial class PlayerMovement
             Vector3D feet = previous.Body?.Position ?? previous.Position;
             double time = (((double)frame * PawnBlackboard.TimePerTick) + TimeOffset) / PawnBlackboard.TimePerSecond;
             _simulation.Blow(Wind?.On(feet, previous.OnCrouchedCapsule, time),
-                Frigate?.WindOn(IndoorSpaces.BodyOf(feet, previous.OnCrouchedCapsule), time, _collision));
+                Frigate?.WindOn(IndoorSpaces.BodyOf(feet, previous.OnCrouchedCapsule), time, _collision, StoppedWindsAt(frame)));
         }
 
         // The Snap Hook item ticks before the movement node; its move target may start a pull this tick. The Grappling Hook's
@@ -846,6 +844,7 @@ public sealed partial class PlayerMovement
         _loads.ForgetBefore(oldest);
         _shields.ForgetBefore(oldest);
         _stamina.ForgetBefore(oldest);
+        _stoppedWinds.ForgetBefore(oldest);
         return state;
     }
 

@@ -287,7 +287,7 @@ internal sealed class ArcGunner(ArcFireControl control, ArcGround? ground, World
         return control.Weapon.Muzzles.First(candidate => candidate.PartId == part);
     }
 
-    // The target while it is in the raid and up: a downed or dead player is out of the fight, and no bullet reaches it.
+    // The target while it is in the raid and bullets reach it: no dead player, and a downed one only where ARCs go on at them.
     private ArcSensedPlayer? Live(ulong target) => Listed(target) is { Perceivable: true } player ? player : null;
 
     private ArcSensedPlayer? Listed(ulong target) =>

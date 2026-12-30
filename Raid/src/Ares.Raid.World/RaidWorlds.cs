@@ -119,10 +119,12 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
         Landings = DistantLandingCatalog.Of(Replication, paths, gameData.Map);
         AreaLootValues = AreaLootValueCatalog.Of(Replication, paths, gameData.Map);
         Husks = HuskCatalog.Of(Replication, paths, gameData.Map);
+        FrigateContainers = FrigateContainerCatalog.Of(Replication, paths, gameData.Map, round);
         SupplyDepots = SupplyDepotCatalog.Of(Replication, paths, gameData.Map);
         QuestObjects = new QuestObjectCatalog(Replication, paths, gameData.Map, gameData.QuestTargets);
         BirdFlocks = BirdFlockCatalog.Of(Replication, paths, gameData.Map);
         IceBlockers = IceBlockerCatalog.Of(Replication, paths, gameData.Map);
+        FrigateDevices = FrigateDeviceCatalog.Of(Replication, paths, gameData.Map, round);
     }
 
     /// <summary>Where the game loop's section times go.</summary>
@@ -196,6 +198,9 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
     /// <summary>How clients get the wrecks of ARCs the map places, or null on a map without any.</summary>
     internal HuskCatalog? Husks { get; }
 
+    /// <summary>How clients get the loot containers aboard the Frigate, or null without a Frigate.</summary>
+    internal FrigateContainerCatalog? FrigateContainers { get; }
+
     /// <summary>How clients get the map's supply depots, or null on a map without any.</summary>
     internal SupplyDepotCatalog? SupplyDepots { get; }
 
@@ -221,6 +226,9 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
 
     /// <summary>How clients get the map's walls of ice, or null on a map without any.</summary>
     internal IceBlockerCatalog? IceBlockers { get; }
+
+    /// <summary>How clients get the power cores aboard the Frigate, or null without the ship.</summary>
+    internal FrigateDeviceCatalog? FrigateDevices { get; }
 
     /// <summary>Where those bridges lie on the ground of each body size, or null without them or without the map's collision.</summary>
     internal IReadOnlyDictionary<string, GroundDecks>? BridgeDecks { get; }

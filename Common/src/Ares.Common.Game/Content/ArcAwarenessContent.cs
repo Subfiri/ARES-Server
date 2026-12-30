@@ -89,7 +89,14 @@ internal sealed record ArcAlertnessDocument(
     [property: JsonPropertyName("decayPerSecond")] double DecayPerSecond,
     [property: JsonPropertyName("targetClearSeconds")] double TargetClearSeconds,
     [property: JsonPropertyName("targetInterval")] double TargetInterval,
-    [property: JsonPropertyName("targetStickiness")] double TargetStickiness);
+    [property: JsonPropertyName("targetStickiness")] double TargetStickiness,
+    [property: JsonPropertyName("downed")] ArcDownedDocument? Downed = null);
+
+/// <summary>How an ARC treats a player who goes down (see <see cref="ArcDownedProfile"/>); without it, as every ARC does.</summary>
+internal sealed record ArcDownedDocument(
+    [property: JsonPropertyName("holdSeconds")] double HoldSeconds,
+    [property: JsonPropertyName("decayPerSecond")] double DecayPerSecond,
+    [property: JsonPropertyName("speedSeconds")] double SpeedSeconds);
 
 /// <summary>How an ARC alerts its group (see <see cref="ArcGroupShareProfile"/>).</summary>
 internal sealed record ArcGroupShareDocument(
@@ -193,7 +200,11 @@ internal static class ArcAwarenessContent
                 + "holdSeconds and targetClearSeconds zero or more, and targetStickiness 1 or more");
         }
 
-        return new ArcAlertnessProfile(row.AlertAwareness, row.HoldSeconds, row.DecayPerSecond, row.TargetClearSeconds, row.TargetInterval, row.TargetStickiness);
+        ArcAlertnessProfile profile = new(row.AlertAwareness, row.HoldSeconds, row.DecayPerSecond, row.TargetClearSeconds, row.TargetInterval, row.TargetStickiness);
+        return row.Downed is not { } downed ? profile
+            : ZeroOrMore(downed.HoldSeconds) && Positive(downed.DecayPerSecond, downed.SpeedSeconds)
+                ? profile with { Downed = new ArcDownedProfile(downed.HoldSeconds, downed.DecayPerSecond, downed.SpeedSeconds) }
+                : throw invalid($"{name}: alertness.downed.decayPerSecond and speedSeconds must be positive, and holdSeconds zero or more");
     }
 
     private static ArcGroupShareProfile GroupShare(string name, ArcGroupShareDocument? share, Func<string, AresContentException> invalid)
