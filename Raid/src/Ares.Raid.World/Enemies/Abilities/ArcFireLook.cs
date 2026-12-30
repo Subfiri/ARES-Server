@@ -1,4 +1,5 @@
 using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Enemies.Abilities;
 
@@ -15,6 +16,14 @@ public sealed record ArcFireLook(string ActorClass, string ArchetypePath, string
 
     /// <summary>The ground a laser scorches.</summary>
     public static ArcFireLook Scorch { get; } = new(ArcScorches.ActorClass, ArcScorches.Archetype, ArcScorches.AddPlace, false, 0x3DC101);
+
+    /// <summary>The fire an incendiary launcher round leaves (<c>BP_WItem_IncendiarySpread_Ascended</c>).</summary>
+    public static ArcFireLook IncendiarySpreadAscended { get; } = new(
+        IncendiaryFireSpread.ActorClass,
+        IncendiaryFireSpread.IncendiarySpreadAscended.ArchetypePath,
+        ArcFirePatches.AddFlame,
+        true,
+        0x3DC201);
 
     /// <summary>Static id of the class default the actor spawns from.</summary>
     public ulong Archetype => PackageGuid + 2;

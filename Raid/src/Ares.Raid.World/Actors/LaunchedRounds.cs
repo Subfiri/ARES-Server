@@ -257,6 +257,11 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
                     new Vector3D(-toward.X, -toward.Y, -toward.Z)));
             }
         }
+
+        if (end.Arc is { } arcIndex && round.Projectile.ImpactItem is { } impactItem)
+        {
+            _ = arcs.IgniteImpact(arcIndex, origin, impactItem, now);
+        }
     }
 
     // The explosion of a round: its damage in its sphere, at once and breaking no part outright.
