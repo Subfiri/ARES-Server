@@ -45,7 +45,8 @@ public sealed partial class PlayerChannels
 
         // A raider who is down has no health to survive the fall with: it takes their downed health.
         bool down = vitals.Status == PlayerStateStatus.Dbno;
-        FallDamageResult fall = FallDamage.Land(landing.FallHeight, landing.ImpactVerticalSpeed, down ? 0 : vitals.Health, SkilledCharacter.Falls(_member.Skills));
+        FallDamageModifiers modifiers = SkilledCharacter.Falls(_member.Skills, _member.FallDamageArmorModifier, _member.OnCrashPad);
+        FallDamageResult fall = FallDamage.Land(landing.FallHeight, landing.ImpactVerticalSpeed, down ? 0 : vitals.Health, modifiers);
         if (!(fall.Damage > 0))
         {
             return;

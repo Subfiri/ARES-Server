@@ -33,6 +33,36 @@ public sealed class PlayerFallDamageTests
     }
 
     [Fact]
+    public void The_fall_damage_armor_modifier_and_crash_pad_reduce_landing_damage()
+    {
+        (ScriptedPlayer plainSession, uint plainFrame, double plainAt) = Settled();
+        (_, _, HeavyLandingState? plainLanding) = Drop(plainSession, plainFrame, plainAt, 2000);
+        double plainLoss = 100 - plainSession.Member.Vitals.Health;
+        Assert.InRange(plainLoss, 5, 99);
+
+        (ScriptedPlayer armorSession, uint armorFrame, double armorAt) = Settled();
+        armorSession.Member.FallDamageArmorModifier = true;
+        Drop(armorSession, armorFrame, armorAt, 2000);
+        double armorLoss = 100 - armorSession.Member.Vitals.Health;
+        Assert.True(armorLoss < plainLoss, $"Expected armor modifier loss ({armorLoss}) < plain loss ({plainLoss}).");
+
+        (ScriptedPlayer padSession, uint padFrame, double padAt) = Settled();
+        padSession.Member.OnCrashPad = true;
+        Drop(padSession, padFrame, padAt, 2000);
+        double padLoss = 100 - padSession.Member.Vitals.Health;
+        Assert.True(padLoss < plainLoss, $"Expected crash pad loss ({padLoss}) < plain loss ({plainLoss}).");
+
+        (ScriptedPlayer bothSession, uint bothFrame, double bothAt) = Settled();
+        bothSession.Member.FallDamageArmorModifier = true;
+        bothSession.Member.OnCrashPad = true;
+        Drop(bothSession, bothFrame, bothAt, 2000);
+        double bothLoss = 100 - bothSession.Member.Vitals.Health;
+        double expected = FallDamage.Land(plainLanding!.Value.FallHeight, plainLanding.Value.ImpactVerticalSpeed, 100,
+            new FallDamageModifiers(true, true, FallDamageParameters.DefaultHeightAddend, FallDamageParameters.DefaultDamageMultiplier, false)).Damage;
+        Assert.Equal(expected, bothLoss, 0.5);
+    }
+
+    [Fact]
     public void The_fall_damage_skill_takes_its_share_off_the_same_fall()
     {
         CharacterSkillDefinition skill = PlayerSkillTests.Skill(GameNames.SkillTags.FallDamage);

@@ -147,6 +147,12 @@ public sealed class RaidPlayer
     /// <summary>How many times the character took damage in the raid; the raid's game loop counts them.</summary>
     public int DamageTaken { get; private set; }
 
+    /// <summary>Whether the character has the fall-damage armor modifier effect active.</summary>
+    public bool FallDamageArmorModifier { get; set; }
+
+    /// <summary>Whether the character is currently landing on a crash pad.</summary>
+    public bool OnCrashPad { get; set; }
+
     /// <summary>Runs for some seconds after every hit, for operators to see what went on around the character.</summary>
     internal DamageCooldown HurtLately { get; }
 

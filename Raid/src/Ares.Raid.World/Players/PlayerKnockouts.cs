@@ -57,7 +57,18 @@ internal sealed class PlayerKnockouts : ITimedFamily
             return false;
         }
 
-        if (repeated || (request.Request & PendulumInput.PressRequest) == 0 || _hold?.Victim == downed.Victim.Id)
+        if ((request.Request & PendulumInput.PressRequest) == 0)
+        {
+            if (!repeated && (request.Request & PendulumInput.LastInteractionSuccessfulFlag) == 0
+                && (_hold?.Victim == downed.Victim.Id || _press?.Victim == downed.Victim.Id))
+            {
+                LetGo(player);
+            }
+
+            return true;
+        }
+
+        if (repeated || _hold?.Victim == downed.Victim.Id)
         {
             return true;
         }
