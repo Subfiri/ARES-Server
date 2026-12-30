@@ -66,9 +66,14 @@ public sealed class ArcLaserSetsTests
     [InlineData("both ways")]
     [InlineData("sweep")]
     [InlineData("scorch")]
+    [InlineData("pattern kind")]
+    [InlineData("pattern duration")]
+    [InlineData("pattern randomness")]
+    [InlineData("pattern burst type")]
     public void Lasers_that_cannot_belong_to_their_arc_are_refused(string fault)
     {
         ArcLaserChase chase = new(500, 0, 500, 0, 18000);
+        ArcActivationPattern procedural = new(ArcActivationPatternKind.Procedural, 8, 0.3, 0.05, 1.25, true, ArcProceduralBurstType.Mixed);
         ArcLaser[] faulty = fault switch
         {
             "none" => [],
@@ -87,9 +92,22 @@ public sealed class ArcLaserSetsTests
             "both ways" => [s_laser with { Chase = chase, Swipe = [new ArcLaserSwipeLeg(0, 1, 1)] }],
             "sweep" => [s_laser with { Swipe = [] }],
             "scorch" => [s_laser with { Scorch = new ArcLaserScorch("/Game/BP.BP_C", "/Game/GE.GE_C", 0, 5, 45) }],
+            "pattern kind" => [s_laser with { Pattern = procedural with { Kind = ArcActivationPatternKind.Burst } }],
+            "pattern duration" => [s_laser with { Pattern = procedural with { DesiredPatternDuration = 0 } }],
+            "pattern randomness" => [s_laser with { Pattern = procedural with { TimeBetweenActivationsRandomness = -0.01 } }],
+            "pattern burst type" => [s_laser with { Pattern = procedural with { BurstType = (ArcProceduralBurstType)99 } }],
             _ => [s_laser],
         };
         Assert.Throws<GameDataException>(() => Build(fault == "class" ? "/Game/Other.Other_C" : s_model.ArcClass, faulty));
+    }
+
+    [Fact]
+    public void A_procedural_laser_is_accepted()
+    {
+        ArcActivationPattern procedural = new(ArcActivationPatternKind.Procedural, 8, 0.3, 0.05, 1.25, true, ArcProceduralBurstType.Mixed);
+        ArcLaser laser = s_laser with { Beams = 8, BeamGapSeconds = 0.3, BeamSeconds = 0.1, Pattern = procedural };
+        ArcLaserSets lasers = Build(s_model.ArcClass, laser);
+        Assert.Equal(procedural, Assert.Single(lasers.ByClass[s_model.ArcClass].Lasers).Pattern);
     }
 
     private static ArcLaserSets Build(string arc, params ArcLaser[] lasers) =>

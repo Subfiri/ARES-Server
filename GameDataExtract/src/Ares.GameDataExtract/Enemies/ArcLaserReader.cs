@@ -21,8 +21,8 @@ internal sealed record ArcLaserData(ImmutableArray<ArcLaserSet> Sets, ImmutableA
 /// Reads the lasers of ARC classes: the capabilities whose ability is the laser ability script itself (one that derives
 /// from it, such as one for several targets, works differently). The times and the way the beam moves come from the
 /// capability's state machine: one that chases its target, one that sweeps along a pattern, or a turret that fires single
-/// beams. The rest comes from the ability, its damage effect (see <see cref="DamageEffectReader"/>) and the actor of its
-/// scorched ground. Values no object stores take <see cref="ArcLaserDefaults"/>.
+/// or procedural bursts of beams. The rest comes from the ability, its damage effect (see <see cref="DamageEffectReader"/>)
+/// and the actor of its scorched ground. Values no object stores take <see cref="ArcLaserDefaults"/>.
 /// </summary>
 internal sealed class ArcLaserReader
 {
@@ -114,7 +114,9 @@ internal sealed class ArcLaserReader
         PropertyBag machine = _stateMachines.ReadStart(machineClass).Values;
         ArcActivationPattern pattern = TraceProjectileReader.Pattern(machine.Get<PropertyBag?>(TurretStateMachineReader.ActivationPatternData, null));
         bool burst = pattern.Kind == ArcActivationPatternKind.Burst;
-        if (!burst && pattern.Kind != ArcActivationPatternKind.Duration)
+        bool procedural = pattern.Kind == ArcActivationPatternKind.Procedural;
+        bool multi = burst || procedural;
+        if (!multi && pattern.Kind != ArcActivationPatternKind.Duration)
         {
             throw new UnsupportedCapabilityException($"{machineClass.Path} fires in the pattern {pattern.Kind}");
         }
@@ -131,9 +133,9 @@ internal sealed class ArcLaserReader
             machineClass.Path,
             ArcDamageModelReader.Number(machine, TurretStateMachineReader.WindUpTime, 0),
             ArcDamageModelReader.Number(machine, TurretStateMachineReader.WindDownTime, 0),
-            burst ? pattern.NumberOfActivations : 1,
-            burst ? pattern.TimeBetweenActivations : 0,
-            burst ? ArcDamageModelReader.Number(ability, "Duration", ArcLaserDefaults.Seconds) : pattern.TimeBetweenActivations,
+            multi ? pattern.NumberOfActivations : 1,
+            multi ? pattern.TimeBetweenActivations : 0,
+            multi ? ArcDamageModelReader.Number(ability, "Duration", ArcLaserDefaults.Seconds) : pattern.TimeBetweenActivations,
             abilityClass.Path,
             ArcDamageModelReader.Number(parameters, "LaserRadius", ArcLaserDefaults.Radius),
             ArcDamageModelReader.Number(parameters, "LaserExtensionPastTarget", ArcLaserDefaults.Beyond),
@@ -149,6 +151,7 @@ internal sealed class ArcLaserReader
             Chase = machine.Contains(MaxChaseSpeed) ? Chase(machine) : null,
             Swipe = swipe,
             Scorch = Scorch(package, parameters),
+            Pattern = procedural ? pattern : null,
         };
     }
 
