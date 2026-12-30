@@ -86,6 +86,11 @@ public sealed class FrigateDoors : IArrivalParts
     /// <param name="now">Current time in seconds.</param>
     public void Advance(double now)
     {
+        if (!double.IsFinite(now))
+        {
+            return;
+        }
+
         for (int index = 0; index < _doors.Length; index++)
         {
             (DoorState state, _, double? until) = _states.Get(index);

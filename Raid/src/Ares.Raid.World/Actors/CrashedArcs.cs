@@ -100,6 +100,11 @@ public sealed class CrashedArcs
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         States.Advance(world);
         Alarms.Advance(world);
     }
@@ -110,9 +115,17 @@ public sealed class CrashedArcs
     /// <returns>True within <see cref="CrashedArcClasses.NetCullDistance"/> of it.</returns>
     public bool Relevant(int wreck, Vector3D location)
     {
+        if (!double.IsFinite(location.X) || !double.IsFinite(location.Y) || !double.IsFinite(location.Z))
+        {
+            return false;
+        }
+
         Vector3D place = _places[wreck].Location;
-        return Math.Pow(place.X - location.X, 2) + Math.Pow(place.Y - location.Y, 2) + Math.Pow(place.Z - location.Z, 2)
-            <= CrashedArcClasses.NetCullDistance * CrashedArcClasses.NetCullDistance;
+        double dx = place.X - location.X;
+        double dy = place.Y - location.Y;
+        double dz = place.Z - location.Z;
+        double distSq = (dx * dx) + (dy * dy) + (dz * dz);
+        return double.IsFinite(distSq) && distSq <= CrashedArcClasses.NetCullDistance * CrashedArcClasses.NetCullDistance;
     }
 
     // A place given relative to a wreck, in the world. A wreck may lie at a tilt; whoever uses it stands upright, turned as it is.
