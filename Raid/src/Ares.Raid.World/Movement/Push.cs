@@ -21,15 +21,19 @@ public readonly record struct Push(ForceMagnitude Strength, Vector3D Direction)
     public bool Throws => Strength == ForceMagnitude.Custom;
 
     /// <summary>Whether it does anything: it goes somewhere, at one of the five levels or at a speed.</summary>
-    public bool Counts => Direction != default && (Strength < ForceMagnitude.Custom || (Throws && Speed > 0));
+    public bool Counts =>
+        double.IsFinite(Direction.X) && double.IsFinite(Direction.Y) && double.IsFinite(Direction.Z)
+        && Direction != default
+        && (Strength < ForceMagnitude.Custom || (Throws && double.IsFinite(Speed) && Speed > 0));
 
     /// <summary>A throw.</summary>
     /// <param name="velocity">The velocity it gives, in centimetres per second.</param>
     /// <returns>The push.</returns>
-    public static Push Throw(Vector3D velocity) => new(ForceMagnitude.Custom, velocity)
+    public static Push Throw(Vector3D velocity)
     {
-        Speed = Math.Sqrt((velocity.X * velocity.X) + (velocity.Y * velocity.Y) + (velocity.Z * velocity.Z)),
-    };
+        double speed = Math.Sqrt((velocity.X * velocity.X) + (velocity.Y * velocity.Y) + (velocity.Z * velocity.Z));
+        return double.IsFinite(speed) ? new(ForceMagnitude.Custom, velocity) { Speed = speed } : None;
+    }
 
     /// <summary>The one of two pushes on the same tick that counts: the harder one, the first of equals. A throw is harder than any level.</summary>
     /// <param name="other">The later push.</param>

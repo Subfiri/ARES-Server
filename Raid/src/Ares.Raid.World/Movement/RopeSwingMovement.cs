@@ -24,7 +24,11 @@ public readonly record struct GrappleRope(
     /// <summary>Whether the rope is taut for a rope end at <paramref name="ropeEnd"/>: the path is longer than the rope.</summary>
     /// <param name="ropeEnd">Where the rope meets the character.</param>
     /// <returns>Whether it is taut.</returns>
-    public bool IsTaut(Vector3D ropeEnd) => Vectors.Length(Vectors.Subtract(Pivot, ropeEnd)) > WorkingLength;
+    public bool IsTaut(Vector3D ropeEnd)
+    {
+        double length = Vectors.Length(Vectors.Subtract(Pivot, ropeEnd));
+        return double.IsFinite(length) && double.IsFinite(WorkingLength) && length > WorkingLength;
+    }
 
     /// <summary>The rope released or broken.</summary>
     /// <param name="reason">Why it ends.</param>
@@ -64,7 +68,8 @@ public readonly record struct RopeSwingInput(
     bool BlendingOut = false)
 {
     /// <summary>Whether any movement axis is used.</summary>
-    public bool HasMoveInput => Math.Abs(Strafe) + Math.Abs(Throttle) > 1e-8;
+    public bool HasMoveInput =>
+        double.IsFinite(Strafe) && double.IsFinite(Throttle) && Math.Abs(Strafe) + Math.Abs(Throttle) > 1e-8;
 }
 
 /// <summary>

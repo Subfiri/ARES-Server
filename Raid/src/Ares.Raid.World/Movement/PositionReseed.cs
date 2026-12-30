@@ -42,10 +42,16 @@ public readonly record struct PositionReseed(uint Frame, Vector3D Error, bool Ai
     private const double HeldBackBelow = 0.75;
 
     /// <summary>How far the simulation was off.</summary>
-    public double Distance => Math.Sqrt(Square(Sideways) + Square(Error.Z));
+    public double Distance =>
+        double.IsFinite(Error.X) && double.IsFinite(Error.Y) && double.IsFinite(Error.Z)
+            ? Math.Sqrt(Square(Sideways) + Square(Error.Z))
+            : 0;
 
     /// <summary>Steepness of the ground in degrees, zero without any.</summary>
-    public double SlopeDegrees => GroundNormal == default ? 0 : Math.Acos(Math.Clamp(GroundNormal.Z, -1, 1)) * 180 / Math.PI;
+    public double SlopeDegrees =>
+        GroundNormal == default || !float.IsFinite(GroundNormal.Z)
+            ? 0
+            : Math.Acos(Math.Clamp(GroundNormal.Z, -1, 1)) * 180 / Math.PI;
 
     /// <summary>What the tick was like.</summary>
     public PositionReseedKind Kind => this switch
@@ -56,7 +62,8 @@ public readonly record struct PositionReseed(uint Frame, Vector3D Error, bool Ai
         _ => PositionReseedKind.Sideways,
     };
 
-    private double Sideways => Math.Sqrt(Square(Error.X) + Square(Error.Y));
+    private double Sideways =>
+        double.IsFinite(Error.X) && double.IsFinite(Error.Y) ? Math.Sqrt(Square(Error.X) + Square(Error.Y)) : 0;
 
     private static double Square(double value) => value * value;
 }
