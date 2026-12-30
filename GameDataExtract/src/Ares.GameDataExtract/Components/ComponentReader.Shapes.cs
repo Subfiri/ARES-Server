@@ -136,6 +136,14 @@ internal sealed partial class ComponentReader
     /// <summary>Offset of a shape size member's value; the members before it are the shape's 4-byte size members.</summary>
     private static int ShapeMemberOffset(UnversionedHeader header, int index) => ValueOffset(header, index, _ => ShapeFloatSize);
 
+    internal static void ValidateCapsuleShape(double radius, double halfHeight)
+    {
+        if (!double.IsFinite(radius) || radius < 0 || !double.IsFinite(halfHeight) || halfHeight < 0)
+        {
+            throw new InvalidDataException($"Invalid capsule dimensions: radius={radius}, halfHeight={halfHeight}");
+        }
+    }
+
     private static ComponentShape ShapeWithDefaults(CollisionComponentKind kind, string defaultObject, Vector3D? extent, double? radius, double? halfHeight)
     {
         const double BoxDefault = BoxComponentMembers.DefaultBoxExtent;
@@ -148,8 +156,16 @@ internal sealed partial class ComponentReader
             _ => (CapsuleComponentMembers.DefaultObject, radius is not null && halfHeight is not null,
                 new ComponentShape(default, radius ?? CapsuleComponentMembers.DefaultCapsuleRadius, halfHeight ?? CapsuleComponentMembers.DefaultCapsuleHalfHeight)),
         };
-        return complete || defaultObject == knownDefault
-            ? shape
-            : throw new InvalidDataException($"The shape sizes of class default {defaultObject} are not known");
+        if (!complete && defaultObject != knownDefault)
+        {
+            throw new InvalidDataException($"The shape sizes of class default {defaultObject} are not known");
+        }
+
+        if (kind == CollisionComponentKind.Capsule)
+        {
+            ValidateCapsuleShape(shape.Radius, shape.HalfHeight);
+        }
+
+        return shape;
     }
 }
