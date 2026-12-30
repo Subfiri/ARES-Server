@@ -1,0 +1,169 @@
+using Ares.Structs.Backend.Progression;
+
+namespace Ares.Host.Services.Inventory;
+
+/// <summary>Outcome of attempting a store purchase with Raider Tokens.</summary>
+public sealed record StorePurchaseResult(
+    bool Succeeded,
+    string? Error,
+    IReadOnlyList<PlayerOfferTransaction> UpdatedTransactions,
+    long RemainingRaiderTokens,
+    IReadOnlyList<ItemAssetAmount> GrantedItems)
+{
+    public static StorePurchaseResult Failed(
+        string error,
+        IReadOnlyList<PlayerOfferTransaction> transactions,
+        long remainingRaiderTokens) =>
+        new(false, error, transactions, remainingRaiderTokens, []);
+}
+
+/// <summary>Outcome of reconciling external store product entitlements.</summary>
+public sealed record StoreReconcileResult(
+    StoreReconcileResponse Response,
+    IReadOnlyList<string> ReconciledProductIds,
+    IReadOnlyList<ItemAssetAmount> GrantedItems);
+
+/// <summary>
+/// Server-side store purchase validation (reusing <see cref="OfferDescription"/> and <see cref="OfferStock"/>)
+/// and idempotent store entitlement reconciliation compatible with <see cref="StoreReconcileResponse"/>.
+/// </summary>
+public static class StoreService
+{
+    /// <summary>Checks whether <paramref name="offer"/> is visible and within its active date window.</summary>
+    public static bool IsAvailable(OfferDescription offer, long nowUnixSeconds)
+    {
+        if (!offer.IsVisible)
+        {
+            return false;
+        }
+
+        if (offer.StartDate != OfferDescription.NoDate && nowUnixSeconds < offer.StartDate)
+        {
+            return false;
+        }
+
+        if (offer.EndDate != OfferDescription.NoDate && nowUnixSeconds >= offer.EndDate)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Validates and applies a store purchase paid in Raider Tokens, enforcing offer window,
+    /// balance, and <see cref="OfferStock"/> purchase limits.
+    /// </summary>
+    public static StorePurchaseResult TryPurchaseWithRaiderTokens(
+        OfferDescription offer,
+        IReadOnlyList<PlayerOfferTransaction> existingTransactions,
+        long raiderTokenAssetId,
+        long currentRaiderTokens,
+        int quantity,
+        long nowUnixSeconds)
+    {
+        if (quantity <= 0)
+        {
+            return StorePurchaseResult.Failed("invalid_quantity", existingTransactions, currentRaiderTokens);
+        }
+
+        if (!IsAvailable(offer, nowUnixSeconds))
+        {
+            return StorePurchaseResult.Failed("offer_unavailable", existingTransactions, currentRaiderTokens);
+        }
+
+        if (offer.Cost is not ItemAmountsOfferCost itemCost)
+        {
+            return StorePurchaseResult.Failed("unsupported_cost_type", existingTransactions, currentRaiderTokens);
+        }
+
+        long unitCost = itemCost.ItemAmounts
+            .Where(item => item.GameAssetId == raiderTokenAssetId)
+            .Sum(item => item.Amount);
+        if (itemCost.ItemAmounts.Any(item => item.GameAssetId != raiderTokenAssetId))
+        {
+            return StorePurchaseResult.Failed("unsupported_currency", existingTransactions, currentRaiderTokens);
+        }
+
+        long totalCost = checked(unitCost * quantity);
+        if (totalCost > currentRaiderTokens)
+        {
+            return StorePurchaseResult.Failed("insufficient_raider_tokens", existingTransactions, currentRaiderTokens);
+        }
+
+        IReadOnlyList<PlayerOfferTransaction>? updatedTransactions = OfferStock.Buy(existingTransactions, offer, quantity, nowUnixSeconds);
+        if (updatedTransactions is null)
+        {
+            return StorePurchaseResult.Failed("stock_limit_reached", existingTransactions, currentRaiderTokens);
+        }
+
+        Dictionary<long, long> rewards = [];
+        foreach (OfferRewardedItem entry in offer.RewardPackage.RewardedItems)
+        {
+            if (entry.Amount <= 0)
+            {
+                continue;
+            }
+
+            rewards[entry.GameAssetId] = rewards.GetValueOrDefault(entry.GameAssetId) + checked(entry.Amount * quantity);
+        }
+
+        IReadOnlyList<ItemAssetAmount> granted = [.. rewards
+            .OrderBy(pair => pair.Key)
+            .Select(pair => new ItemAssetAmount(pair.Key, pair.Value))];
+
+        return new StorePurchaseResult(
+            Succeeded: true,
+            Error: null,
+            UpdatedTransactions: updatedTransactions,
+            RemainingRaiderTokens: currentRaiderTokens - totalCost,
+            GrantedItems: granted);
+    }
+
+    /// <summary>
+    /// Idempotently reconciles pending store product IDs against already-granted entitlements
+    /// and a catalog of known product reward packages.
+    /// </summary>
+    public static StoreReconcileResult ReconcileProducts(
+        IReadOnlyList<string> pendingProductIds,
+        IReadOnlySet<string> alreadyGrantedProductIds,
+        IReadOnlyDictionary<string, IReadOnlyList<ItemAssetAmount>> productRewards)
+    {
+        List<string> reconciled = [];
+        HashSet<string> seen = new(alreadyGrantedProductIds, StringComparer.Ordinal);
+        Dictionary<long, long> totals = [];
+
+        foreach (string productId in pendingProductIds)
+        {
+            if (string.IsNullOrWhiteSpace(productId) || !seen.Add(productId))
+            {
+                continue;
+            }
+
+            if (!productRewards.TryGetValue(productId, out IReadOnlyList<ItemAssetAmount>? rewards))
+            {
+                continue;
+            }
+
+            reconciled.Add(productId);
+            foreach (ItemAssetAmount reward in rewards)
+            {
+                if (reward.Amount <= 0)
+                {
+                    continue;
+                }
+
+                totals[reward.GameAssetId] = totals.GetValueOrDefault(reward.GameAssetId) + reward.Amount;
+            }
+        }
+
+        IReadOnlyList<ItemAssetAmount> granted = [.. totals
+            .OrderBy(pair => pair.Key)
+            .Select(pair => new ItemAssetAmount(pair.Key, pair.Value))];
+
+        return new StoreReconcileResult(
+            Response: new StoreReconcileResponse(Changeset.Empty, reconciled),
+            ReconciledProductIds: reconciled,
+            GrantedItems: granted);
+    }
+}
