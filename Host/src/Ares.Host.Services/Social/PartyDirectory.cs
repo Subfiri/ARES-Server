@@ -270,7 +270,11 @@ public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
                 return ServiceReply.Error(409, "local_party_full");
             }
 
-            party.Invites[invitee] = self.UserId;
+            if (!party.Invites.TryAdd(invitee, self.UserId))
+            {
+                return ServiceReply.Ok(EmptyResponse.Instance);
+            }
+
             PartyMemberState inviter = party.Member(self.UserId)!;
             if (inviteeNotifications is not null)
             {
