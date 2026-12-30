@@ -90,7 +90,7 @@ public sealed record RaidMine(int Index, JumpMineDefinition Mine, RoundShooter O
     public string ActorClass => Trap?.ActorClass ?? Mine.ActorClass;
 
     /// <summary>Whether the owner's squad can damage this device.</summary>
-    public bool FriendlyFire => Trap?.FriendlyFire ?? Mine.Trigger.FriendlyFire;
+    public bool FriendlyFire => Trap is not null ? (Trap.FriendlyFire ?? false) : Mine.Trigger.FriendlyFire;
 
     /// <summary>What the device does when it bursts.</summary>
     public JumpMineBurst BurstEffect => Trap is not null ? new JumpMineBurst(Trap.Blast, Trap.Push, Trap.Leaves) : Mine.Burst;
@@ -165,9 +165,9 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(placed);
-        if (placed.Trap.MaxHealth is not > 0 and var maxHealth)
+        if (placed.Trap.MaxHealth is not { } maxHealth || !double.IsFinite(maxHealth) || maxHealth <= 0)
         {
-            throw new ArgumentException($"Deployable trap {placed.Trap.TechnicalName} has no positive MaxHealth ({maxHealth}).", nameof(placed));
+            throw new ArgumentException($"Deployable trap {placed.Trap.TechnicalName} has no positive finite MaxHealth ({placed.Trap.MaxHealth}).", nameof(placed));
         }
 
         if (volley is { RocketsToFire: <= 0 })
@@ -280,7 +280,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
     public bool Hit(int index, double damage, long by, double world)
     {
         RaidMine mine = _mines[index];
-        if (mine.Phase != MinePhase.Standing || damage <= 0 || (!mine.FriendlyFire && by != mine.Owner.Id && friends(mine.Owner.Id, by)))
+        if (mine.Phase != MinePhase.Standing || !double.IsFinite(damage) || damage <= 0 || (!mine.FriendlyFire && by != mine.Owner.Id && friends(mine.Owner.Id, by)))
         {
             return false;
         }

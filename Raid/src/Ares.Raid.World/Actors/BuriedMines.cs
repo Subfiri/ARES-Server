@@ -103,7 +103,7 @@ public sealed class BuriedMines(StepOnMine? mine)
     public void Hit(int index, double damage, double world)
     {
         BuriedMine hit = _mines[index];
-        if (damage <= 0 || !(hit.Live || hit.State == StepOnMineState.Disarmed))
+        if (!double.IsFinite(damage) || damage <= 0 || !(hit.Live || hit.State == StepOnMineState.Disarmed))
         {
             return;
         }

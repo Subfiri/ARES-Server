@@ -179,7 +179,7 @@ public sealed class WorldRemoteFlareTraps(Func<long, long, bool> friends, Action
     {
         RaidRemoteFlareTrap trap = _traps[index];
         bool friendlyFire = trap.Trap.FriendlyFire ?? false;
-        if (!trap.Stands || damage <= 0 || (!friendlyFire && by != trap.Owner.Id && friends(trap.Owner.Id, by)))
+        if (!trap.Stands || !double.IsFinite(damage) || damage <= 0 || (!friendlyFire && by != trap.Owner.Id && friends(trap.Owner.Id, by)))
         {
             return false;
         }
