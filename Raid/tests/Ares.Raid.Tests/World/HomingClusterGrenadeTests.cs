@@ -95,12 +95,12 @@ public sealed class HomingClusterGrenadeTests
 
         Assert.Equal(4, rockets.Count);
         Assert.Equal([2, 10, 2, 10], rockets.Select(r => r.TargetArcIndex));
-        Assert.All(rockets, r =>
+        foreach (HomingSubMunition rocket in rockets)
         {
-            Assert.True(r.Distance <= 1000);
-            Assert.Equal(12.25, r.LaunchAt, 6);
-            Assert.Equal(grenade.Location, r.Origin);
-        });
+            Assert.True(rocket.Distance <= 1000);
+            Assert.Equal(12.25, rocket.LaunchAt, 6);
+            Assert.Equal(grenade.Location, rocket.Origin);
+        }
     }
 
     [Fact]

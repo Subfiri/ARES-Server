@@ -166,26 +166,19 @@ public sealed partial class RaidWorld
             return [];
         }
 
-        List<(ArcBlastBody Body, double Distance)> inRange = [];
-        foreach (ArcBlastBody body in arcs)
-        {
-            double distance = ArcRoutes.Distance(grenade.Location, body.Centre);
-            if (distance <= cluster.SearchRadius)
-            {
-                inRange.Add((body, distance));
-            }
-        }
+        List<(ArcBlastBody Body, double Distance)> inRange =
+        [
+            .. from body in arcs
+               let distance = ArcRoutes.Distance(grenade.Location, body.Centre)
+               where distance <= cluster.SearchRadius
+               orderby distance, body.Index
+               select (body, distance),
+        ];
 
         if (inRange.Count == 0)
         {
             return [];
         }
-
-        inRange.Sort((a, b) =>
-        {
-            int byDistance = a.Distance.CompareTo(b.Distance);
-            return byDistance != 0 ? byDistance : a.Body.Index.CompareTo(b.Body.Index);
-        });
 
         List<(ArcBlastBody Body, double Distance)> targets = inRange;
         if (cluster.TargetingRadiusBeyondFirstTarget > 0)
@@ -215,12 +208,14 @@ public sealed partial class RaidWorld
         }
 
         _clusterRockets.AddRange(rockets);
-        if (cluster.SubMunitionBlast is { Damage: { } subDamage } subBlast)
+        if (cluster.SubMunitionBlast is not { Damage: { } subDamage } subBlast)
         {
-            foreach (HomingSubMunition rocket in rockets)
-            {
-                Hurt(grenade.Owner, grenade.Definition.TechnicalName, rocket.TargetLocation, subBlast.Area, subDamage, subBlast.HurtsOwner);
-            }
+            return;
+        }
+
+        foreach (HomingSubMunition rocket in rockets)
+        {
+            Hurt(grenade.Owner, grenade.Definition.TechnicalName, rocket.TargetLocation, subBlast.Area, subDamage, subBlast.HurtsOwner);
         }
     }
 

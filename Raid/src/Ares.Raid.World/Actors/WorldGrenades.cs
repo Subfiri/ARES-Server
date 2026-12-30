@@ -152,8 +152,7 @@ public sealed class WorldGrenades(
         return !definition.RemoteTrigger
             && definition.MaxLaunchVelocity > 0
             && definition.Cluster is { Count: > 0, SearchRadius: > 0 }
-            && (string.Equals(definition.TriggerType, "Impact", StringComparison.Ordinal)
-                || (string.Equals(definition.TriggerType, "Start", StringComparison.Ordinal) && definition.FuseSeconds is > 0));
+            && definition is { TriggerType: "Impact" } or { TriggerType: "Start", FuseSeconds: > 0 };
     }
 
     /// <summary>Whether a throwable definition can be thrown and detonated by <see cref="WorldGrenades"/>.</summary>
