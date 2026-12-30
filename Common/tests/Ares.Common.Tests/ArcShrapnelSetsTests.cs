@@ -8,6 +8,13 @@ public sealed class ArcShrapnelSetsTests
 {
     private static readonly ArcDamageModel s_model = ArcDamageCalculatorTests.Wasp;
 
+    [Fact]
+    public void Empty_shrapnel_sets_have_no_entries()
+    {
+        ArcDamageModels damage = new SyntheticGameData().With(content => content with { ArcDamageModels = [s_model] }).Build().ArcDamage;
+        Assert.Empty(new ArcShrapnelSets([], damage).ByClass);
+    }
+
     [RealDataFact]
     public void The_shredder_throws_four_waves_of_eight_fragments()
     {

@@ -39,6 +39,16 @@ public sealed class ArcDamageContentTests : IDisposable
         Assert.Equal(10, wasp.CollisionDamage[ArcCollisionType.Small]);
     }
 
+    [Fact]
+    public void Every_arc_profile_has_positive_self_destruct_timers()
+    {
+        Assert.All(ShippedContent.Value.ArcProfiles.Values, profile =>
+        {
+            Assert.True(profile.Damage.StuckSelfDestructSeconds > 0);
+            Assert.True(profile.Damage.UpsideDownSelfDestructSeconds > 0);
+        });
+    }
+
     [Theory]
     [InlineData("\"physical\": -0.2", "\"physical\": 1.5", "resistances")]
     [InlineData("\"physical\": -0.2", "\"physical\": 1e999", "")]
