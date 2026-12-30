@@ -245,16 +245,29 @@ internal sealed class InventoryProjection
     internal WorkshopBranch Workshop { get; }
 
     internal InventorySnapshot Snapshot { get; }
-    internal static InventoryProjection Create(InventoryCatalog catalog, long userId, PlayerInventory inventory) => new(catalog, userId, inventory);
+    internal static InventoryProjection Create(InventoryCatalog catalog, long userId, PlayerInventory inventory)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(inventory);
+        return new(catalog, userId, inventory);
+    }
+
     // A batch may temporarily remove an augment before moving items out of its larger containers.
     // Only the final projection is validated and saved; provisional over-capacity items stay owned.
-    internal static InventoryProjection ForOperations(InventoryCatalog catalog, long userId, PlayerInventory inventory) =>
-        new(catalog, userId, inventory, allowOverflow: true);
+    internal static InventoryProjection ForOperations(InventoryCatalog catalog, long userId, PlayerInventory inventory)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(inventory);
+        return new(catalog, userId, inventory, allowOverflow: true);
+    }
 
     /// <summary>The position of a slot; null for a slot this inventory does not have.</summary>
-    internal InventoryPosition? FindPosition(string slotId) => _positions.GetValueOrDefault(slotId);
+    internal InventoryPosition? FindPosition(string slotId) =>
+        string.IsNullOrEmpty(slotId) ? null : _positions.GetValueOrDefault(slotId);
 
-    internal bool Allows(string slotId, string itemType) => _allowed.TryGetValue(slotId, out IReadOnlyList<long>? assets)
+    internal bool Allows(string slotId, string itemType) =>
+        !string.IsNullOrEmpty(slotId) && !string.IsNullOrEmpty(itemType)
+        && _allowed.TryGetValue(slotId, out IReadOnlyList<long>? assets)
         && assets.Contains(_catalog.AssetId(itemType));
 
     private static void ThrowIfUnknown(string what, IEnumerable<long> unknown)
@@ -418,6 +431,8 @@ internal sealed class InventoryProjection
     /// <summary>A stable instance id (a GUID) for <paramref name="path"/> of the player's inventory.</summary>
     internal static string StructuralId(long userId, string path)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(userId.ToString(CultureInfo.InvariantCulture) + "/" + path));
         return new Guid(hash.AsSpan(0, 16)).ToString("D");
     }
