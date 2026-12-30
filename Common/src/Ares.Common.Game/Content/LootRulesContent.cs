@@ -23,6 +23,15 @@ internal static class LootRulesContent
     /// <returns>The rules.</returns>
     public static LootRules Resolve(LootRulesDocument document, GameDataSet data, LoadoutDefinitions items, Func<string, AresContentException> invalid)
     {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(invalid);
+        if (document.Rules is null)
+        {
+            throw invalid("rules must be an array");
+        }
+
         if (document.Rules.Count == 0)
         {
             return LootRules.None;
@@ -84,6 +93,11 @@ internal static class LootRulesContent
 
             LootFill Fill(IReadOnlyDictionary<string, double> weights)
             {
+                if (weights is null)
+                {
+                    throw Problem("groupFill needs a weight above 0");
+                }
+
                 Dictionary<int, double> counts = [];
                 foreach ((string key, double weight) in weights)
                 {
@@ -105,6 +119,11 @@ internal static class LootRulesContent
 
             LootList List(LootListDocument list)
             {
+                if (list.Items is null)
+                {
+                    throw Problem("loot must list at least one item, and no null");
+                }
+
                 LootItemDocument[] entries = [.. list.Items.OfType<LootItemDocument>()];
                 if (entries.Length == 0 || entries.Length != list.Items.Count)
                 {
@@ -117,6 +136,11 @@ internal static class LootRulesContent
 
             LootListItem Item(LootItemDocument listed)
             {
+                if (listed.Item is null)
+                {
+                    throw Problem("loot item must set item");
+                }
+
                 if (!containerItems.TryGetValue(listed.Item, out ItemDefinition? item))
                 {
                     throw Problem(data.Items.ByTechnicalName.ContainsKey(listed.Item)

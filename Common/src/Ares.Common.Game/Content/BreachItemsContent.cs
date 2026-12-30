@@ -24,6 +24,13 @@ internal static class BreachItemsContent
     /// <returns>The settings.</returns>
     public static BreachItemSettings Settings(BreachItemsDocument document, Func<string, AresContentException> invalid)
     {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(invalid);
+        if (document.Draws is null)
+        {
+            throw invalid(string.Create(CultureInfo.InvariantCulture, $"draws must have 0 <= min <= max <= {BreachItemSettings.MaxDraws}"));
+        }
+
         LootRange draws = new(document.Draws.Min, document.Draws.Max);
         if (draws.Min < 0 || draws.Max < draws.Min || draws.Max > BreachItemSettings.MaxDraws)
         {
