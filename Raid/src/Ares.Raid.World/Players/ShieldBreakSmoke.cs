@@ -1,7 +1,7 @@
 namespace Ares.Raid.World.Players;
 
 /// <summary>
-/// Deploys a small smoke cloud when a character with Emergency Smoke has its shield broken while alive.
+/// Deploys a small smoke cloud when a character with Emergency Smoke has its shield broken, including on a hit that downs or kills them.
 /// The fixed cooldown is native-only (not serialized in the extracted game data); pass a positive value once verified.
 /// <para>Not thread-safe: the raid's game loop owns it.</para>
 /// </summary>
@@ -18,7 +18,7 @@ public sealed class ShieldBreakSmoke
         ArgumentNullException.ThrowIfNull(vitals);
         vitals.Damaged += outcome =>
         {
-            if (!outcome.ShieldBroke || vitals.IsDead || vitals.IsDbno || vitals.Time < _readyAt)
+            if (!outcome.ShieldBroke || vitals.Time < _readyAt)
             {
                 return;
             }
