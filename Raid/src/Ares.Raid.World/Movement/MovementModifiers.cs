@@ -25,7 +25,8 @@ public readonly record struct SpeedAttributes(float MaxSpeed, float Run, float S
     /// </summary>
     /// <param name="magnitude">The effect's magnitude.</param>
     /// <returns>The changed attributes.</returns>
-    public SpeedAttributes WithMaxSpeedMultiplier(float magnitude) => this with { MaxSpeed = MaxSpeed * magnitude };
+    public SpeedAttributes WithMaxSpeedMultiplier(float magnitude) =>
+        float.IsFinite(magnitude) ? this with { MaxSpeed = MaxSpeed * Math.Max(0, magnitude) } : this;
 }
 
 /// <summary>How a carried load compares with the carrying limit.</summary>
@@ -243,6 +244,11 @@ public readonly record struct MovementModifiers(
     /// <returns>The load class.</returns>
     public static CarriedLoad Classify(float weight, float maximum)
     {
+        if (!float.IsFinite(weight) || !float.IsFinite(maximum))
+        {
+            return CarriedLoad.Normal;
+        }
+
         if (weight >= maximum + MovementModifierParameters.SuperHeavyWeightMargin)
         {
             return CarriedLoad.SuperHeavy;
