@@ -39,4 +39,25 @@ public sealed class ItemSupportTests
         Assert.Contains(definitions.LootItems, entry => entry.AssetId == loot.AssetId);
         Assert.Contains(definitions.ContainerItems, entry => entry.AssetId == loot.AssetId);
     }
+
+    [Fact]
+    public void Invalid_or_unknown_loadout_frames_throw_invalid_data_exception()
+    {
+        SyntheticGameData synthetic = new();
+        foreach (string name in ItemTechnicalNames.All)
+        {
+            _ = synthetic.AddItem(name);
+        }
+
+        GameDataSet data = synthetic.Build();
+        BackendItemContent content = new([], [], 0, 0, new Dictionary<long, IReadOnlyList<ItemAssetAmount>>(), new Dictionary<long, long>());
+        LoadoutDefinitions definitions = new(data, content);
+
+        const long MissingFrame = 999999;
+        InvalidDataException tryBranch = Assert.Throws<InvalidDataException>(() => definitions.TryBranch(MissingFrame, 1));
+        Assert.Contains(MissingFrame.ToString(), tryBranch.Message);
+        Assert.Throws<InvalidDataException>(() => definitions.ContainerSlots(MissingFrame, 1));
+        Assert.Throws<InvalidDataException>(() => definitions.ExtraBranches(MissingFrame));
+        Assert.Throws<InvalidDataException>(() => definitions.Container(MissingFrame, 1));
+    }
 }
