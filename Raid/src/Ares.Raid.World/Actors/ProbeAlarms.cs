@@ -52,6 +52,11 @@ public sealed class ProbeAlarms
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            throw new ArgumentOutOfRangeException(nameof(world), world, "Server world time must be finite.");
+        }
+
         for (int wreck = 0; wreck < _alarms.Length; wreck++)
         {
             if (_alarms[wreck] is { } alarm)

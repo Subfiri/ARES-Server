@@ -57,6 +57,11 @@ public sealed class BeaconDrops(WorldBeacons beacons, int seed, Func<RaidBeacon,
     /// <param name="world">Server world time.</param>
     public void Advance(double world)
     {
+        if (!double.IsFinite(world))
+        {
+            throw new ArgumentOutOfRangeException(nameof(world), world, "Server world time must be finite.");
+        }
+
         while (_drops.Count < beacons.All.Count)
         {
             RaidBeacon beacon = beacons.All[_drops.Count];
@@ -119,10 +124,19 @@ public sealed class BeaconDrops(WorldBeacons beacons, int seed, Func<RaidBeacon,
     /// <param name="world">Server world time.</param>
     public void Release(int drop, long player, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            throw new ArgumentOutOfRangeException(nameof(world), world, "Server world time must be finite.");
+        }
+
         SharedContainer container = _drops[drop].Container;
         if (container.State is { OpenedAt: null, HoldStartsAt: var start } && container.State.Player == player && _drops[drop].Beacon.Beacon.Drop.Container.KeepsProgress)
         {
-            _drops[drop].KeptSeconds += Math.Max(0, world - start);
+            double elapsed = world - start;
+            if (double.IsFinite(elapsed) && elapsed > 0)
+            {
+                _drops[drop].KeptSeconds += elapsed;
+            }
         }
 
         container.Release(player);
