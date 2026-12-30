@@ -311,7 +311,8 @@ public sealed class WorldPickups
                 continue;
             }
 
-            _pickups[pickup] = _pickups[pickup] with { Destroyed = true };
+            _pickups[pickup] = _pickups[pickup] with { Destroyed = true, Falling = false };
+            _falls.Remove(pickup);
             _events.Add($"vanish #{pickup} guid 0x{_pickups[pickup].Guid:x}");
         }
 
