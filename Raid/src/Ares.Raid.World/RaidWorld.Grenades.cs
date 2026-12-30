@@ -53,6 +53,12 @@ public sealed partial class RaidWorld
         Vector3D velocity = player.Motion?.Motion.Velocity ?? default;
         Vector3D ahead = WorldGrenades.ThrowOffset(unit, heading, velocity);
         Vector3D origin = new(hand.X + ahead.X, hand.Y + ahead.Y, hand.Z + ahead.Z);
+        if (TriggerNadeDefaults.IsTriggerNade(thrown.Definition))
+        {
+            _ = TriggerNades.Place(PlacedBy(player.Id, origin), thrown.Definition, origin, view?.Aim ?? default, WorldSeconds(now));
+            return;
+        }
+
         Vector3D taken = WorldGrenades.TakenAlong(unit, character?.Body is { Airborne: true, Touching: false }, velocity);
         Grenades.Throw(PlacedBy(player.Id, origin), thrown.Definition, origin, unit, Radius(thrown.Definition), WorldSeconds(now), thrown.ChargeFactor, taken);
     }

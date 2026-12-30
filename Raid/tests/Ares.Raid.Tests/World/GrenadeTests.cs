@@ -712,6 +712,11 @@ public sealed class GrenadeTests
             FriendlyFire: false,
             DisarmHoldDuration: 3.5);
 
+        HandItemUse? use = HandItemUse.Of(new ItemTraits(999) { Throwable = custom });
+        Assert.NotNull(use);
+        Assert.True(use.Consumes);
+        Assert.Same(custom, use.Throwable);
+
         List<RaidTriggerNade> detonated = [];
         WorldTriggerNades nades = new(detonated.Add);
         RaidTriggerNade placed = nades.Place(s_owner, custom, new Vector3D(10, 20, 30), default, now: 1.0);
