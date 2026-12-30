@@ -25,6 +25,7 @@ namespace Ares.Structs.Game.Inventory;
 /// <param name="MaxHealth">Maximum health of the thrown world item (<c>UHealthWorldItemComponent.MaxHealth</c>), if present.</param>
 /// <param name="FriendlyFire">Whether friendly fire can damage the thrown world item (<c>UHealthWorldItemComponent.bFriendlyFire</c>), if present.</param>
 /// <param name="DisarmHoldDuration">Seconds required to disarm the thrown world item (<c>UStandardInteractionComponent.HoldDuration</c>), if present.</param>
+/// <param name="Cluster">Homing cluster rocket parameters for scatter-missile throwables (Seeker Grenade / Wolfpack), if present.</param>
 public sealed record ThrowableDefinition(
     string TechnicalName,
     string ItemClass,
@@ -43,4 +44,5 @@ public sealed record ThrowableDefinition(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<FloatCurveKey>? LaunchVelocityChargeCurve = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? MaxHealth = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? FriendlyFire = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? DisarmHoldDuration = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? DisarmHoldDuration = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HomingClusterSpec? Cluster = null);

@@ -37,6 +37,23 @@ public sealed record ActiveTether(
     Vector3D EndLocation = default,
     double LuckPercentage = 0);
 
+/// <summary>A homing cluster sub-munition rocket spawned when a Seeker Grenade or Wolfpack detonates.</summary>
+/// <param name="GrenadeIndex">Index of the parent grenade in <see cref="WorldGrenades.All"/>.</param>
+/// <param name="Index">Zero-based rocket index within this salvo.</param>
+/// <param name="TargetArcIndex">Index of the locked ARC target.</param>
+/// <param name="Origin">Parent detonation location, in world centimetres.</param>
+/// <param name="TargetLocation">Target ARC centre at lock-on, in world centimetres.</param>
+/// <param name="Distance">Distance from <paramref name="Origin"/> to <paramref name="TargetLocation"/>, in centimetres.</param>
+/// <param name="LaunchAt">Raid world time (seconds) when homing guidance engages.</param>
+public sealed record HomingSubMunition(
+    int GrenadeIndex,
+    int Index,
+    int TargetArcIndex,
+    Vector3D Origin,
+    Vector3D TargetLocation,
+    double Distance,
+    double LaunchAt);
+
 /// <content>Standard timed grenades thrown by raiders.</content>
 public sealed partial class RaidWorld
 {
@@ -44,6 +61,7 @@ public sealed partial class RaidWorld
     private readonly List<ActiveTether> _tethers = [];
     private int _nextTetherLinkId = 1;
     private int _tethersVersion;
+    private readonly List<HomingSubMunition> _clusterRockets = [];
 
     /// <summary>The standard timed grenades thrown by raiders. Used on the game loop only.</summary>
     public WorldGrenades Grenades { get; }
@@ -78,6 +96,9 @@ public sealed partial class RaidWorld
     /// <summary>When <paramref name="target"/>'s tagging mark expires on the raid clock, or null if not currently tagged.</summary>
     public double? TaggedUntil(ulong target, double worldNow) =>
         _taggedUntil.TryGetValue(target, out double until) && worldNow < until ? until : null;
+
+    /// <summary>Homing cluster sub-munition rockets spawned after Seeker Grenade / Wolfpack detonations.</summary>
+    public IReadOnlyList<HomingSubMunition> ClusterRockets => _clusterRockets;
 
     // Throws a standard timed grenade along the aim, from a little ahead of where a Grappling Hook leaves the raider too.
     internal void ThrowGrenade(RaidPlayer player, ThrownGrenade thrown, CameraView? view, double now)
@@ -159,7 +180,7 @@ public sealed partial class RaidWorld
         }
     }
 
-    // Applies blast damage, stuns, radial pushback, gas/smoke clouds, tagging marks, and tether links when a throwable detonates.
+    // Applies blast damage, stuns, radial pushback, gas/smoke clouds, tagging marks, tether links, and homing cluster rockets when a throwable detonates.
     private void Detonate(RaidGrenade grenade)
     {
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
@@ -193,6 +214,11 @@ public sealed partial class RaidWorld
             && LureTaggingGrenadeCatalog.TetherGrenade is { NearbyRadius: { } nearbyRadius, TetherConfig: { } tetherConfig })
         {
             TetherAround(grenade.Location, nearbyRadius, tetherConfig, now);
+        }
+
+        if (grenade.Definition.Cluster is { Count: > 0, SearchRadius: > 0 } cluster)
+        {
+            SpawnClusterRockets(grenade, cluster, Clock());
         }
     }
 
@@ -362,6 +388,73 @@ public sealed partial class RaidWorld
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Selects valid live ARC targets within <paramref name="cluster"/>'s search radius and plans homing sub-munition locks.
+    /// </summary>
+    internal static IReadOnlyList<HomingSubMunition> PlanClusterRockets(
+        RaidGrenade grenade,
+        IEnumerable<ArcBlastBody> arcs,
+        HomingClusterSpec cluster,
+        double now)
+    {
+        if (cluster.Count <= 0 || cluster.SearchRadius <= 0)
+        {
+            return [];
+        }
+
+        List<(ArcBlastBody Body, double Distance)> inRange =
+        [
+            .. from body in arcs
+               let distance = ArcRoutes.Distance(grenade.Location, body.Centre)
+               where distance <= cluster.SearchRadius
+               orderby distance, body.Index
+               select (body, distance),
+        ];
+
+        if (inRange.Count == 0)
+        {
+            return [];
+        }
+
+        List<(ArcBlastBody Body, double Distance)> targets = inRange;
+        if (cluster.TargetingRadiusBeyondFirstTarget > 0)
+        {
+            Vector3D firstCentre = inRange[0].Body.Centre;
+            targets = [inRange[0], .. inRange.Skip(1).Where(candidate =>
+                ArcRoutes.Distance(firstCentre, candidate.Body.Centre) <= cluster.TargetingRadiusBeyondFirstTarget)];
+        }
+
+        double launchAt = now + Math.Max(0, cluster.TargetDelaySeconds);
+        HomingSubMunition[] rockets = new HomingSubMunition[cluster.Count];
+        for (int i = 0; i < cluster.Count; i++)
+        {
+            (ArcBlastBody body, double distance) = targets[i % targets.Count];
+            rockets[i] = new HomingSubMunition(grenade.Index, i, body.Index, grenade.Location, body.Centre, distance, launchAt);
+        }
+
+        return rockets;
+    }
+
+    private void SpawnClusterRockets(RaidGrenade grenade, HomingClusterSpec cluster, double now)
+    {
+        IReadOnlyList<HomingSubMunition> rockets = PlanClusterRockets(grenade, Arcs.Bodies, cluster, now);
+        if (rockets.Count == 0)
+        {
+            return;
+        }
+
+        _clusterRockets.AddRange(rockets);
+        if (cluster.SubMunitionBlast is not { Damage: { } subDamage } subBlast)
+        {
+            return;
+        }
+
+        foreach (HomingSubMunition rocket in rockets)
+        {
+            Hurt(grenade.Owner, grenade.Definition.TechnicalName, rocket.TargetLocation, subBlast.Area, subDamage, subBlast.HurtsOwner);
+        }
     }
 
     // Applies blast damage and radial push when a Trigger 'Nade detonates, forwarding its item technical name for quest credit.
