@@ -8,11 +8,11 @@ namespace Ares.Raid.World.Inventory.Handling;
 internal readonly record struct SpreadBlend(StoredRange Range, double From = 0, double To = 0, double Current = 0)
 {
     /// <summary>It sets off from what it is now to another target (<c>ChangeTarget</c>).</summary>
-    public SpreadBlend Toward(double target) => this with { From = Current, To = Range.Round(target) };
+    public SpreadBlend Toward(double target) => this with { From = Current, To = double.IsFinite(target) ? Range.Round(target) : Current };
 
     /// <summary>It is <paramref name="share"/> of the way (<c>Lerp</c>).</summary>
-    public SpreadBlend At(double share) => Set(From + ((To - From) * share));
+    public SpreadBlend At(double share) => double.IsFinite(share) ? Set(From + ((To - From) * share)) : this;
 
     /// <summary>It is <paramref name="value"/>.</summary>
-    public SpreadBlend Set(double value) => this with { Current = Range.Round(value) };
+    public SpreadBlend Set(double value) => double.IsFinite(value) ? this with { Current = Range.Round(value) } : this;
 }
