@@ -1,4 +1,4 @@
-﻿using Ares.Raid.World.Pings;
+using Ares.Raid.World.Pings;
 using Ares.Raid.World.Players;
 using Ares.Structs.Game.Characters;
 
