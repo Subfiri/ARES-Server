@@ -34,14 +34,20 @@ public sealed class RaidTimer
     /// <summary>Whether the raid has started.</summary>
     public bool Started => _startedAt is not null;
 
-    /// <summary>Starts the raid; does nothing once it has started.</summary>
+    /// <summary>Starts the raid; does nothing once it has started or when <paramref name="now"/> is not finite.</summary>
     /// <param name="now">Raid clock, in seconds.</param>
-    public void Start(double now) => _startedAt ??= now;
+    public void Start(double now)
+    {
+        if (double.IsFinite(now))
+        {
+            _startedAt ??= now;
+        }
+    }
 
     /// <summary>Seconds since the raid started: 0 before its start, <see cref="Length"/> at most.</summary>
     /// <param name="now">Raid clock, in seconds.</param>
     /// <returns>The seconds.</returns>
-    public double Elapsed(double now) => _startedAt is { } startedAt ? Math.Clamp(now - startedAt, 0, Length) : 0;
+    public double Elapsed(double now) => _startedAt is { } startedAt && double.IsFinite(now) ? Math.Clamp(now - startedAt, 0, Length) : 0;
 
     /// <summary>Seconds until the raid ends, grace period included; 0 once it has ended.</summary>
     /// <param name="now">Raid clock, in seconds.</param>
@@ -67,7 +73,7 @@ public sealed class RaidTimer
     /// <returns>Whether the time is in that range; the timer is unchanged when it is not.</returns>
     public bool SetDisplayedTimeLeft(double now, double displayed)
     {
-        if (!(displayed >= 0 && displayed <= Length - GracePeriod))
+        if (!double.IsFinite(now) || !(displayed >= 0 && displayed <= Length - GracePeriod))
         {
             return false;
         }
