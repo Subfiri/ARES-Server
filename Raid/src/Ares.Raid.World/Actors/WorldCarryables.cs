@@ -109,6 +109,11 @@ public sealed class WorldCarryables
     public WorldCarryable? Place(string carryableClass, Vector3D location, Rotator rotation, Vector3D velocity, double worldSeconds)
     {
         ArgumentNullException.ThrowIfNull(carryableClass);
+        if (!double.IsFinite(worldSeconds))
+        {
+            throw new ArgumentOutOfRangeException(nameof(worldSeconds), worldSeconds, "Raid world time must be finite.");
+        }
+
         if (Definitions.GetValueOrDefault(carryableClass) is not { } definition)
         {
             _events.Add($"place {carryableClass} ignored: the game data has no such object");
@@ -152,6 +157,11 @@ public sealed class WorldCarryables
     /// <returns>Whether they carried something and were not putting it down yet.</returns>
     public bool PutDown(long player, double worldSeconds)
     {
+        if (!double.IsFinite(worldSeconds))
+        {
+            throw new ArgumentOutOfRangeException(nameof(worldSeconds), worldSeconds, "Raid world time must be finite.");
+        }
+
         if (Hands(player) is not { Object: not null, Dropping: false } hands)
         {
             return false;
@@ -169,6 +179,11 @@ public sealed class WorldCarryables
     /// <returns>The object, or null for empty hands.</returns>
     public WorldCarryable? LetGo(long player, double worldSeconds)
     {
+        if (!double.IsFinite(worldSeconds))
+        {
+            throw new ArgumentOutOfRangeException(nameof(worldSeconds), worldSeconds, "Raid world time must be finite.");
+        }
+
         if (Empty(player) is not { } index)
         {
             return null;
@@ -204,6 +219,11 @@ public sealed class WorldCarryables
     /// <param name="worldSeconds">Raid world time.</param>
     public void Advance(double worldSeconds)
     {
+        if (!double.IsFinite(worldSeconds))
+        {
+            throw new ArgumentOutOfRangeException(nameof(worldSeconds), worldSeconds, "Raid world time must be finite.");
+        }
+
         foreach ((long player, CarryingHands hands) in _hands)
         {
             if (hands.Object is { } index && Carrier(player) is { } carrier)
@@ -248,6 +268,11 @@ public sealed class WorldCarryables
     public void DropFrom(IReadOnlyList<int> gone, double worldSeconds)
     {
         ArgumentNullException.ThrowIfNull(gone);
+        if (!double.IsFinite(worldSeconds))
+        {
+            throw new ArgumentOutOfRangeException(nameof(worldSeconds), worldSeconds, "Raid world time must be finite.");
+        }
+
         if (_collision is null)
         {
             return;

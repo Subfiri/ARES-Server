@@ -46,7 +46,7 @@ public sealed partial class RaidWeapons
         Version++;
         return;
 
-        static ulong Steps(double value) => (ulong)(Math.Clamp(value, 0, 1) * MetalDetectorNodeFields.DetectionMaximum);
+        static ulong Steps(double value) => double.IsFinite(value) ? (ulong)(Math.Clamp(value, 0, 1) * MetalDetectorNodeFields.DetectionMaximum) : 0;
 
         static bool Ends(ulong amount) => amount is 0 or MetalDetectorNodeFields.DetectionMaximum;
     }
@@ -90,7 +90,11 @@ public sealed partial class RaidWeapons
     // Wears a gadget for the time it has been on since it last did.
     private void WearInUse(Guid item, double perSecond, uint frame)
     {
-        inventory.WearCarriedItem(item, (frame - _wornUntil) * PawnBlackboard.TickSeconds * perSecond);
+        if (double.IsFinite(perSecond) && perSecond > 0)
+        {
+            inventory.WearCarriedItem(item, (frame - _wornUntil) * PawnBlackboard.TickSeconds * perSecond);
+        }
+
         _wornUntil = frame;
     }
 
