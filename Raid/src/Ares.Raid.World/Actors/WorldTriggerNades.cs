@@ -15,7 +15,7 @@ public static class TriggerNadeDefaults
     public const string TechnicalName = "DA_Item_StickyRemoteGrenade";
 
     /// <summary>Thrown world item blueprint class path.</summary>
-    public const string ThrowActorClass = "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/StickyRemoteGrenade/BP_WItem_StickyRemoteGrenade.BP_WItem_StickyRemoteGrenade_C";
+    private const string ThrowActorClass = "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/StickyRemoteGrenade/BP_WItem_StickyRemoteGrenade.BP_WItem_StickyRemoteGrenade_C";
 
     /// <summary>Target type class name used by the blast area.</summary>
     private const string TargetTypeClass = "GETT_StickyRemoteGrenade_C";
@@ -57,19 +57,19 @@ public static class TriggerNadeDefaults
     public const double DisarmHoldDurationSeconds = 2.0;
 
     /// <summary>Whether the blast damages its instigator (<c>DamageWorldItemComponent.bServer_CanDamageInstigator</c>).</summary>
-    public const bool CanDamageInstigator = true;
+    private const bool CanDamageInstigator = true;
 
     /// <summary>Blast radius in centimetres.</summary>
-    public const double BlastRadius = 750.0;
+    private const double BlastRadius = 750.0;
 
     /// <summary>Explosive damage amount.</summary>
-    public const double ExplosiveDamage = 90.0;
+    private const double ExplosiveDamage = 90.0;
 
     /// <summary>Radial force magnitude from <c>RadialForceWorldItemComponent.ForceMagnitude</c> (<c>3</c>).</summary>
-    public const ForceMagnitude ForceClass = ForceMagnitude.Heavy;
+    private const ForceMagnitude ForceClass = ForceMagnitude.Heavy;
 
     /// <summary>Radial force radius class from <c>RadialForceWorldItemComponent.RadiusMagnitude</c> (<c>2</c>).</summary>
-    public const ForceMagnitude RadiusClass = ForceMagnitude.Medium;
+    private const ForceMagnitude RadiusClass = ForceMagnitude.Medium;
 
     /// <summary>Blast definition matching the extracted Trigger 'Nade defaults.</summary>
     public static JumpMineBlast Blast { get; } = new(
