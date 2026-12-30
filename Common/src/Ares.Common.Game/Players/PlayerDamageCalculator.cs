@@ -64,7 +64,13 @@ public static class PlayerDamageCalculator
 
             double bone = type == ArcDamageType.Melee ? 1 : hit.BoneMultiplier;
             double boned = Math.Max(0, typeRaw * bone);
-            double resistance = Math.Min(1, resistances?.GetValueOrDefault(type) ?? 0);
+            if (!double.IsFinite(boned))
+            {
+                continue;
+            }
+
+            double rawResistance = resistances?.GetValueOrDefault(type) ?? 0;
+            double resistance = double.IsFinite(rawResistance) ? Math.Min(1, rawResistance) : 0;
             (double taken, double typeMitigated, double typeShield) = type switch
             {
                 ArcDamageType.ArmorBypass => (boned, 0, 0),
