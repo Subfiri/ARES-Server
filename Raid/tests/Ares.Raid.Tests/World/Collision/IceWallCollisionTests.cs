@@ -67,6 +67,15 @@ public sealed class IceWallCollisionTests
         Assert.Equal(s_raider.Radius, push.X, 0.1);
     }
 
+    [Fact]
+    public void A_wall_stays_whole_when_hurt_with_zero_damage()
+    {
+        (CollisionWorld world, IceBlockerStates walls) = Doorway(known: true);
+        Assert.False(walls.Hurt(0, ArcDamageType.Explosive, 0, 0));
+        AssertBlocked(world, low: true, high: true);
+        Assert.Empty(world.TakeGone());
+    }
+
     /// <summary>Every wall of the real map: whole it stops a raider in its doorway, damaged only what is as high as its upper part, and broken nothing.</summary>
     [RealDataFact]
     public void Every_wall_of_the_map_opens_its_doorway()
