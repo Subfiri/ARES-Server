@@ -169,6 +169,7 @@ public sealed class WorldGrenades(
                 or "DA_Item_Throwable_Glowstick_Green"
                 or "DA_Item_Throwable_Glowstick_Red"
                 or "DA_Item_Throwable_Glowstick_Yellow";
+    }
 
     private static readonly FrozenSet<string> s_rubberDucks = FrozenSet.ToFrozenSet(
     [
