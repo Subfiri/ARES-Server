@@ -56,7 +56,11 @@ public sealed partial class PlayerChannels
             movement.TakeStamina(movement.Frame + 1, drained);
         }
 
-        (StaminaProfile Profile, WeightAttributes Weight) current = (_member.Stamina, _frames.ShownWeight);
+        bool healing = _member.Healing.HealsOverTime.Count > 0;
+        double rechargeMultiplier = _member.Stamina.RechargeMultiplier
+            * SkilledCharacter.StaminaRechargeMultiplier(_member.Skills, healing);
+        StaminaProfile profile = _member.Stamina with { RechargeMultiplier = rechargeMultiplier };
+        (StaminaProfile Profile, WeightAttributes Weight) current = (profile, _frames.ShownWeight);
         if (current == _staminaFed)
         {
             return;
