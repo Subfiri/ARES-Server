@@ -45,6 +45,11 @@ public sealed class StormWind
     /// <returns>True when it is.</returns>
     public bool StrongAt(double time)
     {
+        if (!double.IsFinite(time))
+        {
+            return false;
+        }
+
         double at = _exposure.Length > 0 ? Math.Max(time, 0) % _exposure.Length : 0;
         return FloatCurve.Evaluate(_exposure.Intensity, at, 1) > WindExposure.StrongAbove;
     }
@@ -68,12 +73,18 @@ public sealed class StormWind
     public static double GroundSpeed(double maximum, Vector3D velocity, Vector3D push)
     {
         double speed = Math.Sqrt(Dot(velocity, velocity));
-        if (push == default || speed <= 0)
+        if (!double.IsFinite(maximum) || push == default || !double.IsFinite(speed) || speed <= 0)
         {
             return maximum;
         }
 
-        double factor = Between(WindMovementParameters.AgainstSpeedFactor, WindMovementParameters.AlongSpeedFactor, Dot(push, velocity) / speed);
+        double dot = Dot(push, velocity);
+        if (!double.IsFinite(dot))
+        {
+            return maximum;
+        }
+
+        double factor = Between(WindMovementParameters.AgainstSpeedFactor, WindMovementParameters.AlongSpeedFactor, dot / speed);
         return (float)(maximum + Math.Clamp((maximum * factor) - maximum, -WindMovementParameters.MostSlowdown, WindMovementParameters.MostSpeedup));
     }
 
@@ -84,6 +95,11 @@ public sealed class StormWind
     /// <returns>The velocity.</returns>
     public static Vector3D InAir(Vector3D velocity, Vector3D push, double seconds)
     {
+        if (!double.IsFinite(seconds) || seconds <= 0)
+        {
+            return velocity;
+        }
+
         double gain = WindMovementParameters.AirAcceleration * seconds;
         return new Vector3D(velocity.X + (push.X * gain), velocity.Y + (push.Y * gain), velocity.Z);
     }
@@ -94,7 +110,13 @@ public sealed class StormWind
     /// <returns>The input.</returns>
     public static Vector3D SlideInput(Vector3D input, Vector3D push)
     {
-        double factor = push == default ? 1 : Between(WindMovementParameters.AgainstSlideFactor, WindMovementParameters.AlongSlideFactor, Dot(input, push));
+        double dot = Dot(input, push);
+        if (push == default || !double.IsFinite(dot))
+        {
+            return input;
+        }
+
+        double factor = Between(WindMovementParameters.AgainstSlideFactor, WindMovementParameters.AlongSlideFactor, dot);
         return new Vector3D(input.X * factor, input.Y * factor, input.Z * factor);
     }
 

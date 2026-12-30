@@ -117,9 +117,18 @@ public sealed class LightningStorms
     public IReadOnlyList<LightningStrike> Advance(double now)
     {
         _hits.Clear();
+        if (!double.IsFinite(now))
+        {
+            return _hits;
+        }
+
         if (double.IsNaN(_formsAt))
         {
             Begin(now);
+        }
+        else if (now < _advancedTo)
+        {
+            return _hits;
         }
 
         if (now >= _formsAt)
@@ -377,7 +386,11 @@ public sealed class LightningStorms
         ? over
         : _collision.Raycast(over with { Z = Altitude }, -Vector3.UnitZ, Fall, CollisionChannel.Visibility, CollisionComplexity.Complex)?.Point;
 
-    private byte Frames(double respite) => (byte)Math.Min(((_random.NextDouble() * _rules.StrikeSpreadSeconds) + respite) / FrameSeconds, byte.MaxValue);
+    private byte Frames(double respite)
+    {
+        double safeRespite = double.IsFinite(respite) && respite > 0 ? respite : 0;
+        return (byte)Math.Clamp(((_random.NextDouble() * _rules.StrikeSpreadSeconds) + safeRespite) / FrameSeconds, 0, byte.MaxValue);
+    }
 
     private bool Chance(double percent) => _random.NextDouble() * 100 < percent;
 

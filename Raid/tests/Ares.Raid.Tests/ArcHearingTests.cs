@@ -60,4 +60,44 @@ public sealed class ArcHearingTests
 
         Assert.Null(ArcHearing.SelectBest(s_origin, [distant]));
     }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(0.0)]
+    [InlineData(-100.0)]
+    public void Invalid_radius_noise_events_are_ignored(double badRadius)
+    {
+        ArcNoiseEvent bad = ArcNoiseEvent.Create(ArcNoiseKind.Gunfire, new Vector3D(10, 0, 0), radiusCm: badRadius, timestamp: 5.0);
+        ArcNoiseEvent valid = ArcNoiseEvent.Create(ArcNoiseKind.Footsteps, new Vector3D(200, 0, 0), radiusCm: 500, timestamp: 5.0);
+
+        ArcHearingDecision? decision = ArcHearing.SelectBest(s_origin, [bad, valid]);
+        Assert.NotNull(decision);
+        Assert.Equal(ArcNoiseKind.Footsteps, decision.Event.Kind);
+        Assert.Null(ArcHearing.SelectBest(s_origin, [bad]));
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_listener_origin_or_timestamp_is_safely_ignored(double badValue)
+    {
+        ArcNoiseEvent valid = ArcNoiseEvent.Create(ArcNoiseKind.Footsteps, new Vector3D(100, 0, 0), radiusCm: 500, timestamp: 1.0);
+        ArcNoiseEvent badOrigin = ArcNoiseEvent.Create(ArcNoiseKind.Gunfire, new Vector3D(badValue, 0, 0), radiusCm: 1000, timestamp: 2.0);
+        ArcNoiseEvent badTime = ArcNoiseEvent.Create(ArcNoiseKind.Gunfire, new Vector3D(50, 0, 0), radiusCm: 1000, timestamp: badValue);
+
+        Assert.Null(ArcHearing.SelectBest(new Vector3D(badValue, 0, 0), [valid]));
+
+        ArcHearingDecision? decision = ArcHearing.SelectBest(s_origin, [badOrigin, badTime, valid]);
+        Assert.NotNull(decision);
+        Assert.Equal(ArcNoiseKind.Footsteps, decision.Event.Kind);
+
+        // Non-finite active investigation should be cleanly overridden by a valid stimulus.
+        ArcHearingDecision? replaced = ArcHearing.SelectBest(s_origin, [valid], activeInvestigation: badOrigin);
+        Assert.NotNull(replaced);
+        Assert.True(replaced.OverridesPatrol);
+        Assert.Equal(ArcNoiseKind.Footsteps, replaced.Event.Kind);
+    }
 }
