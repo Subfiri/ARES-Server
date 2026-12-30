@@ -26,7 +26,7 @@ public sealed class WorkshopTests : IDisposable
     // The default content without its station order: every station stands where the player builds it.
     private static readonly Lazy<InventoryCatalog> s_unordered = new(CreateUnordered, LazyThreadSafetyMode.ExecutionAndPublication);
 
-    private readonly TestDatabase _database = new();
+    private readonly Lazy<TestDatabase> _database = new(() => new TestDatabase());
 
     private static WorkshopContent Workshop => TestCatalog.Content.Workshop;
 
@@ -136,11 +136,11 @@ public sealed class WorkshopTests : IDisposable
         InventoryStore store = Create();
         OfferDescription offer = Offer(Unlisted);
         Prepare(store, Cost(offer), store.Inventory.Workshop!, offer.RequiredItems.Select(required => required.ItemGameAssetId));
-        string saved = _database.InventoryJson;
+        string saved = _database.Value.InventoryJson;
 
         Assert.Equal("workshop_full", Error(Build(store, offer, StationSlots(store)[4].InstanceId)));
 
-        Assert.Equal(saved, _database.InventoryJson);
+        Assert.Equal(saved, _database.Value.InventoryJson);
     }
 
     [RealDataFact]
@@ -157,7 +157,7 @@ public sealed class WorkshopTests : IDisposable
         InventoryItem station = Assert.Single(built.Changeset.Items.Created, item => item.InstanceId == built.BuiltItem);
         Assert.Equal(offer.RewardPackage.RewardedItems.Single().GameAssetId, station.GameAssetId);
         Assert.Equal([station.InstanceId], Assert.Single(built.Changeset.Items.Updated, item => item.InstanceId == slot.InstanceId).Slots);
-        InventoryStore restarted = new(_database.Store, TestDatabase.UserId, s_unordered.Value);
+        InventoryStore restarted = new(_database.Value.Store, TestDatabase.UserId, s_unordered.Value);
         Assert.Equal([station.InstanceId], StationSlots(restarted)[4].Slots);
         Assert.Equal("already_owned", Error(Build(store, offer, StationSlots(store)[5].InstanceId)));
     }
@@ -168,11 +168,11 @@ public sealed class WorkshopTests : IDisposable
         InventoryStore store = Create(s_unordered.Value);
         OfferDescription offer = StationOffer(store);
         Prepare(store, Cost(offer), store.Inventory.Workshop!, []);
-        string saved = _database.InventoryJson;
+        string saved = _database.Value.InventoryJson;
 
         Assert.Equal("invalid_inventory_move", Error(Build(store, offer, StationSlots(store)[0].InstanceId)));
 
-        Assert.Equal(saved, _database.InventoryJson);
+        Assert.Equal(saved, _database.Value.InventoryJson);
     }
 
     [RealDataFact]
@@ -278,7 +278,7 @@ public sealed class WorkshopTests : IDisposable
         InventoryOperationsRequest repair = new([new RepairItem(item.InstanceId, 1, null)], "");
 
         Assert.Equal(200, store.Commit(repair, DateTimeOffset.UnixEpoch).StatusCode);
-        Assert.Equal(1.0, new InventoryStore(_database.Store, TestDatabase.UserId, TestCatalog.Real).Inventory.Stash.Items.Single(owned => owned.InstanceId == item.InstanceId).Durability);
+        Assert.Equal(1.0, new InventoryStore(_database.Value.Store, TestDatabase.UserId, TestCatalog.Real).Inventory.Stash.Items.Single(owned => owned.InstanceId == item.InstanceId).Durability);
         Assert.Equal("item_not_repairable", Error(store.Commit(repair, DateTimeOffset.UnixEpoch)));
     }
 
@@ -306,7 +306,7 @@ public sealed class WorkshopTests : IDisposable
         string ticket = Guid.NewGuid().ToString("D");
         PlayerLoadout reserved = store.Reserve(ticket);
         Assert.Contains(unlock, reserved.RecipeUnlocks);
-        Assert.True(InventorySnapshots.Same(reserved, new InventoryStore(_database.Store, TestDatabase.UserId, TestCatalog.Real).Reserve(ticket)));
+        Assert.True(InventorySnapshots.Same(reserved, new InventoryStore(_database.Value.Store, TestDatabase.UserId, TestCatalog.Real).Reserve(ticket)));
     }
 
     [RealDataFact]
@@ -349,11 +349,48 @@ public sealed class WorkshopTests : IDisposable
         Assert.Equal(("weapon", 2, new ItemAmountToConsume("parts", 3)), (repair.ItemInstanceId, repair.Times, Assert.Single(repair.Payment!.Items!)));
     }
 
-    public void Dispose() => _database.Dispose();
+    [Fact]
+    public static void The_accept_offer_and_upgrade_operations_decode()
+    {
+        InventoryOperation? acceptOp = JsonSerializer.Deserialize<InventoryOperation>(
+            """{"discriminator":"acceptOffer","offerId":42,"times":3,"payment":[{"itemInstanceId":"coins","amount":100}],"paymentByAmounts":[]}""", BackendJson.Options);
+        AcceptOffer accept = Assert.IsType<AcceptOffer>(acceptOp);
+        Assert.Equal((42L, 3L, new ItemAmountToConsume("coins", 100)), (accept.OfferId, accept.Times, Assert.Single(accept.Payment!)));
+
+        InventoryOperation? upgradeOp = JsonSerializer.Deserialize<InventoryOperation>(
+            """{"discriminator":"upgrade","itemInstanceId":"bench","payment":{"items":[{"itemInstanceId":"parts","amount":5}]},"targetItemGameAssetId":999}""", BackendJson.Options);
+        UpgradeItem upgrade = Assert.IsType<UpgradeItem>(upgradeOp);
+        Assert.Equal(("bench", 999L, new ItemAmountToConsume("parts", 5)), (upgrade.ItemInstanceId, upgrade.TargetItemGameAssetId, Assert.Single(upgrade.Payment!.Items!)));
+    }
+
+    [Fact]
+    public static void Shipped_workshop_starting_stations_and_room_are_consistent()
+    {
+        WorkshopContent workshop = ShippedContent.Value.Workshop;
+
+        Assert.NotEqual(0, workshop.RootAssetId);
+        Assert.NotEqual(0, workshop.RoomSlotAssetId);
+        Assert.NotEqual(0, workshop.RoomAssetId);
+        Assert.True(workshop.StationSlots > 0);
+        Assert.NotEmpty(workshop.StartingStations);
+        Assert.All(workshop.StartingStations, station =>
+        {
+            Assert.True(workshop.IsStation(station));
+            Assert.Contains(workshop.Definitions, definition => definition.GameAssetId == station);
+        });
+    }
+
+    public void Dispose()
+    {
+        if (_database.IsValueCreated)
+        {
+            _database.Value.Dispose();
+        }
+    }
 
     private InventoryStore Create(InventoryCatalog? catalog = null)
     {
-        InventoryStore store = new(_database.Store, TestDatabase.UserId, catalog ?? TestCatalog.Real);
+        InventoryStore store = new(_database.Value.Store, TestDatabase.UserId, catalog ?? TestCatalog.Real);
         store.InitializeLayout(DateTimeOffset.UnixEpoch);
         return store;
     }

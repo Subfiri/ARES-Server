@@ -59,4 +59,46 @@ public sealed class ArcIndoorFlightTests
         Assert.InRange(backOuts, 0, 2);
         Assert.InRange(nearest, 0, Near);
     }
+
+    [Fact]
+    public void Hunts_cover_known_flying_arcs_with_distinct_finite_coordinates()
+    {
+        Assert.NotEmpty(Hunts);
+        foreach (TheoryDataRow<string, double[], double[]> row in Hunts)
+        {
+            (string name, double[] from, double[] to) = row.Data;
+
+            Assert.Equal(3, from.Length);
+            Assert.Equal(3, to.Length);
+            Assert.All(from, value => Assert.True(double.IsFinite(value)));
+            Assert.All(to, value => Assert.True(double.IsFinite(value)));
+
+            Vector3D start = new(from[0], from[1], from[2]);
+            Vector3D target = new(to[0], to[1], to[2]);
+            Assert.True(ArcRoutes.Distance(start, target) > 0);
+
+            ArcClass arc = Arcs.All.Single(candidate => candidate.Name == name);
+            Assert.NotNull(ShippedContent.Value.ArcProfiles[arc].Flight);
+        }
+    }
+
+    [Fact]
+    public void Shipped_flight_profiles_for_indoor_hunts_have_positive_bounds()
+    {
+        string[] names = [.. Hunts.Select(row => row.Data.Item1).Distinct(StringComparer.Ordinal)];
+        Assert.Equal(["wasp", "hornet"], names);
+
+        foreach (string name in names)
+        {
+            ArcClass arc = Arcs.All.Single(candidate => candidate.Name == name);
+            ArcMovementProfile profile = ShippedContent.Value.ArcProfiles[arc].Flight!;
+
+            Assert.True(profile.CruiseSpeed > 0);
+            Assert.True(profile.Acceleration > 0);
+            Assert.True(profile.Deceleration > 0);
+            Assert.True(profile.TurnRate > 0);
+            Assert.True(profile.BodyRadius > 0);
+            Assert.True(profile.ArriveDistance > 0);
+        }
+    }
 }
