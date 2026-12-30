@@ -877,6 +877,10 @@ public sealed partial class RaidWorld
                     player.DownedRegeneration?.Advance(world);
                     player.RevivalCloud?.Advance(world, Players);
                     player.Grabs.Advance(world);
+                    if (player.ShieldBreakSmoke?.TakeTrigger() == true && player.Motion is { } motion)
+                    {
+                        Gas.Spread(GasClouds.EmergencySmoke, motion.Motion.Position, world);
+                    }
                     Hazards.Advance(player, WorldSeconds(player.SpawnedAt ?? now), world);
                     break;
                 case { Left: true, LeavesBody: true, Vitals.IsDead: false }:

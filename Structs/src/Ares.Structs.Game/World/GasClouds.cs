@@ -8,8 +8,8 @@ namespace Ares.Structs.Game.World;
 /// <param name="Radius">How far from its middle it has its effect, in centimetres.</param>
 /// <param name="DoseInterval">Time between two moments it applies its effect to whoever is in it, in seconds.</param>
 /// <param name="Seconds">How long it stays.</param>
-/// <param name="Effect">What it does to a raider.</param>
-public sealed record GasCloudDefinition(string CloudClass, double Radius, double DoseInterval, double Seconds, GameplayEffectDefinition Effect);
+/// <param name="Effect">What it does to a raider, or null for a cloud that only blocks sight.</param>
+public sealed record GasCloudDefinition(string CloudClass, double Radius, double DoseInterval, double Seconds, GameplayEffectDefinition? Effect);
 
 /// <summary>
 /// The clouds of gas (<c>AGasEffectGrenadeWorldItem</c>). The client shows the gas once it is told that it spread, for as long
@@ -23,8 +23,11 @@ public static class GasClouds
     /// <summary>The cloud a Gas Mine leaves.</summary>
     public static GasCloudDefinition GasMine { get; } = new(GameNames.GasClouds.GasMine, 1000, 1, 10, GassedEffects.StaminaDrain);
 
+    /// <summary>The small smoke cloud Emergency Smoke drops when a shield breaks (<c>MaxEffectDuration</c> = 6 s).</summary>
+    public static GasCloudDefinition EmergencySmoke { get; } = new(GameNames.GasClouds.EmergencySmoke, 0, 6, 6, null);
+
     /// <summary>All kinds.</summary>
-    public static IReadOnlyList<GasCloudDefinition> All { get; } = [GasMine];
+    public static IReadOnlyList<GasCloudDefinition> All { get; } = [GasMine, EmergencySmoke];
 
     /// <summary>The kind of a class.</summary>
     /// <param name="cloudClass">Class path, or null.</param>

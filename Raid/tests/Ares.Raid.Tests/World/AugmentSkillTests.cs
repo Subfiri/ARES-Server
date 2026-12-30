@@ -11,6 +11,7 @@ using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.Skills;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.Tests.World;
 
@@ -32,18 +33,6 @@ public sealed class AugmentSkillTests
         Assert.Equal([expectedValue], skill.LevelValues);
         Assert.Contains(levelTag, AppliedSkills.Tags);
         Assert.True(TestGameData.Raid.Skills.Contains(skill));
-    }
-
-    [Theory]
-    [InlineData("DA_CharacterSkill_EmergencySmoke", -726496223L, "CharacterSkillEffect.EmergencySmoke")]
-    public void Switched_augment_skills_load_with_expected_tags_and_remain_unapplied(string name, long assetId, string grantedTag)
-    {
-        CharacterSkillDefinition? skill = TestGameData.Data.Skills.Find(assetId);
-        Assert.NotNull(skill);
-        Assert.Equal(name, skill.Name);
-        Assert.Null(skill.LevelTag);
-        Assert.Equal([grantedTag], skill.Effect.GrantedTags);
-        Assert.False(TestGameData.Raid.Skills.Contains(skill));
     }
 
     [Fact]
@@ -460,6 +449,40 @@ public sealed class AugmentSkillTests
         ScriptedPlayer withSkill = new(loadout: InventoryTests.StandardLoadout() with { Skills = skills });
         withSkill.Possess();
         Assert.Equal(RaidWeapons.DefaultQuickdrawEquipMultiplier, withSkill.Member.Weapons.EquipTimeMultiplier);
+    }
+
+    [Fact]
+    public void Emergency_smoke_skill_loads_and_is_applied()
+    {
+        CharacterSkillDefinition? skill = TestGameData.Data.Skills.Find(-726496223L);
+        Assert.NotNull(skill);
+        Assert.Equal("DA_CharacterSkill_EmergencySmoke", skill.Name);
+        Assert.Null(skill.LevelTag);
+        Assert.Equal([GameNames.SkillTags.EmergencySmoke], skill.Effect.GrantedTags);
+        Assert.Contains(GameNames.SkillTags.EmergencySmoke, AppliedSkills.Tags);
+        Assert.True(TestGameData.Raid.Skills.Contains(skill));
+    }
+
+    [Fact]
+    public void Emergency_smoke_spreads_a_smoke_cloud_on_shield_break_in_raid()
+    {
+        SkillRank[] skills = [PlayerSkillTests.Highest(PlayerSkillTests.Skill(GameNames.SkillTags.EmergencySmoke))];
+        ScriptedPlayer session = new(loadout: ShieldTests.WithShield() with { Skills = skills });
+        session.Possess();
+        (_, double at) = session.Settle(30, 100);
+
+        Assert.NotNull(session.Member.ShieldBreakSmoke);
+        Assert.Empty(session.Raid.Gas.Live);
+
+        session.Raid.Tick(at);
+        session.Member.Vitals.ApplyDamage(new PlayerHit(ArcDamageType.Blunt, 200, ArmorZone.Body));
+        Assert.True(session.Member.Vitals.Shield.Health <= 0);
+
+        session.Raid.Tick(at + 0.05);
+        Ares.Raid.World.Actors.RaidGasCloud cloud = Assert.Single(session.Raid.Gas.Live);
+        Assert.Equal(GasClouds.EmergencySmoke, cloud.Kind);
+        Assert.Equal(6, cloud.Kind.Seconds);
+        Assert.Null(cloud.Kind.Effect);
     }
 
     [Fact]
