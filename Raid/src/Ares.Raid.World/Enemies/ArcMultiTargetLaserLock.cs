@@ -82,33 +82,23 @@ public sealed class ArcMultiTargetLaserLock
         }
 
         List<long> acquired = [];
-        if (_locked.Count < MaxLocks)
+        if (_locked.Count >= MaxLocks)
         {
-            List<ArcLaserLockCandidate> eligible = [];
-            foreach (ArcLaserLockCandidate candidate in byId.Values)
-            {
-                if (candidate.IsValid && !active.Contains(candidate.TargetId))
-                {
-                    eligible.Add(candidate);
-                }
-            }
+            return new ArcMultiTargetLaserLockUpdate([.. _locked], dropped, acquired);
+        }
 
-            eligible.Sort(static (left, right) =>
-            {
-                int dist = left.DistanceCm.CompareTo(right.DistanceCm);
-                return dist != 0 ? dist : left.TargetId.CompareTo(right.TargetId);
-            });
+        List<ArcLaserLockCandidate> eligible = [.. byId.Values.Where(candidate => candidate.IsValid && !active.Contains(candidate.TargetId))];
+        eligible.Sort(static (left, right) =>
+        {
+            int dist = left.DistanceCm.CompareTo(right.DistanceCm);
+            return dist != 0 ? dist : left.TargetId.CompareTo(right.TargetId);
+        });
 
-            foreach (ArcLaserLockCandidate candidate in eligible)
-            {
-                if (_locked.Count >= MaxLocks)
-                {
-                    break;
-                }
-
-                _locked.Add(candidate.TargetId);
-                acquired.Add(candidate.TargetId);
-            }
+        int slots = MaxLocks - _locked.Count;
+        foreach (ArcLaserLockCandidate candidate in eligible.Take(slots))
+        {
+            _locked.Add(candidate.TargetId);
+            acquired.Add(candidate.TargetId);
         }
 
         return new ArcMultiTargetLaserLockUpdate([.. _locked], dropped, acquired);

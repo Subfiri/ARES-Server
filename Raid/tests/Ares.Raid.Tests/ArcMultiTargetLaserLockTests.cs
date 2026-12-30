@@ -12,10 +12,10 @@ public sealed class ArcMultiTargetLaserLockTests
 
         ArcMultiTargetLaserLockUpdate initial = tracker.Update(
         [
-            new(1, 100, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
-            new(2, 200, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
-            new(3, 300, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
-            new(4, 400, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(1, 100, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(2, 200, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(3, 300, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(4, 400, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
         ]);
 
         Assert.Equal([1, 2, 3], initial.LockedTargets);
@@ -25,11 +25,11 @@ public sealed class ArcMultiTargetLaserLockTests
         // 1 dies, 2 goes down, 3 enters smoke; 4 and 5 should immediately take freed slots.
         ArcMultiTargetLaserLockUpdate updated = tracker.Update(
         [
-            new(1, 100, IsAlive: false, IsDowned: false, IsSmokeOccluded: false),
-            new(2, 200, IsAlive: true, IsDowned: true, IsSmokeOccluded: false),
-            new(3, 300, IsAlive: true, IsDowned: false, IsSmokeOccluded: true),
-            new(4, 450, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
-            new(5, 350, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(1, 100, IsAlive: false, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(2, 200, IsAlive: true, IsDowned: true, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(3, 300, IsAlive: true, IsDowned: false, IsSmokeOccluded: true),
+            new ArcLaserLockCandidate(4, 450, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(5, 350, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
         ]);
 
         Assert.Equal([5, 4], updated.LockedTargets);
@@ -46,15 +46,15 @@ public sealed class ArcMultiTargetLaserLockTests
         ArcMultiTargetLaserLock tracker = new(maxLocks: 2);
         tracker.Update(
         [
-            new(10, 500, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
-            new(20, 600, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(10, 500, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(20, 600, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
         ]);
 
         ArcMultiTargetLaserLockUpdate updated = tracker.Update(
         [
-            new(10, 500, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
-            new(20, 600, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
-            new(30, 100, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(10, 500, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(20, 600, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(30, 100, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
         ]);
 
         Assert.Equal([10, 20], updated.LockedTargets);
@@ -66,15 +66,28 @@ public sealed class ArcMultiTargetLaserLockTests
     public void Drops_locked_target_that_disappears_from_candidates()
     {
         ArcMultiTargetLaserLock tracker = new(maxLocks: 1);
-        tracker.Update([new(1, 200, IsAlive: true, IsDowned: false, IsSmokeOccluded: false)]);
+        tracker.Update([new ArcLaserLockCandidate(1, 200, IsAlive: true, IsDowned: false, IsSmokeOccluded: false)]);
 
         ArcMultiTargetLaserLockUpdate updated = tracker.Update(
         [
-            new(2, 400, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
+            new ArcLaserLockCandidate(2, 400, IsAlive: true, IsDowned: false, IsSmokeOccluded: false),
         ]);
 
         Assert.Equal([1], updated.DroppedTargets);
         Assert.Equal([2], updated.AcquiredTargets);
         Assert.Equal([2], updated.LockedTargets);
+    }
+
+    [Fact]
+    public void Clear_removes_all_locked_targets_and_exposes_max_locks()
+    {
+        ArcMultiTargetLaserLock tracker = new(maxLocks: 2);
+        Assert.Equal(2, tracker.MaxLocks);
+
+        tracker.Update([new ArcLaserLockCandidate(1, 150, IsAlive: true, IsDowned: false, IsSmokeOccluded: false)]);
+        Assert.Equal([1], tracker.LockedTargets);
+
+        tracker.Clear();
+        Assert.Empty(tracker.LockedTargets);
     }
 }
