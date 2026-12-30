@@ -83,6 +83,14 @@ public sealed class LongFallTests
         }
     }
 
+    [Fact]
+    public void Fall_impact_speed_stays_within_blackboard_velocity_range()
+    {
+        double expectedSpeed = Math.Sqrt(2 * AirMovementParameters.FallAcceleration * 7000);
+        Assert.True(AirMovementParameters.FallAcceleration > 0);
+        Assert.InRange(expectedSpeed, 1, PawnBlackboard.VelocityRange);
+    }
+
     [RealDataFact]
     public void Sprinting_off_the_dam_control_tower_falls_the_whole_way_and_lands_with_a_fatal_fall()
     {
