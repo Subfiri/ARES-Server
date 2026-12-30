@@ -84,6 +84,32 @@ public sealed class FrigateBodiesTests
         }
     }
 
+    [Fact]
+    public void Synthetic_frigate_device_member_names_are_distinct_and_deterministic()
+    {
+        Assert.True(FrigateDeviceMembers.RelayPairs > 0);
+        string[] relayParts = [.. Enumerable.Range(0, FrigateDeviceMembers.RelayPairs).Select(pair => FrigateDeviceMembers.RelayPart("BP_Relay", pair))];
+
+        Assert.Equal(relayParts.Length, relayParts.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(relayParts, name => Assert.Contains("BP_Relay", name, StringComparison.Ordinal));
+        Assert.Equal(relayParts[0], FrigateDeviceMembers.RelayPart("BP_Relay", 0));
+
+        string raised = FrigateDeviceMembers.RaisedShield("BP_Shield_A");
+        Assert.NotEmpty(raised);
+        Assert.NotEqual("BP_Shield_A", raised);
+        Assert.Equal(raised, FrigateDeviceMembers.RaisedShield("BP_Shield_A"));
+    }
+
+    [Fact]
+    public void Synthetic_frigate_devices_record_holds_rising_core_metadata()
+    {
+        FrigateDevices devices = new([], [], [], [], [], null);
+        Assert.Null(devices.RisingCore);
+        Assert.Empty(devices.Shields);
+        Assert.Empty(devices.Doors);
+        Assert.Empty(devices.Hatches);
+    }
+
     private static FrigateDevices Devices()
     {
         FrigateDevices? devices = RealGameData.Data.MapConditions["Frigate"].Frigate!.Devices;

@@ -111,6 +111,41 @@ public sealed class ShowstopperTests
         Assert.True(alone.Detonated);
     }
 
+    [Fact]
+    public void Synthetic_showstopper_definition_has_stun_and_proximity_reach()
+    {
+        ThrowableDefinition definition = Synthetic;
+        JumpMineBlast blast = Assert.IsType<JumpMineBlast>(definition.Blast);
+
+        Assert.Equal(Showstopper.TechnicalName, definition.TechnicalName);
+        Assert.Equal(3.5, definition.FuseSeconds!.Value, 1e-6);
+        Assert.True(Showstopper.ProximityRadius > 0);
+        Assert.Contains(ElectrifiedEffects.ShowstopperStun.EffectClass, blast.Effects);
+        Assert.Equal(600, blast.Area.Radius, 1e-6);
+    }
+
+    [Fact]
+    public void Synthetic_showstopper_multiple_throws_detonate_independently_by_fuse()
+    {
+        ThrowableDefinition definition = Synthetic;
+        double fuse = definition.FuseSeconds!.Value;
+        List<RaidGrenade> gone = [];
+        WorldGrenades world = new(null, gone.Add, foeNear: (_, _, _, _) => false);
+        RoundShooter thrower = new(Self, 100, 1, default, false);
+
+        RaidGrenade first = world.Throw(thrower, definition, default, new Vector3D(1, 0, 0), 7, 0);
+        RaidGrenade second = world.Throw(thrower, definition, default, new Vector3D(0, 1, 0), 7, 1.0);
+
+        world.Tick(fuse);
+        Assert.True(first.Detonated);
+        Assert.False(second.Detonated);
+        Assert.Same(first, Assert.Single(gone));
+
+        world.Tick(fuse + 1.0);
+        Assert.True(second.Detonated);
+        Assert.Equal(2, gone.Count);
+    }
+
     private static ThrowableDefinition Definition => TestGameData.Data.Items.ThrowablesByTechnicalName[Showstopper.TechnicalName];
 
     private static ThrowableDefinition Synthetic => new(Showstopper.TechnicalName, "BP_Item_StunGrenade_C", 1001, "BP_WItem_StunGrenade_C", false, 1, 2160, 0.05, true,
