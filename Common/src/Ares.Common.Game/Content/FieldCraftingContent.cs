@@ -18,6 +18,9 @@ public sealed class FieldCraftingContent
 
     internal FieldCraftingContent(FieldCraftingDocument crafting, FieldSalvageDocument salvage, Func<string, string, AresContentException> invalid)
     {
+        ArgumentNullException.ThrowIfNull(crafting);
+        ArgumentNullException.ThrowIfNull(salvage);
+        ArgumentNullException.ThrowIfNull(invalid);
         if (!double.IsFinite(crafting.CraftTimeoutSeconds) || crafting.CraftTimeoutSeconds <= 0)
         {
             throw invalid(AresContent.FieldCraftingFile, "craftTimeoutSeconds must be a finite, positive number");
@@ -31,6 +34,16 @@ public sealed class FieldCraftingContent
         if (crafting.Owner == salvage.Owner)
         {
             throw invalid(AresContent.FieldSalvageFile, $"owner {salvage.Owner} is the owner of {AresContent.FieldCraftingFile} too");
+        }
+
+        if (crafting.Recipes is null || crafting.Recipes.Any(recipe => recipe is null))
+        {
+            throw invalid(AresContent.FieldCraftingFile, "recipes must be an array without null entries");
+        }
+
+        if (salvage.Items is null || salvage.Items.Any(item => item is null))
+        {
+            throw invalid(AresContent.FieldSalvageFile, "items must be an array without null entries");
         }
 
         if (crafting.Recipes.FirstOrDefault(offer => offer.Cost.Count == 0 || offer.Rewards.Count == 0 || offer.Cost.Concat(offer.Rewards).Any(OutOfRange)) is { } worthlessRecipe)
@@ -123,7 +136,8 @@ public sealed class FieldCraftingContent
 
     // Whether raiders can carry each item, and all of them, a number of times over, make a sensible number of stacks.
     private static bool Carried(LoadoutDefinitions items, long times, IReadOnlyList<ItemAssetAmount> outputs) =>
-        outputs.All(output => items.SupportsCarriedItem(output.GameAssetId) && output.Amount <= MostItems)
+        outputs.Count > 0
+        && outputs.All(output => output is not null && items.SupportsCarriedItem(output.GameAssetId) && output.Amount is >= 1 and <= MostItems)
         && outputs.Sum(output => Math.Ceiling((double)output.Amount * times / WholeStack(items, output.GameAssetId))) <= MostStacks;
 }
 
