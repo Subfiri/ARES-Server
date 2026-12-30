@@ -36,11 +36,21 @@ public readonly record struct DescenderUse(PoweredDescender Thrust, uint Start, 
     /// <returns>The velocity it adds.</returns>
     public Vector3D Push(uint frame, double fallSpeed, Vector3D input, double seconds)
     {
+        if (!double.IsFinite(seconds) || seconds <= 0)
+        {
+            return default;
+        }
+
         double used = (frame - Start + 1) * PawnBlackboard.TickSeconds;
         double upwards = Math.Min(Thrust.UpwardsAcceleration + (Thrust.UpwardsAccelerationPerSecond * used * Share(fallSpeed)), Thrust.MaxUpwardsAcceleration);
-        return new Vector3D(input.X * Thrust.SidewaysAcceleration * seconds, input.Y * Thrust.SidewaysAcceleration * seconds, upwards * seconds);
+        double inputX = double.IsFinite(input.X) ? input.X : 0;
+        double inputY = double.IsFinite(input.Y) ? input.Y : 0;
+        return new Vector3D(inputX * Thrust.SidewaysAcceleration * seconds, inputY * Thrust.SidewaysAcceleration * seconds, upwards * seconds);
     }
 
     // The share of its growth that counts: all of it in a fall, little for a character that does not fall yet.
-    private double Share(double fallSpeed) => 1 + ((Thrust.SlowFallShare - 1) * Math.Clamp((fallSpeed - Thrust.SlowFallVelocity) / -Thrust.SlowFallVelocity, 0, 1));
+    private double Share(double fallSpeed) =>
+        !double.IsFinite(fallSpeed) || !double.IsFinite(Thrust.SlowFallVelocity) || Thrust.SlowFallVelocity == 0
+            ? 1
+            : 1 + ((Thrust.SlowFallShare - 1) * Math.Clamp((fallSpeed - Thrust.SlowFallVelocity) / -Thrust.SlowFallVelocity, 0, 1));
 }

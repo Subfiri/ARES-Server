@@ -73,7 +73,8 @@ public static class HeavyLandingMovement
     /// <param name="heightAddend">How much higher the character's skill lets it roll out of a fall.</param>
     /// <returns>True when the landing is softened by a roll.</returns>
     public static bool IsRecoveryRoll(double fallHeight, bool pressed, bool blocked = false, double heightAddend = 0) =>
-        fallHeight < HeavyLandingParameters.RecoveryRollMaximumHeight + heightAddend && pressed && !blocked;
+        double.IsFinite(fallHeight) && double.IsFinite(heightAddend)
+        && fallHeight < HeavyLandingParameters.RecoveryRollMaximumHeight + heightAddend && pressed && !blocked;
 
     /// <summary>The landing level of a fall height: the last level whose height the fall exceeds, the first one otherwise.</summary>
     /// <param name="fallHeight">Fall height that picks the level.</param>
@@ -84,6 +85,11 @@ public static class HeavyLandingMovement
         if (levels.Count == 0)
         {
             throw new ArgumentException("A landing needs at least one level", nameof(levels));
+        }
+
+        if (!double.IsFinite(fallHeight))
+        {
+            return 0;
         }
 
         int best = 0;
@@ -107,7 +113,7 @@ public static class HeavyLandingMovement
     public static InputDirection Direction(Vector3D velocity, double heading)
     {
         double squared = (velocity.X * velocity.X) + (velocity.Y * velocity.Y);
-        if (squared < HeavyLandingParameters.DirectionTolerance)
+        if (!double.IsFinite(heading) || !double.IsFinite(squared) || squared < HeavyLandingParameters.DirectionTolerance)
         {
             return InputDirection.None;
         }
