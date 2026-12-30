@@ -17,7 +17,10 @@ public static class IceMovement
     /// <returns>The parameters, each changed value rounded to a float.</returns>
     public static GroundMovementParameters OnGround(GroundMovementParameters ground, PhysicalSurfaceType surface, float materialFriction, IceMovementParameters ice)
     {
-        if (surface != IceMovementParameters.Surface)
+        if (surface != IceMovementParameters.Surface
+            || !float.IsFinite(materialFriction) || materialFriction < 0
+            || !double.IsFinite(ice.FrictionMultiplier) || ice.FrictionMultiplier < 0
+            || !double.IsFinite(ice.AccelerationMultiplier) || ice.AccelerationMultiplier < 0)
         {
             return ground;
         }

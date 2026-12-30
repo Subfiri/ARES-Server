@@ -45,7 +45,8 @@ public readonly record struct AirMotion(int JumpTicks, int FallTicks, int Recove
     public AirMotion Next(bool jumpPressed, bool fireBlocked, Vector3D? before, Vector3D? position, Vector3D? after)
     {
         int jump = jumpPressed ? JumpStartTicks : Math.Max(0, JumpTicks - 1);
-        if (before is not { } first || position is not { } second || after is not { } third)
+        if (before is not { } first || position is not { } second || after is not { } third
+            || !double.IsFinite(first.Z) || !double.IsFinite(second.Z) || !double.IsFinite(third.Z))
         {
             return this with { JumpTicks = jump };
         }
