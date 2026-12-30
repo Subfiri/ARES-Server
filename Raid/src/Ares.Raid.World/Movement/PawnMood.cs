@@ -19,8 +19,16 @@ public readonly record struct PawnMood(float CooldownSeconds, bool Combat, bool 
     /// <summary>The cooldown on the action state's timer field of range <paramref name="maximum"/>.</summary>
     /// <param name="maximum">The field's range (its maximum value plus one).</param>
     /// <returns>The field value.</returns>
-    public ulong CooldownValue(ulong maximum) =>
-        (ulong)Math.Clamp(Math.Round(CooldownSeconds * (maximum - 1) / MoodStateParameters.CooldownRangeSeconds), 0, maximum - 1);
+    public ulong CooldownValue(ulong maximum)
+    {
+        if (maximum <= 1 || !float.IsFinite(CooldownSeconds) || CooldownSeconds <= 0)
+        {
+            return 0;
+        }
+
+        double scaled = Math.Round(CooldownSeconds * (maximum - 1) / MoodStateParameters.CooldownRangeSeconds);
+        return (ulong)Math.Clamp(scaled, 0, maximum - 1);
+    }
 
     /// <summary>The alertness field value.</summary>
     public ulong AlertnessValue => (ulong)(Combat ? MoodStateParameters.CombatAlertness : MoodStateParameters.ExplorationAlertness);
