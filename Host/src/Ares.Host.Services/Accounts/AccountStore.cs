@@ -82,7 +82,7 @@ public sealed class AccountStore
 
         foreach (PersistentPlayerKeyWrite? row in rows)
         {
-            if (row?.Key is null || row.Value is null)
+            if (row?.Key is null || row.Value is null || string.IsNullOrWhiteSpace(row.Key))
             {
                 return (null, "invalid_local_key");
             }

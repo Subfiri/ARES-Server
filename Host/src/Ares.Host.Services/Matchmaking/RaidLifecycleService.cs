@@ -66,10 +66,14 @@ public static class RaidLifecycleService
             throw new InvalidOperationException($"Cannot disconnect player in state {current.State}.");
         }
 
+        long deadline = nowUnixSeconds > 0 && reconnectGraceSeconds > long.MaxValue - nowUnixSeconds
+            ? long.MaxValue
+            : nowUnixSeconds + reconnectGraceSeconds;
+
         return new RaidPlayerLifecycle(
             State: RaidPlayerState.Disconnected,
             WasDownedAtDisconnect: current.State == RaidPlayerState.Downed,
-            DisconnectDeadlineUnixSeconds: checked(nowUnixSeconds + reconnectGraceSeconds),
+            DisconnectDeadlineUnixSeconds: deadline,
             IsSettled: false);
     }
 

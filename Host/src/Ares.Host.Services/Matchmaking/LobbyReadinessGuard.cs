@@ -95,6 +95,6 @@ public static class LobbyReadinessGuard
     public static bool CanMemberConfirm(PartyRoster roster, long userId, LobbyQueueState state)
     {
         ArgumentNullException.ThrowIfNull(roster);
-        return state == LobbyQueueState.Matching && roster.Members.Any(m => m.UserId == userId);
+        return userId > 0 && state == LobbyQueueState.Matching && roster.Members.Any(m => m.UserId == userId);
     }
 }
