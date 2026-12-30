@@ -363,6 +363,32 @@ public sealed class MultiProbeStatesTests
         }
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_do_not_wedge_console_or_pods(double badTime)
+    {
+        MultiProbeStates states = States();
+        Assert.False(states.Call(0, badTime));
+        Assert.Null(states.Get(0).PressedAt);
+        states.ShutDown(badTime, 1000);
+        states.ShutDown(0, badTime);
+        Assert.Equal(ExtractionState.Closed, states.Get(0).State);
+        states.Advance(badTime);
+
+        Assert.True(states.Call(0, Pressed));
+        states.Advance(Ready);
+        int number = Current(states).Number;
+        Assert.False(states.Enter(number, 0, First, badTime));
+        Assert.Null(states.PodOf(First));
+        Assert.True(states.Enter(number, 0, First, Ready + 1));
+        Assert.False(states.StopEntering(First, badTime));
+        Assert.False(states.Abort(First, badTime));
+        states.Vacate(First, badTime);
+        Assert.NotNull(states.PodOf(First));
+    }
+
     private static MultiProbeStates States(Func<long, bool>? downed = null) => new(s_model, SyntheticMultiProbes.Points, 7, _ => []) { Downed = downed ?? (_ => false) };
 
     // The first console's capsule has just landed.

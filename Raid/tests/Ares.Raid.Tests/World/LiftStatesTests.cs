@@ -205,6 +205,25 @@ public sealed class LiftStatesTests
         Assert.Null(catalog.Find(0));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Non_finite_timestamps_do_not_wedge_lift_buttons_or_motion(double badTime)
+    {
+        LiftStates lifts = Raid();
+        Assert.False(lifts.Hold(s_platform, Player, badTime));
+        Assert.Equal(CurrentInteractionState.Idle, lifts.Button(s_platform).Interaction);
+        lifts.Advance(badTime);
+        Assert.True(lifts.IsLowered(0));
+
+        Assert.True(lifts.Hold(s_platform, Player, 10));
+        lifts.Advance(badTime);
+        Assert.Equal(CurrentInteractionState.Ongoing, lifts.Button(s_platform).Interaction);
+        lifts.Advance(10.5);
+        Assert.Equal(MovablePlatformState.MovingToEnd, lifts.Get(0).Platform.State);
+    }
+
     private static LiftStates Raid() => LiftStates.Of(s_lifts, [])!;
 
     private static (CurrentInteractionState OnPlatform, CurrentInteractionState AtBase) Buttons(LiftStates lifts) =>
