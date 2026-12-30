@@ -257,6 +257,16 @@ public sealed class WorldGrenades(
             throw new ArgumentException($"{definition.TechnicalName} is not a supported throwable.", nameof(definition));
         }
 
+        if (!double.IsFinite(chargeFactor) || chargeFactor < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(chargeFactor), chargeFactor, "Charge factor must be finite and non-negative.");
+        }
+
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "World time must be finite.");
+        }
+
         double length = Math.Sqrt((direction.X * direction.X) + (direction.Y * direction.Y) + (direction.Z * direction.Z));
         Vector3D unit = length > 1e-6
             ? new Vector3D(direction.X / length, direction.Y / length, direction.Z / length)
@@ -289,7 +299,7 @@ public sealed class WorldGrenades(
     /// <returns>Its velocity and spin afterwards.</returns>
     internal static (Vector3D Velocity, Vector3D Spin) Rolled(Vector3D velocity, Vector3D spin, Vector3 normal, double radius)
     {
-        if (radius <= 0)
+        if (!double.IsFinite(radius) || radius <= 0)
         {
             return (velocity, spin);
         }

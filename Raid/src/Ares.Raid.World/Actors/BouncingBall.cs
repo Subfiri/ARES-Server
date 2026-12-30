@@ -36,7 +36,7 @@ internal sealed class BouncingBall(Vector3D location, Vector3D velocity, double 
     /// <summary>How many steps a time holds.</summary>
     /// <param name="seconds">The time.</param>
     /// <returns>The whole steps.</returns>
-    public static int Steps(double seconds) => (int)Math.Floor((seconds / StepSeconds) + Still);
+    public static int Steps(double seconds) => !double.IsFinite(seconds) || seconds <= 0 ? 0 : (int)Math.Floor((seconds / StepSeconds) + Still);
 
     /// <summary>What a surface leaves of a velocity.</summary>
     /// <param name="velocity">The velocity it is met with.</param>
