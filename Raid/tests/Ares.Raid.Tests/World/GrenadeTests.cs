@@ -1060,4 +1060,89 @@ public sealed class GrenadeTests
         Assert.False(thrown.Expired);
         Assert.True(thrown.Location.X > 0);
     }
+
+    [Theory]
+    [InlineData("DA_Item_Salvage_RubberDuck_Winner01", -1734532604)]
+    [InlineData("DA_Item_Salvage_RubberDuck_Winner02", 1931019514)]
+    [InlineData("DA_Item_Salvage_RubberDuck_Winner03", -979896315)]
+    [InlineData("DA_Item_Salvage_Trinket_RubberDuck_Alien", 1150280080)]
+    [InlineData("DA_Item_Salvage_Trinket_RubberDuck_Cow", -424524475)]
+    [InlineData("DA_Item_Salvage_Trinket_RubberDuck_Flamingo", -299391245)]
+    [InlineData("DA_Item_Salvage_Trinket_RubberDuck_Glitter", 1700565870)]
+    [InlineData("DA_Item_Salvage_Trinket_RubberDuck_Lance", -606557836)]
+    [InlineData("DA_Item_Salvage_Trinket_RubberDuck_Scrappy", -1376425844)]
+    [InlineData("DA_Item_Salvage_Trinket_RubberDuck_Standard", 1738639721)]
+    public void Rubber_ducks_are_throwable_props_that_rest_without_detonating_or_expiring(string technicalName, long assetId)
+    {
+        ThrowableDefinition duck = new(
+            technicalName,
+            $"/Game/Pioneer/Items/Salvage/Trinket_RubberDuck/{technicalName}.BP_C",
+            assetId,
+            $"/Game/Pioneer/Items/Salvage/Trinket_RubberDuck/{technicalName}.BP_WItem_C",
+            RemoteTrigger: false,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Impact");
+
+        Assert.True(WorldGrenades.IsRubberDuck(duck));
+        Assert.False(WorldGrenades.IsImpact(duck));
+        Assert.False(WorldGrenades.IsStandardTimed(duck));
+        Assert.True(WorldGrenades.IsSupported(duck));
+
+        HandItemUse? use = HandItemUse.Of(new ItemTraits(1) { Throwable = duck });
+        Assert.NotNull(use);
+        Assert.Same(duck, use.Throwable);
+
+        List<RaidGrenade> detonated = [];
+        WorldGrenades grenades = new(Floor(), detonated.Add);
+        RaidGrenade thrown = grenades.Throw(s_owner, duck, new Vector3D(0, 0, 120), new Vector3D(1, 0, 0), radius: 7, now: 0);
+
+        Assert.Equal(double.PositiveInfinity, thrown.FuseSeconds);
+        grenades.Tick(WorldGrenades.MaxFlightSeconds + 5.0);
+
+        Assert.Empty(detonated);
+        Assert.False(thrown.Detonated);
+        Assert.False(thrown.Expired);
+        Assert.True(thrown.Location.X > 0);
+        Assert.True(thrown.Location.Z is >= 0 and <= 20, $"expected resting duck near floor, got z={thrown.Location.Z}");
+
+        grenades.Clear();
+        Assert.True(thrown.Expired);
+        Assert.Empty(detonated);
+    }
+
+    [Fact]
+    public void Rubber_duck_predicate_rejects_mismatched_definitions()
+    {
+        ThrowableDefinition duck = new(
+            "DA_Item_Salvage_Trinket_RubberDuck_Standard",
+            "/Game/Pioneer/Items/Salvage/Trinket_RubberDuck/RubberDuck_Standard/BP_Item_Salvage_Trinket_RubberDuck_Standard.BP_Item_Salvage_Trinket_RubberDuck_Standard_C",
+            1738639721,
+            "/Game/Pioneer/Items/Salvage/Trinket_RubberDuck/RubberDuck_Standard/BP_WItem_Salvage_Trinket_RubberDuck_Standard.BP_WItem_Salvage_Trinket_RubberDuck_Standard_C",
+            RemoteTrigger: false,
+            ThrowingDuration: 1,
+            MaxLaunchVelocity: 2160,
+            LowestLaunchVelocityFactor: 0.05,
+            SpawnOnThrow: true,
+            TriggerType: "Impact");
+
+        Assert.False(WorldGrenades.IsRubberDuck(duck with { TechnicalName = "DA_Item_Salvage_Trinket_RubberDuck_Unknown" }));
+        Assert.False(WorldGrenades.IsRubberDuck(duck with { RemoteTrigger = true }));
+        Assert.False(WorldGrenades.IsRubberDuck(duck with { SpawnOnThrow = false }));
+        Assert.False(WorldGrenades.IsRubberDuck(duck with { TriggerType = "Manual" }));
+        Assert.False(WorldGrenades.IsRubberDuck(duck with { TriggerType = null }));
+        Assert.False(WorldGrenades.IsRubberDuck(duck with { MaxLaunchVelocity = 0 }));
+        Assert.False(WorldGrenades.IsRubberDuck(duck with { Push = new JumpMinePush(ForceMagnitude.Small, ForceMagnitude.VerySmall, true) }));
+        Assert.False(WorldGrenades.IsRubberDuck(duck with { Blast = HeGrenade().Blast }));
+        Assert.False(WorldGrenades.IsRubberDuck(duck with
+        {
+            Cluster = new HomingClusterSpec(
+                Count: 1,
+                SearchRadius: 1000,
+                TargetDelaySeconds: 0.1,
+                SubMunitionBlast: HeGrenade().Blast!),
+        }));
+    }
 }

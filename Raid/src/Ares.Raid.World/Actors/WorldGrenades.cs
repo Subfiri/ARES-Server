@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Numerics;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
@@ -168,13 +169,41 @@ public sealed class WorldGrenades(
                 or "DA_Item_Throwable_Glowstick_Green"
                 or "DA_Item_Throwable_Glowstick_Red"
                 or "DA_Item_Throwable_Glowstick_Yellow";
+
+    private static readonly FrozenSet<string> s_rubberDucks = FrozenSet.ToFrozenSet(
+    [
+        "DA_Item_Salvage_RubberDuck_Winner01",
+        "DA_Item_Salvage_RubberDuck_Winner02",
+        "DA_Item_Salvage_RubberDuck_Winner03",
+        "DA_Item_Salvage_Trinket_RubberDuck_Alien",
+        "DA_Item_Salvage_Trinket_RubberDuck_Cow",
+        "DA_Item_Salvage_Trinket_RubberDuck_Flamingo",
+        "DA_Item_Salvage_Trinket_RubberDuck_Glitter",
+        "DA_Item_Salvage_Trinket_RubberDuck_Lance",
+        "DA_Item_Salvage_Trinket_RubberDuck_Scrappy",
+        "DA_Item_Salvage_Trinket_RubberDuck_Standard",
+    ],
+    StringComparer.Ordinal);
+
+    /// <summary>Whether a throwable definition is a non-detonating throwable rubber duck prop.</summary>
+    /// <param name="definition">Extracted definition.</param>
+    /// <returns>True for the 10 extracted rubber duck throwables with impact trigger, positive launch speed, and no blast, push, or cluster effect.</returns>
+    public static bool IsRubberDuck(ThrowableDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        return !definition.RemoteTrigger
+            && definition.SpawnOnThrow
+            && string.Equals(definition.TriggerType, "Impact", StringComparison.Ordinal)
+            && definition.MaxLaunchVelocity > 0
+            && definition is { Blast: null, Push: null, Cluster: null }
+            && s_rubberDucks.Contains(definition.TechnicalName);
     }
 
     /// <summary>Whether a throwable definition can be thrown and detonated by <see cref="WorldGrenades"/>.</summary>
     /// <param name="definition">Extracted definition.</param>
-    /// <returns>True for standard timed blast and impact throwables, homing cluster throwables, glowsticks, and the <see cref="Showstopper"/>.</returns>
+    /// <returns>True for standard timed blast and impact throwables, homing cluster throwables, glowsticks, the <see cref="Showstopper"/>, and throwable rubber ducks.</returns>
     public static bool IsSupported(ThrowableDefinition definition) =>
-        IsStandardTimed(definition) || IsImpact(definition) || IsHomingCluster(definition) || IsShowstopper(definition) || IsGlowstick(definition);
+        IsStandardTimed(definition) || IsImpact(definition) || IsHomingCluster(definition) || IsShowstopper(definition) || IsGlowstick(definition) || IsRubberDuck(definition);
 
     /// <summary>
     /// How far from the raider's hand a throwable starts (<c>UThrowableItem.GetThrowableOffset_Shared</c>): ahead along the
@@ -235,10 +264,11 @@ public sealed class WorldGrenades(
         Vector3D velocity = new((unit.X * speed) + takenAlong.X, (unit.Y * speed) + takenAlong.Y, (unit.Z * speed) + UpwardVelocity + takenAlong.Z);
         Rotator rotation = new(0, Math.Atan2(unit.Y, unit.X) * (180.0 / Math.PI), 0);
 
+        bool rubberDuck = IsRubberDuck(definition);
         bool impact = IsImpact(definition)
             || (IsHomingCluster(definition) && string.Equals(definition.TriggerType, "Impact", StringComparison.Ordinal));
         bool glowstick = IsGlowstick(definition);
-        double fuseSeconds = impact || glowstick ? double.PositiveInfinity : definition.FuseSeconds is > 0 ? definition.FuseSeconds.Value : DefaultFuseSeconds;
+        double fuseSeconds = impact || glowstick || rubberDuck ? double.PositiveInfinity : definition.FuseSeconds is > 0 ? definition.FuseSeconds.Value : DefaultFuseSeconds;
         RaidGrenade grenade = new(_all.Count, owner, definition, now, fuseSeconds, origin, rotation, velocity)
         {
             Ball = new BouncingBall(origin, velocity, radius, collision, Damping),
