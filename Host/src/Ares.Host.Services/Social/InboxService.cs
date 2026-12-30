@@ -58,6 +58,7 @@ public sealed class InboxService
         long? expiresAtUnixSeconds = null,
         IReadOnlyList<InboxAttachment>? attachments = null)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId);
         if (string.IsNullOrWhiteSpace(sender))
         {
             throw new ArgumentException("Sender cannot be blank.", nameof(sender));
@@ -254,6 +255,11 @@ public sealed class InboxService
         List<InboxAttachment> copy = new(attachments.Count);
         foreach (InboxAttachment attachment in attachments)
         {
+            if (attachment.GameAssetId <= 0)
+            {
+                throw new ArgumentException("Attachment game asset id must be positive.", nameof(attachments));
+            }
+
             if (attachment.Amount <= 0)
             {
                 throw new ArgumentException("Attachment amount must be positive.", nameof(attachments));

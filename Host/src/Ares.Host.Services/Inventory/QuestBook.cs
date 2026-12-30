@@ -46,7 +46,9 @@ internal sealed class QuestBook(IReadOnlyList<QuestDefinition> quests)
 
     /// <summary>The quest the player's instance id <paramref name="instanceId"/> stands for, or null. Never a hidden one, which players can't change.</summary>
     internal QuestDefinition? Find(long userId, string? instanceId) =>
-        quests.FirstOrDefault(quest => !quest.IsHidden && string.Equals(InstanceId(userId, quest.Id), instanceId, StringComparison.OrdinalIgnoreCase));
+        string.IsNullOrWhiteSpace(instanceId)
+            ? null
+            : quests.FirstOrDefault(quest => !quest.IsHidden && string.Equals(InstanceId(userId, quest.Id), instanceId, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>What the client hears when <paramref name="quest"/> moved on from <paramref name="before"/> to <paramref name="after"/>: its state, the goals that got further and the quests that opened.</summary>
     internal QuestChanges Changes(long userId, QuestDefinition quest, IReadOnlyList<PlayerQuestState> before, IReadOnlyList<PlayerQuestState> after)
@@ -131,7 +133,7 @@ internal sealed class QuestBook(IReadOnlyList<QuestDefinition> quests)
                     continue;
                 }
 
-                int amount = Math.Min(reported.Amount, action.Amount);
+                int amount = Math.Clamp(reported.Amount, 0, action.Amount);
                 if (amount <= amounts.GetValueOrDefault(reported.GoalId))
                 {
                     continue;
