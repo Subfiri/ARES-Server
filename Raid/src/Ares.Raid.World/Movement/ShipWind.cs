@@ -42,10 +42,15 @@ public sealed class ShipWind
     /// <returns>Its velocity, zero where and when none blows.</returns>
     public Vector3D At(Vector3D point, double time, CollisionWorld? world, uint stopped = 0)
     {
+        if (!double.IsFinite(time) || !double.IsFinite(point.X) || !double.IsFinite(point.Y) || !double.IsFinite(point.Z))
+        {
+            return default;
+        }
+
         Vector3D total = default;
         for (int zone = 0; zone < _zones.Length; zone++)
         {
-            if ((stopped & (1u << zone)) != 0)
+            if (zone < 32 && (stopped & (1u << zone)) != 0)
             {
                 continue;
             }
@@ -60,13 +65,18 @@ public sealed class ShipWind
             }
 
             double strength = StrengthAt(wind, time);
-            if (strength <= 0)
+            if (!double.IsFinite(strength) || strength <= 0)
             {
                 continue;
             }
 
             double behind = along + wind.Extent.X;
             double speed = wind.Speed * strength * FloatCurve.Evaluate(wind.Falloff, behind / wind.Extent.X * 0.5, 0) * Shelter(world, point, way, behind);
+            if (!double.IsFinite(speed))
+            {
+                continue;
+            }
+
             total = new Vector3D(total.X + (way.X * speed), total.Y + (way.Y * speed), 0);
         }
 
@@ -74,8 +84,18 @@ public sealed class ShipWind
     }
 
     // How strong the wind is in its turns, from 0 to 1.
-    private static double StrengthAt(FrigateWind wind, double time) =>
-        time <= wind.StartsAfterSeconds ? 0 : FloatCurve.Evaluate(wind.Cycle, (time - wind.StartsAfterSeconds) % wind.Cycle[^1].Time, 0);
+    private static double StrengthAt(FrigateWind wind, double time)
+    {
+        if (time <= wind.StartsAfterSeconds || wind.Cycle.Count == 0)
+        {
+            return 0;
+        }
+
+        double cycleLength = wind.Cycle[^1].Time;
+        return !double.IsFinite(cycleLength) || cycleLength <= 0
+            ? 0
+            : FloatCurve.Evaluate(wind.Cycle, (time - wind.StartsAfterSeconds) % cycleLength, 0);
+    }
 
     // How much of the wind reaches a point that is a distance in front of the back of its box, from 0 to 1.
     private static double Shelter(CollisionWorld? world, Vector3D point, Vector3D way, double behind)

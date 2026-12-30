@@ -71,7 +71,9 @@ public readonly record struct BodyState(Vector3D Position, Vector3D Velocity, Gr
     public Vector3D FallVelocity => Impact ?? Velocity;
 
     /// <summary>Whether a body in the air has reached ground that carries it: its next tick is on the ground.</summary>
-    public bool Touching => Airborne && Ground.Carries
+    public bool Touching =>
+        Airborne && Ground.Carries
+        && double.IsFinite(Position.Z) && double.IsFinite(Ground.Height) && double.IsFinite(Velocity.Z)
         && (Jumping ? Velocity.Z <= 0 && Position.Z <= Ground.Height : Position.Z - Ground.Height <= GroundContactParameters.StandingDistance);
 }
 
@@ -134,7 +136,8 @@ public static class BodyMotion
     /// <returns>True when the body stands or lands.</returns>
     public static bool Supported(BodyState body) => body.Airborne
         ? body.Touching
-        : body.Ground.Carries && body.Position.Z - body.Ground.Highest <= GroundContactParameters.StepDownReach;
+        : body.Ground.Carries && double.IsFinite(body.Position.Z) && double.IsFinite(body.Ground.Highest)
+            && body.Position.Z - body.Ground.Highest <= GroundContactParameters.StepDownReach;
 
     /// <summary>The body standing on level ground at a position where the level's collision holds none.</summary>
     /// <param name="body">The body to continue from; it keeps its horizontal velocity.</param>
