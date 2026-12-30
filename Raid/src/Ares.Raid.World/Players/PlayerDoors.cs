@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Ares.Common.Game.Enemies;
 using Ares.Raid.Transport;
 using Ares.Raid.World.Actors;
@@ -378,6 +379,18 @@ internal sealed class PlayerDoors : ITimedFamily
         if (UnlockKeys.Consume(inventory, door.Keys))
         {
             player.InventoryChangedAt(frame);
+        }
+
+        if (door is not { Unlock: { } target, Class: { } cls }
+            || !player.Raid.GameData.QuestTargets.Classes.TryGetValue(cls, out ImmutableArray<QuestInteraction> uses))
+        {
+            return true;
+        }
+
+        string[] interactions = [.. uses.Where(use => use is { Limited: false, Component: DoorClasses.UnlockInteractionComponent }).SelectMany(use => use.Quests).Distinct(StringComparer.Ordinal)];
+        if (interactions.Length > 0)
+        {
+            player.Raid.Interacted(player.Member, target, interactions, first: true);
         }
 
         return true;
