@@ -21,6 +21,11 @@ public readonly record struct ExtractionCall(int Button, long Player, double Pre
     public double EndsAt(ExtractionPointModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
+        if ((uint)Button >= (uint)model.Buttons.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(model), Button, "Button index is out of range for extraction point model.");
+        }
+
         return PressedAt + model.Buttons[Button].AlignmentSeconds + model.Settings.SummonHoldSeconds;
     }
 }
@@ -38,6 +43,11 @@ public readonly record struct ExtractionDescent(int Button, long Player, double 
     public double HoldStartsAt(ExtractionPointModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
+        if ((uint)Button >= (uint)model.Buttons.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(model), Button, "Button index is out of range for extraction point model.");
+        }
+
         return PressedAt + model.Buttons[Button].AlignmentSeconds;
     }
 
