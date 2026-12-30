@@ -23,15 +23,11 @@ public sealed partial class RaidInventory
     {
         ArgumentNullException.ThrowIfNull(death);
         ArgumentNullException.ThrowIfNull(catalog);
-        List<ContainerItem> dropped = [];
         int[] containers = keepSafePocket ? [Loadout, Backpack, Belt, Auxiliary] : [Loadout, Backpack, Belt, Auxiliary, SafePouch];
-        foreach (int container in containers)
-        {
-            foreach (ContainerItem item in Containers[container].Items.OfType<ContainerItem>())
-            {
-                dropped.Add(WithDeathMods(item));
-            }
-        }
+        List<ContainerItem> dropped =
+        [
+            .. containers.SelectMany(container => Containers[container].Items.OfType<ContainerItem>()).Select(WithDeathMods),
+        ];
 
         if (_augment is not null)
         {
