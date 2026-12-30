@@ -40,7 +40,12 @@ public static class ArcExplosionRules
     public static PlayerHit? PlayerHit(ArcExplosion explosion, double share)
     {
         ArgumentNullException.ThrowIfNull(explosion);
-        PlayerDamagePart[] damage = [.. explosion.Damage.Select(damage => new PlayerDamagePart(damage.Type, damage.Amount * share)).Where(damage => damage.Amount > 0)];
+        if (!double.IsFinite(share) || share <= 0)
+        {
+            return null;
+        }
+
+        PlayerDamagePart[] damage = [.. explosion.Damage.Select(damage => new PlayerDamagePart(damage.Type, damage.Amount * share)).Where(damage => double.IsFinite(damage.Amount) && damage.Amount > 0)];
         return damage.Length > 0 ? new PlayerHit(damage, Zone: null) : null;
     }
 
@@ -175,9 +180,14 @@ public static class ArcExplosionRules
         double[] passed = new double[current.Length];
         List<ArcPartChange> changes = [];
         (double raw, double taken) = (0, 0);
-        foreach (ArcDamagePart part in model.Parts.Where(part => shares[part.PartId] > 0 && health[part.PartId] > 0))
+        foreach (ArcDamagePart part in model.Parts.Where(part => double.IsFinite(shares[part.PartId]) && shares[part.PartId] > 0 && health[part.PartId] > 0))
         {
             double own = damage.Sum(dealt => dealt.Amount * shares[part.PartId] * (1 - rules.Resistance(part.ResistanceGroup, dealt.Type)));
+            if (!double.IsFinite(own))
+            {
+                continue;
+            }
+
             raw += damage.Sum(dealt => dealt.Amount) * shares[part.PartId];
             taken += own;
             Inflict(model, current, part.PartId, own, propagated: false, changes);
