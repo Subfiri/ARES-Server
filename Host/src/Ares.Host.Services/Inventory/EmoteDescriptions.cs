@@ -14,7 +14,11 @@ internal static class EmoteDescriptions
     private const string ExpressionItemTypeTagPrefix = "CharacterExpression.ItemType";
 
     /// <summary>The description of every emote of <paramref name="emotes"/>, ordered by technical name.</summary>
-    public static IEnumerable<ItemDescription> Of(EmoteCatalog emotes) => emotes.All.Select(Description);
+    public static IEnumerable<ItemDescription> Of(EmoteCatalog emotes)
+    {
+        ArgumentNullException.ThrowIfNull(emotes);
+        return emotes.All.Select(Description);
+    }
 
     private static ItemDescription Description(EmoteDefinition emote) => new(emote.AssetId, EmoteProtocol.ItemType, 1, Stackable: false, Unique: true,
         [.. emote.Tags.Where(tag => !tag.StartsWith(ExpressionItemTypeTagPrefix, StringComparison.Ordinal)).Append(ItemDataRules.UniqueTag).Distinct().Order(StringComparer.Ordinal)], [])

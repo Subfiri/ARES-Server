@@ -5,23 +5,29 @@ internal static class InventoryAreas
 {
     internal static bool UsesSlots(InventoryArea area) => area is InventoryArea.Backpack or InventoryArea.QuickUse or InventoryArea.SafePockets or InventoryArea.Auxiliary;
 
-    internal static IReadOnlyList<OwnedItem> Items(PlayerInventory inventory, InventoryArea area) => area switch
+    internal static IReadOnlyList<OwnedItem> Items(PlayerInventory inventory, InventoryArea area)
     {
-        InventoryArea.Stash => inventory.Stash.Items,
-        InventoryArea.Backpack => inventory.Loadout.Backpack.Items,
-        InventoryArea.QuickUse => inventory.Loadout.QuickUse.Items,
-        InventoryArea.SafePockets => inventory.Loadout.SafePockets.Items,
-        InventoryArea.Auxiliary => inventory.Loadout.Auxiliary.Items,
-        InventoryArea.Augment => Single(inventory.Loadout.Augment),
-        InventoryArea.Shield => Single(inventory.Loadout.Shield),
-        InventoryArea.MainWeapon => Single(inventory.Loadout.MainWeapon),
-        InventoryArea.SecondaryWeapon => Single(inventory.Loadout.SecondaryWeapon),
-        InventoryArea.Wallet => inventory.Wallet,
-        _ => throw new ArgumentOutOfRangeException(nameof(area)),
-    };
+        ArgumentNullException.ThrowIfNull(inventory);
+        return area switch
+        {
+            InventoryArea.Stash => inventory.Stash.Items,
+            InventoryArea.Backpack => inventory.Loadout.Backpack.Items,
+            InventoryArea.QuickUse => inventory.Loadout.QuickUse.Items,
+            InventoryArea.SafePockets => inventory.Loadout.SafePockets.Items,
+            InventoryArea.Auxiliary => inventory.Loadout.Auxiliary.Items,
+            InventoryArea.Augment => Single(inventory.Loadout.Augment),
+            InventoryArea.Shield => Single(inventory.Loadout.Shield),
+            InventoryArea.MainWeapon => Single(inventory.Loadout.MainWeapon),
+            InventoryArea.SecondaryWeapon => Single(inventory.Loadout.SecondaryWeapon),
+            InventoryArea.Wallet => inventory.Wallet,
+            _ => throw new ArgumentOutOfRangeException(nameof(area)),
+        };
+    }
 
     internal static PlayerInventory WithItems(PlayerInventory inventory, InventoryArea area, IReadOnlyList<OwnedItem> items)
     {
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(items);
         PlayerLoadoutState loadout = inventory.Loadout;
         return area switch
         {

@@ -16,8 +16,8 @@ internal static class OfferStock
     /// <summary>Unix seconds at which the period of <paramref name="offer"/> holding <paramref name="now"/> started.</summary>
     private static long PeriodStart(OfferDescription offer, long now)
     {
-        long interval = offer.Limited.RefreshInterval;
-        if (interval == 0)
+        long interval = offer.Limited!.RefreshInterval;
+        if (interval <= 0)
         {
             return Math.Max(offer.StartDate, 0);
         }
@@ -26,21 +26,31 @@ internal static class OfferStock
         return now - (elapsed < 0 ? elapsed + interval : elapsed);
     }
 
+    private static long PeriodEnd(long startTime, long refreshInterval) =>
+        startTime >= 0 && refreshInterval > long.MaxValue - startTime ? long.MaxValue : startTime + refreshInterval;
+
     /// <summary>
     /// Purchases of the period holding <paramref name="now"/>: those of <paramref name="transaction"/> while its period
     /// lasts, else none.
     /// </summary>
-    internal static long Bought(PlayerOfferTransaction? transaction, OfferDescription offer, long now) =>
-        Lasts(transaction, offer, now) ? transaction.Amount : 0;
+    internal static long Bought(PlayerOfferTransaction? transaction, OfferDescription offer, long now)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+        return Lasts(transaction, offer, now) ? Math.Max(0, transaction.Amount) : 0;
+    }
 
     /// <summary>
     /// Unix seconds at which the period of <paramref name="transaction"/> ends and <paramref name="offer"/> has its full
     /// stock again: the end of a refresh interval, or of the time the offer is sold; null when it is sold for good.
     /// </summary>
-    internal static long? Restocks(PlayerOfferTransaction transaction, OfferDescription offer) =>
-        offer.Limited.RefreshInterval > 0 ? transaction.StartTime + offer.Limited.RefreshInterval
-        : offer.EndDate != OfferDescription.NoDate ? offer.EndDate
-        : null;
+    internal static long? Restocks(PlayerOfferTransaction transaction, OfferDescription offer)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        ArgumentNullException.ThrowIfNull(offer);
+        return offer.Limited is { RefreshInterval: > 0 } limit ? PeriodEnd(transaction.StartTime, limit.RefreshInterval)
+            : offer.EndDate != OfferDescription.NoDate ? offer.EndDate
+            : null;
+    }
 
     /// <summary>
     /// The transactions after buying <paramref name="offer"/> <paramref name="times"/> times at <paramref name="now"/>:
@@ -49,6 +59,8 @@ internal static class OfferStock
     /// </summary>
     internal static IReadOnlyList<PlayerOfferTransaction>? Buy(IReadOnlyList<PlayerOfferTransaction> transactions, OfferDescription offer, long times, long now)
     {
+        ArgumentNullException.ThrowIfNull(transactions);
+        ArgumentNullException.ThrowIfNull(offer);
         if (times <= 0)
         {
             return null;
@@ -61,7 +73,7 @@ internal static class OfferStock
 
         PlayerOfferTransaction? current = transactions.FirstOrDefault(transaction => transaction.OfferId == offer.OfferId);
         long bought = Bought(current, offer, now);
-        if (times > limit.MaxAmount - bought)
+        if (bought >= limit.MaxAmount || times > limit.MaxAmount - bought)
         {
             return null;
         }
@@ -73,9 +85,13 @@ internal static class OfferStock
     }
 
     /// <summary>Whether the period of <paramref name="transaction"/> still holds <paramref name="now"/>.</summary>
-    internal static bool Lasts([NotNullWhen(true)] PlayerOfferTransaction? transaction, OfferDescription offer, long now) =>
-        transaction is not null && (offer.Limited.RefreshInterval > 0 ? now < transaction.StartTime + offer.Limited.RefreshInterval
-            : transaction.StartTime == PeriodStart(offer, now));
+    internal static bool Lasts([NotNullWhen(true)] PlayerOfferTransaction? transaction, OfferDescription offer, long now)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+        return transaction is not null && offer.Limited is { } limit
+            && (limit.RefreshInterval > 0 ? now < PeriodEnd(transaction.StartTime, limit.RefreshInterval)
+                : transaction.StartTime == PeriodStart(offer, now));
+    }
 }
 
 /// <summary>A player's purchases of a limited offer in its current period.</summary>
