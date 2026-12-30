@@ -25,6 +25,17 @@ public sealed class ArcContentTests : IDisposable
     }
 
     [Fact]
+    public void Arc_file_paths_use_arcs_directory_and_json_extension()
+    {
+        Assert.All(Arcs.All, arc =>
+        {
+            string path = AresContent.ArcFile(arc);
+            Assert.StartsWith("arcs/", path, StringComparison.Ordinal);
+            Assert.EndsWith(".json", path, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public void Every_arc_the_servers_spawn_has_its_file_and_profiles()
     {
         AresContent content = ShippedContent.Value;
