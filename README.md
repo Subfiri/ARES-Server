@@ -20,7 +20,7 @@
 ## Fork Notes (Subfiri)
 
 > [!IMPORTANT]
-> This fork is synced with upstream [NobodyByName/ARES-Server](https://github.com/NobodyByName/ARES-Server) `main` (`8ba59a87`) and tracks active gameplay-focused PRs and testing branches.
+> **Wave #8 merged into `Subfiri/ARES-Server:main` (`2026-12-30`):** synced with upstream [NobodyByName/ARES-Server](https://github.com/NobodyByName/ARES-Server) `main` (`b4506f33`) plus **63 Wave #8 PRs merged** (verified `dotnet build` across all 28 projects: **0 warnings, 0 errors**). 21 PRs remain open (15 merge conflicts, 5 failing build/test, `#56` held for cooked `CSM_HeavyDrone*` export); `#95` superseded directly on `main`.
 > All core architecture, protocol work, and the original documentation below belong to upstream.
 
 - **Companion tool — [ARES Item Giver](https://github.com/Subfiri/ARES-ItemGiver):** Standalone Python stdlib web UI for granting items via `ARES-Host`'s admin API (`POST /admin/command`). Supports local & remote mode, RU/EN toggle, Weapon Tier I–V & mods, plus `download_icons.py` for the 764-icon pack.

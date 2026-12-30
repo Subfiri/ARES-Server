@@ -12,6 +12,20 @@ It lives outside `docs/content-map/` so future upstream syncs never conflict wit
 - **Snapshot date:** `2026-12-29`
 - **Upstream map:** [`docs/content-map/README.md`](content-map/README.md)
 
+## Wave #8 Merged State (2026-12-30)
+
+- **Fork main base:** `cab3bec4` (upstream `b4506f33` + **63 Wave #8 PRs merged**, rollback tag `rollback/pre-wave8-20261230`)
+- **Solution build check:** `dotnet build` passed cleanly across all 28 projects (**0 warnings, 0 errors**)
+- **Interactive viewer:** [subfiri.github.io/ARES-Server/fork-content-map](https://subfiri.github.io/ARES-Server/fork-content-map/) (`docs/fork-content-map/index.html` + `docs/fork-content-map.svg`)
+- **Merged PRs (63):** `#3`, `#4`, `#8`, `#9`, `#10`, `#13`, `#17`, `#21`, `#22`, `#23`, `#26`, `#28`, `#30`, `#31`, `#32`, `#33`, `#35`, `#36`, `#37`, `#41`, `#42`, `#44`, `#46`, `#47`, `#49`, `#51`, `#53`, `#55`, `#57`, `#58`, `#59`, `#60`, `#61`, `#62`, `#63`, `#64`, `#65`, `#66`, `#67`, `#68`, `#69`, `#70`, `#71`, `#72`, `#73`, `#74`, `#75`, `#76`, `#77`, `#78`, `#79`, `#81`, `#82`, `#84`, `#85`, `#86`, `#87`, `#89`, `#90`, `#91`, `#92`, `#93`, `#94`
+- **Closed as superseded (1):** `#95` (`docs/post-wave8-summary`, superseded by this direct update on `main`)
+- **Remaining open (21):**
+  - Merge conflicts against updated `main` (15): `#2`, `#11`, `#15`, `#16`, `#20`, `#24`, `#25`, `#29`, `#38`, `#39`, `#40`, `#43`, `#48`, `#50`, `#54`
+  - Build/test failures on latest CI run (5): `#45`, `#52`, `#80`, `#83`, `#88`
+  - Held pending cooked asset export fix (1): `#56` (`CSM_HeavyDrone*` `.uasset` export)
+- **Blocked Wave #8 backlog items:** `#059` (missing `UFlashbangProperties`), `#062` (cooked `CSM_HeavyDrone*` export fix / PR `#56`), `#198` (`DESKTOP-4GM2HA0` offline)
+- **Notes:** Local Windows `Raid` test runs show an OS-specific DLL-teardown quirk on `#192`/`#193` (Linux CI unloads cleanly); `#194` requires a fresh `gamedata` extract.
+
 ## Merged Upstream PRs (Synced into `fork/main` `6c543ec4`)
 
 | PR | Merged | Summary |
