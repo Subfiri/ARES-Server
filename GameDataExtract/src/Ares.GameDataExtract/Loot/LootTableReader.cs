@@ -186,10 +186,46 @@ internal sealed class LootTableReader
             : elements;
     }
 
-    private static double Number(object value, string where) => value switch
+    /// <summary>
+    /// Normalizes rarity/loot weights to probabilities summing to 1.0 without divide-by-zero or NaN.
+    /// Negative or non-finite entries are treated as zero; if all entries are zero, an even distribution is returned.
+    /// </summary>
+    internal static double[] NormalizeWeights(IEnumerable<double> weights)
     {
-        double number => number,
-        float single => LootNumbers.Single(single),
-        _ => throw new InvalidDataException($"{where}: a weight is not a number"),
-    };
+        ArgumentNullException.ThrowIfNull(weights);
+        double[] sanitized = [.. weights.Select(static weight => double.IsFinite(weight) && weight > 0 ? weight : 0.0)];
+        if (sanitized.Length == 0)
+        {
+            return [];
+        }
+
+        double total = sanitized.Sum();
+        if (total <= 0)
+        {
+            double uniform = 1.0 / sanitized.Length;
+            Array.Fill(sanitized, uniform);
+            return sanitized;
+        }
+
+        for (int i = 0; i < sanitized.Length; i++)
+        {
+            sanitized[i] /= total;
+        }
+
+        return sanitized;
+    }
+
+    private static double Number(object value, string where)
+    {
+        double result = value switch
+        {
+            double number => number,
+            float single => LootNumbers.Single(single),
+            _ => throw new InvalidDataException($"{where}: a weight is not a number"),
+        };
+
+        return double.IsFinite(result) && result >= 0
+            ? result
+            : throw new InvalidDataException($"{where}: a weight must be finite and non-negative (got {result})");
+    }
 }
