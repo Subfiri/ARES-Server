@@ -9,7 +9,7 @@ public sealed partial class RaidInventory
 {
     /// <summary>
     /// The items a dying raider's body holds, in the order the raider carried them (equipped items, backpack, quick-use,
-    /// auxiliary, then the Safe Pocket unless it goes home), each weapon's mods as items of their own after it, and the
+    /// auxiliary, then the Safe Pocket unless it goes home), each weapon keeping its installed mods in its mod slots, and the
     /// equipped augment last: the augment breaks as its owner dies. Items destroyed with their owner are left out; a broken
     /// item (durability 0 or less, the augment included) becomes what the first matching broken item transform makes of it,
     /// any other item what the first matching direct transform makes of it. Items in an open world container belong to that
@@ -23,15 +23,11 @@ public sealed partial class RaidInventory
     {
         ArgumentNullException.ThrowIfNull(death);
         ArgumentNullException.ThrowIfNull(catalog);
-        List<ContainerItem> dropped = [];
         int[] containers = keepSafePocket ? [Loadout, Backpack, Belt, Auxiliary] : [Loadout, Backpack, Belt, Auxiliary, SafePouch];
-        foreach (int container in containers)
-        {
-            foreach (ContainerItem item in Containers[container].Items.OfType<ContainerItem>())
-            {
-                Add(item);
-            }
-        }
+        List<ContainerItem> dropped =
+        [
+            .. containers.SelectMany(container => Containers[container].Items.OfType<ContainerItem>()).Select(WithDeathMods),
+        ];
 
         if (_augment is not null)
         {
@@ -40,19 +36,22 @@ public sealed partial class RaidInventory
 
         return [.. dropped.SelectMany(item => DeathTransform(item, death, catalog))];
 
-        // An item, then the items in its mod container (and theirs).
-        void Add(ContainerItem item)
+        // An item with its installed mods kept in its mod slots (and theirs), rather than flattened as separate items.
+        ContainerItem WithDeathMods(ContainerItem item)
         {
-            dropped.Add(item with { ModContainerId = null });
             if (item.ModContainerId is not { } mods || mods >= Containers.Count || mods == OpenLoot)
             {
-                return;
+                return item with { ModContainerId = null };
             }
 
-            foreach (ContainerItem mod in Containers[mods].Items.OfType<ContainerItem>())
+            IReadOnlyList<ContainerItem?> slots = Containers[mods].Items;
+            if (slots.All(mod => mod is null))
             {
-                Add(mod);
+                return item with { ModContainerId = null, Mods = null };
             }
+
+            ContainerItem?[] attached = [.. slots.Select(mod => mod is null ? null : WithDeathMods(mod))];
+            return item with { ModContainerId = null, Mods = Array.AsReadOnly(attached) };
         }
     }
 
