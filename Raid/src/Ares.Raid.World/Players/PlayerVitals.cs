@@ -88,6 +88,9 @@ public sealed partial class PlayerVitals
     /// <summary>The equipped shield item, broken or not; null without one.</summary>
     public ContainerItem? ShieldItem => _inventory.Shield;
 
+    /// <summary>The equipped shield's type while its durability is positive; otherwise null.</summary>
+    public ShieldDefinition? ShieldType => _inventory.ShieldType;
+
     /// <summary>What a hit does to a character that takes no damage: nothing.</summary>
     /// <param name="hit">The hit.</param>
     /// <returns>The outcome, with the health and shield health as they are.</returns>
