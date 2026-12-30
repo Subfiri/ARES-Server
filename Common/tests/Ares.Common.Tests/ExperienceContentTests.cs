@@ -58,4 +58,17 @@ public sealed class ExperienceContentTests : IDisposable
         Assert.Contains(AresContent.ExperienceFile, error.Message, StringComparison.Ordinal);
         Assert.Contains(named, error.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Null_documents_and_missing_sections_are_refused()
+    {
+        Func<string, AresContentException> invalid = message => new AresContentException(message);
+        ExperienceDocument valid = new([1000], 1, 0.2, new RaiderExperienceDocument(1, 1, 1, 1), new Dictionary<string, ArcExperienceDocument>(), new Dictionary<string, InteractionExperienceDocument>());
+
+        Assert.Throws<ArgumentNullException>(() => ExperienceContent.Rules(null!, invalid));
+        Assert.Throws<ArgumentNullException>(() => ExperienceContent.Rules(valid, null!));
+        Assert.Contains("levels needs", Assert.Throws<AresContentException>(() => ExperienceContent.Rules(valid with { Levels = null! }, invalid)).Message);
+        Assert.Contains("raiders needs", Assert.Throws<AresContentException>(() => ExperienceContent.Rules(valid with { Raiders = null! }, invalid)).Message);
+        Assert.Contains("arcs must be an object", Assert.Throws<AresContentException>(() => ExperienceContent.Rules(valid with { Arcs = null! }, invalid)).Message);
+    }
 }

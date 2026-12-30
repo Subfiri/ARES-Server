@@ -2,6 +2,7 @@ using System.Text.Json;
 using Ares.Common.Game.Content;
 using Ares.Common.Game.Experience;
 using Ares.Common.Game.Skills;
+using Ares.Common.GameData;
 using Ares.Common.Testing;
 using Ares.Structs.Backend.Progression;
 
@@ -90,6 +91,22 @@ public sealed class SkillTreeContentTests : IDisposable
 
         static SkillTreeNode Alone(SkillTreeNode node) => node with { ParentNodeIds = null, ChildNodeIds = null };
         static SkillTreeNode Between(SkillTreeNode node, long other) => node with { ParentNodeIds = [other], ChildNodeIds = [other] };
+    }
+
+    [Fact]
+    public void Null_documents_and_missing_tree_collections_are_refused()
+    {
+        CharacterSkillCatalog skills = new SyntheticGameData().Build().Skills;
+        SkillTreeDocument valid = new(1, 0, SyntheticSkills.Tree);
+        Func<string, AresContentException> invalid = message => new AresContentException(message);
+
+        Assert.Throws<ArgumentNullException>(() => SkillTreeContent.Resolve(null!, skills, invalid));
+        Assert.Throws<ArgumentNullException>(() => SkillTreeContent.Resolve(valid, null!, invalid));
+        Assert.Throws<ArgumentNullException>(() => SkillTreeContent.Resolve(valid, skills, null!));
+        Assert.Contains("tree must define", Assert.Throws<AresContentException>(() => SkillTreeContent.Resolve(valid with { Tree = null! }, skills, invalid)).Message);
+        Assert.Contains("tree must define", Assert.Throws<AresContentException>(() => SkillTreeContent.Resolve(valid with { Tree = SyntheticSkills.Tree with { Nodes = null! } }, skills, invalid)).Message);
+        Assert.Contains("tree must define", Assert.Throws<AresContentException>(() => SkillTreeContent.Resolve(valid with { Tree = SyntheticSkills.Tree with { Groups = null! } }, skills, invalid)).Message);
+        Assert.Contains("tree must define", Assert.Throws<AresContentException>(() => SkillTreeContent.Resolve(valid with { Tree = SyntheticSkills.Tree with { RootNodeIds = null! } }, skills, invalid)).Message);
     }
 
     [RealDataFact]
