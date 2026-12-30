@@ -41,18 +41,36 @@ public sealed record ExtractionPoint(
         return -1;
     }
 
+    /// <summary>
+    /// Extra downward tolerance along the extraction zone's local Z axis for downed (DBNO) players so minor
+    /// floor drop-through during lift movement does not eject them from extraction bounds.
+    /// </summary>
+    public const double DownedBottomToleranceCm = 100.0;
+
     /// <summary>Whether a location is inside the extraction zone (a box placed relative to the extraction point).</summary>
     /// <param name="location">World location, in centimetres.</param>
     /// <returns>Whether it is inside.</returns>
-    public bool Contains(Vector3D location)
+    public bool Contains(Vector3D location) => Contains(location, bottomToleranceCm: 0);
+
+    /// <summary>
+    /// Whether a location is inside the extraction zone, optionally extending only the bottom face downward
+    /// by <paramref name="bottomToleranceCm"/> centimetres (for downed players riding a moving lift).
+    /// </summary>
+    /// <param name="location">World location, in centimetres.</param>
+    /// <param name="bottomToleranceCm">Non-negative extra tolerance below the bottom face along the zone's local Z axis.</param>
+    /// <returns>Whether it is inside.</returns>
+    public bool Contains(Vector3D location, double bottomToleranceCm)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(bottomToleranceCm);
         ExtractionPointPlacement placement = Placement;
         Vector3D zone = placement.Rotation.Rotate(Model.ZoneLocation);
         Vector3D offset = new(location.X - placement.Location.X - zone.X, location.Y - placement.Location.Y - zone.Y, location.Z - placement.Location.Z - zone.Z);
         Vector3D half = Model.ZoneHalfExtent;
+        double localZ = Dot(offset, Axis(new Vector3D(0, 0, 1)));
         return Math.Abs(Dot(offset, Axis(new Vector3D(1, 0, 0)))) <= half.X
             && Math.Abs(Dot(offset, Axis(new Vector3D(0, 1, 0)))) <= half.Y
-            && Math.Abs(Dot(offset, Axis(new Vector3D(0, 0, 1)))) <= half.Z;
+            && localZ >= -(half.Z + bottomToleranceCm)
+            && localZ <= half.Z;
 
         Vector3D Axis(Vector3D unit) => placement.Rotation.Rotate(Model.ZoneRotation.Rotate(unit));
     }
