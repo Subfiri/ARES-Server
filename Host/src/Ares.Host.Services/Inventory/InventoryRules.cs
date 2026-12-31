@@ -288,7 +288,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
         + (inventory.Scrappy?.Level == assetId ? 1 : 0);
 
     /// <summary>
-    /// Takes <paramref name="cost"/> <paramref name="times"/> over: item amounts with <see cref="Pay"/>, a scrap value with
+    /// Takes <paramref name="cost"/> <paramref name="times"/> over: item amounts with <see cref="Pay(PlayerInventory, IReadOnlyList{ItemAssetAmount}, long, IReadOnlyList{ItemAmountToConsume}?, HashSet{string}, string, long, out bool)"/>, a scrap value with
     /// <see cref="PayValue"/>. The mods installed in a weapon paid with go to the stash. Returns null when the player cannot
     /// pay or the stash has no room for those mods.
     /// </summary>
