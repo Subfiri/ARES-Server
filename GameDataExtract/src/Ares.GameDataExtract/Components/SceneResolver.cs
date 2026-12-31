@@ -39,6 +39,7 @@ internal sealed class SceneResolver
         (ClassPaths.StandardInteractionComponent, ScriptMembers("UStandardInteractionComponent") + SceneComponentMembers.ScenePart, NativeTail.None),
         (ClassPaths.LootInteractionComponent, ScriptMembers("ULootInteractionComponent") + SceneComponentMembers.ScenePart, NativeTail.None),
         (FrigateDeviceMembers.ControlClass, ScriptMembers("UCoordinatedInteractionComponent") + SceneComponentMembers.ScenePart, NativeTail.None),
+        (OnboardingClasses.RespawnComponent, ScriptMembers("UPioneerRespawnPointComponent") + SceneComponentMembers.ScenePart, NativeTail.None),
         (ExtractorClasses.MeshComponentClass, ExtractorClasses.MeshComponentScenePart, NativeTail.None),
     }.ToDictionary(entry => PackageObjectIndex.FromScriptPath(entry.ClassPath), entry => entry);
 
@@ -75,6 +76,14 @@ internal sealed class SceneResolver
             ? found
             : throw new InvalidDataException($"Component class {_packages.ScriptPath(export.Class) ?? export.Class.ToString()} is not supported");
     }
+
+    /// <summary>Whether the level <paramref name="package"/> is one of those the map places somewhere else than at the world's origin.</summary>
+    public bool IsPlaced(CookedPackage package) => _placedLevels.ContainsKey(package.Name);
+
+    /// <summary>Where <paramref name="location"/>, which the level <paramref name="package"/> stores in its own coordinates, is in the world.</summary>
+    public Vector3D WorldLocation(CookedPackage package, Vector3D location) => _placedLevels.TryGetValue(package.Name, out Transform level)
+        ? TransformMath.Compose(TransformMath.FromParts(location, default, Vector3D.One), level).Translation
+        : location;
 
     /// <summary>The scene members the component <paramref name="export"/> stores itself.</summary>
     /// <exception cref="InvalidDataException">The class is not supported or the scene part cannot be decoded.</exception>

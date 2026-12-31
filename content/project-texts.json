@@ -1,0 +1,238 @@
+{
+  "en": {
+    "530841945": {
+      "title": "Trophy Display",
+      "description": "Though there is no shortage of bold tales in Speranza’s cantinas, only the most devoted of Raiders have the hunting trophies to back them up.",
+      "longDescription": "Use ARC parts to build a display of your hunting trophies, in order to not-so-subtly shut down anyone who questions the bold tales of your topside adventures.",
+      "completedTitle": "Trophy Display Built",
+      "completedDescription": "Your trophy display is complete! All that remains is to loiter about while Speranzans gasp, gawk and linger at the indisputable evidence of your topside accomplishments.",
+      "about": {
+        "title": "Trophy Display",
+        "description": "Use ARC parts to build a display of your hunting trophies, in order to not-so-subtly shut down anyone who questions the bold tales of your topside adventures."
+      },
+      "steps": {
+        "892178673": {
+          "title": "Roaming Threats",
+          "description": "The earthbound machines rolling and trudging across the surface, forcing Raiders to watch their every step."
+        },
+        "807916605": {
+          "title": "Soaring Menaces",
+          "description": "The airborne machines dominating the skies, raining peril down upon unsuspecting Raiders."
+        },
+        "406076358": {
+          "title": "Ferocious Foes",
+          "description": "A clear escalation of topside dangers, these machines have doled out severe punishments to overconfident Raiders."
+        },
+        "637052699": {
+          "title": "Dominant Dangers",
+          "description": "The vicious threats leaving behind a trail of downed Raiders; dominating their surroundings with tenacity and grit."
+        },
+        "700372512": {
+          "title": "Imposing Behemoths",
+          "description": "The colossal foes making the earth tremble, and the epitome of big-game hunting. "
+        }
+      }
+    },
+    "304514342": {
+      "title": "Sheltered Retreat",
+      "description": "A first, experimental step towards establishing a Topside presence, your Outpost is a home you may truly make your own.",
+      "longDescription": "Conduct research, gather supplies, and safeguard the construction site to carve out your own small corner of Topside.",
+      "completedTitle": "Outpost Built",
+      "completedDescription": "The keys are yours! With a small piece of Topside now carved out for yourself, who knows what possibilities the future may hold?",
+      "about": {
+        "title": "Sheltered Retreat",
+        "description": "With Frigates looming in the skies, Speranzans seek to revisit the lost art of establishing a more durable Topside presence. Document old living quarters, collect supplies and distract ARC machines to establish your own Outpost."
+      },
+      "steps": {
+        "753790957": {
+          "title": "Research topside living conditions",
+          "description": "To build Outposts that last, it is wise to draw inspiration from what few structures are still standing."
+        },
+        "568114347": {
+          "title": "Gather building materials",
+          "description": "Collect advanced materials to ensure your Outpost is resilient even in the face of an ever-looming threat."
+        },
+        "902145888": {
+          "title": "Safeguard the building site",
+          "description": "Distract and destroy ARC machines to allow for the construction efforts to take place undisturbed."
+        }
+      }
+    },
+    "847532373": {
+      "title": "Flickering Flames",
+      "description": "The candles are burning bright in Speranza. For the first time, Celeste is gathering members of all four contradas to join in on the celebration of light. As ARC grows more ferocious on the surface, maintaining light in the darkness matters now more than ever.",
+      "longDescription": "The candles are burning bright in Speranza. For the first time, Celeste is gathering members of all four contradas to join in on the celebration of light. As ARC grows more ferocious on the surface, maintaining light in the darkness matters now more than ever.",
+      "completedTitle": "Part 1 completed",
+      "completedDescription": "The table is almost set. Now, it's time to invite our guests.",
+      "about": {
+        "title": "Flickering Flames",
+        "description": "The candles are burning bright in Speranza. For the first time, Celeste is gathering members of all four contradas to join in on the celebration of light. As ARC grows more ferocious on the surface, maintaining light in the darkness matters now more than ever."
+      },
+      "steps": {
+        "216595582": {
+          "title": "Banquet Basics",
+          "description": "Banquet Basics"
+        },
+        "363895626": {
+          "title": "Lights and Tableware",
+          "description": "Lights and Tableware"
+        },
+        "268215558": {
+          "title": "Clear The Way",
+          "description": "Heal wayward Raiders or fend off fire-wielding ARC in order to get everyone home in time for dinner."
+        }
+      }
+    },
+    "181704948": {
+      "title": "The Guests Have Arrived",
+      "description": "The table is almost set. Representative members of Toledo's contradas are on their way over, and Celeste is nervously awaiting their arrival. Will they make progress towards cooperation, or will further discussion deepen their division?",
+      "longDescription": "The table is almost set. Representative members of Toledo's contradas are on their way over, and Celeste is nervously awaiting their arrival. Will they make progress towards cooperation, or will further discussion deepen their division?",
+      "completedTitle": "Dinner completed",
+      "completedDescription": "The dinner has concluded. An appeal from the Ferrovian delegate has made Celeste worried. She has to speak with Shani at once.",
+      "about": {
+        "title": "The Guests Have Arrived",
+        "description": "The table is almost set. Representative members of Toledo's contradas are on their way over, and Celeste is nervously awaiting their arrival. Will they make progress towards cooperation, or will further discussion deepen their division?"
+      },
+      "steps": {
+        "285689764": {
+          "title": "Presents",
+          "description": "Presents"
+        },
+        "760752364": {
+          "title": "Food",
+          "description": "Food"
+        },
+        "485788171": {
+          "title": "Party Like The Ferrovians",
+          "description": "Celebrate Flickering Flames like the Ferrovians do. Time for a snowball fight."
+        },
+        "418904791": {
+          "title": "A Favor for Vaulto",
+          "description": "Vaulto favors those who help others return to Toledo safely. Return with your fellow Raiders to earn some goodwill."
+        },
+        "208912618": {
+          "title": "Decisive Action",
+          "description": "Murteta has been losing many Raiders to the fierce blizzards on Pendola Pass. They want you to help weaken the Queen."
+        }
+      }
+    }
+  },
+  "pt-BR": {
+    "530841945": {
+      "title": "Mostruário de Troféus",
+      "description": "Embora não faltem histórias ousadas nas cantinas de Speranza, só os Raiders mais dedicados têm troféus de caça para prová-las.",
+      "longDescription": "Use peças ARC para montar uma exposição com troféus de caça, uma forma nada sutil de silenciar quem duvidar das histórias ousadas de suas aventuras na superfície.",
+      "completedTitle": "Mostruário de Troféus construído",
+      "completedDescription": "O mostruário de troféus está concluído! Agora é só esperar os Speranzanos ficarem boquiabertos, comentando e admirando a prova incontestável de suas conquistas na superfície.",
+      "about": {
+        "title": "Mostruário de Troféus",
+        "description": "Use peças ARC para montar uma exposição com troféus de caça, uma forma nada sutil de silenciar quem duvidar das histórias ousadas de suas aventuras na superfície."
+      },
+      "steps": {
+        "892178673": {
+          "title": "Ameaças Errantes",
+          "description": "Máquinas terrestres que avançam e rastejam pela superfície, obrigando os Raiders a pensarem duas vezes antes de dar um passo."
+        },
+        "807916605": {
+          "title": "Perigos Aéreos",
+          "description": "Máquinas aéreas que dominam o céu, despejando perigo sobre Raiders desavisados."
+        },
+        "406076358": {
+          "title": "Adversários Brutais",
+          "description": "Estas máquinas intensificam os riscos na superfície e têm infligido castigos severos aos Raiders cheios de confiança."
+        },
+        "637052699": {
+          "title": "Soberanos Aterradores",
+          "description": "Ameaças brutais que deixam um rastro de Raiders abatidos, dominando o ambiente com pura tenacidade e determinação."
+        },
+        "700372512": {
+          "title": "Gigantes Imponentes",
+          "description": "Inimigos colossais que fazem a terra tremer, representando a essência da caça de grande porte. "
+        }
+      }
+    },
+    "304514342": {
+      "title": "Retiro Protegido",
+      "description": "Um passo inicial e experimental para estabelecer uma presença na superfície, seu posto avançado é um lar que você pode tornar unicamente seu.",
+      "longDescription": "Realize pesquisas, reúna suprimentos e proteja o local de obras para estabelecer seu próprio canto na superfície.",
+      "completedTitle": "Posto avançado construído",
+      "completedDescription": "As chaves são suas! Agora que estabeleceu um pequeno pedaço da superfície para você, quem sabe quais possibilidades esperar do futuro?",
+      "about": {
+        "title": "Retiro Protegido",
+        "description": "Com Fragatas pairando nos céus, os Speranzanos buscam retomar a arte perdida de estabelecer uma presença mais robusta na superfície. Documente alojamentos antigos, colete suprimentos e distraia máquinas ARC para construir seu próprio posto avançado."
+      },
+      "steps": {
+        "753790957": {
+          "title": "Pesquise as condições de vida na superfície",
+          "description": "Para construir postos avançados duradouros, é recomendável se inspirar nas poucas estruturas que ainda resistem de pé."
+        },
+        "568114347": {
+          "title": "Colete materiais de construção",
+          "description": "Colete materiais avançados para garantir que seu posto avançado possa resistir diante de uma ameaça imponente."
+        },
+        "902145888": {
+          "title": "Proteja o local de obras",
+          "description": "Distraia e destrua máquinas ARC para permitir que os esforços de construção prossigam sem perturbações."
+        }
+      }
+    },
+    "847532373": {
+      "title": "Chamas Trêmulas",
+      "description": "As velas estão iluminando Speranza. Pela primeira vez, Celeste está reunindo integrantes das quatro contradas para se juntarem na celebração da luz. Conforme a ARC fica cada vez mais feroz na superfície, manter a luz na escuridão agora importa mais do que nunca.",
+      "longDescription": "As velas estão iluminando Speranza. Pela primeira vez, Celeste está reunindo integrantes das quatro contradas para se juntarem na celebração da luz. Conforme a ARC fica cada vez mais feroz na superfície, manter a luz na escuridão agora importa mais do que nunca.",
+      "completedTitle": "Parte 1 concluída",
+      "completedDescription": "A mesa está quase posta. Agora é hora de chamar nossos convidados.",
+      "about": {
+        "title": "Chamas Trêmulas",
+        "description": "As velas estão iluminando Speranza. Pela primeira vez, Celeste está reunindo integrantes das quatro contradas para se juntarem na celebração da luz. Conforme a ARC fica cada vez mais feroz na superfície, manter a luz na escuridão agora importa mais do que nunca."
+      },
+      "steps": {
+        "216595582": {
+          "title": "Básico do Banquete",
+          "description": "Básico do Banquete"
+        },
+        "363895626": {
+          "title": "Luzes e Utensílios de Mesa",
+          "description": "Luzes e Utensílios de Mesa"
+        },
+        "268215558": {
+          "title": "Abra Caminho",
+          "description": "Cure Raiders cabeças-duras ou rechace ARCs incendiárias para que todos possam voltar para casa a tempo do jantar."
+        }
+      }
+    },
+    "181704948": {
+      "title": "Os Convidados Chegaram",
+      "description": "A mesa está quase posta. Representantes das contradas de Toledo estão a caminho, e Celeste aguarda sua chegada ansiosamente. Será que poderão fazer progresso para a cooperação, ou novas discussões aprofundarão a divisão?",
+      "longDescription": "A mesa está quase posta. Representantes das contradas de Toledo estão a caminho, e Celeste aguarda sua chegada ansiosamente. Será que poderão fazer progresso para a cooperação, ou novas discussões aprofundarão a divisão?",
+      "completedTitle": "Jantar concluído",
+      "completedDescription": "O jantar foi concluído. Um pedido da delegação ferroviana deixou Celeste preocupada. Ela deve falar com Shani de imediato.",
+      "about": {
+        "title": "Os Convidados Chegaram",
+        "description": "A mesa está quase posta. Representantes das contradas de Toledo estão a caminho, e Celeste aguarda sua chegada ansiosamente. Será que poderão fazer progresso para a cooperação, ou novas discussões aprofundarão a divisão?"
+      },
+      "steps": {
+        "285689764": {
+          "title": "Presentes",
+          "description": "Presentes"
+        },
+        "760752364": {
+          "title": "Comida",
+          "description": "Comida"
+        },
+        "485788171": {
+          "title": "Festeje como os Ferrovianos",
+          "description": "Celebre as Chamas Trêmulas como os ferrovianos fazem. Ou seja, guerra de bola de neve."
+        },
+        "418904791": {
+          "title": "Um Favor para Vaulto",
+          "description": "Vaulto favorece quem ajuda outros a retornar a Toledo em segurança. Retorne com Raiders que não pertençam ao seu esquadrão para conquistar boa vontade."
+        },
+        "208912618": {
+          "title": "Ação Decisiva",
+          "description": "Murteta tem perdido muitos Raiders para as nevascas ferozes na Passagem Pendola. Eles querem que você ajude a enfraquecer a Rainha."
+        }
+      }
+    }
+  }
+}

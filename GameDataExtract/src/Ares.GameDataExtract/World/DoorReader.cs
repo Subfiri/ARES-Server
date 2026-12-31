@@ -97,7 +97,7 @@ internal sealed class DoorReader
                 flags = _sources.Flags(new ExportRef(package, actor), s_flags);
                 unlockItems = UnlockItems(package, actor);
                 area = ExploitPreventionArea(package, actor);
-                opensForGood = scriptClass == DoorClasses.ActorClass && _sources.Packages.Resolve(package, actor.Class) is { } type && _unlockEvents.OpensForGood(type);
+                opensForGood = scriptClass == DoorClasses.ActorClass && Flag(flags, DoorStartFlagMembers.StartAsLocked) && _sources.Packages.Resolve(package, actor.Class) is { } type && _unlockEvents.OpensForGood(type);
             }
             catch (InvalidDataException error)
             {

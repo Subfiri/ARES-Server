@@ -259,7 +259,7 @@ public sealed class MapConditionTests
         {
             RaidWorlds worlds = new(data, () => 0, forced, () => 1, condition: condition);
             worlds.Prepare(Guid.NewGuid().ToString(), [1]);
-            return worlds.Current!.Lighting;
+            return worlds.Current!.Lighting!;
         }
     }
 

@@ -20,17 +20,16 @@ internal static class OctreeNavigationReader
 
     private static readonly PackageObjectIndex s_class = PackageObjectIndex.FromScriptPath(OctreeNavigationMembers.ClassPath);
 
-    /// <summary>The octrees placed in map package <paramref name="mapPackage"/> and its cells, ordered by voxel size, then name.</summary>
+    /// <summary>The octrees placed in a map's levels, ordered by voxel size, then name.</summary>
     /// <param name="packages">The game's packages.</param>
     /// <param name="scenes">Resolves the root components' transforms.</param>
     /// <param name="gameBuildId">The game build the octrees are read from.</param>
-    /// <param name="mapPackage">The map package.</param>
-    /// <param name="cellPackages">The map's generated cell packages.</param>
+    /// <param name="levels">The map's levels.</param>
     /// <exception cref="InvalidDataException">A level is missing, or an octree stores a member this reader does not know or does not decode.</exception>
-    public static MapAirNavigation Read(PackageCache packages, SceneResolver scenes, int gameBuildId, string mapPackage, IReadOnlyList<string> cellPackages)
+    public static MapAirNavigation Read(PackageCache packages, SceneResolver scenes, int gameBuildId, MapLevels levels)
     {
         List<AirNavigationOctree> octrees = [];
-        foreach (string path in (IEnumerable<string>)[mapPackage, .. cellPackages])
+        foreach (string path in levels.Packages)
         {
             CookedPackage level = packages.Load(path) ?? throw new InvalidDataException($"{path} is not in the game archives");
             foreach (ZenExport actor in PlacedActors.Actors(level).Where(actor => actor.Class == s_class))
@@ -46,7 +45,7 @@ internal static class OctreeNavigationReader
             }
         }
 
-        return new MapAirNavigation(gameBuildId, mapPackage[(mapPackage.LastIndexOf('/') + 1)..], octrees);
+        return new MapAirNavigation(gameBuildId, levels.MapName, octrees);
     }
 
     private static AirNavigationOctree ReadOctree(CookedPackage level, ZenExport actor, SceneResolver scenes)

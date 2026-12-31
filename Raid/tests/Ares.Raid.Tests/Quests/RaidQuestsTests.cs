@@ -136,6 +136,31 @@ public sealed class RaidQuestsTests
     }
 
     [Fact]
+    public void Damage_to_raiders_counts_for_goals_that_take_it_and_never_within_a_squad()
+    {
+        (RaidQuests raid, Dictionary<long, PlayerQuests> quests) = Raid(
+            Goal(1, QuestActionTypes.Damage, 100, ("EnemyTargetType", "1")),
+            Goal(2, QuestActionTypes.Damage, 100, ("EnemyTargetType", "2")),
+            Goal(3, QuestActionTypes.Damage, 100, ("EnemyTargetType", "3"), ("ExcludeSquadDamage", Yes)),
+            Goal(4, QuestActionTypes.Damage, 100, ("EnemyTargetType", "3"), (QuestParameters.Item, "30"), (Place, "5")));
+
+        raid.DamagedRaider(Player, new QuestRaider(Mate, s_named, Is(Gun)), 50);
+        raid.DamagedRaider(Player, new QuestRaider(Player, s_named, Is(Gun)), 50);
+        Assert.All(quests.Values, player => Assert.All(player.Goals, goal => Assert.Equal(0, goal.Total)));
+
+        raid.DamagedRaider(Player, new QuestRaider(Stranger, s_named, Is(Gun)), 10);
+        raid.DamagedRaider(Player, new QuestRaider(Stranger, s_elsewhere, Is(Gun)), 10);
+        raid.DamagedRaider(Player, new QuestRaider(Stranger, s_named, Is(Gun + 1)), 10);
+        Assert.Equal([0, 30, 30, 10], quests[Player].Goals.Select(goal => goal.Total));
+        Assert.Equal([0, 30, 0, 10], quests[Mate].Goals.Select(goal => goal.Total));
+        Assert.All(quests[Stranger].Goals, goal => Assert.Equal(0, goal.Total));
+
+        // A goal for both takes ARCs too, one for raiders alone does not.
+        raid.Damaged(Player, Arc(1, Wasp, s_named, Gun), 5);
+        Assert.Equal([5, 30, 35, 15], quests[Player].Goals.Select(goal => goal.Total));
+    }
+
+    [Fact]
     public void Parts_count_each_by_their_kind()
     {
         (RaidQuests raid, Dictionary<long, PlayerQuests> quests) = Raid(Goal(1, QuestActionTypes.DestroyConstructablePart, 5, (Target, "20"), ("ConstructablePart", "40")));

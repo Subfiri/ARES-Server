@@ -15,8 +15,11 @@ namespace Ares.Host.Services.Inventory;
 /// <summary>The selected client loadout for an outstanding raid handoff.</summary>
 public sealed record InventoryReservation(string TicketId, PlayerLoadout Loadout, bool IsFreeLoadout = false)
 {
-    /// <summary>The generated loadout state persisted for a free-loadout raid; null for a normal raid.</summary>
-    public PlayerLoadoutState? FreeLoadoutState { get; init; }
+    /// <summary>Whether the raid is the onboarding raid, which gives the player only the items they carry out.</summary>
+    public bool IsOnboarding { get; init; }
+
+    /// <summary>The loadout persisted for a raid the equipped one stays home from: a free loadout, or none for onboarding. Null for a normal raid.</summary>
+    public PlayerLoadoutState? SeparateLoadout { get; init; }
 }
 
 /// <summary>A new equipped look saved while the inventory is reserved for a raid.</summary>
@@ -104,8 +107,8 @@ public sealed partial class InventoryStore
     /// <summary>
     /// Gives a missing stash its first container tier once, a missing Bonus stash its first Bonus container tier, missing
     /// cosmetics the seed's owned items and look, a missing workshop its starting stations, a missing Scrappy his first level,
-    /// and every unlock item the player lacks, and takes back the points of skills the tree no longer has. The tiers survive
-    /// emptying the inventory.
+    /// every unlock item the player lacks and the Codex texts of the items they have, and takes back the points of skills the tree
+    /// no longer has. The tiers survive emptying the inventory.
     /// </summary>
     public void InitializeLayout(DateTimeOffset now)
     {
@@ -149,8 +152,9 @@ public sealed partial class InventoryStore
             Scrappy = candidate.Scrappy ?? new PlayerScrappy(Catalog.Scrappy.Levels[0], [], []),
             Skills = Catalog.Skills.Tree.Fit(candidate.Skills),
         };
+        candidate = WithCodexOfItems(candidate);
 
-        // Every account owns every unlock item: officially they are rewards of player levels, quests and the outpost, of which
+        // Every account owns every unlock item: officially they are rewards of player levels and quests, of which
         // ARES grants only those of quests.
         return Catalog.UnlockItems.Except(candidate.Unlocks).ToList() is [_, ..] missing
             ? candidate with { Unlocks = [.. candidate.Unlocks, .. missing] }
@@ -189,7 +193,7 @@ public sealed partial class InventoryStore
         get
         {
             PlayerInventory inventory = Inventory;
-            return Catalog.Levels.States(inventory.Experience, inventory.KnownRaidsPlayed);
+            return Catalog.Levels.States(inventory.Experience, inventory.KnownRaidsPlayed, inventory.Outpost?.Rooms ?? 0);
         }
     }
 
@@ -315,7 +319,7 @@ public sealed partial class InventoryStore
                 OwnedItem.FullDurability, OwnedItem.FullDurability, "ares-operator", now.ToUnixTimeMilliseconds());
             if (hasMods)
             {
-                item = item.WithMods(BuildMods(technicalName, definition, mods!, item.ETag, item.UpdatedAt));
+                item = item.WithMods(BuildMods(technicalName, mods!, item.ETag, item.UpdatedAt));
             }
 
             if (Catalog.IsCurrency(technicalName))
@@ -345,9 +349,10 @@ public sealed partial class InventoryStore
     }
 
     // Validates each mod against the weapon's mod slots and builds installed OwnedItem entries in slot order.
-    private OwnedItem[] BuildMods(string technicalName, ItemDescription definition, IReadOnlyList<string> mods, string etag, long updatedAt)
+    private OwnedItem[] BuildMods(string technicalName, IReadOnlyList<string> mods, string etag, long updatedAt)
     {
-        if (definition.SlotConfig is not StructuralItemSlots slots || slots.SlotAssetIds.Count == 0)
+        IReadOnlyList<long> slots = Catalog.Items.ModSlots(Catalog.AssetId(technicalName));
+        if (slots.Count == 0)
         {
             throw new InvalidDataException($"{technicalName} has no mod slots");
         }
@@ -363,9 +368,9 @@ public sealed partial class InventoryStore
 
             bool fitsAnySlot = false;
             int freeSlot = -1;
-            for (int index = 0; index < slots.SlotAssetIds.Count; index++)
+            for (int index = 0; index < slots.Count; index++)
             {
-                if (Catalog.ByAsset[slots.SlotAssetIds[index]].SlotConfig is not SingleItemSlot single
+                if (Catalog.ByAsset[slots[index]].SlotConfig is not SingleItemSlot single
                     || !single.AllowedSlotAssetIds.Contains(modAsset))
                 {
                     continue;
@@ -521,20 +526,57 @@ public sealed partial class InventoryStore
             if (freeLoadout is not null)
             {
                 PlayerInventory synthetic = new(_state.Revision, new PlayerStash(0, []), freeLoadout);
-                PlayerLoadout free = WithQuests(InventorySnapshots.Loadout(InventoryProjection.Create(Catalog, _userId, synthetic).Snapshot, _state.Skills, recipeUnlocks)) with
+                PlayerLoadout free = WithGoals(InventorySnapshots.Loadout(InventoryProjection.Create(Catalog, _userId, synthetic).Snapshot, _state.Skills, recipeUnlocks)) with
                 {
                     EquippedItemSkins = _state.EquippedItemSkins,
                 };
-                Save(_state with { RaidTicketId = ticketId }, new InventoryReservation(ticketId, free, IsFreeLoadout: true) { FreeLoadoutState = freeLoadout });
+                Save(_state with { RaidTicketId = ticketId }, new InventoryReservation(ticketId, free, IsFreeLoadout: true) { SeparateLoadout = freeLoadout });
                 return free;
             }
 
-            PlayerLoadout loadout = WithQuests(InventorySnapshots.Loadout(_projection.Snapshot, _state.Skills, recipeUnlocks)) with
+            PlayerLoadout loadout = WithGoals(InventorySnapshots.Loadout(_projection.Snapshot, _state.Skills, recipeUnlocks)) with
             {
                 EquippedItemSkins = _state.EquippedItemSkins,
             };
             Save(_state with { RaidTicketId = ticketId }, new InventoryReservation(ticketId, loadout));
             return loadout;
+        }
+    }
+
+    /// <summary>
+    /// Reserves the inventory for the onboarding raid, or finds that reservation again. The player goes there with nothing of their own: no items,
+    /// skills, learned recipes or quests (a guess for all but the items, which a new player has none of).
+    /// </summary>
+    /// <param name="ticketId">The ticket.</param>
+    /// <returns>The empty loadout.</returns>
+    /// <exception cref="InvalidOperationException">The inventory is reserved for another ticket.</exception>
+    public PlayerLoadout ReserveOnboarding(string ticketId)
+    {
+        lock (_lock)
+        {
+            Refresh();
+            if (_state.RaidTicketId is not null)
+            {
+                return Reserve(ticketId);
+            }
+
+            PlayerInventory nothing = new(_state.Revision, new PlayerStash(0, []), PlayerInventory.Empty.Loadout);
+            PlayerLoadout loadout = InventorySnapshots.Loadout(InventoryProjection.Create(Catalog, _userId, nothing).Snapshot, [], []);
+            Save(_state with { RaidTicketId = ticketId }, new InventoryReservation(ticketId, loadout) { IsOnboarding = true, SeparateLoadout = nothing.Loadout });
+            return loadout;
+        }
+    }
+
+    /// <summary>The ticket of the onboarding raid the inventory is reserved for, or null when it is not reserved for one.</summary>
+    public string? ReservedOnboardingTicketId
+    {
+        get
+        {
+            lock (_lock)
+            {
+                Refresh();
+                return _database.ReadReservation(Catalog, _userId, _state.RaidTicketId) is { IsOnboarding: true } reservation ? reservation.TicketId : null;
+            }
         }
     }
 

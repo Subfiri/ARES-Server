@@ -64,6 +64,12 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
     /// <summary>What clients are told of the rounds.</summary>
     public ArcFireLog Feed { get; } = new();
 
+    /// <summary>
+    /// A round that explodes leaves something, such as a fire: its class path (<see cref="FirearmProjectile.ImpactItem"/>), where, in
+    /// world centimetres, who fired it, and the technical name of the launcher.
+    /// </summary>
+    public Action<string, Vector3D, RoundShooter, string>? Leaves { get; init; }
+
     /// <summary>Rounds in flight.</summary>
     public int Flying => _flying.Count;
 
@@ -258,9 +264,16 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
             }
         }
 
-        if (end.Arc is { } arcIndex && round.Projectile.ImpactItem is { } impactItem)
+        if (round.Projectile.ImpactItem is { } left)
         {
-            _ = arcs.IgniteImpact(arcIndex, origin, impactItem, now);
+            if (Leaves is not null)
+            {
+                Leaves(left, origin, round.Shooter, round.Shot.Firearm);
+            }
+            else if (end.Arc is { } arcIndex)
+            {
+                _ = arcs.IgniteImpact(arcIndex, origin, left, now);
+            }
         }
     }
 

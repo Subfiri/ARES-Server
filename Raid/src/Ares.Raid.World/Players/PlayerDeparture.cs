@@ -17,7 +17,7 @@ namespace Ares.Raid.World.Players;
 /// main menu: after a departure (once an extraction point left with the player inside, the player went out through a raider
 /// hatch, or an operator extracted them), or after the death of their character, whose body stays in the raid.
 /// </summary>
-internal sealed class PlayerDeparture
+internal sealed partial class PlayerDeparture
 {
     // ARES's own choice, not a game value: how long the server waits after the end-of-round transition for the client
     // to say it is ready for the end of the round before sending it back to the main menu instead.
@@ -118,6 +118,11 @@ internal sealed class PlayerDeparture
 
                 _defeatAt = at;
                 player.ReleaseLoot();
+                if (raid.IsOnboarding)
+                {
+                    return;
+                }
+
                 PrepareInventory(player, sender);
                 LogLife(player, PlayerLifeLog.EndOfRoundComponentSent, at);
                 return;
@@ -145,7 +150,21 @@ internal sealed class PlayerDeparture
                 : probe is not null ? raid.GameData.Map.MultiProbeModel!.ExtractionType
                 : point?.Model.ExtractionType ?? ScriptWiring.ElevatorExtractionType;
             player.QueueControllerCall(sender, FunctionNames.ClientNotifyExtracted, new Dictionary<string, object?> { [PropertyNames.ExtractionType] = new GameplayTag(type) });
-            PrepareInventory(player, sender);
+            if (raid.IsOnboarding)
+            {
+                FinishOnboarding(player, sender, at);
+            }
+            else
+            {
+                PrepareInventory(player, sender);
+            }
+
+            return;
+        }
+
+        if (raid.IsOnboarding)
+        {
+            ServiceOnboarding(player, sender, at);
             return;
         }
 

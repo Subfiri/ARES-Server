@@ -13,7 +13,7 @@ public static class SkulkerArc
     /// <summary>The frame part, which holds the Skulker's life and is searched on its wreck.</summary>
     public const int FramePartId = 0;
 
-    /// <summary>The lowest part of the arm on its back, which carries the others and the gun.</summary>
+    /// <summary>The lowest part of the arm on its back, which carries the others and the gun and is searched too.</summary>
     public const int ArmPartId = 1;
 
     /// <summary>The part with the gatling gun.</summary>
@@ -74,6 +74,8 @@ public static class SkulkerArc
         ThrowOff = new ArcThrowOff(ThrowOffCapabilityId, FramePartId),
         ChainedParts = new Dictionary<int, IReadOnlyList<int>> { [ArmPartId] = [2, 3], [2] = [3] },
         SearchedPart = (Arcs.FramePartKind, FramePartId),
+        OtherSearchedParts = [ArmPartId],
+        OtherSearchedKinds = new Dictionary<int, string> { [ArmPartId] = "ArmBase" },
         WreckBody = new ArcPieceBody(default, Quaternion.Identity, new Vector3D(0, 0, 25), 22),
         Pieces =
         [

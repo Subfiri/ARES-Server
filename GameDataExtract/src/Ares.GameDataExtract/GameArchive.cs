@@ -164,20 +164,19 @@ internal sealed class GameArchive : IDisposable
     }
 
     /// <summary>
-    /// The package of the World Partition map whose world is <paramref name="worldName"/>: the one listed package of that name
-    /// that has streaming cells. Another asset may share the name, for example a data layer of the map.
+    /// The package of the map whose world is <paramref name="worldName"/>: the one listed package of that name that has
+    /// streaming cells, as another asset may share the name, for example a data layer of the map. When none has, the map is
+    /// the only package of that name.
     /// </summary>
     /// <exception cref="InvalidDataException">No such package is listed, or more than one.</exception>
     public string MapPackage(string worldName)
     {
         string suffix = "/" + worldName;
-        string[] found =
-        [
-            .. _paths.Where(path => path.EndsWith(suffix, StringComparison.Ordinal)
-                && PackagePathsUnder($"{path}/{RuntimeCellMembers.GeneratedFolder}").Count > 0),
-        ];
+        string[] named = [.. _paths.Where(path => path.EndsWith(suffix, StringComparison.Ordinal))];
+        string[] streamed = [.. named.Where(path => PackagePathsUnder($"{path}/{RuntimeCellMembers.GeneratedFolder}").Count > 0)];
+        string[] found = streamed.Length > 0 ? streamed : named;
         return found.Length == 1 ? found[0]
-            : throw new InvalidDataException(found.Length == 0 ? $"The game archives hold no map package {worldName} with streaming cells"
+            : throw new InvalidDataException(found.Length == 0 ? $"The game archives hold no map package {worldName}"
                 : $"The game archives hold {found.Length} maps named {worldName}: {string.Join(", ", found)}");
     }
 

@@ -1,6 +1,7 @@
 using Ares.Common.Control;
 using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
+using Ares.Structs.Backend.Matchmaking;
 
 namespace Ares.Host.Services.Matchmaking;
 
@@ -20,7 +21,11 @@ public interface IRaidServer : IDisposable
 /// <summary>What the tickets of one raid have in common: a raid takes no ticket of another queue.</summary>
 /// <param name="Scenario">Name of the matchmaking scenario.</param>
 /// <param name="MapCondition">Name of the map condition, or null for a plain raid.</param>
-public sealed record RaidQueue(string Scenario, string? MapCondition);
+public sealed record RaidQueue(string Scenario, string? MapCondition)
+{
+    /// <summary>Whether each of its raids is for one player alone, whatever the fleet lets into the others: nobody joins one, not even its player again.</summary>
+    public bool IsPrivate => Scenario == ScenarioNames.Onboarding;
+}
 
 /// <summary>Starts Raid servers.</summary>
 public interface IRaidStarter
@@ -64,6 +69,7 @@ public sealed record RaidPlacement(string MatchId, IReadOnlyList<long> Joined, I
 /// freed when its server exits, which it does once its raid is over. Every account shares one fleet,
 /// so calls take turns. A server that exits, fails to start or does not answer in time before its raid
 /// exists is a failed start of its ticket's raid; after <c>startAttempts</c> in a row the ticket gives up.
+/// A ticket of a private queue (<see cref="RaidQueue.IsPrivate"/>) always starts a server of its own, which takes a slot like every other.
 /// </summary>
 /// <param name="starter">Starts the servers.</param>
 /// <param name="capacity">Most raids running at once.</param>
@@ -218,6 +224,26 @@ public sealed class RaidFleet(IRaidStarter starter, int capacity, int players, T
         }
     }
 
+    /// <summary>Takes a ticket out of its raid, whose player has left it for good. A raid without another ticket is stopped, so what it had yet to report is lost.</summary>
+    /// <param name="ticketId">The ticket.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    public async Task LeaveAsync(string ticketId, CancellationToken cancellationToken)
+    {
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            (int index, Slot? slot) = Find(item => item.Tickets.ContainsKey(ticketId));
+            if (slot is not null)
+            {
+                Leave(index, slot, ticketId);
+            }
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
     /// <summary>The raids running now, in slot order, without waiting for a call in progress.</summary>
     /// <returns>Each raid's slot, its id (the match id; null while its server starts) and the players of its tickets.</returns>
     public IReadOnlyList<RunningRaid> Running()
@@ -301,7 +327,7 @@ public sealed class RaidFleet(IRaidStarter starter, int capacity, int players, T
             }
 
             RaidQueue queue = QueueOf(request);
-            if (_slots.Count >= capacity || (players > 1 && _slots.Values.Any(item => item.MatchId is null && item.Queue == queue)))
+            if (_slots.Count >= capacity || (players > 1 && !queue.IsPrivate && _slots.Values.Any(item => item.MatchId is null && item.Queue == queue)))
             {
                 return null;
             }
@@ -369,10 +395,15 @@ public sealed class RaidFleet(IRaidStarter starter, int capacity, int players, T
 
     private static RaidQueue QueueOf(AllocationRequest request) => new(request.ScenarioName, request.MapCondition);
 
-    /// <summary>Offers the ticket to each running raid of its queue that still takes parties.</summary>
+    /// <summary>Offers the ticket to each running raid of its queue that still takes parties; a private raid takes none.</summary>
     private async Task<Allocation?> JoinAsync(AllocationRequest request, CancellationToken cancellationToken)
     {
         RaidQueue queue = QueueOf(request);
+        if (queue.IsPrivate)
+        {
+            return null;
+        }
+
         foreach (Slot slot in _slots.OrderBy(pair => pair.Key).Select(pair => pair.Value)
             .Where(item => item.MatchId is not null && !item.Full && item.Queue == queue))
         {

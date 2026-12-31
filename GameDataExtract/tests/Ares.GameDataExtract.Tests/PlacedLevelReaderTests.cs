@@ -34,6 +34,16 @@ public sealed class PlacedLevelReaderTests
     public void A_map_without_one_has_none() => Assert.Empty(Read(MapWith()));
 
     [Fact]
+    public void A_level_in_a_level_that_is_placed_itself_moves_with_it()
+    {
+        LevelInstance itself = new(new PlacedLevel(Map, "Test"), TransformMath.FromParts(new Vector3D(200000, 200000, 150000), default, Vector3D.One));
+
+        LevelInstance level = Assert.Single(PlacedLevelReader.Read(new PackageCache(_ => null, _ => null), MapWith((Cave, CaveWorld)), itself));
+
+        Assert.Equal(new Vector3D(201000, 202000, 150300), level.Place.Translation);
+    }
+
+    [Fact]
     public void A_level_placed_twice_is_refused() =>
         Assert.Contains("more than once", Assert.Throws<InvalidDataException>(() => Read(MapWith((Cave, CaveWorld), (Cave, CaveWorld)))).Message, StringComparison.Ordinal);
 

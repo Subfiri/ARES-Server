@@ -300,7 +300,7 @@ A list has these fields:
 | `guaranteed` | Items that are always there. |
 | `extraStacks` | How many more stacks: a random number from `min` to `max`. |
 | `extra` | The items those stacks are drawn from, each at most once. `weight` (1 when left out) makes one more or less likely. |
-| `otherParts` | Only for an ARC whose wreck is searched part by part, such as the Bastion with 17 or the Rocketeer with its four thrusters: the list each part gets but the first, its head, core or frame. Left out, they get `default`. |
+| `otherParts` | Only for an ARC whose wreck is searched part by part, such as the Bastion with 17 or the Rocketeer with its four thrusters: the list each part gets but the first, its head, core, frame or hull. Left out, they get `default`. |
 
 Each item has an `item` (technical name) and an `amount`, a random number from `min` to `max` (1 when left out).
 Two players can search two parts of the same wreck at once, and the wreck goes once all of its parts are empty.

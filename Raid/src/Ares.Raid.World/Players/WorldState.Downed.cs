@@ -38,7 +38,7 @@ public sealed partial class WorldState
     /// <param name="status">The life state.</param>
     /// <returns>The character's content.</returns>
     public ActorContentBlock PawnStatusContent(PlayerStateStatus status) =>
-        Replication.Encode(PlayerClasses.Pawn.Class, new Dictionary<string, object?> { [PropertyNames.PlayerStatusVar] = (ulong)status }, Objects([]));
+        Replication.Encode(PawnClass, new Dictionary<string, object?> { [PropertyNames.PlayerStatusVar] = (ulong)status }, Objects([]));
 
     /// <summary>
     /// The player's life state on their player state (<c>PlayerStatus</c>) and, when given, whether their round is over
@@ -62,7 +62,7 @@ public sealed partial class WorldState
     /// <param name="crouched">Whether it does.</param>
     /// <returns>The character's content.</returns>
     public ActorContentBlock CrouchedContent(bool crouched) =>
-        Replication.Encode(PlayerClasses.Pawn.Class, new Dictionary<string, object?> { [PropertyNames.IsCrouched] = crouched }, Objects([]));
+        Replication.Encode(PawnClass, new Dictionary<string, object?> { [PropertyNames.IsCrouched] = crouched }, Objects([]));
 
     /// <summary>Whether the character's interactor may start interactions (<c>bInteractionsEnabled</c>).</summary>
     /// <param name="player">The player.</param>

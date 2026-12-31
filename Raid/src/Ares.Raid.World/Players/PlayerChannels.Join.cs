@@ -213,7 +213,7 @@ public sealed partial class PlayerChannels
 
                 Phase = DeliveryPhase.InitialLevelsPending;
                 return true;
-            case DeliveryPhase.InitialLevelsPending when _initialLevelsLoaded:
+            case DeliveryPhase.InitialLevelsPending when _initialLevelsLoaded && LevelCopiesShown:
                 // Starting the character earlier lets its spawn animation finish behind the loading screen.
                 WorldActor pawn = Actor(_player.Pawn);
                 ActorSpawn pawnSpawn = new(pawn.Guid, _raid.Imports.Archetypes[pawn.ClassPath], 0, pawn.Location, pawn.Rotation);

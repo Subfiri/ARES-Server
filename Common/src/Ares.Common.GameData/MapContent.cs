@@ -20,6 +20,9 @@ public sealed record MapContent
     /// <summary><see cref="MapTables.StreamingCells"/>.</summary>
     public ImmutableArray<string> StreamingCells { get; init; } = [];
 
+    /// <summary><see cref="MapTables.LevelCopies"/>, empty when the table is missing.</summary>
+    public ImmutableArray<LevelCopy> LevelCopies { get; init; } = [];
+
     /// <summary><see cref="MapTables.PlacedLevels"/>, empty when the table is missing.</summary>
     public ImmutableArray<PlacedLevel> PlacedLevels { get; init; } = [];
 
@@ -130,6 +133,9 @@ public sealed record MapContent
 
     /// <summary><see cref="MapTables.Hatches"/>.</summary>
     public ImmutableArray<HatchPlacement> Hatches { get; init; } = [];
+
+    /// <summary>The one row of <see cref="MapTables.Onboarding"/>, or null when the table is missing.</summary>
+    public OnboardingRaid? Onboarding { get; init; }
 
     /// <summary>The one row of <see cref="MapTables.HiddenBunker"/>, or null when the table is missing.</summary>
     public HiddenBunker? HiddenBunker { get; init; }

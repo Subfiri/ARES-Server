@@ -27,6 +27,9 @@ public sealed class PlayerExperience(ExperienceData data)
     private readonly List<ExperienceEntry> _popups = [];
     private ExperienceReport? _final;
 
+    /// <summary>Whether the player earns anything: not in the onboarding raid, which counts as none of their raids.</summary>
+    public bool Earns { get; init; } = true;
+
     /// <summary>What the player earned: so far, or in all once their raid ended.</summary>
     public ExperienceReport Report
     {
@@ -60,7 +63,7 @@ public sealed class PlayerExperience(ExperienceData data)
         long id = _data.CategoryId(category);
         lock (_lock)
         {
-            if (amount <= 0 || _final is not null)
+            if (amount <= 0 || !Earns || _final is not null)
             {
                 return;
             }
@@ -100,7 +103,7 @@ public sealed class PlayerExperience(ExperienceData data)
 
             Earn(ExperienceCategory.TimeOnSurface, (int)Rounded(_data.Rules.SurvivalPerSecond * survivedSeconds), popup: true);
             long sum = Sum();
-            double? bonus = extracted ? _data.Rules.ExtractionBonus : null;
+            double? bonus = extracted && Earns ? _data.Rules.ExtractionBonus : null;
             return _final = new ExperienceReport([.. _earned], bonus, sum + Rounded(sum * (bonus ?? 0)));
         }
     }

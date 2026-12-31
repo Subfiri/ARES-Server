@@ -1,9 +1,10 @@
+using Ares.Raid.World.Sight;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Actors;
 
-/// <summary>A cloud of gas in the raid.</summary>
+/// <summary>A cloud of gas or smoke in the raid.</summary>
 /// <param name="Number">Its number in the raid, from 0.</param>
 /// <param name="Kind">What it is.</param>
 /// <param name="Location">Its middle, in world centimetres.</param>
@@ -18,8 +19,8 @@ public sealed record RaidGasCloud(int Number, GasCloudDefinition Kind, Vector3D 
 }
 
 /// <summary>
-/// The clouds of gas in a raid. A cloud has its effect on whoever is in it as it spreads and then at every interval, but not
-/// again as it goes. Used on the game loop only.
+/// The clouds of gas and smoke in a raid. A cloud of gas has its effect on whoever is in it as it spreads and then at every interval,
+/// but not again as it goes. Smoke only blocks sight lines (<see cref="Smoke"/>). Used on the game loop only.
 /// </summary>
 /// <param name="dose">Has a cloud take effect on those who are in it now.</param>
 public sealed class WorldGasClouds(Action<RaidGasCloud> dose)
@@ -32,6 +33,9 @@ public sealed class WorldGasClouds(Action<RaidGasCloud> dose)
 
     /// <summary>The clouds that are not gone, oldest first.</summary>
     public IReadOnlyList<RaidGasCloud> Live => _live;
+
+    /// <summary>What the clouds of smoke hide now. A list never changes; another one takes its place.</summary>
+    public IReadOnlyList<SmokeBall> Smoke { get; private set; } = [];
 
     /// <summary>A cloud spreads.</summary>
     /// <param name="kind">What it is.</param>
@@ -58,6 +62,11 @@ public sealed class WorldGasClouds(Action<RaidGasCloud> dose)
 
         RaidGasCloud cloud = new(_spread++, kind, location, world);
         _live.Add(cloud);
+        if (kind.Effect is null)
+        {
+            Smoke = [.. Smoke, new SmokeBall(location, kind.Radius)];
+        }
+
         return cloud;
     }
 
@@ -74,7 +83,7 @@ public sealed class WorldGasClouds(Action<RaidGasCloud> dose)
             // Advances that skipped several doses give one: those in the cloud are where they are now.
             int due = Math.Min((int)Math.Floor(((world - cloud.SpreadAt) / cloud.Kind.DoseInterval) + Tolerance) + 1,
                 (int)Math.Ceiling((cloud.Kind.Seconds / cloud.Kind.DoseInterval) - Tolerance));
-            if (world >= cloud.EndsAt || due <= cloud.Doses)
+            if (cloud.Kind.Effect is null || world >= cloud.EndsAt || due <= cloud.Doses)
             {
                 continue;
             }
@@ -83,6 +92,9 @@ public sealed class WorldGasClouds(Action<RaidGasCloud> dose)
             dose(cloud);
         }
 
-        _live.RemoveAll(cloud => world >= cloud.EndsAt);
+        if (_live.RemoveAll(cloud => world >= cloud.EndsAt) > 0)
+        {
+            Smoke = [.. _live.Where(cloud => cloud.Kind.Effect is null).Select(cloud => new SmokeBall(cloud.Location, cloud.Kind.Radius))];
+        }
     }
 }

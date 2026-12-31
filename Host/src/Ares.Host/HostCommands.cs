@@ -47,8 +47,8 @@ internal sealed partial class HostCommands(JsonEventLog log)
     private const string ListRaids = "list";
     private const int MaxListedMatches = 20;
     private const string ModsFlag = "--mods";
-    private static readonly string[] s_accountCommands = ["list", "create", "password", "rename", "ban", "unban", "delete"];
-    private static readonly string[] s_inventoryCommands = ["add", "cosmetics", "import"];
+    private static readonly string[] s_accountCommands = ["list", "create", "password", "rename", "ban", "unban", "delete", OnboardingCommand];
+    private static readonly string[] s_inventoryCommands = ["add", "cosmetics", SkinsCommand, StencilsCommand, "import"];
     private static readonly string[] s_cosmeticSets = ["starter", "all"];
 
     // The raid replies the current caller waits for (see CollectForwards); unset for console input.
@@ -68,8 +68,15 @@ internal sealed partial class HostCommands(JsonEventLog log)
             "account rename <name> <new-name>  Rename an account (also its in-game name)",
             "account ban <name> / account unban <name>  Block or allow sign-in",
             "account delete <name>  Delete an account and all its player data",
+            "account onboarding <name>  Send a player through the first start of a new account again: settings, videos, onboarding raid (where they can only walk around so far) and character creator; the inventory stays",
+            "account onboarding <name> off  Count the whole first start as done, as for every other account",
         ], (words, _, reply) => RunGuarded("Account command", reply, services => Account(services, words, reply)),
-            Complete: preceding => preceding.Length == 1 ? s_accountCommands : []),
+            Complete: preceding => preceding switch
+            {
+                [_] => s_accountCommands,
+                [_, { } subcommand, _] when subcommand.Equals(OnboardingCommand, StringComparison.OrdinalIgnoreCase) => [OnboardingOff],
+                _ => [],
+            }),
         new("inventory",
         [
             "inventory <account>  Show stored items and the loadout reservation",
@@ -77,12 +84,15 @@ internal sealed partial class HostCommands(JsonEventLog log)
             "inventory <account> add <technical-name> [quantity] [--mods <mod1,mod2,...>]  Add one supported stack to the stash (currencies: to the wallet; cosmetics: owned once; workshop stations: to the workshop; Scrappy's levels: become his; optional --mods installs mods on a weapon)",
             "inventory <account> add <in-game name> [quantity] [--mods <mod1,mod2,...>]  The same for the one item, cosmetic part or skin the game shows with that name (ignoring case)",
             "inventory <account> cosmetics starter|all  Own every cosmetic a new account starts with, or every cosmetic part and skin (the look stays)",
+            $"inventory <account> {SkinsCommand} <name>|{EverySkin}  Learn one weapon skin or every one, without its stencil (putting it on still costs Stencil Parts)",
+            $"inventory <account> {StencilsCommand} <name>|{EverySkin}  Put the stencil of one weapon skin, or of every one, in the stash",
         ], (words, line, reply) => RunGuarded("Inventory command", reply, services => Inventory(services, words, line, reply)), MinimumWords: 2,
             Complete: preceding => preceding switch
             {
                 [_, _] => s_inventoryCommands,
                 [_, _, var subcommand] when subcommand.Equals("add", StringComparison.OrdinalIgnoreCase) => Services is { } services ? [.. services.Players.Catalog.ItemNames, .. services.Players.Catalog.StationNames, .. services.Players.Catalog.ScrappyNames, .. services.Players.Catalog.CosmeticNames] : [],
                 [_, _, var subcommand] when subcommand.Equals("cosmetics", StringComparison.OrdinalIgnoreCase) => s_cosmeticSets,
+                [_, _, var subcommand] when subcommand.ToLowerInvariant() is SkinsCommand or StencilsCommand => SkinNames,
                 _ => [],
             },
             Describe: (preceding, name) => preceding is [_, _, var subcommand] && subcommand.Equals("add", StringComparison.OrdinalIgnoreCase)
@@ -102,7 +112,11 @@ internal sealed partial class HostCommands(JsonEventLog log)
         Level,
         Skills,
         Quests,
+        Feats,
+        Projects,
+        Codex,
         Stations,
+        Research,
         Friends,
         Invites,
         Voice,
@@ -402,6 +416,12 @@ internal sealed partial class HostCommands(JsonEventLog log)
                 }
 
                 break;
+            case OnboardingCommand when words.Length == 3:
+                Onboarding(services, words[2], begin: true, reply);
+                break;
+            case OnboardingCommand when words.Length == 4 && words[3].Equals(OnboardingOff, StringComparison.OrdinalIgnoreCase):
+                Onboarding(services, words[2], begin: false, reply);
+                break;
             default:
                 reply($"Use account {string.Join('|', s_accountCommands)}. Type help for details.");
                 break;
@@ -435,6 +455,9 @@ internal sealed partial class HostCommands(JsonEventLog log)
                 break;
             case "cosmetics":
                 GrantCosmetics(inventory, words[3..], services.MenuInventorySync, reply);
+                break;
+            case SkinsCommand or StencilsCommand:
+                GrantSkins(inventory, words[2].ToLowerInvariant(), words[3..], services.MenuInventorySync, reply);
                 break;
             default:
                 reply($"Use inventory <account> [{string.Join('|', s_inventoryCommands)}]. Type help for details.");

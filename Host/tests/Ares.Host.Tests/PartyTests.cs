@@ -122,6 +122,37 @@ public sealed class PartyTests : IAsyncLifetime
         Assert.Equal(member.UserId, leave.GetProperty("partyLeaderTenancyUserId").GetInt64());
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task A_player_who_signs_in_again_has_left_the_party_and_either_side_can_invite_the_other(bool leaderReturns, bool returningInvites)
+    {
+        (Account member, string memberBearer, string partyId) = await InvitedMember();
+        await _host.Post("/v1/shared/social/party/v2/join", new { party_id = partyId }, memberBearer);
+        (long UserId, string? Bearer) returning = leaderReturns ? (TestDatabase.UserId, null) : (member.UserId, memberBearer);
+        (long UserId, string? Bearer) staying = leaderReturns ? (member.UserId, memberBearer) : (TestDatabase.UserId, null);
+
+        string newParty = await CreateParty(returning.Bearer);
+        Assert.NotEmpty(SocialHarness.Named(await _host.Received(returning.Bearer), "socialPartyArrangeNotification"));
+        PartyRoster left = _host.Players.Find(staying.UserId)!.Party.Roster!;
+        JsonElement leave = Assert.Single(SocialHarness.Named(await _host.Received(staying.Bearer), "partyPlayerLeaveNotification"));
+        ((long UserId, string? Bearer) inviter, (long UserId, string? Bearer) invitee) = returningInvites ? (returning, staying) : (staying, returning);
+        string joinedParty = returningInvites ? newParty : partyId;
+        await _host.Post("/v1/shared/social/party/invite", new { target_tenancy_user_id = invitee.UserId }, inviter.Bearer);
+        JsonElement[] invitations = SocialHarness.Named(await _host.Received(invitee.Bearer), "socialPartyInvitationNotification");
+        HttpResponseMessage joined = await _host.Post("/v1/shared/social/party/v2/join", new { party_id = joinedParty }, invitee.Bearer);
+
+        Assert.NotEqual(partyId, newParty);
+        Assert.Equal((partyId, staying.UserId), (left.PartyId, left.Leader));
+        Assert.Equal([staying.UserId], left.Members.Select(item => item.UserId));
+        Assert.Equal(returning.UserId, leave.GetProperty("leavingTenancyUserId").GetInt64());
+        Assert.Equal(joinedParty, invitations[^1].GetProperty("partyId").GetString());
+        Assert.Equal(HttpStatusCode.OK, joined.StatusCode);
+        Assert.Equal([inviter.UserId, invitee.UserId], _host.Players.Find(inviter.UserId)!.Party.Roster!.Members.Select(item => item.UserId));
+    }
+
     [Fact]
     public async Task After_a_Host_restart_party_get_replaces_the_stale_party()
     {

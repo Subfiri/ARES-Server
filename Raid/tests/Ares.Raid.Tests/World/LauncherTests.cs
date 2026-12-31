@@ -121,6 +121,39 @@ public sealed class LauncherTests
         Assert.True(session.Raid.Arcs.IsWreck(arc));
     }
 
+    [Theory]
+    [InlineData(Hullcracker, "_IncendiaryRounds")]
+    [InlineData(Hullcracker, "_IncendiaryRounds_MagReload")]
+    [InlineData(Rascal, "_IncendiaryRounds")]
+    [InlineData(Rascal, "_HighVelocity_IncendiaryRounds")]
+    [InlineData(Rascal, "_SprintShooting_IncendiaryRounds")]
+    [InlineData(Rascal, "_HighVelocity_SprintShooting_IncendiaryRounds")]
+    public void An_incendiary_round_leaves_a_fire_where_it_explodes(string launcher, string upgrades)
+    {
+        Assert.SkipWhen(TestGameData.Data.Items.GroundFiresByClass.Count == 0, "The game data was extracted before it held the fires on the ground.");
+        ScriptedPlayer session = RaiderFireTests.OnFloor(null, out double at);
+        Vector3D muzzle = High(session);
+        ScriptedPlayer victim = new(session, 43);
+        victim.Possess();
+        victim.Settle(30, at, new Vector3D(muzzle.X + 500, muzzle.Y + 5000, muzzle.Z - 100));
+        WorldArc arc = session.Raid.Arcs.Spawn(Arcs.Rocketeer, muzzle with { X = muzzle.X + 3000 }, default)!;
+
+        Land(session, Shot(launcher), muzzle);
+        Assert.Empty(session.Raid.Arcs.Fires);
+
+        FiredShot shot = Shot(launcher + upgrades);
+        Land(session, shot, muzzle);
+        WorldFirePatch fire = Assert.IsType<WorldFirePatch>(Assert.Single(session.Raid.Arcs.Fires));
+        Assert.Equal(shot.Stats.Firearm.Projectile!.ImpactItem, fire.Definition.FireClass);
+        Assert.Equal((session.Member.Id, launcher + upgrades), (fire.Raider!.By.Id, fire.Raider.Item));
+        Assert.InRange(Math.Abs(fire.Location.X - session.Raid.Arcs.Pose(arc).Location.X), 0, 1500);
+
+        // None where a dud hits a raider.
+        Land(session, shot, muzzle with { Y = muzzle.Y + 5000 });
+        Assert.Contains(session.Raid.Rounds.Events, line => line.Contains("player 0x", StringComparison.Ordinal));
+        Assert.Single(session.Raid.Arcs.Fires);
+    }
+
     [Fact]
     public void A_round_is_a_dud_on_a_player_and_passes_the_shooter()
     {

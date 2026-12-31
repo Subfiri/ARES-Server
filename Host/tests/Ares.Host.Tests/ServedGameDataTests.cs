@@ -23,22 +23,26 @@ public sealed class ServedGameDataTests
             CostPackage = new OfferCostPackage([new OfferCostItem(TestCatalog.Data.Names.Coins.AssetId, pair.Second, 1.0)]),
             Cost = new ItemAmountsOfferCost([new ItemAssetAmount(TestCatalog.Data.Names.Coins.AssetId, pair.Second)]),
         });
-        GameDataResponse expected = BackendContent.GameData([.. ShippedContent.Value.Quests.Select(quest => quest.Description)], [.. ShippedContent.Value.TraderOffers, .. ShippedContent.Value.WorkshopOffers, .. ShippedContent.Value.Scrappy.Offers,
-                .. ShippedContent.Value.FieldCrafting.Recipes, .. ShippedContent.Value.FieldCrafting.Salvages, .. catalog.EnvoyOffers(DateTimeOffset.UnixEpoch)],
+        GameDataResponse expected = BackendContent.GameData([.. ShippedContent.Value.Quests.Concat(ShippedContent.Value.Feats.All).Concat(ShippedContent.Value.Projects.Quests).Select(quest => quest.Description)], [.. ShippedContent.Value.TraderOffers, .. ShippedContent.Value.WorkshopOffers, .. ShippedContent.Value.SkinOffers, .. ShippedContent.Value.Scrappy.Offers,
+                .. ShippedContent.Value.FieldCrafting.Recipes, .. ShippedContent.Value.FieldCrafting.Salvages, .. ShippedContent.Value.OutpostOffers, ShippedContent.Value.Outpost.MoveIn, .. catalog.EnvoyOffers(DateTimeOffset.UnixEpoch)],
             ShippedContent.Value.ItemDefinitions(TestCatalog.Data).All.Select(definition =>
                 upgrades.TryGetValue(definition.GameAssetId, out ItemUpgradeDescription? upgrade) ? definition with { Upgrade = upgrade } : definition)
-            .Concat(CosmeticDescriptions.Of(TestCatalog.Data.Cosmetics)).Concat(EmoteDescriptions.Of(TestCatalog.Data.Emotes)).Concat(ShippedContent.Value.UnlockItems).Concat(ShippedContent.Value.RecipeUnlocks)
-            .Concat(ShippedContent.Value.Workshop.Definitions).Concat(ShippedContent.Value.Scrappy.Definitions).Concat(catalog.Skills.Descriptions),
-            new LevelTracks(ShippedContent.Value.Experience.Levels, TestCatalog.Data.Experience.ItemAssetId, catalog.Skills.LevelReward), catalog.Skills.Tree.Table);
+            .Concat(CosmeticDescriptions.Of(TestCatalog.Data.Cosmetics)).Concat(EmoteDescriptions.Of(TestCatalog.Data.Emotes)).Concat(ShippedContent.Value.UnlockItems).Concat(ShippedContent.Value.RecipeUnlocks).Concat(ShippedContent.Value.RewardPasses.Items)
+            .Concat(ShippedContent.Value.Workshop.Definitions).Concat(ShippedContent.Value.Scrappy.Definitions).Concat(ShippedContent.Value.Outpost.Definitions).Concat(catalog.Skills.Descriptions),
+            new LevelTracks(ShippedContent.Value.Experience.Levels, TestCatalog.Data.Experience.ItemAssetId, catalog.Skills.LevelReward, ShippedContent.Value.Outpost), catalog.Skills.Tree.Table, ShippedContent.Value.Codex.Table, catalog.RewardPassBook.Table,
+            new ProjectTable([.. ShippedContent.Value.Projects.All.Select(project => project.Description)]));
         ItemDefinition zipline = TestCatalog.Data.Names.Zipline;
         GameDataResponse served = catalog.GameData(DateTimeOffset.UnixEpoch);
 
-        // Every_upgrade_and_repair_is_served_with_its_price covers the workshop's part of each item.
+        // Every_upgrade_and_repair_is_served_with_its_price covers the workshop's part of each item, and the test after it the base.
+        IReadOnlyDictionary<long, ItemDescription> own = ShippedContent.Value.ItemDefinitions(TestCatalog.Data).ByAsset;
         Assert.Equal(Json(expected), Json(served with
         {
             ItemDescriptions = new ItemDescriptionTable([
                 .. served.ItemDescriptions.ItemDescriptions.Select(item => item with
                 {
+                    BaseGameAssetId = own.TryGetValue(item.GameAssetId, out ItemDescription? definition) ? definition.BaseGameAssetId : item.BaseGameAssetId,
+                    QualityLevel = own.ContainsKey(item.GameAssetId) ? definition!.QualityLevel : item.QualityLevel,
                     Upgrade = ShippedContent.Value.ItemUpgrades.ContainsKey(item.GameAssetId) ? null : item.Upgrade,
                     Upgrades = null,
                     Repair = null,
@@ -70,6 +74,26 @@ public sealed class ServedGameDataTests
             Assert.Equal(row.Durability, repair.DurabilityReward);
             Assert.Equal(row.Cost, Prices(repair.CostPackage));
         });
+    }
+
+    /// <summary>The client shows an amplified weapon under the name of its base, for example Kettle for an Amplified Kettle.</summary>
+    [RealDataFact]
+    public void The_base_of_every_upgraded_weapon_is_its_level_one()
+    {
+        Dictionary<long, ItemDescription> served = TestCatalog.Real.GameData(DateTimeOffset.UnixEpoch).ItemDescriptions.ItemDescriptions.ToDictionary(item => item.GameAssetId);
+        ItemDescription kettle = Of("DA_Item_AssaultRifle_Pneumatic_01_AntiShield_FullAuto");
+        Assert.Equal((209734646, 6), (kettle.BaseGameAssetId, kettle.QualityLevel));
+        Assert.Equal(5, Of("DA_Item_AssaultRifle_Pneumatic_01_AntiShield").QualityLevel);
+        Assert.Equal(0, served[209734646].QualityLevel);
+
+        long[] chain = [.. ShippedContent.Value.ItemUpgrades.Values.SelectMany(row => row.Upgrades.Select(upgrade => upgrade.NextItemGameAssetId).Prepend(row.GameAssetId)).Distinct()];
+        Assert.All(chain, item => Assert.Equal(served[item].BaseGameAssetId, served[served[item].BaseGameAssetId].BaseGameAssetId));
+        Assert.All(ShippedContent.Value.ItemUpgrades.Values.SelectMany(row => row.Upgrades.Select(upgrade => (row.GameAssetId, upgrade.NextItemGameAssetId))), step =>
+            Assert.Equal((served[step.GameAssetId].BaseGameAssetId, served[step.GameAssetId].QualityLevel + 1),
+                (served[step.NextItemGameAssetId].BaseGameAssetId, served[step.NextItemGameAssetId].QualityLevel)));
+        return;
+
+        ItemDescription Of(string name) => served[TestCatalog.Real.AssetId(name)];
     }
 
     [RealDataFact]

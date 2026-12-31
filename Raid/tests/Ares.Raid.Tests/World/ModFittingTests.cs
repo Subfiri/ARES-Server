@@ -77,7 +77,7 @@ public sealed class ModFittingTests
         Assert.All(TestGameData.Items.Firearms, gun =>
         {
             long[] assets = [TestGameData.Items.AssetIds[gun.Key], .. TestGameData.Items.Carried[gun.Key].QualityAssetIds];
-            Assert.All(assets, asset => Assert.Equal(gun.Value.ModSlots, (definitions.ByAsset[asset].SlotConfig as StructuralItemSlots)?.SlotAssetIds ?? []));
+            Assert.All(assets, asset => Assert.Equal(gun.Value.ModSlots, definitions.ModSlots(asset)));
         });
         Assert.All(TestGameData.Items.Firearms.Values.SelectMany(gun => gun.ModSlots).Distinct(), slot => Assert.Equal(
             TestGameData.Items.WeaponMods.Where(mod => mod.Value.ModSlot == slot).Select(mod => (int)mod.Key).Order(),

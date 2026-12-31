@@ -46,6 +46,8 @@ internal sealed class InventoryProjection
                 .ToDictionary(branch => branch, branch => catalog.Branch(branch) is { } location ? Contents(location.Area) : []))
         {
             Mods = WeaponMods(),
+            Skins = Enum.GetValues<InventoryArea>().SelectMany(area => InventoryAreas.Items(inventory, area)).Select(item => (item.InstanceId, Skin: WornSkin(catalog, item)))
+                .Where(worn => worn.Skin is not null).ToDictionary(worn => worn.InstanceId, worn => worn.Skin!, StringComparer.Ordinal),
         };
         LoadoutTree tree = LoadoutTree.Build(catalog.Items, contents, Structure);
         items.AddRange(tree.Items);
@@ -104,8 +106,13 @@ internal sealed class InventoryProjection
         items.AddRange(Cosmetics.Items);
         ItemSkins = new ItemSkinBranches(catalog.ItemSkins, inventory.ItemSkins, inventory.EquippedItemSkins, Structure);
         items.AddRange(ItemSkins.Items);
-        Workshop = new WorkshopBranch(catalog.Workshop, userId, inventory.Workshop, Structure);
+        Workshop = new WorkshopBranch(catalog.Workshop, userId, inventory.Workshop, inventory.Outpost is not null, Structure);
         items.AddRange(Workshop.Items);
+        Outpost = new OutpostBranch(catalog.Outpost, userId, inventory.Outpost, Structure);
+        items.AddRange(Outpost.Items);
+        // Everybody has who sells the move into the Outpost, moved in or not.
+        long seller = catalog.Outpost.MoveIn.OwnerGameAssetId;
+        items.Add(new InventoryItem(UnlockInstanceId(userId, seller), seller, 1, [], OwnedItem.FullDurability, OwnedItem.FullDurability, "", UnlockETag, 0));
         // Scrappy sits at the top level too, outside the workshop's slots; his version names the level.
         if (inventory.Scrappy is { } scrappy)
         {
@@ -128,23 +135,20 @@ internal sealed class InventoryProjection
         IReadOnlyDictionary<string, IReadOnlyList<InventoryItem?>> WeaponMods() => Enum.GetValues<InventoryArea>()
             .SelectMany(area => InventoryAreas.Items(inventory, area)).Where(weapon => weapon.Mods is [_, ..])
             .ToDictionary(weapon => weapon.InstanceId, IReadOnlyList<InventoryItem?> (weapon) =>
-                [.. ((StructuralItemSlots)catalog.ByAsset[catalog.AssetId(weapon.Type)].SlotConfig!).SlotAssetIds.Select((_, index) => InstalledMod(weapon, index))],
+                [.. catalog.Items.ModSlots(catalog.AssetId(weapon.Type)).Select((_, index) => InstalledMod(weapon, index))],
                 StringComparer.Ordinal);
 
         InventoryItem? InstalledMod(OwnedItem weapon, int index) =>
             weapon.Mods?.FirstOrDefault(mod => mod.Slot == index) is { } installed ? Item(catalog, installed) : null;
 
-        // Registers the position and allowed mods of each of a weapon's mod slots, so a move can target them.
+        // Registers the position and allowed mods of each of a weapon's mod slots, so a move can target them. Its skin slot is
+        // none of them: only buying a skin for it fills it.
         void RegisterModSlots(OwnedItem weapon, InventoryArea area)
         {
-            if (catalog.ByAsset[catalog.AssetId(weapon.Type)].SlotConfig is not StructuralItemSlots slots)
+            IReadOnlyList<long> slots = catalog.Items.ModSlots(catalog.AssetId(weapon.Type));
+            for (int index = 0; index < slots.Count; index++)
             {
-                return;
-            }
-
-            for (int index = 0; index < slots.SlotAssetIds.Count; index++)
-            {
-                if (catalog.ByAsset[slots.SlotAssetIds[index]].SlotConfig is not SingleItemSlot single)
+                if (catalog.ByAsset[slots[index]].SlotConfig is not SingleItemSlot single)
                 {
                     continue;
                 }
@@ -155,17 +159,15 @@ internal sealed class InventoryProjection
             }
         }
 
-        // A stash weapon's mod-slot node, holding its installed mod when it has one.
-        string StashModSlot(OwnedItem weapon, long slotAsset, int index)
+        // The node of a stash weapon's mod slot or skin slot, with what sits in it.
+        string StashItemSlot(OwnedItem weapon, long slotAsset, int index, InventoryItem? held)
         {
-            List<string> modChildren = [];
-            if (InstalledMod(weapon, index) is { } mod)
+            if (held is not null)
             {
-                items.Add(mod);
-                modChildren.Add(mod.InstanceId);
+                items.Add(held);
             }
 
-            InventoryItem node = Structure(slotAsset, "items/" + weapon.InstanceId + "/" + index.ToString(CultureInfo.InvariantCulture), modChildren.AsReadOnly());
+            InventoryItem node = Structure(slotAsset, "items/" + weapon.InstanceId + "/" + index.ToString(CultureInfo.InvariantCulture), held is null ? [] : [held.InstanceId]);
             items.Add(node);
             return node.InstanceId;
         }
@@ -209,10 +211,14 @@ internal sealed class InventoryProjection
                         }
 
                         // The menu shows a weapon's mod slots only from these child nodes; an installed mod rides in its slot.
-                        List<string> modSlots = catalog.ByAsset[itemAsset].SlotConfig is StructuralItemSlots weaponSlots
-                            ? [.. weaponSlots.SlotAssetIds.Select((slot, index) => StashModSlot(owned, slot, index))]
-                            : [];
-                        items.Add(Item(catalog, owned) with { Slots = modSlots.AsReadOnly() });
+                        IReadOnlyList<long> modSlots = catalog.Items.ModSlots(itemAsset);
+                        List<string> itemSlots = [.. modSlots.Select((slot, index) => StashItemSlot(owned, slot, index, InstalledMod(owned, index)))];
+                        if (catalog.Items.SkinSlot(itemAsset) is { } skinSlot)
+                        {
+                            itemSlots.Add(StashItemSlot(owned, skinSlot, modSlots.Count, WornSkin(catalog, owned)));
+                        }
+
+                        items.Add(Item(catalog, owned) with { Slots = itemSlots.AsReadOnly() });
                         children.Add(owned.InstanceId);
                     }
 
@@ -243,6 +249,9 @@ internal sealed class InventoryProjection
 
     /// <summary>The workshop branch, which holds no owned item stacks.</summary>
     internal WorkshopBranch Workshop { get; }
+
+    /// <summary>The Outpost, which holds no owned item stacks.</summary>
+    internal OutpostBranch Outpost { get; }
 
     internal InventorySnapshot Snapshot { get; }
     internal static InventoryProjection Create(InventoryCatalog catalog, long userId, PlayerInventory inventory)
@@ -320,6 +329,13 @@ internal sealed class InventoryProjection
             throw new InvalidDataException("Invalid workshop");
         }
 
+        if (inventory.Outpost is { } outpost && (outpost.Rooms < 1 || outpost.Pieces.DistinctBy(piece => piece.InstanceId).Count() != outpost.Pieces.Count
+            || outpost.Places.DistinctBy(place => place.InstanceId).Count() != outpost.Places.Count || outpost.Places.DistinctBy(place => (place.HolderId, place.Slot)).Count() != outpost.Places.Count
+            || outpost.Places.Any(place => outpost.Piece(place.HolderId) is null)))
+        {
+            throw new InvalidDataException("Invalid Outpost");
+        }
+
         if (inventory.Scrappy is { } scrappy && (!catalog.Scrappy.Levels.Contains(scrappy.Level)
             || scrappy.Finds.Any(find => find is not { Rounds: > 0, FoundAt: >= 0 } || !catalog.Scrappy.IsFind(find.OfferId))
             || scrappy.Finds.DistinctBy(find => find.OfferId).Count() != scrappy.Finds.Count
@@ -345,11 +361,27 @@ internal sealed class InventoryProjection
         }
 
         // Quests and goals the content no longer has are left out when they are shown, not refused here.
-        if (inventory.Quests.DistinctBy(quest => quest.QuestId).Count() != inventory.Quests.Count
-            || inventory.Quests.Any(quest => quest.State is not (QuestStatuses.Accepted or QuestStatuses.Completed)
-                || quest.Goals.Any(goal => goal.Amount < 0) || quest.Goals.DistinctBy(goal => goal.GoalId).Count() != quest.Goals.Count))
+        if (!ValidQuests(inventory.Quests))
         {
             throw new InvalidDataException("Invalid quests");
+        }
+
+        if (inventory.Feats is { } feats && (feats is not { DayEnds: >= 0, WeekEnds: >= 0, Rerolls: >= 0 }
+            || !ValidQuests(feats.Daily) || !ValidQuests(feats.Milestones)))
+        {
+            throw new InvalidDataException("Invalid feats");
+        }
+
+        if (inventory.RewardPasses is { } passes && passes.Claimed.Distinct().Count() != passes.Claimed.Count)
+        {
+            throw new InvalidDataException("Invalid Reward Passes");
+        }
+
+        if (inventory.Projects is { } projects && (!ValidQuests(projects.Quests) || projects.Projects.DistinctBy(project => project.ProjectId).Count() != projects.Projects.Count
+            || projects.Projects.Any(project => project.Goals.Any(goal => goal.Amount <= 0) || project.Goals.DistinctBy(goal => goal.GoalId).Count() != project.Goals.Count
+                || project.Steps.Distinct().Count() != project.Steps.Count)))
+        {
+            throw new InvalidDataException("Invalid projects");
         }
 
         // Ranks the tree no longer has are dropped when the inventory is opened for the player, not refused here.
@@ -395,7 +427,7 @@ internal sealed class InventoryProjection
                 }
 
                 // Installed mods: one per mod slot, an item the slot allows, with a unique identity.
-                IReadOnlyList<long> modSlots = definition.SlotConfig is StructuralItemSlots weaponSlots ? weaponSlots.SlotAssetIds : [];
+                IReadOnlyList<long> modSlots = catalog.Items.ModSlots(definition.GameAssetId);
                 HashSet<int> occupied = [];
                 foreach (OwnedItem mod in item.Mods ?? [])
                 {
@@ -407,11 +439,24 @@ internal sealed class InventoryProjection
                         throw new InvalidDataException("Invalid installed weapon mod");
                     }
                 }
+
+                // Which skins an item can wear follows from the game data, which may lose one; then it is not shown (WornSkin).
+                if (item.Skin is { } skin && (skin is not { AssetId: not 0, ETag.Length: <= 128, UpdatedAt: >= 0 }
+                        || !Guid.TryParseExact(skin.InstanceId, "D", out _) || !ids.Add(skin.InstanceId)))
+                {
+                    throw new InvalidDataException("Invalid item skin");
+                }
             }
         }
 
         return inventory;
     }
+
+    // Whether saved quests are all accepted or completed, each there once, with goals that can be shown.
+    private static bool ValidQuests(IReadOnlyList<PlayerQuestState> quests) =>
+        quests.DistinctBy(quest => quest.QuestId).Count() == quests.Count
+        && quests.All(quest => quest.State is QuestStatuses.Accepted or QuestStatuses.Completed
+            && quest.Goals.All(goal => goal.Amount >= 0) && quest.Goals.DistinctBy(goal => goal.GoalId).Count() == quest.Goals.Count);
 
     // Whether an owned item, installed or not, is well formed by itself.
     private static bool ValidItem(OwnedItem? item) =>
@@ -421,6 +466,12 @@ internal sealed class InventoryProjection
 
     private static InventoryItem Item(InventoryCatalog catalog, OwnedItem owned) => new(owned.InstanceId, catalog.AssetId(owned.Type), owned.Quantity, [],
         owned.Durability, owned.MaxDurability, "", owned.ETag, owned.UpdatedAt);
+
+    // The skin an item wears as its slot holds it; null without one, and for one its slot does not allow.
+    private static InventoryItem? WornSkin(InventoryCatalog catalog, OwnedItem item) =>
+        item.Skin is { } skin && catalog.Items.Skins.Allows(catalog.AssetId(item.Type), skin.AssetId)
+            ? new InventoryItem(skin.InstanceId, skin.AssetId, 1, [], OwnedItem.FullDurability, OwnedItem.FullDurability, "", skin.ETag, skin.UpdatedAt)
+            : null;
 
     /// <summary>The instance id of the player's unlock item <paramref name="assetId"/>.</summary>
     private static string UnlockInstanceId(long userId, long assetId) => StructuralId(userId, "unlocks/" + assetId.ToString(CultureInfo.InvariantCulture));

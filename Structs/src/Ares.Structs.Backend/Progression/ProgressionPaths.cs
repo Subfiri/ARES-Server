@@ -63,7 +63,10 @@ public static class ProgressionPaths
     /// <summary><c>POST</c>; body <see cref="QuestRequest"/>, reply <see cref="ReconcileResponse"/>. The path is assumed after <see cref="AcceptQuest"/>.</summary>
     public const string CompleteQuest = "/v1/pioneer/quests/complete";
 
-    /// <summary><c>GET</c>; reply format not decoded yet.</summary>
+    /// <summary><c>POST</c>; body <see cref="RerollQuestRequest"/>, reply <see cref="RerollQuestResponse"/>. The path is assumed after <see cref="AcceptQuest"/>.</summary>
+    public const string RerollQuest = "/v1/pioneer/quests/reroll";
+
+    /// <summary><c>GET</c>; reply <see cref="Progression.QuestRerollCost"/>.</summary>
     public const string QuestRerollCost = "/v1/pioneer/quests/reroll-cost";
 
     /// <summary><c>GET</c>; reply <see cref="CodexEntriesResponse"/>.</summary>
@@ -71,6 +74,15 @@ public static class ProgressionPaths
 
     /// <summary><c>POST</c>; reply <see cref="ProjectsResponse"/>.</summary>
     public const string Projects = "/v1/pioneer/projects/list";
+
+    /// <summary><c>POST</c> <see cref="ProjectRequest"/>; reply <see cref="ProjectChangeResponse"/>.</summary>
+    public const string StartProject = "/v1/pioneer/projects/start";
+
+    /// <summary><c>POST</c> <see cref="ProjectRequest"/>; reply <see cref="ProjectChangeResponse"/>.</summary>
+    public const string CommitProjectItems = "/v1/pioneer/projects/commit-items";
+
+    /// <summary><c>POST</c> <see cref="ProjectRequest"/>; reply <see cref="ProjectChangeResponse"/>.</summary>
+    public const string CompleteProjectStep = "/v1/pioneer/projects/complete-step";
 
     /// <summary><c>GET</c>; reply <see cref="LevelsResponse"/>.</summary>
     public const string Levels = "/v1/pioneer/levels/list";
@@ -84,7 +96,7 @@ public static class ProgressionPaths
     /// <summary><c>GET</c>; reply format not decoded yet.</summary>
     public const string MicrosoftStoreAccessToken = "/v1/pioneer/store/get-microsoft-store-access-token";
 
-    /// <summary><c>GET</c>; reply format not decoded yet.</summary>
+    /// <summary><c>GET</c>; reply <see cref="BattlePassesResponse"/>.</summary>
     public const string BattlePasses = "/v1/pioneer/battlepass/list-battlepasses";
 
     /// <summary><c>POST</c>; reply <see cref="BattlePassReconcileResponse"/>.</summary>
@@ -92,6 +104,9 @@ public static class ProgressionPaths
 
     /// <summary><c>POST</c>; reply <see cref="BattlePassReconcileResponse"/>.</summary>
     public const string AutoClaimBattlePass = "/v1/pioneer/battlepass/autoclaim";
+
+    /// <summary><c>POST</c>; body <see cref="SetActiveBattlePassRequest"/>, reply <see cref="BattlePassReconcileResponse"/>.</summary>
+    public const string SetActiveBattlePass = "/v1/pioneer/battlepass/set-active";
 
     /// <summary><c>GET</c>; reply format not decoded yet.</summary>
     public const string Expeditions = "/v1/pioneer/expeditions";
@@ -123,6 +138,12 @@ public static class ProgressionPaths
     /// <summary><c>GET</c>; reply format not decoded yet.</summary>
     public const string CommunityEvent = "/v1/pioneer/community-event";
 
-    /// <summary><c>POST</c>; reply format not decoded yet.</summary>
+    /// <summary><c>POST</c> <see cref="PlayerStatsRequest"/>; reply <see cref="PlayerStatsResponse"/>.</summary>
     public const string PlayerStats = "/v1/pioneer/stats/player-v2";
+
+    /// <summary>
+    /// <c>GET</c> with the query <c>pageSize</c>, <c>roundsSince</c> (a time, whose format is not decoded yet) and from the second
+    /// page on <c>pageToken</c>; reply <see cref="RoundStatsResponse"/>.
+    /// </summary>
+    public const string RoundStats = "/v1/pioneer/stats/rounds-v2";
 }

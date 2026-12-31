@@ -134,6 +134,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         _popupsSent = member.Experience.PopupsEnd;
         _healingCloudSequence = member.RevivalCloud?.EffectSequence ?? 0;
         member.Weapons.DefibTargetVitals = item => DefibTarget(item)?.Healing.Vitals ?? new RaiderVitals(1, 1, false, 0, 0, false, false);
+        member.Weapons.OtherVitals = (item, character) => HealTarget(item, character)?.ItemVitals();
     }
 
     /// <summary>Latest client input frame read; input ahead of the raid's clock is not (<see cref="InputPace"/>).</summary>
@@ -230,6 +231,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
     private void ServiceContent(ChannelIo io, double now)
     {
         ServiceAppearance(io.Sender);
+        ServiceLevelCopies(io.Sender, now);
         if (Phase != DeliveryPhase.Possessed)
         {
             // Map actors (doors, loot, other players...) replicate while the client loads,
@@ -306,6 +308,8 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
     /// <inheritdoc />
     public void ActorChannelFailed(int channel)
     {
+        _areaNotFound |= channel == ChannelLayout.PlayableArea;
+
         // The family whose channel it is takes it.
         _ = _families.All.Any(family => family.ChannelFailed(this, channel));
     }
@@ -394,6 +398,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         }
 
         CommitFieldWork(now);
+        CommitAmbush();
         if (_cancelledUse is { } cancelled)
         {
             _member.Weapons.CancelUse(cancelled);
@@ -455,7 +460,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
                 }
                 else
                 {
-                    _member.Healing.Complete(use, _raid.WorldSeconds(now), DateTime.UtcNow);
+                    Heal(use, now);
                 }
             }
 
@@ -587,10 +592,10 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
 
     // Keeps the reservation valid while the end of round drains. Only a departure with an extraction point or the
     // character's death (a surrender kills it), followed by connection removal, takes the player out of the raid; a dead
-    // character stays as the player's body.
+    // character stays as the player's body. Nobody comes back to an onboarding raid: it starts over instead.
     private void LeaveOnceOver()
     {
-        if (_member.Departed || _member.Vitals.IsDead)
+        if (_member.Departed || _member.Vitals.IsDead || _raid.IsOnboarding)
         {
             _member.Leave();
         }

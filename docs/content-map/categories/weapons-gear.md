@@ -168,18 +168,18 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | --- | --- | --- |
 | <a id="content-root-3-0-8-0"></a>Hullcracker | Working | Draws, aims, fires rounds that explode and reloads. It destroys turrets. Its rounds hurt the legs and every other part of walking ARCs such as the Matriarch. That their explosions show is fixed for hits up to 50 meters away, not yet shown in a live run. |
 | <a id="content-root-3-0-8-1"></a>Amplified Hullcracker | Present | Draws, aims, fires and reloads like the Hullcracker, with its own changes; not yet shown in a live run. |
-| <a id="content-root-3-0-8-2"></a>Amplified Hullcracker (Incendiary Rounds) | Present | Its rounds explode but leave no fire on the ground. |
-| <a id="content-root-3-0-8-3"></a>Amplified Hullcracker (Incendiary Rounds, Mag Reload) | Present | Its rounds explode but leave no fire on the ground. |
+| <a id="content-root-3-0-8-2"></a>Amplified Hullcracker (Incendiary Rounds) | Present | Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run. |
+| <a id="content-root-3-0-8-3"></a>Amplified Hullcracker (Incendiary Rounds, Mag Reload) | Present | Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run. |
 | <a id="content-root-3-0-8-4"></a>Amplified Hullcracker (Mag Reload) | Present | Draws, aims, fires and reloads like the Hullcracker, with its own changes; not yet shown in a live run. |
 | <a id="content-root-3-0-8-5"></a>Rascal | Working | Draws, aims, fires rounds that explode and reloads. It destroys turrets. That its explosions did not show where they hit is fixed for hits up to 50 meters away, not yet shown in a live run. |
 | <a id="content-root-3-0-8-6"></a>Amplified Rascal | Present | Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run. |
 | <a id="content-root-3-0-8-7"></a>Amplified Rascal (High Velocity) | Present | Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run. |
-| <a id="content-root-3-0-8-8"></a>Amplified Rascal (High Velocity, Incendiary Rounds) | Present | Its rounds explode but leave no fire on the ground. |
+| <a id="content-root-3-0-8-8"></a>Amplified Rascal (High Velocity, Incendiary Rounds) | Present | Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run. |
 | <a id="content-root-3-0-8-9"></a>Amplified Rascal (High Velocity, Sprint Shooting) | Present | Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run. |
-| <a id="content-root-3-0-8-10"></a>Amplified Rascal (High Velocity, Sprint Shooting, Incendiary Rounds) | Present | Its rounds explode but leave no fire on the ground. |
-| <a id="content-root-3-0-8-11"></a>Amplified Rascal (Incendiary Rounds) | Present | Its rounds explode but leave no fire on the ground. |
+| <a id="content-root-3-0-8-10"></a>Amplified Rascal (High Velocity, Sprint Shooting, Incendiary Rounds) | Present | Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run. |
+| <a id="content-root-3-0-8-11"></a>Amplified Rascal (Incendiary Rounds) | Present | Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run. |
 | <a id="content-root-3-0-8-12"></a>Amplified Rascal (Sprint Shooting) | Present | Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run. |
-| <a id="content-root-3-0-8-13"></a>Amplified Rascal (Sprint Shooting, Incendiary Rounds) | Present | Its rounds explode but leave no fire on the ground. |
+| <a id="content-root-3-0-8-13"></a>Amplified Rascal (Sprint Shooting, Incendiary Rounds) | Present | Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run. |
 | <a id="content-root-3-0-8-14"></a>Equalizer | Working | Draws, aims, fires its beam and reloads. |
 | <a id="content-root-3-0-8-15"></a>Amplified Equalizer (Anti Weak Point) | Present | Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run. |
 | <a id="content-root-3-0-8-16"></a>Amplified Equalizer (Anti Weak Point, Bigger Mag) | Present | Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run. |
@@ -274,9 +274,9 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-3-2-5-0"></a>Kinetic Converter | Almost complete | Fitted to a weapon in the menu, and its effect counts in raids. Waiting on: [Fitting weapon mods](core-mechanics.md#content-root-0-3-12). |
 | <a id="content-root-3-2-5-1"></a>Lightweight Stock | Almost complete | Fitted to a weapon in the menu, and its effect counts in raids. Waiting on: [Fitting weapon mods](core-mechanics.md#content-root-0-3-12). |
 | <a id="content-root-3-2-5-2"></a>Padded Stock | Almost complete | Fitted to a weapon in the menu, and its effect counts in raids. Waiting on: [Fitting weapon mods](core-mechanics.md#content-root-0-3-12). |
-| <a id="content-root-3-2-5-3"></a>Stable Stock I | Working | Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye, so testing could not confirm it. Waiting on: [Fitting weapon mods](core-mechanics.md#content-root-0-3-12). |
-| <a id="content-root-3-2-5-4"></a>Stable Stock II | Working | Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye, so testing could not confirm it. Waiting on: [Fitting weapon mods](core-mechanics.md#content-root-0-3-12). |
-| <a id="content-root-3-2-5-5"></a>Stable Stock III | Working | Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye, so testing could not confirm it. Waiting on: [Fitting weapon mods](core-mechanics.md#content-root-0-3-12). |
+| <a id="content-root-3-2-5-3"></a>Stable Stock I | Working | Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye; an automated test measures that recoil and spread go away in 80 % of the time, as in the game data. Waiting on: [Fitting weapon mods](core-mechanics.md#content-root-0-3-12). |
+| <a id="content-root-3-2-5-4"></a>Stable Stock II | Working | Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye; an automated test measures that recoil and spread go away in 65 % of the time, as in the game data. Waiting on: [Fitting weapon mods](core-mechanics.md#content-root-0-3-12). |
+| <a id="content-root-3-2-5-5"></a>Stable Stock III | Working | Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye; an automated test measures that recoil and spread go away in half the time, as in the game data. Waiting on: [Fitting weapon mods](core-mechanics.md#content-root-0-3-12). |
 
 <a id="content-root-3-2-6"></a>
 
@@ -331,4 +331,4 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-3-5-0"></a>Raider Tool | Almost complete | Its attacks on ARCs and raiders are in, but not yet shown in a live run. Waiting on: [Melee](core-mechanics.md#content-root-0-3-6). |
+| <a id="content-root-3-5-0"></a>Raider Tool | Almost complete | Its attacks on raiders are in, but not yet shown in a live run. Waiting on: [Melee](core-mechanics.md#content-root-0-3-6). |

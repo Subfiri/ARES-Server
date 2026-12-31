@@ -5,6 +5,24 @@ using Ares.Structs.Game.Collision;
 
 namespace Ares.Raid.World.Sight;
 
+/// <summary>A cloud of smoke, which nothing sees into, out of or through.</summary>
+/// <param name="Middle">Its middle, in world centimetres.</param>
+/// <param name="Radius">Its radius, in centimetres.</param>
+public readonly record struct SmokeBall(Vector3D Middle, double Radius)
+{
+    /// <summary>Whether a line touches it.</summary>
+    /// <param name="from">Where the line starts, in world centimetres.</param>
+    /// <param name="way">The line from there to its end.</param>
+    /// <returns>True when any point of the line is in it.</returns>
+    internal bool Crosses(Double3 from, Double3 way)
+    {
+        Double3 middle = Double3.From(Middle) - from;
+        double squared = Double3.Dot(way, way);
+        double share = squared > 0 ? Math.Clamp(Double3.Dot(middle, way) / squared, 0, 1) : 0;
+        return (middle - (way * share)).Length() < Radius;
+    }
+}
+
 /// <summary>
 /// A spherical volume (such as an active smoke cloud) that completely blocks sight lines crossing, starting inside or ending inside it.
 /// </summary>
@@ -43,14 +61,20 @@ public readonly record struct SightVolume(Vector3D Center, double Radius)
 
 /// <summary>
 /// How clearly an ARC sees along a sight line in one raid: what blocks the AI visibility channel of the map's collision
-/// (walls, rocks, tree trunks) and active smoke volumes hide the far end completely, and bushes and tree canopies
-/// (<see cref="VisibilityBlockerIndex"/>) hide it in proportion to how much of them the line crosses. Read-only, so queries may run on any thread.
+/// (walls, rocks, tree trunks) and smoke hide the far end completely, and bushes and tree canopies (<see cref="VisibilityBlockerIndex"/>)
+/// hide it in proportion to how much of them the line crosses. Read-only, so queries may run on any thread.
 /// </summary>
 /// <param name="collision">The raid's collision; without, nothing blocks.</param>
 /// <param name="blockers">The raid's bushes and canopies; without, nothing conceals.</param>
+/// <param name="smoke">The clouds of smoke now; without, there is none.</param>
 /// <param name="smokeVolumes">Optional snapshot provider for active sight-blocking smoke volumes.</param>
-public sealed class SightLines(CollisionWorld? collision, VisibilityBlockerIndex? blockers, Func<IReadOnlyList<SightVolume>>? smokeVolumes = null)
+public sealed class SightLines(CollisionWorld? collision, VisibilityBlockerIndex? blockers, Func<IReadOnlyList<SmokeBall>>? smoke = null, Func<IReadOnlyList<SightVolume>>? smokeVolumes = null)
 {
+    /// <summary>Creates sight lines with smoke volumes.</summary>
+    public SightLines(CollisionWorld? collision, VisibilityBlockerIndex? blockers, Func<IReadOnlyList<SightVolume>>? smokeVolumes)
+        : this(collision, blockers, null, smokeVolumes)
+    {
+    }
     // The line stops this far short of its end, so the surface the target stands on or touches does not block it.
     private const double EndGap = 5;
 
@@ -82,6 +106,13 @@ public sealed class SightLines(CollisionWorld? collision, VisibilityBlockerIndex
             return 0;
         }
 
+        if (IsInSmoke(Double3.From(eye), new Double3(dx, dy, dz)))
+        {
+            return 0;
+        }
+
         return blockers is null || !(concealmentLength > 0) ? 1 : Math.Max(0, 1 - (blockers.CrossedLength(eye, target) / concealmentLength));
     }
+
+    private bool IsInSmoke(Double3 from, Double3 way) => smoke?.Invoke() is { Count: > 0 } clouds && clouds.Any(cloud => cloud.Crosses(from, way));
 }

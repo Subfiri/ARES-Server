@@ -18,6 +18,38 @@ internal sealed class FrigateDeviceReader(MapRuleSources sources, CookedPackage 
     private readonly SceneResolver _scenes = new ComponentReader(sources.Packages).Scenes;
     private readonly PoweredActors _power = new(sources);
 
+    /// <summary>
+    /// The weak points aboard and the panels they open. A door names the weak points it waits for, a weak point the panel it
+    /// powers; those neither of the two has are the fans'.
+    /// </summary>
+    /// <param name="doors">The doors aboard.</param>
+    /// <exception cref="InvalidDataException">One does not decode as expected, or something waits for a weak point that is not there.</exception>
+    public (IReadOnlyList<FrigateWeakPoint> WeakPoints, IReadOnlyList<FrigatePanel> Panels) ReadWeakPoints(IReadOnlyList<FrigateDoor> doors)
+    {
+        Dictionary<string, string> sealedBy = doors.SelectMany(door => door.WeakPoints.Select(point => (point, door.Door.Actor))).ToDictionary(StringComparer.Ordinal);
+        FrigatePanel[] panels =
+        [
+            .. PlacedActors.Actors(level).Where(actor => PoweredActors.Is(level, actor.Class, M.PanelBlueprints)).OrderBy(actor => actor.Name, StringComparer.Ordinal)
+                .Select(actor => new FrigatePanel(actor.Name, DecimalRounding.Round(DoorPartReader.MoveSeconds(sources, level, actor, M.PanelAnimation)
+                    ?? throw new InvalidDataException($"{level.Name}: {actor.Name} does not move"), DoorReader.SecondsDigits))),
+        ];
+        FrigateWeakPoint[] points = [.. Of(M.WeakPointClass).Select(WeakPoint)];
+        string[] missing = [.. sealedBy.Keys.Except(points.Select(point => point.Actor)), .. panels.Select(panel => panel.Actor).Except(points.Select(point => point.Opens ?? ""))];
+        return missing.Length == 0
+            ? (points, panels)
+            : throw new InvalidDataException($"{level.Name} lacks the weak points for {string.Join(", ", missing)}");
+
+        FrigateWeakPoint WeakPoint(ExportRef point)
+        {
+            string[] opened = [.. Powers(point, M.Power), .. sealedBy.TryGetValue(point.Export.Name, out string? door) ? [door] : (string[])[]];
+            PropertyBag health = sources.Members(Component(point, M.WeakPointHealth), M.MaxHealth, M.TargetsComponent);
+            return opened.Length > 1 || opened.Except(panels.Select(panel => panel.Actor)).Except(sealedBy.Values).Any() || health.Get(M.TargetsComponent, false)
+                ? throw new InvalidDataException($"{point.Path} opens {string.Join(" and ", opened)}, or takes its damage at one of its components")
+                : new FrigateWeakPoint(point.Export.Name, Place(point, M.Root), health.Get<double>(M.MaxHealth), opened.FirstOrDefault(),
+                    sources.Flags(point, [M.HiddenUntilPowered]).GetValueOrDefault(M.HiddenUntilPowered));
+        }
+    }
+
     /// <summary>What has a state aboard the ship whose component <paramref name="attached"/> knows what is attached to it.</summary>
     /// <exception cref="InvalidDataException">The level or something in it does not decode as expected.</exception>
     public FrigateDevices Read(ExportRef attached)

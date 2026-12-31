@@ -207,7 +207,7 @@ internal sealed class PingTargets(RaidWorld raid)
                 : null;
         }
 
-        string classPath = character.Vitals.Status == PlayerStateStatus.Dead ? GameNames.DeadRaiderClass : PlayerClasses.Pawn.Class;
+        string classPath = character.Vitals.Status == PlayerStateStatus.Dead ? GameNames.DeadRaiderClass : raid.State.PawnClass;
         return new PingTarget(classPath, motion.Motion.Position, new Rotator(0, double.RadiansToDegrees(motion.Motion.Yaw ?? 0), 0)) { Player = character.Id };
     }
 

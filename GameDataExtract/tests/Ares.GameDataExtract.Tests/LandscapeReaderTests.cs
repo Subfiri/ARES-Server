@@ -14,7 +14,6 @@ public sealed class LandscapeReaderTests
     private const int Quads = 2;
     private const int Samples = Quads + 1;
 
-    private static readonly PackageObjectIndex s_proxy = PackageObjectIndex.FromScriptPath(LandscapeStreamingProxyMembers.ClassPath);
     private static readonly PackageObjectIndex s_scene = PackageObjectIndex.FromScriptPath(SceneComponentMembers.ClassPath);
     private static readonly PackageObjectIndex s_collision = PackageObjectIndex.FromScriptPath(LandscapeHeightfieldCollisionComponentMembers.ClassPath);
     private static readonly PackageObjectIndex s_physicalMaterial = PackageObjectIndex.FromScriptPath(PhysicalMaterialMembers.ClassPath);
@@ -40,6 +39,17 @@ public sealed class LandscapeReaderTests
         }
 
         Assert.Equal(new Vector3D(1300, 2500, 300 + (HeightAt(1, 2) * 250.0 / 128.0)), tile.SamplePosition(1, 2));
+    }
+
+    /// <summary>A map without streaming cells has its landscape whole, with no proxy to stream it.</summary>
+    [Fact]
+    public void A_landscape_that_is_not_streamed_has_its_own_tiles()
+    {
+        HeightFieldTile streamed = Assert.Single(Read(Cell(Collision(yaw: 0))));
+        HeightFieldTile whole = Assert.Single(Read(Cell(Collision(yaw: 0), owner: LandscapeActorClasses.Landscape)));
+
+        Assert.Equal((streamed.Origin, streamed.SamplePosition(1, 2)), (whole.Origin, whole.SamplePosition(1, 2)));
+        Assert.Throws<InvalidDataException>(() => Read(Cell(Collision(yaw: 0), owner: "/Script/Engine.Actor")));
     }
 
     [Fact]
@@ -84,9 +94,9 @@ public sealed class LandscapeReaderTests
         Assert.Empty(Read(Cell(Collision(yaw: 0, cooked: false))));
     }
 
-    private static CookedPackage Cell(byte[] collision, bool withPhysicalMaterial = false)
+    private static CookedPackage Cell(byte[] collision, bool withPhysicalMaterial = false, string owner = LandscapeActorClasses.StreamingProxy)
     {
-        List<(string Name, PackageObjectIndex Outer, PackageObjectIndex Class, ulong PublicHash, byte[] Payload)> exports = ProxyExports(collision);
+        List<(string Name, PackageObjectIndex Outer, PackageObjectIndex Class, ulong PublicHash, byte[] Payload)> exports = ProxyExports(collision, owner: owner);
         if (withPhysicalMaterial)
         {
             exports.Add(("PM_SaltFlat", PackageObjectIndex.Null, s_physicalMaterial, 0,
@@ -103,11 +113,11 @@ public sealed class LandscapeReaderTests
     }
 
     /// <summary>
-    /// A landscape streaming proxy with its root component and <paramref name="collision"/>: the first three exports of a
+    /// A landscape actor of the class <paramref name="owner"/> with its root component and <paramref name="collision"/>: the first three exports of a
     /// package. Its tile has origin (1200, 2300, <paramref name="height"/>), 100 cm spacing and the heights of <see cref="HeightAt"/>.
     /// </summary>
     internal static List<(string Name, PackageObjectIndex Outer, PackageObjectIndex Class, ulong PublicHash, byte[] Payload)> ProxyExports(
-        byte[] collision, double height = 300)
+        byte[] collision, double height = 300, string owner = LandscapeActorClasses.StreamingProxy)
     {
         byte[] root =
         [
@@ -118,7 +128,7 @@ public sealed class LandscapeReaderTests
         ];
         return
         [
-            ("LandscapeStreamingProxy_0", PackageObjectIndex.Null, s_proxy, 0, []),
+            ("LandscapeStreamingProxy_0", PackageObjectIndex.Null, PackageObjectIndex.FromScriptPath(owner), 0, []),
             ("RootComponent0", PackageObjectIndex.FromExport(0), s_scene, 0, root),
             ("CollisionComponent_0", PackageObjectIndex.FromExport(0), s_collision, 0, collision),
         ];

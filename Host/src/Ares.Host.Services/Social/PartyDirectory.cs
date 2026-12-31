@@ -42,8 +42,9 @@ public sealed class PartyDirectory
     }
 
     /// <summary>
-    /// <c>POST /v1/shared/social/party/v2/create</c>. A player alone in a party gets it reset with the requested settings;
-    /// a player in a party with others keeps it, and the reply is that party.
+    /// <c>POST /v1/shared/social/party/v2/create</c>. The game asks for this when it signs in, and signing out
+    /// leaves the party: a player still in a party with others leaves it for a new one of their own. A player alone in a party
+    /// gets it reset with the requested settings.
     /// </summary>
     public ServiceReply Create(PartyIdentity self, CreatePartyRequest request)
     {
@@ -53,27 +54,19 @@ public sealed class PartyDirectory
         ServiceReply reply;
         lock (_lock)
         {
-            PartyRecord? party = _partyOf.GetValueOrDefault(self.UserId);
-            if (party is { Members.Count: > 1 })
-            {
-                party.Member(self.UserId)!.Refresh(self);
-            }
-            else
-            {
-                party ??= NewPartyLocked(self);
-                PartyMemberState member = party.Member(self.UserId)!;
-                member.Refresh(self);
-                member.CrossplayEnabled = request.CrossplayEnabled ?? true;
-                member.PlatformSessionId = request.PlatformSessionId ?? "";
-                member.Language = request.Language ?? "en";
-                member.Ready = false;
-                member.ReadinessReported = false;
-                party.Attributes.Clear();
-                party.Privacy = PartyPrivacies.InviteOnly;
-                party.InvitePermission = request.InvitePermission ?? InvitePermissions.AnyMember;
-                outbox.Add(self.Notifications, party.Arrange(self.UserId));
-            }
-
+            LeaveSharedLocked(self.UserId, outbox);
+            PartyRecord party = _partyOf.GetValueOrDefault(self.UserId) ?? NewPartyLocked(self);
+            PartyMemberState member = party.Member(self.UserId)!;
+            member.Refresh(self);
+            member.CrossplayEnabled = request.CrossplayEnabled ?? true;
+            member.PlatformSessionId = request.PlatformSessionId ?? "";
+            member.Language = request.Language ?? "en";
+            member.Ready = false;
+            member.ReadinessReported = false;
+            party.Attributes.Clear();
+            party.Privacy = PartyPrivacies.InviteOnly;
+            party.InvitePermission = request.InvitePermission ?? InvitePermissions.AnyMember;
+            outbox.Add(self.Notifications, party.Arrange(self.UserId));
             reply = ServiceReply.Ok(new CreatePartyResponse(party.Snapshot(self.UserId), _maxPartySize));
         }
 
@@ -365,12 +358,7 @@ public sealed class PartyDirectory
         PartyStateResponse state;
         lock (_lock)
         {
-            if (_partyOf.GetValueOrDefault(self.UserId) is { Members.Count: > 1 } party)
-            {
-                RemoveLocked(party, self.UserId, outbox);
-                _log.Write(new JsonObject { ["local_party"] = party.Id, ["left"] = self.UserId });
-            }
-
+            LeaveSharedLocked(self.UserId, outbox);
             state = EnsureLocked(self, outbox).State(self.UserId, _maxPartySize);
         }
 
@@ -461,6 +449,18 @@ public sealed class PartyDirectory
         _partyOf[member.UserId] = party;
         outbox.Changed(member.UserId, party);
         party.NotifyAll(outbox, viewer => party.Arrange(viewer.UserId));
+    }
+
+    // Takes the player out of a party they share with others; they then have none.
+    private void LeaveSharedLocked(long userId, PartyOutbox outbox)
+    {
+        if (_partyOf.GetValueOrDefault(userId) is not { Members.Count: > 1 } party)
+        {
+            return;
+        }
+
+        RemoveLocked(party, userId, outbox);
+        _log.Write(new JsonObject { ["local_party"] = party.Id, ["left"] = userId });
     }
 
     // Takes the member out; revokes invites they sent, the next member leads when the leader leaves, and an empty party is dropped.

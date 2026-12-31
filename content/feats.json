@@ -1,0 +1,518 @@
+{
+  "enabled": true,
+  "resetHour": 0,
+  "weeklyResetDay": "Monday",
+  "rerolls": 3,
+  "currencies": ["DA_Item_Currency_BaseRewardPassPoints", "DA_Item_Currency_MilestonePoints"],
+  "feats": [
+    {
+      "gameAssetId": 134475051,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 183525527,
+      "questObjectiveNodes": [
+        {"gameAssetId": 183525527, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 250, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "3"}, {"name": "Item", "value": "2065297926"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 214045323,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 297733829,
+      "questObjectiveNodes": [
+        {"gameAssetId": 297733829, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 250, "mapIds": [], "parameters": [{"name": "Target", "value": "396135371"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 404803322,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 103169466,
+      "questObjectiveNodes": [
+        {"gameAssetId": 103169466, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Extract", "amount": 1, "mapIds": [], "parameters": []}}
+      ]
+    },
+    {
+      "gameAssetId": 423314253,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 782735822,
+      "questObjectiveNodes": [
+        {"gameAssetId": 782735822, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 250, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "3"}, {"name": "Item", "value": "-989972283"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 514414616,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 746891623,
+      "questObjectiveNodes": [
+        {"gameAssetId": 746891623, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 150, "mapIds": [], "parameters": [{"name": "Target", "value": "672378114"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 548741951,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 631962954,
+      "questObjectiveNodes": [
+        {"gameAssetId": 631962954, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 3, "mapIds": [], "parameters": [{"name": "Target", "value": "396135371"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 585481988,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 854579841,
+      "questObjectiveNodes": [
+        {"gameAssetId": 854579841, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 250, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "3"}, {"name": "Item", "value": "642801527"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 673595622,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 821095921,
+      "questObjectiveNodes": [
+        {"gameAssetId": 821095921, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 300, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 687282873,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 575065407,
+      "questObjectiveNodes": [
+        {"gameAssetId": 575065407, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 3, "mapIds": [], "parameters": [{"name": "Target", "value": "414712737"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 706126182,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 359425050,
+      "questObjectiveNodes": [
+        {"gameAssetId": 359425050, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Interact", "amount": 7, "mapIds": [], "parameters": [{"name": "Target", "value": "-1068378139"}, {"name": "MustBeFirstInteraction", "value": "true"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 836005866,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 216961909,
+      "questObjectiveNodes": [
+        {"gameAssetId": 216961909, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 2, "mapIds": [], "parameters": [{"name": "Target", "value": "-1036297175"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 889789000,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 348470666,
+      "questObjectiveNodes": [
+        {"gameAssetId": 348470666, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 150, "mapIds": [], "parameters": [{"name": "Target", "value": "-1036297175"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 910650791,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Easy"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 15, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 806100770,
+      "questObjectiveNodes": [
+        {"gameAssetId": 806100770, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 2, "mapIds": [], "parameters": [{"name": "Target", "value": "672378114"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 130311121,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 962549660,
+      "questObjectiveNodes": [
+        {"gameAssetId": 962549660, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 1000, "mapIds": [], "parameters": [{"name": "Target", "value": "396135371"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 228013753,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 300574016,
+      "questObjectiveNodes": [
+        {"gameAssetId": 300574016, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Interact", "amount": 30, "mapIds": [], "parameters": [{"name": "Target", "value": "-1068378139"}, {"name": "MustBeFirstInteraction", "value": "true"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 263343661,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 479862422,
+      "questObjectiveNodes": [
+        {"gameAssetId": 479862422, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 800, "mapIds": [], "parameters": [{"name": "Target", "value": "-1036297175"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 275303650,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 628067491,
+      "questObjectiveNodes": [
+        {"gameAssetId": 628067491, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Extract", "amount": 2, "mapIds": [], "parameters": []}}
+      ]
+    },
+    {
+      "gameAssetId": 454563226,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 663259768,
+      "questObjectiveNodes": [
+        {"gameAssetId": 663259768, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 5, "mapIds": [], "parameters": [{"name": "Target", "value": "-1036297175"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 507211838,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 472829944,
+      "questObjectiveNodes": [
+        {"gameAssetId": 472829944, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 600, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "3"}, {"name": "Item", "value": "2065297926"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 624910346,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 351017849,
+      "questObjectiveNodes": [
+        {"gameAssetId": 351017849, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 10, "mapIds": [], "parameters": [{"name": "Target", "value": "414712737"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 781629168,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 413306068,
+      "questObjectiveNodes": [
+        {"gameAssetId": 413306068, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 600, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "3"}, {"name": "Item", "value": "642801527"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 787146537,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 329094800,
+      "questObjectiveNodes": [
+        {"gameAssetId": 329094800, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Interact", "amount": 5, "mapIds": [], "parameters": [{"name": "Target", "value": "1728451559"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 869465499,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 412540046,
+      "questObjectiveNodes": [
+        {"gameAssetId": 412540046, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 7, "mapIds": [], "parameters": [{"name": "Target", "value": "396135371"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 883343469,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 597663301,
+      "questObjectiveNodes": [
+        {"gameAssetId": 597663301, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 1000, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 944118504,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 121453260,
+      "questObjectiveNodes": [
+        {"gameAssetId": 121453260, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 400, "mapIds": [], "parameters": [{"name": "Target", "value": "664422097"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 998102360,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Medium"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 25, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 2, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 456332032,
+      "questObjectiveNodes": [
+        {"gameAssetId": 456332032, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 600, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "3"}, {"name": "Item", "value": "-989972283"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 121317373,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Hard"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 199247986,
+      "questObjectiveNodes": [
+        {"gameAssetId": 199247986, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 400, "mapIds": [], "parameters": [{"name": "Target", "value": "903845622"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 215191236,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Hard"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 623231642,
+      "questObjectiveNodes": [
+        {"gameAssetId": 623231642, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "903845622"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 354096271,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Hard"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 795173174,
+      "questObjectiveNodes": [
+        {"gameAssetId": 795173174, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "-541195755"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 405396006,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Hard"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 629476026,
+      "questObjectiveNodes": [
+        {"gameAssetId": 629476026, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 400, "mapIds": [], "parameters": [{"name": "Target", "value": "2015925366"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 527011308,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Hard"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 595330427,
+      "questObjectiveNodes": [
+        {"gameAssetId": 595330427, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"type": "MultiKill", "amount": 3, "mapIds": [], "parameters": [{"name": "Target", "value": "414712737"}, {"name": "Item", "value": "-1074160440"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 621141089,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Hard"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 593107139,
+      "questObjectiveNodes": [
+        {"gameAssetId": 593107139, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"type": "KillEnemy", "amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "1639912088"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 845565317,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Hard"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 241748594,
+      "questObjectiveNodes": [
+        {"gameAssetId": 241748594, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Damage", "amount": 2500, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": "-1499020574"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 849510744,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Hard"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 207311095,
+      "questObjectiveNodes": [
+        {"gameAssetId": 207311095, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "-1616729167"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 894441269,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Hard"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 246926116,
+      "questObjectiveNodes": [
+        {"gameAssetId": 246926116, "kind": "ATOMIC", "childGameAssetIds": [],"action": {"type": "Damage", "amount": 200, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": "411757406"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 945884303,
+      "ownerGameAssetId": 0,
+      "cadence": "DAILY",
+      "tags": ["Hard"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 336736060,
+      "questObjectiveNodes": [
+        {"gameAssetId": 336736060, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "-1311527696"}]}}
+      ]
+    }
+  ],
+  "milestones": [
+    {
+      "gameAssetId": 806390138,
+      "ownerGameAssetId": 0,
+      "cadence": "WEEKLY",
+      "tags": ["Milestone"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 250, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 966577668,
+      "questObjectiveNodes": [
+        {"gameAssetId": 966577668, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Obtain", "amount": 4, "mapIds": [], "parameters": [{"name": "Item", "value": "1210921538"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 955906488,
+      "ownerGameAssetId": 0,
+      "cadence": "WEEKLY",
+      "tags": ["Milestone"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 250, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 161521916,
+      "questObjectiveNodes": [
+        {"gameAssetId": 161521916, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Obtain", "amount": 8, "mapIds": [], "parameters": [{"name": "Item", "value": "1210921538"}]}}
+      ]
+    },
+    {
+      "gameAssetId": 174909036,
+      "ownerGameAssetId": 0,
+      "cadence": "WEEKLY",
+      "tags": ["Milestone"],
+      "questEdges": [],
+      "acceptRewardPackage": {"rewardedItems": []},
+      "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 250, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+      "rootObjectiveGameAssetId": 395615519,
+      "questObjectiveNodes": [
+        {"gameAssetId": 395615519, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "Obtain", "amount": 12, "mapIds": [], "parameters": [{"name": "Item", "value": "1210921538"}]}}
+      ]
+    }
+  ]
+}

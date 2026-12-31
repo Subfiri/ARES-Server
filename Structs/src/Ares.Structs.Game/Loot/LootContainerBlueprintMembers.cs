@@ -17,8 +17,15 @@ public static class LootContainerBlueprintMembers
     /// <summary>Script class the base Blueprint derives from.</summary>
     public const string ScriptActor = "ASalvageContainerSingle";
 
-    /// <summary>Name prefixes of container Blueprint packages. The card reader is the printer of the Locked Gate's security codes.</summary>
-    public static IReadOnlyList<string> BlueprintPrefixes { get; } = ["BP_SalvageContainer_", "BP_SocketContainer_", "BP_CardReader"];
+    /// <summary>
+    /// Name prefixes of container Blueprint packages. The card reader is the printer of the Locked Gate's security codes; the
+    /// containers of the onboarding raid have names of their own.
+    /// </summary>
+    public static IReadOnlyList<string> BlueprintPrefixes { get; } =
+    [
+        "BP_SalvageContainer_", "BP_SocketContainer_", "BP_CardReader",
+        "BP_DownedRaider_Onboarding", "BP_MedicalBag_Onboarding", "BP_RaiderBackpack_Onboarding", "BP_Shrub_Onboarding", "BP_TutorialContainer_Onboarding",
+    ];
 
     /// <summary>Prefix of the name of a Blueprint's event graph function, before the Blueprint's own name.</summary>
     public const string EventGraphPrefix = "ExecuteUbergraph_";
@@ -162,6 +169,18 @@ public static class LootContainerBlueprintMembers
     /// character is immobilized (forced, a hold, or a continuous interaction).
     /// </summary>
     public const string StandardPreset = "Standard";
+
+    /// <summary>
+    /// The preset whose distances are the interaction's own (<see cref="CustomPromptDistances"/>), whether the character
+    /// is immobilized or not.
+    /// </summary>
+    public const string CustomPreset = "Custom";
+
+    /// <summary>Interaction member: the distances of <see cref="CustomPreset"/>; those of the standard preset where they are not set.</summary>
+    public const string CustomPromptDistances = "CustomPromptDistanceConfig";
+
+    /// <summary>Member of <see cref="CustomPromptDistances"/>: the distance the prompt can be used from.</summary>
+    public const string PromptDistance = "PromptDistance";
 
     /// <summary>The distance config of the standard preset while the character is immobilized.</summary>
     public const string StationaryPreset = "StandardStationary";

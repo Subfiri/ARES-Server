@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { test } from "node:test";
 import {
-    CONFLICTS_LABEL, DATA_LABEL, LIVE_TEST_LABEL, RULES_START, STATUS, WAIVED_LABEL, WORK_LABEL, addedLines, check, connect, findPull, fixedComment, isGameData,
-    labelConflicts, labelsOf, mentionedNumbers, parseDescription, parseNumbers, problemsOf, withoutComments,
+    CONFLICTS_LABEL, DATA_LABEL, LIVE_TEST_LABEL, RULES_START, STATUS, WAIVED_LABEL, WORK_LABEL, check, connect, findPull, fixedComment, isGameData,
+    labelConflicts, labelsOf, parseDescription, parseNumbers, problemsOf, withoutComments,
 } from "./check-pull-request.mjs";
 
 const repository = "owner/ares";
@@ -29,7 +29,7 @@ const code = count => Array.from({ length: count }, (_, i) => `if (door${i}.IsOp
 const data = count => Array.from({ length: count }, (_, i) => `    new("DA_Item_${i}", "/Game/Items/DA_Item_${i}", ${i}),`);
 const small = [file("Raid/src/Doors.cs", code(5))];
 
-const problems = (body, { files = small, hasIssue = false } = {}) => problemsOf({ description: parseDescription(body), files, hasIssue });
+const problems = (body, { files = small } = {}) => problemsOf({ description: parseDescription(body), files });
 
 test("a filled-in description has no problems", () => {
     assert.deepEqual(problems(describe()), []);
@@ -89,30 +89,22 @@ test("boxes count with a capital X, another list sign or a remark, unknown boxes
     assert.deepEqual([...parseDescription("## Seen in the game\n- [x] can’t be seen in the game").seen.ticked], ["can't be seen in the game"]);
 });
 
-test("size counts neither tests nor generated files, and an issue settles it", () => {
-    const large = [file("Raid/src/Doors.cs", code(1001))];
-    assert.match(problems(describe(), { files: large }).join(), /adds 1001 lines/);
-    assert.deepEqual(problems(describe(), { files: large, hasIssue: true }), []);
-    assert.equal(addedLines([file("Raid/tests/Ares.Raid.Tests/DoorTests.cs", code(2000)), file("docs/content-map/README.md", code(2000)), ...small]), 5);
-    assert.deepEqual(problems(describe(), { files: [file("Raid/src/Doors.cs", code(1000))] }), []);
+test("a pull request can be as large as its feature", () => {
+    assert.deepEqual(problems(describe(), { files: [file("Raid/src/Doors.cs", code(5000))] }), []);
 });
 
 test("game data typed out is found, features that name some assets are not", () => {
     const typedOut = file("Structs/src/Ares.Structs.Game/Items.cs", data(40));
     assert.match(problems(describe(), { files: [typedOut] }).join(), /game data typed out/);
     assert.deepEqual(problems(describe(), { files: [typedOut, file("Raid/src/Doors.cs", code(40))] }), []);
+    const uncounted = [file("Raid/tests/Ares.Raid.Tests/DoorTests.cs", code(2000)), file("docs/content-map/README.md", code(2000))];
+    assert.match(problems(describe(), { files: [typedOut, ...uncounted] }).join(), /game data typed out/);
     assert.ok(!isGameData(file("Raid/src/Doors.cs", [...data(10), ...code(10)])));
     assert.ok(!isGameData(file("Raid/src/Doors.cs", data(4))));
     assert.ok(!isGameData(file("Structs/src/Ares.Structs.Game/GameNames.Doors.cs", data(40))));
     assert.ok(!isGameData(file("Structs/src/Ares.Structs.Game/Replication/TypePaths.cs", data(40))));
     assert.ok(!isGameData({ filename: "Raid/src/Huge.cs", additions: 30000 })); // GitHub leaves out very large patches
     assert.ok(!isGameData({ ...file("Raid/src/Doors.cs", data(40)), patch: patchOf(data(40)).replaceAll("\n+", "\n-") }));
-});
-
-test("only numbers of this repository count as issues", () => {
-    const text = `#12, (#13) other/repo#14 &#15; a#16 https://github.com/${repository}/issues/17 https://github.com/other/repo/issues/18 #12 Owner/ARES#19`;
-    assert.deepEqual(mentionedNumbers(text, repository), [12, 13, 17, 19]);
-    assert.equal(mentionedNumbers(Array.from({ length: 500 }, (_, i) => `#${i + 1}`).join(" "), repository).length, 10);
 });
 
 test("comments are removed, also when they never end", () => {
@@ -126,7 +118,6 @@ test("huge hostile descriptions are read quickly", () => {
         const body = piece.repeat(65536 / piece.length);
         problems(body);
         problems(`## Kind\n- [x] fix\n## Seen in the game\n- [x] yes\n## Tests\n${body}`);
-        mentionedNumbers(body, repository);
         isGameData({ filename: "a.cs", additions: 1, patch: `+${body}` });
     }
     assert.ok(performance.now() - start < 5000);
@@ -138,7 +129,7 @@ const allLabels = [
 ];
 
 /** A GitHub that holds one pull request and remembers what was written to it. */
-function fakeGitHub({ pull, comments = [], files = small, issues = {}, refuseDraft = false, failing = () => false, labels = allLabels }) {
+function fakeGitHub({ pull, comments = [], files = small, refuseDraft = false, failing = () => false, labels = allLabels }) {
     const state = {
         pull: {
             number: 7, node_id: "PR_7", state: "open", draft: false, created_at: "2027-01-05T10:00:00Z", user: { login: "someone" }, title: "", labels: [],
@@ -168,9 +159,7 @@ function fakeGitHub({ pull, comments = [], files = small, issues = {}, refuseDra
             if (runsOf) return { workflow_runs: state.runs.filter(run => run.file === runsOf[1] && run.head_sha === runsOf[2]).reverse() };
             const jobsOf = /\/actions\/runs\/(\d+)\/jobs\?/.exec(path);
             if (jobsOf) return { jobs: state.runs.find(run => run.id === Number(jobsOf[1])).jobs };
-            const found = issues[path.split("/").at(-1)];
-            if (!found) throw Object.assign(new Error("not found"), { status: 404 });
-            return found;
+            throw Object.assign(new Error("not found"), { status: 404 });
         },
         async all(path) {
             return structuredClone({
@@ -574,15 +563,6 @@ test("a maintainer can waive the rules", async () => {
     github.pull.labels.push({ name: WAIVED_LABEL });
     assert.ok((await run(github)).passed);
     assert.equal(github.comments[0].body, fixedComment);
-});
-
-test("a large change needs an issue, another pull request is none", async () => {
-    const files = [file("Raid/src/Doors.cs", code(1500))];
-    const issues = { 12: { number: 12 }, 13: { number: 13, pull_request: {} } };
-    const passes = async what => (await run(fakeGitHub({ pull: { body: describe({ what }) }, files, issues }))).passed;
-    assert.ok(await passes("Agreed in #12."));
-    assert.ok(!await passes("Split from #13, see #99."));
-    assert.ok(!await passes("Creaking doors. <!-- #12 -->"));
 });
 
 test("a comment by somebody else with the marker is ignored", async () => {

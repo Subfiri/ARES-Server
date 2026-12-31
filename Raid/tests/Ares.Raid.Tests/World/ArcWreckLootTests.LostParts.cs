@@ -248,6 +248,77 @@ public sealed partial class ArcWreckLootTests
         Assert.False(arcs.WreckEmptied(arc));
     }
 
+    /// <summary>The client shows a prompt only where the server names its search interaction as the client does.</summary>
+    [Theory]
+    [InlineData("surveyor", "C_RollBot_01_Blockout_Normal_C_Part_Armor_", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)]
+    [InlineData("skulker", "C_Meerkat_C_Part_ArmBase_", SkulkerArc.ArmPartId)]
+    [InlineData("comet", "C_Rollbot_Boom_C_Part_Core - Optional_", CometArc.CorePartId)]
+    public void The_other_parts_of_a_smaller_arc_s_wreck_are_searched_under_the_names_the_client_gives_them(string name, string prefix, params int[] parts)
+    {
+        Scene scene = new(Arcs.Find(name)!);
+        (WorldArcs arcs, WorldArc arc) = (scene.Arcs, scene.Arc);
+        ChannelBunch naming = arcs.WreckExportBunch(arc);
+        ObjectExports exports = ObjectExports.Read(new BitReader(naming.Payload, naming.PayloadBits)).Exports;
+        Assert.Equal(parts.Select(part => prefix + part.ToString(CultureInfo.InvariantCulture)),
+            Enumerable.Range(1, parts.Length).Select(index => Assert.IsType<StableSubobjectExport>(exports.Records[arc.PartInteraction(index)]).Path));
+        Assert.Equal([arcs.SearchedPartId(arc), .. parts], Service(arcs, arc).Containers.Select(container => container.PartId));
+
+        // Each has contents of its own.
+        scene.RunUntil(() => arcs.WreckAndPartsAtRest(arc), 30);
+        RaidInventory inventory = scene.First.Member.Inventory;
+        foreach (int index in Enumerable.Range(0, parts.Length + 1))
+        {
+            scene.Beside = index;
+            scene.Press(scene.First, arc.PartInteraction(index));
+            scene.RunUntil(() => inventory.OpenLoot is not null, 2);
+            Assert.Equal((uint)ArcWreckLoot.ContainerId(arc.Index, arcs.SearchedPartId(arc, index)) ^ 0x80000000UL, OpenContainerId(inventory));
+            Assert.Contains(inventory.LootItems, item => item is not null);
+            scene.Input(scene.First, request: MenuClosed);
+            scene.Run(1);
+            Assert.Null(inventory.OpenLoot);
+        }
+    }
+
+    [Fact]
+    public void Armor_shot_off_a_living_Surveyor_is_searched_where_it_fell_and_the_rest_on_its_wreck()
+    {
+        Scene scene = new(Arcs.Surveyor, dies: false);
+        (WorldArcs arcs, WorldArc arc) = (scene.Arcs, scene.Arc);
+        int plate = IndexOf(arc, 3);
+        Assert.NotNull(arcs.Break(arc, "3"));
+        scene.Run(5);
+        Assert.False(arcs.IsWreck(arc));
+        Assert.Equal([plate], arcs.ShownParts(arc));
+        Vector3D lies = arcs.WreckLocation(arc, plate);
+        ArcPieceBody body = arc.Class.Pieces.Single(piece => piece.PartId == 3).Body!;
+        Assert.All(scene.Players, player => Assert.InRange(ArcRoutes.Distance(lies, ShownPlace(scene, player, plate)), 0, 1.1));
+        scene.Beside = plate;
+        Empty(scene, scene.First, plate);
+
+        // It stays where it fell, and empty, when the ball dies; its other armor stays on the ball, each part in a place of its own.
+        scene.Kill();
+        scene.RunUntil(() => arcs.WreckAndPartsAtRest(arc), 30);
+        scene.Run(1);
+        Assert.Equal(lies, arcs.WreckLocation(arc, plate));
+        Assert.Equal([3], Service(arcs, arc).RemovedParts);
+        int[] others = [.. Enumerable.Range(1, 12).Where(index => index != plate)];
+        Vector3D middle = arcs.WreckLocation(arc);
+        double away = double.Hypot(body.Center.Y, body.Center.Z);
+        Vector3D[] places = [.. others.Select(index => arcs.WreckLocation(arc, index))];
+        Assert.All(places, place => Assert.InRange(ArcRoutes.Distance(place, middle), away - 5, away + 1));
+        Assert.All(places, (place, index) => Assert.All(places[..index], other => Assert.True(ArcRoutes.Distance(place, other) > 1)));
+        Assert.All(others, index => Assert.Equal(arc.Class.Pieces.Single(piece => piece.PartId == index).Body!.Center, arcs.WreckSearchPoint(arc, index)));
+
+        // Also for a player who comes only now.
+        ScriptedPlayer third = scene.Join();
+        Assert.Equal([arc.PartInteraction(0), .. others.Select(arc.PartInteraction)], Searches(scene, third).Order());
+        Assert.All(scene.Players, player => Assert.All(others, index => Assert.InRange(ArcRoutes.Distance(arcs.WreckLocation(arc, index), ShownPlace(scene, player, index)), 0, 1.1)));
+        scene.Beside = 7;
+        scene.Press(third, arc.PartInteraction(7));
+        scene.RunUntil(() => third.Member.Inventory.OpenLoot is not null, 2);
+        Assert.Equal(44, scene.Loot.HolderOf(new WreckPart(arc.Index, 7)));
+    }
+
     private static Scene Living(string name)
     {
         ArcClass type = Arcs.Find(name)!;

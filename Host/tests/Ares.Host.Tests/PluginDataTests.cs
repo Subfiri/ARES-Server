@@ -206,7 +206,7 @@ public sealed class PluginDataTests : IDisposable
         public override PlayerInventory ChangeSettledInventory(PlayerInventory inventory, RaidResult result, JsonNode? fromRaid) => change(inventory, result, fromRaid);
     }
 
-    private sealed class NamedContext(string id) : IPluginContext
+    internal sealed class NamedContext(string id) : IPluginContext
     {
         public string Id => id;
 

@@ -17,6 +17,9 @@ public enum ExtractionPointKind
 
     /// <summary>An airshaft with its fan in a wall.</summary>
     FanHorizontal,
+
+    /// <summary>The cargo elevator of the onboarding raid.</summary>
+    OnboardingElevator,
 }
 
 /// <summary>A button of an extraction point class.</summary>
@@ -56,6 +59,7 @@ public sealed record ExtractionPointClass(
 public static class ExtractionClasses
 {
     private const string Folder = "/Game/Pioneer/Core/GameModes/Scavenge/";
+    private const string ElevatorDoors = "ElevatorDoorAnimationComponent";
 
     private static readonly ExtractionButtonClass[] s_repairs =
     [
@@ -70,14 +74,16 @@ public static class ExtractionClasses
         new("DescendInteraction_B", ExtractionButtonRole.Descend),
     ];
 
+    private static readonly ExtractionButtonClass[] s_elevatorButtons =
+        [new("ElevatorSummonInteraction", ExtractionButtonRole.Summon), .. s_descents, .. s_repairs];
+
     private static readonly ExtractionButtonClass[] s_fanButtons = [new("FanBreaksInteraction", ExtractionButtonRole.Summon), .. s_descents, .. s_repairs];
 
     /// <summary>Every kind of extraction point, in <see cref="ExtractionPointKind"/> order.</summary>
     public static IReadOnlyList<ExtractionPointClass> All { get; } =
     [
         new(ExtractionPointKind.Elevator, Folder + "BP_SalvageExtractionPoint_Elevator", ClassPaths.SalvageExtractionPointElevator,
-            ScriptWiring.ElevatorExtractionType, "ElevatorDoorAnimationComponent",
-            [new ExtractionButtonClass("ElevatorSummonInteraction", ExtractionButtonRole.Summon), .. s_descents, .. s_repairs]),
+            ScriptWiring.ElevatorExtractionType, ElevatorDoors, s_elevatorButtons),
         new(ExtractionPointKind.Metro, Folder + "BP_SalvageExtractionPoint_Metro", ClassPaths.SalvageExtractionPointMetro,
             ScriptWiring.MetroExtractionType, "MetroDoorAnimationComponent",
             [
@@ -91,6 +97,8 @@ public static class ExtractionClasses
             ScriptWiring.ElevatorExtractionType, ExtractionMembers.FanOuterDoorAnimation, s_fanButtons),
         new(ExtractionPointKind.FanHorizontal, Folder + "BP_SalvageExtractionPoint_FanHorizontal", ClassPaths.SalvageExtractionPointFan,
             ScriptWiring.ElevatorExtractionType, ExtractionMembers.FanOuterDoorAnimation, s_fanButtons),
+        new(ExtractionPointKind.OnboardingElevator, Folder + "BP_SalvageExtractionPoint_ElevatorOnboarding", ClassPaths.SalvageExtractionPointElevator,
+            ScriptWiring.ElevatorExtractionType, ElevatorDoors, s_elevatorButtons),
     ];
 
     /// <summary>The extraction-state enum (<c>EExtractionState</c>) as replication needs it.</summary>
@@ -141,6 +149,9 @@ public static class ExtractionMembers
 
     /// <summary><c>UStandardInteractionComponent.AnimationContainer</c>, the last standard member the tables read.</summary>
     public const string AnimationContainer = "AnimationContainer";
+
+    /// <summary>The members of <c>UStandardInteractionComponent</c> that hold who listens for its end, which a placed button may have of its own.</summary>
+    public static IReadOnlyList<string> ButtonListeners { get; } = ["OnInteractionEndedSuccessfully_Server", "OnInteractionEndedSuccessfully_Client"];
 
     /// <summary><c>ASalvageExtractionPoint_Metro.ArrivalAnimationDelayOnInteraction</c>: seconds from the call until the train starts to arrive.</summary>
     public const string MetroArrivalDelay = "ArrivalAnimationDelayOnInteraction";

@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using Ares.Common.Maps;
-using Ares.GameDataExtract.Cells;
 using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Scripts;
@@ -10,7 +9,7 @@ namespace Ares.GameDataExtract.World;
 
 /// <summary>The gameplay tables of one map (see <see cref="MapRulesExtractor"/>).</summary>
 /// <param name="GameMode">The map's game mode, game state and location tag.</param>
-/// <param name="ArcSpawnNodes">The activity nodes that pick the map's ARC spawners.</param>
+/// <param name="ArcSpawnNodes">The activity nodes that pick the map's ARC spawners; the onboarding raid has none.</param>
 /// <param name="Doors">The regular doors placed in the persistent level and the cells.</param>
 /// <param name="ExploitPreventionAreas">The exploit prevention areas placed in the persistent level and the cells.</param>
 /// <param name="SplinePaths">The AI spline paths placed in the persistent level and the cells.</param>
@@ -45,6 +44,7 @@ namespace Ares.GameDataExtract.World;
 /// <param name="Extraction">The extraction points placed in the persistent level and the cells.</param>
 /// <param name="Hatches">The raider hatches.</param>
 /// <param name="MultiProbes">The MultiProbe extraction points.</param>
+/// <param name="Onboarding">What only the onboarding raid has, or null on a raid map.</param>
 internal sealed record MapRulesData(
     MapGameMode GameMode,
     ImmutableArray<ArcSpawnNode> ArcSpawnNodes,
@@ -81,47 +81,37 @@ internal sealed record MapRulesData(
     ImmutableArray<RoundLightingGroup> RoundLightingGroups,
     ExtractionData Extraction,
     HatchData Hatches,
-    MultiProbeData MultiProbes);
+    MultiProbeData MultiProbes,
+    OnboardingRaid? Onboarding);
 
 /// <summary>
 /// Extracts a map's gameplay tables: the game mode, the ARC spawn nodes, the regular doors, the exploit prevention areas, the AI spline paths,
 /// the playable areas, the indoor volumes, the storm points, the Frigate's places, the Hidden Bunker's devices, the power circuits, the bridges that move, the lifts, the generators, the Harvesters, the landed extractors, the ARC Probes that land, the panels with an Emperor Beacon,
-/// the boxes on the launch towers, the wrecks of ARCs, the supply depots, the flash freezes, the ice walls, the objects, areas and photo targets of quests, the distant ARC activity, the round configurations, the lighting, the extraction points, the raider hatches and the MultiProbe points.
+/// the boxes on the launch towers, the wrecks of ARCs, the supply depots, the flash freezes, the ice walls, the objects, areas and photo targets of quests, the distant ARC activity, the round configurations, the lighting, the extraction points, the raider hatches, the MultiProbe points and what only the onboarding raid has.
 /// </summary>
 internal static class MapRulesExtractor
 {
-    /// <summary>The gameplay tables of map package <paramref name="mapPackage"/>.</summary>
+    /// <summary>A map's gameplay tables.</summary>
     /// <param name="packages">The game's packages.</param>
     /// <param name="layouts">The script layouts.</param>
-    /// <param name="mapPackage">The map package.</param>
+    /// <param name="levels">The map's levels: of those it places as a whole, the doors, exploit prevention areas, indoor volumes and what quests refer to are read like those of the cells.</param>
     /// <param name="world">The map's persistent world objects.</param>
-    /// <param name="cellPackages">The map's generated cell packages.</param>
-    /// <param name="dataLayers">The map's data layers; every layer a cell names must be one of them.</param>
-    /// <param name="placedLevels">The levels the map places as a whole: their doors, exploit prevention areas, indoor volumes and what quests refer to are read like those of the cells.</param>
     /// <param name="rounds">The map's round configuration packages, in table order.</param>
     /// <exception cref="InvalidDataException">An object the tables need does not decode.</exception>
-    public static MapRulesData Extract(
-        PackageCache packages,
-        ScriptLayouts layouts,
-        string mapPackage,
-        MapWorldObjects world,
-        IReadOnlyList<string> cellPackages,
-        IReadOnlyList<DataLayer> dataLayers,
-        IReadOnlyList<LevelInstance> placedLevels,
-        IReadOnlyList<string> rounds)
+    public static MapRulesData Extract(PackageCache packages, ScriptLayouts layouts, MapLevels levels, MapWorldObjects world, IReadOnlyList<string> rounds)
     {
         MapRuleSources sources = new(packages, layouts);
-        ComponentReader components = new(packages, placedLevels);
+        ComponentReader components = new(packages, levels.Places);
         SceneResolver scenes = components.Scenes;
-        (MapGameMode gameMode, ExportRef lighting, ExportRef roundLighting) = MapGameModeReader.Read(sources, mapPackage, world);
+        (MapGameMode gameMode, ExportRef? lighting, ExportRef? roundLighting) = MapGameModeReader.Read(sources, levels.MapPackage, world);
         DoorReader doors = new(sources, components);
         ExploitPreventionAreaReader areas = new(sources, components);
         SplinePathReader paths = new(sources, scenes);
-        PlayableAreaReader playable = new(sources);
+        PlayableAreaReader playable = new(sources, scenes);
         IndoorVolumeReader indoor = new(packages, components);
         StormPointReader storms = new(sources, scenes);
         FrigateReader frigate = new(sources, scenes);
-        SkyReader skies = new(sources, dataLayers);
+        SkyReader skies = new(sources, levels.DataLayers);
         HiddenBunkerReader bunker = new(sources, components);
         PowerCircuitReader circuits = new(sources, scenes);
         MovableBridgeReader bridges = new(sources, scenes);
@@ -131,7 +121,7 @@ internal static class MapRulesExtractor
         SignalCircuitReader signalCircuits = new(sources, scenes);
         HarvesterReader harvesters = new(sources, scenes);
         LandedExtractorReader extractors = new(sources, scenes);
-        ProbeLandingReader probes = new(sources, scenes, mapPackage);
+        ProbeLandingReader probes = new(sources, scenes, levels.MapPackage);
         BeaconPanelReader beaconPanels = new(sources, components);
         LaunchTowerBoxReader towerBoxes = new(sources, scenes);
         HuskReader husks = new(sources, scenes);
@@ -145,8 +135,7 @@ internal static class MapRulesExtractor
         ExtractionReader extraction = new(sources, scenes);
         HatchReader hatches = new(sources, scenes);
         MultiProbeReader multiProbes = new(sources, components);
-        CookedPackage persistent = sources.Load(mapPackage);
-        foreach (LevelInstance level in placedLevels)
+        foreach (LevelInstance level in levels.Placed)
         {
             CookedPackage package = sources.Load(level.Cell.PackageName);
             doors.ReadLevel(level.Cell, package);
@@ -161,7 +150,7 @@ internal static class MapRulesExtractor
             questPlaces.ReadLevel(level.Cell.PackageName, package);
         }
 
-        foreach (MapCell cell in MapCellReader.ReadCells(persistent, [mapPackage, .. cellPackages], dataLayers))
+        foreach (MapCell cell in levels.Cells)
         {
             CookedPackage package = sources.Load(cell.PackageName);
             doors.ReadLevel(cell, package);
@@ -208,7 +197,7 @@ internal static class MapRulesExtractor
             .Concat(placedSignals.SelectMany(signal => signal.Doors));
         return new MapRulesData(
             gameMode,
-            new ArcSpawnNodeReader(layouts).Read(persistent, cellPackages.Select(sources.Load)),
+            levels.Copies.IsEmpty ? new ArcSpawnNodeReader(layouts).Read(levels.Persistent, levels.StreamingCells.Select(sources.Load)) : [],
             doors.Build(placedAreas, poweredDoors),
             placedAreas,
             paths.Build(),
@@ -238,10 +227,11 @@ internal static class MapRulesExtractor
             questPlaces.PhotoTargets(),
             landings.Build(),
             [.. rounds.Select(round => RoundReader.Read(sources, round))],
-            LightingReader.Scenarios(sources, lighting, skies.Build()),
-            LightingReader.Groups(sources, roundLighting),
+            lighting is { } scenarios ? LightingReader.Scenarios(sources, scenarios, skies.Build()) : [],
+            roundLighting is { } groups ? LightingReader.Groups(sources, groups) : [],
             extraction.Build(),
             hatches.Build(),
-            multiProbes.Build());
+            multiProbes.Build(),
+            levels.Copies.IsEmpty ? null : new OnboardingRaidReader(sources, components).Read(levels.Cells, gameMode.GameModeClass));
     }
 }

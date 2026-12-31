@@ -28,6 +28,9 @@ public enum LastItemUseState
 /// <summary>How an item's use is shared with the client: its item object's use state and the item data's use defaults.</summary>
 public static class ItemUseProtocol
 {
+    /// <summary>The weapon input's field with the character the item in hand would be used on (<c>ItemUseTarget</c>).</summary>
+    public const int InputTargetField = 26;
+
     /// <summary>
     /// Why a use ends when its control is released (<c>UItemDataAsset.InputReleasedEndUseReason</c>), for item data that
     /// sets none.

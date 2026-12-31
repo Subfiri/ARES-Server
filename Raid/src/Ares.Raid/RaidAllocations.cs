@@ -475,6 +475,8 @@ public sealed class RaidAllocations : IAllocationService, IRouteResolver
             Experience = end.Experience,
             Seconds = end.Seconds,
             Quests = end.Quests,
+            CodexTexts = end.CodexTexts,
+            Stats = end.Stats,
             Plugins = end.Plugins,
         });
     }

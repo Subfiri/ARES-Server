@@ -11,14 +11,14 @@ namespace Ares.Host.Services.Inventory;
 /// </summary>
 internal sealed class ItemSkinBranches
 {
-    private readonly ItemSkinCatalog _catalog;
+    private readonly LegacyItemSkinCatalog _catalog;
     private readonly Dictionary<string, long> _slotByInstance = new(StringComparer.Ordinal);
     private readonly Dictionary<string, long> _skinByInstance = new(StringComparer.Ordinal);
     private readonly Dictionary<long, string> _skinInstanceById = [];
     private readonly HashSet<long> _ownedSkinIds = [];
 
     internal ItemSkinBranches(
-        ItemSkinCatalog catalog,
+        LegacyItemSkinCatalog catalog,
         IReadOnlyList<long> ownedSkins,
         IReadOnlyDictionary<long, long> equippedSkins,
         Func<long, string, IReadOnlyList<string>, InventoryItem> structure)

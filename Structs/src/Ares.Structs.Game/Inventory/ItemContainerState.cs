@@ -5,6 +5,12 @@ using Ares.Structs.Game.Pendulum;
 
 namespace Ares.Structs.Game.Inventory;
 
+/// <summary>The skin an item wears.</summary>
+/// <param name="Id">Identity of the skin's own inventory item.</param>
+/// <param name="AssetId">Asset id of the skin.</param>
+/// <param name="Index">Where clients find the skin: its position among the skins the item can wear.</param>
+public sealed record ContainerItemSkin(Guid Id, long AssetId, byte Index);
+
 /// <summary>An occupied slot in the player's replicated containers.</summary>
 /// <param name="AssetIndex">Index in the usable item table.</param>
 /// <param name="Id">Item identity.</param>
@@ -26,6 +32,9 @@ public sealed record ContainerItem(ushort AssetIndex, Guid Id, int Amount, doubl
     /// without mods, and for an item in a set, whose mods are in <see cref="ModContainerId"/>.
     /// </summary>
     public IReadOnlyList<ContainerItem?>? Mods { get; init; }
+
+    /// <summary>The skin the item wears, wherever the item goes; <see langword="null"/> for its own look.</summary>
+    public ContainerItemSkin? Skin { get; init; }
 
     /// <summary>Where the item came from; <see langword="null"/> leaves it unsent.</summary>
     public ItemSource? Source { get; init; }
@@ -177,6 +186,11 @@ public sealed record ItemContainerState(int Id, IReadOnlyList<ContainerItem?> It
         if (item.ModContainerId is { } modContainer)
         {
             values.Add(new PendulumIntegerValue(InventoryBlackboard.SubcontainerField, (ulong)positions[modContainer]));
+        }
+
+        if (item.Skin is { } skin)
+        {
+            values.Add(new PendulumIntegerValue(InventoryBlackboard.SkinIndexField, skin.Index));
         }
 
         string guid = item.Id.ToString("N");

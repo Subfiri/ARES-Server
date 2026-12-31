@@ -114,6 +114,29 @@ public sealed class PickupTests
         session.Channels.Receive(session.Io, new ChannelBunch(open.Channel, [], 0) { Name = ChannelName.Actor });
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_dropped_weapon_shows_the_skin_it_wears_on_the_ground(bool skinned)
+    {
+        long ferro = TestGameData.Items.FerroI.AssetId;
+        long skin = TestGameData.Data.ItemSkins.SlotOf(ferro)!.Skins[^1];
+        byte index = TestGameData.Data.ItemSkins.IndexOf(ferro, skin);
+        ScriptedPlayer session = new();
+        Vector3D at = session.Member.Spawn.Location;
+        (uint frame, double time) = Ready(session, at);
+        RaidInventory inventory = session.Member.Inventory;
+        Give(session, new ContainerItem(TestGameData.Items.FerroIIndex, Guid.NewGuid(), 1, 0.5) { Skin = skinned ? new ContainerItemSkin(Guid.NewGuid(), skin, index) : null });
+        session.Sent.Clear();
+
+        session.Input(frame, frame + 3, position: at, inventory: Drop(inventory.Loadout, InventoryBlackboard.Firearm1Slot));
+        WorldPickup pickup = Assert.Single(session.Raid.Pickups.All);
+        Stand(session, frame + 3, time, at, 2, step: 0.1);
+
+        PickupProperties properties = OpenProperties(session, Assert.Single(session.Sent, bunch => Spawns(bunch, pickup)), pickup);
+        Assert.Equal(skinned ? index : null, properties.Item!.SkinReplicationIndex);
+    }
+
     [Fact]
     public void A_request_that_fails_is_not_repeated_by_the_next_packet()
     {

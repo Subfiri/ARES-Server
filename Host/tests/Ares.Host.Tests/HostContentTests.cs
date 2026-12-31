@@ -2,6 +2,7 @@ using System.Net;
 using Ares.Common.Archives;
 using Ares.Common.Game.Content;
 using Ares.Common.Logging;
+using Ares.Common.Testing;
 using Ares.Host.Services;
 using Ares.Host.Services.Inventory;
 using Ares.Structs.Backend.Progression;
@@ -28,7 +29,7 @@ public sealed class HostContentTests : IDisposable
         IReadOnlyDictionary<long, ItemDescription> served = catalog.Items.ByAsset;
         long duck = SyntheticHost.Asset(ItemTechnicalNames.RubberDuck);
 
-        Assert.Equal([SyntheticHost.OfferId, SyntheticHost.StationOfferId, SyntheticHost.ScrappyFindId, SyntheticHost.ScrappyFoodId, SyntheticHost.FieldRecipeId, SyntheticHost.FieldSalvageId],
+        Assert.Equal([SyntheticHost.OfferId, SyntheticHost.StationOfferId, SyntheticHost.ScrappyFindId, SyntheticHost.ScrappyFoodId, SyntheticHost.FieldRecipeId, SyntheticHost.FieldSalvageId, TestOutpost.MoveIn],
             catalog.GameData(DateTimeOffset.UnixEpoch).OfferDescriptions.OfferDescriptions.Select(offer => offer.OfferId));
         Assert.Equal(1, served[duck].QualityLevel);
         Assert.Equal(0, served[SyntheticHost.Asset(ItemTechnicalNames.Wires)].QualityLevel);

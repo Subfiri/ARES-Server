@@ -8,7 +8,7 @@ using Ares.Structs.Game.Enemies;
 namespace Ares.Raid.World.Players;
 
 /// <summary>
-/// The ground ARCs set on fire as one player sees it (<see cref="WorldArcs.Fires"/>): each patch within
+/// The ground ARCs and raiders set on fire as one player sees it (<see cref="WorldArcs.Fires"/>): each patch within
 /// <see cref="ArcFirePatches.NetCullDistance"/>, and scorched ground within the distance its ARC is shown from, opens on a
 /// channel of its own, then tells of every flame it has, and of each new one as it settles. The channel closes when the
 /// patch is out.
@@ -76,7 +76,7 @@ internal sealed class PlayerFirePatches : IPlayerFamily
         foreach (WorldArcFire patch in patches)
         {
             if (_links.Contains(patch.Number) || _failed.Contains(patch.Number)
-                || ArcRoutes.Distance(patch.Location, player.RelevancePosition) > (patch.Look.IsWorldItem ? ArcFirePatches.NetCullDistance : patch.Arc.Class.NetCullDistance))
+                || ArcRoutes.Distance(patch.Location, player.RelevancePosition) > (patch is { Look.IsWorldItem: false, Arc: { } arc } ? arc.Class.NetCullDistance : ArcFirePatches.NetCullDistance))
             {
                 continue;
             }
@@ -114,7 +114,9 @@ internal sealed class PlayerFirePatches : IPlayerFamily
         public PatchLink Spawn(ReliableSender sender, int index, PatchLink link)
         {
             WorldArcFire patch = Patch(index)!;
-            sender.Queue(ArcFirePatchBunches.OpenBunch(Replication, patch, link.Channel, sender.NextSequence(link.Channel), player.HasArc(patch.Arc.Index)));
+            uint? pawn = patch.Raider?.By.Pawn;
+            bool named = patch.Arc is { } arc ? player.HasArc(arc.Index) : pawn is { } lit && player.Mapped(lit);
+            sender.Queue(ArcFirePatchBunches.OpenBunch(Replication, patch, link.Channel, sender.NextSequence(link.Channel), named, named && pawn is { } by ? player.Raid.State.Objects([by]) : null));
             return Tell(sender, patch, link with { Stage = ActorChannelStage.Open, Key = null });
         }
 

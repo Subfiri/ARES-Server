@@ -47,13 +47,37 @@ public static class TestQuests
     public static QuestRewardPackage Reward(params IReadOnlyList<(long Item, long Amount)> items) =>
         new([.. items.Select(item => new OfferRewardedItem(item.Item, item.Amount, 1.0, [], "", 0, HideInUi: false))]);
 
-    /// <summary>Replaces the quests of a content folder, whose own texts are the only ones.</summary>
+    /// <summary>A feat of one goal, as <see cref="WriteFeats"/> takes it.</summary>
+    /// <param name="id">The feat's id.</param>
+    /// <param name="tier">Its tier.</param>
+    /// <param name="goal">Its goal.</param>
+    /// <param name="reward">What it gives.</param>
+    public static QuestDescription Feat(int id, string tier, QuestObjectiveNode goal, QuestRewardPackage reward) =>
+        Quest(id, [], goal) with { OwnerGameAssetId = 0, Cadence = QuestCadences.Daily, Tags = [tier], CompleteRewardPackage = reward };
+
+    /// <summary>Replaces the feats of a content folder.</summary>
+    /// <param name="directory">The content folder.</param>
+    /// <param name="feats">Its new feats.</param>
+    /// <param name="milestones">Its new milestones.</param>
+    /// <param name="enabled">Whether players get feats.</param>
+    /// <param name="resetHour">The hour at which they change.</param>
+    /// <param name="rerolls">How many a player may swap a day.</param>
+    /// <param name="weeklyResetDay">The day the milestones change.</param>
+    public static void WriteFeats(string directory, IReadOnlyList<QuestDescription> feats, IReadOnlyList<QuestDescription> milestones, bool enabled = true,
+        int resetHour = 0, int rerolls = 3, string weeklyResetDay = "Monday") =>
+        File.WriteAllText(Path.Combine(directory, AresContent.FeatsFile), JsonSerializer.Serialize(new { enabled, resetHour, weeklyResetDay, rerolls, currencies = Array.Empty<string>(), feats, milestones }));
+
+    /// <summary>Replaces the quests of a content folder, whose own texts are the only ones, and leaves it without feats and projects, and with the small Outpost of <see cref="TestOutpost"/>.</summary>
     /// <param name="directory">The content folder.</param>
     /// <param name="quests">Its new quests.</param>
     public static void Write(string directory, params IReadOnlyList<QuestDescription> quests)
     {
         File.WriteAllText(Path.Combine(directory, AresContent.QuestsFile), JsonSerializer.Serialize(quests));
+        WriteFeats(directory, [], []);
         WriteTexts(directory, """{"en":{}}""");
+        TestProjects.Write(directory, [], []);
+        // The shipped one waits for a project.
+        TestOutpost.Write(directory);
     }
 
     /// <summary>Replaces the quest texts of a content folder.</summary>

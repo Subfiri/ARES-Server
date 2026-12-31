@@ -45,6 +45,9 @@ public static class ItemTechnicalNames
         RubberParts, MetalParts, AssortedSeeds, SheetMetal, SteelSpring, Wires, DurableCloth, Coins,
     ];
 
+    /// <summary>The currency the Research Station takes; it is in no container and not in <see cref="All"/>.</summary>
+    public const string ResearchPoints = "DA_Item_Currency_ResearchPoints";
+
     /// <summary>Object path of each supported item's data asset (the item in the world, for example on the ground), by technical item name.</summary>
     public static IReadOnlyDictionary<string, string> DataAssets { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {

@@ -1,15 +1,20 @@
 using System.Numerics;
 using Ares.Common.Maps;
 using Ares.Raid.Tests.World.Collision;
+using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Collision;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
+using Ares.Structs.Net.Replication;
+using Ares.Structs.Net.Session;
 
 namespace Ares.Raid.Tests.World;
 
@@ -214,6 +219,38 @@ public sealed class BeaconDebrisTests
         raid.Run(1);
         Assert.Equal(left, late.Sent.Count(bunch => channels.Contains(bunch.Channel) && bunch.Opened));
         Assert.All((ScriptedPlayer[])[player, late], client => Assert.Equal($"pieces={player.Raid.Debris.Count} ready={left} opened=0 cancelled=0", client.Channels.BeaconDebris));
+    }
+
+    [Fact]
+    public void Clients_show_the_impact_of_each_piece_where_it_lands()
+    {
+        ScriptedRaiders raid = new(Player(sheltered: false));
+        RaidWorld world = raid.First.Raid;
+        raid.Run(1);
+        RaidBeacon beacon = Place(raid);
+        raid.RunTo(beacon.LandsAt);
+        ChannelRange channels = world.Channels.BeaconDebris;
+        List<Vector3D> impacts = [];
+        foreach (ChannelBunch bunch in raid.First.Sent.Where(bunch => channels.Contains(bunch.Channel) && bunch is { Opened: false, PackageExports: false, CloseReason: null }))
+        {
+            // One that says where a piece lies starts with that, before what is said of its components.
+            BitReader start = new(bunch.Payload, bunch.PayloadBits);
+            start.ReadBit();
+            if (!start.ReadBit())
+            {
+                continue;
+            }
+
+            BitReader reader = new(bunch.Payload, bunch.PayloadBits);
+            ActorContentBlock.Read(reader);
+            (string function, Dictionary<string, object?> parameters) =
+                world.State.Replication.Calls().ReadCall(ClassPaths.TransmitterDebris, ActorContentBlock.Read(reader), RpcDirection.Multicast);
+            Assert.Equal(FunctionNames.MulticastSpawnImpactEffect, function);
+            impacts.Add(Assert.IsType<Vector3D>(parameters[PropertyNames.Location]));
+        }
+
+        Assert.True(world.Debris.Count > 0);
+        Assert.Equal(Enumerable.Range(0, world.Debris.Count).Select(piece => world.Debris[piece].Location).OrderBy(at => at.X), impacts.OrderBy(at => at.X));
     }
 
     [Fact]

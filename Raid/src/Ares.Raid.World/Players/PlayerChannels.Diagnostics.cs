@@ -193,6 +193,14 @@ public sealed partial class PlayerChannels
         }
     }
 
+    /// <summary>
+    /// The weak points aboard the raid's Frigate: those this client has, how many panels opened in the raid, and the weak points
+    /// that took damage, by their actors; empty in a raid without them.
+    /// </summary>
+    public string FrigateWeakPoints => _raid.Frigate?.WeakPoints is { } points
+        ? string.Create(CultureInfo.InvariantCulture, $"ready={_families.Of<PlayerFrigateWeakPoints>().Ready} {points.Describe()}")
+        : "";
+
     /// <summary>Loot containers whose actor and search interaction this client has.</summary>
     public int LootReady => _families.Of<PlayerLoot>().Ready;
 

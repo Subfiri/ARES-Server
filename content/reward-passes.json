@@ -1,0 +1,288 @@
+{
+  "enabled": true,
+  "pointsFrom": "DA_Item_Currency_BaseRewardPassPoints",
+  "items": [
+    {"gameAssetId": 369131630, "itemType": "OnlineItem", "maxAmount": 1, "stackable": false, "unique": true, "tags": ["Item.Flag.Unique", "Online.Item.BattlePass", "Online.Release.2.0"], "groupIDs": [], "baseGameAssetId": 369131630, "qualityLevel": 0},
+    {"gameAssetId": 1038277689, "itemType": "OnlineItem", "maxAmount": 2, "stackable": true, "unique": true, "tags": ["Item.Flag.Unique", "Online.Item.BattlePass", "Online.Release.2.0"], "groupIDs": [], "baseGameAssetId": 1038277689, "qualityLevel": 0},
+    {"gameAssetId": 899318129, "itemType": "OnlineItem", "maxAmount": 1, "stackable": false, "unique": true, "tags": ["Item.Flag.Unique", "Online.Item.BattlePass", "Online.Release.2.0"], "groupIDs": [], "baseGameAssetId": 899318129, "qualityLevel": 0},
+    {"gameAssetId": -1695587970, "itemType": "OnlineItem", "maxAmount": 1, "stackable": false, "unique": true, "tags": ["Item.Flag.Unique", "Online.Item.Battlepass", "Online.Release.2.9"], "groupIDs": [], "baseGameAssetId": -1695587970, "qualityLevel": 0},
+    {"gameAssetId": 1861480903, "itemType": "OnlineItem", "maxAmount": 1, "stackable": false, "unique": true, "tags": ["Item.Flag.Unique", "Online.Item.Battlepass", "Online.Release.2.9"], "groupIDs": [], "baseGameAssetId": 1861480903, "qualityLevel": 0}
+  ],
+  "passes": [
+    {
+      "battlePassId": 138034030,
+      "name": "Frozen Trail",
+      "assetId": -706981308,
+      "points": "DA_Item_Currency_FrozenTrailRewardPassPoints",
+      "startAt": 1759276800,
+      "endAt": 2524521600,
+      "freeItem": 369131630,
+      "premiumItem": 1038277689,
+      "pages": [
+        {"pageId": 170179020, "entries": [
+          {"entryId": 675242460, "level": 1, "cost": 150, "rewards": [{"item": 1900576838, "parts": [{"item": -1969983436}, {"item": 1072059184}, {"item": -904701458}, {"item": 759140946}, {"item": 1871523075}, {"item": -1456127064}, {"item": -146872324}, {"item": 1758647797}, {"item": -906367678}, {"item": 1237453680}, {"item": -816272849}]}], "shown": [{"item": 1900576838, "parts": [{"item": -1969983436}, {"item": 1072059184}, {"item": -904701458}, {"item": 759140946}, {"item": 1871523075}, {"item": -1456127064}, {"item": -146872324}, {"item": 1758647797}, {"item": -906367678}, {"item": 1237453680}, {"item": -816272849}]}]},
+          {"entryId": 245754657, "level": 1, "cost": 0, "rewards": [{"item": 1923134004}, {"item": -150932306}, {"item": -1369109463}, {"item": 1987054515}, {"item": -496046077}], "premium": true, "shown": [{"item": 1900576838, "parts": [{"item": 1923134004}, {"item": -150932306}, {"item": -1369109463}, {"item": 759140946, "hidden": true}, {"item": 1871523075}, {"item": -1456127064, "hidden": true}, {"item": -146872324, "hidden": true}, {"item": 1758647797, "hidden": true}, {"item": 1987054515}, {"item": 1237453680, "hidden": true}, {"item": -496046077}]}, {"item": -1969983436}, {"item": 1072059184}, {"item": -904701458}, {"item": -906367678}, {"item": -816272849}]},
+          {"entryId": 612417571, "level": 2, "cost": 150, "rewards": [{"item": 1278703202, "amount": 2}]},
+          {"entryId": 333944306, "level": 2, "cost": 0, "rewards": [{"item": 82969686}], "premium": true, "shown": [{"item": 1900576838, "parts": [{"item": 1923134004, "hidden": true}, {"item": -150932306, "hidden": true}, {"item": -1369109463, "hidden": true}, {"item": 82969686}, {"item": 1871523075}, {"item": -1456127064, "hidden": true}, {"item": -146872324, "hidden": true}, {"item": 1758647797, "hidden": true}, {"item": 1987054515, "hidden": true}, {"item": 1237453680, "hidden": true}, {"item": -496046077, "hidden": true}]}, {"item": 759140946}]},
+          {"entryId": 778901179, "level": 3, "cost": 150, "rewards": [{"item": -1644638909}]},
+          {"entryId": 350765595, "level": 3, "cost": 0, "rewards": [{"item": -1804322676, "parts": [{"item": -1022992329}]}], "premium": true},
+          {"entryId": 904701174, "level": 4, "cost": 150, "rewards": [{"item": -396572827}]},
+          {"entryId": 520555195, "level": 4, "cost": 0, "rewards": [{"item": 941631263, "amount": 200}], "premium": true},
+          {"entryId": 391903230, "level": 5, "cost": 150, "rewards": [{"item": -735181706}]},
+          {"entryId": 201277991, "level": 5, "cost": 0, "rewards": [{"item": 41947696}], "premium": true},
+          {"entryId": 480285576, "level": 6, "cost": 150, "rewards": [{"item": -590183530, "amount": 2}]}
+        ]},
+        {"pageId": 162112966, "entries": [
+          {"entryId": 652524488, "level": 7, "cost": 150, "rewards": [{"item": 631921148}]},
+          {"entryId": 913538336, "level": 7, "cost": 0, "rewards": [{"item": -35157021}, {"item": 1758647797}, {"item": -1456127064}, {"item": 161356920}], "premium": true, "shown": [{"item": 1900576838, "parts": [{"item": 1923134004, "hidden": true}, {"item": -150932306, "hidden": true}, {"item": -1369109463, "hidden": true}, {"item": 82969686, "hidden": true}, {"item": 1871523075}, {"item": -1154828598}, {"item": -146872324, "hidden": true}, {"item": 1592814035}, {"item": 1987054515, "hidden": true}, {"item": 161356920}, {"item": -496046077, "hidden": true}]}, {"item": 1237453680}, {"item": -35157021}, {"item": 1758647797}, {"item": -1456127064}]},
+          {"entryId": 732987450, "level": 8, "cost": 150, "rewards": [{"item": 1399905984}]},
+          {"entryId": 583265962, "level": 8, "cost": 0, "rewards": [{"item": 2106454151}], "premium": true, "shown": [{"item": 1900576838, "parts": [{"item": 1923134004, "hidden": true}, {"item": -150932306, "hidden": true}, {"item": -1369109463, "hidden": true}, {"item": 2106454151}, {"item": 1871523075}, {"item": -1154828598, "hidden": true}, {"item": -146872324, "hidden": true}, {"item": 1592814035, "hidden": true}, {"item": 1987054515, "hidden": true}, {"item": 161356920, "hidden": true}, {"item": -496046077, "hidden": true}]}, {"item": 759140946}, {"item": 82969686}]},
+          {"entryId": 812560927, "level": 9, "cost": 150, "rewards": [{"item": 2117766621}]},
+          {"entryId": 208844477, "level": 9, "cost": 0, "rewards": [{"item": 2108256370}, {"item": 202494601}], "premium": true, "shown": [{"item": 1900576838, "parts": [{"item": 1923134004, "hidden": true}, {"item": -150932306, "hidden": true}, {"item": -1369109463, "hidden": true}, {"item": 2106454151, "hidden": true}, {"item": 967872325}, {"item": -1154828598, "hidden": true}, {"item": 202494601}, {"item": 1592814035, "hidden": true}, {"item": 1987054515, "hidden": true}, {"item": 161356920, "hidden": true}, {"item": -496046077, "hidden": true}]}, {"item": 2108256370}, {"item": -146872324}]},
+          {"entryId": 535648766, "level": 10, "cost": 150, "rewards": [{"item": -163859490}]},
+          {"entryId": 549747241, "level": 10, "cost": 0, "rewards": [{"item": -884158082}], "premium": true, "shown": [{"item": 1900576838, "parts": [{"item": 1923134004}, {"item": 1072059184}, {"item": -1369109463}, {"item": -884158082}, {"item": 967872325}, {"item": -1154828598}, {"item": 202494601}, {"item": 1592814035}, {"item": -906367678}, {"item": 161356920}, {"item": -496046077}]}, {"item": 759140946}, {"item": 82969686}, {"item": 2106454151}]},
+          {"entryId": 982556362, "level": 11, "cost": 150, "rewards": [{"item": 331753631, "amount": 3}]},
+          {"entryId": 877397666, "level": 11, "cost": 0, "rewards": [{"item": -1082339827}], "premium": true},
+          {"entryId": 530329570, "level": 12, "cost": 150, "rewards": [{"item": 380840341}]}
+        ]},
+        {"pageId": 220451983, "entries": [
+          {"entryId": 837792080, "level": 13, "cost": 150, "rewards": [{"item": 1795206754, "parts": [{"item": 1218779543}, {"item": 2133895859}, {"item": -1093045644}, {"item": 1777664912}, {"item": 125029503}, {"item": -437556430}]}], "shown": [{"item": 1795206754, "parts": [{"item": 1218779543}, {"item": 2133895859}, {"item": -1093045644}, {"item": 1777664912}, {"item": 125029503}, {"item": -437556430}]}]},
+          {"entryId": 933045135, "level": 13, "cost": 0, "rewards": [{"item": 536111230}, {"item": -1122299484}], "premium": true, "shown": [{"item": 1795206754, "parts": [{"item": 536111230}, {"item": -1122299484}, {"item": -1093045644, "hidden": true}, {"item": 1777664912, "hidden": true}, {"item": 125029503, "hidden": true}, {"item": -437556430, "hidden": true}]}, {"item": 1218779543}, {"item": 2133895859}]},
+          {"entryId": 542044574, "level": 14, "cost": 150, "rewards": [{"item": -1240487285, "amount": 2}]},
+          {"entryId": 208702379, "level": 14, "cost": 0, "rewards": [{"item": -1873390446}], "premium": true, "shown": [{"item": 1795206754, "parts": [{"item": 536111230, "hidden": true}, {"item": -1122299484, "hidden": true}, {"item": -1873390446}, {"item": 1777664912, "hidden": true}, {"item": 125029503, "hidden": true}, {"item": -437556430, "hidden": true}]}, {"item": -1093045644}]},
+          {"entryId": 177048047, "level": 15, "cost": 150, "rewards": [{"item": 1886103198}]},
+          {"entryId": 500138248, "level": 15, "cost": 0, "rewards": [{"item": 1067866714, "parts": [{"item": -1744731212}]}], "premium": true},
+          {"entryId": 456234553, "level": 16, "cost": 150, "rewards": [{"item": 1237209984, "amount": 2}]},
+          {"entryId": 318973954, "level": 16, "cost": 0, "rewards": [{"item": 941631263, "amount": 200}], "premium": true},
+          {"entryId": 249274758, "level": 17, "cost": 150, "rewards": [{"item": 756732693}]},
+          {"entryId": 947509246, "level": 17, "cost": 0, "rewards": [{"item": 2123503193}], "premium": true},
+          {"entryId": 266144383, "level": 18, "cost": 150, "rewards": [{"item": 739516999, "amount": 3}]}
+        ]},
+        {"pageId": 367220346, "entries": [
+          {"entryId": 116566545, "level": 19, "cost": 150, "rewards": [{"item": -588218864}]},
+          {"entryId": 952291465, "level": 19, "cost": 0, "rewards": [{"item": 918797047}, {"item": 40549839}], "premium": true, "shown": [{"item": 1795206754, "parts": [{"item": 536111230, "hidden": true}, {"item": -1122299484, "hidden": true}, {"item": -1873390446, "hidden": true}, {"item": 1777664912, "hidden": true}, {"item": 918797047}, {"item": 40549839}]}, {"item": 125029503}, {"item": -437556430}]},
+          {"entryId": 377237575, "level": 20, "cost": 150, "rewards": [{"item": 951468812, "amount": 3}]},
+          {"entryId": 668819531, "level": 20, "cost": 0, "rewards": [{"item": -185890262}], "premium": true, "shown": [{"item": 1795206754, "parts": [{"item": 536111230, "hidden": true}, {"item": -1122299484, "hidden": true}, {"item": -185890262}, {"item": 1777664912, "hidden": true}, {"item": 918797047, "hidden": true}, {"item": 40549839, "hidden": true}]}, {"item": -1093045644}, {"item": -1873390446}]},
+          {"entryId": 518622703, "level": 21, "cost": 150, "rewards": [{"item": -140458547}]},
+          {"entryId": 964381744, "level": 21, "cost": 0, "rewards": [{"item": -76287125}, {"item": -538199608}], "premium": true, "shown": [{"item": 1795206754, "parts": [{"item": 536111230, "hidden": true}, {"item": -1122299484, "hidden": true}, {"item": -185890262, "hidden": true}, {"item": -538199608}, {"item": 918797047, "hidden": true}, {"item": 40549839, "hidden": true}]}, {"item": -76287125}, {"item": 1777664912}]},
+          {"entryId": 905147110, "level": 22, "cost": 150, "rewards": [{"item": 1650182822}]},
+          {"entryId": 170330930, "level": 22, "cost": 0, "rewards": [{"item": -2130195744}], "premium": true, "shown": [{"item": 1795206754, "parts": [{"item": 536111230, "hidden": true}, {"item": -1122299484, "hidden": true}, {"item": -2130195744}, {"item": -538199608, "hidden": true}, {"item": 918797047, "hidden": true}, {"item": 40549839, "hidden": true}]}, {"item": -1093045644}, {"item": -1873390446}, {"item": -185890262}]},
+          {"entryId": 100219640, "level": 23, "cost": 150, "rewards": [{"item": 331753631, "amount": 3}]},
+          {"entryId": 820396219, "level": 23, "cost": 0, "rewards": [{"item": 955592159}], "premium": true},
+          {"entryId": 234600189, "level": 24, "cost": 150, "rewards": [{"item": -1776135328}]}
+        ]},
+        {"pageId": 664734256, "entries": [
+          {"entryId": 506594542, "level": 25, "cost": 150, "rewards": [{"item": 1164924386, "parts": [{"item": -1036899223}, {"item": 334703573}, {"item": 460257341}, {"item": -700142368}, {"item": -485430382}, {"item": 375661098}, {"item": 4393310}, {"item": -924059287}, {"item": -231997634}, {"item": 938268120}]}], "shown": [{"item": 1164924386, "parts": [{"item": -1036899223}, {"item": 334703573}, {"item": 460257341}, {"item": -700142368}, {"item": -485430382}, {"item": 375661098}, {"item": 4393310}, {"item": -924059287}, {"item": -231997634}, {"item": 938268120}]}]},
+          {"entryId": 558105487, "level": 25, "cost": 0, "rewards": [{"item": 797006792}, {"item": -1512330542}, {"item": -1549782806}, {"item": 634952363}, {"item": -1764988590}, {"item": -1335157052}], "premium": true, "shown": [{"item": 1164924386, "parts": [{"item": -1036899223, "hidden": true}, {"item": 334703573, "hidden": true}, {"item": 460257341, "hidden": true}, {"item": 797006792}, {"item": -485430382, "hidden": true}, {"item": 634952363}, {"item": -1764988590}, {"item": -1335157052}, {"item": -1512330542}, {"item": -1549782806}]}, {"item": -700142368}, {"item": -231997634}, {"item": 938268120}, {"item": 375661098}, {"item": 4393310}, {"item": -924059287}]},
+          {"entryId": 365952909, "level": 26, "cost": 150, "rewards": [{"item": -1489261627, "amount": 2}]},
+          {"entryId": 190155209, "level": 26, "cost": 0, "rewards": [{"item": -986573734}], "premium": true, "shown": [{"item": 1164924386, "parts": [{"item": -986573734}, {"item": 334703573, "hidden": true}, {"item": 460257341, "hidden": true}, {"item": 797006792, "hidden": true}, {"item": -485430382, "hidden": true}, {"item": 634952363, "hidden": true}, {"item": -1764988590, "hidden": true}, {"item": -1335157052, "hidden": true}, {"item": -1512330542, "hidden": true}, {"item": -1549782806, "hidden": true}]}, {"item": -1036899223}]},
+          {"entryId": 636681320, "level": 27, "cost": 150, "rewards": [{"item": -316545493}]},
+          {"entryId": 922913856, "level": 27, "cost": 0, "rewards": [{"item": 1550366045, "parts": [{"item": -1354653148}]}, {"item": 467338950}, {"item": -43026919}, {"item": -214354333}, {"item": -1291632874}], "premium": true},
+          {"entryId": 411096773, "level": 28, "cost": 150, "rewards": [{"item": 1237209984, "amount": 2}]},
+          {"entryId": 353799303, "level": 28, "cost": 0, "rewards": [{"item": 941631263, "amount": 200}], "premium": true},
+          {"entryId": 369193135, "level": 29, "cost": 150, "rewards": [{"item": 412292763}]},
+          {"entryId": 804387487, "level": 29, "cost": 0, "rewards": [{"item": -510957209}], "premium": true},
+          {"entryId": 829864073, "level": 30, "cost": 150, "rewards": [{"item": -1153261528, "amount": 2}]}
+        ]},
+        {"pageId": 488064907, "entries": [
+          {"entryId": 951765796, "level": 31, "cost": 150, "rewards": [{"item": 2009779115}], "shown": [{"item": 1164924386, "parts": [{"item": -1036899223, "hidden": true}, {"item": 334703573, "hidden": true}, {"item": 460257341, "hidden": true}, {"item": -700142368, "hidden": true}, {"item": 2009779115}, {"item": 375661098, "hidden": true}, {"item": 4393310, "hidden": true}, {"item": -924059287, "hidden": true}, {"item": -231997634, "hidden": true}, {"item": 938268120, "hidden": true}]}, {"item": -485430382}]},
+          {"entryId": 933689285, "level": 31, "cost": 0, "rewards": [{"item": -1416077911}, {"item": -1110458476}], "premium": true, "shown": [{"item": 1164924386, "parts": [{"item": -986573734, "hidden": true}, {"item": 334703573, "hidden": true}, {"item": 460257341, "hidden": true}, {"item": 797006792, "hidden": true}, {"item": -1110458476}, {"item": 634952363, "hidden": true}, {"item": -1764988590, "hidden": true}, {"item": -1335157052, "hidden": true}, {"item": -1512330542, "hidden": true}, {"item": -1549782806, "hidden": true}]}, {"item": -485430382}, {"item": -1416077911}, {"item": 2009779115}]},
+          {"entryId": 158417160, "level": 32, "cost": 150, "rewards": [{"item": -828630404}]},
+          {"entryId": 316054735, "level": 32, "cost": 0, "rewards": [{"item": 89017735}], "premium": true, "shown": [{"item": 1164924386, "parts": [{"item": 89017735}, {"item": 334703573, "hidden": true}, {"item": 460257341, "hidden": true}, {"item": 797006792, "hidden": true}, {"item": -1110458476, "hidden": true}, {"item": 634952363, "hidden": true}, {"item": -1764988590, "hidden": true}, {"item": -1335157052, "hidden": true}, {"item": -1512330542, "hidden": true}, {"item": -1549782806, "hidden": true}]}, {"item": -1036899223}, {"item": -986573734}]},
+          {"entryId": 153997107, "level": 33, "cost": 150, "rewards": [{"item": -1461144706}]},
+          {"entryId": 855874904, "level": 33, "cost": 0, "rewards": [{"item": -1335472911}, {"item": 1142327709}, {"item": -542735677}], "premium": true, "shown": [{"item": 1164924386, "parts": [{"item": 89017735, "hidden": true}, {"item": -542735677}, {"item": 1142327709}, {"item": 797006792, "hidden": true}, {"item": -1110458476, "hidden": true}, {"item": 634952363, "hidden": true}, {"item": -1764988590, "hidden": true}, {"item": -1335157052, "hidden": true}, {"item": -1512330542, "hidden": true}, {"item": -1549782806, "hidden": true}]}, {"item": 460257341}, {"item": -1335472911}, {"item": 334703573}]},
+          {"entryId": 928696297, "level": 34, "cost": 150, "rewards": [{"item": 1343472835}]},
+          {"entryId": 516728538, "level": 34, "cost": 0, "rewards": [{"item": -310551814}], "premium": true, "shown": [{"item": 1164924386, "parts": [{"item": -310551814}, {"item": -542735677, "hidden": true}, {"item": 1142327709, "hidden": true}, {"item": 797006792, "hidden": true}, {"item": -1110458476, "hidden": true}, {"item": 634952363, "hidden": true}, {"item": -1764988590, "hidden": true}, {"item": -1335157052, "hidden": true}, {"item": -1512330542, "hidden": true}, {"item": -1549782806, "hidden": true}]}, {"item": -1036899223}, {"item": -986573734}, {"item": 89017735}]},
+          {"entryId": 299374739, "level": 35, "cost": 150, "rewards": [{"item": 331753631}]},
+          {"entryId": 963792823, "level": 35, "cost": 0, "rewards": [{"item": -29009750}], "premium": true},
+          {"entryId": 182892526, "level": 36, "cost": 150, "rewards": [{"item": 879765414}]}
+        ]},
+        {"pageId": 116074417, "entries": [
+          {"entryId": 893999840, "level": 37, "cost": 150, "rewards": [{"item": -1638797909, "parts": [{"item": -1621038646}, {"item": 1969846074}, {"item": -935795140}, {"item": 1731451523}, {"item": -1828014136}, {"item": 506000391}, {"item": 908427217}, {"item": -348302291}]}], "shown": [{"item": -1638797909, "parts": [{"item": -1621038646}, {"item": 1969846074}, {"item": -935795140}, {"item": 1731451523}, {"item": -1828014136}, {"item": 506000391}, {"item": 908427217}, {"item": -348302291}]}]},
+          {"entryId": 694620478, "level": 37, "cost": 0, "rewards": [{"item": 1949443536}, {"item": 1644387001}, {"item": -1386855954}, {"item": 2114169661}, {"item": 1426784653}], "premium": true, "shown": [{"item": -1638797909, "parts": [{"item": 1644387001}, {"item": 1969846074, "hidden": true}, {"item": -1386855954}, {"item": 1731451523, "hidden": true}, {"item": 1426784653}, {"item": 506000391, "hidden": true}, {"item": 908427217, "hidden": true}, {"item": 2114169661}]}, {"item": -1621038646}, {"item": -935795140}, {"item": -348302291}, {"item": -1828014136}, {"item": 1949443536}]},
+          {"entryId": 471630263, "level": 38, "cost": 150, "rewards": [{"item": 1612216954}]},
+          {"entryId": 241168333, "level": 38, "cost": 0, "rewards": [{"item": -406995942}], "premium": true, "shown": [{"item": -1638797909, "parts": [{"item": 1644387001, "hidden": true}, {"item": 1969846074, "hidden": true}, {"item": -1386855954, "hidden": true}, {"item": -406995942}, {"item": 1426784653, "hidden": true}, {"item": 506000391, "hidden": true}, {"item": 908427217, "hidden": true}, {"item": 2114169661, "hidden": true}]}, {"item": 1731451523}]},
+          {"entryId": 873048777, "level": 39, "cost": 150, "rewards": [{"item": 345628122}]},
+          {"entryId": 550244431, "level": 39, "cost": 0, "rewards": [{"item": 1279976124, "parts": [{"item": -1489555711}]}, {"item": -1953475766}, {"item": -2044001687}, {"item": 1021691400}, {"item": 626234117}], "premium": true},
+          {"entryId": 435280107, "level": 40, "cost": 150, "rewards": [{"item": 941631263, "amount": 50}]},
+          {"entryId": 633588943, "level": 40, "cost": 0, "rewards": [{"item": 941631263, "amount": 250}], "premium": true},
+          {"entryId": 412168352, "level": 41, "cost": 150, "rewards": [{"item": 392764783}]},
+          {"entryId": 957904499, "level": 41, "cost": 0, "rewards": [{"item": -268408125}], "premium": true},
+          {"entryId": 192281628, "level": 42, "cost": 150, "rewards": [{"item": 1151468237}]}
+        ]},
+        {"pageId": 262149390, "entries": [
+          {"entryId": 147859276, "level": 43, "cost": 150, "rewards": [{"item": -1714884042}], "shown": [{"item": -1638797909, "parts": [{"item": -1621038646, "hidden": true}, {"item": -1714884042}, {"item": -935795140, "hidden": true}, {"item": 1731451523, "hidden": true}, {"item": -1828014136, "hidden": true}, {"item": 506000391, "hidden": true}, {"item": 908427217, "hidden": true}, {"item": -348302291, "hidden": true}]}, {"item": 1969846074}]},
+          {"entryId": 634642372, "level": 43, "cost": 0, "rewards": [{"item": -1295572667}], "premium": true},
+          {"entryId": 122313481, "level": 44, "cost": 150, "rewards": [{"item": 1591994055}]},
+          {"entryId": 324315084, "level": 44, "cost": 0, "rewards": [{"item": 1173897924}], "premium": true, "shown": [{"item": -1638797909, "parts": [{"item": 1644387001, "hidden": true}, {"item": -1714884042, "hidden": true}, {"item": -1386855954, "hidden": true}, {"item": 1173897924}, {"item": 1426784653, "hidden": true}, {"item": 506000391, "hidden": true}, {"item": 908427217, "hidden": true}, {"item": 2114169661, "hidden": true}]}, {"item": 1731451523}, {"item": -406995942}]},
+          {"entryId": 202974481, "level": 45, "cost": 150, "rewards": [{"item": 1681345480}]},
+          {"entryId": 642735970, "level": 45, "cost": 0, "rewards": [{"item": 694837513}, {"item": -417039503}, {"item": -1096306358}], "premium": true, "shown": [{"item": -1638797909, "parts": [{"item": 1644387001, "hidden": true}, {"item": -1714884042, "hidden": true}, {"item": -1386855954, "hidden": true}, {"item": 1173897924, "hidden": true}, {"item": 1426784653, "hidden": true}, {"item": -417039503}, {"item": -1096306358}, {"item": 2114169661, "hidden": true}]}, {"item": 506000391}, {"item": 694837513}, {"item": 908427217}]},
+          {"entryId": 484176309, "level": 46, "cost": 150, "rewards": [{"item": -1631078332}]},
+          {"entryId": 823149763, "level": 46, "cost": 0, "rewards": [{"item": -1065272241}], "premium": true, "shown": [{"item": -1638797909, "parts": [{"item": 1644387001, "hidden": true}, {"item": -1714884042, "hidden": true}, {"item": -1386855954, "hidden": true}, {"item": -1065272241}, {"item": 1426784653, "hidden": true}, {"item": -417039503, "hidden": true}, {"item": -1096306358, "hidden": true}, {"item": 2114169661, "hidden": true}]}, {"item": 1731451523}, {"item": -406995942}, {"item": 1173897924}]},
+          {"entryId": 831357660, "level": 47, "cost": 150, "rewards": [{"item": 331753631, "amount": 5}]},
+          {"entryId": 283805644, "level": 47, "cost": 0, "rewards": [{"item": 1621351205}], "premium": true},
+          {"entryId": 219631941, "level": 48, "cost": 150, "rewards": [{"item": -1191443357}]}
+        ]},
+        {"pageId": 643455133, "entries": [
+          {"entryId": 135495589, "level": 49, "cost": 150, "rewards": [{"item": 646715950, "parts": [{"item": 2074996114}, {"item": 1990186291}, {"item": -1495471811}, {"item": -30734903}, {"item": 853525399}, {"item": -1577792113}, {"item": -591486611}, {"item": 431507314}]}], "shown": [{"item": 646715950, "parts": [{"item": 2074996114}, {"item": 1990186291}, {"item": -1495471811}, {"item": -30734903}, {"item": 853525399}, {"item": -1577792113}, {"item": -591486611}, {"item": 431507314}]}]},
+          {"entryId": 296030694, "level": 49, "cost": 0, "rewards": [{"item": -2116629813}, {"item": 2043971890}, {"item": 543199693}, {"item": 761266609}, {"item": 294716867}], "premium": true, "shown": [{"item": 646715950, "parts": [{"item": 2074996114, "hidden": true}, {"item": 1990186291}, {"item": -1495471811, "hidden": true}, {"item": -30734903, "hidden": true}, {"item": 853525399, "hidden": true}, {"item": 294716867}, {"item": 543199693}, {"item": 761266609}]}, {"item": -591486611}, {"item": -2116629813}, {"item": 2043971890}, {"item": 431507314}, {"item": -1577792113}]},
+          {"entryId": 319124412, "level": 50, "cost": 150, "rewards": [{"item": 941631263, "amount": 50}]},
+          {"entryId": 624418787, "level": 50, "cost": 0, "rewards": [{"item": 531320155}], "premium": true, "shown": [{"item": 646715950, "parts": [{"item": 531320155}, {"item": 1990186291}, {"item": -1495471811, "hidden": true}, {"item": -30734903, "hidden": true}, {"item": 853525399, "hidden": true}, {"item": 294716867, "hidden": true}, {"item": 543199693, "hidden": true}, {"item": 761266609, "hidden": true}]}, {"item": 2074996114}]},
+          {"entryId": 693809536, "level": 51, "cost": 150, "rewards": [{"item": 1102351528}]},
+          {"entryId": 956075454, "level": 51, "cost": 0, "rewards": [{"item": -866067233, "parts": [{"item": -1004236227}]}, {"item": 1538831580}, {"item": 1482496442}, {"item": -2103652197}, {"item": -722653832}], "premium": true},
+          {"entryId": 135451425, "level": 52, "cost": 150, "rewards": [{"item": -287542830}]},
+          {"entryId": 748366503, "level": 52, "cost": 0, "rewards": [{"item": 14038254}], "premium": true, "shown": [{"item": 646715950, "parts": [{"item": 531320155, "hidden": true}, {"item": 1990186291}, {"item": -1495471811, "hidden": true}, {"item": -30734903, "hidden": true}, {"item": 14038254}, {"item": 294716867, "hidden": true}, {"item": 543199693, "hidden": true}, {"item": 761266609, "hidden": true}]}, {"item": 853525399}]},
+          {"entryId": 272887733, "level": 53, "cost": 150, "rewards": [{"item": 634094223}]},
+          {"entryId": 145405083, "level": 53, "cost": 0, "rewards": [{"item": -111090438}], "premium": true},
+          {"entryId": 558083040, "level": 54, "cost": 150, "rewards": [{"item": -1467748431}]}
+        ]},
+        {"pageId": 359818796, "entries": [
+          {"entryId": 430809693, "level": 55, "cost": 150, "rewards": [{"item": 941631263, "amount": 100}]},
+          {"entryId": 259781563, "level": 55, "cost": 0, "rewards": [{"item": 941631263, "amount": 300}], "premium": true},
+          {"entryId": 297100269, "level": 56, "cost": 150, "rewards": [{"item": -821344439}]},
+          {"entryId": 656579682, "level": 56, "cost": 0, "rewards": [{"item": -680507606}], "premium": true, "shown": [{"item": 646715950, "parts": [{"item": -680507606}, {"item": 1990186291}, {"item": -1495471811, "hidden": true}, {"item": -30734903, "hidden": true}, {"item": 14038254, "hidden": true}, {"item": 294716867, "hidden": true}, {"item": 543199693, "hidden": true}, {"item": 761266609, "hidden": true}]}, {"item": 2074996114}, {"item": 531320155}]},
+          {"entryId": 547100255, "level": 57, "cost": 150, "rewards": [{"item": 331753631, "amount": 5}]},
+          {"entryId": 471872064, "level": 57, "cost": 0, "rewards": [{"item": 859800553}], "premium": true},
+          {"entryId": 103085105, "level": 58, "cost": 150, "rewards": [{"item": 937901229}]},
+          {"entryId": 562233256, "level": 58, "cost": 0, "rewards": [{"item": 1144063510}], "premium": true, "shown": [{"item": 646715950, "parts": [{"item": -680507606, "hidden": true}, {"item": 1990186291}, {"item": 1144063510}, {"item": -30734903, "hidden": true}, {"item": 14038254, "hidden": true}, {"item": 294716867, "hidden": true}, {"item": 543199693, "hidden": true}, {"item": 761266609, "hidden": true}]}, {"item": -1495471811}]},
+          {"entryId": 478841221, "level": 59, "cost": 150, "rewards": [{"item": -2095918030}, {"item": -1684224301}], "shown": [{"item": 646715950, "parts": [{"item": 2074996114, "hidden": true}, {"item": -1684224301}, {"item": -1495471811, "hidden": true}, {"item": -2095918030}, {"item": 853525399, "hidden": true}, {"item": -1577792113, "hidden": true}, {"item": -591486611, "hidden": true}, {"item": 431507314, "hidden": true}]}, {"item": 1990186291}, {"item": -30734903}]},
+          {"entryId": 334424503, "level": 59, "cost": 0, "rewards": [{"item": -2083084475}], "premium": true, "shown": [{"item": 646715950, "parts": [{"item": -2083084475}, {"item": -1684224301}, {"item": 1144063510, "hidden": true}, {"item": -2095918030, "hidden": true}, {"item": 14038254, "hidden": true}, {"item": 294716867, "hidden": true}, {"item": 543199693, "hidden": true}, {"item": 761266609, "hidden": true}]}, {"item": 2074996114}, {"item": 531320155}, {"item": -680507606}]},
+          {"entryId": 123217912, "level": 60, "cost": 150, "rewards": [{"item": 1055806817}]}
+        ]}
+      ]
+    },
+    {
+      "battlePassId": 474059351,
+      "name": "Legacy",
+      "assetId": -706981308,
+      "points": "DA_Item_Currency_LegacyRewardPassPoints",
+      "startAt": 1759276800,
+      "endAt": 2524521600,
+      "freeItem": 899318129,
+      "pages": [
+        {"pageId": 603082686, "entries": [
+          {"entryId": 875278252, "level": 1, "cost": 100, "rewards": [{"item": -2088262734, "parts": [{"item": -267050383}, {"item": 1163250113, "hidden": true}, {"item": 1271659221, "hidden": true}, {"item": -1271292832, "hidden": true}, {"item": 389657367, "hidden": true}]}], "style": 530507596},
+          {"entryId": 709561715, "level": 2, "cost": 100, "rewards": [{"item": 1439174795}], "style": 76911577},
+          {"entryId": 130866537, "level": 3, "cost": 100, "rewards": [{"item": -2088262734, "hidden": true, "parts": [{"item": -267050383, "hidden": true}, {"item": 1163250113, "hidden": true}, {"item": 1271659221, "hidden": true}, {"item": -2108890624}, {"item": -1275555503}]}, {"item": 389657367}, {"item": -1271292832}], "style": 1995294016},
+          {"entryId": 164905217, "level": 4, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 678484918, "level": 5, "cost": 100, "rewards": [{"item": -2088262734, "hidden": true, "parts": [{"item": -427771354}, {"item": 1163250113, "hidden": true}, {"item": 1271659221, "hidden": true}, {"item": -2108890624, "hidden": true}, {"item": -1275555503, "hidden": true}]}, {"item": -267050383}], "style": 1038717444}
+        ]},
+        {"pageId": 338941960, "entries": [
+          {"entryId": 926405182, "level": 6, "cost": 100, "rewards": [{"item": 606920996, "parts": [{"item": 2027993634}, {"item": -515124772, "hidden": true}, {"item": 324475677, "hidden": true}, {"item": 826078665, "hidden": true}]}], "style": -946007463},
+          {"entryId": 287500016, "level": 7, "cost": 100, "rewards": [{"item": 939712037}], "style": -1251442345},
+          {"entryId": 817243443, "level": 8, "cost": 100, "rewards": [{"item": 606920996, "hidden": true, "parts": [{"item": 2027993634, "hidden": true}, {"item": -515124772, "hidden": true}, {"item": 733272973}, {"item": 10409952}]}, {"item": 324475677}, {"item": 826078665}], "style": -1556098297},
+          {"entryId": 996197425, "level": 9, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 831030217, "level": 10, "cost": 100, "rewards": [{"item": 606920996, "hidden": true, "parts": [{"item": -1535813943}, {"item": -515124772, "hidden": true}, {"item": 733272973, "hidden": true}, {"item": 10409952, "hidden": true}]}, {"item": 2027993634}], "style": 635389262}
+        ]},
+        {"pageId": 804894755, "entries": [
+          {"entryId": 161189217, "level": 11, "cost": 100, "rewards": [{"item": -2088262734, "hidden": true, "parts": [{"item": 1374984629}, {"item": 1163250113, "hidden": true}, {"item": 1271659221, "hidden": true}, {"item": -2108890624, "hidden": true}, {"item": -1275555503, "hidden": true}]}, {"item": -427771354}, {"item": -267050383}], "style": -2073971718},
+          {"entryId": 251967137, "level": 12, "cost": 100, "rewards": [{"item": -1861238756}], "style": 1759766509},
+          {"entryId": 938035780, "level": 13, "cost": 100, "rewards": [{"item": -1739608943}], "style": 645748377},
+          {"entryId": 620482425, "level": 14, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 457742330, "level": 15, "cost": 100, "rewards": [{"item": -462157271, "parts": [{"item": 1006073070}]}], "style": -1611129026},
+          {"entryId": 725352005, "level": 16, "cost": 100, "rewards": [{"item": 720910232, "parts": [{"item": 1282852325}]}, {"item": 1316742325}, {"item": -579922382}, {"item": -2034536159}, {"item": 1635970234}], "style": 1538726569}
+        ]},
+        {"pageId": 121851458, "entries": [
+          {"entryId": 396930470, "level": 17, "cost": 100, "rewards": [{"item": 606920996, "hidden": true, "parts": [{"item": -1941588719}, {"item": -515124772, "hidden": true}, {"item": 733272973, "hidden": true}, {"item": 10409952, "hidden": true}]}, {"item": 2027993634}, {"item": -1535813943}], "style": -1686824817},
+          {"entryId": 816376676, "level": 18, "cost": 100, "rewards": [{"item": 606920996, "hidden": true, "parts": [{"item": -1941588719, "hidden": true}, {"item": 296051593}, {"item": 733272973, "hidden": true}, {"item": 10409952, "hidden": true}]}, {"item": -515124772}], "style": 984139299},
+          {"entryId": 417075454, "level": 19, "cost": 100, "rewards": [{"item": 1338292578}], "style": -1213527521},
+          {"entryId": 667694408, "level": 20, "cost": 100, "rewards": [{"item": 606920996, "hidden": true, "parts": [{"item": -1941588719, "hidden": true}, {"item": 1570288095}, {"item": 733272973, "hidden": true}, {"item": 10409952, "hidden": true}]}, {"item": -515124772}, {"item": 296051593}], "style": 984139299},
+          {"entryId": 708941659, "level": 21, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 274157702, "level": 22, "cost": 100, "rewards": [{"item": 606920996, "hidden": true, "parts": [{"item": 633264329}, {"item": 1570288095, "hidden": true}, {"item": 733272973, "hidden": true}, {"item": 10409952, "hidden": true}]}, {"item": 2027993634}, {"item": -1941588719}, {"item": -1535813943}], "style": 590355081}
+        ]},
+        {"pageId": 942095525, "entries": [
+          {"entryId": 950764773, "level": 23, "cost": 100, "rewards": [{"item": -167875472, "parts": [{"item": 1307179410}, {"item": 67798422}]}, {"item": 1531049229}], "style": -737264874},
+          {"entryId": 579866936, "level": 24, "cost": 100, "rewards": [{"item": -2088262734, "hidden": true, "parts": [{"item": -1589207983}, {"item": 1163250113, "hidden": true}, {"item": 1271659221, "hidden": true}, {"item": -2108890624, "hidden": true}, {"item": -1275555503, "hidden": true}]}, {"item": -267050383}, {"item": 1374984629}, {"item": -427771354}], "style": -792059429},
+          {"entryId": 835428192, "level": 25, "cost": 100, "rewards": [{"item": -568636219}], "style": 1168073014},
+          {"entryId": 503453011, "level": 26, "cost": 100, "rewards": [{"item": 261883191, "parts": [{"item": -1368597602}]}, {"item": -1545213951}, {"item": -2107184721}, {"item": 536269353}, {"item": -926812918}, {"item": 1438626054}], "style": -283691854},
+          {"entryId": 756415103, "level": 27, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 117182208, "level": 28, "cost": 100, "rewards": [{"item": -2088262734, "hidden": true, "parts": [{"item": -1589207983, "hidden": true}, {"item": -1290478685}, {"item": -1417796210}, {"item": -2108890624, "hidden": true}, {"item": -1275555503, "hidden": true}]}, {"item": 1163250113}, {"item": 1271659221}], "style": 760321003}
+        ]},
+        {"pageId": 596861064, "entries": [
+          {"entryId": 350960239, "level": 29, "cost": 100, "rewards": [{"item": 572665710, "parts": [{"item": -173311004}, {"item": 1047213473}, {"item": -1862754619, "hidden": true}, {"item": -322960297, "hidden": true}, {"item": 574103940}, {"item": 1257843075, "hidden": true}]}, {"item": -1327579751}, {"item": -742044292}, {"item": 305829133}], "style": -744463260},
+          {"entryId": 545217111, "level": 30, "cost": 100, "rewards": [{"item": 2052748760, "parts": [{"item": -903007975}]}, {"item": -921914415}, {"item": -130546644}, {"item": 1493386907}, {"item": -481376921}], "style": 582112524},
+          {"entryId": 397381947, "level": 31, "cost": 100, "rewards": [{"item": 1040748031}]},
+          {"entryId": 173391086, "level": 32, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 905371487, "level": 33, "cost": 100, "rewards": [{"item": 951322671}], "style": 1585329118},
+          {"entryId": 967918165, "level": 34, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769}
+        ]},
+        {"pageId": 811884287, "entries": [
+          {"entryId": 720927046, "level": 35, "cost": 100, "rewards": [{"item": 572665710, "hidden": true, "parts": [{"item": 143492008}, {"item": 1047213473, "hidden": true}, {"item": -1862754619, "hidden": true}, {"item": -322960297, "hidden": true}, {"item": 574103940, "hidden": true}, {"item": 1257843075, "hidden": true}]}, {"item": -173311004}], "style": -1514910351},
+          {"entryId": 879852913, "level": 36, "cost": 100, "rewards": [{"item": 572665710, "hidden": true, "parts": [{"item": 143492008, "hidden": true}, {"item": 1047213473, "hidden": true}, {"item": -1891127514}, {"item": 1517895029}, {"item": 574103940, "hidden": true}, {"item": 1257843075, "hidden": true}]}, {"item": -1862754619}, {"item": -322960297}], "style": -1174003797},
+          {"entryId": 376220142, "level": 37, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 286740978, "level": 38, "cost": 100, "rewards": [{"item": 789243574, "parts": [{"item": -727999826}]}], "style": 1386674795},
+          {"entryId": 791810950, "level": 39, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769}
+        ]},
+        {"pageId": 511667780, "entries": [
+          {"entryId": 553489047, "level": 40, "cost": 100, "rewards": [{"item": 2099617945}], "style": -242078483},
+          {"entryId": 271534749, "level": 41, "cost": 100, "rewards": [{"item": 572665710, "hidden": true, "parts": [{"item": 2013837969}, {"item": 1047213473, "hidden": true}, {"item": -1891127514, "hidden": true}, {"item": 1517895029, "hidden": true}, {"item": 574103940, "hidden": true}, {"item": 1257843075, "hidden": true}]}, {"item": -173311004}, {"item": 143492008}], "style": -383128483},
+          {"entryId": 304609444, "level": 42, "cost": 100, "rewards": [{"item": 901790311}], "style": 1843323629},
+          {"entryId": 165052344, "level": 43, "cost": 100, "rewards": [{"item": 941631263, "amount": 100}], "style": 711460192},
+          {"entryId": 170396651, "level": 44, "cost": 100, "rewards": [{"item": 572665710, "hidden": true, "parts": [{"item": 743365934}, {"item": 1047213473}, {"item": -1891127514, "hidden": true}, {"item": 1517895029, "hidden": true}, {"item": 574103940, "hidden": true}, {"item": 1213117304}]}, {"item": -173311004}, {"item": 1257843075}, {"item": 143492008}, {"item": 2013837969}], "style": -361985309}
+        ]},
+        {"pageId": 499710095, "entries": [
+          {"entryId": 954122900, "level": 45, "cost": 100, "rewards": [{"item": 284941991, "parts": [{"item": 1307166677}, {"item": -1959454018, "hidden": true}, {"item": -1018001215, "hidden": true}, {"item": 692128281}, {"item": -1831020830, "hidden": true}]}, {"item": -1916337127}, {"item": -1013050868}], "style": -313344039},
+          {"entryId": 122430379, "level": 46, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 953776580, "level": 47, "cost": 100, "rewards": [{"item": -34870170}]},
+          {"entryId": 879782638, "level": 48, "cost": 100, "rewards": [{"item": -177288755}]},
+          {"entryId": 713424416, "level": 49, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 258994799, "level": 50, "cost": 100, "rewards": [{"item": -1640069353, "parts": [{"item": 1094502604}]}]}
+        ]},
+        {"pageId": 676850078, "entries": [
+          {"entryId": 149654661, "level": 51, "cost": 100, "rewards": [{"item": -571723644}], "style": 667849033},
+          {"entryId": 549773089, "level": 52, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 675770098, "level": 53, "cost": 100, "rewards": [{"item": 284941991, "hidden": true, "parts": [{"item": 1307166677, "hidden": true}, {"item": -1007175575}, {"item": 379977714}, {"item": 692128281, "hidden": true}, {"item": -1831020830, "hidden": true}]}, {"item": 2064541958}, {"item": -1959454018}, {"item": -1018001215}], "style": 1552393008},
+          {"entryId": 511303651, "level": 54, "cost": 100, "rewards": [{"item": 284941991, "hidden": true, "parts": [{"item": 1307166677, "hidden": true}, {"item": -1007175575, "hidden": true}, {"item": 379977714, "hidden": true}, {"item": -1013050868, "hidden": true}, {"item": -261640937}]}, {"item": -1831020830}], "style": -1322939397},
+          {"entryId": 600674238, "level": 55, "cost": 100, "rewards": [{"item": 284941991, "hidden": true, "parts": [{"item": 1428251626}, {"item": -1007175575, "hidden": true}, {"item": 379977714, "hidden": true}, {"item": -1013050868, "hidden": true}, {"item": -261640937, "hidden": true}]}, {"item": 1307166677}], "style": 856314217},
+          {"entryId": 535340949, "level": 56, "cost": 100, "rewards": [{"item": 941631263, "amount": 250}], "style": -304791320}
+        ]},
+        {"pageId": 817142151, "entries": [
+          {"entryId": 675254847, "level": 57, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 772106566, "level": 58, "cost": 100, "rewards": [{"item": 1833458640}], "style": 1817883597},
+          {"entryId": 438452146, "level": 59, "cost": 100, "rewards": [{"item": 941631263, "amount": 50}], "style": 1812852769},
+          {"entryId": 955692540, "level": 60, "cost": 100, "rewards": [{"item": 284941991, "hidden": true, "parts": [{"item": 2126323586}, {"item": -1007175575, "hidden": true}, {"item": 379977714, "hidden": true}, {"item": -1013050868, "hidden": true}, {"item": -261640937, "hidden": true}]}, {"item": 1307166677}, {"item": 1428251626}], "style": 2054919724},
+          {"entryId": 947840995, "level": 61, "cost": 100, "rewards": [{"item": 941631263, "amount": 250}], "style": -304791320},
+          {"entryId": 287862557, "level": 62, "cost": 100, "rewards": [{"item": -766288644, "parts": [{"item": -1773875135}]}, {"item": -743686801}, {"item": -1024303558}, {"item": -1755193878}, {"item": 2064907604}], "style": -1547451009}
+        ]}
+      ]
+    },
+    {
+      "battlePassId": 105471473,
+      "name": "Flickering Flames",
+      "assetId": -706981308,
+      "points": "DA_Item_Currency_FlickeringFlamesRewardPassPoints",
+      "startAt": 1796724000,
+      "endAt": 1798416000,
+      "freeItem": -1695587970,
+      "premiumItem": 1861480903,
+      "pages": [
+        {"pageId": 964491934, "entries": [
+          {"entryId": 912423342, "level": 1, "cost": 15, "rewards": [{"item": -2031248343, "parts": [{"item": -1337205588}, {"item": -1809870372}, {"item": -1970754184}, {"item": 1487853655}, {"item": 1856626317}, {"item": 1704432655}, {"item": -1442748157}, {"item": 1803884203}, {"item": 144988516}, {"item": -526307783}]}], "shown": [{"item": -2031248343, "parts": [{"item": -1337205588}, {"item": -1809870372}, {"item": -1970754184}, {"item": 1487853655}, {"item": 1856626317}, {"item": 1704432655}, {"item": -1442748157}, {"item": 1803884203}, {"item": 144988516}, {"item": -526307783}]}]},
+          {"entryId": 655168175, "level": 1, "cost": 0, "rewards": [{"item": 2119300617}, {"item": 757775671}, {"item": -1199788398}, {"item": 2060021381}, {"item": -549440802}], "premium": true, "shown": [{"item": 757775671}, {"item": -1199788398}, {"item": 2060021381}, {"item": -549440802}, {"item": -2031248343, "parts": [{"item": -1337205588, "hidden": true}, {"item": -1809870372, "hidden": true}, {"item": -1970754184, "hidden": true}, {"item": 1487853655, "hidden": true}, {"item": 1856626317, "hidden": true}, {"item": 1704432655, "hidden": true}, {"item": -1442748157, "hidden": true}, {"item": 1803884203, "hidden": true}, {"item": 144988516, "hidden": true}, {"item": 2119300617}]}, {"item": -526307783}]},
+          {"entryId": 827749886, "level": 2, "cost": 150, "rewards": [{"item": 1650182822}]},
+          {"entryId": 764373654, "level": 2, "cost": 0, "rewards": [{"item": 1280288696}], "premium": true, "shown": [{"item": -2031248343, "parts": [{"item": -1337205588, "hidden": true}, {"item": -1809870372, "hidden": true}, {"item": 1280288696}, {"item": 1487853655, "hidden": true}, {"item": 1856626317, "hidden": true}, {"item": 1704432655, "hidden": true}, {"item": -1442748157, "hidden": true}, {"item": 1803884203, "hidden": true}, {"item": 144988516, "hidden": true}, {"item": 2119300617, "hidden": true}]}, {"item": -1970754184}]},
+          {"entryId": 199072062, "level": 3, "cost": 150, "rewards": [{"item": -262336922, "amount": 3}]},
+          {"entryId": 161310358, "level": 3, "cost": 0, "rewards": [{"item": -717650642}, {"item": 1427620284}, {"item": -1814410377}], "premium": true, "shown": [{"item": -2031248343, "parts": [{"item": -717650642}, {"item": 1427620284}, {"item": 1280288696, "hidden": true}, {"item": 1487853655, "hidden": true}, {"item": -1814410377}, {"item": 1704432655, "hidden": true}, {"item": -1442748157, "hidden": true}, {"item": 1803884203, "hidden": true}, {"item": 144988516, "hidden": true}, {"item": 2119300617, "hidden": true}]}, {"item": -1337205588}, {"item": -1809870372}, {"item": 1856626317}]},
+          {"entryId": 404195371, "level": 4, "cost": 150, "rewards": [{"item": -2006529502, "amount": 3}]},
+          {"entryId": 228864862, "level": 4, "cost": 0, "rewards": [{"item": 941631263, "amount": 100}], "premium": true},
+          {"entryId": 965965596, "level": 5, "cost": 150, "rewards": [{"item": 1358413940}]},
+          {"entryId": 780460523, "level": 5, "cost": 0, "rewards": [{"item": 1697948238}], "premium": true, "shown": [{"item": -2031248343, "parts": [{"item": -717650642, "hidden": true}, {"item": 1427620284, "hidden": true}, {"item": 1697948238}, {"item": 1487853655, "hidden": true}, {"item": -1814410377, "hidden": true}, {"item": 1704432655, "hidden": true}, {"item": -1442748157, "hidden": true}, {"item": 1803884203, "hidden": true}, {"item": 144988516, "hidden": true}, {"item": 2119300617, "hidden": true}]}, {"item": -1970754184}]},
+          {"entryId": 366001759, "level": 6, "cost": 150, "rewards": [{"item": 1204046084}]}
+        ]},
+        {"pageId": 751880092, "entries": [
+          {"entryId": 958129205, "level": 7, "cost": 150, "rewards": [{"item": -649060349}, {"item": 562216629}, {"item": -1099263347}], "shown": [{"item": -2031248343, "parts": [{"item": -1337205588, "hidden": true}, {"item": -1809870372, "hidden": true}, {"item": -1970754184, "hidden": true}, {"item": 1487853655, "hidden": true}, {"item": 1856626317, "hidden": true}, {"item": 1704432655, "hidden": true}, {"item": 562216629}, {"item": -649060349}, {"item": -1099263347}, {"item": -526307783, "hidden": true}]}, {"item": -1442748157}, {"item": 1803884203}, {"item": 144988516}]},
+          {"entryId": 736570610, "level": 7, "cost": 0, "rewards": [{"item": -950833914}, {"item": -1198375861}, {"item": -870734656}, {"item": 225379743}], "premium": true, "shown": [{"item": -1198375861}, {"item": -870734656}, {"item": 225379743}, {"item": 1704432655}, {"item": -2031248343, "parts": [{"item": -717650642, "hidden": true}, {"item": 1427620284, "hidden": true}, {"item": 1697948238, "hidden": true}, {"item": 1487853655, "hidden": true}, {"item": -1814410377, "hidden": true}, {"item": -950833914}, {"item": 562216629, "hidden": true}, {"item": -649060349, "hidden": true}, {"item": -1099263347, "hidden": true}, {"item": 2119300617, "hidden": true}]}]},
+          {"entryId": 927420659, "level": 8, "cost": 150, "rewards": [{"item": 331753631, "amount": 7}]},
+          {"entryId": 444813545, "level": 8, "cost": 0, "rewards": [{"item": -154697233}], "premium": true},
+          {"entryId": 817393367, "level": 9, "cost": 150, "rewards": [{"item": 1580126262}]},
+          {"entryId": 161993243, "level": 9, "cost": 0, "rewards": [{"item": -308504868}, {"item": -1279085777}, {"item": -1294485848}], "premium": true, "shown": [{"item": -1279085777}, {"item": -2031248343, "parts": [{"item": -717650642, "hidden": true}, {"item": 1427620284, "hidden": true}, {"item": 1697948238, "hidden": true}, {"item": -1294485848}, {"item": -1814410377, "hidden": true}, {"item": -308504868}, {"item": 562216629, "hidden": true}, {"item": -649060349, "hidden": true}, {"item": -1099263347, "hidden": true}, {"item": 2119300617, "hidden": true}]}, {"item": 1487853655}]},
+          {"entryId": 864647657, "level": 10, "cost": 150, "rewards": [{"item": 1923062356, "amount": 3}]},
+          {"entryId": 931481520, "level": 10, "cost": 0, "rewards": [{"item": 941631263, "amount": 200}], "premium": true},
+          {"entryId": 465653077, "level": 11, "cost": 150, "rewards": [{"item": -1509481691, "amount": 2}]},
+          {"entryId": 209898780, "level": 11, "cost": 0, "rewards": [{"item": -275627448}], "premium": true, "shown": [{"item": -2031248343, "parts": [{"item": -717650642}, {"item": 1427620284}, {"item": -275627448}, {"item": -1294485848}, {"item": -1814410377}, {"item": -308504868}, {"item": 562216629}, {"item": -649060349}, {"item": -1099263347}, {"item": 2119300617}]}, {"item": -1970754184}, {"item": 1280288696}, {"item": 1697948238}]},
+          {"entryId": 244230706, "level": 12, "cost": 150, "rewards": [{"item": 765400921}]}
+        ]}
+      ]
+    }
+  ]
+}

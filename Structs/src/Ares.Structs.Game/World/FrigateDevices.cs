@@ -25,6 +25,12 @@ public sealed record FrigateDevices(
 {
     /// <summary>The core that raiders have to raise first; null for a ship without one, and in game data that does not hold it.</summary>
     public FrigateRisingCore? RisingCore { get; init; }
+
+    /// <summary>The weak points raiders shoot to get through its panels and sealed doors; null in game data that does not hold them.</summary>
+    public IReadOnlyList<FrigateWeakPoint>? WeakPoints { get; init; }
+
+    /// <summary>The panels that open for good once their weak point is destroyed; null in game data that does not hold them.</summary>
+    public IReadOnlyList<FrigatePanel>? Panels { get; init; }
 }
 
 /// <summary>A door aboard, as the ship arrives.</summary>
@@ -112,6 +118,19 @@ public sealed record FrigateRisingCore(
 /// <param name="Location">Where it is.</param>
 public sealed record FrigateControl(string Component, BunkerInteraction Interaction, Vector3D Location);
 
+/// <summary>A weak point (<c>AFrigateWeakPoint</c>): what it is on opens or stops once it is destroyed, with all others there.</summary>
+/// <param name="Actor">Its actor's name.</param>
+/// <param name="Location">Where it is.</param>
+/// <param name="Health">Damage it takes until it is destroyed.</param>
+/// <param name="Opens">The panel or the sealed door it opens, by the name of its actor; null for one of a fan.</param>
+/// <param name="StartsHidden">Whether nobody sees it until it gets power.</param>
+public sealed record FrigateWeakPoint(string Actor, Vector3D Location, double Health, string? Opens, bool StartsHidden);
+
+/// <summary>A panel between two rooms that opens for good once it gets power from its weak point (<c>AFrigateReplicatedMovablePlatform</c>).</summary>
+/// <param name="Actor">Its actor's name.</param>
+/// <param name="OpeningSeconds">Seconds it takes to.</param>
+public sealed record FrigatePanel(string Actor, double OpeningSeconds);
+
 /// <summary>What aboard the Frigate has a state: classes and their members, by script member name.</summary>
 public static class FrigateDeviceMembers
 {
@@ -136,7 +155,10 @@ public static class FrigateDeviceMembers
     /// <summary>Script path of the core that raiders raise.</summary>
     public const string RisingCoreClass = "/Script/Angelscript.FrigateBreachableCore";
 
-    /// <summary>Name of the root component of a shield, of a core and of a hatch.</summary>
+    /// <summary>Script path of a weak point.</summary>
+    public const string WeakPointClass = "/Script/Angelscript.FrigateWeakPoint";
+
+    /// <summary>Name of the root component of a shield, of a core, of a hatch and of a weak point.</summary>
     public const string Root = "Root";
 
     /// <summary>Name of the cylinder inside a shield, which bullets have to hit.</summary>
@@ -245,6 +267,24 @@ public static class FrigateDeviceMembers
     /// <summary>Packages of the Blueprints of the rising core.</summary>
     public static IReadOnlyList<string> RisingCoreBlueprints { get; } = ["/Game/Pioneer/Interactables/FlyingPlatforms/BP_Frigate_BreachableCore"];
 
+    /// <summary>Name of the component with a weak point's health.</summary>
+    public const string WeakPointHealth = "ActorHealthComponent";
+
+    /// <summary>Name of what one sees of a weak point, which goes with it.</summary>
+    public const string WeakPointMesh = "Mesh";
+
+    /// <summary><c>AFrigateWeakPoint.bHiddenUntilPowered</c>; <c>false</c> when nothing sets it.</summary>
+    public const string HiddenUntilPowered = "bHiddenUntilPowered";
+
+    /// <summary>Name of the component that opens a panel.</summary>
+    public const string PanelAnimation = "PlatformAnimationComponent";
+
+    /// <summary>Packages of the Blueprints of the weak points.</summary>
+    public static IReadOnlyList<string> WeakPointBlueprints { get; } = ["/Game/Pioneer/Interactables/Frigate/BP_FrigateWeakPoint"];
+
+    /// <summary>Packages of the Blueprints of the panels.</summary>
+    public static IReadOnlyList<string> PanelBlueprints { get; } = ["/Game/Pioneer/Interactables/FlyingPlatforms/BP_FrigatePanel_Breakable"];
+
     /// <summary>Packages of the Blueprints of the shields.</summary>
     public static IReadOnlyList<string> ShieldBlueprints { get; } = ["/Game/Pioneer/Interactables/Frigate/BP_FrigatePowerCoreShield"];
 
@@ -287,6 +327,14 @@ public static class FrigateDeviceState
     /// <returns>The state.</returns>
     public static byte Shield(bool breached, bool destroyed, double damaged) =>
         (byte)((breached ? Breached : 0) | (destroyed ? Destroyed : 0) | ((int)((Math.Clamp(damaged, 0, 1) * DamageSteps) + 0.5) << DamageShift));
+
+    /// <summary>
+    /// The state of a panel (<c>AFrigateReplicatedMovablePlatform</c>). The bits above tell how far it was when it set off,
+    /// which is always from its start.
+    /// </summary>
+    /// <param name="state">Where it is or goes.</param>
+    /// <returns>The state.</returns>
+    public static byte Panel(MovablePlatformState state) => (byte)state;
 
     /// <summary>The state of the core that raiders raise.</summary>
     /// <param name="raised">Whether it rises or is up.</param>

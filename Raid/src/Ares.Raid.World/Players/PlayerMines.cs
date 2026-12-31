@@ -19,8 +19,6 @@ namespace Ares.Raid.World.Players;
 /// </summary>
 internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
 {
-    private static readonly BunkerInteraction s_disarming = new(StandardInteractionType.Hold, JumpMineTrigger.DisarmDuration, 0, null);
-
     private readonly ChannelRange _channels;
     private ActorChannelPool<MineLink> _links;
     private Dictionary<ulong, ReliableKey> _exports = [];
@@ -89,7 +87,7 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
 
     /// <inheritdoc />
     public bool Usable(IPlayerChannelsContext player, ulong target) =>
-        player.Phase == DeliveryPhase.Possessed && !_hold.Running && player.Raid.MineOf(target, interaction: true) is { Phase: MinePhase.Standing } mine
+        player.Phase == DeliveryPhase.Possessed && !_hold.Running && player.Raid.MineOf(target, interaction: true) is { Interaction: CurrentInteractionState.Idle } mine
         && (mine.Trap is not { } trap || trap.ServerTriggers.Any(step => string.Equals(step.OptionalName, "OnDisarmed", StringComparison.Ordinal)))
         && _links.TryGet(mine.Index, out MineLink link) && link.Stage == ActorChannelStage.Open && !_failed.Contains(mine.Index)
         && MayDisarm(player, mine);
@@ -108,7 +106,8 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
     public bool NeedsFreeHands(IPlayerChannelsContext player, ulong target) => Knows(player, target);
 
     /// <inheritdoc />
-    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) => false;
+    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) =>
+        player.Raid.MineOf(target, interaction: true) is { } mine && _links.TryGet(mine.Index, out MineLink link) && link.Stage == ActorChannelStage.Open;
 
     /// <inheritdoc />
     public bool HoldsFrames(IPlayerChannelsContext player) => _hold.Running;
@@ -127,24 +126,20 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
         _hold.Follow(player, this, now);
     }
 
-    BunkerInteraction IHeldDevices<int>.Interaction(IPlayerChannelsContext player, int device) => s_disarming;
+    BunkerInteraction IHeldDevices<int>.Interaction(IPlayerChannelsContext player, int device) => WorldMines.Disarming;
 
-    // Several players may disarm a mine at once; the first one done has it.
     bool IHeldDevices<int>.TryHold(IPlayerChannelsContext player, int device, double world)
     {
-        (_done, _followed) = (s_disarming.EndsAt(world), world);
-        return true;
+        (_done, _followed) = (WorldMines.Disarming.EndsAt(world), world);
+        return player.Raid.Mines.Hold(device, player.Member.Id, world);
     }
 
-    // Until the mine is disarmed, by them or somebody else, or goes off.
-    bool IHeldDevices<int>.Holds(IPlayerChannelsContext player, int device) => player.Raid.Mines.All[device].Phase == MinePhase.Standing;
+    // Until the mine is disarmed or goes off.
+    bool IHeldDevices<int>.Holds(IPlayerChannelsContext player, int device) => player.Raid.Mines.All[device].Hold?.Player == player.Member.Id;
 
     bool IHeldDevices<int>.Lasted() => _followed >= _done;
 
-    void IHeldDevices<int>.LetGo(IPlayerChannelsContext player)
-    {
-        // Only this player knows of it.
-    }
+    void IHeldDevices<int>.LetGo(IPlayerChannelsContext player) => player.Raid.Mines.Release(player.Member.Id);
 
     // Fails for a mine that is not standing any more.
     bool IHeldDevices<int>.Ended(IPlayerChannelsContext player, int device, uint frame) => player.Raid.Disarm(device, player.Member.Id, _followed);
@@ -250,6 +245,8 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
 
         public MinePhase Shown { get; init; }
 
+        public MineHold? Hold { get; init; }
+
         public double MovedAt { get; init; }
     }
 
@@ -287,6 +284,7 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
                 Stage = ActorChannelStage.Open,
                 Key = sender.Queue(Bunch.InteractionBunch(mine, link.Channel)),
                 Shown = MinePhase.Standing,
+                Hold = mine.Hold,
             };
         }
 
@@ -314,7 +312,13 @@ internal sealed class PlayerMines : ITimedFamily, IHeldDevices<int>
                 link = link with { OwnerNamed = true, Key = sender.Queue(Bunch.OwnerBunch(mine, link.Channel)) };
             }
 
-            return mine.Phase == link.Shown ? Move(sender, mine, link) : Show(sender, mine, link);
+            if (mine.Phase != link.Shown)
+            {
+                return Show(sender, mine, link) with { Hold = mine.Hold };
+            }
+
+            return mine.Hold == link.Hold ? Move(sender, mine, link)
+                : link with { Hold = mine.Hold, Key = sender.Queue(Bunch.InteractionBunch(mine, link.Channel)) };
         }
 
         public void Closed(int index, MineLink link)

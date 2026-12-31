@@ -1,4 +1,5 @@
 using Ares.Common.Game.Inventory;
+using Ares.Common.GameData;
 using Ares.Raid.Transport;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
@@ -269,11 +270,12 @@ public sealed class FullInventoryTests
         return Convert.ToHexString(state[InventoryBlackboard.Slot].Value.AsSpan(field.Offset, field.Capacity * field.Stride));
     }
 
-    // Every free backpack slot gets an item of its own, a gun with a mod in each of its mod slots.
+    // Every free backpack slot gets an item of its own, a gun with a mod in each of its mod slots and a skin.
     private static PlayerLoadout WithFullBackpack(PlayerLoadout loadout, long asset)
     {
+        ItemSkinSlot? skinSlot = TestGameData.Items.Definitions.Skins.SlotOf(asset);
         IReadOnlyDictionary<long, ItemDescription> definitions = TestGameData.Items.Definitions.ByAsset;
-        IReadOnlyList<long> modSlots = definitions[asset].SlotConfig is StructuralItemSlots structure ? structure.SlotAssetIds : [];
+        IReadOnlyList<long> modSlots = TestGameData.Items.Definitions.ModSlots(asset);
         List<InventoryItem> items = [.. loadout.Items];
         InventoryItem branch = items.Single(item => TestGameData.Items.Definitions.StandardBranch(item.GameAssetId) == TestGameData.Loadout.Branches.Backpack);
         foreach (string slot in items.Single(item => item.InstanceId == branch.Slots[0]).Slots)
@@ -285,10 +287,11 @@ public sealed class FullInventoryTests
             }
 
             InventoryItem[] mods = [.. modSlots.Select(node => New(((SingleItemSlot)definitions[node].SlotConfig!).AllowedSlotAssetIds.First(definitions.ContainsKey)))];
-            InventoryItem[] nodes = [.. modSlots.Zip(mods, (node, mod) => New(node, mod))];
+            InventoryItem[] skins = skinSlot is null ? [] : [.. skinSlot.Skins.TakeLast(1).Select(skin => New(skin))];
+            InventoryItem[] nodes = [.. modSlots.Zip(mods, (node, mod) => New(node, mod)), .. skinSlot is null ? Array.Empty<InventoryItem>() : [New(skinSlot.AssetId, skins)]];
             InventoryItem item = New(asset, nodes);
             items[at] = items[at] with { Slots = [item.InstanceId] };
-            items.AddRange([item, .. nodes, .. mods]);
+            items.AddRange([item, .. nodes, .. mods, .. skins]);
         }
 
         return loadout with { Items = [.. items] };

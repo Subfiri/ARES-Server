@@ -1,5 +1,4 @@
 using Ares.Common.GameData;
-using Ares.Structs.Backend.Progression;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.World;
 
@@ -146,8 +145,7 @@ public sealed class ItemTraitsTable
         // Carried weapons and armor get a mod container with one slot per mod slot of their definition.
         Dictionary<int, int> modSlots = definitions.CarriedItems
             .Where(item => item.Category is ItemCategory.Launcher or ItemCategory.Rifle or ItemCategory.Armor)
-            .ToDictionary(item => item.UsableIndex,
-                item => definitions.ByAsset[item.AssetId].SlotConfig is StructuralItemSlots slots ? slots.SlotAssetIds.Count : 0);
+            .ToDictionary(item => item.UsableIndex, item => definitions.ModSlots(item.AssetId).Count);
         All =
         [
             .. heldClasses.Keys.Union(quickUse.Keys).Union(definitions.CarriedItems.Select(item => item.UsableIndex))

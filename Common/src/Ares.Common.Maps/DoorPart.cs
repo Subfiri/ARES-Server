@@ -1,8 +1,8 @@
 namespace Ares.Common.Maps;
 
 /// <summary>
-/// What a placed body is of the door, of the bridge that moves, of the lift, or of the ice wall it belongs to. The hatches of
-/// the Frigate have leaves as doors do, and the shell of a shield aboard is one that opens once it is breached.
+/// What a placed body is of the door, of the bridge that moves, of the lift, or of the ice wall it belongs to. The hatches and
+/// panels of the Frigate have leaves as doors do, and the shell of a shield aboard is one that opens once it is breached.
 /// </summary>
 public enum DoorPartKind : byte
 {

@@ -28,9 +28,14 @@ public sealed partial class PlayerChannels
     private bool _shutdownTimesSent;
 
     // Announces the time left and warns of a shutdown once the time left passes them, the latest one if it
-    // passed several at once. Dead players are told nothing.
+    // passed several at once. Dead players are told nothing, nor is a new player in their first raid, which shows no time left.
     private void ServiceTimeAnnouncements(ReliableSender sender, double now)
     {
+        if (_raid.IsOnboarding)
+        {
+            return;
+        }
+
         double timeLeft = _raid.Timer.DisplayedTimeLeft(now);
         if (_timeLeftSeen is { } seen)
         {

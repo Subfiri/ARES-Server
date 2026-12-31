@@ -25,6 +25,7 @@ public sealed partial class MatchmakingService
             return ServiceReply.Error(409, "local_matchmaking_cancelled");
         }
 
+        await LeaveOnboardingLockedAsync(cancellationToken).ConfigureAwait(false);
         _match = match;
         _ticket = match.View();
         _failedTicket = null;

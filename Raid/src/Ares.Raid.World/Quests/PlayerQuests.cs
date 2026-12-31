@@ -124,14 +124,26 @@ public sealed class PlayerQuests
         return Revision != before;
     }
 
-    /// <summary>The player's raid ended: nothing counts after that. A later call changes nothing.</summary>
+    /// <summary>
+    /// The player's raid ended: nothing counts after that. Getting out of it is the last thing that does. A later call changes nothing.
+    /// </summary>
     /// <param name="extracted">Whether the player got out of the raid.</param>
     /// <returns>The goals that got further for good.</returns>
     public IReadOnlyList<QuestProgress> Finish(bool extracted)
     {
         lock (_lock)
         {
-            return _final ??=
+            if (_final is not null)
+            {
+                return _final;
+            }
+
+            foreach (GoalProgress goal in extracted ? Goals.Where(goal => goal is { Open: true, Goal.Kind: RaidGoalKind.Extract }) : [])
+            {
+                Change(goal, static progress => progress.Advance(1));
+            }
+
+            return _final =
             [
                 .. Trees.SelectMany(tree => tree.Kept(extracted), (tree, kept) => new QuestProgress(tree.Quest, kept.Goal.Id, kept.Amount))
                     .Where(kept => kept.Amount > _brought.GetValueOrDefault(kept.GoalId)),

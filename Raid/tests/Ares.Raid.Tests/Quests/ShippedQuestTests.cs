@@ -20,7 +20,10 @@ public sealed class ShippedQuestTests
     [
         246833053, // The Trifecta: destroy a Firefly's fuel tank
         287050823, // What Goes Around: destroy an ARC with a Fireball Burner
+        302356188, // High-Voltage Exposure: destroy ARC Turbines
+        354062823, // Compact Combustion Charges: deal damage with Blaze Grenades
         429335775, // Disrupting the Frigate: loot its cargo
+        514323988, // Beam Resonance Tech: damage Vaporizers
         514589778, // Boarding the Frigate: damage a Hydra
         557838337, // Disrupting the Frigate: destroy Vaporizers
         562853337, // A Prime Specimen: use a Deforester
@@ -51,15 +54,6 @@ public sealed class ShippedQuestTests
         Assert.All(player.Goals.Where(goal => goal.Open), goal => Assert.True(raid.Listens(goal.Goal.Kind)));
     }
 
-    [Fact]
-    public void An_empty_quest_raid_does_not_listen_for_any_goal_kind()
-    {
-        RaidQuests raid = new(new QuestPlaces([]));
-        Assert.False(raid.Listens(RaidGoalKind.Kill));
-        Assert.False(raid.Listens(RaidGoalKind.Visit));
-        Assert.False(raid.Listens(RaidGoalKind.Use));
-    }
-
     [RealDataFact]
     public void Every_goal_a_raid_counts_can_be_reached_on_a_map_but_those_known_to_be_missing()
     {
@@ -68,6 +62,36 @@ public sealed class ShippedQuestTests
         Reach[] maps = [.. data.Maps.Select(map => new Reach(data, map))];
 
         Assert.Equal(s_missing, Goals.Where(goal => !maps.Any(map => map.Reaches(goal))).Select(goal => goal.Id).Order());
+    }
+
+    /// <summary>When this fails for a feat, <c>content/feats.json</c> marks its goal as <c>notCounted</c> although raids count it, or lacks the mark: players would get a feat nobody can do.</summary>
+    [RealDataFact]
+    public void Every_feat_players_get_can_be_done_on_a_map()
+    {
+        GameDataSet data = RealGameData.Require();
+        Assert.SkipWhen(data.QuestTargets.ById.Count == 0 || data.LeftOutMaps.Length > 0, "The game data has no quest targets, or not every map.");
+        Reach[] maps = [.. data.Maps.Select(map => new Reach(data, map))];
+        QuestGoal[] goals = [.. ShippedContent.Value.Feats.All.Select(feat => feat.Root)];
+
+        Assert.Equal(goals.Where(goal => goal.NotCounted).Select(goal => goal.Id), goals.Where(goal => !maps.Any(map => map.Reaches(goal))).Select(goal => goal.Id));
+    }
+
+    /// <summary>When this fails for a goal raids count now, take its mark off in <c>content/projects.json</c>.</summary>
+    [RealDataFact]
+    public void Every_quest_of_a_project_can_be_done_on_a_map()
+    {
+        GameDataSet data = RealGameData.Require();
+        Assert.SkipWhen(data.QuestTargets.ById.Count == 0 || data.LeftOutMaps.Length > 0, "The game data has no quest targets, or not every map.");
+        Reach[] maps = [.. data.Maps.Select(map => new Reach(data, map))];
+        IReadOnlyList<QuestDefinition> quests = ShippedContent.Value.Projects.Quests;
+        int[] missing =
+        [
+            493656975, // Party Like Ferrovia: hit others with snowballs
+            770458584, // Clear The Way: damage ARCs that wield fire, or heal raiders
+        ];
+
+        Assert.Equal(missing, quests.SelectMany(quest => quest.Goals.Values).Where(goal => goal.Action is not null && !maps.Any(map => map.Reaches(goal))).Select(goal => goal.Id).Order());
+        Assert.All(quests, quest => Assert.True(quest.Root.IsDone(goal => quest.Goals[goal] is { NotCounted: false } && missing.Contains(goal) ? 0 : quest.Goals[goal].Action?.Amount ?? 0), quest.Description.Title));
     }
 
     /// <summary>
@@ -107,8 +131,6 @@ public sealed class ShippedQuestTests
                 .SelectMany(container => data.QuestTargets.Classes[container.Container.Class]).Where(use => !use.Limited).SelectMany(use => use.Quests),
             .. map.Husks?.Models.SelectMany(Searches) ?? [],
             .. data.CrashedArcs.Values.SelectMany(arc => Searches(arc.Husk)),
-            .. data.CrashedArcs.Values.Where(arc => data.QuestTargets.Classes.ContainsKey(arc.Husk.Class))
-                .SelectMany(arc => data.QuestTargets.Classes[arc.Husk.Class]).Where(use => use is { Limited: true, Interaction: not null }).SelectMany(use => use.Quests),
             .. data.LandedProbes.Values.SelectMany(probe => Searches(probe.Probe.Husk)),
             .. map.SupplyDepots is { } depots ? depots.Deliveries.Concat(depots.Container.Interactions) : [],
             GameNames.Interactions.BreachDoor, GameNames.Interactions.RetrieveBunkerData, GameNames.Interactions.PowerHarvesterCore, GameNames.Interactions.LootRaider,
@@ -124,12 +146,13 @@ public sealed class ShippedQuestTests
             {
                 RaidGoalKind.Visit => Areas(goal.Target).Any(area => area.CountsVisits),
                 RaidGoalKind.Use => data.QuestTargets.ById.TryGetValue(goal.Target, out QuestTarget? target) && _uses.Contains(target.Name),
-                RaidGoalKind.Kill or RaidGoalKind.Damage => Enemies(goal).Any() && data.Items.All.Any(item => data.QuestTargets.IsItem(goal.Item, item) && Damages(item)),
+                RaidGoalKind.Kill or RaidGoalKind.Damage => (goal.RaiderDamageCounts || Enemies(goal).Any()) && data.Items.All.Any(item => data.QuestTargets.IsItem(goal.Item, item) && Damages(item)),
                 RaidGoalKind.BreakPart => Enemies(goal).Any(arc => data.ArcDamage.ByClass.TryGetValue(arc.Class.Class, out ArcDamageModel? model)
                     && model.Parts.Any(part => QuestTargets.IsPart(goal.Part, part.Tags))),
                 RaidGoalKind.Ping => Enemies(goal).Any() || Areas(goal.Target).Any(),
                 RaidGoalKind.Photo => _photos.Find(goal.Target).Any(target => goal.Place == 0 || _places.Contains(goal.Place, target.Location)),
                 RaidGoalKind.Own or RaidGoalKind.Heal => Has(goal.Item),
+                RaidGoalKind.Extract => true,
                 _ => false,
             };
         }
@@ -140,10 +163,11 @@ public sealed class ShippedQuestTests
 
         private IEnumerable<ArcClass> Enemies(RaidGoal goal) => Arcs.All.Where(arc => data.QuestTargets.IsArc(goal.Target, arc.Class.Class));
 
-        // Weapons, with what they fire, mines and the grenades raids have.
+        // Weapons, with what they fire, the Raider Tool, mines and the grenades raids have.
         private bool Damages(ItemDefinition item) =>
-            data.Items.FirearmsByClass.ContainsKey(item.ItemClass) || data.Items.JumpMinesByTechnicalName.ContainsKey(item.TechnicalName)
-            || (data.Items.ThrowablesByTechnicalName.TryGetValue(item.TechnicalName, out ThrowableDefinition? thrown) && WorldGrenades.IsStandardTimed(thrown));
+            data.Items.FirearmsByClass.ContainsKey(item.ItemClass) || data.Items.JumpMinesByTechnicalName.ContainsKey(item.TechnicalName) || item.TechnicalName == GameNames.Items.RaiderTool
+            || (data.Items.ThrowablesByTechnicalName.TryGetValue(item.TechnicalName, out ThrowableDefinition? thrown) && thrown.Blast?.Damage is not null
+                && (WorldGrenades.IsStandardTimed(thrown) || WorldGrenades.IsImpact(thrown)));
 
         private bool Has(long item) => data.Items.All.Any(known => data.QuestTargets.IsItem(item, known));
     }

@@ -1,8 +1,10 @@
 using System.Globalization;
 using Ares.Common.Game.Inventory;
+using Ares.Raid.Tests.World.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
 using Ares.Structs.Backend.Progression;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game;
 using Ares.Structs.Game.Inventory;
@@ -273,6 +275,98 @@ public sealed class GadgetTests
         }
 
         ulong Power() => (ulong)Math.Round(weapons.GadgetPower / SnapHookParameters.PowerMaximum * QuickItemProtocol.GadgetPowerMaximum, MidpointRounding.AwayFromZero);
+    }
+
+    [Fact]
+    public void A_snap_hook_the_movement_is_done_with_recharges_from_then_on_and_holds_no_more_frames()
+    {
+        (_, RaidWeapons weapons, Dictionary<Guid, ulong> objects) = Prepare();
+        const ulong Allowed = 1UL << WeaponProtocol.AllowPrimaryBit;
+        Assert.Null(weapons.HookThrownAt);
+        Run(30, 39, Allowed, 0);
+        Run(40, 60, Allowed, 1);
+        Run(61, 61, Allowed | (1UL << WeaponProtocol.FireDownBit) | (1UL << WeaponProtocol.FirePressedBit), 1);
+        Assert.Equal(61U, weapons.HookThrownAt);
+
+        // The client has its inventory open: it never allows the next throw. Recharging stopped from 0.35 s after the throw.
+        Run(62, 140, 0, 1);
+        Assert.True(weapons.HoldsFrames(140));
+        double paused = weapons.GadgetPower;
+
+        uint version = weapons.Version;
+        weapons.FinishHook(126);
+        Assert.NotEqual(version, weapons.Version);
+        Assert.Null(weapons.HookThrownAt);
+        Assert.False(weapons.HoldsFrames(140));
+        const double Step = SnapHookParameters.PowerRechargePerSecond * PawnBlackboard.TickSeconds;
+        Assert.Equal(paused + (14 * Step), weapons.GadgetPower, precision: 6);
+
+        // It goes on recharging, and what the client allows later changes nothing more.
+        Run(141, 150, 0, 1);
+        Run(151, 151, Allowed, 1);
+        Assert.Equal(paused + (25 * Step), weapons.GadgetPower, precision: 6);
+        version = weapons.Version;
+        weapons.FinishHook(151);
+        Assert.Equal(version, weapons.Version);
+        return;
+
+        void Run(uint from, uint to, ulong flags, byte change)
+        {
+            for (uint frame = from; frame <= to; frame++)
+            {
+                weapons.Apply(new WeaponInput(frame, flags, change == 0 ? 0 : Hook, change), objects);
+            }
+        }
+    }
+
+    [Fact]
+    public void An_inventory_opened_right_after_a_snap_hook_pull_shows_what_is_moved_in_it()
+    {
+        // A floor just under the player's start and a wall ahead.
+        PlayerLoadout hooked = AddSnapHook(WeaponTests.WithWeapons(), 0);
+        Vector3D position = new ScriptedPlayer(loadout: hooked).Member.Spawn.Location;
+        ScriptedPlayer session = new(loadout: hooked, collision: ScriptedClient.Map((position with { Z = position.Z - 11 }, new System.Numerics.Vector3(3000, 3000, 10)),
+            (position with { X = position.X + 600 }, new System.Numerics.Vector3(50, 2000, 2000))));
+        session.Possess();
+        (uint frame, double at) = session.Settle(30, 101, position);
+        at += 20;
+        RaidInventory inventory = session.Member.Inventory;
+        session.Equip(frame + 1, session.Player.HeldItems[inventory.Containers[inventory.Belt].Items[0]!.Id], 1);
+
+        // The hook pulls the player to the wall; from then on the inventory is open, which allows no next throw.
+        uint thrown = frame + 60;
+        const ulong Allowed = 1UL << WeaponProtocol.AllowPrimaryBit;
+        uint? back = null;
+        while (frame < thrown + 200 && (back is null || frame < back + 30))
+        {
+            SnapHookUse use = session.Member.Motion?.Motion.Character?.SnapHook ?? SnapHookUse.None;
+            back ??= frame > thrown && use is { Busy: false, Target: not null } ? frame : null;
+            position = use.Pull is null ? position : position with { X = position.X + 15 };
+            Step(frame + 1 == thrown ? Allowed | (1UL << WeaponProtocol.FireDownBit) | (1UL << WeaponProtocol.FirePressedBit) : frame + 1 < thrown ? Allowed : 0);
+        }
+
+        Assert.NotNull(back);
+        Assert.Equal((1, thrown), (session.Channels.QuickItemHolds, session.Channels.LastQuickItemHold!.Value.From));
+        Assert.InRange(session.Channels.LastQuickItemHold.Value.To ?? uint.MaxValue, back.Value, back.Value + 20);
+
+        int frames = session.Channels.BlackboardFrames;
+        ItemContainerHandle backpack = new(inventory.Backpack, 0);
+        Step(0, new InventoryCommand(InventoryCommandType.SwapItems, new ItemContainerSlot(backpack, 5), new ItemContainerSlot(backpack, 6), 0, new ItemContainerHandle(-1, ushort.MaxValue)));
+        for (int step = 0; step < 5; step++)
+        {
+            Step(0);
+        }
+
+        Assert.Equal((1, 0), (session.Channels.InventoryMoves, session.Channels.RejectedInventoryRequests));
+        Assert.NotNull(inventory.Containers[inventory.Backpack].Items[6]);
+        Assert.True(session.Channels.BlackboardFrames > frames);
+        return;
+
+        void Step(ulong flags, InventoryCommand? command = null)
+        {
+            session.Input(frame, ++frame, position: position, inventory: command, weaponFlags: flags);
+            session.Service(at += 0.06);
+        }
     }
 
     [Fact]

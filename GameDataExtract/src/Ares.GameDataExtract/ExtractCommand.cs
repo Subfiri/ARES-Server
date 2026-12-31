@@ -62,10 +62,10 @@ internal sealed class ExtractCommand
           --toc-key <file>   TOC key file: the key of the game's .utoc files as 64 hex digits
                              (optional 0x prefix; whitespace and # comments are ignored); it takes
                              precedence over the keys' toc-key line
-          --maps <list>      World names of the maps to extract, comma-separated (default: every raid map).
+          --maps <list>      World names of the maps to extract, comma-separated (default: every map).
                              The game data then holds only these. Maps:
-                             {string.Join(", ", GameNames.Maps.All.Take(4))},
-                             {string.Join(", ", GameNames.Maps.All.Skip(4))}
+                             {string.Join(", ", GameNames.Maps.Extracted.Take(4))},
+                             {string.Join(", ", GameNames.Maps.Extracted.Skip(4))}
           --out <dir>        Folder for the game data (created when missing; not inside the game folder)
           --help             Show this help
           --version          Show the ARES and game build versions
@@ -111,7 +111,7 @@ internal sealed class ExtractCommand
         string game = Required(arguments, "game");
         string keys = Required(arguments, "keys");
         string? tocKey = arguments.GetString("toc-key") is { Length: > 0 } value ? value : null;
-        IReadOnlyList<string> maps = arguments.GetString("maps") is { Length: > 0 } list ? MapList(list) : GameNames.Maps.All;
+        IReadOnlyList<string> maps = arguments.GetString("maps") is { Length: > 0 } list ? MapList(list) : GameNames.Maps.Extracted;
         string output = Required(arguments, "out");
         arguments.RejectUnknown();
         IReadOnlyList<string> keySources = [.. ArchiveKeysLoader.SplitSources(keys).Select(source => ArchiveKeysLoader.IsRemote(source) ? source : Path.GetFullPath(source))];
@@ -235,15 +235,15 @@ internal sealed class ExtractCommand
         }
     }
 
-    /// <summary>The maps of a comma-separated list, in the order of <see cref="GameNames.Maps.All"/>.</summary>
-    /// <exception cref="CommandLineException">The list names no map, or one that is not a raid map.</exception>
+    /// <summary>The maps of a comma-separated list, in the order of <see cref="GameNames.Maps.Extracted"/>.</summary>
+    /// <exception cref="CommandLineException">The list names no map, or one that is not extracted.</exception>
     private static IReadOnlyList<string> MapList(string list)
     {
         string[] names = list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        string? unknown = Array.Find(names, name => !GameNames.Maps.All.Contains(name));
+        string? unknown = Array.Find(names, name => !GameNames.Maps.Extracted.Contains(name));
         return unknown is null && names.Length > 0
-            ? [.. GameNames.Maps.All.Where(names.Contains)]
-            : throw new CommandLineException($"--maps: {(unknown is null ? "no map given" : $"unknown map {unknown}")}; maps: {string.Join(", ", GameNames.Maps.All)}");
+            ? [.. GameNames.Maps.Extracted.Where(names.Contains)]
+            : throw new CommandLineException($"--maps: {(unknown is null ? "no map given" : $"unknown map {unknown}")}; maps: {string.Join(", ", GameNames.Maps.Extracted)}");
     }
 
     /// <summary>Whether <paramref name="directory"/> is <paramref name="parent"/> or inside it.</summary>

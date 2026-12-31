@@ -36,6 +36,23 @@ public sealed class QuestJsonTests
             Members(JsonSerializer.Serialize(quest, BackendJson.Options)));
     }
 
+    [Fact]
+    public void Swapping_a_feat_writes_every_member_the_menu_reads()
+    {
+        CreatedQuest created = new("id", 1, QuestStatuses.Accepted, "tag", 9, 5);
+        Changeset changes = Changeset.Empty with { Quests = new QuestChanges([created], [], [], []) };
+        Assert.Equal(
+            Members("""
+                {"changeset":{"items":{"created":[],"updated":[],"deleted":[]},
+                "quests":{"created":[{"questInstanceId":"id","questGameAssetId":1,"questState":"ACCEPTED","questEtag":"tag","expiresAt":9,"updatedAt":5}],
+                "updated":[],"createdObjectives":[],"updatedObjectives":[]},
+                "stats":{"scopedPlayerStats":[]},"offers":{"transactionsCreated":[],"transactionsUpdated":[],"transactionsDeleted":[]},
+                "projects":{"createdProjects":[],"updatedProjects":[],"createdGoals":[],"updatedGoals":[]},"notifications":[]},
+                "nextCost":{"rerollsRemainingToday":2,"costGameAssetId":0,"costAmount":0}}
+                """),
+            Members(JsonSerializer.Serialize(new RerollQuestResponse(changes, new QuestRerollCost(2, 0, 0)), BackendJson.Options)));
+    }
+
     // Every value of a document with its path, in no particular order of the members.
     private static IEnumerable<string> Members(string json)
     {

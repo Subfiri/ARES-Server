@@ -215,7 +215,7 @@ internal sealed class PartyMatch(string ticketId, string scenarioName, string? m
     private readonly HashSet<long> _confirmed = [members[0].UserId];
 
     // Each member's free loadout, or null for their own, the same for every try: a Raid server that answered too late already
-    // holds the ticket with them. Only the reservation attempt in progress uses it.
+    // holds the ticket with them. Only the reservation attempt in progress adds to it, under the lock.
     private readonly Dictionary<long, PlayerLoadoutState?> _generated = [];
     private Task<(ServiceReply? Error, Allocation? Allocation)>? _reserving;
     private Allocation? _allocation;
@@ -315,6 +315,19 @@ internal sealed class PartyMatch(string ticketId, string scenarioName, string? m
     }
 
     /// <summary>
+    /// Whether a member the ticket already has a loadout of has since chosen a free loadout instead of their own, or the
+    /// other way round.
+    /// </summary>
+    public bool LoadoutChoiceChanged()
+    {
+        lock (_lock)
+        {
+            return members.Any(member => _generated.TryGetValue(member.UserId, out PlayerLoadoutState? free)
+                && (free is not null) != (member.Settings?.IsFreeLoadoutSelected() == true));
+        }
+    }
+
+    /// <summary>
     /// Reserves every member's loadout and a raid for all of them, or joins the attempt in progress. A null
     /// allocation without error means the raid is not ready yet or failed to start too many times (<see cref="Failed"/>);
     /// the members' reservations are then released.
@@ -399,7 +412,10 @@ internal sealed class PartyMatch(string ticketId, string scenarioName, string? m
                         generated = null;
                     }
 
-                    _generated.Add(member.UserId, generated);
+                    lock (_lock)
+                    {
+                        _generated.Add(member.UserId, generated);
+                    }
                 }
 
                 loadouts.Add(member.Inventory.Reserve(ticketId, generated));

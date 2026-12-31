@@ -63,14 +63,14 @@ public sealed class OfferJsonTests
     {
         long offerId = s_offer.OfferId;
         string json = $$"""
-            {"requestId":"r","operations":[{"discriminator":"acceptOffer","offerId":{{offerId}},"times":2,"payment":[],"paymentByAmounts":[]}]}
+            {"requestId":"r","operations":[{"discriminator":"acceptOffer","offerId":{{offerId}},"times":2,"payment":[],"paymentByAmounts":[{"itemInstanceId":"metal","amount":3}]}]}
             """;
         InventoryOperationsRequest request = JsonSerializer.Deserialize<InventoryOperationsRequest>(json, BackendJson.Options)!;
 
         AcceptOffer purchase = Assert.IsType<AcceptOffer>(Assert.Single(request.Operations!));
         Assert.Equal((offerId, 2L), (purchase.OfferId, purchase.Times));
         Assert.Empty(purchase.Payment!);
-        Assert.Empty(purchase.PaymentByAmounts!);
+        Assert.Equal([new ItemAmountToConsume("metal", 3)], purchase.PaymentByAmounts!);
         Assert.StartsWith("""{"discriminator":"acceptOffer",""", JsonSerializer.Serialize<InventoryOperation>(purchase, BackendJson.Options), StringComparison.Ordinal);
     }
 

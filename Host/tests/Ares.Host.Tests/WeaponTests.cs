@@ -57,7 +57,7 @@ public sealed class WeaponTests : IDisposable
     }
 
     [Fact]
-    public void Ferro_shows_its_empty_mod_slots_in_the_stash_and_the_loadout()
+    public void Ferro_shows_its_empty_mod_and_skin_slots_in_the_stash_and_the_loadout()
     {
         InventoryStore store = Create();
         OwnedItem gun = store.Inventory.Stash.Items.Single(item => item.Type == ItemTechnicalNames.FerroI);
@@ -72,7 +72,12 @@ public sealed class WeaponTests : IDisposable
         {
             InventoryItem projected = snapshot.Items.Single(item => item.InstanceId == gun.InstanceId);
             InventoryItem[] slots = [.. projected.Slots.Select(id => snapshot.Items.Single(item => item.InstanceId == id))];
-            Assert.Equal([TestCatalog.Data.Names.MuzzleModSlotAssetId, TestCatalog.Data.Names.UnderBarrelModSlotAssetId, TestCatalog.Data.Names.StockModSlotAssetId], slots.Select(slot => slot.GameAssetId));
+            Assert.Equal(
+                [
+                    TestCatalog.Data.Names.MuzzleModSlotAssetId, TestCatalog.Data.Names.UnderBarrelModSlotAssetId, TestCatalog.Data.Names.StockModSlotAssetId,
+                    TestCatalog.Definitions.SkinSlot(projected.GameAssetId)!.Value,
+                ],
+                slots.Select(slot => slot.GameAssetId));
             Assert.All(slots, slot => Assert.Empty(slot.Slots));
             return projected.Slots;
         }

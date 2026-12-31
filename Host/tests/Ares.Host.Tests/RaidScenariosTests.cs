@@ -26,6 +26,17 @@ public sealed class RaidScenariosTests
     }
 
     [Fact]
+    public void The_onboarding_raid_is_there_whatever_is_offered_and_changes_nothing_of_the_rest()
+    {
+        RaidScenarios scenarios = new([]);
+
+        Assert.Same(RaidScenarios.Onboarding, scenarios.Find(ScenarioNames.Onboarding));
+        Assert.Empty(scenarios.All);
+        Assert.Equal(RaidScenarios.RegularSquad, scenarios.LargestSquad);
+        Assert.DoesNotContain(GameNames.Maps.Onboarding, GameNames.Maps.All);
+    }
+
+    [Fact]
     public void Every_raid_map_with_data_is_offered_in_table_order_and_no_other()
     {
         RaidMap[] maps =
@@ -95,6 +106,12 @@ public sealed class RaidScenariosTests
         Assert.DoesNotContain("--map-condition", dam);
         Assert.Equal((GameNames.Maps.Dam, "TheDam", "Lighting.Day"), (After(dam, "--map"), After(dam, "--scenario"), After(dam, "--lighting")));
         Assert.Equal("0.5", After(dam, "--gear-wear-rate"));
+
+        // The onboarding raid is for one player, whatever the others take.
+        IReadOnlyList<string> onboarding = RaidProcesses.Arguments(launch, RaidScenarios.Onboarding, null, 7777, 17778);
+        Assert.Equal(("16", "1"), (After(dam, "--max-players"), After(onboarding, "--max-players")));
+        Assert.Equal((GameNames.Maps.Onboarding, ScenarioNames.Onboarding), (After(onboarding, "--map"), After(onboarding, "--scenario")));
+        Assert.DoesNotContain("--lighting", onboarding);
 
         // Only plugins with code for raids add an argument.
         Assert.DoesNotContain("--plugins-dir", dam);

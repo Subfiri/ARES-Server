@@ -9,14 +9,15 @@ namespace Ares.GameDataExtract.Landscape;
 
 /// <summary>
 /// Reads the landscape collision of cell packages: every <c>ULandscapeHeightfieldCollisionComponent</c> of a
-/// landscape streaming proxy becomes one <see cref="HeightFieldTile"/> in world space. A tile's grid is axis-aligned,
+/// landscape, or of a streaming proxy of one, becomes one <see cref="HeightFieldTile"/> in world space. A tile's grid is axis-aligned,
 /// so components whose world transform rotates them are rejected.
 /// </summary>
 internal sealed class LandscapeReader
 {
     private const double RotationTolerance = 1e-9;
 
-    private static readonly PackageObjectIndex s_proxy = PackageObjectIndex.FromScriptPath(LandscapeStreamingProxyMembers.ClassPath);
+    private static readonly PackageObjectIndex s_proxy = PackageObjectIndex.FromScriptPath(LandscapeActorClasses.StreamingProxy);
+    private static readonly PackageObjectIndex s_landscape = PackageObjectIndex.FromScriptPath(LandscapeActorClasses.Landscape);
     private static readonly PackageObjectIndex s_collision = PackageObjectIndex.FromScriptPath(LandscapeHeightfieldCollisionComponentMembers.ClassPath);
 
     private readonly SceneResolver _scenes;
@@ -65,11 +66,13 @@ internal sealed class LandscapeReader
         return tiles;
     }
 
+    private static bool IsLandscape(PackageObjectIndex type) => type == s_proxy || type == s_landscape;
+
     private HeightFieldTile? ReadTile(CookedPackage cell, ZenExport export, int cellIndex)
     {
-        if (export.Outer.Kind != PackageObjectKind.Export || cell.Exports[export.Outer.ExportIndex].Class != s_proxy)
+        if (export.Outer.Kind != PackageObjectKind.Export || !IsLandscape(cell.Exports[export.Outer.ExportIndex].Class))
         {
-            throw new InvalidDataException("The landscape collision component is not owned by a landscape streaming proxy");
+            throw new InvalidDataException("The landscape collision component is not owned by a landscape or a streaming proxy of one");
         }
 
         if (export.Template.Kind is not (PackageObjectKind.Null or PackageObjectKind.ScriptImport))
@@ -124,7 +127,7 @@ internal sealed class LandscapeReader
         }
     }
 
-    /// <summary>The component's world transform: its own relative transform on the world transform of its attach parent, the proxy's root.</summary>
+    /// <summary>The component's world transform: its own relative transform on the world transform of its attach parent, the landscape actor's root.</summary>
     private Transform WorldTransform(CookedPackage cell, ZenExport export, LandscapeComponentValues values)
     {
         int parent = values.AttachParent;
@@ -136,7 +139,7 @@ internal sealed class LandscapeReader
         ZenExport root = cell.Exports[parent - 1];
         if (root.Outer != export.Outer)
         {
-            throw new InvalidDataException("The landscape collision component is attached outside its proxy");
+            throw new InvalidDataException("The landscape collision component is attached outside its landscape actor");
         }
 
         if (values.AttachSocket is { } socket && socket != CookedPackage.NoneName)

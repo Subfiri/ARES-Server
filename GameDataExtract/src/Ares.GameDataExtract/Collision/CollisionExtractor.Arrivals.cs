@@ -40,7 +40,7 @@ internal sealed partial class CollisionExtractor
     /// <exception cref="InvalidDataException">A Blueprint, its mesh or a ship's level does not decode, in whole or in part, or has no shapes.</exception>
     public static MapCollision ExtractArrivals(PackageCache packages, CollisionProfiles profiles, ScriptLayouts layouts, IEnumerable<string> ships)
     {
-        CollisionExtractor extractor = new(packages, profiles, layouts, "arrivals", []);
+        CollisionExtractor extractor = new(packages, profiles, layouts, "arrivals", [], aboard: true);
         extractor.AddCapsule();
         extractor.AddExtractor();
         extractor.AddBarricade();

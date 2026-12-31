@@ -32,6 +32,7 @@ public sealed class LoadoutDefinitions
         _augmentBranches = sources.AugmentBranches;
         AugmentSlotAssetId = sources.AugmentSlotAssetId;
         Content = sources.Content;
+        Skins = sources.Skins;
         IReadOnlyDictionary<long, long> qualityLevels = sources.Content.QualityLevels;
 
         // Catalogue items served with a plain menu description: items without child slots, outside the categories with
@@ -76,13 +77,14 @@ public sealed class LoadoutDefinitions
         HashSet<long> served = [.. definitions.Select(definition => definition.GameAssetId)];
         All =
         [
-            .. definitions.Select(definition => definition with
+            .. definitions.Select(definition => ItemSkinDescriptions.WithSlot(Skins, definition) with
             {
                 Scrap = ItemRewardPackages.Scrap(sources.ScrapValues.GetValueOrDefault(definition.GameAssetId), sources.CoinsAssetId),
                 Recycle = sources.Content.RecycleOutputs.TryGetValue(definition.GameAssetId, out IReadOnlyList<ItemAssetAmount>? outputs)
                     && outputs.All(item => served.Contains(item.GameAssetId))
                     ? ItemRewardPackages.Recycle(outputs) : null,
             }),
+            .. ItemSkinDescriptions.Of(Skins),
         ];
         ByAsset = All.ToDictionary(item => item.GameAssetId);
         AssetIds = ItemTechnicalNames.All.Select(name => KeyValuePair.Create(name, sources.CatalogueByTechnicalName[name].AssetId))
@@ -120,6 +122,9 @@ public sealed class LoadoutDefinitions
     /// <summary>Asset id of the frame selected without an augment.</summary>
     public long StandardFrameAssetId => Content.StandardFrameAssetId;
 
+    /// <summary>The skins of items and the slots that hold them.</summary>
+    public ItemSkinCatalog Skins { get; }
+
     /// <summary>The backend item content the definitions were built from.</summary>
     internal BackendItemContent Content { get; }
 
@@ -152,6 +157,19 @@ public sealed class LoadoutDefinitions
     public double MaximumWeight(long? augmentAssetId) => augmentAssetId is null ? ItemDataRules.DefaultMaxLoadoutWeight
         : _augmentMaxWeights.TryGetValue(augmentAssetId.Value, out double weight) ? weight
         : throw new InvalidDataException("Unsupported augment");
+
+    /// <summary>
+    /// The mod slots of a weapon or shield, in order: its layout without its skin slot, which comes after them
+    /// (<see cref="SkinSlot"/>). Empty for any other item.
+    /// </summary>
+    public IReadOnlyList<long> ModSlots(long assetId)
+    {
+        IReadOnlyList<long> slots = ByAsset[assetId].SlotConfig is StructuralItemSlots layout ? layout.SlotAssetIds : [];
+        return SkinSlot(assetId) is null ? slots : [.. slots.SkipLast(1)];
+    }
+
+    /// <summary>The slot that holds the skin of an item, or null when the item cannot wear one.</summary>
+    public long? SkinSlot(long assetId) => Skins.SlotOf(assetId)?.AssetId;
 
     /// <summary>Unit weight of a supported carried item.</summary>
     public double ItemWeight(long assetId) => CarriedItem(assetId).Weight;

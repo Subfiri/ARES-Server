@@ -9,7 +9,8 @@ namespace Ares.Raid.World.Actors;
 
 /// <summary>A mine from buried loot as clients see it.</summary>
 /// <param name="State">What it does: its light and its sound follow from it.</param>
-internal readonly record struct BuriedMineView(StepOnMineState State);
+/// <param name="DisarmedSince">Raid world time of the press that somebody disarms it with now, or null.</param>
+internal readonly record struct BuriedMineView(StepOnMineState State, double? DisarmedSince);
 
 /// <summary>What clients are sent about the mines that come up with buried loot (<see cref="BuriedMines"/>).</summary>
 internal sealed class BuriedMineBunches : ISpawnedActors<BuriedMineView>
@@ -109,11 +110,19 @@ internal sealed class BuriedMineBunches : ISpawnedActors<BuriedMineView>
 
     private static ulong Guid(int mine) => FirstGuid + (GuidStride * (ulong)mine);
 
-    private StableSubobjectContent Interaction(int mine, BuriedMineView state) =>
-        new(DisarmInteraction(mine), _replication.Encode(ClassPaths.StandardInteractionComponent, new Dictionary<string, object?>
+    private StableSubobjectContent Interaction(int mine, BuriedMineView state)
+    {
+        Dictionary<string, object?> values = new()
         {
-            [PropertyNames.CurrentInteractionState] = (ulong)(state.State is StepOnMineState.Armed or StepOnMineState.Triggered
-                ? CurrentInteractionState.Idle
-                : CurrentInteractionState.Disabled),
-        }));
+            [PropertyNames.CurrentInteractionState] = (ulong)(state.State is not (StepOnMineState.Armed or StepOnMineState.Triggered) ? CurrentInteractionState.Disabled
+                : state.DisarmedSince is null ? CurrentInteractionState.Idle
+                : CurrentInteractionState.Ongoing),
+        };
+        if (state.DisarmedSince is { } pressedAt)
+        {
+            values[PropertyNames.InteractionServerHoldStartedTime] = _mines.Mine!.Disarm.HoldStartsAt(pressedAt);
+        }
+
+        return new StableSubobjectContent(DisarmInteraction(mine), _replication.Encode(ClassPaths.StandardInteractionComponent, values));
+    }
 }

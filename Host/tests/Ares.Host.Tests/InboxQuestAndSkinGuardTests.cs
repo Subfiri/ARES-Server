@@ -59,7 +59,7 @@ public sealed class InboxQuestAndSkinGuardTests
     [Fact]
     public void ItemSkinRules_CanEquip_rejects_null_owned_set_and_non_positive_ids()
     {
-        ItemSkinRules rules = new(ItemSkinCatalog.Empty);
+        ItemSkinRules rules = new(LegacyItemSkinCatalog.Empty);
         HashSet<long> owned = [1, 0, -5];
 
         Assert.Throws<ArgumentNullException>(() => rules.CanEquip(1, 1, null!));

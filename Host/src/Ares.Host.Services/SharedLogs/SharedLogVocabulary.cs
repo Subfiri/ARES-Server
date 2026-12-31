@@ -32,7 +32,7 @@ internal static partial class SharedLogVocabulary
         country crafting create created credential credentials critical crossplay ctrl cull culture currencies currency current cursor custom customization
         cycle cycles cyclic cycling dam damage data database datacenters datagram date days db dead deal death decryption deep deeply default defines
         degrees delete deleted delivering delivery delta departed dependencies deployment deserialization despawn despawned destination detail details
-        device deviceid did different digits dir direct direction directory disconnected display dist distance distinct dns do document does door doubles
+        device deviceid did different digits dir direct direction directory disconnected display dist distance distinct dns do document does done door doubles
         down downed downloaded dtls dumb duplicate duration dynamic each earlier early edges edit effect effects either elapsed element elements elevator
         eligible embark embedded emote empty emulation emulator enable enabled encoded encoding encrypted encryption end endian endpoint ends enemy engine
         enough entrance entries entry enum enums environment envoy equipment equipped error etag even event every exactly exceeded except exception
@@ -53,7 +53,7 @@ internal static partial class SharedLogVocabulary
         mod mode model modifiers mods moment mongo mongodb more mortar most motd mountain move moved movement ms multi multipliers multiply must mute name
         named names natively navigation need needs negative negotiated neighbour nested nesting netspeed network never new next nick night no node nodes
         nominated non none normal normalized not nothing notification notifications now null number numbered numbers numeric oauth object objectives objects
-        octree of off offer offers offline offset on once one online only open opened opens operation operations operator option optional optionally options
+        octree of off offer offers offline offset on onboarding once one online only open opened opens operation operations operator option optional optionally options
         or order origin other out outcome outer outgoing output outside over overflow overlap oversized overweight own owned owner owns package packed
         packet packets padding page paid parameter parameters parent part participants parts party pass passage password passwords past patch path pattern
         paused pawn payload payment peer pending per percent period periodic permission persisted persistent phase physics pick pickup piece pieces pioneer
@@ -64,7 +64,7 @@ internal static partial class SharedLogVocabulary
         rate reachable reached reaches reactions read readable reader readiness ready reason receipt receive received recently recipe recipients reconcile
         record recursive reference referenced references refresh refund region rejected release reliable remaining remove removed rename renamed reopen
         reopened repair repeated replace replaced replay replicated replication replied reply report request requested requests required requires reroll
-        reservation reserved reset resistance resolve response restarting restock restocked restocks restricted restrictions result retransmission retry
+        reservation reserved reset resistance resolve response restart restarting restock restocked restocks restricted restrictions result retransmission retry
         revision revive revived revoked reward rewards right riven role room rooms root roots rotation round rounds route routed routes routing row rows rpc
         rtcp rtp run running runs safe same sample save scenario scenarios schema scopes scrap scrappy screen script searching seasonal seconds secret
         section see seen select selected selection selections selects self send sender sending sent separated sequence serialized serializer served server

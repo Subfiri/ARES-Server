@@ -51,6 +51,7 @@ public sealed class SharedLogPeopleTests
             [
               {"host_admin": "account show AliceXYZ"},
               {"host_admin": "station Velmira set DA_Item_Smelter_02"},
+              {"host_admin": "research Tamsin points 5000"},
               {"host_admin": "inventory player"}
             ]
             """);
@@ -59,6 +60,7 @@ public sealed class SharedLogPeopleTests
 
         Assert.Contains("AliceXYZ", people.Names);
         Assert.Contains("Velmira", people.Names);
+        Assert.Contains("Tamsin", people.Names);
         Assert.DoesNotContain("player", people.Names);
     }
 

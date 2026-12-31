@@ -193,7 +193,7 @@ public static class RewardPassService
     }
 
     /// <summary>Builds a wire-compatible <see cref="BattlePassReconcileResponse"/>.</summary>
-    public static BattlePassReconcileResponse BuildReconcileResponse(IReadOnlyList<UnknownBattlePassState>? states = null) =>
+    public static BattlePassReconcileResponse BuildReconcileResponse(IReadOnlyList<BattlePassState>? states = null) =>
         new(Changeset.Empty, states ?? []);
 
     private static void AddRewards(Dictionary<long, long> totals, IReadOnlyList<ItemAssetAmount> rewards)

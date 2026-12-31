@@ -1,3 +1,4 @@
+using Ares.Raid.World.Healing;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Pendulum;
 
@@ -6,8 +7,12 @@ namespace Ares.Raid.World.Inventory;
 /// <summary>
 /// The secondary use of an item in hand that has one (<see cref="HandItemUse.HasSecondary"/>), such as a spray's on others. It starts
 /// from a held press of the secondary control on a frame the item runs its update, with the use allowed and the item not worn out, and
-/// lasts until the control is released. Putting the item away and whatever blocks the control end it too, always as cancelled. It runs
-/// on its own: a primary use may run at the same time.
+/// lasts until the control is released. Putting the item away and whatever blocks the control end it too, always as cancelled. A
+/// spray's runs on its own: a primary use may run at the same time.
+/// <para>
+/// A healing item's (<see cref="HandItemUse.OnOthers"/>) starts only on a raider the item can heal, whom the player's input names, and
+/// completes like the primary one after the item's hold time. The healing rules then have to allow it on that raider again.
+/// </para>
 /// </summary>
 public sealed partial class RaidWeapons
 {
@@ -16,6 +21,12 @@ public sealed partial class RaidWeapons
 
     private ItemNode? _usingSecondary;
     private (Guid Item, NodeUse Use)? _latestSecondary;
+
+    /// <summary>
+    /// Supplies the vitals of the raider a healing item is used on, by the network id of their character; null when there is none or
+    /// they are out of the item's reach. Without it healing items work on nobody else.
+    /// </summary>
+    internal Func<HealingItemDefinition, ulong, RaiderVitals?>? OtherVitals { get; set; }
 
     /// <summary>The latest item use as the used item's object shares it, or null before any.</summary>
     public ItemUseState? UseState
@@ -32,16 +43,23 @@ public sealed partial class RaidWeapons
         }
     }
 
-    /// <summary>Ends or starts the secondary use of the item in hand for one input frame.</summary>
-    private void UseSecondary(WeaponInput input, uint frame, HandState hand, MoodInput mood)
+    /// <summary>Ends, completes or starts the secondary use of the item in hand for one input frame.</summary>
+    private void UseSecondary(WeaponInput input, uint frame, HandState hand, MoodInput mood, Guid? cancelled)
     {
         bool blocked = mood.AimBlocked || mood.ItemUseBlocked;
         bool released = input is { AnySecondaryDown: false, AnySecondaryDownBefore: true };
-        if (_usingSecondary is { } node
-            && (blocked || !input.AnySecondaryDown || hand.Current.Node != node || hand.Phase == WeaponProtocol.EquipPhaseUnequipping || Belt(node.Item) is null))
+        if (_usingSecondary is { } node && node.SecondaryUses[^1] is { } running)
         {
-            EndSecondary(node, frame);
-            released = false;
+            if (blocked || !input.AnySecondaryDown || hand.Current.Node != node || hand.Phase == WeaponProtocol.EquipPhaseUnequipping || Belt(node.Item) is null
+                || (running.Item.OnOthers && cancelled == node.Item))
+            {
+                EndSecondary(node, frame);
+                released = false;
+            }
+            else if (running.Item.Completes(frame - running.Start))
+            {
+                CompleteSecondary(node, running, frame);
+            }
         }
 
         if (blocked || _usingSecondary is not null || hand.Current.Node is not { } held || UseOf(held) is not { HasSecondary: true } item || !ItemUpdates(frame, hand))
@@ -56,20 +74,43 @@ public sealed partial class RaidWeapons
             return;
         }
 
-        if (!_buffer.Secondary || !input.AllowSecondary || Belt(held.Item) is not { Durability: > 0 })
+        if (!_buffer.Secondary || !input.AllowSecondary || !MayUseSecondary(item, held.Item, input.ItemUseTarget, frame))
         {
             return;
         }
 
         _buffer = _buffer with { Secondary = false };
-        _latestSecondary = (held.Item, AddSecondaryUse(held, item, frame));
+        _latestSecondary = (held.Item, AddSecondaryUse(held, item, frame, input.ItemUseTarget));
         _usingSecondary = held;
     }
 
-    private NodeUse AddSecondaryUse(ItemNode node, HandItemUse item, uint frame)
+    private bool MayUseSecondary(HandItemUse item, Guid id, ulong target, uint frame) => item.OnOthers
+        ? _using is null && Belt(id) is { Amount: > 0 } && item.Healing is { } healing && OtherVitals?.Invoke(healing, target) is { } vitals
+            && HealingRules.CanUse(healing, vitals, SecondsSinceLastUse(id, frame)) == HealingRefusal.None
+        : Belt(id) is { Durability: > 0 };
+
+    // The hold time of a healing item used on another raider passed.
+    private void CompleteSecondary(ItemNode node, NodeUse use, uint frame)
+    {
+        _usingSecondary = null;
+        Version++;
+        if (use.Item.Healing is not { } healing || !MayUseSecondary(use.Item, node.Item, use.Target, frame) || (use.Item.Consumes && !inventory.TakeFrom(node.Item, 1)))
+        {
+            use.Finish(frame, ItemEndUseReason.Cancelled, timed: true);
+            return;
+        }
+
+        _lastCompletion[node.Item] = frame;
+        _completedUses.Add(new CompletedUse(healing, node.Item, frame) { Target = use.Target });
+        CompletedItemUses++;
+        use.Finish(frame, ItemEndUseReason.Finished, timed: true);
+        use.TakenAt = use.Item.Consumes ? use.NodeEnd : null;
+    }
+
+    private NodeUse AddSecondaryUse(ItemNode node, HandItemUse item, uint frame, ulong target = 0)
     {
         node.SecondaryUses.RemoveAll(use => use.End is { } end && end + EndedUseFrames < frame);
-        NodeUse added = new(item, frame, null);
+        NodeUse added = new(item, frame, null) { Target = target };
         node.SecondaryUses.Add(added);
         Version++;
         return added;

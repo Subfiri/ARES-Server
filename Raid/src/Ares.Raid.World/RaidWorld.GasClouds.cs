@@ -5,11 +5,11 @@ using Ares.Structs.Game.Characters;
 
 namespace Ares.Raid.World;
 
-/// <content>The clouds of gas in the raid.</content>
+/// <content>The clouds of gas and smoke in the raid.</content>
 public sealed partial class RaidWorld
 {
-    /// <summary>The clouds of gas. Used on the game loop only.</summary>
-    public WorldGasClouds Gas { get; }
+    /// <summary>The clouds of gas and smoke. Used on the game loop only.</summary>
+    public WorldGasClouds Gas => field ??= new WorldGasClouds(Dose);
 
     // Everyone in a cloud breathes it (or burns in incendiary fire), whoever it comes from. ARCs do not. Sight-blocking clouds have no effect.
     private void Dose(RaidGasCloud cloud)

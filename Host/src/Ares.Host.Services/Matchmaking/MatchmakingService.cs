@@ -64,10 +64,10 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
     /// <c>GET /v1/pioneer/inventory</c>: the saved inventory, first reconciled with a raid result Raid
     /// still holds while a loadout is reserved.
     /// </summary>
-    public async Task<InventoryResponse> InventoryAsync(CancellationToken cancellationToken)
+    public async Task<InventoryResponse> InventoryAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         await TryReconcileInventoryAsync(cancellationToken).ConfigureAwait(false);
-        return new InventoryResponse(inventory.Snapshot.Items);
+        return new InventoryResponse(inventory.Items(now));
     }
 
     /// <summary>
@@ -80,11 +80,44 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
         return inventory.TimedOfferTransactions(now);
     }
 
-    /// <summary><c>GET /v1/pioneer/quests</c> (<see cref="InventoryStore.QuestsResponse"/>), first reconciled like the inventory: a raid's result moves quests on.</summary>
-    public async Task<QuestsResponse> QuestsAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// <c>GET /v1/pioneer/quests</c> (<see cref="InventoryStore.QuestsResponse"/>), first reconciled like the inventory: a raid's result moves quests on. The
+    /// feats of a new day are in it.
+    /// </summary>
+    public async Task<QuestsResponse> QuestsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        _ = await RefreshFeatsAsync(now, cancellationToken).ConfigureAwait(false);
+        return inventory.QuestsResponse();
+    }
+
+    /// <summary><c>POST /v1/pioneer/quests/reconcile</c>, which the menu also sends once its feats are over: the feats of a new day (<see cref="InventoryStore.RefreshFeats"/>).</summary>
+    public async Task<ReconcileResponse> RefreshFeatsAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         await TryReconcileInventoryAsync(cancellationToken).ConfigureAwait(false);
-        return inventory.QuestsResponse();
+        return new ReconcileResponse(inventory.RefreshFeats(now));
+    }
+
+    /// <summary>Swaps a feat (<see cref="InventoryStore.RerollFeat"/>) before the next allocation freezes the feats.</summary>
+    public Task<ServiceReply> RerollFeatAsync(string? instanceId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        ChangeInventoryAsync(() => inventory.RerollFeat(instanceId, now), cancellationToken);
+
+    /// <summary>What the player owns and did, first reconciled like the inventory: a raid's result adds to their Codex and statistics.</summary>
+    public async Task<InventoryStore> SettledInventoryAsync(CancellationToken cancellationToken)
+    {
+        await TryReconcileInventoryAsync(cancellationToken).ConfigureAwait(false);
+        return inventory;
+    }
+
+    /// <summary>
+    /// Saves the result of an onboarding raid that just ended. The client reads on its way back to the menu whether the player extracted,
+    /// often before it asks for the inventory, and starts the raid again when it does not find that.
+    /// </summary>
+    public async Task SettleOnboardingRaidAsync(CancellationToken cancellationToken)
+    {
+        if (settings?.HasOnboardingRaid == true)
+        {
+            await TryReconcileInventoryAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     // If Raid is unreachable or its reply is unusable, the saved inventory is served and the background reconcile retries.
@@ -110,7 +143,8 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
     /// <summary><c>POST /v1/shared/match/start</c>.</summary>
     public async Task<ServiceReply> StartAsync(MatchStartRequest request, CancellationToken cancellationToken)
     {
-        if (scenarios.Find(request.MatchmakingScenario) is not { } scenario)
+        // Only an account in its first start has an onboarding raid, and only until it finished it.
+        if (scenarios.Find(request.MatchmakingScenario) is not { } scenario || (scenario.Name == ScenarioNames.Onboarding && settings?.HasOnboardingRaid != true))
         {
             return ServiceReply.Error(400, "unknown_local_scenario");
         }
@@ -149,11 +183,13 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
             _assignmentExpired = false;
         }
 
+        await LeaveOnboardingLockedAsync(cancellationToken).ConfigureAwait(false);
+
         // The client only names the scenario; its map condition is the one in force now.
         string? mapCondition = scenario.Conditions?.At(time.GetUtcNow())?.Key;
         if (_ticket is { } left && left.ScenarioName == scenario.Name && _assignment is null)
         {
-            await DropEarlierTurnLockedAsync(left, mapCondition, cancellationToken).ConfigureAwait(false);
+            await DropOutdatedLockedAsync(left, mapCondition, cancellationToken).ConfigureAwait(false);
         }
 
         if (_ticket is not null)
@@ -177,9 +213,12 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
 
         long user = party.LeaderLocked;
         _mapCondition = mapCondition;
-        _freeLoadout = settings?.IsFreeLoadoutSelected() == true;
+        bool onboarding = scenario.Name == ScenarioNames.Onboarding;
+        _freeLoadout = !onboarding && settings?.IsFreeLoadoutSelected() == true;
         _generatedLoadout = null;
-        _ticket = new MatchTicket(inventory.ReservedTicketId ?? Guid.NewGuid().ToString("D"), PollingInterval, region, MatchStates.Matching, 0, [user], [user], scenario.Name);
+        // A raid that still holds the player's loadout takes the ticket back, but never as an onboarding raid.
+        string ticketId = (onboarding ? null : inventory.ReservedTicketId) ?? Guid.NewGuid().ToString("D");
+        _ticket = new MatchTicket(ticketId, PollingInterval, region, MatchStates.Matching, 0, [user], [user], scenario.Name);
         _cancelledTicketId = null;
         _failedTicket = null;
         _match = null;
@@ -189,13 +228,33 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
         return ServiceReply.Ok(_ticket);
     }
 
-    // Ends a ticket without a raid from another turn of the map's conditions, which its client left without cancelling: the
-    // menu now shows another raid. A party's ticket is its leader's to start again; the others then confirm the new one.
-    private async Task DropEarlierTurnLockedAsync(MatchTicket ticket, string? mapCondition, CancellationToken cancellationToken)
+    // Ends the onboarding raid of a player who starts or joins a ticket: they left it, and it starts over instead of taking them back.
+    private async Task LeaveOnboardingLockedAsync(CancellationToken cancellationToken)
+    {
+        if (inventory.ReservedOnboardingTicketId is not { } left)
+        {
+            return;
+        }
+
+        if (raids is not null)
+        {
+            await raids.LeaveAsync(left, cancellationToken).ConfigureAwait(false);
+        }
+
+        inventory.Release(left);
+        _ticket = null;
+        _assignment = null;
+        log.Write("local_matchmaking", "onboarding_left");
+    }
+
+    // Ends a ticket without a raid that its client left without cancelling and that no longer fits what the player starts now: it is
+    // from another turn of the map's conditions, or a player has chosen a free loadout, or their own, since. A party's ticket is its
+    // leader's to start again; the others then confirm the new one.
+    private async Task DropOutdatedLockedAsync(MatchTicket ticket, string? mapCondition, CancellationToken cancellationToken)
     {
         if (_match is { } match)
         {
-            if (match.MapCondition == mapCondition || match.Members[0].UserId != userId)
+            if ((match.MapCondition == mapCondition && !match.LoadoutChoiceChanged()) || match.Members[0].UserId != userId)
             {
                 return;
             }
@@ -205,7 +264,7 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
             return;
         }
 
-        if (_mapCondition == mapCondition)
+        if (_mapCondition == mapCondition && _freeLoadout == (settings?.IsFreeLoadoutSelected() == true))
         {
             return;
         }
@@ -245,6 +304,10 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
     /// <summary>Completes a quest (<see cref="InventoryStore.CompleteQuest(string?, DateTimeOffset)"/>) before the next allocation freezes the quests.</summary>
     public Task<ServiceReply> CompleteQuestAsync(string? instanceId, DateTimeOffset now, CancellationToken cancellationToken) =>
         ChangeInventoryAsync(() => inventory.CompleteQuest(instanceId, now), cancellationToken);
+
+    /// <summary>Changes a project (<see cref="InventoryStore.StartProject"/> and the like) before the next allocation freezes its quests.</summary>
+    public Task<ServiceReply> ChangeProjectAsync(Func<InventoryStore, ServiceReply> change, CancellationToken cancellationToken) =>
+        ChangeInventoryAsync(() => change(inventory), cancellationToken);
 
     // Makes one inventory change under the gate, once a raid result still held is settled and a lost raid's reservation released.
     private async Task<ServiceReply> ChangeInventoryAsync(Func<ServiceReply> change, CancellationToken cancellationToken)
@@ -450,7 +513,8 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
         bool assigned = ticket?.MatchState == MatchStates.Completed;
         string state = assigned ? PlayerActivityStates.InMatch : ticket is not null ? PlayerActivityStates.Matchmaking : PlayerActivityStates.Idle;
         return new PlayerActivityResponse(1, state, $"ares-host-activity-{_revision}", ticket?.TicketId ?? "",
-            assigned ? _assignment!.MatchId : "", "", "", new ScenarioMetadata(ticket?.ScenarioName ?? "", AllowReconnects: assigned));
+            assigned ? _assignment!.MatchId : "", "", "",
+            new ScenarioMetadata(ticket?.ScenarioName ?? "", AllowReconnects: assigned && ticket?.ScenarioName != ScenarioNames.Onboarding));
     }
 
     private async Task RefreshAssignmentLockedAsync(CancellationToken cancellationToken)
@@ -512,6 +576,11 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
                 continue;
             }
 
+            if (allocation.ScenarioName == ScenarioNames.Onboarding && result.Outcome == RaidOutcomes.Extracted)
+            {
+                settings?.FinishOnboardingRaid();
+            }
+
             // Logged before the confirmation, which can fail: the result is saved then, and a repeated one finds nothing to settle.
             if (settlement != RaidSettlement.NotReserved)
             {
@@ -566,7 +635,9 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
                     .BuildLoadoutState(time.GetUtcNow(), freeLoadoutRng);
             }
 
-            PlayerLoadout loadout = inventory.Reserve(_ticket.TicketId, _generatedLoadout);
+            PlayerLoadout loadout = _ticket.ScenarioName == ScenarioNames.Onboarding
+                ? inventory.ReserveOnboarding(_ticket.TicketId)
+                : inventory.Reserve(_ticket.TicketId, _generatedLoadout);
             EmbarkProfile profile = profiles.Create();
             CompactPlayerProfile compact = new(new TenancyUserId((ulong)profile.TenancyUserId), profile.DisplayName.Name, profile.DisplayName.Discriminator,
                 profile.ThirdPartyUserId, profile.ThirdPartyLastSeenAccountName);

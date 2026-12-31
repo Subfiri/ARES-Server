@@ -65,7 +65,7 @@ public sealed class ReconnectTests
         WorldActor pawn = raid.State.Actor(reconnectedPlayer.Pawn);
         WorldActor controller = raid.State.Actor(reconnectedPlayer.Controller);
         Assert.Equal(expectedCentre, pawn.Location);
-        Assert.Equal(MovedYaw, pawn.Rotation.Yaw);
+        Assert.Equal(double.RadiansToDegrees(MovedYaw), pawn.Rotation.Yaw);
         Assert.Equal(expectedCentre, controller.Properties[PropertyNames.SpawnLocation]);
     }
 

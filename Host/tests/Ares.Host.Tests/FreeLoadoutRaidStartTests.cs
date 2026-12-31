@@ -81,9 +81,71 @@ public sealed class FreeLoadoutRaidStartTests : IAsyncLifetime
         Assert.Equal(asked, Brought());
     }
 
-    private async Task ChooseFreeLoadout(string bearer) =>
+    /// <summary>A client that left matchmaking without cancelling, and starts it again with the other loadout.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_new_start_takes_the_loadout_chosen_since_the_player_left_the_last_one(bool freeFirst)
+    {
+        string bearer = await _host.SignIn();
+        await _host.Post("/v1/shared/social/party/v2/create", new { }, bearer);
+        await ChooseFreeLoadout(bearer, freeFirst);
+        _host.Raid.Ready = false;
+        string left = await _host.StartMatch(bearer);
+        await Poll(left, bearer);
+        Assert.Equal([freeFirst], FreeLoadouts());
+        Assert.Equal(left, await _host.StartMatch(bearer));
+
+        await ChooseFreeLoadout(bearer, !freeFirst);
+        _host.Raid.Ready = true;
+        string ticket = await _host.StartMatch(bearer);
+        Assert.Equal("COMPLETED", await Poll(ticket, bearer));
+
+        Assert.NotEqual(left, ticket);
+        Assert.Equal([!freeFirst], FreeLoadouts());
+        Assert.Equal(ticket, await _host.StartMatch(bearer));
+    }
+
+    [Fact]
+    public async Task A_party_starts_again_with_the_loadouts_its_members_chose_since()
+    {
+        string leader = await _host.SignIn();
+        (Account account, string member) = await _host.CreateAccount("member");
+        JsonElement party = (await HostHarness.Json(await _host.Post("/v1/shared/social/party/v2/create", new { }, leader))).GetProperty("party");
+        await _host.Post("/v1/shared/social/party/v2/create", new { }, member);
+        await _host.Post("/v1/shared/social/party/invite", new { target_tenancy_user_id = account.UserId }, leader);
+        await _host.Post("/v1/shared/social/party/v2/join", new { party_id = party.GetProperty("party_id").GetString() }, member);
+        await ChooseFreeLoadout(member);
+        await _host.Post("/v1/shared/social/party/set-ready-for-matchmaking", new { is_ready = true }, member);
+        _host.Raid.Ready = false;
+        string left = await _host.StartMatch(leader);
+        await _host.Post("/v1/shared/match/confirmPartyMatch", new { ticketId = left }, member);
+        await Poll(left, leader);
+        Assert.Equal([false, true], FreeLoadouts());
+        Assert.Equal(left, await _host.StartMatch(leader));
+
+        await ChooseFreeLoadout(leader);
+        await ChooseFreeLoadout(member, false);
+        _host.Raid.Ready = true;
+        await _host.Post("/v1/shared/social/party/set-ready-for-matchmaking", new { is_ready = true }, member);
+        string ticket = await _host.StartMatch(leader);
+        await _host.Post("/v1/shared/match/confirmPartyMatch", new { ticketId = ticket }, member);
+        Assert.Equal("COMPLETED", await Poll(ticket, leader));
+
+        Assert.NotEqual(left, ticket);
+        Assert.Equal([true, false], FreeLoadouts());
+    }
+
+    // Who has a free loadout in the last request, the leader first: it has items that are not among the player's own.
+    private IEnumerable<bool> FreeLoadouts() => _host.Raid.LastRequest!.Loadouts!.Select(loadout =>
+    {
+        HashSet<string> own = [.. _host.Players.Find(loadout.UserId)!.Inventory.Snapshot.Items.Select(item => item.InstanceId)];
+        return !loadout.Items.All(item => own.Contains(item.InstanceId));
+    });
+
+    private async Task ChooseFreeLoadout(string bearer, bool chosen = true) =>
         Assert.Equal(HttpStatusCode.OK, (await _host.Post("/v1/shared/set-persistent-player-keys",
-            new { persistentPlayerKeys = new[] { new { key = MatchmakingPreferenceKeys.SearchSettings, value = "{\"generatedLoadout\":true}" } } }, bearer)).StatusCode);
+            new { persistentPlayerKeys = new[] { new { key = MatchmakingPreferenceKeys.SearchSettings, value = chosen ? "{\"generatedLoadout\":true}" : "{}" } } }, bearer)).StatusCode);
 
     private async Task<string> Poll(string ticket, string bearer)
     {

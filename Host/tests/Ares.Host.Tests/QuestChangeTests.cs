@@ -293,7 +293,7 @@ public sealed class QuestChangeTests : IDisposable
         JsonElement[] entries = [.. response.GetProperty("entries").EnumerateArray()];
         Assert.NotEmpty(entries);
         Assert.All(entries, entry => Assert.Equal(["namespace", "key", "source", "value"], entry.EnumerateObject().Select(field => field.Name)));
-        Assert.All(entries, entry => Assert.Equal("Quest", entry.GetProperty("namespace").GetString()));
+        Assert.Equal([LocalizationNamespaces.Quest, LocalizationNamespaces.Codex], entries.Select(entry => entry.GetProperty("namespace").GetString()).Distinct());
         Assert.All(entries, entry => Assert.False(string.IsNullOrEmpty(entry.GetProperty("value").GetString())));
     }
 
@@ -331,7 +331,8 @@ public sealed class QuestChangeTests : IDisposable
     [Theory]
     [InlineData("/v1/pioneer/quests/{0}/accept", "{}", HttpStatusCode.OK)]
     [InlineData("/v1/pioneer/quests/accept-quest", """{"quests":[{"questInstanceId":"{0}"}]}""", HttpStatusCode.OK)]
-    [InlineData("/v1/pioneer/quests/{0}/reroll", "{}", HttpStatusCode.NotImplemented)]
+    [InlineData("/v1/pioneer/quests/{0}/reroll", "{}", HttpStatusCode.NotFound)]
+    [InlineData("/v1/pioneer/quests/{0}/pin", "{}", HttpStatusCode.NotImplemented)]
     [InlineData("/v1/pioneer/quests/accept-quest", """{"instanceId":"other"}""", HttpStatusCode.NotFound)]
     public async Task Another_quest_request_is_logged_and_understood_when_it_names_the_change_and_the_quest(string path, string body, HttpStatusCode expected)
     {

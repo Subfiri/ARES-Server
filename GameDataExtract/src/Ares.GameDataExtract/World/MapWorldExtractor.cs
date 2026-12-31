@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using Ares.Common.Maps;
-using Ares.GameDataExtract.Cells;
 using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Scripts;
@@ -42,33 +41,26 @@ internal sealed record MapWorldData(
 /// </summary>
 internal static partial class MapWorldExtractor
 {
-    /// <summary>Extracts the world tables of map package <paramref name="mapPackage"/>.</summary>
+    /// <summary>Extracts a map's world tables.</summary>
     /// <param name="packages">The game's packages.</param>
     /// <param name="layouts">The script layouts cooked blocks are read by.</param>
-    /// <param name="mapPackage">The map package.</param>
-    /// <param name="cellPackages">The map's generated cell packages.</param>
-    /// <param name="dataLayers">The map's data layers; every layer a cell names must be one of them.</param>
-    /// <param name="placedLevels">The levels the map places as a whole, if any.</param>
+    /// <param name="levels">The map's levels.</param>
     /// <exception cref="InvalidDataException">The map, a cell or a component the tables need does not decode.</exception>
-    public static MapWorldData Extract(PackageCache packages, ScriptLayouts layouts, string mapPackage, IReadOnlyList<string> cellPackages, IReadOnlyList<DataLayer> dataLayers,
-        IReadOnlyList<LevelInstance>? placedLevels = null)
+    public static MapWorldData Extract(PackageCache packages, ScriptLayouts layouts, MapLevels levels)
     {
-        IReadOnlyList<LevelInstance> placed = placedLevels ?? [];
-        CookedPackage level = packages.Load(mapPackage) ?? throw new InvalidDataException($"The map package {mapPackage} is not in the game archives");
-        MapWorldObjects world = MapWorldReader.Read(level);
-        IReadOnlyList<MapCell> cells = [.. MapCellReader.ReadCells(level, [mapPackage, .. cellPackages], dataLayers), .. placed.Select(instance => instance.Cell)];
-        ComponentReader components = new(packages, placed);
-        LootSocketReader sockets = new(components, packages, mapPackage, placed);
+        MapWorldObjects world = MapWorldReader.Read(levels.Persistent);
+        ComponentReader components = new(packages, levels.Places);
+        LootSocketReader sockets = new(components, packages, levels.MapPackage);
         MapRuleSources sources = new(packages, layouts);
-        PlacedLootReader placedLoot = new(sources, components.Scenes, mapPackage, placed);
+        PlacedLootReader placed = new(sources, components.Scenes, levels.MapPackage);
         LadderReader ladders = new(sources, components.Scenes);
         ZiplineReader ziplines = new(sources, components.Scenes);
         ImmutableArray<PlayerStart>.Builder starts = ImmutableArray.CreateBuilder<PlayerStart>();
-        foreach (MapCell cell in cells)
+        foreach (MapCell cell in levels.Cells)
         {
             CookedPackage package = packages.Load(cell.PackageName) ?? throw new InvalidDataException($"{cell.PackageName} is not in the game archives");
             sockets.ReadCell(cell, package);
-            placedLoot.ReadCell(cell, package);
+            placed.ReadCell(cell, package);
             ladders.ReadCell(cell, package);
             ziplines.ReadCell(cell, package);
             starts.AddRange(PlayerStartReader.Read(cell, package, components.Scenes));
@@ -79,12 +71,12 @@ internal static partial class MapWorldExtractor
         (ImmutableArray<ZiplinePlacement> lines, ImmutableArray<ActivatableZiplinePlacement> launchers) = ziplines.Build();
         return new MapWorldData(
             world,
-            [.. cellPackages.Order(StringComparer.Ordinal)],
-            [.. dataLayers],
+            levels.StreamingCells,
+            levels.DataLayers,
             meshes,
             socketRows,
             looseRows,
-            placedLoot.Build(),
+            placed.Build(),
             starts.ToImmutable(),
             ladderRows,
             ladderLogic,

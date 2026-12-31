@@ -79,7 +79,7 @@ public sealed class EveryAugmentTests : IDisposable
         InventoryStore store = new(_database.Store, TestDatabase.UserId, TestCatalog.Real);
         (long gunAsset, _) = TestCatalog.Definitions.CarriedItems
             .Where(item => item.Category == ItemCategory.Rifle)
-            .Select(item => (item.AssetId, Slots: TestCatalog.Definitions.ByAsset[item.AssetId].SlotConfig is StructuralItemSlots modSlots ? modSlots.SlotAssetIds.Count : 0))
+            .Select(item => (item.AssetId, Slots: TestCatalog.Definitions.ModSlots(item.AssetId).Count))
             .MaxBy(item => item.Slots);
         string gunType = TestCatalog.Real.TechnicalName(gunAsset);
 

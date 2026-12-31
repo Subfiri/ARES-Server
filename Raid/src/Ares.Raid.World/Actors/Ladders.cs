@@ -69,11 +69,12 @@ public sealed class LadderCatalog
 
     /// <summary>Exports the class default and the placed ladder (with its cell).</summary>
     /// <param name="ladder">The ladder.</param>
+    /// <param name="levels">The names the client has levels the map places under; null for the map's own.</param>
     /// <returns>The bunch.</returns>
-    public ChannelBunch ExportBunch(Ladder ladder)
+    public ChannelBunch ExportBunch(Ladder ladder, IReadOnlyDictionary<string, string>? levels = null)
     {
         ArgumentNullException.ThrowIfNull(ladder);
-        return Bunches.Exports(_exports, [ladder.Archetype, ladder.Parent]);
+        return Bunches.Exports(_exports, [ladder.Archetype, ladder.Parent], levels);
     }
 
     /// <summary>Opens the ladder's channel: spawns the climbable actor attached to the placed ladder.</summary>

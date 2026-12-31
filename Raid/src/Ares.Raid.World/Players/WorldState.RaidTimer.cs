@@ -10,15 +10,26 @@ public sealed partial class WorldState
 {
     private const string StageTimeLeft = $"{PropertyNames.StageInfo}.{PropertyNames.TimeLeft}";
     private const string StageGraceTime = $"{PropertyNames.StageInfo}.{PropertyNames.GraceTime}";
+    private const string StageTags = $"{PropertyNames.StageInfo}.{PropertyNames.Tags}";
 
-    // The timer of a raid that has not started: the game state's channel opens with it, and the updates move it on.
-    private static Dictionary<string, object?> StageTimes(RaidTimer timer) => new()
+    // The timer of a raid that has not started: the game state's channel opens with it, and the updates move it on. Clients do not show
+    // a hidden one.
+    private static Dictionary<string, object?> Stage(RaidTimer timer, bool hidden)
     {
-        [StageTimeLeft] = timer.Length,
-        [StageGraceTime] = timer.GracePeriod,
-        [PropertyNames.StartStageTimer] = timer.Length,
-        [PropertyNames.CurrentStageTimer] = timer.Length,
-    };
+        Dictionary<string, object?> stage = new()
+        {
+            [StageTimeLeft] = timer.Length,
+            [StageGraceTime] = timer.GracePeriod,
+            [PropertyNames.StartStageTimer] = timer.Length,
+            [PropertyNames.CurrentStageTimer] = timer.Length,
+        };
+        if (hidden)
+        {
+            stage[StageTags] = new GameplayTagContainer([new GameplayTag(RaidProtocol.HiddenTimerTag)]);
+        }
+
+        return stage;
+    }
 
     /// <summary>
     /// The game state's times: the world time, from which clients derive the server's clock, and the time left in the raid,

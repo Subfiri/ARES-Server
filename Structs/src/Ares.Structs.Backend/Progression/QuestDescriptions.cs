@@ -96,8 +96,17 @@ public sealed record QuestDescription(
 /// <summary>Kinds of quests by how players get them.</summary>
 public static class QuestCadences
 {
+    /// <summary>Feats: the player has a few of them for a day.</summary>
+    public const string Daily = "DAILY";
+
+    /// <summary>The milestones of a week of feats.</summary>
+    public const string Weekly = "WEEKLY";
+
     /// <summary>The traders' quests, each once per player.</summary>
     public const string Narrative = "NARRATIVE";
+
+    /// <summary>The quests of a project, which no trader gives.</summary>
+    public const string Project = "PROJECT";
 }
 
 /// <summary>A quest that must be in a state before another one opens.</summary>
@@ -204,21 +213,30 @@ public sealed record QuestObjectiveParameter(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("value")] string Value);
 
-/// <summary>The actions goals of the traders' quests ask for.</summary>
+/// <summary>The actions goals of the traders' quests, of feats and of projects ask for.</summary>
 public static class QuestActionTypes
 {
     public const string Damage = "Damage";
+
+    /// <summary>Hitting enemies so many times, whatever the damage. Raids can't count it yet.</summary>
+    public const string DamageInstance = "DamageInstance";
 
     /// <summary>Handing over items, which completing the quest takes. The backend counts what the player owns.</summary>
     public const string Deliver = "Deliver";
 
     public const string DestroyConstructablePart = "DestroyConstructablePart";
 
+    /// <summary>Getting out of raids.</summary>
+    public const string Extract = "Extract";
+
     public const string HealInstance = "HealInstance";
 
     public const string Interact = "Interact";
 
     public const string KillEnemy = "KillEnemy";
+
+    /// <summary>Destroying several enemies with one thrown item.</summary>
+    public const string MultiKill = "MultiKill";
 
     /// <summary>Owning items, which the player keeps. The backend counts what the player owns.</summary>
     public const string Obtain = "Obtain";

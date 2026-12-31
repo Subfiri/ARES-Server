@@ -40,7 +40,7 @@ public sealed partial class PlayerChannels
                 _playableAreaStep = PlayableAreaStep.ComponentNamed;
                 break;
             case PlayableAreaStep.Closed when _visibleLevels.Contains(level):
-                _playableAreaKey = sender.Queue(Bunches.Exports(_raid.Imports.Exports, [_raid.PlayableArea.Guid]));
+                _playableAreaKey = sender.Queue(Bunches.Exports(_raid.Imports.Exports, [_raid.PlayableArea.Guid], _placedLevelNames));
                 _playableAreaStep = PlayableAreaStep.AreaNamed;
                 break;
             case PlayableAreaStep.AreaNamed:

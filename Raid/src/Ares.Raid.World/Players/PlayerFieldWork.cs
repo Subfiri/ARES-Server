@@ -1,4 +1,5 @@
 using Ares.Raid.World.Inventory;
+using Ares.Structs.Backend.Progression;
 using Ares.Structs.Game;
 using Ares.Structs.Game.Inventory;
 
@@ -120,6 +121,11 @@ internal sealed class PlayerFieldWork
                     break;
                 case FieldCallKind.Craft when rules.Recipe(call.Offer) is { } recipe && Unlocked(member, recipe) && member.Inventory.Craft(recipe):
                     member.PublishFieldWork(state with { Crafting = false, Crafted = state.Crafted + 1 });
+                    foreach (ItemAssetAmount made in recipe.Rewards)
+                    {
+                        member.Tally.Add(PlayerStatEvents.FieldCraftedItem, made.GameAssetId, made.Amount);
+                    }
+
                     break;
                 case FieldCallKind.Craft:
                     Stop(member);

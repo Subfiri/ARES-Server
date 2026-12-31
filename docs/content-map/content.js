@@ -12,7 +12,7 @@ globalThis.AresContent = {
               "name": "Walking, sprinting, crouching, sliding, jumping",
               "id": "movement",
               "status": "working",
-              "note": "Sprinting, jumping, sliding, rolling and vaulting use up stamina, which recharges and leaves an exhausted raider unable to sprint. The skills that change stamina are not yet shown in a live run. It is assumed that sprinting out of a heavy landing costs stamina from the same moment as out of a roll, and that a dead raider's stamina stands still."
+              "note": "Sprinting, jumping, sliding, rolling and vaulting use up stamina, which recharges and leaves an exhausted raider unable to sprint. The skills that change stamina are not yet shown in a live run. It is assumed that sprinting out of a heavy landing costs stamina from the same moment as out of a roll, and that a dead raider's stamina stands still. A raider sometimes gets stuck floating until they dodge roll; the cause isn't known yet."
             },
             {
               "name": "Climbing ladders",
@@ -217,7 +217,7 @@ globalThis.AresContent = {
             {
               "name": "ARC Frigate",
               "status": "working",
-              "note": "Its length, ARCs and open rooms, without the raider containers of a regular raid. The Dam, Buried City and Pendola Pass have wrecks to search. The Frigate comes down over one of the map's places a minute into the raid and stays there. On its way it opens a hole in the clouds, with a sound and a shake of the camera; that the hole opens a second before the ship reaches the underside of the clouds is inferred. Once it has come down, its cannon shells raiders in the open below it, raiders can stand and walk on it and inside it, and the wind that comes and goes behind its eight exhausts pushes them. Not yet seen in a live run: that it stops ARCs and shots, and that Snitches under it call no other ARCs. That raiders feel the wind from when the ship has come down is a guess. Raiders aboard breach the shields of its power cores and destroy them with shots, blows and explosions; a core that goes out opens the hatches it is wired to and shuts down the exhaust it feeds, if any. None of that is yet seen in a live run, and how far the noise of it carries is a guess. The shells that turn around fourteen of the shields stand still for ARC shots, for energy shotguns and for raiders who walk into them. The loot containers aboard can be searched and seven of the eleven inner doors open for raiders, not yet seen in a live run either. Three raiders at its controls at once raise the central core with its four shields; once all six cores are out, the gate to the cargo hold opens. Not yet seen in a live run; how far the controls get while only one or two raiders are at them, and that those shields take damage before the core is up, are guesses. While it rises, only raiders' bullets hurt them. The turrets that come up with the core, the bridge switches, what is in the cargo hold, the vents, its crew and the Couriers that carry raiders aboard are missing."
+              "note": "Its length, ARCs and open rooms, without the raider containers of a regular raid. The Dam, Buried City and Pendola Pass have wrecks to search. The Frigate comes down over one of the map's places a minute into the raid and stays there. On its way it opens a hole in the clouds, with a sound and a shake of the camera; that the hole opens a second before the ship reaches the underside of the clouds is inferred. Once it has come down, its cannon shells raiders in the open below it, raiders can stand and walk on it and inside it, and the wind that comes and goes behind its eight exhausts pushes them. Not yet seen in a live run: that it stops ARCs and shots, and that Snitches under it call no other ARCs. That raiders feel the wind from when the ship has come down is a guess. Raiders aboard breach the shields of its power cores and destroy them with shots, blows and explosions; a core that goes out opens the hatches it is wired to and shuts down the exhaust it feeds, if any. None of that is yet seen in a live run, and how far the noise of it carries is a guess. The shells that turn around fourteen of the shields stand still for ARC shots, for energy shotguns and for raiders who walk into them. The loot containers aboard can be searched and the eleven inner doors open for raiders, four of them once their weak points are destroyed, not yet seen in a live run either. Three raiders at its controls at once raise the central core with its four shields; once all six cores are out, the gate to the cargo hold opens. Not yet seen in a live run; how far the controls get while only one or two raiders are at them, and that those shields take damage before the core is up, are guesses. While it rises, only raiders' bullets hurt them. The turrets that come up with the core, the bridge switches, what is in the cargo hold, the vents, its crew and the Couriers that carry raiders aboard are missing."
             },
             {
               "name": "Hurricane",
@@ -308,7 +308,7 @@ globalThis.AresContent = {
               "name": "ARC attacks on players",
               "id": "arc-attacks",
               "status": "working",
-              "note": "Wasp, Hornet, Firefly, Rocketeer, Pop, Sentinel, Fireball, Tick, Shredder, Skulker, Leaper, Bastion, Bully, Turret and Comet. Surveyor, Spotter, Bombardier and Queen are built but not yet seen in a live run. The Matriarch fires homing missiles, stomps, shields herself and calls other ARCs; her gas, flashbangs and smoke are missing. After downing its target an ARC stops instead of searching for others."
+              "note": "Wasp, Hornet, Firefly, Rocketeer, Pop, Sentinel, Fireball, Tick, Shredder, Skulker, Leaper, Bastion, Bully, Turret and Comet. Surveyor, Spotter, Bombardier and Queen are built but not yet seen in a live run. The Matriarch fires homing missiles, stomps, shields herself and calls other ARCs; her gas, flashbangs and smoke are missing. After downing its target an ARC stops instead of searching for others. That bullets show their impact on the player they hit is not yet shown in a live run."
             },
             {
               "name": "ARC spawning",
@@ -320,7 +320,7 @@ globalThis.AresContent = {
               "name": "Looting ARC wrecks",
               "id": "arc-wrecks",
               "status": "working",
-              "note": "Every ARC, the big walking ones part by part. Of those, only the legs of a dead Matriarch are shown in a live run so far. The core of a dead one can be searched too, and the legs and armor a big one loses while it lives; neither is shown in a live run yet. What they hold is a guess operators can edit. Without experience for searching."
+              "note": "Every ARC, the big walking ones part by part. Of those, the core and legs of a Leaper and the legs of a dead Matriarch are shown in a live run so far. The core of a dead Matriarch can be searched too, and the legs and armor a big one loses while it lives; neither is shown in a live run yet. What they hold is a guess operators can edit. Without experience for searching."
             },
             {
               "name": "PvP damage",
@@ -331,8 +331,8 @@ globalThis.AresContent = {
             {
               "name": "Melee",
               "id": "melee",
-              "status": "present",
-              "note": "The Raider Tool swings, uses up stamina, is shown to other players and hurts ARCs and players it hits; untested in a live raid. Which part of an ARC it hits is not known, so its frame takes the damage."
+              "status": "working",
+              "note": "The Raider Tool swings, uses up stamina, is shown to other players and hurts ARCs and players it hits. Hits on players, and what others see of a swing, are not yet shown in a live run. Which part of an ARC it hits is not known, so its frame takes the damage."
             },
             {
               "name": "Carried objects",
@@ -344,13 +344,13 @@ globalThis.AresContent = {
               "name": "Throwables",
               "id": "throwables",
               "status": "working",
-              "note": "The Heavy Fuze Grenade can be thrown, bounces, rolls on after it lands and goes off after its time. The Light Impact Grenade, the Crude Explosives, the Snowball and the Volcanic Rock go off at what they hit first. The Showstopper stuns raiders and ARCs. Not yet shown in a live run: the Showstopper, the ones that go off at once, that a throw can be cancelled, and that they hurt players and ARCs, push them away and count for quests. Every other throwable can be carried, but not thrown."
+              "note": "The Heavy Fuze Grenade can be thrown, bounces, rolls on after it lands and goes off after its time. The Light Impact Grenade, the Crude Explosives, the Snowball and the Volcanic Rock go off at what they hit first. The Showstopper stuns raiders and ARCs. Not yet shown in a live run: the Showstopper, the ones that go off at once, that a throw can be cancelled, and that they hurt players and ARCs, push them away and count for quests. The Gas Grenade turns into its cloud where it hits, and the Snap Blast Grenade sticks there and goes off later. The Shrapnel Grenade goes off after its time. These three are not yet shown in a live run. Every other throwable can be carried, but not thrown."
             },
             {
               "name": "Deployables and traps",
               "id": "deployables",
               "status": "working",
-              "note": "Raiders put down the Explosive, Jolt, Pulse and Gas Mines, which go off when they are shot, or when a foe or an ARC comes near, which is not yet shown in a live run. Their owner, or others with a skill, can disarm them, which leaves the mine's item to pick up; this is not yet shown in a live run. Raiders put up barricades and ziplines. Traps are missing."
+              "note": "Raiders put down the Explosive, Jolt, Pulse and Gas Mines, which go off when they are shot, or when a foe or an ARC comes near, which is not yet shown in a live run. Their owner, or others with a skill, can disarm them, which others see and which leaves the mine's item to pick up; this is not yet shown in a live run. Raiders put up barricades and ziplines. Traps are missing."
             },
             {
               "name": "Gadgets",
@@ -362,6 +362,7 @@ globalThis.AresContent = {
               "name": "Healing and shield recharging",
               "id": "healing",
               "status": "almost",
+              "note": "With their secondary use, healing and stamina items work on another raider in front, also one of another squad. That is shown for the Vita Spray only; for the others it is not yet shown in a live run. Recharging another raider's shield and stopping a downed one from bleeding out are missing.",
               "waitingOn": [
                 "downed-revive"
               ]
@@ -426,6 +427,7 @@ globalThis.AresContent = {
               "name": "Traders",
               "id": "traders",
               "status": "almost",
+              "note": "After buying some of an offer with a limited stock, the menu shows that none are left, though the server still counts right.",
               "waitingOn": [
                 "xp-levels"
               ]
@@ -461,7 +463,7 @@ globalThis.AresContent = {
               "name": "Crafting",
               "id": "crafting",
               "status": "working",
-              "note": "Players craft at their Workshop stations and learn blueprints, and missing materials can be recycled and bought from traders in the same step. Recipes of the Research Station can't be used without an Outpost."
+              "note": "Players craft at their Workshop stations and learn blueprints, and missing materials can be recycled and bought from traders in the same step. The Research Station is built in the Outpost."
             },
             {
               "name": "Workshop upgrades",
@@ -507,17 +509,19 @@ globalThis.AresContent = {
               "name": "Quests",
               "id": "quests",
               "status": "working",
-              "note": "The 123 quests of the traders show in the menu in English, can be accepted and handed in, and give their rewards. Raids count goals for using objects, visiting places, damaging and destroying ARCs and breaking parts off them, pinging, healing, owning items and taking photos, and give raiders on a quest the prompts of its objects. The goals raids can't count yet, such as kills with something thrown, count as done. Used objects don't change yet: recordings stay silent. Shown live from accepting to handing in is one quest, Picking Up The Pieces, and goals of a second one were counted in raids. Daily, weekly, mastery, project and Outpost quests are missing."
+              "note": "The 123 quests of the traders show in the menu in all 14 languages of the game, can be accepted and handed in, and give their rewards. Raids count goals for using objects, visiting places, damaging and destroying ARCs and breaking parts off them, pinging, healing, owning items and taking photos, and give raiders on a quest the prompts of its objects. The goals raids can't count yet, such as kills with something thrown, count as done. Used objects don't change yet: recordings stay silent. Shown live from accepting to handing in is one quest, Picking Up The Pieces, and goals of a second one were counted in raids. Mastery quests are missing."
             },
             {
               "name": "Feats",
               "id": "feats",
-              "status": "missing"
+              "status": "present",
+              "note": "Not yet shown in a live run. Every player gets an Easy, a Medium and a Hard feat for a day, and the three milestones of the week. Raids count them, whether the player gets out or not, and once the raid is over they pay pass points and milestone points on their own. Three feats a day can be swapped. Guesses: that feats change at 00:00 UTC and milestones on Mondays, that the milestone points go with the week, the three swaps, which feats a player gets, and that damage to raiders counts what it takes from their shield too. The two feats raids can't count yet, destroying a Vaporizer and several ARCs with one Wolfpack, are not given out. The pass points go into the Reward Pass."
             },
             {
               "name": "Amplified research",
               "id": "research",
-              "status": "missing"
+              "status": "present",
+              "note": "For an account that owns the Research Station, the 15 research quests can be accepted, are done by playing raids, and unlock an offer at the station that costs Research Points; what it gives allows further upgrades of amplified weapons. The console sets an account's points and completes a research. Players build the station in the Outpost. That damage to raiders counts what it takes from their shield too is a guess. Covered by server-side tests only; not yet shown in a live run."
             },
             {
               "name": "Expeditions",
@@ -527,12 +531,14 @@ globalThis.AresContent = {
             {
               "name": "Outpost",
               "id": "outpost",
-              "status": "missing"
+              "status": "working",
+              "note": "Sheltered Retreat opens it: the player moves in with the stations of the workshop, places furniture, stations and Scrappy, makes furniture and takes it apart, and builds three more rooms, each with its level. 24 of the 103 furniture designs can't be found yet, items can't be put on furniture, and nobody can visit another player's Outpost. A live run showed moving in, the Research Station built and opened, and the first room built; making and moving furniture is not yet shown in one."
             },
             {
               "name": "Projects",
               "id": "projects",
-              "status": "missing"
+              "status": "working",
+              "note": "Players begin a project, give items away, finish its steps and get every reward; Trophy Display was shown in a live run, with its last three steps finished from the console. A project's quest shows in the menu, but doing one in a raid is not yet shown in a live run. The two projects of Flickering Flames are in but closed since the event ended. The console finishes a project. Raids can't count hits with a snowball yet, which one quest of the event asks for."
             },
             {
               "name": "Trials",
@@ -548,7 +554,7 @@ globalThis.AresContent = {
               "name": "Parties and squads",
               "id": "parties",
               "status": "working",
-              "note": "Invites, joining, leaving, kicking, ready-up and queueing into one raid together work; restoring a party after a game restart is untested."
+              "note": "Invites, joining, leaving, kicking, ready-up and queueing into one raid together work; a player who signs in again leaves the party, and inviting them back is untested in the game. Two problems whose cause isn't known yet: after a trade a player may not be able to invite or join anyone until they leave their party, and a member who is ready before the others can end up in a raid alone."
             },
             {
               "name": "Friends, blocking and online status",
@@ -572,7 +578,7 @@ globalThis.AresContent = {
               "name": "Pings and map markers",
               "id": "pings",
               "status": "present",
-              "note": "Pings on places, ARCs, raiders and items, markers on the map and squadmates' answers reach the squad, and raiders nearby hear the lines meant for everyone; not yet shown in a live run. It is assumed that a ping on a dead raider has the icon and title of the downed raider of the tutorial, and that a ping goes when the ARC or item it is on is gone."
+              "note": "Pings on places, ARCs, raiders and items, markers on the map and squadmates' answers reach the squad, and raiders nearby hear the lines meant for everyone. Only pinging a place is shown in a live run. The extraction points on Pendola Pass can't be pinged themselves, only the ground next to them. It is assumed that a ping on a dead raider has the icon and title of the downed raider of the tutorial, and that a ping goes when the ARC or item it is on is gone."
             }
           ]
         },
@@ -583,13 +589,13 @@ globalThis.AresContent = {
               "name": "Accounts and sign-in",
               "id": "accounts",
               "status": "working",
-              "note": "Operators create accounts; players sign in through ARES-Launcher."
+              "note": "Operators create accounts; players sign in through ARES-Launcher. An operator can also let players sign up themselves, with an invite code or without, but ARES-Launcher has no form for that yet."
             },
             {
               "name": "Customization",
               "id": "customization",
               "status": "working",
-              "note": "No character creator."
+              "note": "The character creator comes after the onboarding raid, so only accounts that go through that see it. It opened in a live run; that it keeps what was chosen is not yet shown in one."
             },
             {
               "name": "Store",
@@ -599,12 +605,17 @@ globalThis.AresContent = {
             {
               "name": "Reward Pass",
               "id": "reward-pass",
-              "status": "missing"
+              "status": "working",
+              "note": "The points of feats and milestones go into the pass the player chose, and every level gives its free reward by itself, as a live run showed for the first seven levels of Frozen Trail; choosing another pass is not yet shown in one. Frozen Trail and Legacy have 60 and 62 levels. Flickering Flames is over since its event ended. Nobody can buy a pass yet, so the premium rewards are only shown.",
+              "waitingOn": [
+                "store"
+              ]
             },
             {
               "name": "Codex",
               "id": "codex",
-              "status": "missing"
+              "status": "present",
+              "note": "The entries of the game with their texts in its 14 languages, and the player statistics. Texts unlock from quests and from what players do in raids, and stay unlocked; some have no known trigger and stay locked until an operator unlocks them. Not yet shown in a live run."
             },
             {
               "name": "Mail",
@@ -1443,8 +1454,8 @@ globalThis.AresContent = {
             {
               "name": "Onboarding",
               "technical": "DA_Level_OnboardingArray",
-              "status": "missing",
-              "note": "The tutorial is skipped: new accounts start with it finished."
+              "status": "working",
+              "note": "New accounts still start with it finished, unless the operator sends one through it. A live run went from the start to the character creator. The intro video, waking up in the rags with the pistol, ammunition and bandages of the start, the stormy night, the hints and the ground all work in it. So do the barricaded door with its breach of five seconds, the film of the ambush behind it, which hurts the player, robs them and puts them on the other side, the elevator with its fade to black, and the video in the menu afterwards. What the player carries goes to their stash; whoever dies or quits starts over with nothing saved. The containers and the raider to search do nothing yet, the raider on the roof doesn't shoot and can't be hit, no ARCs come, and nobody comes back at a checkpoint. Guesses: the elevator never shuts down, the name of the option by which the game itself remembers a finished raid, and that the client's word on the robbery already counts during the last moments of the breach."
             }
           ]
         },
@@ -1470,7 +1481,8 @@ globalThis.AresContent = {
             {
               "name": "Onboarding Level",
               "technical": "DA_ExtractionPoint_OnboardingLevel",
-              "status": "missing"
+              "status": "working",
+              "note": "The elevator at the end of the onboarding raid, with the sound of its own when it is called."
             },
             {
               "name": "Practice Range",
@@ -1558,7 +1570,7 @@ globalThis.AresContent = {
               "name": "Leaper",
               "technical": "DA_EnemyType_BullCrab",
               "status": "working",
-              "note": "Walks on its legs, jumps at players, lets out shockwaves, pushes those it runs into, loses legs and falls apart. Many of its animations look wrong. How it runs and limps, when it attacks and what its core and legs hold are estimates. Searching its wreck is not yet shown in a live run."
+              "note": "Walks on its legs, jumps at players, lets out shockwaves, pushes those it runs into, loses legs and falls apart. Many of its animations look wrong. Once destroyed, its core and each of its legs can be searched. How it runs and limps, when it attacks and what its core and legs hold are estimates."
             },
             {
               "name": "Shredder",
@@ -1629,7 +1641,7 @@ globalThis.AresContent = {
               "name": "ARC Surveyor",
               "technical": "DA_EnemyType_RollBot",
               "status": "present",
-              "note": "Built, but not yet seen in a live run: scans in quiet places and rams whoever disturbs it, which knocks players back. Armor shot off it can't be searched."
+              "note": "Built, but not yet seen in a live run: scans in quiet places and rams whoever disturbs it, which knocks players back. Its armor is searched part by part, on its wreck or where it fell when it was shot off; what it holds is a guess."
             }
           ]
         },
@@ -1639,8 +1651,8 @@ globalThis.AresContent = {
             {
               "name": "Turret",
               "technical": "DA_EnemyType_TurretEnemy",
-              "status": "present",
-              "note": "Guards its post on a floor, wall or ceiling and shoots at players. In a live run its gun didn't point at the player it hit; a likely cause is fixed, not yet seen live. Launchers and the Jupiter hit and destroy it. Destroyed, its arm falls off and is what players search, which is not yet shown in a live run. How fast it turns in combat is a guess."
+              "status": "working",
+              "note": "Guards its post on a floor, wall or ceiling and shoots at players. In a live run its gun didn't point at the player it hit; a likely cause is fixed, not yet seen live. Launchers and the Jupiter hit and destroy it. Destroyed, its arm falls off and is what players search. How fast it turns in combat is a guess."
             },
             {
               "name": "Sentinel",
@@ -2300,13 +2312,13 @@ globalThis.AresContent = {
                   "name": "Amplified Hullcracker (Incendiary Rounds)",
                   "technical": "DA_Item_Launcher_AntiArc_Medium_01_IncendiaryRounds",
                   "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run."
                 },
                 {
                   "name": "Amplified Hullcracker (Incendiary Rounds, Mag Reload)",
                   "technical": "DA_Item_Launcher_AntiArc_Medium_01_IncendiaryRounds_MagReload",
                   "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run."
                 },
                 {
                   "name": "Amplified Hullcracker (Mag Reload)",
@@ -2336,7 +2348,7 @@ globalThis.AresContent = {
                   "name": "Amplified Rascal (High Velocity, Incendiary Rounds)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_HighVelocity_IncendiaryRounds",
                   "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run."
                 },
                 {
                   "name": "Amplified Rascal (High Velocity, Sprint Shooting)",
@@ -2348,13 +2360,13 @@ globalThis.AresContent = {
                   "name": "Amplified Rascal (High Velocity, Sprint Shooting, Incendiary Rounds)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_HighVelocity_SprintShooting_IncendiaryRounds",
                   "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run."
                 },
                 {
                   "name": "Amplified Rascal (Incendiary Rounds)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_IncendiaryRounds",
                   "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run."
                 },
                 {
                   "name": "Amplified Rascal (Sprint Shooting)",
@@ -2366,7 +2378,7 @@ globalThis.AresContent = {
                   "name": "Amplified Rascal (Sprint Shooting, Incendiary Rounds)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_SprintShooting_IncendiaryRounds",
                   "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run."
                 },
                 {
                   "name": "Equalizer",
@@ -2745,7 +2757,7 @@ globalThis.AresContent = {
                   "name": "Stable Stock I",
                   "technical": "DA_Item_WeaponMod_Stock_Stable_01",
                   "status": "working",
-                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye, so testing could not confirm it.",
+                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye; an automated test measures that recoil and spread go away in 80 % of the time, as in the game data.",
                   "waitingOn": [
                     "weapon-mods"
                   ]
@@ -2754,7 +2766,7 @@ globalThis.AresContent = {
                   "name": "Stable Stock II",
                   "technical": "DA_Item_WeaponMod_Stock_Stable_02",
                   "status": "working",
-                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye, so testing could not confirm it.",
+                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye; an automated test measures that recoil and spread go away in 65 % of the time, as in the game data.",
                   "waitingOn": [
                     "weapon-mods"
                   ]
@@ -2763,7 +2775,7 @@ globalThis.AresContent = {
                   "name": "Stable Stock III",
                   "technical": "DA_Item_WeaponMod_Stock_Stable_03",
                   "status": "working",
-                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye, so testing could not confirm it.",
+                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye; an automated test measures that recoil and spread go away in half the time, as in the game data.",
                   "waitingOn": [
                     "weapon-mods"
                   ]
@@ -3049,7 +3061,7 @@ globalThis.AresContent = {
               "name": "Raider Tool",
               "technical": "DA_Item_BasicMeleeWeapon",
               "status": "almost",
-              "note": "Its attacks on ARCs and raiders are in, but not yet shown in a live run.",
+              "note": "Its attacks on raiders are in, but not yet shown in a live run.",
               "waitingOn": [
                 "melee"
               ]
@@ -3201,10 +3213,7 @@ globalThis.AresContent = {
               "name": "Snap Blast Grenade",
               "technical": "DA_Item_BasicStickyGrenade",
               "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "note": "Can be thrown, sticks to what it hits first, an ARC or a raider of another squad too, goes along with them and goes off three seconds later. An ARC it sticks to turns on who threw it. ARCs do not hear it go off yet. Not yet shown in a live run."
             },
             {
               "name": "Crash Mat",
@@ -3324,10 +3333,7 @@ globalThis.AresContent = {
               "name": "Shrapnel Grenade",
               "technical": "DA_Item_Throwable_ShrapnelGrenade",
               "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "note": "Can be thrown, bounces and goes off two seconds after the throw. Raiders take half as much damage again as ARCs. ARCs do not hear it go off yet. Not yet shown in a live run."
             },
             {
               "name": "Li'l Smoke Grenade",
@@ -3342,10 +3348,7 @@ globalThis.AresContent = {
               "name": "Gas Grenade",
               "technical": "DA_Item_Throwable_StaminaDoTGrenade",
               "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "note": "Can be thrown and turns into a cloud of gas at what it hits first. The gas takes the stamina of every raider in it for ten seconds, their own squad's too. ARCs do not hear it go off yet. Not yet shown in a live run."
             },
             {
               "name": "Tagging Grenade",
@@ -3496,7 +3499,7 @@ globalThis.AresContent = {
               "name": "Barricade Kit",
               "technical": "DA_Item_DeployableBarricade",
               "status": "working",
-              "note": "Raiders put it up, and one next to another lines up with it. Raiders can vault over it. It stands in the way of ARCs, their sight and their shots until bullets or explosions break it, which is not yet shown in a live run. ARCs don't plan a way around it. That blows, flames and lasers leave it alone and that a raid has 32 at most are guesses. Any raider can dismantle it, which leaves the kit to pick up; this is not yet shown in a live run, and that foes can do it too is a guess."
+              "note": "Raiders put it up, and one next to another lines up with it. Raiders can vault over it. It stands in the way of ARCs, their sight and their shots until bullets or explosions break it, which is not yet shown in a live run. ARCs don't plan a way around it. That blows, flames and lasers leave it alone and that a raid has 32 at most are guesses. Any raider can dismantle it, which leaves the kit to pick up; that foes can do it too is a guess."
             },
             {
               "name": "Door Blocker",
@@ -3529,7 +3532,7 @@ globalThis.AresContent = {
               "name": "Emperor Beacon",
               "technical": "DA_Item_Transmitter",
               "status": "present",
-              "note": "Raiders set it down under open sky in a Redirection raid. Its drop lands 22 seconds later, hurts and pushes who is below, and can be breached and searched. What is inside is a guess, and that it can't be set down in other raids is a choice of ARES. Debris hits around it before that, and its large pieces can be searched. From where it falls, what is in it and that an empty piece goes away are guesses. Not yet shown in a live run."
+              "note": "Raiders set it down under open sky in a Redirection raid. Its drop lands 22 seconds later, hurts and pushes who is below, and can be breached and searched. What is inside is a guess, and that it can't be set down in other raids is a choice of ARES. Debris hits around it before that, with an effect where each piece lands, and its large pieces can be searched. From where it falls, what is in it and that an empty piece goes away are guesses. Not yet shown in a live run."
             },
             {
               "name": "White Flag",
@@ -7623,127 +7626,127 @@ globalThis.AresContent = {
               "name": "Empyrean",
               "technical": "DA_Item_Recipe_ItemSkin_Banshee",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Sacrifice",
               "technical": "DA_Item_Recipe_ItemSkin_Bells",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Verdigris",
               "technical": "DA_Item_Recipe_ItemSkin_CommonBlue",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Golden Olive",
               "technical": "DA_Item_Recipe_ItemSkin_CommonGreen",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Garnet",
               "technical": "DA_Item_Recipe_ItemSkin_CommonRed",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Ochre",
               "technical": "DA_Item_Recipe_ItemSkin_CommonYellow",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Slipstream",
               "technical": "DA_Item_Recipe_ItemSkin_Corto01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Milky Terraccota",
               "technical": "DA_Item_Recipe_ItemSkin_DustStrokeCamo",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Fulgurite",
               "technical": "DA_Item_Recipe_ItemSkin_Fulgurite",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Taurus",
               "technical": "DA_Item_Recipe_ItemSkin_GreasedIndex",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Cerulean",
               "technical": "DA_Item_Recipe_ItemSkin_MuralTree",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Dusty Camo",
               "technical": "DA_Item_Recipe_ItemSkin_OrganicIsland",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Bulwark",
               "technical": "DA_Item_Recipe_ItemSkin_Outlander",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Sundog",
               "technical": "DA_Item_Recipe_ItemSkin_RelicTerracotta",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Dragon's Breath",
               "technical": "DA_Item_Recipe_ItemSkin_Renzo",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Tiger Iron",
               "technical": "DA_Item_Recipe_ItemSkin_RustScrape",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Malocchio",
               "technical": "DA_Item_Recipe_ItemSkin_ShrineViridian",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Fortuna",
               "technical": "DA_Item_Recipe_ItemSkin_StationMaster",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Exuvia",
               "technical": "DA_Item_Recipe_ItemSkin_Theraphosa",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Tortoise",
               "technical": "DA_Item_Recipe_ItemSkin_Tortoise01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             },
             {
               "name": "Serac",
               "technical": "DA_Item_Recipe_ItemSkin_Yeti",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: weapon skins are missing."
+              "note": "Can be learned, which lets the player put its skin on weapons. Not yet shown in a live run."
             }
           ]
         },
@@ -7754,7 +7757,7 @@ globalThis.AresContent = {
               "name": "Alpine Wardrobe Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_AlpineWardrobe_01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7763,7 +7766,7 @@ globalThis.AresContent = {
               "name": "Ornate Cottage Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_AntiqueItalianSofa_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7772,7 +7775,7 @@ globalThis.AresContent = {
               "name": "Barstool Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_BarStool_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7781,7 +7784,7 @@ globalThis.AresContent = {
               "name": "Bar Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_BarTable_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7790,7 +7793,7 @@ globalThis.AresContent = {
               "name": "Battered Aviary Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_BirdCageProject_Table_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7799,7 +7802,7 @@ globalThis.AresContent = {
               "name": "Sturdy Aviary Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_BirdCageProject_Table_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7808,7 +7811,7 @@ globalThis.AresContent = {
               "name": "Archive Floor Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_CA_LampFloor_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7817,7 +7820,7 @@ globalThis.AresContent = {
               "name": "Cafeteria Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_CafeteriaTable_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7826,7 +7829,7 @@ globalThis.AresContent = {
               "name": "Cast Iron Stove Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_CastIronStove",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7835,7 +7838,7 @@ globalThis.AresContent = {
               "name": "Chambers Nightstand Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Chambers_BedTable_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7844,7 +7847,7 @@ globalThis.AresContent = {
               "name": "Chambers Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Chambers_Lamp_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7853,7 +7856,7 @@ globalThis.AresContent = {
               "name": "Chambers Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Chambers_Shelf_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7862,7 +7865,7 @@ globalThis.AresContent = {
               "name": "Chandelier Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Chandelier_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7871,7 +7874,7 @@ globalThis.AresContent = {
               "name": "Battered Diner Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_Chair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7880,7 +7883,7 @@ globalThis.AresContent = {
               "name": "Polished Diner Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_Chair_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7889,7 +7892,7 @@ globalThis.AresContent = {
               "name": "Diner Cupboard Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_CupboardCafe_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7898,7 +7901,7 @@ globalThis.AresContent = {
               "name": "Diner Ceiling Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_LampCeiling_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7907,7 +7910,7 @@ globalThis.AresContent = {
               "name": "Diner Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_Shelf_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7916,7 +7919,7 @@ globalThis.AresContent = {
               "name": "Diner Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_Sofa_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7925,7 +7928,7 @@ globalThis.AresContent = {
               "name": "Diner Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_Table_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7934,7 +7937,7 @@ globalThis.AresContent = {
               "name": "Console Chest Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_ConsoleChest_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7943,7 +7946,7 @@ globalThis.AresContent = {
               "name": "Work Light Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_ConstructionLight_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7952,7 +7955,7 @@ globalThis.AresContent = {
               "name": "Draped Debris A Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7961,7 +7964,7 @@ globalThis.AresContent = {
               "name": "Draped Debris B Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_02",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7970,7 +7973,7 @@ globalThis.AresContent = {
               "name": "Draped Debris C Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_03",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7979,7 +7982,7 @@ globalThis.AresContent = {
               "name": "Draped Debris E Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_04",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7988,7 +7991,7 @@ globalThis.AresContent = {
               "name": "Draped Debris F Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_05",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7997,7 +8000,7 @@ globalThis.AresContent = {
               "name": "Draped Debris G Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_06",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8006,7 +8009,7 @@ globalThis.AresContent = {
               "name": "Floor Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_FloorLamp_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8015,7 +8018,7 @@ globalThis.AresContent = {
               "name": "Glass Ceiling Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_GlassCeilingLamp_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8024,7 +8027,7 @@ globalThis.AresContent = {
               "name": "Battered Bureau Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_Chair_01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8033,7 +8036,7 @@ globalThis.AresContent = {
               "name": "Sturdy Bureau Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_Chair_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8042,7 +8045,7 @@ globalThis.AresContent = {
               "name": "Bureau Ceiling Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_LampCeiling_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8051,7 +8054,7 @@ globalThis.AresContent = {
               "name": "Battered Bureau Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_Sofa_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8060,7 +8063,7 @@ globalThis.AresContent = {
               "name": "Sturdy Bureau Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_Sofa_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8069,7 +8072,7 @@ globalThis.AresContent = {
               "name": "Polished Round Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_Sofa_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8078,7 +8081,7 @@ globalThis.AresContent = {
               "name": "Diner Stool Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Hme_Stool_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8087,7 +8090,7 @@ globalThis.AresContent = {
               "name": "Hotel Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_HOR_Chair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8096,7 +8099,7 @@ globalThis.AresContent = {
               "name": "Offering Display Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_OfferingsConsole",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8105,7 +8108,7 @@ globalThis.AresContent = {
               "name": "Winter Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_ProjectWinter_Table_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8114,7 +8117,7 @@ globalThis.AresContent = {
               "name": "Battered Den Bed Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Bed_01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8123,7 +8126,7 @@ globalThis.AresContent = {
               "name": "Sturdy Den Bed Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Bed_02",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8132,7 +8135,7 @@ globalThis.AresContent = {
               "name": "Polished Den Bed Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Bed_03",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8141,7 +8144,7 @@ globalThis.AresContent = {
               "name": "Ornate Den Bed Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Bed_04",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8150,7 +8153,7 @@ globalThis.AresContent = {
               "name": "Battered Den Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Shelves_01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8159,7 +8162,7 @@ globalThis.AresContent = {
               "name": "Sturdy Den Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Shelves_02",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8168,7 +8171,7 @@ globalThis.AresContent = {
               "name": "Polished Den Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Shelves_03",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8177,7 +8180,7 @@ globalThis.AresContent = {
               "name": "Ornate Den Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Shelves_04",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8186,7 +8189,7 @@ globalThis.AresContent = {
               "name": "Study Armchair Design (Outpost Furniture Recipe Res Armchair 01 A)",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Armchair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8195,7 +8198,7 @@ globalThis.AresContent = {
               "name": "Study Ceiling Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_CeilingLamp_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8204,7 +8207,7 @@ globalThis.AresContent = {
               "name": "Sturdy Faculty Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Chair_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8213,7 +8216,7 @@ globalThis.AresContent = {
               "name": "Polished Faculty Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Chair_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8222,7 +8225,7 @@ globalThis.AresContent = {
               "name": "Faculty Dresser Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Drawer_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8231,7 +8234,7 @@ globalThis.AresContent = {
               "name": "Clinic Medical Cabinet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_DrawerMedical_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8240,7 +8243,7 @@ globalThis.AresContent = {
               "name": "Study Piano Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Piano_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8249,7 +8252,7 @@ globalThis.AresContent = {
               "name": "Study Armchair Design (Outpost Furniture Recipe Res Sofa 01 Y150 A)",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y150_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8258,7 +8261,7 @@ globalThis.AresContent = {
               "name": "Printed Fabric Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y150_A_Patterns",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8267,7 +8270,7 @@ globalThis.AresContent = {
               "name": "Geometric Fabric Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y150_A_Patterns_Geo",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8276,7 +8279,7 @@ globalThis.AresContent = {
               "name": "Green Geometric Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y150_A_Patterns_Green_Grometry",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8285,7 +8288,7 @@ globalThis.AresContent = {
               "name": "Solid Green Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y150_A_ResearchCompany_BC",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8294,7 +8297,7 @@ globalThis.AresContent = {
               "name": "Red Study Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y300_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8303,7 +8306,7 @@ globalThis.AresContent = {
               "name": "Printed Lab Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y300_A_Patterns",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8312,7 +8315,7 @@ globalThis.AresContent = {
               "name": "Multicolored Geometric Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y300_A_Patterns_Geo",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8321,7 +8324,7 @@ globalThis.AresContent = {
               "name": "Green Geometric Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y300_A_Patterns_Green_Grometry",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8330,7 +8333,7 @@ globalThis.AresContent = {
               "name": "Green Lab Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y300_A_ResearchCompany_BC",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8339,7 +8342,7 @@ globalThis.AresContent = {
               "name": "Polished Study Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8348,7 +8351,7 @@ globalThis.AresContent = {
               "name": "Battered Faculty Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Table_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8357,7 +8360,7 @@ globalThis.AresContent = {
               "name": "Sturdy Faculty Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Table_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8366,7 +8369,7 @@ globalThis.AresContent = {
               "name": "Polished Faculty Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Table_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8375,7 +8378,7 @@ globalThis.AresContent = {
               "name": "Sturdy Lab Cabinet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Cabinet_M_02_X100cm_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8384,7 +8387,7 @@ globalThis.AresContent = {
               "name": "Sturdy Lab Cabinet (Wide) Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Cabinet_M_02_X200cm_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8393,7 +8396,7 @@ globalThis.AresContent = {
               "name": "Small Lab Cabinet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Cabinet_S_01_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8402,7 +8405,7 @@ globalThis.AresContent = {
               "name": "Blue Lab Cabinet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Cabinet_S_02_A_Blue",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8411,7 +8414,7 @@ globalThis.AresContent = {
               "name": "Lab Ceiling Light Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_CeilingLight_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8420,7 +8423,7 @@ globalThis.AresContent = {
               "name": "Battered Lab Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Chair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8429,7 +8432,7 @@ globalThis.AresContent = {
               "name": "Sturdy Lab Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Chair_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8438,7 +8441,7 @@ globalThis.AresContent = {
               "name": "Lab Stool Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Stool_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8447,7 +8450,7 @@ globalThis.AresContent = {
               "name": "Restaurant Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RST_Table_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8456,7 +8459,7 @@ globalThis.AresContent = {
               "name": "Security Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Sct_Chair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8465,7 +8468,7 @@ globalThis.AresContent = {
               "name": "Battered Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Shelves_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8474,7 +8477,7 @@ globalThis.AresContent = {
               "name": "Sturdy Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Shelves_02_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8483,7 +8486,7 @@ globalThis.AresContent = {
               "name": "Faculty Closet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_SM_Res_Closet_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8492,7 +8495,7 @@ globalThis.AresContent = {
               "name": "Study TV Stand Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_SM_Res_TvUnit_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8501,7 +8504,7 @@ globalThis.AresContent = {
               "name": "Battered Lab Cabinet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_SM_Rsr_Cabinet_M_02_X100cm_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8510,7 +8513,7 @@ globalThis.AresContent = {
               "name": "Battered Lab Cabinet (Wide) Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_SM_Rsr_Cabinet_M_02_X200cm_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8519,7 +8522,7 @@ globalThis.AresContent = {
               "name": "Warehouse Desk Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_SM_Wrh_Desk_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8528,7 +8531,7 @@ globalThis.AresContent = {
               "name": "Tufted Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Sofa_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8537,7 +8540,7 @@ globalThis.AresContent = {
               "name": "Holly Bush Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_South_Forest_Bush_Holly_01_C",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8546,7 +8549,7 @@ globalThis.AresContent = {
               "name": "Battered Stash Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Stash_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8555,7 +8558,7 @@ globalThis.AresContent = {
               "name": "Sturdy Stash Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Stash_01_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8564,7 +8567,7 @@ globalThis.AresContent = {
               "name": "Polished Stash Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Stash_01_C",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8573,7 +8576,7 @@ globalThis.AresContent = {
               "name": "Ornate Stash Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Stash_01_D",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8582,7 +8585,7 @@ globalThis.AresContent = {
               "name": "Venetian Dresser Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_VenetianDresser_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8591,7 +8594,7 @@ globalThis.AresContent = {
               "name": "Sturdy Wardrobe Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Wardrobe_01_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8600,7 +8603,7 @@ globalThis.AresContent = {
               "name": "Polished Wardrobe Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Wardrobe_01_C",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8609,7 +8612,7 @@ globalThis.AresContent = {
               "name": "Ornate Wardrobe Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Wardrobe_01_D",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8618,7 +8621,7 @@ globalThis.AresContent = {
               "name": "Battered Weapon Rack Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_WeaponDisplay_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8627,7 +8630,7 @@ globalThis.AresContent = {
               "name": "Sturdy Weapon Rack Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_WeaponDisplay_01_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8636,7 +8639,7 @@ globalThis.AresContent = {
               "name": "Polished Weapon Rack Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_WeaponDisplay_01_C",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8645,7 +8648,7 @@ globalThis.AresContent = {
               "name": "Weather Station Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_WeatherMonitor_01_Chair",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8654,7 +8657,7 @@ globalThis.AresContent = {
               "name": "Weather Station Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_WeatherMonitor_01_Table",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8663,7 +8666,7 @@ globalThis.AresContent = {
               "name": "Warehouse Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Wrh_Chair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8672,7 +8675,7 @@ globalThis.AresContent = {
               "name": "Warehouse Dresser Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Wrh_Drawers_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8885,26 +8888,26 @@ globalThis.AresContent = {
             {
               "name": "Research Station I",
               "technical": "DA_Item_ChamberStation_ResearchStation_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet. The workshop can't show it."
+              "status": "working",
+              "note": "Built in the Outpost, and not in the workshop."
             },
             {
               "name": "Research Station II",
               "technical": "DA_Item_ChamberStation_ResearchStation_02",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet. The workshop can't show it."
+              "status": "present",
+              "note": "Built in the Outpost, and not in the workshop."
             },
             {
               "name": "Research Station III",
               "technical": "DA_Item_ChamberStation_ResearchStation_03",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet. The workshop can't show it."
+              "status": "present",
+              "note": "Built in the Outpost, and not in the workshop."
             },
             {
               "name": "Research Station IV",
               "technical": "DA_Item_ChamberStation_ResearchStation_04",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet. The workshop can't show it."
+              "status": "present",
+              "note": "Built in the Outpost, and not in the workshop."
             }
           ]
         },
@@ -8915,97 +8918,97 @@ globalThis.AresContent = {
               "name": "Research points",
               "technical": "DA_Item_Currency_ResearchPoints",
               "status": "present",
-              "note": "The server knows how they are earned and spent, but both happen at the Research Station, which waits on the Outpost."
+              "note": "Earned by handing in study items and spent on researches, both at the Research Station in the Outpost. The console can set an account's points. Not yet shown in a live run."
             },
             {
               "name": "Research: Anti Shield",
               "technical": "DA_Item_Research_Ascended_AntiShield",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Anti Weak Point",
               "technical": "DA_Item_Research_Ascended_AntiWeakPoint",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Burst Fire",
               "technical": "DA_Item_Research_Ascended_BurstFire",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Charged Burst",
               "technical": "DA_Item_Research_Ascended_ChargedBurst",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Drum Mag",
               "technical": "DA_Item_Research_Ascended_DrumMag",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Incendiary Grenades",
               "technical": "DA_Item_Research_Ascended_IncendiaryGrenades",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Incendiary Rounds",
               "technical": "DA_Item_Research_Ascended_IncendiaryRounds",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Increased Burst",
               "technical": "DA_Item_Research_Ascended_IncreasedBurst",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Ramping Damage",
               "technical": "DA_Item_Research_Ascended_RampingDamage",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Scoped",
               "technical": "DA_Item_Research_Ascended_Scoped",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Semi Auto",
               "technical": "DA_Item_Research_Ascended_SemiAuto",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Slug Rounds",
               "technical": "DA_Item_Research_Ascended_SlugRounds",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Sprint Shooting",
               "technical": "DA_Item_Research_Ascended_SprintShooting",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Straight Bolt",
               "technical": "DA_Item_Research_Ascended_StraightBolt",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: X Rounds",
               "technical": "DA_Item_Research_Ascended_XRounds",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             }
           ]
         },
@@ -9015,8 +9018,8 @@ globalThis.AresContent = {
             {
               "name": "Rooms installed",
               "technical": "DA_Item_OutpostRoomsInstalled",
-              "status": "missing",
-              "note": "The Outpost doesn't exist yet."
+              "status": "present",
+              "note": "Counts the rooms of the Outpost, which open its levels."
             }
           ]
         },
@@ -9026,608 +9029,608 @@ globalThis.AresContent = {
             {
               "name": "Alpine Wardrobe 01",
               "technical": "DA_OutpostFurniture_AlpineWardrobe_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Bar Stool 01 A",
               "technical": "DA_OutpostFurniture_BarStool_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Bird Cage Project Table 01 A",
               "technical": "DA_OutpostFurniture_BirdCageProject_Table_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Bird Cage Project Table 02 A",
               "technical": "DA_OutpostFurniture_BirdCageProject_Table_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "CA Lamp Floor 02 A",
               "technical": "DA_OutpostFurniture_CA_LampFloor_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Chambers Bed Table 01 A",
               "technical": "DA_OutpostFurniture_Chambers_BedTable_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Chambers Lamp 01 A",
               "technical": "DA_OutpostFurniture_Chambers_Lamp_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Chambers Shelf 01 A",
               "technical": "DA_OutpostFurniture_Chambers_Shelf_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Chandelier 01 A",
               "technical": "DA_OutpostFurniture_Chandelier_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Cmr Cupboard Cafe 01 A",
               "technical": "DA_OutpostFurniture_Cmr_CupboardCafe_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Cmr Lamp Ceiling 01 A",
               "technical": "DA_OutpostFurniture_Cmr_LampCeiling_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Cmr Shelf 03 A",
               "technical": "DA_OutpostFurniture_Cmr_Shelf_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Cmr Sofa 03 A",
               "technical": "DA_OutpostFurniture_Cmr_Sofa_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Console Chest 01 A",
               "technical": "DA_OutpostFurniture_ConsoleChest_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Construction Light 01 A",
               "technical": "DA_OutpostFurniture_ConstructionLight_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Bar Table 01 A",
               "technical": "DA_Outpost_Furniture_BarTable_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Cafeteria Table 01 A",
               "technical": "DA_Outpost_Furniture_CafeteriaTable_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Cmr Chair 01 A",
               "technical": "DA_Outpost_Furniture_Cmr_Chair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Cmr Chair 03 A",
               "technical": "DA_Outpost_Furniture_Cmr_Chair_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Cmr Table 02 A",
               "technical": "DA_Outpost_Furniture_Cmr_Table_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Gvt Chair 01",
               "technical": "DA_Outpost_Furniture_Gvt_Chair_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Gvt Chair 02 A",
               "technical": "DA_Outpost_Furniture_Gvt_Chair_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture HOR Chair 01 A",
               "technical": "DA_Outpost_Furniture_HOR_Chair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Armchair 01 A",
               "technical": "DA_Outpost_Furniture_Res_Armchair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Chair 02 A",
               "technical": "DA_Outpost_Furniture_Res_Chair_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Chair 03 A",
               "technical": "DA_Outpost_Furniture_Res_Chair_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Table 01 A",
               "technical": "DA_Outpost_Furniture_Res_Table_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Table 02 A",
               "technical": "DA_Outpost_Furniture_Res_Table_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Table 03 A",
               "technical": "DA_Outpost_Furniture_Res_Table_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Rsr Chair 01 A",
               "technical": "DA_Outpost_Furniture_Rsr_Chair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Rsr Chair 02 A",
               "technical": "DA_Outpost_Furniture_Rsr_Chair_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture RST Table 01 A",
               "technical": "DA_Outpost_Furniture_RST_Table_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Sct Chair 01 A",
               "technical": "DA_Outpost_Furniture_Sct_Chair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Wrh Chair 01 A",
               "technical": "DA_Outpost_Furniture_Wrh_Chair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 01",
               "technical": "DA_OutpostFurniture_DebrisDraped_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 02",
               "technical": "DA_OutpostFurniture_DebrisDraped_02",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 03",
               "technical": "DA_OutpostFurniture_DebrisDraped_03",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 04",
               "technical": "DA_OutpostFurniture_DebrisDraped_04",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 05",
               "technical": "DA_OutpostFurniture_DebrisDraped_05",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 06",
               "technical": "DA_OutpostFurniture_DebrisDraped_06",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Floor Lamp 02 A",
               "technical": "DA_OutpostFurniture_FloorLamp_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Glass Ceiling Lamp 01 A",
               "technical": "DA_OutpostFurniture_GlassCeilingLamp_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Gvt Lamp Ceiling 01 A",
               "technical": "DA_OutpostFurniture_Gvt_LampCeiling_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Gvt Sofa 01 A",
               "technical": "DA_OutpostFurniture_Gvt_Sofa_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Gvt Sofa 02 A",
               "technical": "DA_OutpostFurniture_Gvt_Sofa_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Gvt Sofa 03 A",
               "technical": "DA_OutpostFurniture_Gvt_Sofa_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Hme Stool 01 A",
               "technical": "DA_OutpostFurniture_Hme_Stool_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Offerings Console",
               "technical": "DA_OutpostFurniture_OfferingsConsole",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Project Winter Table 01 A",
               "technical": "DA_OutpostFurniture_ProjectWinter_Table_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Raider Den Bed 01",
               "technical": "DA_Outpost_Furniture_RaiderDen_Bed_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Raider Den Bed 02",
               "technical": "DA_Outpost_Furniture_RaiderDen_Bed_02",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Raider Den Bed 03",
               "technical": "DA_Outpost_Furniture_RaiderDen_Bed_03",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Raider Den Bed 04",
               "technical": "DA_Outpost_Furniture_RaiderDen_Bed_04",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Raider Den Shelves 01",
               "technical": "DA_OutpostFurniture_RaiderDen_Shelves_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Raider Den Shelves 02",
               "technical": "DA_OutpostFurniture_RaiderDen_Shelves_02",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Raider Den Shelves 03",
               "technical": "DA_OutpostFurniture_RaiderDen_Shelves_03",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Raider Den Shelves 04",
               "technical": "DA_OutpostFurniture_RaiderDen_Shelves_04",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Ceiling Lamp 01 A",
               "technical": "DA_OutpostFurniture_Res_CeilingLamp_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Closet 01 A",
               "technical": "DA_OutpostFurniture_Res_Closet_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Drawer 01 A",
               "technical": "DA_OutpostFurniture_Res_Drawer_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Drawer Medical 01 A",
               "technical": "DA_OutpostFurniture_Res_DrawerMedical_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Piano 01 A",
               "technical": "DA_OutpostFurniture_Res_Piano_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y150 A",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y150_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y150 A Patterns",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y150_A_Patterns",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y150 A Patterns Geo",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y150_A_Patterns_Geo",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y150 A Patterns Green Grometry",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y150_A_Patterns_Green_Grometry",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y150 A Research Company BC",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y150_A_ResearchCompany_BC",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y300 A",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y300_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y300 A Patterns",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y300_A_Patterns",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y300 A Patterns Geo",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y300_A_Patterns_Geo",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y300 A Patterns Green Grometry",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y300_A_Patterns_Green_Grometry",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y300 A Research Company BC",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y300_A_ResearchCompany_BC",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 03 A",
               "technical": "DA_OutpostFurniture_Res_Sofa_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Tv Unit 01 A",
               "technical": "DA_OutpostFurniture_Res_TvUnit_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet M 02 X100cm A",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_M_02_X100cm_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet M 02 X100cm B",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_M_02_X100cm_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet M 02 X200cm A",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_M_02_X200cm_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet M 02 X200cm B",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_M_02_X200cm_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet S 01 B",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_S_01_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet S 02 A Blue",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_S_02_A_Blue",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Ceiling Light 01 A",
               "technical": "DA_OutpostFurniture_Rsr_CeilingLight_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Stool 01 A",
               "technical": "DA_OutpostFurniture_Rsr_Stool_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Shelves 02 A",
               "technical": "DA_OutpostFurniture_Shelves_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Shelves 02 B",
               "technical": "DA_OutpostFurniture_Shelves_02_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Sofa 01 A",
               "technical": "DA_OutpostFurniture_Sofa_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "South Forest Bush Holly 01 C",
               "technical": "DA_OutpostFurniture_South_Forest_Bush_Holly_01_C",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Stash 01 A",
               "technical": "DA_OutpostFurniture_Stash_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Stash 01 B",
               "technical": "DA_OutpostFurniture_Stash_01_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Stash 01 C",
               "technical": "DA_OutpostFurniture_Stash_01_C",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Stash 01 D",
               "technical": "DA_OutpostFurniture_Stash_01_D",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Venetian Dresser 01 A",
               "technical": "DA_OutpostFurniture_VenetianDresser_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Wardrobe 01 B",
               "technical": "DA_OutpostFurniture_Wardrobe_01_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Wardrobe 01 C",
               "technical": "DA_OutpostFurniture_Wardrobe_01_C",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Wardrobe 01 D",
               "technical": "DA_OutpostFurniture_Wardrobe_01_D",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Weapon Display 01 A",
               "technical": "DA_OutpostFurniture_WeaponDisplay_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Weapon Display 01 B",
               "technical": "DA_OutpostFurniture_WeaponDisplay_01_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Weapon Display 01 C",
               "technical": "DA_OutpostFurniture_WeaponDisplay_01_C",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Weather Monitor 01 Chair",
               "technical": "DA_OutpostFurniture_WeatherMonitor_01_Chair",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Weather Monitor 01 Table",
               "technical": "DA_OutpostFurniture_WeatherMonitor_01_Table",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Wrh Desk 01 A",
               "technical": "DA_OutpostFurniture_Wrh_Desk_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Wrh Drawers 01 A",
               "technical": "DA_OutpostFurniture_Wrh_Drawers_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             }
           ]
         }
@@ -10018,20 +10021,20 @@ globalThis.AresContent = {
         {
           "name": "Sheltered Retreat",
           "technical": "Project_ShelteredRetreat",
-          "status": "missing",
-          "note": "The server offers no projects yet."
+          "status": "present",
+          "note": "Every step can be done and gives its rewards. It leads to the Outpost. A live run began it; its raid quests are not yet shown in one."
         },
         {
           "name": "Trophy Display",
           "technical": "Project_TrophyDisplay",
-          "status": "missing",
-          "note": "The server offers no projects yet."
+          "status": "working",
+          "note": "Every step can be done and gives its rewards. A live run gave items for the first two steps and finished the others from the console."
         },
         {
           "name": "Soul's Offering",
           "technical": "Project_SoulsOffering",
           "status": "missing",
-          "note": "The server offers no projects yet."
+          "note": "Not among the projects ARES has."
         },
         {
           "name": "Expedition",
@@ -11750,26 +11753,26 @@ globalThis.AresContent = {
             {
               "name": "Overview",
               "technical": "Codex_PlayerStats_Overview",
-              "status": "missing",
-              "note": "The server keeps no such statistics yet."
+              "status": "present",
+              "note": "Adds up what raids count from now on; earlier raids are not in it. Items crafted in Speranza are not counted yet. Not yet shown in a live run."
             },
             {
               "name": "Player stats",
               "technical": "Codex_PlayerStats",
-              "status": "missing",
-              "note": "The server keeps no such statistics yet."
+              "status": "present",
+              "note": "Damage, kills, heals, revives, consumables, containers and items crafted in raids. Guesses: damage to raiders is health and shield together, and a container counts once a raid when it is opened. Not yet shown in a live run."
             },
             {
               "name": "Round history",
               "technical": "Codex_RoundHistory",
-              "status": "missing",
-              "note": "The server keeps no such statistics yet."
+              "status": "present",
+              "note": "The raids of the last 14 days, at most 200. Guess: a raid that a server error ended is not in it. Not yet shown in a live run."
             },
             {
               "name": "Rank",
               "technical": "Codex_Rank",
               "status": "missing",
-              "note": "The server keeps no such statistics yet."
+              "note": "The server ranks nobody yet."
             },
             {
               "name": "Rounds played",
@@ -11794,182 +11797,182 @@ globalThis.AresContent = {
                 {
                   "name": "Assessor",
                   "technical": "Codex_ARC_Assessor",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Baron",
                   "technical": "Codex_Baron",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Bastion",
                   "technical": "Codex_Bastion",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Comet",
                   "technical": "Codex_ARC_Comet",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Courier",
                   "technical": "Codex_ARC_Courier",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Emperor",
                   "technical": "Codex_ARC_Emperor",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Fireball",
                   "technical": "Codex_ARC_Fireball",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Firefly",
                   "technical": "Codex_ARC_Firefly",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Frigates",
                   "technical": "Codex_ARC_Frigates",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Harvester",
                   "technical": "Codex_ARC_Harvester",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Hornet",
                   "technical": "Codex_ARC_Hornet",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Hydra",
                   "technical": "Codex_ARC_Kebab",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "Its texts unlock from meeting it, and raids don't have it yet. Unlock it with the codex command."
                 },
                 {
                   "name": "Laser Rocketeer",
                   "technical": "Codex_ARC_LaserRocketeer",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "The codex has no entry of this name. The Vaporizer, which may be it, unlocks from meeting it, and raids don't have it yet."
                 },
                 {
                   "name": "Leaper",
                   "technical": "Codex_ARC_Leaper",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Matriarch",
                   "technical": "Codex_Matriatch",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Skulker",
                   "technical": "Codex_ARC_Meerkat",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "ARC Turbine",
                   "technical": "Codex_ARC_Monolith",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Pop",
                   "technical": "Codex_ARC_Pop",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Probe",
                   "technical": "Codex_ARC_Probe",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Queen",
                   "technical": "Codex_ARC_Queen",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Reclaimer",
                   "technical": "Codex_ARC_Reclaimer",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 },
                 {
                   "name": "Rocketeer",
                   "technical": "Codex_ARC_Rocketeer",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Shredder",
                   "technical": "Codex_ARC_Shredder",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Snitch",
                   "technical": "Codex_ARC_Snitch",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Spotter",
                   "technical": "Codex_ARC_Spotter",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Surveyor",
                   "technical": "Codex_ARC_Survevor",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Bully",
                   "technical": "Codex_ARC_Tarragon",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Ticks",
                   "technical": "Codex_ARC_Ticks",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Turret",
                   "technical": "Codex_ARC_Turret",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Wasp",
                   "technical": "Codex_ARC_Wasp",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 }
               ]
             },
@@ -11979,86 +11982,86 @@ globalThis.AresContent = {
                 {
                   "name": "Acerra Spaceport",
                   "technical": "Codex_AcerraSpaceport",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Alcantara Dam",
                   "technical": "Codex_AlcantaraDam",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Bilguuns Hideout",
                   "technical": "Codex_BilguunsHideout",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Blue Gate",
                   "technical": "Codex_BlueGate",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Blue Gate Nomads",
                   "technical": "Codex_Topside_BlueGateNomads",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Buried City",
                   "technical": "Codex_Topside_BuriedCity",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Cielo Sereno Observatory",
                   "technical": "Codex_Topside_CieloSerenoObservatory",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Hotel Panorama Azzurro",
                   "technical": "Codex_Topside_HotelPanoramaAzzurro",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 },
                 {
                   "name": "Hydroponic Domes",
                   "technical": "Codex_Topside_HydroponicDomes",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Launch Towers",
                   "technical": "Codex_Topside_LaunchTowers",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "MANTIKOR",
                   "technical": "Codex_Topside_MANTIKOR",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Pendola Pass",
                   "technical": "Codex_Topside_PendolaPass",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Riven Tides",
                   "technical": "Codex_Topside_RivenTides",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Storm",
                   "technical": "Codex_Topside_TheStorm",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 }
               ]
             },
@@ -12068,110 +12071,110 @@ globalThis.AresContent = {
                 {
                   "name": "Ballistic Gondolas",
                   "technical": "Codex_Toledo_BallisticGondolas",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Black Markets",
                   "technical": "Codex_Toledo_BlackMarkets",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Cargo Elevators",
                   "technical": "Codex_Toledo_CargoElevators",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Electricity",
                   "technical": "Codex_Toledo_Electricity",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Ferrovia",
                   "technical": "Codex_Toledo_Ferrovia",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Field Depot",
                   "technical": "Codex_Toledo_FieldDepot",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Food Cultivation",
                   "technical": "Codex_Toledo_FoodCultivation",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Murteta",
                   "technical": "Codex_Toledo_Murteta",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 },
                 {
                   "name": "OTTM",
                   "technical": "Codex_Toledo_OTTM",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Outpost",
                   "technical": "Codex_Toledo_Outpost",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "Unlocks from items of the Outpost, which is not counted yet. Unlock it with the codex command."
                 },
                 {
                   "name": "Raider Hatches",
                   "technical": "Codex_Toledo_RaiderHatches",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Speranza",
                   "technical": "Codex_Toledo_Speranza",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 },
                 {
                   "name": "Supply Drops",
                   "technical": "Codex_Toledo_SupplyDrops",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Backyard",
                   "technical": "Codex_Toledo_TheBackyard",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "Unlocks from a visit to the Practice Range, which no raid map has. Unlock it with the codex command."
                 },
                 {
                   "name": "The Raiders",
                   "technical": "Codex_Toledo_TheRaiders",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Tubes",
                   "technical": "Codex_Toledo_TheTubes",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Toledo",
                   "technical": "Codex_Toledo_Toledo",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Vaulto",
                   "technical": "Codex_Toledo_Vaulto",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 }
               ]
             },
@@ -12182,61 +12185,61 @@ globalThis.AresContent = {
                   "name": "Deforester",
                   "technical": "Codex_History_Deforester",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "Unlocks from using something the game files don't place anywhere. Unlock it with the codex command."
                 },
                 {
                   "name": "MANTIKOR",
                   "technical": "Codex_History_MANTIKOR",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Major Aiva",
                   "technical": "Codex_History_MajorAiva",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Raider Camps",
                   "technical": "Codex_History_RaiderCamps",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Settlers",
                   "technical": "Codex_History_Settlers",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Sunrise",
                   "technical": "Codex_History_Sunrise",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Battles Of Victory",
                   "technical": "Codex_History_TheBattlesOfVictory",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Collapse",
                   "technical": "Codex_History_TheCollapse",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The First Wave",
                   "technical": "Codex_History_TheFirstWave",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Second Wave",
                   "technical": "Codex_History_TheSecondWave",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 }
               ]
             },
@@ -12246,50 +12249,50 @@ globalThis.AresContent = {
                 {
                   "name": "Apollo",
                   "technical": "Codex_Apollo",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Celeste",
                   "technical": "Codex_Celeste",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Lance",
                   "technical": "Codex_Lance",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Nomadic Envoys",
                   "technical": "Codex_People_NomadicEnvoys",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Rust Belt Mutiny",
                   "technical": "Codex_People_RustBeltMutiny",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Shani",
                   "technical": "Codex_Shani",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Stella Montis Researchers",
                   "technical": "Codex_People_StellaMontisResearchers",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Tian Wen",
                   "technical": "Codex_TianWen",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 }
               ]
             },
@@ -12300,37 +12303,37 @@ globalThis.AresContent = {
                   "name": "Androids",
                   "technical": "Codex_Androids",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 },
                 {
                   "name": "Exodus",
                   "technical": "Codex_Exodus",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Project Evergreen",
                   "technical": "Codex_ProjectEvergreen",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Security",
                   "technical": "Codex_Security",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Strange Glyph",
                   "technical": "Codex_StrangeGlyph",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Tremors",
                   "technical": "Codex_TheTremors",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 }
               ]
             },
@@ -12341,7 +12344,7 @@ globalThis.AresContent = {
                   "name": "Winter Event",
                   "technical": "Codex_WinterEvent",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "The codex has no entry of this name. The Candleberry Banquet, which may be it, stays locked: what unlocks it is not known."
                 }
               ]
             }
@@ -13518,7 +13521,13 @@ globalThis.AresContent = {
               "name": "ARC Frigate doors",
               "technical": "BP_InteractiveDoor_Frigate_01",
               "status": "present",
-              "note": "Seven of the eleven open by themselves for raiders in front of them once the Frigate has come down. That they do so without power is inferred. The other four wait for weak points that can't be destroyed yet. The gate to the cargo hold opens for good once all six power cores are out. Not yet shown in a live run."
+              "note": "Seven of the eleven open by themselves for raiders in front of them once the Frigate has come down. That they do so without power is inferred. The other four do so too once raiders destroyed the four weak points of each. The gate to the cargo hold opens for good once all six power cores are out. Not yet shown in a live run."
+            },
+            {
+              "name": "ARC Frigate weak points",
+              "technical": "BP_FrigateWeakPoint, BP_FrigatePanel_Breakable",
+              "status": "present",
+              "note": "Raiders destroy 22 of the 32 weak points aboard the Frigate with shots, blows and explosions, and ARCs with their shots: sixteen on the four sealed doors, and one on each of six panels, which then open for good. That a panel opens by its weak point is inferred from how the two are wired. That a panel is out of the way from halfway on, as doors are, and that fire does not hurt a weak point are guesses. Two more stay hidden with their panels shut, because the bridges to the sides don't move yet, and the eight on the fans can't be destroyed yet. Not yet shown in a live run."
             },
             {
               "name": "Placed ladders",
@@ -17449,6 +17458,12 @@ globalThis.AresContent = {
           ]
         },
         {
+          "name": "Weapon skins",
+          "id": "weapon-skins",
+          "status": "present",
+          "note": "A player who has learned a skin's stencil puts the skin on a weapon that can wear it, for Stencil Parts, or replaces the one it wears. The skin stays on the weapon when it is upgraded, stored, taken into a raid, dropped, looted and brought home, and everyone in the raid sees it. Not yet shown in a live run. That the skin is shown on the screen after a raid the way mods are is a guess, and so is that putting the same skin on again is refused. An operator can turn weapon skins off."
+        },
+        {
           "name": "Emotes",
           "children": [
             {
@@ -18113,7 +18128,7 @@ globalThis.AresContent = {
               "name": "Battle pass points",
               "technical": "DA_Item_Currency_BattlePassPoints",
               "status": "missing",
-              "note": "Never earned: there is no Reward Pass yet.",
+              "note": "Never earned: no pass or feat uses them.",
               "waitingOn": [
                 "reward-pass"
               ]
@@ -18121,8 +18136,8 @@ globalThis.AresContent = {
             {
               "name": "Base reward pass points",
               "technical": "DA_Item_Currency_BaseRewardPassPoints",
-              "status": "missing",
-              "note": "Never earned: there is no Reward Pass yet.",
+              "status": "present",
+              "note": "Paid by feats and milestones, and turned into the points of the pass the player chose.",
               "waitingOn": [
                 "reward-pass"
               ]
@@ -18130,8 +18145,8 @@ globalThis.AresContent = {
             {
               "name": "Legacy reward pass points",
               "technical": "DA_Item_Currency_LegacyRewardPassPoints",
-              "status": "missing",
-              "note": "Never earned: there is no Reward Pass yet.",
+              "status": "present",
+              "note": "What pass points become in Legacy. Its levels take them.",
               "waitingOn": [
                 "reward-pass"
               ]
@@ -18139,8 +18154,8 @@ globalThis.AresContent = {
             {
               "name": "Frozen Trail reward pass points",
               "technical": "DA_Item_Currency_FrozenTrailRewardPassPoints",
-              "status": "missing",
-              "note": "Never earned: there is no Reward Pass yet.",
+              "status": "present",
+              "note": "What pass points become in Frozen Trail. Its levels take them.",
               "waitingOn": [
                 "reward-pass"
               ]
@@ -18148,8 +18163,8 @@ globalThis.AresContent = {
             {
               "name": "Milestone points",
               "technical": "DA_Item_Currency_MilestonePoints",
-              "status": "missing",
-              "note": "Never earned: there is no Reward Pass yet.",
+              "status": "present",
+              "note": "Paid by feats, counted by the milestones and gone with the week.",
               "waitingOn": [
                 "reward-pass"
               ]

@@ -12,6 +12,8 @@ namespace Ares.GameDataExtract.Tests;
 /// </summary>
 internal static class SyntheticLootScripts
 {
+    private const string PromptDistances = "FInteractionPromptDistanceConfig";
+
     /// <summary>The layouts of the loot and loot area classes, structs and enums.</summary>
     public static ScriptLayouts Layouts()
     {
@@ -44,9 +46,13 @@ internal static class SyntheticLootScripts
             (B.RequiredSkill, ScriptMemberType.Object),
             (B.BreachItems, ScriptMemberType.Object),
             (B.AlignmentTime, ScriptMemberType.Float));
-        Class(types, "UBaseInteractionComponent", "USceneComponent", (B.ForceImmobilize, ScriptMemberType.Bool), (B.PromptDistancePreset, ScriptMemberType.Int32));
+        Class(types, "UBaseInteractionComponent", "USceneComponent",
+            (B.ForceImmobilize, ScriptMemberType.Bool),
+            (B.PromptDistancePreset, ScriptMemberType.Enum(B.PromptDistancePresetEnum)),
+            (B.CustomPromptDistances, ScriptMemberType.Struct(PromptDistances)));
+        Class(types, PromptDistances, null, (B.PromptDistance, ScriptMemberType.Double), ("MarkerFarDistance", ScriptMemberType.Double));
         Enum(enums, B.InteractionTypeEnum, "Press", "Hold", B.ContinuousInteraction);
-        Enum(enums, B.PromptDistancePresetEnum, B.StandardPreset, "Custom");
+        Enum(enums, B.PromptDistancePresetEnum, B.StandardPreset, B.CustomPreset, "Quests");
         Class(types, B.ScriptActor, "ALootContainerSingle", (B.InstantLoot, ScriptMemberType.Bool));
         Class(types, "ALootContainerSingle", "ALootContainer",
             ("ReplicatedState", ScriptMemberType.Int32),

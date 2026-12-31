@@ -15,6 +15,9 @@ public readonly record struct WeaponInput(uint Frame, ulong Flags, ulong EquipTa
     /// <summary>What the input says about a camera in hand.</summary>
     public CameraInput Camera { get; init; }
 
+    /// <summary>Network id of the character in front of the player that a healing item in hand would be used on; 0 for none.</summary>
+    public ulong ItemUseTarget { get; init; }
+
     public bool FireDown => (Flags & (1UL << WeaponProtocol.FireDownBit)) != 0;
     public bool FirePressed => (Flags & (1UL << WeaponProtocol.FirePressedBit)) != 0;
     public bool FireBlocked => (Flags & (1UL << WeaponProtocol.FireBlockedBit)) != 0;
@@ -60,6 +63,7 @@ public readonly record struct WeaponInput(uint Frame, ulong Flags, ulong EquipTa
             TurnPitch = Turn(AimProtocol.TurnPitchField),
             TurnYaw = Turn(AimProtocol.TurnYawField),
             Camera = CameraInput.Read(flags, fields, slot.Value),
+            ItemUseTarget = PendulumCodec.Integer(fields[ItemUseProtocol.InputTargetField], slot.Value),
         };
 
         double Turn(int field)

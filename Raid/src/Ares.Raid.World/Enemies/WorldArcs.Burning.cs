@@ -6,9 +6,9 @@ using Ares.Structs.Game.Enemies;
 namespace Ares.Raid.World.Enemies;
 
 /// <summary>
-/// The ARCs that incendiary rounds set on fire. An ARC has one burn at a time, on the part hit last: another round keeps it
-/// going and leaves its rhythm as it is. Each execution deals thermal damage to that part, or to what it sat on once it is
-/// broken, through the part's resistance and with what the part passes on.
+/// The ARCs that incendiary rounds and the fires of raiders set on fire. An ARC has one burn at a time, on the parts hit last:
+/// another round or flame keeps it going and leaves its rhythm as it is. Each execution deals thermal damage to those parts, or to
+/// what they sat on once they are broken, through the parts' resistance and with what they pass on.
 /// </summary>
 public sealed partial class WorldArcs
 {
@@ -35,10 +35,14 @@ public sealed partial class WorldArcs
             return false;
         }
 
-        motion.Burn = new ArcBurn(effect, part.PartId, instigator, motion.Burn?.NextAt ?? now + effect.Definition.Period,
-            now + (effect.Definition.Duration ?? double.PositiveInfinity), item);
+        SetAlight(motion, new Dictionary<int, double> { [part.PartId] = 1 }, effect, instigator, now, item);
         return true;
     }
+
+    // Sets parts of an ARC on fire, each with its share of the burn, or keeps the ARC burning.
+    private static void SetAlight(ArcMotion motion, IReadOnlyDictionary<int, double> shares, BurningEffect effect, uint instigator, double now, string? item) =>
+        motion.Burn = new ArcBurn(effect, shares, instigator, motion.Burn?.NextAt ?? now + effect.Definition.Period,
+            now + (effect.Definition.Duration ?? double.PositiveInfinity), item);
 
     // The burning ARCs take their damage up to now, the one at a burn's end included.
     private void BurnOn(double now)
@@ -68,14 +72,20 @@ public sealed partial class WorldArcs
     // One execution of a burn.
     private void Scorch(WorldArc arc, ArcMotion motion, ArcHealth health, ArcDamageRules rules, ArcBurn burn)
     {
-        int burning = StandingPart(health, burn.PartId);
         double[] shares = new double[health.Model.Parts.Count];
-        shares[burning] = 1;
+        SortedSet<int> burning = [];
+        foreach ((int part, double share) in burn.Shares)
+        {
+            int standing = StandingPart(health, part);
+            shares[standing] += share;
+            burning.Add(standing);
+        }
+
         ArcDamageOutcome outcome = ArcExplosionRules.Damage(rules, health.Model, health.Health, [new ArcAttackDamage(ArcDamageType.Thermal, burn.Effect.Damage)], shares);
         Apply(arc, motion, health, outcome, Pose(arc).Location, burn.Instigator, burn.NextAt,
-            string.Create(CultureInfo.InvariantCulture, $"burned by 0x{burn.Instigator:x} part {burning}: taken {outcome.TakenDamage:0.0}"), ArcDeathCause.Burned, ArcDamageType.Thermal, burn.Item);
+            string.Create(CultureInfo.InvariantCulture, $"burned by 0x{burn.Instigator:x} part {string.Join(',', burning)}: taken {outcome.TakenDamage:0.0}"), ArcDeathCause.Burned, ArcDamageType.Thermal, burn.Item);
     }
 
-    // A burn an ARC has: the part it burns, who set it on fire, when it next deals its damage, when it ends and the item it is from.
-    private sealed record ArcBurn(BurningEffect Effect, int PartId, uint Instigator, double NextAt, double EndsAt, string? Item);
+    // A burn an ARC has: the share each part takes of it, who set it on fire, when it next deals its damage, when it ends and the item it is from.
+    private sealed record ArcBurn(BurningEffect Effect, IReadOnlyDictionary<int, double> Shares, uint Instigator, double NextAt, double EndsAt, string? Item);
 }

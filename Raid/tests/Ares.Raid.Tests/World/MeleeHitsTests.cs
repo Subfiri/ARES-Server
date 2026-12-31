@@ -43,6 +43,9 @@ public sealed class MeleeHitsTests
         Assert.Equal(session.Player.AiTarget, session.Raid.Arcs.Target(arc));
         Assert.True(Earned(session, ExperienceCategory.DamageArc) > 0);
 
+        // Named by the tool, which some quests ask for.
+        Assert.Equal(TestGameData.Items.RaiderTool.AssetId, Assert.Single(session.Member.Journey.ArcHits).ItemAssetId);
+
         Strike(session, feet, startedAt: 2000);
         Assert.Equal(2 * taken, full - health.Health[frame], 1e-3);
     }

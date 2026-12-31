@@ -112,6 +112,43 @@ public sealed class DoorCollisionTests
         void AssertOpen(bool open) => Assert.Equal([!open, open, true, false], Enumerable.Range(0, 4).Select(place => Blocked(world, place)));
     }
 
+    /// <summary>The frame of the door new players are robbed at goes with it, and so does what blocks the way behind it.</summary>
+    [Fact]
+    public void A_door_that_is_taken_out_goes_whole_with_what_blocks_the_way_behind_it()
+    {
+        MapCollisionBuilder builder = Builder();
+        int cell = builder.AddCell(Cell, []);
+        int body = builder.AddBody(Body("part", boxes: [Box(new Vector3(5, 100, 100))]));
+        (string Actor, DoorPartKind Kind)[] parts =
+        [
+            ("Door", DoorPartKind.Barricade), ("Door", DoorPartKind.ClosedLeaf), ("Door", DoorPartKind.OpenLeaf), ("Door", DoorPartKind.Breakable),
+            ("Blocker", DoorPartKind.Breakable), ("Other", DoorPartKind.Breakable),
+        ];
+        foreach ((int index, (string actor, DoorPartKind kind)) in parts.Index())
+        {
+            builder.AddPlacement(body, cell, At(0, index * 10000, 0), Pawn);
+            builder.MakeDoorPart(actor, kind);
+        }
+
+        MapCollision map = builder.Build();
+        DoorPlacement[] doors = [new(Cell, "Door") { StartAsSealed = true }];
+        DoorStates states = new(doors, []);
+        AmbushDoor ambush = new(Cell, "Door", default, false, 14, "Blocker", default, default, 800);
+        DoorCollision collision = new(map, doors, states, ambush: ambush);
+        CollisionWorld world = new(map) { Doors = collision };
+        Assert.Equal([true, true, false, true, true, true], Standing());
+
+        states.Remove(0);
+        states.Remove(0);
+
+        Assert.Equal([false, false, false, false, false, true], Standing());
+        Assert.Equal([0, 1, 2, 3, 4], collision.TakeGone().Order());
+        Assert.False(states.Present(0) || states.Breachable(0));
+        return;
+
+        IEnumerable<bool> Standing() => Enumerable.Range(0, parts.Length).Select(place => Blocked(world, place));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

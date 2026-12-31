@@ -2,6 +2,7 @@ using System.Numerics;
 using Ares.Common.GameData;
 using Ares.Raid.Transport;
 using Ares.Raid.World.Actors;
+using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
@@ -17,13 +18,26 @@ namespace Ares.Raid.World.Players;
 // bullet or impact is not sent again.
 internal sealed partial class PlayerArcs
 {
+    // Clients closer than this to where a bullet hits a player see it on the player, in centimetres.
+    private const double PlayerHitRange = 2500;
+
+    // The client looks for the bone next to the impact itself; the call only has to name one.
+    private static readonly NetworkName s_struckBone = new("spine_02", 0);
+
+    // The bunches naming the meshes of the characters bullets hit, by the player and the opening of the character's channel.
+    private Dictionary<(long Player, int Opening), (ulong Mesh, ReliableKey Key)> _meshKeys = [];
+
     // Position in each ARC's fire log up to which this client has its bullets, by ARC index; none before its first service.
     private List<long>? _shotCursors;
 
     // The bunches naming the controller's bullet proxy and the projectile classes; none before the first bullet near the client.
     private IReadOnlyList<ReliableKey>? _proxyKeys;
 
-    private void CopyShots(PlayerArcs copy) => copy._shotCursors = _shotCursors is null ? null : [.. _shotCursors];
+    private void CopyShots(PlayerArcs copy)
+    {
+        copy._meshKeys = new Dictionary<(long Player, int Opening), (ulong Mesh, ReliableKey Key)>(_meshKeys);
+        copy._shotCursors = _shotCursors is null ? null : [.. _shotCursors];
+    }
 
     // The bullets and impacts the ARCs fired since the last service. ARCs there at the client's first service start after
     // what they fired before; an ARC spawned later from its first message.
@@ -58,7 +72,10 @@ internal sealed partial class PlayerArcs
                         Shoot(player, sender, arc, shot, bulletRange);
                         continue;
                     case ArcImpactMessage impact:
-                        Hit(player, sender, impact, impactRange);
+                        Hit(player, sender, impact.Impact, impact.ProjectileClass, impactRange);
+                        continue;
+                    case ArcPlayerHitMessage struck:
+                        HitPlayer(player, sender, struck, impactRange);
                         continue;
                 }
 
@@ -88,16 +105,68 @@ internal sealed partial class PlayerArcs
         sender.QueueUnreliable(Bunches.Actor(ChannelLayout.Controller, new StableSubobjectContent(player.Player.BulletProxy, effect.ToBlock()).Write), UnreliableContent.BulletEffect);
     }
 
-    // One bullet's impact on the world, when the client is near enough to it.
-    private void Hit(IPlayerChannelsContext player, ReliableSender sender, ArcImpactMessage message, double range)
+    // One bullet that flew into a player: a client near them that has their character shows its effect on them, one further off
+    // only that of an impact.
+    private void HitPlayer(IPlayerChannelsContext player, ReliableSender sender, ArcPlayerHitMessage message, double range)
     {
         ArcBulletImpact impact = message.Impact;
+        if (ArcRoutes.Distance(impact.Point, player.RelevancePosition) >= PlayerHitRange)
+        {
+            Hit(player, sender, impact, message.ProjectileClass, range);
+            return;
+        }
+
+        if (!ProxyNamed(player, sender) || player.Raid.PlayerOf(message.Target) is not { } struck || player.Raid.State.FindPlayer(struck.Id) is not { } actors
+            || MeshNamed(player, sender, struck.Id, actors) is not { } mesh)
+        {
+            return;
+        }
+
+        HitResult hit = new()
+        {
+            BlockingHit = true,
+            Time = 1,
+            Location = impact.Point,
+            ImpactPoint = impact.Point,
+            Normal = Double3.From(impact.Normal).ToVector3D(),
+            ImpactNormal = Double3.From(impact.Normal).ToVector3D(),
+            TraceStart = message.Muzzle,
+            TraceEnd = impact.Point,
+            HitObject = ActorInstanceHandle.Of(actors.Pawn),
+            Component = new NetObjectReference(mesh),
+            BoneName = s_struckBone,
+        };
+        BulletExpensiveHitEffect effect = new(hit, true, Projectile(player, message.ProjectileClass), false, false);
+        sender.QueueUnreliable(Bunches.Actor(ChannelLayout.Controller, new StableSubobjectContent(player.Player.BulletProxy, effect.ToBlock()).Write), UnreliableContent.BulletEffect);
+    }
+
+    // The mesh of a character once the client has its name, which goes the first time; none while the client lacks the character.
+    private ulong? MeshNamed(IPlayerChannelsContext player, ReliableSender sender, long id, WorldPlayer actors)
+    {
+        if ((id == player.Member.Id ? 0 : player.CharacterOpening(id)) is not { } opening)
+        {
+            return null;
+        }
+
+        if (_meshKeys.TryGetValue((id, opening), out (ulong Mesh, ReliableKey Key) named))
+        {
+            return sender.Pending(named.Key) ? null : named.Mesh;
+        }
+
+        (ObjectExports exports, ulong mesh) = player.Raid.State.MeshExports(actors);
+        _meshKeys.Add((id, opening), (mesh, sender.Queue(Bunches.Exports(exports, [mesh]))));
+        return null;
+    }
+
+    // One bullet's impact on the world, when the client is near enough to it.
+    private void Hit(IPlayerChannelsContext player, ReliableSender sender, ArcBulletImpact impact, string projectileClass, double range)
+    {
         if (ArcRoutes.Distance(impact.Point, player.RelevancePosition) > range || !ProxyNamed(player, sender))
         {
             return;
         }
 
-        BulletHitData data = new(Projectile(player, message.ProjectileClass), impact.Point, QuantizedDirection.Compress(impact.Normal),
+        BulletHitData data = new(Projectile(player, projectileClass), impact.Point, QuantizedDirection.Compress(impact.Normal),
             QuantizedDirection.Compress(impact.Direction), NetObjectReference.None, true, false);
         sender.QueueUnreliable(Bunches.Actor(ChannelLayout.Controller, new StableSubobjectContent(player.Player.BulletProxy, new BulletHitEffect(data).ToBlock()).Write),
             UnreliableContent.BulletEffect);
@@ -135,6 +204,8 @@ internal sealed partial class PlayerArcs
         ObjectExports exports = new([.. player.Raid.State.BulletProxyExports(named).Records.Values, .. projectiles.Exports.Records.Values]);
         ulong[] roots = [named.BulletProxy, .. projectiles.Classes, .. projectiles.Defaults];
         _proxyKeys = [.. roots.Select(root => sender.Queue(Bunches.Exports(exports, [root])))];
+        // Their own mesh too, so that the first bullet that hits them shows.
+        _ = MeshNamed(player, sender, player.Member.Id, named);
         return false;
     }
 

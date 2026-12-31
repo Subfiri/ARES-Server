@@ -11,14 +11,14 @@ namespace Ares.Host.Services.Inventory;
 /// </summary>
 internal static class ItemSkinDescriptions
 {
-    public static IEnumerable<ItemDescription> Of(ItemSkinCatalog catalog, IReadOnlySet<long> existingAssetIds)
+    public static IEnumerable<ItemDescription> Of(LegacyItemSkinCatalog catalog, IReadOnlySet<long> existingAssetIds)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(existingAssetIds);
         return Enumerate(catalog, existingAssetIds);
     }
 
-    private static IEnumerable<ItemDescription> Enumerate(ItemSkinCatalog catalog, IReadOnlySet<long> existingAssetIds)
+    private static IEnumerable<ItemDescription> Enumerate(LegacyItemSkinCatalog catalog, IReadOnlySet<long> existingAssetIds)
     {
         foreach (ItemSkinItem skin in catalog.Skins)
         {

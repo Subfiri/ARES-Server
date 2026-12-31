@@ -165,6 +165,22 @@ public sealed class PartyMatchmakingTests : IAsyncLifetime
         Assert.Equal("FAILED", (await Status(next, leaderBearer)).GetProperty("matchState").GetString());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_player_who_signs_in_again_while_the_party_queues_cancels_the_ticket(bool leaderReturns)
+    {
+        (_, string memberBearer, string leaderBearer) = await Duo(memberReady: true);
+        string ticket = await _host.StartMatch(leaderBearer);
+
+        await _host.Post("/v1/shared/social/party/v2/create", new { }, leaderReturns ? leaderBearer : memberBearer);
+        await Waiting.Until(() => _host.Players.Matches.Find(ticket) is null);
+
+        Assert.Equal("FAILED", (await Status(ticket, leaderBearer)).GetProperty("matchState").GetString());
+        Assert.NotEqual(ticket, await _host.StartMatch(leaderBearer));
+        Assert.Null(_host.Raid.LastRequest);
+    }
+
     [Fact]
     public async Task Unregistering_a_member_cancels_their_waiting_party_ticket()
     {

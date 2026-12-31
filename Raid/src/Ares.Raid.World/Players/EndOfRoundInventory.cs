@@ -1,5 +1,6 @@
 using Ares.Common.Game.Content;
 using Ares.Common.Game.Inventory;
+using Ares.Common.GameData;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Backend.Progression;
@@ -17,7 +18,7 @@ namespace Ares.Raid.World.Players;
 /// </summary>
 internal sealed class EndOfRoundInventory
 {
-    // Static ids of the mod slot assets.
+    // Static ids of the assets of the mod slots, skin slots and skins.
     private const ulong FirstExportGuid = 0x3E4001;
 
     // An empty slot.
@@ -28,10 +29,10 @@ internal sealed class EndOfRoundInventory
     private readonly LoadoutDefinitions _rules;
     private readonly LoadoutContents _brought;
     private readonly Dictionary<string, InventoryItem> _nodes;
-    private readonly NamedExports _modSlots = new(FirstExportGuid);
+    private readonly NamedExports _slotAssets = new(FirstExportGuid);
     private readonly Dictionary<ulong, string> _objects = [];
     private readonly HashSet<ulong> _itemAssets = [];
-    private readonly HashSet<ulong> _modSlotAssets = [];
+    private readonly HashSet<ulong> _slotAssetIds = [];
 
     private EndOfRoundInventory(RaidWorld raid, RaidPlayer player)
     {
@@ -74,9 +75,9 @@ internal sealed class EndOfRoundInventory
             yield return _raid.Pickups.ExportBunch([.. _itemAssets]);
         }
 
-        if (_modSlotAssets.Count > 0)
+        if (_slotAssetIds.Count > 0)
         {
-            yield return Bunches.Exports(_modSlots.Build(), [.. _modSlotAssets]);
+            yield return Bunches.Exports(_slotAssets.Build(), [.. _slotAssetIds]);
         }
     }
 
@@ -117,6 +118,7 @@ internal sealed class EndOfRoundInventory
                 yield return new CarriedItem(place, slot, item)
                 {
                     Mods = [.. mods.Index().Where(mod => mod.Item is not null).Select(mod => new CarriedMod(mod.Index, mod.Item!))],
+                    Skin = _brought.Skins.GetValueOrDefault(item.InstanceId),
                 };
             }
         }
@@ -166,29 +168,42 @@ internal sealed class EndOfRoundInventory
         }
     }
 
-    // An item, then its mods. The item lists all its mod slots in order, each with the place of its mod in the tree.
+    // An item, then its mods and its skin. The item lists all its mod slots in order, then its skin slot if it has one, each
+    // with the place in the tree of what sits in it.
     private object?[] Tree(CarriedItem carried)
     {
-        IReadOnlyList<long> slotAssets = _rules.ByAsset[carried.Item.GameAssetId].SlotConfig is StructuralItemSlots modSlots ? modSlots.SlotAssetIds : [];
+        IReadOnlyList<long> modSlots = _rules.ModSlots(carried.Item.GameAssetId);
+        ItemSkinSlot? skinSlot = _rules.Skins.SlotOf(carried.Item.GameAssetId);
+        ItemSkin? skin = carried.Skin is { } worn && _rules.Skins.Allows(carried.Item.GameAssetId, worn.GameAssetId) ? _rules.Skins.Find(worn.GameAssetId) : null;
         CarriedMod[] mods = [.. carried.Mods.OrderBy(mod => mod.Slot)];
         Dictionary<int, int> places = mods.Index().ToDictionary(mod => mod.Item.Slot, mod => mod.Index + 1);
         IReadOnlyList<string> nodes = _nodes.GetValueOrDefault(carried.Item.InstanceId)?.Slots ?? [];
-        object?[] slots =
-        [
-            .. slotAssets.Select((asset, slot) => new Dictionary<string, object?>
-            {
-                [PropertyNames.SlotAsset] = ModSlotAsset(asset),
-                // The slots of a gun from Host have ids there; those of a gun found in the raid get new ones.
-                [PropertyNames.InstanceId] = GuidMembers.Of(Guid.TryParse(nodes.ElementAtOrDefault(slot), out Guid node) ? node : Guid.NewGuid()),
-                [PropertyNames.ItemIndex] = places.GetValueOrDefault(slot, Nothing),
-            }),
-        ];
-        return [Item(carried.Item, slots), .. mods.Select(mod => Item(mod.Item, []))];
+        List<object?> slots = [.. modSlots.Select((asset, slot) => Slot(ModSlotAsset(asset), slot, places.GetValueOrDefault(slot, Nothing)))];
+        if (skinSlot is not null)
+        {
+            slots.Add(Slot(SkinAsset(skinSlot.DataAsset), modSlots.Count, skin is null ? Nothing : mods.Length + 1));
+        }
+
+        List<object?> tree = [Item(carried.Item, ItemAsset(carried.Item.GameAssetId), [.. slots]), .. mods.Select(mod => Item(mod.Item, ItemAsset(mod.Item.GameAssetId), []))];
+        if (skin is not null)
+        {
+            tree.Add(Item(carried.Skin!, SkinAsset(skin.DataAsset), []));
+        }
+
+        return [.. tree];
+
+        // The slots of a gun from Host have ids there; those of a gun found in the raid get new ones.
+        Dictionary<string, object?> Slot(ulong asset, int slot, int item) => new()
+        {
+            [PropertyNames.SlotAsset] = asset,
+            [PropertyNames.InstanceId] = GuidMembers.Of(Guid.TryParse(nodes.ElementAtOrDefault(slot), out Guid node) ? node : Guid.NewGuid()),
+            [PropertyNames.ItemIndex] = item,
+        };
     }
 
-    private Dictionary<string, object?> Item(InventoryItem item, object?[] slots) => new()
+    private static Dictionary<string, object?> Item(InventoryItem item, ulong asset, object?[] slots) => new()
     {
-        [PropertyNames.ItemDataAssetBase] = ItemAsset(item.GameAssetId),
+        [PropertyNames.ItemDataAssetBase] = asset,
         [PropertyNames.ItemAssetId] = item.GameAssetId,
         [PropertyNames.ItemInstanceId] = GuidMembers.Of(Guid.Parse(item.InstanceId)),
         [PropertyNames.Amount] = item.Amount,
@@ -207,8 +222,15 @@ internal sealed class EndOfRoundInventory
     private ulong ModSlotAsset(long asset)
     {
         string name = _raid.GameData.Data.Menu.Weapons.Items.First(row => row.Description.GameAssetId == asset).TechnicalName;
-        ulong id = _modSlots.AddAsset($"{GameNames.ItemStructures.ModSlotFolder}/{name}");
-        _modSlotAssets.Add(id);
+        return SlotAsset(_slotAssets.AddAsset($"{GameNames.ItemStructures.ModSlotFolder}/{name}"));
+    }
+
+    // The data asset of a skin slot or a skin, by its object path.
+    private ulong SkinAsset(string path) => SlotAsset(_slotAssets.Add(path));
+
+    private ulong SlotAsset(ulong id)
+    {
+        _slotAssetIds.Add(id);
         _objects[id] = ClassPaths.ItemDataAssetBase;
         return id;
     }

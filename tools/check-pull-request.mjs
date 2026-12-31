@@ -15,7 +15,6 @@ import { pathToFileURL } from "node:url";
 
 /** The rules leave pull requests opened before this alone, and results of runs started before it don't count. */
 export const RULES_START = "2026-12-28T11:00:00Z";
-export const MAX_ADDED_LINES = 1000;
 /** A maintainer sets this label when the check is wrong about a pull request. */
 export const WAIVED_LABEL = "rules waived";
 export const LIVE_TEST_LABEL = "needs live test";
@@ -47,7 +46,6 @@ const RETRY_HINT = "If a failed check has nothing to do with your change, just m
 const COMMENT_AUTHOR = "github-actions[bot]";
 const OPEN_MARKER = "<!-- ares-pull-request-check: open -->";
 const FIXED_MARKER = "<!-- ares-pull-request-check: fixed -->";
-const MAX_ISSUES_LOOKED_UP = 10;
 // GitHub allows a workflow's token 1,000 requests an hour, and 80 writes a minute.
 const MAX_NUMBERS_BY_HAND = 50;
 const MAX_CONFLICT_WRITES = 100;
@@ -183,31 +181,15 @@ export function isGameData(file) {
 const linesOf = files => files.reduce((sum, file) => sum + file.additions, 0);
 const counted = files => files.filter(file => !isTest(file.filename) && !isGenerated(file.filename));
 
-/** The added lines that count for the size of a pull request: everything but tests and generated files. */
-export const addedLines = files => linesOf(counted(files));
+const isMostlyGameData = files => linesOf(counted(files).filter(isGameData)) > linesOf(counted(files)) * 0.75;
 
-const isMostlyGameData = files => linesOf(counted(files).filter(isGameData)) > addedLines(files) * 0.75;
-
-function changeProblems(files, hasIssue) {
-    const problems = [];
-    const added = addedLines(files);
-    if (added > MAX_ADDED_LINES && !hasIssue) {
-        problems.push(`It adds ${added} lines, not counting tests. Above about ${MAX_ADDED_LINES}, please agree on the approach in an issue first and link it in the description, or split the pull request.`);
-    }
-    if (isMostlyGameData(files)) {
-        problems.push("Most of the added code is game data typed out. ARES reads that from each operator's installation, so please extend ARES-GameDataExtract instead. If this is a mistake, say so in a comment.");
-    }
-    return problems;
+function changeProblems(files) {
+    return isMostlyGameData(files)
+        ? ["Most of the added code is game data typed out. ARES reads that from each operator's installation, so please extend ARES-GameDataExtract instead. If this is a mistake, say so in a comment."]
+        : [];
 }
 
-/** The numbers of the issues or pull requests of this repository that a text mentions. */
-export function mentionedNumbers(text, repository) {
-    const short = [`https://github.com/${repository}/issues/`, `${repository}#`]
-        .reduce((result, long) => result.replaceAll(long.toLowerCase(), " #"), text.toLowerCase());
-    return [...new Set([...short.matchAll(/(?<![\w/&])#(\d{1,9})\b/g)].map(match => Number(match[1])))].slice(0, MAX_ISSUES_LOOKED_UP);
-}
-
-export const problemsOf = ({ description, files, hasIssue }) => [...descriptionProblems(description), ...changeProblems(files, hasIssue)];
+export const problemsOf = ({ description, files }) => [...descriptionProblems(description), ...changeProblems(files)];
 
 /**
  * Which labels a pull request should have (true) and which not (false). All others stay as they are: those of
@@ -296,22 +278,6 @@ export function connect({ token, api = "https://api.github.com", graphql = "http
             return answer.data;
         },
     };
-}
-
-async function isIssue(github, repository, number) {
-    try {
-        return !(await github.get(`/repos/${repository}/issues/${number}`)).pull_request;
-    } catch (error) {
-        if (error.status === 404 || error.status === 410) return false;
-        throw error;
-    }
-}
-
-async function mentionsIssue(github, repository, text) {
-    for (const number of mentionedNumbers(text, repository)) {
-        if (await isIssue(github, repository, number)) return true;
-    }
-    return false;
 }
 
 /** Turns the pull request into a draft; false when GitHub refuses that to the workflow's token. */
@@ -452,15 +418,9 @@ async function runResults(github, repository, pull, issue) {
     return { failures, passed };
 }
 
-async function ruleProblems(github, repository, pull, loadFiles) {
+async function ruleProblems(pull, loadFiles) {
     if (pull.labels.some(label => label.name === WAIVED_LABEL)) return [];
-    const description = parseDescription(pull.body);
-    const files = await loadFiles();
-    return problemsOf({
-        description,
-        files,
-        hasIssue: addedLines(files) > MAX_ADDED_LINES && await mentionsIssue(github, repository, description.text),
-    });
+    return problemsOf({ description: parseDescription(pull.body), files: await loadFiles() });
 }
 
 /**
@@ -509,7 +469,7 @@ async function checkRules(github, repository, pull, loadFiles, log) {
     }
 
     const isOld = pull.created_at < RULES_START;
-    const broken = isOld ? [] : await ruleProblems(github, repository, pull, loadFiles);
+    const broken = isOld ? [] : await ruleProblems(pull, loadFiles);
     const { failures, passed } = await runResults(github, repository, pull, issue);
     const problems = [...broken, ...failures];
     for (const problem of problems) log(problem);

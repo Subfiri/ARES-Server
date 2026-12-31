@@ -71,11 +71,12 @@ public sealed class ExtractionCatalog
     /// bunch each.
     /// </summary>
     /// <param name="point">The extraction point.</param>
+    /// <param name="levels">The names the client has levels the map places under; null for the map's own.</param>
     /// <returns>The bunches.</returns>
-    public IReadOnlyList<ChannelBunch> ExportBunches(ExtractionPoint point)
+    public IReadOnlyList<ChannelBunch> ExportBunches(ExtractionPoint point, IReadOnlyDictionary<string, string>? levels = null)
     {
         ArgumentNullException.ThrowIfNull(point);
-        return [.. point.Buttons.Concat(point.Animations.Where(animation => animation != 0).Distinct()).Select(guid => Bunches.Exports(_exports, [guid]))];
+        return [.. point.Buttons.Concat(point.Animations.Where(animation => animation != 0).Distinct()).Select(guid => Bunches.Exports(_exports, [guid], levels))];
     }
 
     /// <summary>Opens the extraction point's channel with its state and its button states.</summary>

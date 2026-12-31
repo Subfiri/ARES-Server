@@ -18,6 +18,26 @@ public sealed class PlayerStartReaderTests
     [Fact]
     public void A_leaning_start_keeps_its_whole_rotation_and_its_data_layer()
     {
+        PlayerStart read = Read(new ComponentReader(NoPackages).Scenes);
+
+        Assert.Equal((new Vector3D(100, 200, 300), new Rotator(3.786, -83.5, 0.332)), (read.RootLocation, read.RootRotation));
+        Assert.Equal("DataLayer_A", read.DataLayer);
+    }
+
+    [Fact]
+    public void A_start_in_a_level_the_map_places_is_where_that_puts_it()
+    {
+        LevelInstance placed = new(new PlacedLevel(MapPath, "Test"), TransformMath.FromParts(new Vector3D(200000, 200000, 150000), default, Vector3D.One));
+
+        PlayerStart read = Read(new ComponentReader(NoPackages, [placed]).Scenes);
+
+        Assert.Equal((new Vector3D(200100, 200200, 150300), new Rotator(3.786, -83.5, 0.332)), (read.RootLocation, read.RootRotation));
+    }
+
+    private static PackageCache NoPackages => new(_ => null, _ => null);
+
+    private static PlayerStart Read(SceneResolver scenes)
+    {
         byte[] start =
         [
             .. Header(EmbarkPlayerStartMembers.CapsuleComponent, EmbarkPlayerStartMembers.RootComponent), .. ExportReference(FirstExport + 1), .. ExportReference(FirstExport + 1),
@@ -31,9 +51,6 @@ public sealed class PlayerStartReaderTests
                 SceneBlock(CapsuleComponentMembers.ScenePart, Vector(100, 200, 300), Vector(3.786, -83.5, 0.332))),
         ]));
 
-        PlayerStart read = Assert.Single(PlayerStartReader.Read(new MapCell(MapPath, ["DataLayer_A"]), level, new ComponentReader(new PackageCache(_ => null, _ => null)).Scenes));
-
-        Assert.Equal((new Vector3D(100, 200, 300), new Rotator(3.786, -83.5, 0.332)), (read.RootLocation, read.RootRotation));
-        Assert.Equal("DataLayer_A", read.DataLayer);
+        return Assert.Single(PlayerStartReader.Read(new MapCell(MapPath, ["DataLayer_A"]), level, scenes));
     }
 }

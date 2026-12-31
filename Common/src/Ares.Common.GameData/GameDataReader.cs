@@ -24,7 +24,9 @@ internal static class GameDataReader
     public static GameDataContent Read(GameDataDirectory directory, MapSelection maps)
     {
         ImmutableArray<RaidMap> raidMaps = directory.ReadTable(GameTables.RaidMaps, s_json.RaidMap);
-        string[] extracted = [.. MapNames(directory.Manifest)];
+
+        // A map of level copies is no raid map: only a server that asks for it by name loads it, and no other hears of it.
+        string[] extracted = [.. MapNames(directory.Manifest).Where(name => name == maps.World || !directory.Contains(MapTables.LevelCopies(name)))];
         string[] selected = [.. extracted.Where(name => maps.Includes(name, raidMaps.FirstOrDefault(map => map.World == name)?.Scenario))];
         return Global(directory) with
         {
@@ -58,6 +60,7 @@ internal static class GameDataReader
         DeployableZiplines = directory.Contains(GameTables.DeployableZiplines) ? directory.ReadTable(GameTables.DeployableZiplines, s_json.DeployableZiplineDefinition) : [],
         DeployableTraps = directory.Contains(GameTables.DeployableTraps) ? directory.ReadTable(GameTables.DeployableTraps, s_json.DeployableTrapDefinition) : [],
         Throwables = directory.Contains(GameTables.Throwables) ? directory.ReadTable(GameTables.Throwables, s_json.ThrowableDefinition) : [],
+        GroundFires = directory.Contains(GameTables.GroundFires) ? directory.ReadTable(GameTables.GroundFires, s_json.GroundFireDefinition) : [],
         HealthSprays = directory.Contains(GameTables.HealthSprays) ? directory.ReadTable(GameTables.HealthSprays, s_json.HealthSprayDefinition) : [],
         FlameSprays = directory.Contains(GameTables.FlameSprays) ? directory.ReadTable(GameTables.FlameSprays, s_json.FlameSprayDefinition) : [],
 
@@ -126,6 +129,7 @@ internal static class GameDataReader
         PlayerHealth = Single(directory, GameTables.PlayerHealth, s_json.PlayerHealthDefinition),
         PlayerDowned = Single(directory, GameTables.PlayerDowned, s_json.PlayerDownedDefinition),
         Emotes = Single(directory, GameTables.Emotes, s_json.EmoteTable),
+        ItemSkins = directory.Contains(GameTables.ItemSkins) ? Single(directory, GameTables.ItemSkins, s_json.ItemSkinTable) : ItemSkinTable.Empty,
         Experience = Single(directory, GameTables.ExperienceAssets, s_json.ExperienceAssets),
         CharacterSkills = directory.ReadTable(GameTables.CharacterSkills, s_json.CharacterSkillDefinition),
         DeathAnimations = directory.Contains(GameTables.DeathAnimations)
@@ -150,6 +154,7 @@ internal static class GameDataReader
             World = Single(directory, MapTables.World(map), s_json.MapWorldObjects),
             GameMode = Single(directory, MapTables.GameMode(map), s_json.MapGameMode),
             StreamingCells = directory.ReadTable(MapTables.StreamingCells(map), s_json.String),
+            LevelCopies = directory.Contains(MapTables.LevelCopies(map)) ? directory.ReadTable(MapTables.LevelCopies(map), s_json.LevelCopy) : [],
             PlacedLevels = directory.Contains(MapTables.PlacedLevels(map)) ? directory.ReadTable(MapTables.PlacedLevels(map), s_json.PlacedLevel) : [],
             CellLevels = directory.Contains(MapTables.CellLevels(map)) ? directory.ReadTable(MapTables.CellLevels(map), s_json.PlacedLevel) : [],
             DataLayers = directory.ReadTable(MapTables.DataLayers(map), s_json.DataLayer),
@@ -200,6 +205,7 @@ internal static class GameDataReader
             ExtractionPoints = directory.ReadTable(MapTables.ExtractionPoints(map), s_json.ExtractionPointPlacement),
             ExtractionHatch = Single(directory, MapTables.ExtractionHatch(map), s_json.ExtractionHatch),
             Hatches = directory.ReadTable(MapTables.Hatches(map), s_json.HatchPlacement),
+            Onboarding = directory.Contains(MapTables.Onboarding(map)) ? Single(directory, MapTables.Onboarding(map), s_json.OnboardingRaid) : null,
             HiddenBunker = directory.Contains(MapTables.HiddenBunker(map)) ? Single(directory, MapTables.HiddenBunker(map), s_json.HiddenBunker) : null,
 
             // Without its circuits, the gate of a condition would stay shut and nobody could tell why.

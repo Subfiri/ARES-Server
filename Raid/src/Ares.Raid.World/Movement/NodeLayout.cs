@@ -84,6 +84,13 @@ public readonly partial record struct NodeLayout
         VaultClipSlot = -1,
     };
 
+    /// <summary>
+    /// The layout of a character placed at rest: no node runs but the ground node in its initial slot, and the slots laid
+    /// out so far stay, empty. The client keeps them, so they have to go on moving with the variables before them.
+    /// </summary>
+    /// <returns>The layout.</returns>
+    public NodeLayout AtRest() => Initial with { LaidOut = Initial.LaidOut | LaidOut };
+
     /// <summary>Node slots in the layout, one bit per slot.</summary>
     public ulong LaidOut { get; init; }
 

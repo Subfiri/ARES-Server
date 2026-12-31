@@ -1,93 +1,75 @@
 using System.Collections.Immutable;
-using System.Text.Json;
-using Ares.Structs.Game.Cosmetics;
+using Ares.Structs.Game.Inventory;
 
 namespace Ares.Common.GameData;
 
 /// <summary>
-/// Read-only catalog of weapon/item skins, slots, recipes, and unlocks loaded from
-/// <c>item-skins.json</c>, <c>item-skin-slots.json</c>, <c>item-skin-recipes.json</c>, and <c>item-skin-unlocks.json</c>.
+/// The item skins (<see cref="ItemSkinTable"/>), checked: distinct non-zero asset ids, items of the usable-item catalogue, at
+/// most one slot per item, and slots that allow only skins their items can wear. Items are looked up by any of their menu
+/// asset ids, since every quality level of an item wears the same skins.
 /// </summary>
 public sealed class ItemSkinCatalog
 {
-    private static readonly JsonSerializerOptions s_jsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-    };
+    /// <summary>The replicated skin index of an item without a skin.</summary>
+    public const byte NoSkinIndex = byte.MaxValue;
 
-    private readonly Dictionary<long, ItemSkinItem> _skinsById;
-    private readonly Dictionary<long, ItemSkinSlotItem> _slotsById;
-    private readonly Dictionary<string, ItemSkinSlotItem> _slotsByItemTag;
+    private readonly IReadOnlyDictionary<long, ItemSkin> _byAssetId;
+    private readonly IReadOnlyDictionary<string, ItemSkinSlot> _slots;
+    private readonly ILookup<string, ItemSkin> _byItem;
+    private readonly ItemCatalog _items;
 
-    public ItemSkinCatalog(
-        ImmutableArray<ItemSkinItem> skins,
-        ImmutableArray<ItemSkinSlotItem> slots,
-        ImmutableArray<ItemSkinRecipeItem> recipes,
-        ImmutableArray<ItemSkinUnlockItem> unlocks)
+    internal ItemSkinCatalog(ItemSkinTable table, ItemCatalog items)
     {
-        Skins = skins;
-        Slots = slots;
-        Recipes = recipes;
-        Unlocks = unlocks;
-        _skinsById = skins.ToDictionary(s => s.AssetId);
-        _slotsById = slots.ToDictionary(s => s.AssetId);
-        _slotsByItemTag = slots
-            .Where(s => !string.IsNullOrEmpty(s.SkinnableItemTag))
-            .ToDictionary(s => s.SkinnableItemTag, StringComparer.Ordinal);
+        _items = items;
+        All = [.. table.Skins];
+        Slots = [.. table.Slots];
+        _byAssetId = GameDataIndex.Unique(All.Select(skin => (skin.AssetId, skin)), "item skin of asset id");
+        ByIdentity = GameDataIndex.Unique(All.Select(skin => (skin.Identity, skin)), "item skin", StringComparer.OrdinalIgnoreCase);
+        _ = GameDataIndex.Unique(Slots.Select(slot => (slot.AssetId, slot)), "item skin slot of asset id");
+        _slots = GameDataIndex.Unique(Slots.SelectMany(slot => slot.Items.Select(item => (item, slot))), "skin slot of item", StringComparer.Ordinal);
+        _byItem = All.SelectMany(skin => skin.Items.Select(item => (item, skin))).ToLookup(pair => pair.item, pair => pair.skin, StringComparer.Ordinal);
+        if (All.Any(skin => skin.AssetId == 0) || Slots.Any(slot => slot.AssetId == 0)
+            || _slots.Keys.Concat(_byItem.Select(worn => worn.Key)).FirstOrDefault(item => !items.ByTechnicalName.ContainsKey(item)) is not null
+            || _slots.Any(pair => pair.Value.Skins.Any(skin => _byItem[pair.Key].All(worn => worn.AssetId != skin)))
+            || _byItem.Any(worn => worn.Count() >= NoSkinIndex))
+        {
+            throw new GameDataException($"Game data table {GameTables.ItemSkins} needs skins and slots with asset ids, for usable items, and slots that allow only skins their items can wear. Run the ARES-GameDataExtract of this ARES version again.");
+        }
     }
 
-    public ImmutableArray<ItemSkinItem> Skins { get; }
-    public ImmutableArray<ItemSkinSlotItem> Slots { get; }
-    public ImmutableArray<ItemSkinRecipeItem> Recipes { get; }
-    public ImmutableArray<ItemSkinUnlockItem> Unlocks { get; }
+    /// <summary>Every skin, in the order the game registers them.</summary>
+    public ImmutableArray<ItemSkin> All { get; }
 
-    public static ItemSkinCatalog Empty { get; } = new([], [], [], []);
+    /// <summary>Every skin slot, by technical name.</summary>
+    public ImmutableArray<ItemSkinSlot> Slots { get; }
 
-    public static ItemSkinCatalog LoadFromDirectory(string gameDataDir)
+    /// <summary>The skins by identity (<see cref="ItemSkin.Identity"/>), ignoring case.</summary>
+    public IReadOnlyDictionary<string, ItemSkin> ByIdentity { get; }
+
+    /// <summary>The skin with asset id <paramref name="assetId"/>, or null when there is none.</summary>
+    public ItemSkin? Find(long assetId) => _byAssetId.GetValueOrDefault(assetId);
+
+    /// <summary>The slot that holds the skin of item <paramref name="itemAssetId"/>, or null when the item has none.</summary>
+    public ItemSkinSlot? SlotOf(long itemAssetId) => Item(itemAssetId) is { } item ? _slots.GetValueOrDefault(item.TechnicalName) : null;
+
+    /// <summary>Whether item <paramref name="itemAssetId"/> has a skin slot that allows skin <paramref name="skinAssetId"/>.</summary>
+    public bool Allows(long itemAssetId, long skinAssetId) => SlotOf(itemAssetId)?.Skins.Contains(skinAssetId) == true;
+
+    /// <summary>
+    /// The index a client finds skin <paramref name="skinAssetId"/> by on item <paramref name="itemAssetId"/>: its position
+    /// among the item's skins. <see cref="NoSkinIndex"/>, which shows the item's own look, without a skin or for one the item
+    /// cannot wear, so a client is never sent an index it cannot resolve.
+    /// </summary>
+    public byte IndexOf(long itemAssetId, long? skinAssetId)
     {
-        string skinsPath = Path.Combine(gameDataDir, "item-skins.json");
-        string slotsPath = Path.Combine(gameDataDir, "item-skin-slots.json");
-        if (!File.Exists(skinsPath) || !File.Exists(slotsPath))
+        if (skinAssetId is not { } wanted || Item(itemAssetId) is not { } item)
         {
-            return Empty;
+            return NoSkinIndex;
         }
 
-        ImmutableArray<ItemSkinItem> skins = ReadArray<ItemSkinItem>(skinsPath);
-        ImmutableArray<ItemSkinSlotItem> slots = ReadArray<ItemSkinSlotItem>(slotsPath);
-        string recipesPath = Path.Combine(gameDataDir, "item-skin-recipes.json");
-        ImmutableArray<ItemSkinRecipeItem> recipes = File.Exists(recipesPath)
-            ? ReadArray<ItemSkinRecipeItem>(recipesPath)
-            : [];
-        string unlocksPath = Path.Combine(gameDataDir, "item-skin-unlocks.json");
-        ImmutableArray<ItemSkinUnlockItem> unlocks = File.Exists(unlocksPath)
-            ? ReadArray<ItemSkinUnlockItem>(unlocksPath)
-            : [];
-
-        return new ItemSkinCatalog(skins, slots, recipes, unlocks);
+        int index = _byItem[item.TechnicalName].TakeWhile(skin => skin.AssetId != wanted).Count();
+        return index < _byItem[item.TechnicalName].Count() ? (byte)index : NoSkinIndex;
     }
 
-    public bool TryGetSkin(long assetId, out ItemSkinItem? skin) => _skinsById.TryGetValue(assetId, out skin);
-
-    public bool TryGetSlot(long assetId, out ItemSkinSlotItem? slot) => _slotsById.TryGetValue(assetId, out slot);
-
-    public bool TryGetSlotForItemTag(string skinnableItemTag, out ItemSkinSlotItem? slot) =>
-        _slotsByItemTag.TryGetValue(skinnableItemTag, out slot);
-
-    public bool IsCompatible(long slotAssetId, long skinAssetId) =>
-        _slotsById.TryGetValue(slotAssetId, out ItemSkinSlotItem? slot)
-        && slot.CompatibleSkinAssetIds.Contains(skinAssetId);
-
-    public string? GetVisualAssetPath(long skinAssetId, string skinnableItemTag) =>
-        _skinsById.TryGetValue(skinAssetId, out ItemSkinItem? skin)
-        && skin.SkinnableItems.TryGetValue(skinnableItemTag, out string? visualPath)
-            ? visualPath
-            : null;
-
-    private static ImmutableArray<T> ReadArray<T>(string path)
-    {
-        string json = File.ReadAllText(path);
-        List<T> items = JsonSerializer.Deserialize<List<T>>(json, s_jsonOptions) ?? [];
-        return [.. items];
-    }
+    private ItemDefinition? Item(long assetId) => _items.ByAssetId.GetValueOrDefault(assetId);
 }

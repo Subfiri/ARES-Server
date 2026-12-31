@@ -4,11 +4,11 @@ namespace Ares.Host.Services.Inventory;
 
 /// <summary>
 /// Validation, grant, and equip rules for weapon/item skins (<c>ItemSkin</c> / <c>ItemSkinSlot</c>).
-/// Keeps equipped selections validated against <see cref="ItemSkinCatalog"/> and owned skin asset ids.
+/// Keeps equipped selections validated against <see cref="LegacyItemSkinCatalog"/> and owned skin asset ids.
 /// </summary>
-public sealed class ItemSkinRules(ItemSkinCatalog catalog)
+public sealed class ItemSkinRules(LegacyItemSkinCatalog catalog)
 {
-    public ItemSkinCatalog Catalog { get; } = catalog;
+    public LegacyItemSkinCatalog Catalog { get; } = catalog;
 
     /// <summary>Returns all grantable skin asset ids (21 cooked skins).</summary>
     public IReadOnlyList<long> AllSkinAssetIds() =>

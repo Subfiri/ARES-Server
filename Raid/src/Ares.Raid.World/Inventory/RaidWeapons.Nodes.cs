@@ -18,7 +18,7 @@ public sealed partial class RaidWeapons
 
     /// <summary>
     /// Whether no frame may be sent for this tick: a thrown Snap Hook is out (its flight and pull are the client's own
-    /// state until it is cleared), or the inventory node would name an item without a node in the character state.
+    /// state until it is cleared or finished, <see cref="FinishHook"/>), or the inventory node would name an item without a node in the character state.
     /// </summary>
     /// <param name="frame">The frame's tick.</param>
     public bool HoldsFrames(uint frame) => _hookPower.HookOut(frame) || !Describable(frame);
@@ -28,6 +28,22 @@ public sealed partial class RaidWeapons
     public void CallHookBack(uint frame)
     {
         if (_hookPower.CallBack(frame))
+        {
+            Version++;
+        }
+    }
+
+    /// <summary>The input frame that threw the Snap Hook that is still out, or null when none is.</summary>
+    public uint? HookThrownAt => _hookPower.ThrownAt;
+
+    /// <summary>
+    /// The character's movement was done with the thrown Snap Hook, which the client only says once it may throw the next one:
+    /// not before its power is back, nor while a menu is open.
+    /// </summary>
+    /// <param name="frame">Input frame from which no hook is out.</param>
+    public void FinishHook(uint frame)
+    {
+        if (_hookPower.Finish(frame))
         {
             Version++;
         }
@@ -202,8 +218,8 @@ public sealed partial class RaidWeapons
             new PendulumIntegerValue(WeaponProtocol.WeaponNodeDataField, Signed(WeaponProtocol.WeaponNodeDataId)),
             new PendulumIntegerValue(WeaponProtocol.WeaponAssetField, item.AssetIndex),
             new PendulumIntegerValue(WeaponProtocol.WeaponItemInstanceField, itemObject),
-            // -1 selects the item's authored model; otherwise the replicated skin visual index for the equipped ItemSkin / DA_WeaponVisuals_*.
-            new PendulumIntegerValue(WeaponProtocol.WeaponVisualIndexField, Signed(inventory.WeaponVisualIndex(item))),
+            // The skin the item wears; -1 selects the item's own model rather than the first skin.
+            new PendulumIntegerValue(WeaponProtocol.WeaponVisualIndexField, Signed(item.Skin?.Index ?? inventory.WeaponVisualIndex(item))),
             new PendulumIntegerValue(WeaponProtocol.WeaponItemCountField, Signed(1)),
             new PendulumIntegerValue(WeaponProtocol.WeaponDurabilityField, (ulong)(item.Durability * WeaponProtocol.DurabilityMaximum)),
             new PendulumIntegerValue(WeaponProtocol.WeaponFlagsField, WeaponProtocol.ConsumeAmmoMask | WeaponProtocol.PlayFiringEffectsMask

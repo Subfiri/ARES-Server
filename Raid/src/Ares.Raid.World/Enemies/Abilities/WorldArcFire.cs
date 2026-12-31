@@ -1,21 +1,27 @@
 using Ares.Common.Game.Enemies;
+using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
 
 namespace Ares.Raid.World.Enemies.Abilities;
 
+/// <summary>A raider who set the ground on fire.</summary>
+/// <param name="By">The raider as they were then, who the damage of the fire counts for.</param>
+/// <param name="Item">Technical name of the item that did it.</param>
+public sealed record FireStarter(RoundShooter By, string Item);
+
 /// <summary>
-/// Ground an ARC set on fire: one actor with flames that appear one after the other and stay where they are. It burns whoever
-/// is in a flame every so often.
+/// Ground an ARC or a raider set on fire: one actor with flames that appear one after the other and stay where they are. It burns
+/// whoever is in a flame every so often.
 /// </summary>
 /// <param name="number">Its number in the raid, from 0.</param>
-/// <param name="arc">The ARC that lit it.</param>
+/// <param name="arc">The ARC that lit it; null for the fire of a raider.</param>
 /// <param name="location">Where the actor is, in world centimetres.</param>
 /// <param name="rotation">The rotation of the actor.</param>
 /// <param name="litAt">Raid clock at which it was lit.</param>
 /// <param name="body">The players' bodies.</param>
-public abstract class WorldArcFire(int number, WorldArc arc, Vector3D location, Rotator rotation, double litAt, ArcTargetBody body)
+public abstract class WorldArcFire(int number, WorldArc? arc, Vector3D location, Rotator rotation, double litAt, ArcTargetBody body)
 {
     // Actor ids of the fires: clear of the ARCs (from 0x10000000), the flares (from 0x20000000), the missiles (from 0x30000000)
     // and the arriving ARCs' trails (from 0x38000000).
@@ -29,8 +35,11 @@ public abstract class WorldArcFire(int number, WorldArc arc, Vector3D location, 
     /// <summary>Its number in the raid, from 0.</summary>
     public int Number => number;
 
-    /// <summary>The ARC that lit it.</summary>
-    public WorldArc Arc => arc;
+    /// <summary>The ARC that lit it; null for the fire of a raider.</summary>
+    public WorldArc? Arc => arc;
+
+    /// <summary>The raider who lit it and with what; null for the fire of an ARC.</summary>
+    public FireStarter? Raider { get; init; }
 
     /// <summary>The actor.</summary>
     public ulong Guid => FirstGuid + (GuidStride * (ulong)number);
@@ -92,12 +101,12 @@ public abstract class WorldArcFire(int number, WorldArc arc, Vector3D location, 
     /// <param name="flame">Where it is, in world centimetres.</param>
     protected void Light(Vector3D flame) => _flames.Add(flame);
 
-    /// <summary>Who is in a flame.</summary>
+    /// <summary>Who is in a flame. ARCs leave downed raiders alone where they do not go on at them, the fire of a raider does not.</summary>
     /// <param name="now">Raid clock, in seconds.</param>
     /// <param name="players">The players, where they stand now.</param>
     /// <returns>Each of them once, in the first flame that touches them.</returns>
     protected IReadOnlyList<ArcGroundFireHit> Touched(double now, IReadOnlyList<ArcSensedPlayer> players) =>
-        [.. players.Where(player => player.Perceivable).Select(player => Touch(player, now)).OfType<ArcGroundFireHit>()];
+        [.. players.Where(player => player.Perceivable || (Raider is not null && player is { Status: PlayerStateStatus.Dbno, Covered: false })).Select(player => Touch(player, now)).OfType<ArcGroundFireHit>()];
 
     // The first flame that touches a player.
     private ArcGroundFireHit? Touch(ArcSensedPlayer player, double now)
@@ -126,5 +135,8 @@ public abstract class WorldArcFire(int number, WorldArc arc, Vector3D location, 
         Vector3D Axis(Vector3D flame) => player.Location with { Z = Math.Clamp(Middle(flame).Z, low, Math.Max(low, high)) };
     }
 
-    private Vector3D Middle(Vector3D flame) => flame with { Z = flame.Z + FlameHeight };
+    /// <summary>The middle of what a flame burns.</summary>
+    /// <param name="flame">Where the flame is, in world centimetres.</param>
+    /// <returns>The place, in world centimetres.</returns>
+    protected Vector3D Middle(Vector3D flame) => flame with { Z = flame.Z + FlameHeight };
 }

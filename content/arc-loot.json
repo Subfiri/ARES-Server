@@ -305,7 +305,18 @@
         { "item": "DA_Item_Salvage_Chemicals", "amount": { "min": 3, "max": 6 } },
         { "item": "DA_Item_Salvage_AdvancedARCPowercell", "weight": 0.5 },
         { "item": "DA_Item_Salvage_ARCMemoryCard", "weight": 0.1 }
-      ]
+      ],
+      "otherParts": {
+        "guaranteed": [],
+        "extraStacks": { "min": 1, "max": 1 },
+        "extra": [
+          { "item": "DA_Item_Salvage_Mat_ARC_Metal", "weight": 4, "amount": { "min": 1, "max": 2 } },
+          { "item": "DA_Item_Salvage_GunParts", "weight": 2 },
+          { "item": "DA_Item_Salvage_Mat_ArcMechanism" },
+          { "item": "DA_Item_Salvage_Mat_ArcCircuitBoard" },
+          { "item": "DA_Item_Salvage_AdvancedARCPowercell", "weight": 0.5 }
+        ]
+      }
     },
     "DA_EnemyType_Tick": {
       "guaranteed": [
@@ -330,7 +341,18 @@
         { "item": "DA_Item_Salvage_Mat_ArcCircuitBoard" },
         { "item": "DA_Item_Salvage_Sensors" },
         { "item": "DA_Item_Salvage_ARCMemoryCard", "weight": 0.1 }
-      ]
+      ],
+      "otherParts": {
+        "guaranteed": [],
+        "extraStacks": { "min": 1, "max": 1 },
+        "extra": [
+          { "item": "DA_Item_Salvage_Mat_ARC_Metal", "weight": 4, "amount": { "min": 1, "max": 2 } },
+          { "item": "DA_Item_Salvage_GunParts", "weight": 2 },
+          { "item": "DA_Item_Salvage_Mat_ArcMechanism" },
+          { "item": "DA_Item_Salvage_Mat_ArcCircuitBoard" },
+          { "item": "DA_Item_Salvage_AdvancedARCPowercell", "weight": 0.5 }
+        ]
+      }
     },
     "DA_EnemyType_Runner": {
       "guaranteed": [
@@ -369,7 +391,18 @@
         { "item": "DA_Item_Salvage_AdvancedARCPowercell" },
         { "item": "DA_Item_Salvage_Mat_ArcCircuitBoard" },
         { "item": "DA_Item_Salvage_Sensors" }
-      ]
+      ],
+      "otherParts": {
+        "guaranteed": [],
+        "extraStacks": { "min": 1, "max": 1 },
+        "extra": [
+          { "item": "DA_Item_Salvage_Mat_ARC_Metal", "weight": 4, "amount": { "min": 1, "max": 2 } },
+          { "item": "DA_Item_Salvage_GunParts", "weight": 2 },
+          { "item": "DA_Item_Salvage_Mat_ArcMechanism" },
+          { "item": "DA_Item_Salvage_Mat_ArcCircuitBoard" },
+          { "item": "DA_Item_Salvage_AdvancedARCPowercell", "weight": 0.5 }
+        ]
+      }
     },
     "DA_EnemyType_TurretEnemy": {
       "guaranteed": [

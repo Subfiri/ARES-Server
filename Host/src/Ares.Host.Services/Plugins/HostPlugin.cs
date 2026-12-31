@@ -40,8 +40,8 @@ public abstract class HostPlugin : AresPlugin
     public virtual PlayerLoadoutState ChangeFreeLoadout(PlayerLoadoutState loadout, DateTimeOffset now) => loadout;
 
     /// <summary>
-    /// Changes what a player owns after a raid. Host has put the raid's result into the inventory and saves it, with the plugin's changes, in
-    /// one step, so a crash leaves either all of it or nothing. Whatever a new account starts with and the returned inventory lacks (the
+    /// Changes what a player owns after a raid; the onboarding raid is none, and Host does not ask after it. Host has put the raid's result into
+    /// the inventory and saves it, with the plugin's changes, in one step, so a crash leaves either all of it or nothing. Whatever a new account starts with and the returned inventory lacks (the
     /// stash, the workshop, Scrappy, unlocks, cosmetics) Host adds before it saves: <see cref="PlayerInventory.Empty"/> makes the player start
     /// over. An inventory that Host cannot keep is logged and left out. When saving fails, Host asks again with the same
     /// <see cref="RaidResult.TicketId"/>. Change the inventory only through the return value: Host holds the player's lock here.

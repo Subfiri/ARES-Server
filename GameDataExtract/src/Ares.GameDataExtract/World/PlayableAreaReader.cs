@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Properties;
 using Ares.Structs.Core.Geometry;
@@ -20,12 +21,14 @@ internal sealed class PlayableAreaReader
     private static readonly PackageObjectIndex s_class = PackageObjectIndex.FromScriptPath(ClassPaths.PlayableAreaLimiter);
 
     private readonly MapRuleSources _sources;
+    private readonly SceneResolver _scenes;
     private readonly List<PlayableAreaPlacement> _areas = [];
 
-    /// <summary>A reader over <paramref name="sources"/>.</summary>
-    public PlayableAreaReader(MapRuleSources sources)
+    /// <summary>A reader over <paramref name="sources"/> that finds the places of levels with <paramref name="scenes"/>.</summary>
+    public PlayableAreaReader(MapRuleSources sources, SceneResolver scenes)
     {
         _sources = sources;
+        _scenes = scenes;
     }
 
     /// <summary>Reads the playable areas placed in the level package <paramref name="level"/> (the map package or a cell package).</summary>
@@ -38,7 +41,7 @@ internal sealed class PlayableAreaReader
             try
             {
                 PropertyBag members = _sources.Members(new ExportRef(package, actor), PlayableAreaClasses.TagsMember, PlayableAreaClasses.PointsMember);
-                ImmutableArray<Vector3D> points = [.. members.Get<object[]>(PlayableAreaClasses.PointsMember, []).Cast<Vector3D>()];
+                ImmutableArray<Vector3D> points = [.. members.Get<object[]>(PlayableAreaClasses.PointsMember, []).Cast<Vector3D>().Select(point => _scenes.WorldLocation(package, point))];
                 _areas.Add(new PlayableAreaPlacement(level, actor.Name)
                 {
                     Tags = [.. members.Get<string[]>(PlayableAreaClasses.TagsMember, [])],

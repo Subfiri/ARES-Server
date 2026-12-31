@@ -7,6 +7,7 @@ using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Pings;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Quests;
+using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
@@ -41,7 +42,7 @@ public sealed partial class RaidWorld
     /// <summary>The photos players took, each with what it showed of the targets their quests ask for, for the log.</summary>
     public EventLog<string> Photos { get; } = [];
 
-    /// <summary>A player completed an interaction with an object, which may give experience and count for quests.</summary>
+    /// <summary>A player completed an interaction with an object, which may give experience, count for quests and unlock a text of the Codex.</summary>
     /// <param name="by">The player.</param>
     /// <param name="target">The object's interaction component.</param>
     /// <param name="interactions">Asset names of the interactions it counts as, whatever the object.</param>
@@ -49,7 +50,7 @@ public sealed partial class RaidWorld
     internal void Interacted(RaidPlayer by, ulong target, IReadOnlyList<string> interactions, bool first)
     {
         Experience.Interacted(by, target, interactions, first);
-        if (!Quests.Listens(RaidGoalKind.Use))
+        if (!Quests.Listens(RaidGoalKind.Use) && !by.Codex.Waits(CodexObjectiveTypes.Interact))
         {
             return;
         }
@@ -57,10 +58,13 @@ public sealed partial class RaidWorld
         // What the map says of the object itself, and where it is; else the player stands at it.
         QuestUse? placed = QuestObjects.Find(target) ?? CrashedArcCatalog?.FindQuestUse(target);
         HashSet<long> uses = [.. placed?.CountsAs ?? [], .. QuestObjects.Ids(interactions)];
-        if (uses.Count > 0)
+        if (uses.Count == 0)
         {
-            Quests.Used(by.Id, target, uses, PlaceOf(placed) ?? by.Motion?.Motion.Position ?? by.Spawn.Location, first);
+            return;
         }
+
+        NoteUse(by, uses);
+        Quests.Used(by.Id, target, uses, PlaceOf(placed) ?? by.Motion?.Motion.Position ?? by.Spawn.Location, first);
     }
 
     /// <summary>
@@ -76,6 +80,7 @@ public sealed partial class RaidWorld
         IEnumerable<string> others = GameData.QuestTargets.Classes.TryGetValue(container.Container.Class, out ImmutableArray<QuestInteraction> uses)
             ? uses.Where(use => !use.Limited).SelectMany(use => use.Quests) : [];
         Interacted(by, interaction, [.. container.Interactions.Union(others, StringComparer.Ordinal)], first);
+        by.Tally.Opened(interaction);
     }
 
     /// <summary>Whether a goal would count the use of an object that is for players on a quest only.</summary>
@@ -110,8 +115,11 @@ public sealed partial class RaidWorld
     /// <summary>A player pinged something, or answered a ping on it.</summary>
     /// <param name="by">The player.</param>
     /// <param name="ping">The ping.</param>
-    internal void Pinged(RaidPlayer by, RaidPing ping) =>
+    internal void Pinged(RaidPlayer by, RaidPing ping)
+    {
         Quests.Pinged(by.Id, ping.Position, ping.Look.Arc is { } arc ? (arc.Guid, StandsFor(arc.Class)) : null);
+        NotePing(by, ping);
+    }
 
     /// <summary>A player took a photo, which counts for the goals whose target it shows.</summary>
     /// <param name="by">The player.</param>
@@ -166,6 +174,7 @@ public sealed partial class RaidWorld
         }
 
         NoteArcDamage(damage, player);
+        NoteArcHit(damage, dealt, destroyed);
         QuestArc arc = new(damage.Arc.Guid, StandsFor(damage.Arc.Class), Arcs.Pose(damage.Arc).Location, StandsForItem(damage.Item));
         if (dealt is { } by)
         {
@@ -179,6 +188,18 @@ public sealed partial class RaidWorld
         if (destroyed is { } killer)
         {
             Quests.Destroyed(killer, arc);
+        }
+    }
+
+    // Notes a player's damage for the end-of-round screen, and counts what a raider did to another one for quests: the health and
+    // the shield it took, as for the Codex.
+    private void PlayerDamaged(PlayerDamageTaken damage)
+    {
+        NoteDamage(damage);
+        if (damage.Attacker is { } by && Quests.Listens(RaidGoalKind.Damage))
+        {
+            Quests.DamagedRaider(by, new QuestRaider(damage.Player.Id, damage.Shown.ImpactLocation, StandsForItem(damage.Shown.Item)),
+                damage.Outcome.HealthDealt + damage.Outcome.ShieldDamage);
         }
     }
 
@@ -203,6 +224,7 @@ public sealed partial class RaidWorld
         foreach (RaidPlayer player in Players)
         {
             FollowQuests(player);
+            FollowCodex(player);
             if (Quests.Listens(RaidGoalKind.Visit) && player is { Left: false, Departed: false, Vitals.IsDead: false, Motion: { } motion })
             {
                 Quests.Visited(player.Id, motion.Motion.Position);

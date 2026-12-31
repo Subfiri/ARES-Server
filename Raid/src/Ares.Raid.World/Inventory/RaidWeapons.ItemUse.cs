@@ -14,7 +14,11 @@ namespace Ares.Raid.World.Inventory;
 /// <param name="Item">What the item restores.</param>
 /// <param name="ItemId">Inventory identity of the used item (a consumed item leaves its stack on the next frame).</param>
 /// <param name="Frame">Input frame the use completed on.</param>
-public sealed record CompletedUse(HealingItemDefinition Item, Guid ItemId, uint Frame);
+public sealed record CompletedUse(HealingItemDefinition Item, Guid ItemId, uint Frame)
+{
+    /// <summary>Network id of the other raider's character it was used on; null for a use on oneself or of a revive item.</summary>
+    public ulong? Target { get; init; }
+}
 
 /// <summary>A standard timed grenade thrown by a raider, waiting to spawn in the raid world.</summary>
 /// <param name="Definition">Extracted game data for the grenade.</param>
@@ -76,6 +80,9 @@ public sealed partial class RaidWeapons
 
         /// <summary>Where the zipline goes that is put up; null for other items, or where it cannot go.</summary>
         internal ZiplinePlace? Zipline { get; init; }
+
+        /// <summary>Network id of the character a secondary use is on; 0 for none.</summary>
+        internal ulong Target { get; init; }
 
         /// <summary>Whether the item puts something down or up that cannot go where the raider aims at.</summary>
         internal bool Misplaced => (Item.PutsDown && Placing is null) || (Item.Zipline is not null && Zipline is null);
@@ -217,10 +224,8 @@ public sealed partial class RaidWeapons
     }
 
     /// <summary>Ends, completes or starts the use of the item in hand for one input frame.</summary>
-    private void UseItem(WeaponInput input, uint frame, HandState hand, MinePlacing? placing)
+    private void UseItem(WeaponInput input, uint frame, HandState hand, MinePlacing? placing, Guid? cancelled)
     {
-        Guid? cancelled = _cancelRequested;
-        _cancelRequested = null;
         if (_using is { } node && node.Uses[^1] is { End: null } running)
         {
             if (cancelled == node.Item || hand.Current.Node != node || hand.Phase == WeaponProtocol.EquipPhaseUnequipping || Belt(node.Item) is null
@@ -248,7 +253,7 @@ public sealed partial class RaidWeapons
         }
 
         if (_using is not null || !_buffer.Buffered || hand.Current.Node is not { } held || UseOf(held) is not { } item
-            || !ItemUpdates(frame, hand) || input is not { AllowPrimary: true, FireBlocked: false }
+            || (item.OnOthers && _usingSecondary is not null) || !ItemUpdates(frame, hand) || input is not { AllowPrimary: true, FireBlocked: false }
             || Belt(held.Item) is not { Amount: > 0 } || !MayUse(item, held.Item, frame))
         {
             return;
@@ -469,7 +474,8 @@ public sealed partial class RaidWeapons
     /// </summary>
     private void ShowEndedUses(uint frame)
     {
-        foreach (NodeUse use in _nodes.SelectMany(node => node.Uses).Where(use => use.NodeEnd <= frame && !use.Shown))
+        foreach (NodeUse use in _nodes.SelectMany(node => node.Uses.Concat(node.SecondaryUses.Where(use => use.Item.OnOthers)))
+            .Where(use => use.NodeEnd <= frame && !use.Shown))
         {
             use.Shown = true;
             Version++;
@@ -528,7 +534,7 @@ public sealed partial class RaidWeapons
         List<PendulumIntegerValue> values = [];
         if (layout.ItemCountField is { } countField)
         {
-            int taken = node.Uses.Count(use => use.TakenAt > frame);
+            int taken = node.Uses.Concat(node.SecondaryUses).Count(use => use.TakenAt > frame);
             values.Add(new PendulumIntegerValue(countField, Signed((Belt(node.Item)?.Amount ?? 0) + taken)));
         }
 

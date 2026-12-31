@@ -583,5 +583,8 @@
   {"gameAssetId":2099640885,"outputs":[{"gameAssetId":-926389249,"amount":3},{"gameAssetId":-637598838,"amount":3}]},
   {"gameAssetId":2121538320,"outputs":[{"gameAssetId":-1437131902,"amount":1},{"gameAssetId":1625205858,"amount":1}]},
   {"gameAssetId":2125834231,"outputs":[{"gameAssetId":-926389249,"amount":2},{"gameAssetId":-637598838,"amount":3}]},
-  {"gameAssetId":2141216040,"outputs":[{"gameAssetId":-1437131902,"amount":8}]}
+  {"gameAssetId":2141216040,"outputs":[{"gameAssetId":-1437131902,"amount":8}]},
+  {"gameAssetId":150493492,"outputs":[{"gameAssetId":-1437131902,"amount":10}]},
+  {"gameAssetId":1202968516,"outputs":[{"gameAssetId":1086410133,"amount":10}]},
+  {"gameAssetId":1420429334,"outputs":[{"gameAssetId":-730174445,"amount":15}]}
 ]

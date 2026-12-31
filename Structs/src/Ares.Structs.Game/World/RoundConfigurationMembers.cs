@@ -25,6 +25,9 @@ public static class RoundConfigurationAssets
     /// <summary>The round configurations of regular raids, in table order: the same on every map.</summary>
     public static IReadOnlyList<string> Regular { get; } = [Default];
 
+    /// <summary>The round configurations of the onboarding raid, in table order.</summary>
+    public static IReadOnlyList<string> Onboarding { get; } = [Folder + "DA_RoundConfiguration_OnboardingArray_Default"];
+
     /// <summary>
     /// The round configurations of the map conditions, in table order. One of them replaces the regular configuration in the
     /// raids of its condition. They do not say which maps they are for: that is up to matchmaking.

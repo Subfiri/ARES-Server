@@ -154,6 +154,7 @@ public sealed partial class PlayerMovement
             ShoulderSwapped = _simulation.State.ShoulderSwapped,
             Stamina = (State(frame) ?? _simulation.State).Stamina,
             GrapplingHook = _simulation.State.GrapplingHook.End(),
+            Nodes = _simulation.State.Nodes.AtRest(),
         }, _collision, _skills);
         (_start, Frame, _yaw, _air, _revisedFrom) = (frame, frame, yaw, default, null);
         _ladderStarts.Clear();
@@ -280,6 +281,7 @@ public sealed partial class PlayerMovement
         copy._shields = _shields.Copy();
         copy._stamina = _stamina.Copy();
         copy._stoppedWinds = _stoppedWinds.Copy();
+        copy._sheltered = _sheltered.Copy();
         copy._staminaGiven = new Dictionary<uint, float>(_staminaGiven);
         copy._hits = [.. _hits];
         copy._pushes = new Dictionary<uint, PushedTick>(_pushes);
@@ -651,8 +653,9 @@ public sealed partial class PlayerMovement
         {
             Vector3D feet = previous.Body?.Position ?? previous.Position;
             double time = (((double)frame * PawnBlackboard.TimePerTick) + TimeOffset) / PawnBlackboard.TimePerSecond;
-            _simulation.Blow(Wind?.On(feet, previous.OnCrouchedCapsule, time),
-                Frigate?.WindOn(IndoorSpaces.BodyOf(feet, previous.OnCrouchedCapsule), time, _collision, StoppedWindsAt(frame)));
+            bool sheltered = _sheltered.At(frame);
+            _simulation.Blow(sheltered ? null : Wind?.On(feet, previous.OnCrouchedCapsule, time),
+                sheltered ? null : Frigate?.WindOn(IndoorSpaces.BodyOf(feet, previous.OnCrouchedCapsule), time, _collision, StoppedWindsAt(frame)));
         }
 
         // The Snap Hook item ticks before the movement node; its move target may start a pull this tick. The Grappling Hook's
@@ -848,6 +851,7 @@ public sealed partial class PlayerMovement
         _shields.ForgetBefore(oldest);
         _stamina.ForgetBefore(oldest);
         _stoppedWinds.ForgetBefore(oldest);
+        _sheltered.ForgetBefore(oldest);
         return state;
     }
 

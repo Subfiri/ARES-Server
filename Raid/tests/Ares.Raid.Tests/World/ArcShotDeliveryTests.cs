@@ -297,6 +297,36 @@ public sealed class ArcShotDeliveryTests
     }
 
     [Fact]
+    public void A_bullet_that_hits_the_player_shows_on_their_mesh_and_one_that_hits_somebody_further_off_as_an_impact()
+    {
+        ScriptedPlayer session = new();
+        Vector3D at = session.Member.Spawn.Location;
+        (uint frame, double time) = Ready(session, at);
+        WorldArc arc = Idle(session, at with { X = at.X + 800, Z = at.Z + 300 });
+        (frame, time) = Stand(session, frame, time, at, 3);
+        ArcFireLog log = session.Raid.Arcs.FireLog(arc);
+        log.Add(new ArcActivationMessage(time, new ProceduralActivationCall(WaspRifle.CapabilityId, 5, 1)));
+        (frame, time) = Stand(session, frame, time, at, 0.6);
+
+        Vector3D muzzle = new(Math.Round(at.X + 800), Math.Round(at.Y), Math.Round(at.Z + 300));
+        Vector3D chest = new(Math.Round(at.X + 35), Math.Round(at.Y), Math.Round(at.Z + 40));
+        Vector3D distant = chest with { X = chest.X + 3000 };
+        Vector3 normal = new(1, 0, 0);
+        log.Add(new ArcPlayerHitMessage(time, session.Player.AiTarget, muzzle, new ArcBulletImpact(chest, normal, -normal, 0.1), Projectile));
+        log.Add(new ArcPlayerHitMessage(time, session.Player.AiTarget, muzzle, new ArcBulletImpact(distant, normal, -normal, 0.1), Projectile));
+        Stand(session, frame, time, at, 0.6);
+
+        ulong projectile = session.Raid.ArcProjectiles.Class(Projectile);
+        BulletExpensiveHitEffect effect = BulletExpensiveHitEffect.Read(Assert.Single(ProxyCalls(session, BulletExpensiveHitEffect.Function)));
+        ulong mesh = session.Raid.State.MeshExports(session.Player).Guid;
+        Assert.Equal((session.Player.Pawn, mesh, projectile, true), (effect.Hit.HitObject.Actor.Guid, effect.Hit.Component.Guid, effect.ProjectileClass.Guid, effect.MainHit));
+        Assert.Equal((chest, muzzle, true), (effect.Hit.ImpactPoint, effect.Hit.TraceStart, effect.Hit.BlockingHit));
+        Assert.Contains(effect.Hit.BoneName.FullName, TestGameData.Data.PlayerHealth.Bones.Select(bone => bone.Name));
+        Assert.Contains(session.Sent, bunch => bunch.PackageExports && Exports(bunch).Roots.Contains(mesh));
+        Assert.Equal(distant, Assert.Single(Hits(session)).ImpactPoint);
+    }
+
+    [Fact]
     public void Bullet_hits_still_arrive_once_the_client_calls_the_named_proxy_by_its_id()
     {
         ScriptedPlayer session = new();

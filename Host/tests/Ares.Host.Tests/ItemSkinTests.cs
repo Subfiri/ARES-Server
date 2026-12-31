@@ -35,7 +35,7 @@ public sealed class ItemSkinTests
     private static InventoryItem MakeNode(long assetId, string key, IReadOnlyList<string> children) =>
         new(key, assetId, 1, children, 1.0, 1.0, "", "etag", 0);
 
-    private static ItemSkinCatalog CreateTestCatalog() => new(
+    private static LegacyItemSkinCatalog CreateTestCatalog() => new(
         skins:
         [
             new ItemSkinItem(
@@ -151,15 +151,15 @@ public sealed class ItemSkinTests
         try
         {
             // Missing required files return Empty.
-            Assert.Empty(ItemSkinCatalog.LoadFromDirectory(tempDir).Skins);
-            Assert.Empty(ItemSkinCatalog.LoadFromDirectory(tempDir).Slots);
+            Assert.Empty(LegacyItemSkinCatalog.LoadFromDirectory(tempDir).Skins);
+            Assert.Empty(LegacyItemSkinCatalog.LoadFromDirectory(tempDir).Slots);
 
-            ItemSkinCatalog source = CreateTestCatalog();
+            LegacyItemSkinCatalog source = CreateTestCatalog();
             File.WriteAllText(Path.Combine(tempDir, "item-skins.json"), JsonSerializer.Serialize(source.Skins));
             File.WriteAllText(Path.Combine(tempDir, "item-skin-slots.json"), JsonSerializer.Serialize(source.Slots));
 
             // Optional recipes/unlocks missing defaults to empty arrays.
-            ItemSkinCatalog partial = ItemSkinCatalog.LoadFromDirectory(tempDir);
+            LegacyItemSkinCatalog partial = LegacyItemSkinCatalog.LoadFromDirectory(tempDir);
             Assert.Equal(4, partial.Skins.Length);
             Assert.Equal(2, partial.Slots.Length);
             Assert.Empty(partial.Recipes);
@@ -169,7 +169,7 @@ public sealed class ItemSkinTests
             File.WriteAllText(Path.Combine(tempDir, "item-skin-recipes.json"), JsonSerializer.Serialize(source.Recipes));
             File.WriteAllText(Path.Combine(tempDir, "item-skin-unlocks.json"), JsonSerializer.Serialize(source.Unlocks));
 
-            ItemSkinCatalog full = ItemSkinCatalog.LoadFromDirectory(tempDir);
+            LegacyItemSkinCatalog full = LegacyItemSkinCatalog.LoadFromDirectory(tempDir);
             Assert.Equal(4, full.Skins.Length);
             Assert.Equal(2, full.Slots.Length);
             Assert.Single(full.Recipes);
@@ -195,7 +195,7 @@ public sealed class ItemSkinTests
     [Fact]
     public void Descriptions_project_skins_slots_and_unlocks_without_duplicating_existing_assets()
     {
-        ItemSkinCatalog catalog = CreateTestCatalog();
+        LegacyItemSkinCatalog catalog = CreateTestCatalog();
         HashSet<long> existing = [SkinGoldenOliveId];
 
         ItemDescription[] descriptions = [.. ItemSkinDescriptions.Of(catalog, existing)];
@@ -228,7 +228,7 @@ public sealed class ItemSkinTests
     [Fact]
     public void Rules_validate_ownership_compatibility_and_visual_paths()
     {
-        ItemSkinCatalog catalog = CreateTestCatalog();
+        LegacyItemSkinCatalog catalog = CreateTestCatalog();
         ItemSkinRules rules = new(catalog);
         HashSet<long> owned = [SkinEmpyreanId, SkinCeruleanId];
 
@@ -245,7 +245,7 @@ public sealed class ItemSkinTests
     [Fact]
     public void Equip_validates_ownership_and_compatibility_and_displaces_previous()
     {
-        ItemSkinCatalog catalog = CreateTestCatalog();
+        LegacyItemSkinCatalog catalog = CreateTestCatalog();
         Assert.True(catalog.TryGetSlotForItemTag(Smg01Tag, out ItemSkinSlotItem? smgSlot));
         Assert.NotNull(smgSlot);
 
@@ -315,7 +315,7 @@ public sealed class ItemSkinTests
     [Fact]
     public void Inventory_roundtrips_itemSkins_itemSkinUnlocks_equippedItemSkins_as_BsonInt64()
     {
-        ItemSkinCatalog catalog = CreateTestCatalog();
+        LegacyItemSkinCatalog catalog = CreateTestCatalog();
         long skinId = catalog.Skins[0].AssetId;
         long unlockId = catalog.Unlocks[0].AssetId;
         long slotId = catalog.Slots[0].AssetId;
@@ -350,7 +350,7 @@ public sealed class ItemSkinTests
     [Fact]
     public void WeaponVisualIndex_returns_non_negative_index_for_Bobcat_with_compatible_skin()
     {
-        ItemSkinCatalog catalog = CreateTestCatalog();
+        LegacyItemSkinCatalog catalog = CreateTestCatalog();
         Assert.True(catalog.TryGetSlotForItemTag(Smg01Tag, out ItemSkinSlotItem? smgSlot));
         Assert.NotNull(smgSlot);
 
@@ -367,7 +367,7 @@ public sealed class ItemSkinTests
     [Fact]
     public void WeaponVisualIndex_returns_minus_one_when_unequipped_or_incompatible()
     {
-        ItemSkinCatalog catalog = CreateTestCatalog();
+        LegacyItemSkinCatalog catalog = CreateTestCatalog();
         Assert.True(catalog.TryGetSlotForItemTag(Smg01Tag, out ItemSkinSlotItem? smgSlot));
         Assert.NotNull(smgSlot);
 
@@ -378,7 +378,7 @@ public sealed class ItemSkinTests
         Assert.Equal(-1, ResolveVisualIndex(catalog, bobcatTags, new Dictionary<long, long> { [smgSlot.AssetId] = incompatibleSkinId }));
     }
 
-    private static int ResolveVisualIndex(ItemSkinCatalog catalog, IReadOnlyList<string> tags, IReadOnlyDictionary<long, long> equipped)
+    private static int ResolveVisualIndex(LegacyItemSkinCatalog catalog, IReadOnlyList<string> tags, IReadOnlyDictionary<long, long> equipped)
     {
         if (equipped.Count == 0 || catalog.Slots.IsEmpty)
         {

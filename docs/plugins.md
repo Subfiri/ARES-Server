@@ -273,7 +273,7 @@ The others cost nothing.
 | `OnStarted` | Host is ready and lets nobody in yet. Read and check your settings here. `services` gives you Host's services, such as `LoadoutDefinitions`, the items |
 | `Commands` | Your commands in Host's console and its operator API. Read once, after `OnStarted`. The name must be free |
 | `ChangeFreeLoadout` | A free loadout is made. Return the one to give |
-| `ChangeSettledInventory` | A raid is over for a player, and Host is about to save what they own now. Return what to save. What every account has from the start, Host puts back if it's missing |
+| `ChangeSettledInventory` | A raid is over for a player (not the onboarding raid), and Host is about to save what they own now. Return what to save. What every account has from the start, Host puts back if it's missing |
 
 | `RaidPlugin` | When, and what for |
 | --- | --- |

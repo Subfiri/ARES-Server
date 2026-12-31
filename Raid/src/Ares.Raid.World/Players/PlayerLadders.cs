@@ -108,7 +108,7 @@ internal sealed class PlayerLadders : IUsableFamily
             switch (state)
             {
                 case LadderChannel.Closed when inFlight < MaxLaddersInFlight && player.LevelVisible(ladder.Cell) && !_failed.Contains(ladder.Index):
-                    (state, key) = (LadderChannel.Exporting, sender.Queue(raid.Ladders.ExportBunch(ladder)));
+                    (state, key) = (LadderChannel.Exporting, sender.Queue(raid.Ladders.ExportBunch(ladder, player.PlacedLevelNames)));
                     inFlight++;
                     break;
                 case LadderChannel.Exporting:

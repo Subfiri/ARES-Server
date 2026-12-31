@@ -70,6 +70,8 @@ public sealed class RaidQuestPlayTests
     private const int OtherwiseWasp = 62;
     private const int Secret = 7;
     private const int FindYard = 71;
+    private const int Ambush = 8;
+    private const int HurtRaiders = 81;
 
     // More goals than a client's four lists hold, and more objects for one goal than it takes as usable.
     private const int Laps = (4 * PropertyCodec.MaxArrayElements) + 8;
@@ -301,6 +303,32 @@ public sealed class RaidQuestPlayTests
         Assert.All(hits, hit => Assert.NotEqual(0, hit.ItemAssetId));
         Assert.Equal(quests.Amount(DamageWasps).Total, hits.Sum(hit => hit.Damage), 1.0);
         Assert.Equal([true], hits.Where(hit => hit.Destroyed).Select(hit => hit == hits[^1]));
+    }
+
+    [Fact]
+    public void The_health_and_the_shield_a_raider_takes_from_a_stranger_count()
+    {
+        ScriptedRaiders raid = Party([Ambush], out ScriptedPlayer player, out ScriptedPlayer mate);
+        ScriptedPlayer stranger = raid.Join(Stranger, ShieldTests.WithShield() with { UserId = Stranger });
+        PlayerHit hit = new([new PlayerDamagePart(ArcDamageType.Blunt, 20)], null);
+
+        PlayerDamageOutcome first = Hurt(stranger);
+        Assert.True(first is { HealthDealt: > 0, ShieldDamage: > 0 });
+        PlayerDamageOutcome second = Hurt(stranger);
+        double both = first.HealthDealt + first.ShieldDamage + second.HealthDealt + second.ShieldDamage;
+        Assert.Equal(both, player.Member.Quests.Amount(HurtRaiders).Total, 1.0);
+
+        // Nothing for one of the own squad.
+        Assert.True(Hurt(mate).HealthDealt > 1);
+        Assert.Equal(both, player.Member.Quests.Amount(HurtRaiders).Total, 1.0);
+        return;
+
+        PlayerDamageOutcome Hurt(ScriptedPlayer victim)
+        {
+            Vector3D at = victim.Member.Spawn.Location;
+            PlayerHitSource shown = new(player.Player.Pawn, null, null, at, at, default, TestGameData.Data.Names.BulletDamageTag);
+            return victim.Raid.PlayerDamage.Apply(victim.Member, hit, "test", shown, attacker: player.Member.Id);
+        }
     }
 
     [Fact]
@@ -546,6 +574,7 @@ public sealed class RaidQuestPlayTests
                 TestQuests.Group(60, QuestObjectiveNodeKinds.AllOf, GrenadeWasp, OtherwiseWasp),
                 TestQuests.Goal(GrenadeWasp, QuestActionTypes.KillEnemy, 1, (QuestGoals.Target, wasp), (QuestParameters.Item, Grenade.AssetId.ToString(CultureInfo.InvariantCulture))),
                 TestQuests.Goal(OtherwiseWasp, QuestActionTypes.KillEnemy, 1, (QuestGoals.Target, wasp), (QuestParameters.Item, TestGameData.RubberDuck.AssetId.ToString(CultureInfo.InvariantCulture)))),
+            TestQuests.Quest(Ambush, [], TestQuests.Goal(HurtRaiders, QuestActionTypes.Damage, MuchDamage, ("EnemyTargetType", "2"))),
             TestQuests.HiddenQuest(Secret, [], TestQuests.Goal(FindYard, QuestActionTypes.VisitPoi, 1, (QuestGoals.Place, "5"), (QuestGoals.Squad, QuestGoals.Yes))),
             TestQuests.Quest(Marathon, [],
             [

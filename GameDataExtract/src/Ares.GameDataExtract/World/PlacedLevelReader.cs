@@ -26,10 +26,13 @@ internal static class PlacedLevelReader
     private static readonly PackageObjectIndex s_levelInstance = PackageObjectIndex.FromScriptPath(LevelInstanceMembers.ClassPath);
 
     /// <summary>The levels <paramref name="persistent"/> places, ordered by package (ordinal).</summary>
+    /// <param name="packages">The game's packages.</param>
+    /// <param name="persistent">The level that places them.</param>
+    /// <param name="itself">That level as another one places it, or null for one that is at the world's origin.</param>
     /// <exception cref="InvalidDataException">An actor does not decode, names no world or is scaled, or two place the same level.</exception>
-    public static ImmutableArray<LevelInstance> Read(PackageCache packages, CookedPackage persistent)
+    public static ImmutableArray<LevelInstance> Read(PackageCache packages, CookedPackage persistent, LevelInstance? itself = null)
     {
-        SceneResolver scenes = new ComponentReader(packages).Scenes;
+        SceneResolver scenes = new ComponentReader(packages, itself is null ? [] : [itself]).Scenes;
         ImmutableArray<LevelInstance> levels =
         [
             .. PlacedActors.Actors(persistent).Where(actor => actor.Class == s_levelInstance)

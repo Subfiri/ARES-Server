@@ -45,4 +45,49 @@ public sealed record ThrowableDefinition(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? MaxHealth = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? FriendlyFire = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? DisarmHoldDuration = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HomingClusterSpec? Cluster = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HomingClusterSpec? Cluster = null)
+{
+    /// <summary>How much more of its damage raiders take than anything else (<c>PlayerDamageMultiplier</c>); null for no difference.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? PlayerDamageFactor { get; init; }
+
+    /// <summary>Class path of what it leaves where it goes off, such as a fire (<c>Server_WorldItemToSpawn</c>); null for nothing.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Leaves { get; init; }
+
+    /// <summary>The missiles it sends at ARCs; null for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ThrowableMissiles? Missiles { get; init; }
+
+    /// <summary>The noise it makes as it goes off, by the tag ARCs hear it with (<c>Sound</c>); null for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Noise { get; init; }
+}
+
+/// <summary>The missiles a throwable sends at ARCs, each of which flies at its target by itself.</summary>
+/// <param name="ActorClass">Class path of a missile.</param>
+/// <param name="Count">How many it sends at once.</param>
+/// <param name="LaunchSpeed">How fast each leaves, in centimetres per second.</param>
+/// <param name="Acceleration">What a missile's way to its target speeds it up by, in centimetres per second squared (<c>AccelerationMagnitude</c>).</param>
+/// <param name="TargetDelay">Seconds until a missile gets its target (<c>TargetDelay</c>). Before, it does no harm.</param>
+/// <param name="Blast">What a missile applies to those around it where it hits.</param>
+public sealed record ThrowableMissiles(string ActorClass, int Count, double LaunchSpeed, double Acceleration, double TargetDelay, JumpMineBlast Blast)
+{
+    /// <summary>How a missile pushes those around it; null for one that pushes none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JumpMinePush? Push { get; init; }
+
+    /// <summary>The noise a missile makes as it hits, by the tag ARCs hear it with; null for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Noise { get; init; }
+
+    /// <summary>How it shares its missiles out among several ARCs; null for a throwable that sends one at the ARC that set it off.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MissileSharing? Sharing { get; init; }
+}
+
+/// <summary>How a throwable shares its missiles out (<c>UWolfpackScatterWorldItemComponent</c>).</summary>
+/// <param name="Radius">How far away an ARC gets one, in centimetres (<c>SearchRadius</c>).</param>
+/// <param name="AtBig">How many a big ARC gets at once (<c>MissilesToBigEnemy</c>).</param>
+/// <param name="BigThreat">The threat from which an ARC counts as big (<c>ThreatLevelBigTreashold</c>).</param>
+public sealed record MissileSharing(double Radius, int AtBig, int BigThreat);

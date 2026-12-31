@@ -82,6 +82,9 @@ public sealed record GameDataContent
     /// <summary><see cref="GameTables.Throwables"/>, empty when the table is missing: no extracted throwable definitions are loaded then.</summary>
     public ImmutableArray<ThrowableDefinition> Throwables { get; init; } = [];
 
+    /// <summary><see cref="GameTables.GroundFires"/>, empty when the table is missing: nothing raiders use leaves a fire then.</summary>
+    public ImmutableArray<GroundFireDefinition> GroundFires { get; init; } = [];
+
     /// <summary><see cref="GameTables.HealthSprays"/>, empty when the table is missing: such sprays can only be carried then.</summary>
     public ImmutableArray<HealthSprayDefinition> HealthSprays { get; init; } = [];
 
@@ -255,6 +258,9 @@ public sealed record GameDataContent
 
     /// <summary>The one row of <see cref="GameTables.Emotes"/>.</summary>
     public required EmoteTable Emotes { get; init; }
+
+    /// <summary>The one row of <see cref="GameTables.ItemSkins"/>, empty for a folder extracted before there were any.</summary>
+    public ItemSkinTable ItemSkins { get; init; } = ItemSkinTable.Empty;
 
     /// <summary>The one row of <see cref="GameTables.ExperienceAssets"/>.</summary>
     public required ExperienceAssets Experience { get; init; }

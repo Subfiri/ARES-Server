@@ -32,14 +32,14 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
         rejection = "invalid_inventory_operations";
         if ((!string.IsNullOrEmpty(request.RequestId) && !ValidRequestId(request.RequestId))
             || request.Operations is not { Count: <= MaximumOperations } requested
-            || requested.Any(operation => operation is not (SetItemParents { ItemInstanceId.Length: > 0, ParentInstanceIds: [{ Length: > 0 }] }
+            || requested.Any(operation => operation is not (SetItemParents { ItemInstanceId.Length: > 0, ParentInstanceIds: [] or [{ Length: > 0 }] }
                 or MoveItemAmount { FromInstanceId.Length: > 0, ToInstanceId.Length: > 0, Amount: > 0 }
                 or AcceptOffer { Times: > 0 }
                 or ScrapItem { InstanceId.Length: > 0, Amount: null or > 0 }
                 or RecycleItem { InstanceId.Length: > 0, Amount: null or > 0 }
                 or UpgradeItem { ItemInstanceId.Length: > 0 }
                 or RepairItem { ItemInstanceId.Length: > 0, Times: > 0 }))
-            || requested.OfType<AcceptOffer>().Any(purchase => purchase.Payment?.Any(item => item is not { ItemInstanceId.Length: > 0, Amount: > 0 }) == true)
+            || requested.OfType<AcceptOffer>().Any(purchase => NamedStacks(purchase).Any(item => item is not { ItemInstanceId.Length: > 0, Amount: > 0 }))
             || requested.Select(operation => operation switch { UpgradeItem upgrade => upgrade.Payment, RepairItem repair => repair.Payment, _ => null })
                 .Any(payment => payment?.Items?.Any(item => item is not { ItemInstanceId.Length: > 0, Amount: > 0 }) == true))
         {
@@ -85,7 +85,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
                     changed = true;
                     break;
                 case AcceptOffer purchase:
-                    if (Accept(inventory, purchase, consumed, etag, updatedAt, now, out rejection) is not { } bought)
+                    if (Accept(inventory, purchase, before, consumed, etag, updatedAt, now, out rejection) is not { } bought)
                     {
                         return null;
                     }
@@ -196,11 +196,11 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
     /// A cost of item amounts comes from the named stacks, or else from the player's stacks of each cost item, stash first and
     /// smaller stacks first; a scrap value cost from the named stacks (<see cref="PayValue"/>). The item rewards go to the
     /// stash, filling stacks of the same item before starting new ones; cosmetic rewards and unlocks become owned; a station
-    /// goes to the first free slot of the workshop. Food for Scrappy joins his queue and gives nothing yet. Returns null with the reason when the offer is not on sale, locked or sold
+    /// goes to the first free slot of the workshop, and a skin on the item the purchase names. Food for Scrappy joins his queue and gives nothing yet. Returns null with the reason when the offer is not on sale, locked or sold
     /// out, the player cannot pay, the stash or workshop has no room, or the player has the station or unlock already.
     /// </summary>
-    private PlayerInventory? Accept(PlayerInventory inventory, AcceptOffer purchase, HashSet<string> consumed, string etag, long updatedAt,
-        long now, out string rejection)
+    private PlayerInventory? Accept(PlayerInventory inventory, AcceptOffer purchase, IReadOnlyDictionary<string, InventoryItem> before, HashSet<string> consumed,
+        string etag, long updatedAt, long now, out string rejection)
     {
         rejection = "offer_not_available";
         if (catalog.OfferOnSale(purchase.OfferId, now) is not { } offer)
@@ -220,7 +220,17 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
             return null;
         }
 
-        if (PayCost(inventory, offer.Cost, purchase.Times, purchase.Payment, consumed, etag, updatedAt, out bool modReturnStashFull) is not { } paid)
+        if (offer.OfferId == catalog.Outpost.MoveIn.OfferId)
+        {
+            return MoveIn(inventory, out rejection);
+        }
+
+        if (catalog.GivesPiece(offer))
+        {
+            return Furnish(inventory with { OfferTransactions = transactions }, offer, purchase, before, consumed, etag, updatedAt, out rejection);
+        }
+
+        if (PayCost(inventory, offer.Cost, purchase.Times, NamedStacks(purchase), consumed, etag, updatedAt, out bool modReturnStashFull) is not { } paid)
         {
             rejection = modReturnStashFull ? "stash_full" : "offer_cost_not_met";
             return null;
@@ -229,6 +239,11 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
         if (catalog.Scrappy.IsFood(offer.OfferId))
         {
             return Feed(paid, offer.OfferId, purchase.Times, now, out rejection);
+        }
+
+        if (catalog.SkinOf(offer) is { } skin)
+        {
+            return PutOnSkin(paid with { OfferTransactions = transactions }, skin, purchase.Times == 1 ? purchase.SlotInstanceId : null, before, etag, updatedAt, out rejection);
         }
 
         OfferRewardedItem[] owned = [.. offer.RewardPackage.RewardedItems.Where(reward => catalog.IsUnlock(reward.GameAssetId) || catalog.Workshop.IsStation(reward.GameAssetId))];
@@ -258,6 +273,9 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
                 : rules.Grant(given.Cosmetics ?? rules.Initial, cosmetics.Select(reward => catalog.CosmeticReward(reward.GameAssetId)!), out _),
         };
     }
+
+    // The stacks the player pays a purchase with; empty when the server chooses them.
+    private static IReadOnlyList<ItemAmountToConsume> NamedStacks(AcceptOffer purchase) => [.. purchase.Payment ?? [], .. purchase.PaymentByAmounts ?? []];
 
     /// <summary>
     /// How many of item <paramref name="assetId"/> the player owns: its stacks in every area, and the unlock item, station
@@ -325,6 +343,10 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
     /// when none are named, from the player's stacks of each cost item, stash first and smaller stacks first. Returns
     /// null when the named stacks do not match the price or the player cannot pay.
     /// </summary>
+    private PlayerInventory? Pay(PlayerInventory inventory, IReadOnlyList<ItemAssetAmount> price, long times,
+        IReadOnlyList<ItemAmountToConsume>? chosen, HashSet<string> consumed, string etag, long updatedAt) =>
+        Pay(inventory, price, times, chosen, consumed, etag, updatedAt, out _);
+
     private PlayerInventory? Pay(PlayerInventory inventory, IReadOnlyList<ItemAssetAmount> price, long times,
         IReadOnlyList<ItemAmountToConsume>? chosen, HashSet<string> consumed, string etag, long updatedAt, out bool stashFull)
     {
@@ -546,6 +568,11 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
     private PlayerInventory? Recycle(PlayerInventory inventory, RecycleItem recycling, HashSet<string> created, HashSet<string> consumed,
         string etag, long updatedAt, out string rejection)
     {
+        if (inventory.Outpost?.Piece(recycling.InstanceId) is { } piece)
+        {
+            return TakeApart(inventory, piece, etag, updatedAt, out rejection);
+        }
+
         rejection = "item_not_recyclable";
         if (Find(inventory, recycling.InstanceId) is not var (area, item) || area == InventoryArea.Wallet)
         {

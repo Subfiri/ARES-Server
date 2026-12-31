@@ -18,7 +18,7 @@ public static class CometArc
     /// </summary>
     public const int CenterAxisPartId = 25;
 
-    /// <summary>The core, which its self-destruct destroys.</summary>
+    /// <summary>The core, which its self-destruct destroys and which is searched on its wreck too.</summary>
     public const int CorePartId = 28;
 
     /// <summary>The hull part, which is searched on its wreck.</summary>
@@ -66,6 +66,8 @@ public static class CometArc
         TurretAimKind = 0,
         GroundAgent = GroundAgents.Small,
         SearchedPart = (PopArc.HullPartKind, HullPartId),
+        OtherSearchedParts = [CorePartId],
+        OtherSearchedKinds = new Dictionary<int, string> { [CorePartId] = "Core - Optional" },
         Animations = new ArcAnimationSet(AnimationsSlot, AnimationCount,
         [
             new ArcAlertnessAnimation(CombatAnimation, ArcAiState.Combat, Reverts: true),

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Ares.Raid.Transport;
 using Ares.Raid.World.Movement;
+using Ares.Raid.World.Onboarding;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Characters;
@@ -299,28 +300,37 @@ public sealed partial class PlayerChannels
 
     // The raid's name of the level a client reports, or null for one the raid does not know. The Frigate's level has the name
     // the raid gave it where the raid had it loaded; a level the map places, as most maps do the Frigate's, has the name the
-    // client first showed it under, which the raid names its objects by.
+    // client first showed it under, which the raid names its objects by. So does a copy of a level the raid told the client to load.
     private string? KnownLevel(LevelVisibility report)
     {
+        if (_raid.GameData.Map.LevelCopies.FirstOrDefault(copy => report.File == copy.Package || report.Package == LevelCopyNames.Package(copy)) is { } levelCopy)
+        {
+            return KnownUnderOneName(levelCopy.Package, report);
+        }
+
         if (!_raid.GameData.Map.PlacedLevels.ContainsKey(report.File) && !(_raid.Frigate is { Placed: true } ship && report.File == ship.LevelFile))
         {
             return _raid.LevelPackages.Contains(report.Package) && (report.File == report.Package || IsShip(report)) ? report.Package : null;
         }
 
-        // The map places the level once, so its copy keeps its name. The ids of its objects stay with that name: under another
-        // one the client could not find them.
-        if (report.Package.Length > report.File.Length + LongestOwnSuffix
-            || (_placedLevelNames.TryGetValue(report.File, out string? name) && name != report.Package))
+        return KnownUnderOneName(report.File, report);
+    }
+
+    // The map places the level once, so its copy keeps its name. The ids of its objects stay with that name: under another one the
+    // client could not find them.
+    private string? KnownUnderOneName(string level, LevelVisibility report)
+    {
+        if (report.Package.Length > level.Length + LongestOwnSuffix || (_placedLevelNames.TryGetValue(level, out string? name) && name != report.Package))
         {
             return null;
         }
 
         if (report.Visible)
         {
-            _placedLevelNames = _placedLevelNames.SetItem(report.File, report.Package);
+            _placedLevelNames = _placedLevelNames.SetItem(level, report.Package);
         }
 
-        return report.File;
+        return level;
     }
 
     private bool IsShip(LevelVisibility report) =>
@@ -380,8 +390,8 @@ public sealed partial class PlayerChannels
         }
     }
 
-    // Calls on the possessed pawn and its components: emote and crafting calls and the downed player's give-up are taken,
-    // the others (other predicted ability requests, component events) are decoded and counted, not applied yet.
+    // Calls on the possessed pawn and its components: emote and crafting calls, the downed player's give-up and what the film
+    // of a new player's ambush tells are taken, the others (other predicted ability requests, component events) are decoded and counted, not applied yet.
     private void ReceivePawnCalls(ChannelBunch item, BitReader reader)
     {
         while (reader.Remaining > 0)
@@ -391,17 +401,18 @@ public sealed partial class PlayerChannels
                 continue;
             }
 
-            foreach (string name in Calls(PlayerClasses.Pawn.Class, ActorContentBlock.Read(reader)))
+            RpcCodec calls = _raid.State.Replication.Calls(_raid.State.Objects(_mapped));
+            foreach ((NetField field, ActorFieldPayload payload) in calls.ReadFields(_raid.State.PawnClass, ActorContentBlock.Read(reader), RpcDirection.Server))
             {
-                if (name == FunctionNames.ServerForceSelfDeath)
+                if (field.Name == FunctionNames.ServerForceSelfDeath)
                 {
                     // The downed player held the give-up prompt: their character dies (a character that is not downed
                     // stays as it is).
                     _giveUpToCommit = true;
                 }
-                else
+                else if (!ReceiveAmbushCall(calls, field, payload))
                 {
-                    Count(name);
+                    Count(field.Name);
                 }
             }
         }

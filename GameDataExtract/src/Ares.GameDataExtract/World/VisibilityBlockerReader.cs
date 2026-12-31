@@ -1,12 +1,10 @@
 using System.Collections.Immutable;
 using Ares.Common.Maps;
-using Ares.GameDataExtract.Cells;
 using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Packages;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game;
 using Ares.Structs.Game.Collision;
-using Ares.Structs.Game.World;
 using NumericsVector3 = System.Numerics.Vector3;
 
 namespace Ares.GameDataExtract.World;
@@ -37,29 +35,24 @@ internal sealed class VisibilityBlockerReader
         _packages = packages;
     }
 
-    /// <summary>Reads the blockers of map package <paramref name="mapPackage"/>.</summary>
+    /// <summary>Reads the blockers of a map.</summary>
     /// <param name="packages">The game's packages.</param>
     /// <param name="gameBuildId">The game build the blockers are read from.</param>
-    /// <param name="mapPackage">The map package.</param>
-    /// <param name="cellPackages">The map's generated cell packages.</param>
-    /// <param name="dataLayers">The map's data layers; every layer a cell names must be one of them.</param>
-    /// <exception cref="InvalidDataException">The map, its cell list, a mesh's sockets or an instance transform does not decode.</exception>
-    public static VisibilityBlockerData Read(PackageCache packages, int gameBuildId, string mapPackage, IReadOnlyList<string> cellPackages,
-        IReadOnlyList<DataLayer> dataLayers)
+    /// <param name="levels">The map's levels.</param>
+    /// <exception cref="InvalidDataException">A mesh's sockets or an instance transform does not decode.</exception>
+    public static VisibilityBlockerData Read(PackageCache packages, int gameBuildId, MapLevels levels)
     {
-        CookedPackage level = packages.Load(mapPackage) ?? throw new InvalidDataException($"The map package {mapPackage} is not in the game archives");
-        IReadOnlyList<MapCell> cells = MapCellReader.ReadCells(level, [mapPackage, .. cellPackages], dataLayers);
-        ComponentReader components = new(packages);
+        ComponentReader components = new(packages, levels.Places);
         VisibilityBlockerReader reader = new(packages);
         int failures = 0;
-        foreach (MapCell cell in cells)
+        foreach (MapCell cell in levels.Cells)
         {
             CellComponents read = components.ReadCell(cell.PackageName);
             failures += read.Failures.Count;
             reader.Add(cell, read);
         }
 
-        return new VisibilityBlockerData(reader.Build(gameBuildId, mapPackage[(mapPackage.LastIndexOf('/') + 1)..]), failures);
+        return new VisibilityBlockerData(reader.Build(gameBuildId, levels.MapName), failures);
     }
 
     /// <summary>

@@ -248,13 +248,14 @@ public sealed class ArcFireControlTests
         long end = arcs.FireLog(arc).End;
         clock.Tick();
         arcs.Advance(clock.Time);
-        ArcFireMessage[] last = [.. arcs.FireLog(arc).Since(end)];
+        // The bullet it had fired before still hits.
+        ArcFireMessage[] last = [.. arcs.FireLog(arc).Since(end).Where(message => message is not ArcPlayerHitMessage)];
         Assert.Equal(3, last.Length);
         Assert.Equal([WaspRifle.States.Interrupted, WaspRifle.States.Idle], ((ArcCapabilityStatesMessage)last[0]).States.Select(state => state.State));
         Assert.Equal([CapabilityEventType.Reset, CapabilityEventType.Stop], last.Skip(1).Select(message => ((ArcCapabilityEventMessage)message).Event.Type));
         Assert.Equal(ArcTurretAim.None, arcs.TurretAim(arc));
         clock.Run(10);
-        Assert.Equal(end + 3, arcs.FireLog(arc).End);
+        Assert.Equal(3, arcs.FireLog(arc).Since(end).Count(message => message is not ArcPlayerHitMessage));
         Assert.Equal("death", Assert.Single(arcs.ShotEvents).Pattern.Interruption);
     }
 
@@ -450,6 +451,7 @@ public sealed class ArcFireControlTests
         ArcCapabilityEventMessage events => [new Entry(message.Time, events.Event.Type.ToString(), null)],
         ArcCapabilityStatesMessage states => states.States.Select(state => new Entry(message.Time, Name(state.State), null)),
         ArcActivationMessage activation => [new Entry(message.Time, "Activation", activation.Activation)],
+        ArcPlayerHitMessage => [],
         _ => (IEnumerable<Entry>)[new Entry(message.Time, "Bullet", null)],
     })];
 

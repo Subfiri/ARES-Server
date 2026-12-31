@@ -71,6 +71,11 @@ public sealed class PlayerHitTests
         }
 
         Assert.DoesNotContain(arcs.FireLog(arc).Since(0), message => message is ArcImpactMessage);
+        ArcPlayerHitMessage shown = arcs.FireLog(arc).Since(0).OfType<ArcPlayerHitMessage>().First();
+        ArcBulletHit first = pattern[0].Hit;
+        Assert.Equal((first.ArrivesAt, Target, first.Muzzle, first.Impact, first.Weapon.Ability.ProjectileClass),
+            (shown.Time, shown.Target, shown.Muzzle, shown.Impact.Point, shown.ProjectileClass));
+        Assert.True(shown.Impact.Direction.X > 0.9);
     }
 
     [Fact]

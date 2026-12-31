@@ -36,6 +36,20 @@ public sealed class PlayerQuestsTests
         Assert.Equal([2, 4], quests.OpenGoals());
     }
 
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void Getting_out_of_the_raid_counts_once(bool extracted, int times)
+    {
+        PlayerQuests quests = Accepted(new QuestGoal(1, QuestGoalKind.Atomic, new QuestAction(QuestActionTypes.Extract, 2, [], new Dictionary<string, string>()), [], 0, false, false, false));
+        Assert.Equal([1], quests.OpenGoals());
+
+        IReadOnlyList<QuestProgress> kept = quests.Finish(extracted);
+
+        Assert.Equal(times, kept.Sum(goal => goal.Amount));
+        Assert.Same(kept, quests.Finish(extracted: true));
+    }
+
     [Fact]
     public void A_goal_the_player_brought_done_is_closed_and_not_reported()
     {
@@ -179,9 +193,13 @@ public sealed class PlayerQuestsTests
         Assert.True(Read(QuestActionTypes.Interact, (Squad, Yes)).SquadCounts);
         Assert.False(Read(QuestActionTypes.Ping, (Squad, Yes)).SquadCounts);
 
-        // Damage has to be about ARCs, and a photo has names of its own for the place, the squad and the direction.
-        Assert.Equal(RaidGoalKind.Damage, Read(QuestActionTypes.Damage, ("EnemyTargetType", "1")).Kind);
-        Assert.Equal(RaidGoalKind.None, Read(QuestActionTypes.Damage, ("EnemyTargetType", "2")).Kind);
+        // Damage is about ARCs, raiders or both.
+        Assert.Equal([(false, false), (true, false), (false, true), (true, true)], Enumerable.Range(0, 4)
+            .Select(type => Read(QuestActionTypes.Damage, ("EnemyTargetType", $"{type}"))).Select(goal => (goal.ArcDamageCounts, goal.RaiderDamageCounts)));
+        Assert.Equal(RaidGoalKind.None, Read(QuestActionTypes.Damage).Kind);
+        Assert.Equal(RaidGoalKind.Damage, Read(QuestActionTypes.Damage, ("EnemyTargetType", "2")).Kind);
+
+        // A photo has names of its own for the place, the squad and the direction.
         RaidGoal photo = Read(QuestActionTypes.Photo, (Target, "7"), ("POIVolumeFilter", "5"), ("SquadMatePhotosCount", Yes), ("CameraMode", "2"));
         Assert.Equal((RaidGoalKind.Photo, 7, 5, true, PhotoDirection.Selfie), (photo.Kind, photo.Target, photo.Place, photo.SquadCounts, photo.PhotoDirection));
         Assert.Equal((false, PhotoDirection.Any), (Read(QuestActionTypes.Photo, (Squad, Yes)).SquadCounts, Read(QuestActionTypes.Photo).PhotoDirection));

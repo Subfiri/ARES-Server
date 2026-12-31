@@ -10,8 +10,11 @@ namespace Ares.Common.GameData;
 /// </summary>
 public sealed class MapData
 {
+    private readonly MapContent _content;
+
     internal MapData(MapContent content)
     {
+        _content = content;
         World = content.World;
         string levelScriptClass = World.LevelScriptClass;
         int dot = levelScriptClass.IndexOf('.', StringComparison.Ordinal);
@@ -19,6 +22,7 @@ public sealed class MapData
             : throw Malformed($"its level script class '{levelScriptClass}' is not an object path");
         GameMode = content.GameMode;
         StreamingCells = content.StreamingCells;
+        LevelCopies = content.LevelCopies;
         PlacedLevels = GameDataIndex.Unique(content.PlacedLevels.Select(level => (level.Package, level)), $"placed level of {WorldName}");
         CellLevels = content.CellLevels;
         DataLayers = content.DataLayers;
@@ -65,6 +69,7 @@ public sealed class MapData
         StormPoints = content.StormPoints;
         FrigatePoses = content.FrigatePoses;
         HiddenBunker = content.HiddenBunker;
+        Onboarding = content.Onboarding;
         PowerCircuits = content.PowerCircuits;
         PowerGenerators = content.PowerGenerators;
         PowerStations = content.PowerStations;
@@ -136,6 +141,15 @@ public sealed class MapData
         VisibilityBlockers = content.VisibilityBlockers ?? new MapVisibilityBlockers(GameBuild.GameDataBuildId, WorldName, [], [], []);
     }
 
+    /// <summary>The map with some of its tables changed, for raids that use only part of what the map has.</summary>
+    /// <param name="change">Gives the changed content.</param>
+    /// <returns>The changed map; this one stays as it is.</returns>
+    public MapData With(Func<MapContent, MapContent> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return new MapData(change(_content));
+    }
+
     /// <summary>The map's world name, for example <c>TheDam_02_P</c>.</summary>
     public string WorldName => World.WorldName;
 
@@ -155,6 +169,12 @@ public sealed class MapData
 
     /// <summary>The generated World Partition cell packages, in ordinal order.</summary>
     public ImmutableArray<string> StreamingCells { get; }
+
+    /// <summary>
+    /// The copies of levels the map gets for its player, in the order the client loads them; empty on a map with streaming
+    /// cells. What the other tables list from such a level is where this copy puts it.
+    /// </summary>
+    public ImmutableArray<LevelCopy> LevelCopies { get; }
 
     /// <summary>The levels the map places as a whole, by package: each client has one under a package name of its own. Empty on most maps.</summary>
     public IReadOnlyDictionary<string, PlacedLevel> PlacedLevels { get; }
@@ -304,6 +324,9 @@ public sealed class MapData
 
     /// <summary>The raider hatches: those the levels place, and the places the server spawns one at.</summary>
     public ImmutableArray<HatchPlacement> Hatches { get; }
+
+    /// <summary>What only the onboarding raid has; null on a raid map.</summary>
+    public OnboardingRaid? Onboarding { get; }
 
     /// <summary>The devices of the Hidden Bunker in rounds that open it; null on a map without one.</summary>
     public HiddenBunker? HiddenBunker { get; }

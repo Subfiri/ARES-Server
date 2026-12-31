@@ -104,7 +104,8 @@ public sealed partial class BackendRoutes
         Player(Post, IdentityPaths.PlatformProfiles, (request, player) =>
             IdentityService.PlatformProfiles(player.Profiles.Create(), request.Read<PlatformProfilesRequest>()).Response);
         Player(Get, IdentityPaths.ThirdPartyAccessToken, (_, player) => identity.ThirdPartyAccessToken(player.Account));
-        Player(Post, BootstrapPaths.Manifest, (request, player) => identity.Manifest(request.Read<ManifestRequest>(), player.Inventory.DefinitionHash(time.GetUtcNow())));
+        Player(Post, BootstrapPaths.Manifest, (request, player) =>
+            identity.Manifest(request.Read<ManifestRequest>(), player.Inventory.DefinitionHash(time.GetUtcNow()), player.Settings.HasFirstStart));
         Add(Post, BootstrapPaths.LatestBuild, request => IdentityService.LatestBuild(request.Read<LatestBuildRequest>()));
         Add(Get, EosEndpoints.DefaultSdkConfigurationPath, EosSdkConfigurationDefaults.Configuration);
         Add(Get, EosEndpoints.GameProductSdkConfigurationPath, EosSdkConfigurationDefaults.Configuration);
@@ -113,7 +114,11 @@ public sealed partial class BackendRoutes
             request.Authorization).Response);
 
         // Accounts.
-        Player(Post, AccountPaths.GetPersistentPlayerKeys, (_, player) => new PersistentPlayerKeysResponse(player.Settings.GetKeys()));
+        Player(Post, AccountPaths.GetPersistentPlayerKeys, async (_, player, token) =>
+        {
+            await player.Matchmaking.SettleOnboardingRaidAsync(token).ConfigureAwait(false);
+            return ServiceReply.Ok(new PersistentPlayerKeysResponse(player.Settings.GetKeys()));
+        });
         Player(Post, AccountPaths.SetPersistentPlayerKeys, (request, player, _) =>
         {
             (IReadOnlyList<PersistentPlayerKey>? updated, string? error) = player.Settings.SetKeys(request.Read<SetPersistentPlayerKeysRequest>().PersistentPlayerKeys);
@@ -183,7 +188,7 @@ public sealed partial class BackendRoutes
         Add(Get, ProgressionPaths.PcCafeList, _ => new PcCafeEventResponse([], [], new PcCafeAttendance(0, []),
             new PcCafeMission(0, []), time.GetUtcNow().ToUnixTimeSeconds(), StartAt: 0, EndAt: 0));
         AddQuests(log, time);
-        Player(Get, ProgressionPaths.Inventory, async (_, player, token) => ServiceReply.Ok(await player.Matchmaking.InventoryAsync(token).ConfigureAwait(false)));
+        Player(Get, ProgressionPaths.Inventory, async (_, player, token) => ServiceReply.Ok(await player.Matchmaking.InventoryAsync(time.GetUtcNow(), token).ConfigureAwait(false)));
         Player(Post, ProgressionPaths.BatchOperation, async (request, player, token) =>
         {
             LogUndecodedOperations(request, log);
@@ -229,12 +234,27 @@ public sealed partial class BackendRoutes
             LogRefusedSkillChange("refund", null, reply, log);
             return reply;
         });
-        Add(Get, ProgressionPaths.CodexEntries, new CodexEntriesResponse([]));
-        Add(Post, ProgressionPaths.Projects, new ProjectsResponse([]));
+        Player(Get, ProgressionPaths.CodexEntries, async (_, player, token) => ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).CodexEntries()));
+
+        // Every number the player has, whatever scopes the request names, and every raid that is kept, in one page.
+        Player(Post, ProgressionPaths.PlayerStats, async (_, player, token) => ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).PlayerStats()));
+        Player(Get, ProgressionPaths.RoundStats, async (_, player, token) =>
+            ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).RoundStats(time.GetUtcNow())));
+        AddProjects(log, time);
         Player(Get, ProgressionPaths.Levels, (_, player) => new LevelsResponse(player.Inventory.Levels));
         Add(Post, ProgressionPaths.ReconcileStore, new StoreReconcileResponse(Changeset.Empty, []), TimeSpan.FromSeconds(2));
-        Add(Post, ProgressionPaths.ReconcileBattlePass, new BattlePassReconcileResponse(Changeset.Empty, []), TimeSpan.FromSeconds(2));
-        Add(Post, ProgressionPaths.AutoClaimBattlePass, new BattlePassReconcileResponse(Changeset.Empty, []), TimeSpan.FromSeconds(2));
+        // The points of a raid's feats go into the pass with the first of these, and their rewards come with the second, which the menu shows them from.
+        Player(Get, ProgressionPaths.BattlePasses, async (_, player, token) =>
+            ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).RewardPasses(time.GetUtcNow())));
+        Player(Post, ProgressionPaths.ReconcileBattlePass, async (_, player, token) =>
+            ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).FillRewardPass(time.GetUtcNow())), TimeSpan.FromSeconds(2));
+        Player(Post, ProgressionPaths.AutoClaimBattlePass, async (_, player, token) =>
+            ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).ClaimRewardPass(time.GetUtcNow())), TimeSpan.FromSeconds(2));
+        Player(Post, ProgressionPaths.SetActiveBattlePass, async (request, player, token) =>
+        {
+            SetActiveBattlePassRequest chosen = request.Read<SetActiveBattlePassRequest>();
+            return (await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).ChooseRewardPass(chosen.BattlePassId, time.GetUtcNow());
+        });
         Player(Post, ProgressionPaths.AutoClaimLevels, (_, player) => new AutoClaimLevelsResponse(Changeset.Empty, player.Inventory.Levels), TimeSpan.FromSeconds(2));
 
         // Platform services.
@@ -244,7 +264,7 @@ public sealed partial class BackendRoutes
         Add(Get, PlatformPaths.IsRestricted, new RestrictionsResponse([]));
         Add(Get, PlatformPaths.VideoEncryptionKeys, new VideoEncryptionKeysResponse(new UnknownVideoEncryptionKeys()));
         Player(Get, PlatformPaths.GameSettings, (_, player) => player.Inventory.Catalog.GameSettings);
-        Player(Post, PlatformPaths.Localizations, (request, player) => player.Inventory.Catalog.QuestLocalization(request.Read<LocalizationRequest>().Locale));
+        Player(Post, PlatformPaths.Localizations, (request, player) => player.Inventory.Catalog.Localization(request.Read<LocalizationRequest>().Locale));
 
         // Accepted with an empty object; their reply formats are not decoded yet.
         foreach ((string method, string path) in s_emptyReplies)
@@ -273,10 +293,8 @@ public sealed partial class BackendRoutes
         (Get, PlatformPaths.Quilkin),
         (Get, ProgressionPaths.Expeditions),
         (Get, ProgressionPaths.ExpeditionsCatchUp),
-        (Get, ProgressionPaths.QuestRerollCost),
         (Get, ProgressionPaths.Compensations),
         (Post, SocialPaths.InboxMessages),
-        (Get, ProgressionPaths.BattlePasses),
         (Get, ProgressionPaths.MasteryObjectives),
         (Get, ProgressionPaths.League),
         (Post, ProgressionPaths.Ranks),
@@ -284,7 +302,6 @@ public sealed partial class BackendRoutes
         (Get, ProgressionPaths.Bonuses),
         (Get, ProgressionPaths.CommunityEvent),
         (Post, PlatformPaths.Announcements),
-        (Post, ProgressionPaths.PlayerStats),
         (Get, ProgressionPaths.MicrosoftStoreAccessToken),
         (Post, PlatformPaths.DistributionPlatformAchievements),
         (Post, PlatformPaths.Tweakables),

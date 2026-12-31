@@ -3,6 +3,7 @@ using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Properties;
 using Ares.GameDataExtract.Scripts;
+using Ares.Structs.Core.Assets;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Collision;
 using Ares.Structs.Game.World;
@@ -26,6 +27,13 @@ internal sealed class ExtractionReader
 
     private static readonly Dictionary<string, ExtractionPointClass> s_classes =
         ExtractionClasses.All.ToDictionary(type => type.Blueprint.Class, StringComparer.Ordinal);
+
+    // Who listens for players entering or leaving the zone, which a placed one may have of its own.
+    private static readonly int[] s_zoneListeners =
+    [
+        BoxComponentMembers.ScenePart - PrimitiveComponentMembers.BeginOverlapBeforeScenePart,
+        BoxComponentMembers.ScenePart - PrimitiveComponentMembers.EndOverlapBeforeScenePart,
+    ];
 
     private static readonly HashSet<string> s_packages = [.. ExtractionClasses.All.Select(type => type.Package)];
 
@@ -81,6 +89,18 @@ internal sealed class ExtractionReader
             [.. _points.OrderBy(point => point.Cell, StringComparer.Ordinal).ThenBy(point => point.Actor, StringComparer.Ordinal)]);
     }
 
+    /// <summary>The root component of the placed extraction point <paramref name="placed"/>: what its zone trigger is attached to.</summary>
+    /// <exception cref="InvalidDataException">The zone trigger is attached to nothing of the extraction point, or to something that is scaled.</exception>
+    public static ExportRef Root(SceneResolver scenes, ExportRef placed)
+    {
+        CookedPackage map = placed.Package;
+        int parent = scenes.Scene(map, Component(map, placed.Export, ExtractionMembers.ExtractionZoneTrigger)).Parent ?? 0;
+        return parent > 0 && parent <= map.Exports.Count && map.Exports[parent - 1] is { } root
+            && root.Outer == PackageObjectIndex.FromExport(placed.Export.Index) && scenes.Scene(map, root).Scale is null
+            ? new ExportRef(map, root)
+            : throw new InvalidDataException("the zone trigger is attached to no root component");
+    }
+
     private static ZenExport Component(CookedPackage map, ZenExport actor, string name) =>
         map.Child(actor.Index, name) ?? throw new InvalidDataException($"no {name}");
 
@@ -113,20 +133,13 @@ internal sealed class ExtractionReader
         }
 
         ZenExport zone = Component(map, placed.Export, ExtractionMembers.ExtractionZoneTrigger);
-        int parent = _scenes.Scene(map, zone).Parent ?? 0;
-        if (UnversionedHeader.Read(map.Data, CookedPackage.StartOf(zone)).Members is not [{ Index: BoxComponentMembers.ScenePart + SceneComponentMembers.AttachParent, IsNonZero: true }]
-            || parent <= 0 || parent > map.Exports.Count)
+        if (UnversionedHeader.Read(map.Data, CookedPackage.StartOf(zone)).Members.Where(member => !s_zoneListeners.Contains(member.Index)).ToArray()
+            is not [{ Index: BoxComponentMembers.ScenePart + SceneComponentMembers.AttachParent, IsNonZero: true }])
         {
-            throw new InvalidDataException("the zone trigger sets more than its attach parent, or no export");
+            throw new InvalidDataException("the zone trigger sets more than its attach parent");
         }
 
-        ZenExport root = map.Exports[parent - 1];
-        if (root.Outer != PackageObjectIndex.FromExport(placed.Export.Index) || _scenes.Scene(map, root).Scale is not null)
-        {
-            throw new InvalidDataException($"unexpected root component {root.Name}");
-        }
-
-        (Vector3D location, Rotator rotation) = PlacedRoot.Read(_scenes, new ExportRef(map, root));
+        (Vector3D location, Rotator rotation) = PlacedRoot.Read(_scenes, Root(_scenes, placed));
         ExportRef asset = _sources.Asset(placed, ExtractionMembers.ExtractionDataAsset);
         PropertyBag texts = _sources.Members(asset, ExtractionMembers.TitleText, ExtractionMembers.DescriptiveText, ExtractionMembers.DialogueTag);
         return new ExtractionPointPlacement(
@@ -135,8 +148,8 @@ internal sealed class ExtractionReader
             placed.Export.Name,
             asset.Package.Name,
             TableKey(texts, ExtractionMembers.TitleText, asset),
-            TableKey(texts, ExtractionMembers.DescriptiveText, asset),
-            MapRuleSources.Tag(texts.Get<PropertyBag>(ExtractionMembers.DialogueTag)),
+            texts.Contains(ExtractionMembers.DescriptiveText) ? TableKey(texts, ExtractionMembers.DescriptiveText, asset) : string.Empty,
+            texts.Contains(ExtractionMembers.DialogueTag) ? MapRuleSources.Tag(texts.Get<PropertyBag>(ExtractionMembers.DialogueTag)) : string.Empty,
             location,
             rotation)
         {
@@ -148,15 +161,19 @@ internal sealed class ExtractionReader
 
     /// <summary>
     /// Whether a placed button keeps the settings and the place its Blueprint gives it: it stores its attach parent (the
-    /// first scene member after its script chain), and nothing else of its script classes or of its transform.
+    /// first scene member after its script chain), and nothing else of its script classes, who listens to it aside, or of its
+    /// transform.
     /// </summary>
     private bool KeepsItsTemplate(ExportRef button)
     {
         (_, string scriptClass) = _sources.ScriptClassOf(button.Package, button.Export.Class, button.Path);
         int scenePart = _sources.Layouts.ReflectedChain(scriptClass, out string? native).Count;
+        StructSchema schema = _sources.SchemaFor(button);
+        int[] listeners = [.. ExtractionMembers.ButtonListeners.Select(name => SchemaPrefix.IndexOf(schema, name))];
         return native == SceneComponentClass
-            && UnversionedHeader.Read(button.Package.Data, CookedPackage.StartOf(button.Export)).Members is [{ IsNonZero: true } parent, ..] members
+            && UnversionedHeader.Read(button.Package.Data, CookedPackage.StartOf(button.Export)).Members
+                .Where(member => !listeners.Contains(member.Index)).ToArray() is [{ IsNonZero: true } parent, .. { } others]
             && parent.Index == scenePart + SceneComponentMembers.AttachParent
-            && members.Skip(1).All(member => member.Index > scenePart + SceneComponentMembers.AbsoluteScale);
+            && others.All(member => member.Index > scenePart + SceneComponentMembers.AbsoluteScale);
     }
 }

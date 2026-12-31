@@ -10,7 +10,7 @@ namespace Ares.Structs.Game.Enemies;
 /// </summary>
 public static class SurveyorArc
 {
-    /// <summary>The frame part, which holds the Surveyor's life and is searched on its wreck.</summary>
+    /// <summary>The frame part, which holds the Surveyor's life and is searched on its wreck like its armor.</summary>
     public const int FramePartId = 13;
 
     /// <summary>The axis the ball rolls around, whose <see cref="ArcPartFacing"/> tells where the Surveyor faces.</summary>
@@ -40,6 +40,9 @@ public static class SurveyorArc
     // The first part of its outer armor and of the armor below it: three parts on its left, then three on its right.
     private const int FirstOuterArmor = 1;
     private const int FirstInnerArmor = 7;
+
+    // Both layers of its armor, each part of which is searched on its own, on the wreck or where it fell.
+    private static readonly int[] s_armorParts = [.. Enumerable.Range(FirstOuterArmor, 12)];
 
     // Sine and cosine of half a third of a turn.
     private const double Sin60 = 0.866025;
@@ -73,6 +76,8 @@ public static class SurveyorArc
         TurretAimKind = 0,
         GroundAgent = GroundAgents.Small,
         SearchedPart = (Arcs.FramePartKind, FramePartId),
+        OtherSearchedParts = s_armorParts,
+        OtherSearchedKinds = s_armorParts.ToDictionary(part => part, _ => "Armor"),
         Pieces = [.. Armor(FirstOuterArmor, new Vector3D(0.2, 30.2, -42.5), 32), .. Armor(FirstInnerArmor, new Vector3D(0.2, 28.8, -40.6), 30)],
         Animations = new ArcAnimationSet(AnimationsSlot, AnimationCount, [new ArcAlertnessAnimation(AlertedAnimation, ArcAiState.Alert, ArcAiState.Idle)])
         {

@@ -406,7 +406,7 @@ public sealed class MultiplayerTests
 
             if (released is null && frame > thrown && thrower is { SnapHook: { Busy: false, Target: not null } })
             {
-                released = frame + 15;
+                released = frame + 10;
             }
 
             ulong flags = frame + 1 == thrown ? Throw : frame + 1 < thrown || frame + 1 >= released ? Allowed : 0;

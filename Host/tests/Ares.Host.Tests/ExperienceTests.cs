@@ -164,7 +164,7 @@ public sealed class ExperienceTests : IDisposable
         Assert.Empty(Raids(fresh with { RaidsPlayed = null }));
         Assert.Equal(1, Assert.Single(Raids(fresh with { RaidsPlayed = 1, Experience = 500 })));
         Assert.Equal(4, Assert.Single(Raids(fresh with { RaidsPlayed = null, Experience = 500 })));
-        Assert.Equal(7, _catalog.Levels.States(500, 7)[0].CurrentXp);
+        Assert.Equal(7, _catalog.Levels.States(500, 7, 0)[0].CurrentXp);
         return;
 
         long[] Raids(PlayerInventory inventory) =>

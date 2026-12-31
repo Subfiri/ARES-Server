@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Ares.Raid.World.Onboarding;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Game.Characters;
@@ -31,14 +32,16 @@ internal sealed class JourneyReport
 
     private readonly long _player;
     private readonly Dictionary<long, UniqueNetId> _ids;
+    private readonly string _gameMode;
     private readonly string _location;
     private readonly ImmutableArray<JourneySurvivor> _survivors;
     private readonly ImmutableArray<(string List, object Entry)> _entries;
 
-    private JourneyReport(long player, Dictionary<long, UniqueNetId> ids, string location, PlayerJourney journey, IReadOnlyList<long> squad)
+    private JourneyReport(long player, Dictionary<long, UniqueNetId> ids, string gameMode, string location, PlayerJourney journey, IReadOnlyList<long> squad)
     {
         _player = player;
         _ids = ids;
+        _gameMode = gameMode;
         _location = location;
         _survivors = [.. journey.Survivors];
         _entries =
@@ -95,7 +98,8 @@ internal sealed class JourneyReport
             }
         }
 
-        return new JourneyReport(player.Id, ids, raid.GameData.Map.GameMode.LocationTag, player.Journey, [.. player.Party.Where(id => id != player.Id)]);
+        return new JourneyReport(player.Id, ids, OnboardingMap.GameModeTag(raid.GameData.Map), raid.GameData.Map.GameMode.LocationTag, player.Journey,
+            [.. player.Party.Where(id => id != player.Id)]);
     }
 
     /// <summary>The parameters of the call that brings a part.</summary>
@@ -113,7 +117,7 @@ internal sealed class JourneyReport
             [PropertyNames.LocalPlayerId] = Id(_player),
             [PropertyNames.SessionInfo] = new Dictionary<string, object?>
             {
-                [PropertyNames.GameModeIdentifier] = new GameplayTag(RaidProtocol.GameModeTag),
+                [PropertyNames.GameModeIdentifier] = new GameplayTag(_gameMode),
                 [PropertyNames.LocationIdentifier] = new GameplayTag(_location),
             },
             [PropertyNames.ExtractionInfo] = (object?[])[.. _survivors.Select(survivor => new Dictionary<string, object?>

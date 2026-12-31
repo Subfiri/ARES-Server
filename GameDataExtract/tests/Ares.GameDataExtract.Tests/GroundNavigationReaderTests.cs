@@ -263,7 +263,8 @@ public sealed class GroundNavigationReaderTests
     private static MapGroundNavigation Read(byte[] actor, string[] agents, byte[]? inMap = null)
     {
         Dictionary<string, CookedPackage> packages = new() { [MapPackage] = Level(MapPackage, inMap), [CellPackage] = Level(CellPackage, actor) };
-        return GroundNavigationReader.Read(new PackageCache(packages.GetValueOrDefault, _ => null), 1, MapPackage, [CellPackage], agents);
+        MapLevels levels = new(packages[MapPackage], [CellPackage], [], [], [new MapCell(MapPackage, []), new MapCell(CellPackage, [])]);
+        return GroundNavigationReader.Read(new PackageCache(packages.GetValueOrDefault, _ => null), 1, levels, agents);
     }
 
     private static CookedPackage Level(string path, byte[]? actor)

@@ -50,12 +50,20 @@ public sealed partial class InventoryStore
             SetItemParents[] parentMoves = [.. operations.OfType<SetItemParents>()];
             HashSet<string> movedIds = [.. parentMoves.Select(operation => operation.ItemInstanceId)];
             HashSet<string> predictedParents = [.. parentMoves.SelectMany(operation => operation.ParentInstanceIds)];
-            // Moves into or out of the workshop place stations, those of the customization branches equip cosmetics; the others
+            // Moves into or out of the workshop or the Outpost place stations and furniture, those of the customization branches equip cosmetics; the others
             // place owned item stacks.
             CosmeticBranches cosmetics = _projection.Cosmetics;
             ItemSkinBranches itemSkins = _projection.ItemSkins;
             WorkshopBranch workshop = _projection.Workshop;
-            ILookup<bool, SetItemParents> stationMoves = parentMoves.ToLookup(move => workshop.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && workshop.Contains(move.ParentInstanceIds[0])));
+            OutpostBranch outpost = _projection.Outpost;
+            string scrappy = InventoryProjection.ScrappyInstanceId(_userId);
+            ILookup<bool, SetItemParents> stationMoves = parentMoves.ToLookup(move => AtHome(move.ItemInstanceId) || move.ParentInstanceIds is [var parent] && AtHome(parent));
+            // Only what stands at home can be put away.
+            if (stationMoves[_state.Outpost is null].Concat(stationMoves[false]).Any(move => move.ParentInstanceIds.Count == 0))
+            {
+                return ServiceReply.Error(400, "invalid_inventory_move");
+            }
+
             ILookup<bool, SetItemParents> skinMoves = stationMoves[false].ToLookup(move => itemSkins.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && itemSkins.Contains(move.ParentInstanceIds[0])));
             ILookup<bool, SetItemParents> cosmeticMoves = skinMoves[false].ToLookup(move => cosmetics.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && cosmetics.Contains(move.ParentInstanceIds[0])));
             SetItemParents[] equips = [.. cosmeticMoves[true]];
@@ -101,12 +109,24 @@ public sealed partial class InventoryStore
                 bool arranged = false;
                 if (stationMoves[true].Any())
                 {
-                    if (applied.Inventory.Workshop is not { } room || workshop.Move(room, stationMoves[true], out arranged) is not { } arrangement)
+                    if (applied.Inventory.Outpost is { } home)
+                    {
+                        if (outpost.Move(home, [.. stationMoves[true]], Fittings(applied.Inventory)) is not { } furnished)
+                        {
+                            return ServiceReply.Error(400, "invalid_inventory_move");
+                        }
+
+                        arranged = !furnished.Places.ToHashSet().SetEquals(home.Places);
+                        applied = applied with { Inventory = applied.Inventory with { Outpost = furnished } };
+                    }
+                    else if (applied.Inventory.Workshop is not { } room || workshop.Move(room, stationMoves[true], out arranged) is not { } arrangement)
                     {
                         return ServiceReply.Error(400, "invalid_inventory_move");
                     }
-
-                    applied = applied with { Inventory = applied.Inventory with { Workshop = arrangement } };
+                    else
+                    {
+                        applied = applied with { Inventory = applied.Inventory with { Workshop = arrangement } };
+                    }
                 }
 
                 string augmentSlot = _projection.Snapshot.Items.Single(item => item.GameAssetId == Catalog.AugmentContentSlotAssetId).InstanceId;
@@ -164,6 +184,20 @@ public sealed partial class InventoryStore
                     deleted),
                 Offers = ChangedTransactions(saved, _state),
             }));
+
+            bool AtHome(string id) => workshop.Contains(id) || outpost.Contains(id) || _state.Outpost is not null && id == scrappy;
+
+            // The stations and Scrappy as the Outpost can hold them.
+            Dictionary<string, long> Fittings(PlayerInventory inventory)
+            {
+                Dictionary<string, long> fittings = (inventory.Workshop?.Stations ?? []).ToDictionary(station => WorkshopBranch.StationInstanceId(Catalog.Workshop, _userId, station.AssetId), station => station.AssetId);
+                if (inventory.Scrappy is { } owned)
+                {
+                    fittings.Add(scrappy, owned.Level);
+                }
+
+                return fittings;
+            }
         }
     }
 
@@ -188,20 +222,28 @@ public sealed partial class InventoryStore
             request.RequestId);
     }
 
-    /// <summary>The operation batch that buys a workshop station and places it in the slot the player clicked.</summary>
+    /// <summary>The operation batch that buys a workshop station, a skin, or a room or furniture of the Outpost into the slot the player chose.</summary>
     public InventoryOperationsRequest BuildOperations(AcceptBuildOfferRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        AcceptOffer purchase = new(request.OfferId, 1, Payment(request.OfferId, 1, request.ItemsToConsume), []);
+        AcceptOffer purchase = new(request.OfferId, 1, Payment(request.OfferId, 1, request.ItemsToConsume), []) { SlotInstanceId = request.SlotInstanceId };
         return new InventoryOperationsRequest(BuiltStation(request.OfferId) is { } station && request.SlotInstanceId is { Length: > 0 } slot
             ? [purchase, new SetItemParents(station, [slot])] : [purchase], null);
     }
 
-    /// <summary>Turns the reply to <see cref="BuildOperations"/> into the station call's reply.</summary>
+    /// <summary>Turns the reply to <see cref="BuildOperations"/> into that call's reply.</summary>
     public ServiceReply BuildReply(ServiceReply reply, long offerId)
     {
         ArgumentNullException.ThrowIfNull(reply);
-        return reply.Body is InventoryOperationsResponse { Changeset: var changes } ? ServiceReply.Ok(new AcceptBuildOfferResponse(changes, BuiltStation(offerId) ?? "")) : reply;
+        if (reply.Body is not InventoryOperationsResponse { Changeset: var changes })
+        {
+            return reply;
+        }
+
+        long? skin = Catalog.Offer(offerId) is { } offer ? Catalog.SkinOf(offer) : null;
+        string? built = skin is not null ? changes.Items.Created.FirstOrDefault(item => item.GameAssetId == skin)?.InstanceId
+            : BuiltStation(offerId) ?? changes.Items.Created.FirstOrDefault(item => Catalog.Outpost.IsPiece(item.GameAssetId))?.InstanceId;
+        return ServiceReply.Ok(new AcceptBuildOfferResponse(changes, built ?? ""));
     }
 
     // The instance id of the station an offer gives, or null when it gives none.
