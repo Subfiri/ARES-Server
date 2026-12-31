@@ -136,6 +136,10 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
         }
         catch (AllocationUnavailableException)
         {
+            if (_ticket is null && inventory.ReservedTicketId is not null)
+            {
+                return ServiceReply.Error(503, "session_allocation_unavailable");
+            }
         }
 
         if (_assignmentExpired)

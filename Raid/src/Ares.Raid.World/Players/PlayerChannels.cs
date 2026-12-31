@@ -89,6 +89,9 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
     private int? _gadgetAbilityId;
     private string? _namedGadgetAbility;
     private ulong _namedGadgetAbilityGuid;
+    private ulong _nextGadgetAbilityGuid = FirstGadgetAbilityGuid;
+    private readonly Dictionary<string, ulong> _namedGadgetAbilities = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ulong> _namedGadgetPackages = new(StringComparer.Ordinal);
     private ReliableKey? _gadgetAbilityNaming;
     private double _pawnSpawnedAt;
     private bool _spawnInEffectRemoved;
@@ -467,7 +470,10 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
 
             foreach (PlacedTrap placed in _member.Weapons.TakePlacedTraps())
             {
-                _raid.PutDown(_member, placed, now);
+                if (canAct)
+                {
+                    _raid.PutDown(_member, placed, now);
+                }
             }
 
             foreach (PlacedBarricade placed in _member.Weapons.TakePlacedBarricades())
@@ -500,6 +506,11 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
                 {
                     _raid.ThrowGrenade(_member, thrown, _input.View(thrown.Frame), now);
                 }
+            }
+
+            if (_member.Weapons.TakeRemoteDetonate() && canAct)
+            {
+                _ = _raid.RemoteDetonateTriggerNades(_member.Id, now);
             }
 
             _member.Healing.Advance(latest - 1);
@@ -875,27 +886,45 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
 
         if (_namedGadgetAbility != abilityPath)
         {
-            AbilityGrant grant = WorldState.EffectClass(abilityPath);
-            IReadOnlyCollection<ObjectExport> existing = _raid.Imports.Exports.Records.Values as IReadOnlyCollection<ObjectExport>
-                ?? [.. _raid.Imports.Exports.Records.Values];
-            StaticObjectExport? package = existing.OfType<StaticObjectExport>()
-                .FirstOrDefault(record => record.OuterGuid == 0 && record.Path == grant.Package);
-            List<StaticObjectExport> records = [];
-            ulong nextGuid = FirstGadgetAbilityGuid;
-            if (package is null)
+            if (_namedGadgetAbilities.TryGetValue(abilityPath, out ulong cachedGuid))
             {
-                uint packageChecksum = _raid.State.Replication.Catalog.Class(ClassPaths.Package).Checksum;
-                package = new StaticObjectExport(nextGuid, 0, grant.Package, packageChecksum, false);
-                nextGuid += 2;
+                _namedGadgetAbility = abilityPath;
+                _namedGadgetAbilityGuid = cachedGuid;
             }
+            else
+            {
+                AbilityGrant grant = WorldState.EffectClass(abilityPath);
+                IReadOnlyCollection<ObjectExport> existing = _raid.Imports.Exports.Records.Values as IReadOnlyCollection<ObjectExport>
+                    ?? [.. _raid.Imports.Exports.Records.Values];
+                StaticObjectExport? package = existing.OfType<StaticObjectExport>()
+                    .FirstOrDefault(record => record.OuterGuid == 0 && record.Path == grant.Package);
+                List<StaticObjectExport> records = [];
+                if (package is null)
+                {
+                    uint packageChecksum = _raid.State.Replication.Catalog.Class(ClassPaths.Package).Checksum;
+                    ulong packageGuid = _namedGadgetPackages.TryGetValue(grant.Package, out ulong existingPackageGuid)
+                        ? existingPackageGuid
+                        : _nextGadgetAbilityGuid;
+                    if (packageGuid == _nextGadgetAbilityGuid)
+                    {
+                        _nextGadgetAbilityGuid += 2;
+                        _namedGadgetPackages[grant.Package] = packageGuid;
+                    }
 
-            records.Add(package);
-            StaticObjectExport classDefault = new(nextGuid, package.Guid, $"Default__{grant.ClassName}", grant.ExportChecksum, false);
-            records.Add(classDefault);
-            _gadgetAbilityNaming = sender.Queue(Bunches.Exports(new ObjectExports(records), [classDefault.Guid]));
-            _namedGadgetAbility = abilityPath;
-            _namedGadgetAbilityGuid = classDefault.Guid;
-            return;
+                    package = new StaticObjectExport(packageGuid, 0, grant.Package, packageChecksum, false);
+                }
+
+                records.Add(package);
+                ulong classDefaultGuid = _nextGadgetAbilityGuid;
+                _nextGadgetAbilityGuid += 2;
+                StaticObjectExport classDefault = new(classDefaultGuid, package.Guid, $"Default__{grant.ClassName}", grant.ExportChecksum, false);
+                records.Add(classDefault);
+                _gadgetAbilityNaming = sender.Queue(Bunches.Exports(new ObjectExports(records), [classDefault.Guid]));
+                _namedGadgetAbility = abilityPath;
+                _namedGadgetAbilityGuid = classDefault.Guid;
+                _namedGadgetAbilities[abilityPath] = classDefault.Guid;
+                return;
+            }
         }
 
         if (_gadgetAbilityNaming is { } pending && sender.Pending(pending))
@@ -917,33 +946,25 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
     // standing or no such player is in range.
     private RaidPlayer? DefibTarget(HealingItemDefinition item)
     {
-        if (_member.Vitals.Status != PlayerStateStatus.Alive)
+        if (_member.Vitals.Status != PlayerStateStatus.Alive || _member.Motion?.Motion.Position is not { } a)
         {
             return null;
         }
 
-        Vector3D? from = _member.Motion?.Motion.Position;
         double reach = item.UseDistance + InteractionMovementParameters.DistanceLeeway;
         RaidPlayer? nearest = null;
         double bestDistance = double.PositiveInfinity;
         foreach (RaidPlayer other in _raid.Players)
         {
-            if (other.Id == _member.Id || other.Vitals is not { IsDbno: true, Knockout: null })
+            if (other.Id == _member.Id || other.Left || other.Departed || other.Vanished
+                || other.Vitals is not { IsDbno: true, Knockout: null }
+                || other.Motion?.Motion.Position is not { } b)
             {
                 continue;
             }
 
-            double distance = 0;
-            if (from is { } a && other.Motion?.Motion.Position is { } b)
-            {
-                distance = Math.Sqrt(((a.X - b.X) * (a.X - b.X)) + ((a.Y - b.Y) * (a.Y - b.Y)) + ((a.Z - b.Z) * (a.Z - b.Z)));
-                if (distance > reach)
-                {
-                    continue;
-                }
-            }
-
-            if (distance >= bestDistance)
+            double distance = Math.Sqrt(((a.X - b.X) * (a.X - b.X)) + ((a.Y - b.Y) * (a.Y - b.Y)) + ((a.Z - b.Z) * (a.Z - b.Z)));
+            if (distance > reach || distance >= bestDistance)
             {
                 continue;
             }

@@ -70,6 +70,9 @@ public sealed record GameDataContent
     /// <summary><see cref="GameTables.Barricades"/>, empty when the table is missing: no barricade can be put up then.</summary>
     public ImmutableArray<BarricadeDefinition> Barricades { get; init; } = [];
 
+    /// <summary><see cref="GameTables.DoorBlockers"/>, empty when the table is missing: no door blocker can be put up then.</summary>
+    public ImmutableArray<DoorBlockerDefinition> DoorBlockers { get; init; } = [];
+
     /// <summary><see cref="GameTables.DeployableZiplines"/>, empty when the table is missing: no zipline can be put up then.</summary>
     public ImmutableArray<DeployableZiplineDefinition> DeployableZiplines { get; init; } = [];
 

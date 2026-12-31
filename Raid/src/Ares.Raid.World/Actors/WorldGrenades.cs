@@ -71,6 +71,14 @@ public sealed class RaidGrenade(
     internal bool DetonateOnImpact { get; init; }
 
     internal bool DetonateNearFoes { get; init; }
+
+    internal bool StickOnImpact { get; init; }
+
+    internal bool Stuck { get; set; }
+
+    internal bool IsRemote { get; init; }
+
+    internal double? RemoteDetonateAt { get; set; }
 }
 
 /// <summary>
@@ -146,14 +154,25 @@ public sealed class WorldGrenades(
 
     /// <summary>Whether a throwable definition is a supported homing cluster rocket throwable (Seeker Grenade / Wolfpack).</summary>
     /// <param name="definition">Extracted definition.</param>
-    /// <returns>True when it is non-remote, has positive launch speed, a cluster spec with positive count and search radius, and an impact or timed trigger.</returns>
+    /// <returns>True when it is non-remote, has positive launch speed, a cluster spec with positive count and search radius, and an impact, timed, or manual trigger.</returns>
     public static bool IsHomingCluster(ThrowableDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         return !definition.RemoteTrigger
             && definition.MaxLaunchVelocity > 0
             && definition.Cluster is { Count: > 0, SearchRadius: > 0 }
-            && definition is { TriggerType: "Impact" } or { TriggerType: "Start", FuseSeconds: > 0 };
+            && definition is { TriggerType: "Impact" } or { TriggerType: "Start" or "Manual", FuseSeconds: > 0 };
+    }
+
+    /// <summary>Whether a throwable definition is a supported non-remote sticky timed blast grenade (e.g. Snap Blast).</summary>
+    /// <param name="definition">Extracted definition.</param>
+    /// <returns>True when it is non-remote, has no trigger type, positive launch speed, and blast damage.</returns>
+    public static bool IsStickyTimed(ThrowableDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        return !definition.RemoteTrigger
+            && definition.TriggerType is null
+            && definition is { MaxLaunchVelocity: > 0, Blast.Damage: not null };
     }
 
     /// <summary>Whether a throwable definition is a supported light stick (glowstick).</summary>
@@ -202,9 +221,9 @@ public sealed class WorldGrenades(
 
     /// <summary>Whether a throwable definition can be thrown and detonated by <see cref="WorldGrenades"/>.</summary>
     /// <param name="definition">Extracted definition.</param>
-    /// <returns>True for standard timed blast and impact throwables, homing cluster throwables, glowsticks, the <see cref="Showstopper"/>, and throwable rubber ducks.</returns>
+    /// <returns>True for standard timed blast, sticky timed blast, impact throwables, homing cluster throwables, glowsticks, the <see cref="Showstopper"/>, and throwable rubber ducks.</returns>
     public static bool IsSupported(ThrowableDefinition definition) =>
-        IsStandardTimed(definition) || IsImpact(definition) || IsHomingCluster(definition) || IsShowstopper(definition) || IsGlowstick(definition) || IsRubberDuck(definition);
+        IsStandardTimed(definition) || IsStickyTimed(definition) || IsImpact(definition) || IsHomingCluster(definition) || IsShowstopper(definition) || IsGlowstick(definition) || IsRubberDuck(definition);
 
     /// <summary>
     /// How far from the raider's hand a throwable starts (<c>UThrowableItem.GetThrowableOffset_Shared</c>): ahead along the
@@ -279,6 +298,7 @@ public sealed class WorldGrenades(
         bool impact = IsImpact(definition)
             || (IsHomingCluster(definition) && string.Equals(definition.TriggerType, "Impact", StringComparison.Ordinal));
         bool glowstick = IsGlowstick(definition);
+        bool sticky = IsStickyTimed(definition);
         double fuseSeconds = impact || glowstick || rubberDuck ? double.PositiveInfinity : definition.FuseSeconds is > 0 ? definition.FuseSeconds.Value : DefaultFuseSeconds;
         RaidGrenade grenade = new(_all.Count, owner, definition, now, fuseSeconds, origin, rotation, velocity)
         {
@@ -286,9 +306,74 @@ public sealed class WorldGrenades(
             Radius = radius,
             DetonateOnImpact = impact,
             DetonateNearFoes = IsShowstopper(definition),
+            StickOnImpact = sticky,
         };
         _all.Add(grenade);
         return grenade;
+    }
+
+    /// <summary>
+    /// Throws a remote-triggered sticky grenade (Trigger 'Nade) with ballistic flight and surface sticking so it replicates
+    /// through <see cref="GrenadeBunches"/> until detonated by <see cref="RemoteDetonateOwner"/>.
+    /// </summary>
+    public RaidGrenade ThrowRemote(RoundShooter owner, ThrowableDefinition definition, Vector3D origin, Vector3D direction, double radius, double now, double chargeFactor = 1, Vector3D takenAlong = default)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        if (!definition.RemoteTrigger || definition.MaxLaunchVelocity <= 0)
+        {
+            throw new ArgumentException($"{definition.TechnicalName} is not a remote-triggered throwable.", nameof(definition));
+        }
+
+        if (!double.IsFinite(chargeFactor) || chargeFactor < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(chargeFactor), chargeFactor, "Charge factor must be finite and non-negative.");
+        }
+
+        if (!double.IsFinite(now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(now), now, "World time must be finite.");
+        }
+
+        double length = Math.Sqrt((direction.X * direction.X) + (direction.Y * direction.Y) + (direction.Z * direction.Z));
+        Vector3D unit = length > 1e-6
+            ? new Vector3D(direction.X / length, direction.Y / length, direction.Z / length)
+            : new Vector3D(1, 0, 0);
+        double speed = definition.MaxLaunchVelocity * chargeFactor;
+        Vector3D velocity = new((unit.X * speed) + takenAlong.X, (unit.Y * speed) + takenAlong.Y, (unit.Z * speed) + UpwardVelocity + takenAlong.Z);
+        Rotator rotation = new(0, Math.Atan2(unit.Y, unit.X) * (180.0 / Math.PI), 0);
+
+        RaidGrenade grenade = new(_all.Count, owner, definition, now, double.PositiveInfinity, origin, rotation, velocity)
+        {
+            Ball = new BouncingBall(origin, velocity, radius, collision, Damping),
+            Radius = radius,
+            StickOnImpact = true,
+            IsRemote = true,
+        };
+        _all.Add(grenade);
+        return grenade;
+    }
+
+    /// <summary>Starts the remote detonation countdown on all live remote grenades owned by <paramref name="ownerId"/>.</summary>
+    /// <returns>The number of armed remote grenades triggered.</returns>
+    public int RemoteDetonateOwner(long ownerId, double now, double delaySeconds)
+    {
+        if (!double.IsFinite(now) || !double.IsFinite(delaySeconds) || delaySeconds < 0)
+        {
+            return 0;
+        }
+
+        int count = 0;
+        foreach (RaidGrenade grenade in _all)
+        {
+            if (grenade is { IsRemote: true, Detonated: false, Expired: false, RemoteDetonateAt: null }
+                && grenade.Owner.Id == ownerId)
+            {
+                grenade.RemoteDetonateAt = now + delaySeconds;
+                count++;
+            }
+        }
+
+        return count;
     }
 
     /// <summary>What a surface that a ball grips does to it: the point that touches stops sliding, which turns speed into spin or back.</summary>
@@ -356,16 +441,16 @@ public sealed class WorldGrenades(
         {
             bool impacted = false;
             Vector3D? bodyHitAt = null;
-            if (grenade.Ball is { } ball)
+            if (grenade.Ball is { } ball && !grenade.Stuck)
             {
                 int target = BouncingBall.Steps(Math.Max(0, now - grenade.ThrownAt));
                 while (grenade.Stepped < target)
                 {
                     Vector3D from = ball.Location;
                     grenade.Spin = Slowed(grenade.Spin);
-                    impacted = ball.Step(normal =>
+                    bool hitSurface = ball.Step(normal =>
                     {
-                        if (grenade.DetonateOnImpact)
+                        if (grenade.DetonateOnImpact || grenade.StickOnImpact)
                         {
                             return null;
                         }
@@ -374,6 +459,15 @@ public sealed class WorldGrenades(
                         return velocity;
                     });
                     grenade.Stepped++;
+                    if (hitSurface && grenade.StickOnImpact)
+                    {
+                        grenade.Stuck = true;
+                        grenade.Velocity = default;
+                        grenade.Ball = null;
+                        break;
+                    }
+
+                    impacted = hitSurface;
                     if (grenade.DetonateOnImpact && bodyHit?.Invoke(from, ball.Location, grenade.Radius, grenade.Owner) is { } hitAt)
                     {
                         bodyHitAt = hitAt;
@@ -389,10 +483,11 @@ public sealed class WorldGrenades(
                 }
 
                 grenade.Location = bodyHitAt ?? ball.Location;
-                grenade.Velocity = ball.Velocity;
+                grenade.Velocity = grenade.Stuck ? default : ball.Velocity;
             }
 
-            if (!impacted && now - grenade.ThrownAt < grenade.FuseSeconds)
+            bool remoteReady = grenade.RemoteDetonateAt is { } detonateAt && now >= detonateAt;
+            if (!impacted && !remoteReady && now - grenade.ThrownAt < grenade.FuseSeconds)
             {
                 if (grenade.DetonateOnImpact && now - grenade.ThrownAt >= MaxFlightSeconds)
                 {

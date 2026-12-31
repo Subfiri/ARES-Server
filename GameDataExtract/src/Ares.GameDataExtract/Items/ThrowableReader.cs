@@ -101,7 +101,8 @@ internal sealed class ThrowableReader(ItemSources sources, ItemClasses classes)
 
     private (string? TriggerType, double? FuseSeconds) Trigger(ExportRef actor)
     {
-        PropertyBag[] steps = [.. _blueprints.ScriptMembers(ArcBlueprints.ClassDefault(actor)).Get<object[]>(TriggersMember, []).Cast<PropertyBag>()];
+        PropertyBag cdo = _blueprints.ScriptMembers(ArcBlueprints.ClassDefault(actor));
+        PropertyBag[] steps = [.. cdo.Get<object[]>(TriggersMember, []).Cast<PropertyBag>()];
         string? bestType = null;
         double? bestDelay = null;
         foreach (PropertyBag step in steps)
@@ -117,6 +118,14 @@ internal sealed class ThrowableReader(ItemSources sources, ItemClasses classes)
             {
                 bestType = type;
             }
+        }
+
+        if (bestType is null && bestDelay is null
+            && cdo.Contains("TotalTimeUntilDetonation")
+            && cdo.Get<object?>("TotalTimeUntilDetonation") is { } rawFuse
+            && Convert.ToDouble(rawFuse, null) is > 0 and var shrapnelFuse)
+        {
+            return ("Start", shrapnelFuse);
         }
 
         return (bestType, bestDelay);
@@ -140,22 +149,37 @@ internal sealed class ThrowableReader(ItemSources sources, ItemClasses classes)
     private JumpMineBlast? Blast(ExportRef actor)
     {
         const string Script = "UDamageWorldItemComponent";
-        if (Template(actor, "DamageWorldItemComponent") is not { } component)
+        if (Template(actor, "DamageWorldItemComponent") is { } component)
         {
-            return null;
+            PropertyBag values = _blueprints.ScriptMembers(component);
+            if (values.Get<string>(ActivationMember) == NoTrigger || Class(component, TargetType) is not { } area)
+            {
+                return null;
+            }
+
+            return new JumpMineBlast(
+                _explosions.Area(area),
+                sources.Flag(values, Script, "bServer_CanDamageInstigator", false),
+                [.. Classes(component, Effect).Concat(Classes(component, MoreEffects)).Select(effect => effect.Path)],
+                Class(component, OwnDamage) is { } given ? Damage(given) : null);
         }
 
-        PropertyBag values = _blueprints.ScriptMembers(component);
-        if (values.Get<string>(ActivationMember) == NoTrigger || Class(component, TargetType) is not { } area)
+        // AShrapnelGrenadeWorldItem stores its detonation target area and damage directly on the actor CDO.
+        ExportRef cdoRef = ArcBlueprints.ClassDefault(actor);
+        PropertyBag cdo = _blueprints.ScriptMembers(cdoRef);
+        if (Class(cdoRef, "TargetType") is { } shrapnelArea
+            && cdo.Contains("DamageToActors")
+            && cdo.Get<object?>("DamageToActors") is { } rawDamage
+            && Convert.ToDouble(rawDamage, null) is > 0 and var shrapnelDamage)
         {
-            return null;
+            return new JumpMineBlast(
+                _explosions.Area(shrapnelArea),
+                true,
+                [],
+                new ArcAttackDamage(ArcDamageType.Explosive, shrapnelDamage));
         }
 
-        return new JumpMineBlast(
-            _explosions.Area(area),
-            sources.Flag(values, Script, "bServer_CanDamageInstigator", false),
-            [.. Classes(component, Effect).Concat(Classes(component, MoreEffects)).Select(effect => effect.Path)],
-            Class(component, OwnDamage) is { } given ? Damage(given) : null);
+        return null;
     }
 
     private ArcAttackDamage? Damage(ExportRef given)

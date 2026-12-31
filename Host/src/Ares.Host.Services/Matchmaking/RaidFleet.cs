@@ -377,20 +377,22 @@ public sealed class RaidFleet(IRaidStarter starter, int capacity, int players, T
             .Where(item => item.MatchId is not null && !item.Full && item.Queue == queue))
         {
             Allocation? allocation;
+            bool unavailable = false;
             try
             {
                 allocation = await slot.Server.Allocator.ReserveAsync(request, cancellationToken).ConfigureAwait(false);
             }
             catch (AllocationUnavailableException)
             {
+                unavailable = true;
                 allocation = null;
             }
 
             if (allocation?.MatchId != slot.MatchId)
             {
-                // Only close the slot permanently if a solo ticket was rejected (window closed or raid stopped taking
-                // players). A larger squad rejection shouldn't block smaller backfills.
-                if (request.PartyMemberIds.Count == 1)
+                // Only close the slot permanently if a solo ticket was actually rejected (window closed or raid stopped taking
+                // players), never on a transient network/HTTP outage. A larger squad rejection shouldn't block smaller backfills.
+                if (!unavailable && request.PartyMemberIds.Count == 1)
                 {
                     slot.Full = true;
                 }

@@ -405,15 +405,29 @@ public sealed partial class RaidWeapons
         use.TakenAt = use.NodeEnd;
     }
 
+    private bool _remoteDetonateRequested;
+
+    /// <summary>Returns whether a remote detonation input was pressed for a Trigger 'Nade since the last call.</summary>
+    public bool TakeRemoteDetonate()
+    {
+        if (!_remoteDetonateRequested)
+        {
+            return false;
+        }
+
+        _remoteDetonateRequested = false;
+        return true;
+    }
+
     /// <summary>
     /// A press of the secondary control cancels the throw of a throwable that is held ready, which stays in hand
     /// (<c>UThrowableItem.BeginUseSecondary</c>). It comes after the primary control: a release on the same frame has thrown it already,
     /// and a press on the same frame is cancelled at once. A new primary press readies it again without a wait. With nothing held ready
-    /// the press is taken as well, but does nothing.
+    /// for a remote-triggered throwable, the secondary press triggers remote detonation.
     /// </summary>
     private void CancelThrow(WeaponInput input, uint frame, HandState hand, MoodInput mood)
     {
-        if (!_buffer.Secondary || UseInHand(hand) is not { Throwable: not null } || !ItemUpdates(frame, hand) || !input.AllowSecondary
+        if (!_buffer.Secondary || UseInHand(hand) is not { Throwable: { } throwable } || !ItemUpdates(frame, hand) || !input.AllowSecondary
             || mood.AimBlocked || mood.ItemUseBlocked)
         {
             return;
@@ -423,6 +437,12 @@ public sealed partial class RaidWeapons
         if (_using is { } node && node.Uses[^1] is { End: null } running)
         {
             End(node, running, frame, ItemEndUseReason.Cancelled, timed: false);
+            return;
+        }
+
+        if (throwable.RemoteTrigger)
+        {
+            _remoteDetonateRequested = true;
         }
     }
 

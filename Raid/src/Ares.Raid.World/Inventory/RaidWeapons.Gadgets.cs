@@ -122,7 +122,14 @@ public sealed partial class RaidWeapons
         }
 
         // bUseDynamicActivationCost means the item computes its own cost; it does not make activation free.
-        return !ChargesUpfront(gadget) || _hookPower.Power >= gadget.ActivationCost;
+        if (!ChargesUpfront(gadget))
+        {
+            return true;
+        }
+
+        return gadget.DrainPerSecond > 0
+            ? _hookPower.Power > gadget.ActivationCost
+            : _hookPower.Power >= gadget.ActivationCost;
     }
 
     private void StartGadget(ItemNode node, ushort asset, GadgetDefinition gadget, uint frame)
@@ -185,7 +192,7 @@ public sealed partial class RaidWeapons
 
     // Nothing drains until ActivationDelay has passed since the use started, whatever bUseActivationDelay says.
     private static bool DelayPassed(uint frame, uint startedAt, GadgetDefinition gadget) =>
-        gadget.ActivationDelaySeconds <= 0 || frame - startedAt >= SimulationUnits.Frames(gadget.ActivationDelaySeconds);
+        gadget.ActivationDelaySeconds <= 0 || (frame >= startedAt && frame - startedAt >= SimulationUnits.Frames(gadget.ActivationDelaySeconds));
 
     /// <summary>One gadget's run, from the frame its use started to the frame its ability ends.</summary>
     private sealed record GadgetRun(Guid Item, ushort Asset, GadgetDefinition Definition, uint StartedAtFrame, NodeUse Use, bool CostCharged);

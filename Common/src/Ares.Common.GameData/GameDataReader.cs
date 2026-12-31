@@ -54,6 +54,7 @@ internal static class GameDataReader
         Cameras = directory.Contains(GameTables.Cameras) ? directory.ReadTable(GameTables.Cameras, s_json.CameraItemDefinition) : [],
         JumpMines = directory.Contains(GameTables.JumpMines) ? directory.ReadTable(GameTables.JumpMines, s_json.JumpMineDefinition) : [],
         Barricades = directory.Contains(GameTables.Barricades) ? directory.ReadTable(GameTables.Barricades, s_json.BarricadeDefinition) : [],
+        DoorBlockers = directory.Contains(GameTables.DoorBlockers) ? directory.ReadTable(GameTables.DoorBlockers, s_json.DoorBlockerDefinition) : [],
         DeployableZiplines = directory.Contains(GameTables.DeployableZiplines) ? directory.ReadTable(GameTables.DeployableZiplines, s_json.DeployableZiplineDefinition) : [],
         DeployableTraps = directory.Contains(GameTables.DeployableTraps) ? directory.ReadTable(GameTables.DeployableTraps, s_json.DeployableTrapDefinition) : [],
         Throwables = directory.Contains(GameTables.Throwables) ? directory.ReadTable(GameTables.Throwables, s_json.ThrowableDefinition) : [],

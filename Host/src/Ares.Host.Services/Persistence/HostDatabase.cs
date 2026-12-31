@@ -233,10 +233,16 @@ public sealed partial class HostDatabase : IDisposable
         IReadOnlyList<SkillRank> skills = record.TryGetValue("skills", out BsonValue? ranks) ? Decode<ReservedSkills>(ranks, InventoryStore.SerializationOptions).Ranks : [];
         IReadOnlyList<long> unlocks = record.TryGetValue("recipeUnlocks", out BsonValue? recipes) ? [.. recipes.AsBsonArray.Select(recipe => recipe.AsInt64)] : [];
         ReservedQuests quests = record.TryGetValue("quests", out BsonValue? accepted) ? Decode<ReservedQuests>(accepted, InventoryStore.SerializationOptions) : new ReservedQuests([], []);
+        IReadOnlyDictionary<long, long> equippedItemSkins = record.TryGetValue("equippedItemSkins", out BsonValue? skins) && skins.IsBsonDocument
+            ? skins.AsBsonDocument.Elements.ToDictionary(
+                element => long.Parse(element.Name, CultureInfo.InvariantCulture),
+                element => element.Value.AsInt64)
+            : new Dictionary<long, long>();
         return InventorySnapshots.Loadout(InventoryProjection.Create(catalog, userId, inventory).Snapshot, skills, unlocks) with
         {
             Quests = quests.Accepted,
             QuestItemsInStash = quests.ItemsInStash,
+            EquippedItemSkins = equippedItemSkins,
         };
     }
 

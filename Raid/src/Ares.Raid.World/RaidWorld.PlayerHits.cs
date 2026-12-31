@@ -132,7 +132,7 @@ public sealed partial class RaidWorld
     // Marks a player when hit by a firearm with Tracker Rounds (TaggingTime > 0) and queues Client_AddTag on the shooter's TaggingComponent.
     private void MarkTagged(RaidPlayer victim, long shooterId, FiredShot shot, BulletHit hit)
     {
-        if (Ceasefire || shot.Stats.TaggingSeconds <= 0)
+        if (Ceasefire || shot.Stats.TaggingSeconds <= 0 || !CanHurt(shooterId, victim))
         {
             return;
         }

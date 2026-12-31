@@ -75,7 +75,9 @@ public sealed class HomingClusterGrenadeTests
         Assert.False(WorldGrenades.IsHomingCluster(seeker with { Cluster = seeker.Cluster! with { Count = 0 } }));
         Assert.False(WorldGrenades.IsHomingCluster(seeker with { Cluster = seeker.Cluster! with { SearchRadius = 0 } }));
         Assert.False(WorldGrenades.IsHomingCluster(wolfpack with { FuseSeconds = null }));
-        Assert.False(WorldGrenades.IsHomingCluster(wolfpack with { TriggerType = "Manual" }));
+        Assert.True(WorldGrenades.IsHomingCluster(wolfpack with { TriggerType = "Manual" }));
+        Assert.False(WorldGrenades.IsHomingCluster(wolfpack with { TriggerType = "Manual", FuseSeconds = null }));
+        Assert.False(WorldGrenades.IsHomingCluster(wolfpack with { TriggerType = "End" }));
     }
 
     [Fact]
