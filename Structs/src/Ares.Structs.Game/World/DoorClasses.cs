@@ -182,11 +182,50 @@ public static class DoorUnlockEvent
     /// <summary>The event a Blueprint overrides (<c>ADoorBase.LockStateChanged_Server</c>).</summary>
     public const string LockStateChanged = "LockStateChanged_Server";
 
+    /// <summary>
+    /// The event of the unlock button (<see cref="DoorClasses.UnlockInteractionComponent"/>) a Blueprint binds one of its
+    /// functions to (<see cref="ComponentDelegateBindings"/>): someone unlocked the door with it.
+    /// </summary>
+    public const string Unlocked = "OnInteractionEndedSuccessfully_Server";
+
     /// <summary><c>ADoorBase.Open</c>.</summary>
     public const string Open = "Open";
 
     /// <summary>Turns a button on or off (<c>UInteractionComponent.SetEnabled_Server</c>); its first argument says which.</summary>
     public const string SetEnabled = "SetEnabled_Server";
+
+    /// <summary>Object path of the engine's wait: what follows it in a Blueprint runs some seconds later.</summary>
+    public const string Delay = "/Script/Engine.KismetSystemLibrary:Delay";
+}
+
+/// <summary>The functions a Blueprint binds to events of its components (<c>UComponentDelegateBinding</c>, an object of the Blueprint's class).</summary>
+public static class ComponentDelegateBindings
+{
+    /// <summary>Script path of the class.</summary>
+    public const string ClassPath = "/Script/Engine.ComponentDelegateBinding";
+
+    /// <summary>The bindings (an array of <c>FBlueprintComponentDelegateBinding</c>).</summary>
+    public const string Bindings = "ComponentDelegateBindings";
+
+    /// <summary>Name of the component.</summary>
+    public const string Component = "ComponentPropertyName";
+
+    /// <summary>Name of the component's event.</summary>
+    public const string Event = "DelegatePropertyName";
+
+    /// <summary>Name of the Blueprint's function.</summary>
+    public const string Function = "FunctionNameToBind";
+
+    /// <summary>The class's members.</summary>
+    public static StructSchema Schema { get; } = new("ComponentDelegateBinding",
+    [
+        new PropertyField(Bindings, PropertyType.ArrayOf(PropertyType.StructOf(new StructSchema("BlueprintComponentDelegateBinding",
+        [
+            new PropertyField(Component, PropertyType.Name),
+            new PropertyField(Event, PropertyType.Name),
+            new PropertyField(Function, PropertyType.Name),
+        ])))),
+    ]);
 }
 
 /// <summary>The members the entrance of the Hidden Bunker is read from (<c>ADoorEventBunker</c> and its Blueprint).</summary>

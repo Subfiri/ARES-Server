@@ -358,6 +358,9 @@ public sealed class PingTests
         int field = table.Field(FunctionNames.ServerDetachPing).Index;
         maker.ComponentCall(ControllerChannel, maker.Player.Controller, PingRequest.ComponentName, ActorContentBlock.OfFields(table.Count, new ActorFieldPayload(field, [0xff], 3)));
         Assert.Equal(1, maker.Channels.IgnoredCalls[$"ping:{FunctionNames.ServerDetachPing}:undecoded"]);
+        string undecoded = Assert.Single(maker.Channels.UndecodedPings);
+        Assert.StartsWith(FunctionNames.ServerDetachPing, undecoded, StringComparison.Ordinal);
+        Assert.EndsWith(" 3b 07", undecoded, StringComparison.Ordinal);
 
         Ask(maker, At(new Vector3D(1e300, 0, 0)));
         Assert.Equal(1, maker.Channels.IgnoredCalls[$"ping:{FunctionNames.ServerSetNewPing}:nowhere"]);

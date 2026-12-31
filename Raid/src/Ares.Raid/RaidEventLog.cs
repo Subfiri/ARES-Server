@@ -54,6 +54,12 @@ internal sealed class RaidEventLog(JsonEventLog log, Func<RaidWorld?> currentRai
             });
         }
 
+        // The levels the onboarding raid's client was told to load, and whether it finds the objects in them.
+        foreach (string entry in raid.LevelCopyEvents.Take())
+        {
+            log.Write("raid_level_copies", entry);
+        }
+
         // Photos, with what they showed of what quests ask for.
         foreach (string entry in raid.Photos.Take())
         {

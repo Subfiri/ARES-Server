@@ -1,14 +1,16 @@
 using System.Collections.Immutable;
 using Ares.GameDataExtract.Blueprints;
+using Ares.GameDataExtract.Items;
 using Ares.GameDataExtract.Packages;
+using Ares.GameDataExtract.Properties;
 using Ares.Structs.Game.World;
 
 namespace Ares.GameDataExtract.World;
 
 /// <summary>
 /// Reads what a door Blueprint does when the door is unlocked: its event (<see cref="DoorUnlockEvent.LockStateChanged"/>)
-/// starts the Blueprint's event graph at one place, and the statements from there are followed as long as nothing decides
-/// between them.
+/// and each function it binds to its unlock button (<see cref="DoorUnlockEvent.Unlocked"/>) start the Blueprint's event
+/// graph at one place, and the statements from there are followed, past a wait too, as long as nothing decides between them.
 /// </summary>
 /// <param name="packages">The game's packages.</param>
 internal sealed class DoorUnlockEventReader(PackageCache packages)
@@ -16,16 +18,22 @@ internal sealed class DoorUnlockEventReader(PackageCache packages)
     private const int MaxClassDepth = 32;
     private const int MaxStatements = 64;
 
+    private static readonly PackageObjectIndex s_bindings = PackageObjectIndex.FromScriptPath(ComponentDelegateBindings.ClassPath);
+
     /// <summary>Whether a door of the Blueprint class <paramref name="blueprint"/> opens by itself once it is unlocked and then has no open/close buttons any more.</summary>
-    /// <exception cref="InvalidDataException">The event or its graph does not decode.</exception>
+    /// <exception cref="InvalidDataException">The event, a function bound to the unlock button or their graph does not decode.</exception>
     public bool OpensForGood(ExportRef blueprint)
     {
         ExportRef? type = blueprint;
+        bool overridden = false;
         for (int depth = 0; depth < MaxClassDepth && type is { } current; depth++)
         {
-            if (current.Package.Child(current.Export.Index, DoorUnlockEvent.LockStateChanged) is { } found)
+            // The event of a class replaces that of the one it derives from; what that one binds to the button still runs.
+            ZenExport? changed = overridden ? null : current.Package.Child(current.Export.Index, DoorUnlockEvent.LockStateChanged);
+            overridden |= changed is not null;
+            if (BoundToUnlock(current).Prepend(changed).OfType<ZenExport>().Any(function => OpensForGood(Statements(new ExportRef(current.Package, function)))))
             {
-                return OpensForGood(Statements(new ExportRef(current.Package, found)));
+                return true;
             }
 
             type = packages.Resolve(current.Package, current.Export.Super);
@@ -50,7 +58,22 @@ internal sealed class DoorUnlockEventReader(PackageCache packages)
             && variable == button && IsCall(call, DoorUnlockEvent.SetEnabled) && call.Operands is [{ Token: ScriptToken.False }, ..];
     }
 
-    /// <summary>What the event <paramref name="function"/> runs in the event graph, up to the first statement that decides something.</summary>
+    // The functions a Blueprint class itself binds to its unlock button, for when someone unlocked the door.
+    private static IEnumerable<ZenExport> BoundToUnlock(ExportRef type)
+    {
+        CookedPackage package = type.Package;
+        return
+            from export in package.ChildrenOf(type.Export.Index)
+            where export.Class == s_bindings
+            from binding in PropertyReader.ReadExport(package, export, ComponentDelegateBindings.Schema, ItemSources.ExportTrailer)
+                .Get<object[]>(ComponentDelegateBindings.Bindings, []).Cast<PropertyBag>()
+            where binding.Get<string>(ComponentDelegateBindings.Component) == DoorClasses.UnlockInteractionComponent
+                && binding.Get<string>(ComponentDelegateBindings.Event) == DoorUnlockEvent.Unlocked
+            let function = binding.Get<string>(ComponentDelegateBindings.Function)
+            select package.Child(type.Export.Index, function) ?? throw new InvalidDataException($"{type.Path} has no function {function}");
+    }
+
+    /// <summary>What the event <paramref name="function"/> runs in the event graph, up to the first statement that decides something, and what follows its waits.</summary>
     private ImmutableArray<ScriptExpression> Statements(ExportRef function)
     {
         (int Graph, int Entry) call = BlueprintFunction.Read(function)
@@ -62,6 +85,7 @@ internal sealed class DoorUnlockEventReader(PackageCache packages)
         ImmutableArray<ScriptExpression> script = BlueprintFunction.Read(graph);
         ImmutableArray<ScriptExpression>.Builder run = ImmutableArray.CreateBuilder<ScriptExpression>();
         int at = call.Entry;
+        int? afterWait = null;
         for (int count = 0; count < MaxStatements; count++)
         {
             int index = script.Select(statement => statement.Offset).ToList().IndexOf(at);
@@ -78,14 +102,30 @@ internal sealed class DoorUnlockEventReader(PackageCache packages)
                     continue;
                 case ScriptToken.Return or ScriptToken.EndOfScript or ScriptToken.JumpIfNot or ScriptToken.ComputedJump
                     or ScriptToken.PushExecutionFlow or ScriptToken.PopExecutionFlow or ScriptToken.PopExecutionFlowIfNot:
-                    return run.ToImmutable();
+                    if (afterWait is not { } next)
+                    {
+                        return run.ToImmutable();
+                    }
+
+                    (at, afterWait) = (next, null);
+                    break;
                 default:
                     run.Add(statement);
+                    afterWait = AfterWait(graph.Package, statement) ?? afterWait;
                     at = script[index + 1].Offset;
                     break;
             }
         }
 
         throw new InvalidDataException($"{graph.Path}: the statements from {call.Entry} do not end");
+    }
+
+    // Where the graph goes on after the wait a statement starts: Delay(this, seconds, (where, …)).
+    private int? AfterWait(CookedPackage package, ScriptExpression statement)
+    {
+        return statement is { Token: ScriptToken.CallMath, Value: ScriptReference function, Operands: [_, _, { Token: ScriptToken.StructConstant, Operands: [{ Token: ScriptToken.SkipOffsetConstant, Value: int next }, ..] }] }
+            && package.IsImportReference(function.Value) && packages.ScriptPath(package.Header.Imports[-function.Value - 1]) == DoorUnlockEvent.Delay
+            ? next
+            : null;
     }
 }

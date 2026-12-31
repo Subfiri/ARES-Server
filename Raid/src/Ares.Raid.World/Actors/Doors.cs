@@ -331,6 +331,9 @@ public sealed class DoorStates
     // The doors of a data layer the raid does not use: no client has them.
     private readonly HashSet<int> _absent = [];
 
+    // The doors that were taken out of the raid.
+    private readonly HashSet<int> _removed = [];
+
     // The entrances of the Hidden Bunker by their main door.
     private readonly Dictionary<int, BunkerDoors> _entrances;
 
@@ -372,10 +375,30 @@ public sealed class DoorStates
     /// <summary>Whether anyone is in the way of a closing door (<see cref="DoorPlacement.StopsClosing"/>); without it nobody is.</summary>
     public Predicate<DoorStop> InTheWay { get; init; } = _ => false;
 
-    /// <summary>Whether a door is in this raid: the map always has it, or its data layer is active.</summary>
+    /// <summary>Whether a door is in this raid: the map always has it, or its data layer is active, and nothing took it out.</summary>
     /// <param name="index">Door index.</param>
     /// <returns>True when it is.</returns>
-    public bool Present(int index) => !_absent.Contains(index);
+    public bool Present(int index) => !_absent.Contains(index) && !_removed.Contains(index);
+
+    /// <summary>Whether a door was taken out of the raid (<see cref="Remove"/>).</summary>
+    /// <param name="index">Door index.</param>
+    /// <returns>True once it was.</returns>
+    public bool Removed(int index) => _removed.Contains(index);
+
+    /// <summary>Takes a door out of the raid for good, with its leaves, its frame and its barricade.</summary>
+    /// <param name="index">Door index.</param>
+    public void Remove(int index)
+    {
+        if (!_removed.Add(index))
+        {
+            return;
+        }
+
+        CancelBreach(index);
+        CancelHold(index);
+        _swings.RemoveAll(swing => swing.Door == index);
+        _gone.AddRange([(index, DoorPartKind.Barricade), (index, DoorPartKind.ClosedLeaf), (index, DoorPartKind.OpenLeaf), (index, DoorPartKind.Breakable)]);
+    }
 
     /// <summary>A door's state, its revision and when its animation, or its time open when it closes by itself, ends (null when idle).</summary>
     /// <param name="index">Door index.</param>

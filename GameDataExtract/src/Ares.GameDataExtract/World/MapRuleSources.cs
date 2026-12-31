@@ -43,6 +43,7 @@ internal sealed class MapRuleSources
             [InteractQuestMembers.EventName] = InteractQuestMembers.Event,
             [ActorComponentMembers.EmbarkNativeName] = ActorComponentMembers.EmbarkSchema,
             [ActorComponentMembers.NativeName] = ActorComponentMembers.Schema,
+            [PlacedPickupClasses.StackName] = PlacedPickupClasses.Stack,
         };
         ScriptTypeSchemas schemas = layouts.Schemas(natives);
         _classes = new ClassSchemas(packages, path => path switch
@@ -52,6 +53,7 @@ internal sealed class MapRuleSources
             ClassPaths.Actor => ActorMembers.Schema(ClassPaths.Actor, 0),
             FrigateMembers.SpawnComponentClass => FrigateMembers.SpawnComponent,
             SkyMembers.CloudsClass => SkyMembers.CloudsSchema,
+            StructPaths.GameplayAbilitySpecHandle => OnboardingClasses.AbilityHandle,
             _ => schemas.ForPath(path),
         });
         _defaults = new ObjectDefaults(packages, _classes.ForObject);

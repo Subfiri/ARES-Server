@@ -13,13 +13,13 @@ public sealed record PlayerQuestLine(QuestDefinition Quest, string? State, bool 
 
 public sealed partial class InventoryStore
 {
-    /// <summary>The player's quests (<c>GET /v1/pioneer/quests</c>).</summary>
+    /// <summary>The player's quests, feats, milestones and quests of projects (<c>GET /v1/pioneer/quests</c>).</summary>
     public QuestsResponse QuestsResponse()
     {
         lock (_lock)
         {
             Refresh();
-            return new QuestsResponse(Catalog.QuestBook.Project(_userId, ShownQuests()));
+            return new QuestsResponse([.. Catalog.QuestBook.Project(_userId, ShownQuests()), .. Catalog.FeatBook.Project(_userId, _state.Feats), .. Catalog.ProjectBook.Quests(_userId, _state.Projects)]);
         }
     }
 
@@ -116,8 +116,15 @@ public sealed partial class InventoryStore
     {
         string etag = ItemETag(checked(_state.Revision + 1));
         long updatedAt = now.ToUnixTimeMilliseconds();
-        return _rules.GiveQuestReward(_state, quest.Description.AcceptRewardPackage, etag, updatedAt) is { } given
-            ? SaveQuest(given, quest, new PlayerQuestState(quest.Id, QuestStatuses.Accepted, [], etag, updatedAt)) : ServiceReply.Error(400, "stash_full");
+        if (_rules.GiveQuestReward(_state, quest.Description.AcceptRewardPackage, etag, updatedAt) is not { } given)
+        {
+            return ServiceReply.Error(400, "stash_full");
+        }
+
+        // One that completes itself and has no goal raids can count is done at once: no raid would ever complete it.
+        PlayerQuestState accepted = new(quest.Id, QuestStatuses.Accepted, [], etag, updatedAt);
+        PlayerInventory begun = _rules.FinishDoneQuest(given with { Quests = [.. given.Quests, accepted] }, quest, etag, updatedAt);
+        return SaveQuest(begun, quest, begun.Quests.First(state => state.QuestId == quest.Id));
     }
 
     // The reward goes into the stash after the handed in items left it, so their room counts.
@@ -178,15 +185,17 @@ public sealed partial class InventoryStore
         return goal => _rules.QuestAmount(inventory, quest.Goals[goal], counted);
     }
 
-    // What the player takes into a raid of their quests, and how many of the items those want lie in the stash.
-    private PlayerLoadout WithQuests(PlayerLoadout loadout)
+    // What the player takes into a raid of their quests, feats and projects, how many of the items those want they keep at home, in the stash and
+    // the wallet, and what they have yet to find for the Codex.
+    private PlayerLoadout WithGoals(PlayerLoadout loadout)
     {
-        IReadOnlySet<long> wanted = Catalog.QuestBook.WantedItems(_state.Quests);
+        HashSet<long> wanted = [.. Catalog.QuestBook.WantedItems(_state.Quests), .. Catalog.FeatBook.WantedItems(_state.Feats)];
         return loadout with
         {
-            Quests = Catalog.QuestBook.Accepted(_state.Quests),
-            QuestItemsInStash = [.. _state.Stash.Items.GroupBy(item => Catalog.AssetId(item.Type)).Where(group => wanted.Contains(group.Key))
+            Quests = [.. Catalog.QuestBook.Accepted(_state.Quests), .. Catalog.FeatBook.Accepted(_state.Feats), .. Catalog.ProjectBook.Accepted(_state.Projects)],
+            QuestItemsInStash = [.. _state.Stash.Items.Concat(_state.Wallet).GroupBy(item => Catalog.AssetId(item.Type)).Where(group => wanted.Contains(group.Key))
                 .Select(group => new ItemAssetAmount(group.Key, group.Sum(item => item.Quantity)))],
+            LockedCodexTexts = Catalog.CodexBook.ToFind(UnlockedCodex(_state)),
         };
     }
 }

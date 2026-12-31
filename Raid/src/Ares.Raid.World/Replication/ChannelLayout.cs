@@ -60,9 +60,9 @@ public sealed class ChannelLayout
     // that lie about for some seconds, which three such ARCs fill.
     private const int MissileChannels = 32;
 
-    // Channels the burning ground of dead ARCs shares; each patch holds one for about five seconds, so a group of them dying
-    // together fits.
-    private const int FirePatchChannels = 8;
+    // Channels the burning ground of dead ARCs and raiders shares; each patch holds one for about five to ten seconds, so a group of
+    // them dying together and a fight with fire grenades fit.
+    private const int FirePatchChannels = 16;
 
     // Channels the smoke trails of arriving ARCs share; each holds one for about six seconds, so a few groups dropping in
     // together fit.
@@ -83,7 +83,7 @@ public sealed class ChannelLayout
     // Channels the mines from buried loot share; few come up near each other.
     private const int BuriedMineChannels = 16;
 
-    // Channels the clouds of gas share; each holds one for about ten seconds, so a field of mines bursting together fits.
+    // Channels the clouds of gas and smoke share; each holds one for about ten to twenty seconds, so a field of mines bursting together fits.
     private const int GasCloudChannels = 16;
 
     // Channels for the Emperor Beacons, for their drops and for what lands those: one each for every beacon a raid takes. A drop
@@ -134,12 +134,13 @@ public sealed class ChannelLayout
     /// <param name="cloudHoles">Number of holes the Frigate leaves in the clouds.</param>
     /// <param name="frigateDevices">Number of power cores and relays aboard the Frigate.</param>
     /// <param name="frigateContainers">Number of loot containers aboard the Frigate.</param>
+    /// <param name="frigateWeakPoints">Number of weak points aboard the Frigate.</param>
     public ChannelLayout(int globals, int doors, int ladders, int extractionPoints, int maxPlayers, int exploitAreas, int ziplines, int hatches,
         int probeConsoles = 0, int probeCapsules = 0, int bunkerDevices = 0, int bunkerConsoles = 0, int powerDevices = 0, int extractors = 0, int generators = 0,
         int lockers = 0, int harvesterBoxes = 0, int harvesterWeakPoints = 0, int beaconPanels = 0, int towerBoxes = 0, int husks = 0,
         int flashFreezes = 0, int flashFreezeLamps = 0, int questObjects = 0, int ziplineLaunchers = 0, int bridges = 0, int bridgeLevers = 0, int supplyDepots = 0,
         int birdFlocks = 0, int crashedArcs = 0, int landedProbes = 0, int iceBlockers = 0, int powerStations = 0, int signalDevices = 0, int lifts = 0, int cloudHoles = 0,
-        int frigateDevices = 0, int frigateContainers = 0)
+        int frigateDevices = 0, int frigateContainers = 0, int frigateWeakPoints = 0)
     {
         Globals = new ChannelRange(FirstGlobal, globals);
         Doors = new ChannelRange(FirstDoor, doors);
@@ -200,6 +201,7 @@ public sealed class ChannelLayout
         CloudHole = new ChannelRange(PlacedZiplines.End, cloudHoles);
         FrigateDevices = new ChannelRange(CloudHole.End, frigateDevices);
         FrigateContainers = new ChannelRange(FrigateDevices.End, frigateContainers);
+        FrigateWeakPoints = new ChannelRange(FrigateContainers.End, frigateWeakPoints);
     }
 
     private const int GrenadeChannels = 16;
@@ -392,6 +394,9 @@ public sealed class ChannelLayout
 
     /// <summary>The loot containers aboard the Frigate, one channel each; none in a raid without it.</summary>
     public ChannelRange FrigateContainers { get; }
+
+    /// <summary>The weak points aboard the Frigate that open something, one channel each; none in a raid without them.</summary>
+    public ChannelRange FrigateWeakPoints { get; }
 
     /// <summary>The place in the raid's player list of the player an observed-player channel belongs to.</summary>
     /// <param name="channel">Channel index.</param>

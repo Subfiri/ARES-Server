@@ -32,12 +32,27 @@ internal sealed class ContentLists
         groupIDs                                    whole
         slotConfig.slotAssetIDs                     whole
         slotConfig.allowedSlotAssetIds              whole
+        recycle.rewardedItems                       whole
         upgrade.costPackage.costItems               whole
         upgrade.cost.itemAmounts                    whole
         upgrade.cost.itemIds                        whole
         upgrade.cost.itemTags                       whole
         upgrade.requirements.itemRequirements       whole
         upgrade.requirements.projecRequirements     whole
+        """;
+
+    // The definition of a quest or feat, with its goals.
+    private const string Quest = """
+        tags                                            whole
+        mapIds                                          whole
+        questEdges                                      whole
+        acceptRewardPackage.rewardedItems               whole
+        completeRewardPackage.rewardedItems             whole
+        optionalsCompleteRewardPackage.rewardedItems    whole
+        questObjectiveNodes                             gameAssetId
+        questObjectiveNodes[].childGameAssetIds         whole
+        questObjectiveNodes[].action.mapIds             whole
+        questObjectiveNodes[].action.parameters         name
         """;
 
     private static readonly ContentLists s_none = new("");
@@ -60,6 +75,25 @@ internal sealed class ContentLists
             $.weeks[].offers    offerId
             """, ("$.weeks[].offers[]", Offer)),
         [AresContent.WorkshopOffersFile] = new("""
+            $                           name
+            $[].offers                  offerId
+            $[].offers[].cost           whole
+            $[].offers[].rewards        whole
+            $[].offers[].requiredItems  whole
+            """),
+        [AresContent.OutpostFile] = new("""
+            $.levels            rooms
+            $.levels[].rewards  whole
+            $.definitions       gameAssetId
+            """, ("$.definitions[]", Definition), ("$.moveIn", Offer)),
+        [AresContent.OutpostOffersFile] = new("""
+            $                           name
+            $[].offers                  offerId
+            $[].offers[].cost           whole
+            $[].offers[].rewards        whole
+            $[].offers[].requiredItems  whole
+            """),
+        [AresContent.SkinOffersFile] = new("""
             $                           name
             $[].offers                  offerId
             $[].offers[].cost           whole
@@ -109,18 +143,42 @@ internal sealed class ContentLists
             $.tree.groups[].nodeIds                                 whole
             $.tree.groups[].minTotalInvestmentOverridePerUnlock     whole
             """),
-        [AresContent.QuestsFile] = new("""
-            $                                               gameAssetId
-            $[].tags                                        whole
-            $[].mapIds                                      whole
-            $[].questEdges                                  whole
-            $[].acceptRewardPackage.rewardedItems           whole
-            $[].completeRewardPackage.rewardedItems         whole
-            $[].optionalsCompleteRewardPackage.rewardedItems whole
-            $[].questObjectiveNodes                         gameAssetId
-            $[].questObjectiveNodes[].childGameAssetIds     whole
-            $[].questObjectiveNodes[].action.mapIds         whole
-            $[].questObjectiveNodes[].action.parameters     name
+        [AresContent.QuestsFile] = new("$ gameAssetId", ("$[]", Quest)),
+        [AresContent.FeatsFile] = new("""
+            $.currencies    whole
+            $.feats         gameAssetId
+            $.milestones    gameAssetId
+            """, ("$.feats[]", Quest), ("$.milestones[]", Quest)),
+        [AresContent.RewardPassesFile] = new("""
+            $.items                                 gameAssetId
+            $.passes                                battlePassId
+            $.passes[].pages                        pageId
+            $.passes[].pages[].entries              entryId
+            $.passes[].pages[].entries[].rewards    whole
+            $.passes[].pages[].entries[].shown      whole
+            """, ("$.items[]", Definition)),
+        [AresContent.ProjectsFile] = new("""
+            $.projects                                                      id
+            $.projects[].requirements.itemRequirements                      whole
+            $.projects[].requirements.projecRequirements                    whole
+            $.projects[].rewards.rewardedItems                              whole
+            $.projects[].phases                                             id
+            $.projects[].phases[].steps                                     id
+            $.projects[].phases[].steps[].rewardPackage.rewardedItems       whole
+            $.projects[].phases[].steps[].goals                             id
+            $.projects[].phases[].steps[].goals[].targetIds                 whole
+            $.projects[].phases[].steps[].goals[].rewardPackage.rewardedItems whole
+            $.quests                                                        gameAssetId
+            """, ("$.quests[]", Quest)),
+        [AresContent.CodexFile] = new("""
+            $.categories                                                                                       id
+            $.categories[].subCategories                                                                       id
+            $.categories[].subCategories[].entries                                                             id
+            $.categories[].subCategories[].entries[].mediaAssetIds                                             whole
+            $.categories[].subCategories[].entries[].relatedEntries                                            whole
+            $.categories[].subCategories[].entries[].blocks                                                    id
+            $.categories[].subCategories[].entries[].blocks[].textEntries                                      id
+            $.categories[].subCategories[].entries[].blocks[].textEntries[].unlockObjective.parameters         name
             """),
         [AresContent.ExperienceFile] = new("$.levels whole"),
         [AresContent.CosmeticSeedFile] = new("$.owned whole"),

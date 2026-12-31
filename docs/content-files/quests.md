@@ -2,8 +2,8 @@
 
 [All content files](README.md)
 
-`quests.json` holds the quests of Shani, Celeste, Apollo, Tian Wen, Lance and the Nomadic Envoys, `quest-texts.json` their
-words. Items, goals and quests appear as numeric ids, the way the game's backend names them.
+`quests.json` holds the quests of Shani, Celeste, Apollo, Tian Wen, Lance and the Nomadic Envoys, and those of the
+[amplified research](workshop.md#amplified-research), `quest-texts.json` their words. The quests of [projects](projects.md) are in a file of their own. Items, goals and quests appear as numeric ids, the way the game's backend names them.
 
 A quest opens once every quest before it is completed. The player accepts it from its trader, and hands it in there once its
 goals are done. Every account starts with the quests that nothing comes before, whatever its level. A quest can also open with
@@ -24,7 +24,7 @@ something the player does in a raid, such as going to a place, see [below](#hidd
 | `rootObjectiveGameAssetId` | The goal or group everything starts at. |
 | `questObjectiveNodes` | The goals and groups, see [below](#goals). |
 | `mapIds`, `imageId`, `voiceOver`, `onOpenVideoTag`, `onClaimVideoTag` | What the menu shows and plays with it. |
-| `hidden`, `autoAccept`, `autoComplete` | All `true` for a [hidden quest](#hidden-quests), else left out. |
+| `hidden`, `autoAccept`, `autoComplete` | All `true` for a [hidden quest](#hidden-quests), else left out. `autoComplete` alone makes a quest [complete itself](#quests-that-complete-themselves). |
 
 Rewards are items, coins, Raider Tokens, experience (item `1672558715`), cosmetics and unlock items. A cosmetic or unlock the player has
 already isn't given again. Without room in the stash for the reward, the quest stays as it is until there is.
@@ -46,6 +46,13 @@ already isn't given again. Without room in the stash for the reward, the quest s
 `Deliver` goals take the items from what the player owns, stash first, when the quest is completed. `Obtain` goals only want
 the player to own them. The other goals count in raids, except the ones marked `notCounted`, see
 [below](#not-like-the-official-game).
+
+### Quests that complete themselves
+
+A quest with only `autoComplete` is accepted by the player, but not handed in: it completes itself and gives its reward after
+the raid in which its goals are done. Without room in the stash for the reward, it waits for the end of the next raid. When
+raids can count none of its goals, accepting it is enough. It can't have `Deliver` or `Obtain` goals, or a reward for optional
+goals. The quests of the amplified research work this way, and the game only shows them at the Research Station.
 
 ### Hidden quests
 
@@ -134,12 +141,15 @@ To change one line, name only that line in [my-changes](my-changes.md):
   - The Frigate's guards, power cores and cargo: "Boarding the Frigate" and "Disrupting the Frigate".
   - Scans of crashed ARCs, Supply Drops, armored patrol cars and Deforesters: "To The Skies", "A Better Use", "Armored
     Transports" and "A Prime Specimen".
+  - ARC Turbines, Vaporizers and Blaze Grenades: the researches "High-Voltage Exposure", "Beam Resonance Tech" and "Compact
+    Combustion Charges".
+- Damage to raiders counts by the health and the shield it takes, as in the Codex. That the shield counts is a guess.
 - Photos count, but not yet shown in a live run. How much of its target a photo has to show may differ a little from the
   official game. Raid logs each photo as a `raid_photo` event, with how well it shows the targets of open goals.
 - The optional goals of "The Trifecta" (a Firefly's fuel tank) and "Sparks Fly" (a sticky grenade) can't be done yet, so
   nobody gets the reward for them.
 - Objects of quests don't change when a player uses them: recordings, for example, stay silent.
-- Daily, weekly, mastery, project and Outpost quests are missing.
+- Mastery, project and Outpost quests are missing. The daily and weekly ones are [feats](feats.md).
 - Some quests officially open only after a number of raids. In ARES they only wait for the quests before them. For "The First
   Nomads", officially, the visit to the sphere only counts from 18 raids on; in ARES it counts from the first. "Nothing
   Ventured" officially also waits until the player has damaged a Queen or a Matriarch.

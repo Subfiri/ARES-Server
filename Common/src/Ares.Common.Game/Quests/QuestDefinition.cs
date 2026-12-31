@@ -25,6 +25,12 @@ public sealed class QuestDefinition
     /// </summary>
     public bool IsHidden => Description.Hidden;
 
+    /// <summary>
+    /// The quest is completed, and gives its reward, as soon as its goals are done: nobody hands it in. Hidden quests are, and
+    /// those of the amplified research, which the player accepts at the Research Station.
+    /// </summary>
+    public bool CompletesItself => Description.AutoComplete;
+
     /// <summary>Where the goal tree starts: a group, or the only goal.</summary>
     public QuestGoal Root { get; }
 

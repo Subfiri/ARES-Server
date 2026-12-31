@@ -20,6 +20,9 @@ internal sealed class PlayerGrenades : IPlayerFamily
     // archetype export is still in flight is not silently skipped.
     private const double LateWindowSeconds = 2.0;
 
+    // How long after a throwable stuck to something its countdown still starts for a client.
+    private const double LateCountdownSeconds = 0.5;
+
     private readonly ChannelRange _channels;
     private ActorChannelPool<GrenadeLink> _links;
     private Dictionary<ulong, ReliableKey> _exports = [];
@@ -103,12 +106,16 @@ internal sealed class PlayerGrenades : IPlayerFamily
     }
 
     private static bool WorthOpening(RaidGrenade grenade, double world) =>
-        !grenade.Expired && (!grenade.Detonated || world - grenade.DetonatedAt <= LateWindowSeconds);
+        !grenade.Expired && (!grenade.Detonated || (GrenadeBunches.ShowsEnd(grenade) && world - grenade.DetonatedAt <= LateWindowSeconds));
 
     private static bool Relevant(IPlayerChannelsContext player, RaidGrenade grenade) =>
         ArcRoutes.Distance(grenade.Location, player.RelevancePosition) <= CullDistance;
 
-    private readonly record struct GrenadeLink(ActorChannelStage Stage, int Channel, ReliableKey? Key, double SentAt) : IActorChannelLink;
+    // A throwable's channel on this connection. Stuck: whether the client was told that it stuck to something.
+    private readonly record struct GrenadeLink(ActorChannelStage Stage, int Channel, ReliableKey? Key, double SentAt) : IActorChannelLink
+    {
+        public bool Stuck { get; init; }
+    }
 
     private readonly struct GrenadeSteps(PlayerGrenades grenades, IPlayerChannelsContext player, double now) : IActorChannelSteps<GrenadeLink>
     {
@@ -154,11 +161,29 @@ internal sealed class PlayerGrenades : IPlayerFamily
 
             if (grenade.Detonated)
             {
-                sender.Queue(Bunch.ExplodeBunch(link.Channel, grenade.DetonateOnImpact));
+                if (Bunch.EndBunch(grenade, link.Channel) is { } end)
+                {
+                    sender.Queue(end);
+                }
+
                 return link with { Stage = ActorChannelStage.Closing, Key = sender.Queue(Bunches.Close(link.Channel, Bunches.Destroyed)) };
             }
 
-            if (waiting || now - link.SentAt < MovementInterval)
+            if (grenade.StuckAt is { } stuck && !link.Stuck)
+            {
+                sender.Queue(Bunch.StuckBunch(grenade, link.Channel));
+
+                // Who comes later gets it as it is, without the countdown, which would be behind.
+                if (player.Raid.WorldSeconds(now) - stuck <= LateCountdownSeconds && Bunch.CountdownBunch(grenade, link.Channel) is { } countdown)
+                {
+                    sender.Queue(countdown);
+                }
+
+                return link with { Stuck = true, SentAt = now };
+            }
+
+            // One that stuck to the map does not move any more.
+            if (waiting || now - link.SentAt < MovementInterval || grenade is { StuckAt: not null, Holder: null })
             {
                 return link;
             }

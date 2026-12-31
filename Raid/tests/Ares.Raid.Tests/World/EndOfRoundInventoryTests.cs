@@ -12,7 +12,7 @@ using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Net.Replication;
 using Ares.Structs.Net.Session;
-// An item in a place of the loadout, with the ids of its mods by mod slot.
+// An item in a place of the loadout, with the ids of its mods and its skin by slot.
 using Held = (string Place, int Slot, string Id, long Asset, long Amount, double Durability, string Mods);
 
 namespace Ares.Raid.Tests.World;
@@ -34,8 +34,8 @@ public sealed class EndOfRoundInventoryTests
         .MaxBy(augment => Slots(augment, TestGameData.Loadout.Branches.Backpack));
 
     // The guns with at least three mod slots, those with the most first.
-    private static long[] Guns => [.. Rules.All.Where(item => item.SlotConfig is StructuralItemSlots { SlotAssetIds.Count: >= 3 } && Rules.SupportsCarriedItem(item.GameAssetId))
-        .OrderByDescending(item => ((StructuralItemSlots)item.SlotConfig!).SlotAssetIds.Count).Select(item => item.GameAssetId)];
+    private static long[] Guns => [.. Rules.All.Select(item => item.GameAssetId).Where(asset => Rules.ModSlots(asset).Count >= 3 && Rules.SupportsCarriedItem(asset))
+        .OrderByDescending(asset => Rules.ModSlots(asset).Count)];
 
     [Fact]
     public void An_extracted_player_gets_every_item_in_its_place_before_and_after_the_raid()
@@ -176,17 +176,22 @@ public sealed class EndOfRoundInventoryTests
         Dictionary<ulong, string> named = Named(session);
         session.Sent.Clear();
         session.Service(at + 0.1);
-        Dictionary<ulong, string> classes = named.ToDictionary(pair => pair.Key, pair => pair.Value.StartsWith(GameNames.ItemStructures.ModSlotFolder, StringComparison.Ordinal)
-            ? ClassPaths.ItemDataAssetBase : ClassPaths.ItemDataAsset);
+        HashSet<string> items = [.. TestGameData.Data.Items.All.Select(item => item.DataAsset)];
+        Dictionary<ulong, string> classes = named.ToDictionary(pair => pair.Key, pair => items.Contains(pair.Value) ? ClassPaths.ItemDataAsset : ClassPaths.ItemDataAssetBase);
         Dictionary<string, object?> data = Assert.IsType<Dictionary<string, object?>>(
             Assert.Single(DepartureTests.Calls(session, classes), call => call.Name == Call).Parameters[PropertyNames.InData]);
         return (Shown.Of(data[PropertyNames.LoadoutStartOfRound], named), Shown.Of(data[PropertyNames.LoadoutEndOfRound], named));
     }
 
-    // The assets of items and mod slots the client was told of, by id.
+    // The assets of items, mod slots, skin slots and skins the client was told of, by id.
     private static Dictionary<ulong, string> Named(ScriptedPlayer session)
     {
-        HashSet<string> items = [.. TestGameData.Data.Items.All.Select(item => item.DataAsset)];
+        HashSet<string> items =
+        [
+            .. TestGameData.Data.Items.All.Select(item => item.DataAsset),
+            .. Rules.Skins.Slots.Select(slot => slot.DataAsset),
+            .. Rules.Skins.All.Select(skin => skin.DataAsset),
+        ];
         Dictionary<ulong, string> named = [];
         foreach (ChannelBunch bunch in session.Sent.Where(bunch => bunch.PackageExports))
         {
@@ -246,14 +251,15 @@ public sealed class EndOfRoundInventoryTests
                 [
                     .. Assert.IsType<object[]>(Assert.IsType<Dictionary<string, object?>>(trees[Assert.IsType<int>(index)])[PropertyNames.Items]).Cast<Dictionary<string, object?>>(),
                 ];
-                Assert.All(tree, item => Assert.Equal(TestGameData.Data.Items.All[Rules.UsableIndex((long)item[PropertyNames.ItemAssetId]!)].DataAsset,
-                    named[(ulong)item[PropertyNames.ItemDataAssetBase]!]));
+                Assert.All(tree, item => Assert.Equal(AssetOf((long)item[PropertyNames.ItemAssetId]!), named[(ulong)item[PropertyNames.ItemDataAssetBase]!]));
 
-                // The mod slots in the order the item has them, each with its asset.
+                // The mod slots in the order the item has them, then its skin slot, each with its asset.
                 Dictionary<string, object?>[] modSlots = [.. Assert.IsType<object[]>(tree[0][PropertyNames.Slots]).Cast<Dictionary<string, object?>>()];
-                IReadOnlyList<long> expected = Rules.ByAsset[(long)tree[0][PropertyNames.ItemAssetId]!].SlotConfig is StructuralItemSlots structure ? structure.SlotAssetIds : [];
-                Assert.Equal(expected.Select(asset => TestGameData.Data.Menu.Weapons.Items.Single(row => row.Description.GameAssetId == asset).TechnicalName)
-                    .Select(name => $"{GameNames.ItemStructures.ModSlotFolder}/{name}.{name}"), modSlots.Select(modSlot => named[(ulong)modSlot[PropertyNames.SlotAsset]!]));
+                long asset = (long)tree[0][PropertyNames.ItemAssetId]!;
+                IEnumerable<string> expected = Rules.ModSlots(asset).Select(modSlot => TestGameData.Data.Menu.Weapons.Items.Single(row => row.Description.GameAssetId == modSlot).TechnicalName)
+                    .Select(name => $"{GameNames.ItemStructures.ModSlotFolder}/{name}.{name}");
+                Assert.Equal(Rules.Skins.SlotOf(asset) is { } skinSlot ? expected.Append(skinSlot.DataAsset) : expected,
+                    modSlots.Select(modSlot => named[(ulong)modSlot[PropertyNames.SlotAsset]!]));
                 string id = Id(tree[0][PropertyNames.ItemInstanceId]);
                 modSlotIds[id] = [.. modSlots.Select(modSlot => Id(modSlot[PropertyNames.InstanceId]))];
                 IEnumerable<string> mods = modSlots.Index().Where(modSlot => modSlot.Item[PropertyNames.ItemIndex] is not -1)
@@ -262,6 +268,9 @@ public sealed class EndOfRoundInventoryTests
                     Math.Round(Number(tree[0][PropertyNames.Durability]), 4), string.Join(' ', mods)));
             }
         }
+
+        // The data asset of an item, or of a skin.
+        private static string AssetOf(long asset) => Rules.Skins.Find(asset)?.DataAsset ?? TestGameData.Data.Items.All[Rules.UsableIndex(asset)].DataAsset;
 
         private static double Number(object? value) => Convert.ToDouble(value, CultureInfo.InvariantCulture);
 
@@ -282,8 +291,10 @@ public sealed class EndOfRoundInventoryTests
     // What the player brings: a gun with mods in its second and third slot, one without, a worn shield, a stack, a gap and a modded gun
     // in the backpack, a stack in the second quick-use slot, and something in the auxiliary slot and in the Safe Pocket. A full
     // one has a gun with a mod in every mod slot wherever one fits, in the backpack those with three: the client has no room for more.
+    // Every modded gun wears a skin too.
     private sealed class Kit
     {
+        private readonly Dictionary<string, InventoryItem> _skins = new(StringComparer.Ordinal);
         private readonly Dictionary<long, IReadOnlyList<InventoryItem?>> _branches = [];
         private readonly Dictionary<string, IReadOnlyList<InventoryItem?>> _mods = new(StringComparer.Ordinal);
         private readonly List<Held> _items = [];
@@ -304,7 +315,7 @@ public sealed class EndOfRoundInventoryTests
             Put(PropertyNames.AuxiliaryIndices, auxiliary, New(Allowed(auxiliary), 1, 1, 1));
             Put(PropertyNames.SafePocketIndices, TestGameData.Loadout.Branches.SafePockets, New(duck.AssetId, 2, 1, 1));
 
-            LoadoutTree tree = LoadoutTree.Build(Rules, new LoadoutContents(New(Augment, 1, 1, 1), _branches) { Mods = _mods },
+            LoadoutTree tree = LoadoutTree.Build(Rules, new LoadoutContents(New(Augment, 1, 1, 1), _branches) { Mods = _mods, Skins = _skins },
                 (asset, _, children) => new InventoryItem(Guid.NewGuid().ToString("D"), asset, 1, children, 1, 1, "", "structure", 0));
             Dictionary<string, InventoryItem> nodes = tree.Items.ToDictionary(item => item.InstanceId, StringComparer.Ordinal);
             Loadout = new PlayerLoadout(42, 7, [.. tree.Roots.SelectMany(Under)]);
@@ -340,11 +351,12 @@ public sealed class EndOfRoundInventoryTests
         private static InventoryItem New(long asset, long amount, double durability, double most) =>
             new(Guid.NewGuid().ToString("D"), asset, amount, [], durability, most, "", "test", 0);
 
-        // A gun with a mod in each of its mod slots from this one on.
+        // A gun with a skin, and a mod in each of its mod slots from this one on.
         private InventoryItem Gun(int firstMod, long? asset = null)
         {
             InventoryItem gun = New(asset ?? Guns[0], 1, 65, 100);
-            IReadOnlyList<long> modSlots = ((StructuralItemSlots)Rules.ByAsset[gun.GameAssetId].SlotConfig!).SlotAssetIds;
+            _skins[gun.InstanceId] = New(Rules.Skins.SlotOf(gun.GameAssetId)!.Skins[^1], 1, 1, 1);
+            IReadOnlyList<long> modSlots = Rules.ModSlots(gun.GameAssetId);
             _mods[gun.InstanceId] =
             [
                 .. modSlots.Select((modSlot, slot) => slot < firstMod ? null
@@ -364,6 +376,7 @@ public sealed class EndOfRoundInventoryTests
                 }
 
                 IEnumerable<string> mods = (_mods.GetValueOrDefault(item.InstanceId) ?? []).Index().Where(mod => mod.Item is not null).Select(mod => $"{mod.Index}:{mod.Item!.InstanceId}");
+                mods = _skins.TryGetValue(item.InstanceId, out InventoryItem? skin) ? mods.Append($"{Rules.ModSlots(item.GameAssetId).Count}:{skin.InstanceId}") : mods;
                 _items.Add((place, slot, item.InstanceId, item.GameAssetId, item.Amount, item.MaxDurability == 0 ? 1 : item.Durability / item.MaxDurability,
                     string.Join(' ', mods)));
             }

@@ -23,7 +23,7 @@ namespace Ares.Raid.Tests.World;
 public sealed class RaidSessionTests
 {
     // SHA-256 of the expected bunch trace, including inventory and shield-health initialization, the elevators, the
-    // game state's world item classes, the first loot containers around the start and the character's emote
+    // game state's world item classes, the containers of the onboarding raid's among them, the first loot containers around the start and the character's emote
     // component with the emotes' animation sequences and emote list, the class defaults of the downed, dead,
     // electrified, carried load, shield speed, burning, grabbed, Jolt Mine, gas, giant's stun, extraction seat and downed raider's hold effects among the ability exports, the
     // character opening with its properties and controller, the active playable area with the character's registration to it,
@@ -33,7 +33,7 @@ public sealed class RaidSessionTests
     // the quest objects in the first levels, which are not for everyone, the zipline launcher in the first door's level, the bridges with their levers there, the lift with its two buttons there, the supply depot there,
     // and the classes of the Couriers, Probes, Rocketeers and Wasps that spawners put on the map, with the one near the start. The channels and object ids leave room for the flooded powerhouse's
     // two doors, their exploit prevention area and their power station, whose level the player doesn't see.
-    internal const string ReferenceTrace = "569f7574d61964709b492865d4016696f4a924d8cf6921d4c20695192eab7f53";
+    internal const string ReferenceTrace = "1f9b60423ba36d753411eba09a01e3e3edb4abdac72e940fa723984a62f54597";
 
     [Fact]
     public void A_scripted_session_sends_the_reference_bunches()

@@ -34,9 +34,13 @@ internal sealed class PlayerPings : IPlayerFamily
     // Requests kept from one packet; the raid takes fewer.
     private const int MostRequests = 16;
 
+    // Calls that did not decode kept with their bits.
+    private const int MostUndecoded = 4;
+
     private List<PingRequest> _requests = [];
     private List<ShownPing> _shown = [];
     private HashSet<int> _heard = [];
+    private List<string> _undecoded = [];
     private Dictionary<long, (int Opening, double Since)> _known = [];
 
     // The components the client was named, by the opening of the character they are of.
@@ -47,6 +51,12 @@ internal sealed class PlayerPings : IPlayerFamily
     /// <summary>The pings this client has.</summary>
     public IReadOnlyList<int> Shown => [.. _shown.Select(shown => shown.Ping.Id)];
 
+    /// <summary>
+    /// The first calls that did not decode, each with its function, why it did not, and its bits in hexadecimal: enough to find
+    /// out later what the client sent.
+    /// </summary>
+    public IReadOnlyList<string> Undecoded => _undecoded;
+
     /// <inheritdoc />
     public IPlayerFamily Copy()
     {
@@ -54,6 +64,7 @@ internal sealed class PlayerPings : IPlayerFamily
         copy._requests = [.. _requests];
         copy._shown = [.. _shown];
         copy._heard = [.. _heard];
+        copy._undecoded = [.. _undecoded];
         copy._known = new Dictionary<long, (int Opening, double Since)>(_known);
         copy._named = new Dictionary<(ulong Component, int Opening), ReliableKey>(_named);
         return copy;
@@ -83,8 +94,13 @@ internal sealed class PlayerPings : IPlayerFamily
                     dropped.Add($"ping:{field.Name}:too-many");
                 }
             }
-            catch (InvalidPacketException)
+            catch (InvalidPacketException error)
             {
+                if (_undecoded.Count < MostUndecoded)
+                {
+                    _undecoded.Add($"{field.Name} ({error.Message}) {payload.PayloadBits}b {Convert.ToHexString(payload.Payload)}");
+                }
+
                 dropped.Add($"ping:{field.Name}:undecoded");
             }
         }

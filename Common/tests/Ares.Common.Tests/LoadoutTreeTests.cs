@@ -69,16 +69,21 @@ public sealed class LoadoutTreeTests
     }
 
     [RealDataFact]
-    public void Installed_mods_survive_the_tree_handed_to_a_raid()
+    public void Installed_mods_and_a_worn_skin_survive_the_tree_handed_to_a_raid()
     {
         LoadoutContents contents = Contents(null);
         InventoryItem ferro = contents.Branches[s_loadout.Branches.MainWeapon][0]!;
-        StructuralItemSlots slots = (StructuralItemSlots)Definitions.ByAsset[ferro.GameAssetId].SlotConfig!;
-        SingleItemSlot first = (SingleItemSlot)Definitions.ByAsset[slots.SlotAssetIds[0]].SlotConfig!;
+        IReadOnlyList<long> slots = Definitions.ModSlots(ferro.GameAssetId);
+        SingleItemSlot first = (SingleItemSlot)Definitions.ByAsset[slots[0]].SlotConfig!;
         InventoryItem mod = Item(first.AllowedSlotAssetIds[0], 1);
-        InventoryItem?[] bySlot = new InventoryItem?[slots.SlotAssetIds.Count];
+        InventoryItem skin = Item(Definitions.Skins.SlotOf(ferro.GameAssetId)!.Skins[0], 1);
+        InventoryItem?[] bySlot = new InventoryItem?[slots.Count];
         bySlot[0] = mod;
-        contents = contents with { Mods = new Dictionary<string, IReadOnlyList<InventoryItem?>> { [ferro.InstanceId] = bySlot } };
+        contents = contents with
+        {
+            Mods = new Dictionary<string, IReadOnlyList<InventoryItem?>> { [ferro.InstanceId] = bySlot },
+            Skins = new Dictionary<string, InventoryItem> { [ferro.InstanceId] = skin },
+        };
 
         LoadoutTree tree = LoadoutTree.Build(Definitions, contents, Structure);
         PlayerLoadout loadout = InventorySnapshots.Loadout(new InventorySnapshot(1, 0, tree.Items, tree.Roots));
@@ -90,14 +95,20 @@ public sealed class LoadoutTreeTests
             Items = [.. loadout.Items.Select(item => item.InstanceId == mod.InstanceId ? item with { GameAssetId = RubberDuck } : item)],
         };
         Assert.Throws<InvalidDataException>(() => LoadoutTree.Parse(Definitions, misplaced));
+
+        // The skin slot refuses everything but the skins it allows.
+        PlayerLoadout unfitting = loadout with
+        {
+            Items = [.. loadout.Items.Select(item => item.InstanceId == skin.InstanceId ? item with { GameAssetId = mod.GameAssetId } : item)],
+        };
+        Assert.Throws<InvalidDataException>(() => LoadoutTree.Parse(Definitions, unfitting));
     }
 
     [RealDataFact]
-    public void A_loadout_full_of_fully_modded_weapons_can_be_handed_to_a_raid()
+    public void A_loadout_full_of_fully_modded_and_skinned_weapons_can_be_handed_to_a_raid()
     {
-        ItemDescription weapon = Definitions.All.Where(item => item.SlotConfig is StructuralItemSlots && Definitions.SupportsCarriedItem(item.GameAssetId))
-            .MaxBy(item => ((StructuralItemSlots)item.SlotConfig!).SlotAssetIds.Count)!;
-        IReadOnlyList<long> modSlots = ((StructuralItemSlots)weapon.SlotConfig!).SlotAssetIds;
+        ItemDescription weapon = Definitions.All.Where(item => Definitions.SupportsCarriedItem(item.GameAssetId)).MaxBy(item => Definitions.ModSlots(item.GameAssetId).Count)!;
+        IReadOnlyList<long> modSlots = Definitions.ModSlots(weapon.GameAssetId);
         foreach (long? augment in Data.Menu.Augments.FrameAssetIds.Keys.Select(asset => (long?)asset).Prepend(null))
         {
             Dictionary<long, IReadOnlyList<InventoryItem?>> branches = [];
@@ -124,9 +135,11 @@ public sealed class LoadoutTreeTests
                 }
             }
 
-            LoadoutTree tree = LoadoutTree.Build(Definitions, new LoadoutContents(augment is { } equipped ? Item(equipped, 1) : null, branches) { Mods = mods }, Structure);
+            Dictionary<string, InventoryItem> skins = mods.Keys.ToDictionary(id => id, _ => Item(Definitions.Skins.SlotOf(weapon.GameAssetId)!.Skins[0], 1), StringComparer.Ordinal);
+            LoadoutTree tree = LoadoutTree.Build(Definitions, new LoadoutContents(augment is { } equipped ? Item(equipped, 1) : null, branches) { Mods = mods, Skins = skins }, Structure);
             PlayerLoadout loadout = InventorySnapshots.Loadout(new InventorySnapshot(1, 0, tree.Items, tree.Roots));
-            Assert.Equal(mods.Count, LoadoutTree.Parse(Definitions, loadout).Mods.Count);
+            LoadoutContents parsed = LoadoutTree.Parse(Definitions, loadout);
+            Assert.Equal((mods.Count, skins.Count), (parsed.Mods.Count, parsed.Skins.Count));
         }
     }
 

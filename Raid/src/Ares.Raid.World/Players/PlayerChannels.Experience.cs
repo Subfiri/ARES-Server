@@ -1,6 +1,5 @@
 using Ares.Raid.Transport;
 using Ares.Raid.World.Replication;
-using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Net.Replication;
 
@@ -19,7 +18,7 @@ public sealed partial class PlayerChannels
         foreach (ExperienceEntry popup in _member.Experience.PopupsSince(_popupsSent))
         {
             sender.Queue(Bunches.Actor(ChannelLayout.Pawn, _raid.State.Replication.Calls(_raid.State.Objects(_mapped))
-                .Call(PlayerClasses.Pawn.Class, FunctionNames.ClientOnPlayerXpLogUpdated, new Dictionary<string, object?>
+                .Call(_raid.State.PawnClass, FunctionNames.ClientOnPlayerXpLogUpdated, new Dictionary<string, object?>
                 {
                     [PropertyNames.CategoryId] = popup.CategoryId,
                     [PropertyNames.XpAmount] = popup.Amount,

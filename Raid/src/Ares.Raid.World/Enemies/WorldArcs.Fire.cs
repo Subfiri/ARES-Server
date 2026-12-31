@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Ares.Common.GameData;
+using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
@@ -252,6 +253,9 @@ public sealed partial class WorldArcs
             {
                 landed.Add(new ArcBulletHit(arc.Index, arc.Class, arc.Guid, met.Target, weapon, muzzle, met.Entry.Point, met.Entry.Normal,
                     met.Entry.HeightFraction, firedAt + met.Seconds));
+                ArcBulletImpact struck = new(met.Entry.Point, Double3.From(met.Entry.Normal).ToVector3(),
+                    (Double3.From(met.Entry.Point) - Double3.From(muzzle)).Normalized().ToVector3(), met.Seconds);
+                _motions[arc.Index].FireLog.Add(new ArcPlayerHitMessage(firedAt + met.Seconds, met.Target, muzzle, struck, weapon.Ability.ProjectileClass));
             }
             else if (flight is { Ended: true, Impact: { } impact })
             {

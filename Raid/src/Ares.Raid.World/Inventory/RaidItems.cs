@@ -117,7 +117,7 @@ public sealed class RaidItems
     public LoadoutDefinitions Definitions { get; }
 
     /// <summary>Weapon/item skin catalog loaded from game data (<c>item-skins.json</c> / <c>item-skin-slots.json</c>).</summary>
-    public ItemSkinCatalog ItemSkins { get; } = ItemSkinCatalog.Empty;
+    public LegacyItemSkinCatalog ItemSkins { get; } = LegacyItemSkinCatalog.Empty;
 
     /// <summary>The standard loadout frame's branch of each equipment place.</summary>
     public LoadoutBranches LoadoutBranches { get; }

@@ -97,6 +97,37 @@ public sealed class HealingItemUseTests
     }
 
     [Fact]
+    public void A_use_on_another_raider_completes_and_shows_like_ones_own_and_keeps_that_from_starting_meanwhile()
+    {
+        const ulong Raider = 77;
+        const ulong OnOther = Allowed | (1UL << FirearmProtocol.AllowSecondaryBit) | (1UL << WeaponProtocol.SecondaryDownBit);
+        const ulong Holding = OnOther | (1UL << WeaponProtocol.SecondaryOldBit);
+        const ulong SecondaryRuns = 1UL << QuickItemNodes.SecondaryBeingUsedBit;
+        (RaidInventory inventory, RaidWeapons weapons, Dictionary<Guid, ulong> objects, HealingItemDefinition item, Guid id) = Prepare(Bandage, 3);
+        weapons.OtherVitals = (_, character) => character == Raider ? new RaiderVitals(50, 100, false, 0, 0, false, false) : null;
+        uint completion = Start + Frames(item.HoldDuration);
+        Draw(weapons, objects);
+        for (uint frame = Start; frame <= completion; frame++)
+        {
+            ulong flags = frame == Start ? OnOther : Holding | (frame == Start + 2 ? Press : 0);
+            weapons.Apply(new WeaponInput(frame, flags, Healing, 1) { ItemUseTarget = Raider }, objects);
+            Assert.False(weapons.UseState!.Value.BeingUsed);
+            Assert.Equal(frame < completion, weapons.UseState.Value.SecondaryBeingUsed);
+        }
+
+        Assert.Equal([new CompletedUse(item, id, completion) { Target = Raider }], weapons.TakeCompletedUses());
+        Assert.Equal(2, Belt(inventory, id)!.Amount);
+        PendulumVariable ending = Node(weapons, completion, objects);
+        Assert.Equal((SecondaryRuns, Signed(3)), (Field(ending, QuickItemNodes.PlainItemNodeUseBitsField), Field(ending, QuickItemNodes.PlainItemNodeCountField)));
+
+        Run(weapons, objects, completion + 1, completion + 1, Holding);
+        PendulumVariable after = Node(weapons, completion + 1, objects);
+        Assert.Equal((0UL, Signed(2)), (Field(after, QuickItemNodes.PlainItemNodeUseBitsField), Field(after, QuickItemNodes.PlainItemNodeCountField)));
+        Assert.Equal((ulong)LastItemUseState.SecondaryUse, Field(after, QuickItemNodes.PlainItemNodeLastUseStateField));
+        Assert.Equal((ulong)ItemEndUseReason.Finished, Field(after, QuickItemNodes.PlainItemNodeLastEndUseReasonField));
+    }
+
+    [Fact]
     public void The_item_node_shows_the_stack_from_its_first_frame()
     {
         (_, RaidWeapons weapons, Dictionary<Guid, ulong> objects, _, _) = Prepare(Bandage, 3);

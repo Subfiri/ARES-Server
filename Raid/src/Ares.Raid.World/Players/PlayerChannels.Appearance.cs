@@ -22,11 +22,11 @@ public sealed partial class PlayerChannels
     }
 
     // Sends the skin selection again once the player's look differs from the one the client has. The character's
-    // channel delivers in order, so it follows the component's content.
+    // channel delivers in order, so it follows the component's content. The onboarding raid shows nobody's own look.
     private void ServiceAppearance(ReliableSender sender)
     {
         PlayerAppearance? look = _member.Appearance;
-        if (!_appearanceSent || _departure.Departed || look == _sentAppearance)
+        if (!_appearanceSent || _departure.Departed || look == _sentAppearance || _raid.IsOnboarding)
         {
             return;
         }

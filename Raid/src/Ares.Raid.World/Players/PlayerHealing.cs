@@ -26,6 +26,9 @@ public sealed class HealOverTimeRun
     /// <summary>The item whose use started it.</summary>
     public HealingItemDefinition Item { get; }
 
+    /// <summary>User id of who used the item.</summary>
+    public long By { get; init; }
+
     /// <summary>Its heals.</summary>
     public HealOverTime Heal { get; }
 
@@ -46,7 +49,11 @@ public sealed class HealOverTimeRun
 /// <param name="Amount">Health the heal gives by its effect (its share of the item's healing), also when health reached its maximum.</param>
 /// <param name="PreviousHealth">Health before the heal.</param>
 /// <param name="CurrentHealth">Health after it.</param>
-public sealed record HealTick(double Amount, double PreviousHealth, double CurrentHealth);
+public sealed record HealTick(double Amount, double PreviousHealth, double CurrentHealth)
+{
+    /// <summary>User id of who used the item.</summary>
+    public long By { get; init; }
+}
 
 /// <summary>A shield repair over time running on a character's equipped shield.</summary>
 public sealed class ShieldRepairRun
@@ -164,8 +171,8 @@ public sealed partial class PlayerHealing
         };
     }
 
-    /// <summary>Called with every heal an item gave the character and the health they gained.</summary>
-    internal Action<HealingItemDefinition, double>? Healed { get; set; }
+    /// <summary>Called with every heal an item gave the character, the user id of who used it and the health they gained.</summary>
+    internal Action<HealingItemDefinition, long, double>? Healed { get; set; }
 
     /// <summary>The heals over time running, oldest first.</summary>
     public IReadOnlyList<HealOverTimeRun> HealsOverTime => _heals;
@@ -228,25 +235,33 @@ public sealed partial class PlayerHealing
     {
         ArgumentNullException.ThrowIfNull(use);
         GoOnFrom(use.Frame);
-        HealingItemDefinition item = use.Item;
+        Restore(use.Item, use.Frame, _player, startedAt, startedAtUtc);
+    }
+
+    /// <summary>Applies an item another raider used on the character, as if it had completed on the character's own newest input frame.</summary>
+    /// <param name="item">The item.</param>
+    /// <param name="by">User id of who used it.</param>
+    /// <param name="startedAt">Raid world time of the completion, in seconds.</param>
+    /// <param name="startedAtUtc">Wall-clock time of the completion.</param>
+    public void Receive(HealingItemDefinition item, long by, double startedAt, DateTime startedAtUtc)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        Restore(item, _frame, by, startedAt, startedAtUtc);
+    }
+
+    private void Restore(HealingItemDefinition item, uint frame, long by, double startedAt, DateTime startedAtUtc)
+    {
         (double Health, double Shield) before = (_vitals.Health, _vitals.Shield.Health);
-        if (item.FinishUseEffect is not null)
-        {
-            _finished.Enqueue(item);
-            if (_finished.Count > TickCapacity)
-            {
-                _finished.Dequeue();
-            }
-        }
 
         switch (item.Kind)
         {
             case HealingEffectKind.Health when item.OverTime:
             {
-                HealOverTimeRun run = new(++_healCount, item, HealingRules.StartHealOverTime(item, _vitals.Health), use.Frame, startedAt);
+                EnqueueFinished(item);
+                HealOverTimeRun run = new(++_healCount, item, HealingRules.StartHealOverTime(item, _vitals.Health), frame, startedAt) { By = by };
                 _heals.Add(run);
-                string? ended = Step(run, use.Frame);
-                LogUse(item, run.Healed, before);
+                string? ended = Step(run, frame);
+                LogUse(item, by, run.Healed, before);
                 if (ended is not null)
                 {
                     End(run, ended);
@@ -255,23 +270,25 @@ public sealed partial class PlayerHealing
                 break;
             }
             case HealingEffectKind.Health:
-                LogUse(item, Heal(item, item.Amount), before);
+                EnqueueFinished(item);
+                LogUse(item, by, Heal(item, by, item.Amount), before);
                 break;
             case HealingEffectKind.Shield when item.OverTime:
             {
                 ShieldVitals shield = _vitals.Shield;
                 if (_vitals.ShieldItem is not { } equipped || !_vitals.HasShield)
                 {
-                    LogUse(item, 0, before);
+                    LogUse(item, by, 0, before);
                     break;
                 }
 
+                EnqueueFinished(item);
                 EndChargeUp("repaired");
                 ShieldRepair repair = HealingRules.StartShieldRepair(item, shield.Health);
-                ShieldRepair = new ShieldRepairRun(item, repair, use.Frame, equipped.Id,
+                ShieldRepair = new ShieldRepairRun(item, repair, frame, equipped.Id,
                     new ShieldRepairShown(repair.TargetValue, startedAtUtc, _items.ByTechnicalName[item.TechnicalName].AssetId, shield.Health, shield.MaxHealth));
-                string? ended = Step(ShieldRepair, use.Frame);
-                LogUse(item, ShieldRepair.Repaired, before);
+                string? ended = Step(ShieldRepair, frame);
+                LogUse(item, by, ShieldRepair.Repaired, before);
                 if (ended is not null)
                 {
                     EndRepair(ended);
@@ -282,17 +299,37 @@ public sealed partial class PlayerHealing
             case HealingEffectKind.Shield:
             {
                 ShieldVitals shield = _vitals.Shield;
+                if (_vitals.ShieldItem is null || !_vitals.HasShield)
+                {
+                    LogUse(item, by, 0, before);
+                    break;
+                }
+
+                EnqueueFinished(item);
                 _vitals.SetShieldHealth(HealingRules.Restore(shield.Health, item.Amount, shield.MaxHealth));
-                LogUse(item, _vitals.Shield.Health - shield.Health, before);
+                LogUse(item, by, _vitals.Shield.Health - shield.Health, before);
                 break;
             }
             case HealingEffectKind.Stamina:
-                GiveStamina(item, use.Frame, startedAt);
-                LogUse(item, item.Amount, before);
+                EnqueueFinished(item);
+                GiveStamina(item, frame, startedAt);
+                LogUse(item, by, item.Amount, before);
                 break;
             case HealingEffectKind.Revive:
                 _log.Add($"player {_player} used {item.TechnicalName} (revive): no downed target in range");
                 break;
+        }
+    }
+
+    private void EnqueueFinished(HealingItemDefinition item)
+    {
+        if (item.FinishUseEffect is not null)
+        {
+            _finished.Enqueue(item);
+            if (_finished.Count > TickCapacity)
+            {
+                _finished.Dequeue();
+            }
         }
     }
 
@@ -402,13 +439,13 @@ public sealed partial class PlayerHealing
         CancelStamina();
     }
 
-    // Gives health back through an item; returns how much the character gained.
-    private double Heal(HealingItemDefinition item, double amount)
+    // Gives health back through an item somebody used; returns how much the character gained.
+    private double Heal(HealingItemDefinition item, long by, double amount)
     {
         double healed = _vitals.Heal(amount);
         if (healed > 0)
         {
-            Healed?.Invoke(item, healed);
+            Healed?.Invoke(item, by, healed);
         }
 
         return healed;
@@ -423,9 +460,9 @@ public sealed partial class PlayerHealing
         while (run.Executed < due && !_vitals.IsFullHealth)
         {
             double previous = _vitals.Health;
-            run.Healed += Heal(run.Item, run.Heal.PerExecution);
+            run.Healed += Heal(run.Item, run.By, run.Heal.PerExecution);
             run.Executed++;
-            _ticks.Enqueue(new HealTick(run.Heal.PerExecution, previous, _vitals.Health));
+            _ticks.Enqueue(new HealTick(run.Heal.PerExecution, previous, _vitals.Health) { By = run.By });
             if (_ticks.Count > TickCapacity)
             {
                 _ticks.Dequeue();
@@ -543,7 +580,7 @@ public sealed partial class PlayerHealing
             $"player {_player} shield equip charge-up ended ({reason}): applied {run.Charged:0.###} in {run.Steps} steps health {_vitals.Health:0.###} shield {_vitals.Shield.Health:0.###}"));
     }
 
-    private void LogUse(HealingItemDefinition item, double applied, (double Health, double Shield) before)
+    private void LogUse(HealingItemDefinition item, long by, double applied, (double Health, double Shield) before)
     {
         string kind = item.Kind switch
         {
@@ -552,7 +589,7 @@ public sealed partial class PlayerHealing
             _ => "health",
         };
         _log.Add(string.Create(CultureInfo.InvariantCulture,
-            $"player {_player} used {item.TechnicalName} ({kind}{(item.OverTime ? " over time" : "")}): applied {applied:0.###} health {before.Health:0.###} -> {_vitals.Health:0.###} shield {before.Shield:0.###} -> {_vitals.Shield.Health:0.###}"));
+            $"player {by} used {item.TechnicalName}{(by == _player ? "" : $" on player {_player}")} ({kind}{(item.OverTime ? " over time" : "")}): applied {applied:0.###} health {before.Health:0.###} -> {_vitals.Health:0.###} shield {before.Shield:0.###} -> {_vitals.Shield.Health:0.###}"));
     }
 
     private void LogEnd(string what, HealingItemDefinition item, string reason, double applied, int count, string unit) =>

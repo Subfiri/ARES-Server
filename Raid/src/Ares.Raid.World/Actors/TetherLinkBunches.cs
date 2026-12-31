@@ -28,8 +28,8 @@ public sealed class TetherLinkBunches
     /// <summary>Asset object name of the tether sound set.</summary>
     public const string SoundsName = "TetherSounds";
 
-    // Dedicated odd static export ids for tether assets (separate from GrenadeBunches 0x3E1801+ and PlacedZiplineBunches 0x3E2801+).
-    private const ulong FirstExportGuid = 0x3E4801;
+    // Dedicated odd static export ids for tether assets (separate from ArcFireLook 0x3E4801+).
+    private const ulong FirstExportGuid = 0x3E5001;
     private const ulong VisualSystemPackageId = FirstExportGuid;
     private const ulong VisualSystemId = FirstExportGuid + 2;
     private const ulong SoundsPackageId = FirstExportGuid + 4;

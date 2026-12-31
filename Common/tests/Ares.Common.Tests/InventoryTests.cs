@@ -88,6 +88,20 @@ public sealed class InventoryTests
     }
 
     [Fact]
+    public void Loadout_carries_the_codex_texts_to_find_and_a_retry_compares_them()
+    {
+        PlayerLoadout loadout = new(1, 7, [Item("root")]) { LockedCodexTexts = [5, 6] };
+        PlayerLoadout copy = InventorySnapshots.Copy(loadout);
+
+        Assert.Equal([5, 6], copy.LockedCodexTexts);
+        Assert.True(InventorySnapshots.Same(loadout, copy));
+        Assert.False(InventorySnapshots.Same(loadout, loadout with { LockedCodexTexts = [5] }));
+        Assert.NotEqual(InventorySnapshots.Receipt(loadout), InventorySnapshots.Receipt(loadout with { LockedCodexTexts = [5] }));
+        int[][] broken = [[5, 5], [0], null!];
+        Assert.All(broken, texts => Assert.Throws<InvalidDataException>(() => InventorySnapshots.Copy(loadout with { LockedCodexTexts = texts })));
+    }
+
+    [Fact]
     public void Loadout_carries_the_skills_and_a_retry_compares_them()
     {
         InventorySnapshot snapshot = new(1, 7, [Item("root")], ["root"]);

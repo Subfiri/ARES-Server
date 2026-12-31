@@ -16,20 +16,20 @@ public readonly record struct ArchetypeClass(string Class, string Archetype);
 public readonly record struct GlobalActor(string Name, string Class);
 
 /// <summary>
-/// The objects of a World Partition map's persistent world that the server names: the world, its persistent level and
+/// The objects of a map's persistent world that the server names: the world, its persistent level and
 /// the level's level script actor and world data layers actor.
 /// </summary>
 /// <param name="WorldName">World object name in the map package.</param>
 /// <param name="PersistentLevelName">Persistent level object name in the world.</param>
 /// <param name="LevelScriptActorName">Level script actor name in the persistent level.</param>
 /// <param name="LevelScriptClass">Level script actor class (the map's level script Blueprint class).</param>
-/// <param name="WorldDataLayersActorName">World data layers actor name in the persistent level.</param>
+/// <param name="WorldDataLayersActorName">World data layers actor name in the persistent level; null on a map without World Partition.</param>
 public sealed record MapWorldObjects(
     string WorldName,
     string PersistentLevelName,
     string LevelScriptActorName,
     string LevelScriptClass,
-    string WorldDataLayersActorName);
+    string? WorldDataLayersActorName);
 
 /// <summary>Native classes of a map's persistent world objects.</summary>
 public static class MapWorldClasses

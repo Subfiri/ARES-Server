@@ -1,10 +1,13 @@
 namespace Ares.Structs.Game.Collision;
 
-/// <summary>Class facts of a <c>ALandscapeStreamingProxy</c>: the actor that owns a part of a landscape in one streaming cell.</summary>
-public static class LandscapeStreamingProxyMembers
+/// <summary>The actors that own the components of a landscape.</summary>
+public static class LandscapeActorClasses
 {
-    /// <summary>Script path of the class.</summary>
-    public const string ClassPath = "/Script/Landscape.LandscapeStreamingProxy";
+    /// <summary>Script path of <c>ALandscapeStreamingProxy</c>, which owns the part of a landscape in one streaming cell.</summary>
+    public const string StreamingProxy = "/Script/Landscape.LandscapeStreamingProxy";
+
+    /// <summary>Script path of <c>ALandscape</c>, which owns all of it in a level without streaming cells.</summary>
+    public const string Landscape = "/Script/Landscape.Landscape";
 }
 
 /// <summary>

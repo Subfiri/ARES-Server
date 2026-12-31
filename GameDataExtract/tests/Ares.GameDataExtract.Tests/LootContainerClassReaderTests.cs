@@ -14,6 +14,7 @@ public sealed class LootContainerClassReaderTests
 {
     private const string Child = "/Game/Synthetic/BP_SalvageContainer_Child";
     private const string Parent = "/Game/Synthetic/BP_SalvageContainer_Parent";
+    private const string Other = "/Game/Synthetic/BP_SalvageContainer_Other";
     private const string GeneratedClass = "/Script/Engine.BlueprintGeneratedClass";
     private const string SearchContainer = "DA_InteractQuest_SearchContainer";
     private const string LootCars = "DA_InteractQuest_LootCars";
@@ -25,6 +26,11 @@ public sealed class LootContainerClassReaderTests
     // Exports of a synthetic container Blueprint: the class, its class default, then the component templates.
     private const int ClassDefaultExport = 1;
     private const int MeshExport = 2;
+
+    // Members of the synthetic interaction: how far its prompt reaches, and the first of the scene component's.
+    private const int PromptPreset = 10;
+    private const int PromptDistances = 11;
+    private const int InteractionScenePart = 12;
 
     private static readonly string s_scriptActor = ScriptLayouts.ScriptPackage + B.ScriptActor[1..];
 
@@ -95,6 +101,24 @@ public sealed class LootContainerClassReaderTests
         Assert.Throws<InvalidDataException>(() => reader.Read(ClassPath(Child)));
     }
 
+    [Fact]
+    public void A_class_with_its_own_prompt_distances_has_the_standard_one_unless_it_sets_another()
+    {
+        const byte Custom = 1;
+        const byte Quests = 2;
+        LootContainerClassReader reader = Reader(
+            Blueprint(B.BaseBlueprint, null, null),
+            Blueprint(Parent, B.BaseBlueprint, null, prompt: [(PromptPreset, [Custom]), (PromptDistances, [.. PropertyBlocks.Header(1), .. BitConverter.GetBytes(500d)])]),
+            Blueprint(Child, Parent, null, prompt: [(PromptDistances, [.. PropertyBlocks.Header(0), .. BitConverter.GetBytes(220d)])]),
+            Blueprint(Other, B.BaseBlueprint, null, prompt: [(PromptPreset, [Quests])]));
+
+        Assert.Equal((135, 135), Prompt(reader.Read(ClassPath(Parent))));
+        Assert.Equal((220, 220), Prompt(reader.Read(ClassPath(Child))));
+        Assert.Contains("Quests", Assert.Throws<InvalidDataException>(() => reader.Read(ClassPath(Other))).Message, StringComparison.Ordinal);
+    }
+
+    private static (double Searching, double Opened) Prompt(LootContainerClass type) => (type.PromptDistance, type.OpenedPromptDistance);
+
     private static (string? Skill, string? Items) Breach(LootContainerClass type) => (type.RequiredSkill, type.BreachItems);
 
     private static LootContainerClassReader Reader(params CookedPackage[] packages)
@@ -119,10 +143,11 @@ public sealed class LootContainerClassReaderTests
     /// component stores <paramref name="interactions"/> and whose interaction stores the asset <paramref name="skill"/> it needs
     /// and the list <paramref name="breachItems"/> (nothing for each that is <see langword="null"/>). Its actor stores that
     /// players cannot put items in when <paramref name="takeOnly"/> is set, and that it disappears once collected when
-    /// <paramref name="instantLoot"/> is. Its interaction dispenses the contents at the places <paramref name="dispenses"/> when set.
+    /// <paramref name="instantLoot"/> is. Its interaction dispenses the contents at the places <paramref name="dispenses"/> when set,
+    /// and stores the prompt members <paramref name="prompt"/>.
     /// </summary>
     private static CookedPackage Blueprint(string path, string? parent, string[]? interactions, string? skill = null, string? breachItems = null, bool takeOnly = false, bool instantLoot = false,
-        Vector3D[]? dispenses = null)
+        Vector3D[]? dispenses = null, (int Member, byte[] Value)[]? prompt = null)
     {
         // The first switch is member 4 of the actor, after those of the two classes below the one that declares it, and the other
         // member 0. A false has only its zero bit.
@@ -135,7 +160,7 @@ public sealed class LootContainerClassReaderTests
         PackageObjectIndex classDefault = PackageObjectIndex.FromExport(ClassDefaultExport);
 
         // The interaction is attached to the root. Its members 1 and 2 are how it gives the contents and where they fall from, 6 and 7 the
-        // skill and the list, and 11 on are the scene component's.
+        // skill and the list.
         List<(int Member, byte[] Value)> members = [];
         if (dispenses is not null)
         {
@@ -153,9 +178,10 @@ public sealed class LootContainerClassReaderTests
             members.Add((7, BitConverter.GetBytes(-(assets.Length + 1))));
         }
 
+        members.AddRange(prompt ?? []);
         if (parent is null)
         {
-            members.Add((11 + SceneComponentMembers.AttachParent, BitConverter.GetBytes(MeshExport + 1)));
+            members.Add((InteractionScenePart + SceneComponentMembers.AttachParent, BitConverter.GetBytes(MeshExport + 1)));
         }
 
         byte[] interaction =

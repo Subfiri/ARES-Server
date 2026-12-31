@@ -13,6 +13,9 @@ namespace Ares.Raid.World.Actors;
 /// <param name="Health">Damage it still takes.</param>
 public sealed record BuriedMine(int Index, Vector3D Location, Rotator Rotation, StepOnMineState State, double Since, double Health)
 {
+    /// <summary>The raider who is disarming it now, or null.</summary>
+    public MineHold? Hold { get; init; }
+
     /// <summary>Whether somebody can still disarm it or shoot it.</summary>
     public bool Live => State is StepOnMineState.Armed or StepOnMineState.Triggered;
 }
@@ -81,6 +84,32 @@ public sealed class BuriedMines(StepOnMine? mine)
         }
     }
 
+    /// <summary>A raider starts to disarm a mine. One at a time can.</summary>
+    /// <param name="index">Its index.</param>
+    /// <param name="player">User id of the raider.</param>
+    /// <param name="world">Raid world time of the press.</param>
+    /// <returns>Whether they are at it now.</returns>
+    public bool Hold(int index, long player, double world)
+    {
+        if (_mines[index] is not { Live: true, Hold: null } laid)
+        {
+            return false;
+        }
+
+        _mines[index] = laid with { Hold = new MineHold(player, world) };
+        return true;
+    }
+
+    /// <summary>A raider lets go of the mine they were disarming: anybody can start again.</summary>
+    /// <param name="player">User id of the raider.</param>
+    public void Release(long player)
+    {
+        foreach (BuriedMine laid in _mines.Where(laid => laid.Hold?.Player == player).ToArray())
+        {
+            _mines[laid.Index] = laid with { Hold = null };
+        }
+    }
+
     /// <summary>A raider disarmed a mine.</summary>
     /// <param name="index">Its index.</param>
     /// <param name="world">Raid world time.</param>
@@ -143,5 +172,10 @@ public sealed class BuriedMines(StepOnMine? mine)
             && Math.Abs(raider.Centre.Z - laid.Location.Z - offset.Z) <= touch.HalfHeight + raider.HalfHeight;
     }
 
-    private BuriedMine Set(BuriedMine laid, StepOnMineState state, double world) => _mines[laid.Index] = laid with { State = state, Since = world };
+    // A countdown that starts does not stop who is disarming the mine; its end does.
+    private BuriedMine Set(BuriedMine laid, StepOnMineState state, double world)
+    {
+        BuriedMine set = laid with { State = state, Since = world };
+        return _mines[laid.Index] = set.Live ? set : set with { Hold = null };
+    }
 }

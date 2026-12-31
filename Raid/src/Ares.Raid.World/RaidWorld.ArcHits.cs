@@ -80,19 +80,24 @@ public sealed partial class RaidWorld
     }
 
     /// <summary>
-    /// Sets a player who stands on ground an ARC set on fire on fire (<see cref="WorldArcs.GroundFireLanded"/>), or keeps them
+    /// Sets a player who stands on burning ground on fire (<see cref="WorldArcs.GroundFireLanded"/>), or keeps them
     /// burning. A player who left the raid, left it with an elevator or vanished meanwhile does not burn.
     /// </summary>
     /// <param name="hit">The fire and who is in it.</param>
     private void ApplyGroundFire(ArcGroundFireHit hit)
     {
         ArgumentNullException.ThrowIfNull(hit);
-        if (PlayerOf(hit.Target) is not { } player)
+        if (hit.Fire is { Arc: null, Raider: { } by })
+        {
+            BurnInFireOf(by, hit);
+            return;
+        }
+
+        if (hit.Fire.Arc is not { } arc || PlayerOf(hit.Target) is not { } player)
         {
             return;
         }
 
-        WorldArc arc = hit.Fire.Arc;
         PlayerHitSource shown = new(arc.Guid, arc.Index, null, hit.Flame, hit.Impact, hit.Normal, GameData.Data.Names.ThermalDamageTag);
         player.Burning.Apply(hit.Fire.Burn, new BurnSource(string.Create(CultureInfo.InvariantCulture, $"{arc.Class.Name} {arc.Index} {hit.Fire.Name}"), shown), WorldSeconds(Clock()));
     }

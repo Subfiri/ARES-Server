@@ -25,12 +25,12 @@ public sealed partial class InventoryStore
     /// <summary>
     /// Replaces the reserved loadout with what the player carried home (after <see cref="RaidOutcomes.Returned"/> only items of
     /// that loadout), adds the raid's experience whatever its outcome (up
-    /// to <see cref="LevelTracks.MaximumAmount"/> in total) and its progress on quests, counts the raid, gives Scrappy what he found meanwhile, keeps the stash and releases
+    /// to <see cref="LevelTracks.MaximumAmount"/> in total), its progress on quests, what it unlocked in the Codex and what it counted, completes the quests that complete themselves, counts the raid, gives Scrappy what he found meanwhile, keeps the stash and releases
     /// the reservation in one save. Brought items that are unchanged and in the same place keep their version, and so do
     /// mods still in the same slot of the same weapon; changed, moved and new items are stamped with the new revision.
     /// Releasing the reservation in the same save makes a repeated result a no-op. A returned loadout that holds more than the
     /// player brought settles as a lost raid: refused, it would keep the reservation until that runs out, which gives back
-    /// everything they brought.
+    /// everything they brought. The onboarding raid only puts what the player extracted with into the stash.
     /// </summary>
     /// <exception cref="InvalidDataException">
     /// The result is malformed, stale, belongs to another player or does not fit the inventory. Nothing is
@@ -57,6 +57,11 @@ public sealed partial class InventoryStore
             if (result.Revision != reservation.Loadout.Revision)
             {
                 throw new InvalidDataException("The raid result does not match the reserved loadout revision");
+            }
+
+            if (reservation.IsOnboarding)
+            {
+                return SettleOnboarding(result, now);
             }
 
             if (reservation.IsFreeLoadout)
@@ -87,7 +92,10 @@ public sealed partial class InventoryStore
                 IReadOnlyList<OwnedItem> broughtMods = known && previous.Item.Mods is { } mods ? mods : [];
                 OwnedItem item = Settled(carried.Item, InventoryAreas.UsesSlots(area) ? carried.Slot : null, known && previous.Area == area ? previous.Item : null)
                     .WithMods(carried.Mods.Select(mod =>
-                        Settled(mod.Item, mod.Slot, broughtMods.FirstOrDefault(installed => installed.InstanceId == mod.Item.InstanceId))));
+                        Settled(mod.Item, mod.Slot, broughtMods.FirstOrDefault(installed => installed.InstanceId == mod.Item.InstanceId)))) with
+                {
+                    Skin = CarriedSkin(carried, known ? previous.Item.Skin : null, etag, updatedAt),
+                };
                 if (!placed.TryGetValue(area, out List<OwnedItem>? items))
                 {
                     placed[area] = items = [];
@@ -112,10 +120,10 @@ public sealed partial class InventoryStore
                 candidate = InventoryAreas.WithItems(candidate, area, items);
             }
 
-            SaveSettled(WithFittingSafePockets(candidate, etag, updatedAt), result, now);
+            SaveSettled(WithRaid(_rules.FinishDoneQuests(WithFittingSafePockets(candidate, etag, updatedAt), etag, updatedAt), result, now), result, now);
             return lost ? RaidSettlement.SavedAsLost : RaidSettlement.Saved;
 
-            // A record that came home, in its slot and without mods; it keeps the version of the brought item it equals.
+            // A record that came home, in its slot, without mods and skin; it keeps the version of the brought item it equals.
             OwnedItem Settled(InventoryItem record, int? slot, OwnedItem? before)
             {
                 OwnedItem settled = new(record.InstanceId, Catalog.TechnicalName(record.GameAssetId), record.Amount, record.Durability, record.MaxDurability,
@@ -123,11 +131,21 @@ public sealed partial class InventoryStore
                 {
                     Slot = slot,
                 };
-                return before?.WithMods([]) is { } unchanged && unchanged == settled with { ETag = unchanged.ETag, UpdatedAt = unchanged.UpdatedAt }
+                return before is not null && before with { Mods = null, Skin = null } is { } unchanged
+                    && unchanged == settled with { ETag = unchanged.ETag, UpdatedAt = unchanged.UpdatedAt }
                     ? unchanged : settled;
             }
         }
     }
+
+    // The skin of an item that came home; it keeps its version when it is the one the item wore before. One the item cannot
+    // wear is left out, but one the raid was never told of, because the game data has lost it, stays on the item (see
+    // OwnedItem.Skin).
+    private OwnedSkin? CarriedSkin(CarriedItem carried, OwnedSkin? before, string etag, long updatedAt) =>
+        carried.Skin is null && before is not null && !Catalog.Items.Skins.Allows(carried.Item.GameAssetId, before.AssetId) ? before
+        : carried.Skin is not { } skin || !Catalog.Items.Skins.Allows(carried.Item.GameAssetId, skin.GameAssetId) ? null
+        : before is not null && before.InstanceId == skin.InstanceId && before.AssetId == skin.GameAssetId ? before
+        : new OwnedSkin(skin.InstanceId, skin.GameAssetId, etag, updatedAt);
 
     // Safe Pocket items come home even from a lost raid, but the augment that gave the pockets does not, and the frame without
     // it has fewer. Refusing the result would give back everything the player brought. Guess: an item without a pocket goes to
@@ -177,51 +195,67 @@ public sealed partial class InventoryStore
             Enumerable.Range(0, slots).Where(slot => items.All(item => item.Slot != slot)).Select(slot => (int?)slot).FirstOrDefault();
     }
 
-    // Free-loadout settlement: never modifies or consumes the player's main equipped loadout.
-    // On death/loss/returned, the main stash is also left untouched.
+    // Settles the onboarding raid, which is none of the player's raids: they keep what they extracted with and nothing else changes, so no
+    // round, experience, quest progress or find of Scrappy's. Plugins are not asked, because to them every result is one of a raid.
+    private RaidSettlement SettleOnboarding(RaidResult result, DateTimeOffset now)
+    {
+        long revision = checked(_state.Revision + 1);
+        Save(_state with { Revision = revision, Stash = StashWithExtracted(result, ItemETag(revision), now.ToUnixTimeMilliseconds()), RaidTicketId = null });
+        return RaidSettlement.Saved;
+    }
+
+    // The stash after a raid the equipped loadout stayed home from. Unless the player extracted, it is left untouched.
     // Guess: on extraction, carried items go to the stash while it has free slots, and the rest is lost.
+    private PlayerStash StashWithExtracted(RaidResult result, string etag, long updatedAt)
+    {
+        PlayerStash stash = _state.Stash;
+        if (result is not { Outcome: RaidOutcomes.Extracted, Items.Count: > 0 })
+        {
+            return stash;
+        }
+
+        HashSet<string> stashIds = stash.Items.Select(item => item.InstanceId).ToHashSet(StringComparer.Ordinal);
+        int remaining = Math.Max(0, Catalog.Capacity(_state, InventoryArea.Stash) - stash.Items.Count);
+        List<OwnedItem> added = [];
+        foreach (CarriedItem carried in result.Items)
+        {
+            if (stashIds.Contains(carried.Item.InstanceId))
+            {
+                throw new InvalidDataException("A carried item has the id of a stash item");
+            }
+
+            if (added.Count >= remaining)
+            {
+                continue;
+            }
+
+            OwnedItem item = new OwnedItem(carried.Item.InstanceId, Catalog.TechnicalName(carried.Item.GameAssetId),
+                    carried.Item.Amount, carried.Item.Durability, carried.Item.MaxDurability, etag, updatedAt)
+                .WithMods(carried.Mods.Select(mod =>
+                    new OwnedItem(mod.Item.InstanceId, Catalog.TechnicalName(mod.Item.GameAssetId),
+                        mod.Item.Amount, mod.Item.Durability, mod.Item.MaxDurability, etag, updatedAt)
+                    {
+                        Slot = mod.Slot,
+                    })) with
+            {
+                Skin = CarriedSkin(carried, null, etag, updatedAt),
+            };
+            added.Add(item);
+        }
+
+        return stash with { Items = [.. stash.Items, .. added] };
+    }
+
+    // Free-loadout settlement: never modifies or consumes the player's main equipped loadout.
     private RaidSettlement SettleFreeLoadout(RaidResult result, DateTimeOffset now)
     {
         long revision = checked(_state.Revision + 1);
         string etag = ItemETag(revision);
         long updatedAt = now.ToUnixTimeMilliseconds();
-        PlayerStash stash = _state.Stash;
-
-        if (result is { Outcome: RaidOutcomes.Extracted, Items.Count: > 0 })
-        {
-            HashSet<string> stashIds = stash.Items.Select(item => item.InstanceId).ToHashSet(StringComparer.Ordinal);
-            int remaining = Math.Max(0, Catalog.Capacity(_state, InventoryArea.Stash) - stash.Items.Count);
-            List<OwnedItem> added = [];
-            foreach (CarriedItem carried in result.Items)
-            {
-                if (stashIds.Contains(carried.Item.InstanceId))
-                {
-                    throw new InvalidDataException("A carried item has the id of a stash item");
-                }
-
-                if (added.Count >= remaining)
-                {
-                    continue;
-                }
-
-                OwnedItem item = new OwnedItem(carried.Item.InstanceId, Catalog.TechnicalName(carried.Item.GameAssetId),
-                        carried.Item.Amount, carried.Item.Durability, carried.Item.MaxDurability, etag, updatedAt)
-                    .WithMods(carried.Mods.Select(mod =>
-                        new OwnedItem(mod.Item.InstanceId, Catalog.TechnicalName(mod.Item.GameAssetId),
-                            mod.Item.Amount, mod.Item.Durability, mod.Item.MaxDurability, etag, updatedAt)
-                        {
-                            Slot = mod.Slot,
-                        }));
-                added.Add(item);
-            }
-
-            stash = stash with { Items = [.. stash.Items, .. added] };
-        }
-
         PlayerInventory candidate = _state with
         {
             Revision = revision,
-            Stash = stash,
+            Stash = StashWithExtracted(result, etag, updatedAt),
             RaidTicketId = null,
             Experience = _state.Experience + Math.Clamp(result.Experience, 0, Math.Max(0, LevelTracks.MaximumAmount - _state.Experience)),
             RaidsPlayed = Math.Min(_state.KnownRaidsPlayed + 1, LevelTracks.MaximumAmount),
@@ -229,14 +263,16 @@ public sealed partial class InventoryStore
             Scrappy = _state.Scrappy is { } scrappy ? _rules.AfterRaid(scrappy, result.Seconds, result.Outcome == RaidOutcomes.Extracted, now.ToUnixTimeSeconds()) : null,
             Quests = Catalog.QuestBook.WithProgress(_state.Quests, result.Quests, etag, updatedAt),
         };
-        SaveSettled(candidate, result, now);
+        SaveSettled(WithRaid(_rules.FinishDoneQuests(candidate, etag, updatedAt), result, now), result, now);
         return RaidSettlement.Saved;
     }
 
-    // Saves a settled inventory with what plugins change in it. A result that Host refuses is refused before they are asked, and a change of
-    // theirs that Host could not save is left out, so they never keep the player from getting the result.
+    // Saves a settled inventory with the feats and the quests of projects the raid finished, and what plugins change in it. A result that Host refuses is refused before
+    // they are asked, and a change of theirs that Host could not save is left out, so they never keep the player from getting the result.
     private void SaveSettled(PlayerInventory inventory, RaidResult result, DateTimeOffset now)
     {
+        inventory = Catalog.Feats.Enabled ? _rules.WithFeatProgress(inventory, result.Quests, ItemETag(inventory.Revision), now.ToUnixTimeMilliseconds()) : inventory;
+        inventory = Catalog.Projects.Enabled ? _rules.WithProjectProgress(inventory, result.Quests, ItemETag(inventory.Revision), now.ToUnixTimeMilliseconds()) : inventory;
         InventoryProjection projection = InventoryProjection.Create(Catalog, _userId, inventory);
         PlayerInventory settled = _plugins?.ChangeSettledInventory(inventory, result, changed =>
         {

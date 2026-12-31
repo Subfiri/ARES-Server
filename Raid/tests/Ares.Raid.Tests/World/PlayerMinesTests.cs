@@ -6,6 +6,7 @@ using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
+using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game;
@@ -15,6 +16,7 @@ using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.World;
 using Ares.Structs.Net.Replication;
 using Ares.Structs.Net.Session;
 
@@ -209,20 +211,43 @@ public sealed class PlayerMinesTests
     }
 
     [Fact]
-    public void Of_two_who_disarm_a_mine_the_first_one_done_has_it_and_the_other_fails()
+    public void Others_see_who_disarms_a_mine_and_cannot_disarm_it_meanwhile()
     {
         ScriptedRaiders raid = Pair(out ScriptedPlayer foe);
-        RaidMine mine = PlaceAt(raid.First, raid.World, Self);
+        ScriptedPlayer watcher = raid.First;
+        ulong interaction = MineBunches.DisarmInteraction(PlaceAt(watcher, raid.World, Self).Index);
+        raid.Run(2);
+        watcher.Sent.Clear();
+        raid.Press(foe, interaction);
+        raid.Run(0.5);
+
+        RaidMine held = watcher.Raid.MineOf(interaction, interaction: true)!;
+        Assert.Equal((CurrentInteractionState.Ongoing, Other), (held.Interaction, held.Hold?.Player));
+        Assert.Equal(1, Count(watcher, watcher.Raid.MineBunches.InteractionBunch(held, 0)));
+        Assert.True(((IPlayerChannelsContext)watcher.Channels).HasInteraction(interaction));
+
+        raid.Press(watcher, interaction);
+        raid.Run(JumpMineTrigger.DisarmDuration - 0.2);
+        Assert.Equal(MinePhase.Disarmed, foe.Raid.Mines.All[held.Index].Phase);
+        Assert.Equal((LastInteractionEvent.Succeeded, null), (foe.Member.Motion!.Interaction?.Event, watcher.Member.Motion!.Interaction?.Event));
+        raid.Run(1);
+        Assert.Single(Left(foe));
+    }
+
+    [Fact]
+    public void Others_see_that_a_mine_is_free_again_once_who_disarmed_it_was_stopped()
+    {
+        ScriptedRaiders raid = Pair(out ScriptedPlayer foe);
+        ScriptedPlayer watcher = raid.First;
+        RaidMine mine = PlaceAt(watcher, raid.World, Self);
         raid.Run(2);
         raid.Press(foe, MineBunches.DisarmInteraction(mine.Index));
         raid.Run(0.5);
-        raid.Press(raid.First, MineBunches.DisarmInteraction(mine.Index));
-        raid.Run(JumpMineTrigger.DisarmDuration - 0.2);
-        Assert.Equal(MinePhase.Disarmed, foe.Raid.Mines.All[mine.Index].Phase);
-        Assert.Equal((LastInteractionEvent.Succeeded, LastInteractionEvent.Failed),
-            (foe.Member.Motion!.Interaction?.Event, raid.First.Member.Motion!.Interaction?.Event));
-        raid.Run(1);
-        Assert.Single(Left(foe));
+        watcher.Sent.Clear();
+        foe.Suffer("stunned");
+        raid.Run(0.3);
+        Assert.Equal(CurrentInteractionState.Idle, watcher.Raid.Mines.All[mine.Index].Interaction);
+        Assert.Equal(1, Count(watcher, watcher.Raid.MineBunches.InteractionBunch(mine, 0)));
     }
 
     [Fact]

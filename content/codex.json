@@ -1,0 +1,941 @@
+{
+  "categories": [
+    {"id": 241946259, "humanId": "codex_category_topside", "sortIndex": 4, "imageAssetId": -1130837691, "subCategories": [
+        {"id": 816845086, "humanId": "codex_subcategory_locations", "entries": [
+          {"id": 388597538, "humanId": "codex_entry_alcantaradam", "imageAssetId": -1870669852, "secondaryImageAssetId": -1884771443, "mediaAssetIds": [399809120], "relatedEntries": [525186637], "blocks": [
+            {"id": 916078010, "textEntries": [
+              {"id": 570138153},
+              {"id": 496718723, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "71235951"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 261022127, "textEntries": [
+              {"id": 936407367, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "168714104"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]}
+          ]},
+          {"id": 753192338, "humanId": "codex_entry_buriedcity", "imageAssetId": 969299433, "secondaryImageAssetId": 2029900891, "mediaAssetIds": [-357652447], "relatedEntries": [], "blocks": [
+            {"id": 118413241, "textEntries": [
+              {"id": 412780222, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "401868130"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}},
+              {"id": 113340924, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "612821662"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]}
+          ]},
+          {"id": 603515030, "humanId": "codex_entry_acerraspaceport", "imageAssetId": -1870669852, "secondaryImageAssetId": 2055237781, "mediaAssetIds": [-1476676118], "relatedEntries": [366786597, 719247054], "blocks": [
+            {"id": 182808934, "textEntries": [
+              {"id": 305979149, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "-77040171"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]}
+          ]},
+          {"id": 196737998, "humanId": "codex_entry_bluegate", "imageAssetId": 969299433, "secondaryImageAssetId": 545409327, "mediaAssetIds": [-1254346326], "relatedEntries": [], "blocks": [
+            {"id": 509824135, "textEntries": [
+              {"id": 982050822, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "-1837448238"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 180268022, "textEntries": [
+              {"id": 324712162, "unlockQuest": {"questId": 222974352, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 991687430, "humanId": "codex_entry_stellamontis", "imageAssetId": -1870669852, "secondaryImageAssetId": -1880716855, "mediaAssetIds": [342560930], "relatedEntries": [], "blocks": [
+            {"id": 150295217, "textEntries": [
+              {"id": 997125159, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "1409419675"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 383251081, "textEntries": [
+              {"id": 368166378}
+            ]}
+          ]},
+          {"id": 519489200, "humanId": "codex_entry_riventides", "imageAssetId": 499530154, "secondaryImageAssetId": -249573148, "mediaAssetIds": [493275232], "relatedEntries": [366786597], "blocks": [
+            {"id": 343884732, "textEntries": [
+              {"id": 848150291, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "135905756"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 553576991, "textEntries": [
+              {"id": 710535539}
+            ]}
+          ]},
+          {"id": 997307929, "humanId": "codex_entry_pendolapass", "imageAssetId": -1707205111, "secondaryImageAssetId": 1741816812, "mediaAssetIds": [-1707205111], "relatedEntries": [], "blocks": [
+            {"id": 866254584, "textEntries": [
+              {"id": 604988201, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "-2137191223"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 177166463, "textEntries": [
+              {"id": 179160514, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "-2137191223"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]}
+          ]}
+        ]},
+        {"id": 564103807, "humanId": "codex_subcategory_nature", "entries": [
+          {"id": 808282060, "humanId": "codex_entry_thestorm", "imageAssetId": -1870669852, "secondaryImageAssetId": -780092840, "mediaAssetIds": [-918113992], "relatedEntries": [], "blocks": [
+            {"id": 443315305, "textEntries": [
+              {"id": 543754105}
+            ]},
+            {"id": 699959272, "textEntries": [
+              {"id": 583796219, "unlockQuest": {"questId": 560330958, "unlockOn": "ACCEPT"}}
+            ]}
+          ]},
+          {"id": 396662803, "humanId": "codex_entry_tremors", "imageAssetId": 969299433, "secondaryImageAssetId": 2040862971, "mediaAssetIds": [1867863914], "relatedEntries": [], "blocks": [
+            {"id": 635125399, "textEntries": [
+              {"id": 103727167, "unlockQuest": {"questId": 644143631, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 635347645, "textEntries": [
+              {"id": 928231973, "unlockQuest": {"questId": 533396966, "unlockOn": "COMPLETE"}}
+            ]}
+          ]}
+        ]},
+        {"id": 656414551, "humanId": "codex_subcategory_structures", "entries": [
+          {"id": 555876431, "humanId": "codex_entry_cargoelevators", "imageAssetId": -1870669852, "secondaryImageAssetId": 888093068, "mediaAssetIds": [1215568971], "relatedEntries": [], "blocks": [
+            {"id": 342446741, "textEntries": [
+              {"id": 314094835}
+            ]},
+            {"id": 341419767, "textEntries": [
+              {"id": 983026656, "unlockObjective": {"type": "Extract", "parameters": [{"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 991140770, "humanId": "codex_entry_supplydrops", "imageAssetId": -1870669852, "secondaryImageAssetId": 2101766213, "mediaAssetIds": [-380086697], "relatedEntries": [], "blocks": [
+            {"id": 121883270, "textEntries": [
+              {"id": 190156442, "unlockObjective": {"type": "Interact", "parameters": [{"name": "Target", "value": "-1433008247"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 495213979, "textEntries": [
+              {"id": 942403020, "unlockQuest": {"questId": 539055021, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 112503660, "humanId": "codex_entry_bilguunshideout", "imageAssetId": -1870669852, "secondaryImageAssetId": 1556998549, "mediaAssetIds": [597456350], "relatedEntries": [], "blocks": [
+            {"id": 138168358, "textEntries": [
+              {"id": 858604380, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "-1497983840"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]}
+          ]},
+          {"id": 887242296, "humanId": "codex_entry_strangeglyphs", "imageAssetId": -1870669852, "secondaryImageAssetId": -1909063951, "mediaAssetIds": [-821147913], "relatedEntries": [112503660], "blocks": [
+            {"id": 529945151, "textEntries": [
+              {"id": 345353665, "unlockQuest": {"questId": 762194558, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 162277115, "humanId": "codex_entry_ballisticgondolas", "imageAssetId": 1538607103, "secondaryImageAssetId": -1862893354, "mediaAssetIds": [1538607103], "relatedEntries": [695014089, 555876431], "blocks": [
+            {"id": 138245632, "textEntries": [
+              {"id": 387588058, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "-2137191223"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 548770330, "textEntries": [
+              {"id": 113222246, "unlockQuest": {"questId": 214188785, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 707378420, "textEntries": [
+              {"id": 694711619, "unlockQuest": {"questId": 214188785, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 954833034, "humanId": "codex_entry_outposts", "imageAssetId": -168944582, "secondaryImageAssetId": -401932142, "mediaAssetIds": [], "relatedEntries": [], "blocks": [
+            {"id": 718049655, "textEntries": [
+              {"id": 261548620, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "207949804"}]}}
+            ]},
+            {"id": 522378521, "textEntries": [
+              {"id": 730457713, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "117037428"}]}}
+            ]}
+          ]}
+        ]}
+      ]},
+    {"id": 460735878, "humanId": "codex_category_toledo", "sortIndex": 2, "imageAssetId": 1672876253, "subCategories": [
+        {"id": 764741718, "humanId": "codex_subcategory_infrastructure", "entries": [
+          {"id": 893547604, "humanId": "codex_entry_raiderhatches", "imageAssetId": -1870669852, "secondaryImageAssetId": 617148067, "mediaAssetIds": [692382223], "relatedEntries": [], "blocks": [
+            {"id": 580614063, "textEntries": [
+              {"id": 510742185, "unlockQuest": {"questId": 750429985, "unlockOn": "ACCEPT"}}
+            ]}
+          ]},
+          {"id": 598455635, "humanId": "codex_entry_fielddepots", "imageAssetId": 969299433, "secondaryImageAssetId": 1975449651, "mediaAssetIds": [273736921], "relatedEntries": [], "blocks": [
+            {"id": 216377194, "textEntries": [
+              {"id": 586442968, "unlockQuest": {"questId": 301224792, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 850600264, "textEntries": [
+              {"id": 184464156, "unlockQuest": {"questId": 209896683, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 383548537, "humanId": "codex_entry_tubes", "imageAssetId": -1870669852, "secondaryImageAssetId": 988078154, "mediaAssetIds": [-1270203673], "relatedEntries": [], "blocks": [
+            {"id": 656387262, "textEntries": [
+              {"id": 607924303}
+            ]},
+            {"id": 390690827, "textEntries": [
+              {"id": 253217145, "unlockQuest": {"questId": 222974352, "unlockOn": "ACCEPT"}}
+            ]}
+          ]},
+          {"id": 411679903, "humanId": "codex_entry_electricity", "imageAssetId": -1870669852, "secondaryImageAssetId": 817383974, "mediaAssetIds": [-902871663], "relatedEntries": [], "blocks": [
+            {"id": 307792306, "textEntries": [
+              {"id": 849636561, "unlockQuest": {"questId": 478018499, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 300542253, "textEntries": [
+              {"id": 382387220, "unlockQuest": {"questId": 478018499, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 358802026, "textEntries": [
+              {"id": 191637716, "unlockQuest": {"questId": 849774815, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 157164963, "humanId": "codex_entry_waterworks", "imageAssetId": 969299433, "secondaryImageAssetId": 287387502, "mediaAssetIds": [873823191], "relatedEntries": [], "blocks": [
+            {"id": 352456936, "textEntries": [
+              {"id": 303219466, "unlockQuest": {"questId": 193819413, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 843184022, "textEntries": [
+              {"id": 430324794, "unlockQuest": {"questId": 953948966, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 852594584, "textEntries": [
+              {"id": 954135959, "unlockQuest": {"questId": 408596240, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 424041138, "humanId": "codex_entry_foodcultivation", "imageAssetId": -1870669852, "secondaryImageAssetId": 1928207788, "mediaAssetIds": [-64512094], "relatedEntries": [525186637], "blocks": [
+            {"id": 647170887, "textEntries": [
+              {"id": 630355303}
+            ]},
+            {"id": 508157874, "textEntries": [
+              {"id": 712771604, "unlockQuest": {"questId": 506560305, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 761276334, "textEntries": [
+              {"id": 967958963, "unlockQuest": {"questId": 342509563, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 968868199, "textEntries": [
+              {"id": 705595317, "unlockQuest": {"questId": 911150185, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 855417631, "textEntries": [
+              {"id": 161311682, "unlockQuest": {"questId": 885124859, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 453215579, "humanId": "codex_entry_security", "imageAssetId": 969299433, "secondaryImageAssetId": 1149760852, "mediaAssetIds": [702878226], "relatedEntries": [472526664], "blocks": [
+            {"id": 964155647, "textEntries": [
+              {"id": 604817899}
+            ]},
+            {"id": 959819416, "textEntries": [
+              {"id": 688360721, "unlockQuest": {"questId": 209896683, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 125489510, "humanId": "codex_entry_backyard", "imageAssetId": -1870669852, "secondaryImageAssetId": -1063964946, "mediaAssetIds": [1634686917], "relatedEntries": [], "blocks": [
+            {"id": 264940001, "textEntries": [
+              {"id": 374193819, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "45759636"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]}
+          ]}
+        ]},
+        {"id": 971410249, "humanId": "codex_subcategory_society", "entries": [
+          {"id": 877913529, "humanId": "codex_entry_speranza", "imageAssetId": 969299433, "secondaryImageAssetId": -1442791895, "mediaAssetIds": [-2118490413], "relatedEntries": [], "blocks": [
+            {"id": 985972033, "textEntries": [
+              {"id": 799711556}
+            ]}
+          ]},
+          {"id": 581034012, "humanId": "codex_entry_toledo", "imageAssetId": -1870669852, "secondaryImageAssetId": 426279038, "mediaAssetIds": [1311842128], "relatedEntries": [], "blocks": [
+            {"id": 334428059, "textEntries": [
+              {"id": 474130440}
+            ]},
+            {"id": 427036875, "textEntries": [
+              {"id": 782348034, "unlockQuest": {"questId": 750429985, "unlockOn": "ACCEPT"}}
+            ]}
+          ]},
+          {"id": 408203134, "humanId": "codex_entry_blackmarkets", "imageAssetId": -1870669852, "secondaryImageAssetId": 378197236, "mediaAssetIds": [-1166238146], "relatedEntries": [], "blocks": [
+            {"id": 232118368, "textEntries": [
+              {"id": 201968221, "unlockQuest": {"questId": 185762867, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 651158814, "humanId": "codex_entry_candleberrybanquet", "imageAssetId": -1870669852, "secondaryImageAssetId": -632398615, "mediaAssetIds": [-1738363296], "relatedEntries": [877913529, 424041138], "blocks": [
+            {"id": 437619446, "textEntries": [
+              {"id": 479333354}
+            ]}
+          ]},
+          {"id": 262078023, "humanId": "codex_entry_vaulto", "imageAssetId": -1836416923, "secondaryImageAssetId": 731037654, "mediaAssetIds": [-1836416923], "relatedEntries": [], "blocks": [
+            {"id": 797460717, "textEntries": [
+              {"id": 854466780}
+            ]}
+          ]},
+          {"id": 244462301, "humanId": "codex_entry_murteta", "imageAssetId": 728169362, "secondaryImageAssetId": 1274280740, "mediaAssetIds": [728169362], "relatedEntries": [], "blocks": [
+            {"id": 789271423, "textEntries": [
+              {"id": 868700137}
+            ]}
+          ]},
+          {"id": 344973543, "humanId": "codex_entry_Ferrovia", "imageAssetId": -308111823, "secondaryImageAssetId": -1784837367, "mediaAssetIds": [-308111823], "relatedEntries": [], "blocks": [
+            {"id": 648366621, "textEntries": [
+              {"id": 906027889}
+            ]},
+            {"id": 251763415, "textEntries": [
+              {"id": 596145552, "unlockQuest": {"questId": 214188785, "unlockOn": "ACCEPT"}}
+            ]}
+          ]}
+        ]}
+      ]},
+    {"id": 666189159, "humanId": "codex_category_ARC", "sortIndex": 3, "imageAssetId": -193905437, "subCategories": [
+        {"id": 589467948, "humanId": "codex_subcategory_ARC_securitymachines", "entries": [
+          {"id": 925235432, "humanId": "codex_entry_snitch", "imageAssetId": -1870669852, "secondaryImageAssetId": -389206442, "mediaAssetIds": [-1874538905], "relatedEntries": [710460507, 220310515], "blocks": [
+            {"id": 817882735, "textEntries": [
+              {"id": 860734099, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "1786451563"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 192056564, "textEntries": [
+              {"id": 395924914, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "1786451563"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 354512020, "textEntries": [
+              {"id": 626466784, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "1786451563"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 246914360, "textEntries": [
+              {"id": 553834805, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "-943023152"}]}}
+            ]}
+          ]},
+          {"id": 710460507, "humanId": "codex_entry_wasp", "imageAssetId": -1870669852, "secondaryImageAssetId": -654986751, "mediaAssetIds": [1078848757], "relatedEntries": [925235432, 220310515], "blocks": [
+            {"id": 725823539, "textEntries": [
+              {"id": 211616543, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "672378114"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 697694916, "textEntries": [
+              {"id": 742723103, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "672378114"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 470092811, "textEntries": [
+              {"id": 268102594, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "672378114"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 876076660, "textEntries": [
+              {"id": 364438023, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "-1712774896"}]}}
+            ]},
+            {"id": 675584547, "textEntries": [
+              {"id": 574710182, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "1786451563"}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 220310515, "humanId": "codex_entry_hornet", "imageAssetId": 969299433, "secondaryImageAssetId": -579542719, "mediaAssetIds": [2088700011], "relatedEntries": [710460507, 925235432], "blocks": [
+            {"id": 602692935, "textEntries": [
+              {"id": 417784699, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "664422097"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 249935080, "textEntries": [
+              {"id": 451614655, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "664422097"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 461602473, "textEntries": [
+              {"id": 626268418, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "664422097"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 805740634, "textEntries": [
+              {"id": 989003655, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "1004483718"}]}}
+            ]}
+          ]},
+          {"id": 419635968, "humanId": "codex_entry_pop", "imageAssetId": -1870669852, "secondaryImageAssetId": 2143741041, "mediaAssetIds": [1516939749], "relatedEntries": [], "blocks": [
+            {"id": 139301677, "textEntries": [
+              {"id": 100260919, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "-504231823"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 110920764, "textEntries": [
+              {"id": 718029165, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-504231823"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 545558656, "textEntries": [
+              {"id": 682768839, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-504231823"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 338316288, "humanId": "codex_entry_fireball", "imageAssetId": -1870669852, "secondaryImageAssetId": -1361410781, "mediaAssetIds": [-1550654410], "relatedEntries": [419635968], "blocks": [
+            {"id": 116732970, "textEntries": [
+              {"id": 976092400, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "299263764"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 353690856, "textEntries": [
+              {"id": 432124038, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "299263764"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 428892052, "textEntries": [
+              {"id": 279483587, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "299263764"}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 734226429, "humanId": "codex_entry_tick", "imageAssetId": -1870669852, "secondaryImageAssetId": -951166705, "mediaAssetIds": [-238549460], "relatedEntries": [], "blocks": [
+            {"id": 652440654, "textEntries": [
+              {"id": 458427678, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-352140120"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 233202787, "textEntries": [
+              {"id": 206421606, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-352140120"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 879573406, "textEntries": [
+              {"id": 396741438, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-352140120"}, {"name": "POIVolume", "value": ""}]}},
+              {"id": 322890737, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "-505000565"}]}}
+            ]}
+          ]},
+          {"id": 250254693, "humanId": "codex_entry_turret", "imageAssetId": -1870669852, "secondaryImageAssetId": 1294017316, "mediaAssetIds": [1434097587], "relatedEntries": [], "blocks": [
+            {"id": 700086523, "textEntries": [
+              {"id": 216248732, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "913532953"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 240441758, "textEntries": [
+              {"id": 294960750, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "913532953"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 359333559, "textEntries": [
+              {"id": 886873556, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "913532953"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 897133595, "humanId": "codex_entry_rocketeer", "imageAssetId": -1870669852, "secondaryImageAssetId": -980625404, "mediaAssetIds": [-1331287540], "relatedEntries": [], "blocks": [
+            {"id": 948704867, "textEntries": [
+              {"id": 697926108, "unlockObjective": {"type": "Damage", "parameters": [{"name": "Target", "value": "903845622"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+            ]},
+            {"id": 820250986, "textEntries": [
+              {"id": 948443561, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "903845622"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 774905749, "textEntries": [
+              {"id": 390192245, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "903845622"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 542691370, "textEntries": [
+              {"id": 266624650, "unlockQuest": {"questId": 850529208, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 355315128, "humanId": "codex_entry_leaper", "imageAssetId": 969299433, "secondaryImageAssetId": 114084203, "mediaAssetIds": [-1897453813], "relatedEntries": [], "blocks": [
+            {"id": 436073768, "textEntries": [
+              {"id": 886595783, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "-541195755"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 726242592, "textEntries": [
+              {"id": 222706388, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-541195755"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 979682001, "textEntries": [
+              {"id": 277411799, "unlockQuest": {"questId": 533396966, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 834080352, "humanId": "codex_entry_bastion", "imageAssetId": 969299433, "secondaryImageAssetId": 1175552035, "mediaAssetIds": [-1074265459], "relatedEntries": [], "blocks": [
+            {"id": 348335269, "textEntries": [
+              {"id": 357291180, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "-1616729167"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 921591904, "textEntries": [
+              {"id": 634668971, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-1616729167"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 927070451, "textEntries": [
+              {"id": 137524077, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-1616729167"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 169252294, "humanId": "codex_entry_bombardier", "imageAssetId": -1870669852, "secondaryImageAssetId": -1918890564, "mediaAssetIds": [517187844], "relatedEntries": [834080352], "blocks": [
+            {"id": 506035386, "textEntries": [
+              {"id": 403524821, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "-1311527696"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 314060077, "textEntries": [
+              {"id": 948560187, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-1311527696"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 528278533, "textEntries": [
+              {"id": 621595572, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-1562077677"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 878264565, "textEntries": [
+              {"id": 591940653}
+            ]}
+          ]},
+          {"id": 622335530, "humanId": "codex_entry_spotter", "imageAssetId": 969299433, "secondaryImageAssetId": -994192230, "mediaAssetIds": [-601620525], "relatedEntries": [169252294], "blocks": [
+            {"id": 742217051, "textEntries": [
+              {"id": 688891991, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-1562077677"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 272208744, "textEntries": [
+              {"id": 920795211, "unlockObjective": {"type": "Damage", "parameters": [{"name": "Target", "value": "-1562077677"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+            ]},
+            {"id": 268286963, "textEntries": [
+              {"id": 554636753, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-1562077677"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 716992840, "humanId": "codex_entry_sentinel", "imageAssetId": -1870669852, "secondaryImageAssetId": 2006174652, "mediaAssetIds": [69747047], "relatedEntries": [], "blocks": [
+            {"id": 711400940, "textEntries": [
+              {"id": 820685050, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-1122989322"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 497358641, "textEntries": [
+              {"id": 382831372, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "-1122989322"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 633169361, "textEntries": [
+              {"id": 578664964, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-1122989322"}, {"name": "Item", "value": "1191072273"}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 815747962, "humanId": "codex_entry_queen", "imageAssetId": -1870669852, "secondaryImageAssetId": 1150951587, "mediaAssetIds": [-1846717383], "relatedEntries": [], "blocks": [
+            {"id": 680248719, "textEntries": [
+              {"id": 636043898, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "-1166795672"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 765072765, "textEntries": [
+              {"id": 325649857, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-1166795672"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 448619866, "textEntries": [
+              {"id": 606139388, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-1166795672"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 383666365, "humanId": "codex_entry_matriarch", "imageAssetId": 969299433, "secondaryImageAssetId": 908790522, "mediaAssetIds": [-1420450604], "relatedEntries": [], "blocks": [
+            {"id": 937671949, "textEntries": [
+              {"id": 398349412, "unlockObjective": {"type": "Damage", "parameters": [{"name": "Target", "value": "1225943433"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+            ]},
+            {"id": 102146340, "textEntries": [
+              {"id": 231350325, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "1225943433"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 630952028, "textEntries": [
+              {"id": 355261364, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "-752661468"}]}}
+            ]}
+          ]},
+          {"id": 157039053, "humanId": "codex_entry_shredder", "imageAssetId": -1870669852, "secondaryImageAssetId": 1693950036, "mediaAssetIds": [-1426096689], "relatedEntries": [991687430], "blocks": [
+            {"id": 490478651, "textEntries": [
+              {"id": 474722155, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "2015925366"}, {"name": "Item", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 367439505, "humanId": "codex_entry_comet", "imageAssetId": -1870669852, "secondaryImageAssetId": -1578259037, "mediaAssetIds": [-505154361], "relatedEntries": [419635968, 834080352], "blocks": [
+            {"id": 767772080, "textEntries": [
+              {"id": 771403176, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-1780443771"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 215092226, "textEntries": [
+              {"id": 632951432, "unlockObjective": {"type": "Damage", "parameters": [{"name": "Target", "value": "-1780443771"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+            ]},
+            {"id": 511227626, "textEntries": [
+              {"id": 419159123, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-1780443771"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 899331657, "textEntries": [
+              {"id": 507493084, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "-353362533"}]}}
+            ]}
+          ]},
+          {"id": 561313137, "humanId": "codex_entry_firefly", "imageAssetId": -1870669852, "secondaryImageAssetId": -1202012233, "mediaAssetIds": [-210387100], "relatedEntries": [220310515], "blocks": [
+            {"id": 726479188, "textEntries": [
+              {"id": 962277304, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "-1524715377"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 821727473, "textEntries": [
+              {"id": 903749019, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "-1524715377"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 680056192, "textEntries": [
+              {"id": 682151390, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-1524715377"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 463542645, "textEntries": [
+              {"id": 510569934, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "1989094565"}]}}
+            ]}
+          ]},
+          {"id": 339281671, "humanId": "codex_entry_vaporizer", "imageAssetId": -1870669852, "secondaryImageAssetId": 1231288812, "mediaAssetIds": [283518005], "relatedEntries": [], "blocks": [
+            {"id": 200796273, "textEntries": [
+              {"id": 233901276, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "1639912088"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 924597808, "textEntries": [
+              {"id": 123550586, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "1639912088"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 620330609, "textEntries": [
+              {"id": 204856044, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "1639912088"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 547727169, "humanId": "codex_entry_monolith", "imageAssetId": 358447414, "secondaryImageAssetId": 358447414, "mediaAssetIds": [1089202879], "relatedEntries": [], "blocks": [
+            {"id": 469256788, "textEntries": [
+              {"id": 399572663, "unlockObjective": {"type": "Damage", "parameters": [{"name": "Target", "value": "-400146311"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+            ]},
+            {"id": 743033430, "textEntries": [
+              {"id": 703426261, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-400146311"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}},
+              {"id": 249654871, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "-400146311"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 496994893, "textEntries": [
+              {"id": 898566408, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-400146311"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 385538025, "textEntries": [
+              {"id": 508036631, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "1015139423"}]}}
+            ]}
+          ]},
+          {"id": 614985862, "humanId": "codex_entry_Frigate", "imageAssetId": -682553289, "secondaryImageAssetId": 479841985, "mediaAssetIds": [-682553289], "relatedEntries": [], "blocks": [
+            {"id": 394909510, "textEntries": [
+              {"id": 952627516, "unlockQuest": {"questId": 490756846, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 381582285, "textEntries": [
+              {"id": 422951000, "unlockQuest": {"questId": 184227996, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 408985916, "textEntries": [
+              {"id": 966236486, "unlockObjective": {"type": "Interact", "parameters": [{"name": "Target", "value": "1741645970"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 336910415, "humanId": "codex_entry_Emperor", "imageAssetId": -2131041093, "secondaryImageAssetId": 383388671, "mediaAssetIds": [-2131041093], "relatedEntries": [], "blocks": [
+            {"id": 958870597, "textEntries": [
+              {"id": 958168608, "unlockQuest": {"questId": 396599068, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 388783701, "textEntries": [
+              {"id": 924890488, "unlockObjective": {"type": "Use", "parameters": [{"name": "Item", "value": "19040794"}]}}
+            ]},
+            {"id": 868112794, "textEntries": [
+              {"id": 696611042, "unlockQuest": {"questId": 272426288, "unlockOn": "COMPLETE"}},
+              {"id": 279939951}
+            ]},
+            {"id": 210227655, "textEntries": [
+              {"id": 370436469, "unlockQuest": {"questId": 759452831, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 548755956, "humanId": "codex_entry_bully", "imageAssetId": -734997574, "secondaryImageAssetId": 995538702, "mediaAssetIds": [-734997574], "relatedEntries": [], "blocks": [
+            {"id": 134075841, "textEntries": [
+              {"id": 596129036, "unlockObjective": {"type": "Damage", "parameters": [{"name": "Target", "value": "-12981809"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+            ]},
+            {"id": 733118539, "textEntries": [
+              {"id": 903410921, "unlockObjective": {"type": "ReceiveDamage", "parameters": [{"name": "Instigator", "value": "-12981809"}, {"name": "InstigatorTargetType", "value": ""}, {"name": "Item", "value": ""}, {"name": "EnvironmentalDamageSource", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 488237720, "textEntries": [
+              {"id": 601795118, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-12981809"}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 417566209, "humanId": "codex_entry_skulker", "imageAssetId": -613520801, "secondaryImageAssetId": -261995873, "mediaAssetIds": [-993393461], "relatedEntries": [], "blocks": [
+            {"id": 603749893, "textEntries": [
+              {"id": 854056741, "unlockObjective": {"type": "Damage", "parameters": [{"name": "Target", "value": "836476952"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+            ]},
+            {"id": 325912234, "textEntries": [
+              {"id": 544394323, "unlockObjective": {"type": "ReceiveDamage", "parameters": [{"name": "Instigator", "value": "836476952"}, {"name": "InstigatorTargetType", "value": "1"}, {"name": "Item", "value": ""}, {"name": "EnvironmentalDamageSource", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 579749450, "textEntries": [
+              {"id": 376184364, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "836476952"}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 465095719, "humanId": "codex_entry_hydra", "imageAssetId": -1159446676, "secondaryImageAssetId": -1260433521, "mediaAssetIds": [-1159446676], "relatedEntries": [], "blocks": [
+            {"id": 355996940, "textEntries": [
+              {"id": 420795419, "unlockObjective": {"type": "Damage", "parameters": [{"name": "Target", "value": "1895600671"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+            ]},
+            {"id": 526675147, "textEntries": [
+              {"id": 932272173, "unlockObjective": {"type": "ReceiveDamage", "parameters": [{"name": "Instigator", "value": "1895600671"}, {"name": "InstigatorTargetType", "value": ""}, {"name": "Item", "value": ""}, {"name": "EnvironmentalDamageSource", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 715605441, "textEntries": [
+              {"id": 442624865, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "1895600671"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 101615341, "textEntries": [
+              {"id": 864783099, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "1895600671"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]}
+        ]},
+        {"id": 463678003, "humanId": "codex_subcategory_ARC_industrial_machines", "entries": [
+          {"id": 695014089, "humanId": "codex_entry_ARC_probe", "imageAssetId": -1870669852, "secondaryImageAssetId": 1067823904, "mediaAssetIds": [610685240], "relatedEntries": [], "blocks": [
+            {"id": 571383860, "textEntries": [
+              {"id": 705316938, "unlockQuest": {"questId": 886039554, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 148957646, "textEntries": [
+              {"id": 408064383, "unlockObjective": {"type": "Interact", "parameters": [{"name": "Target", "value": "1845378443"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 252902487, "humanId": "codex_entry_arccourier", "imageAssetId": 969299433, "secondaryImageAssetId": -1596986663, "mediaAssetIds": [753039467], "relatedEntries": [], "blocks": [
+            {"id": 996528451, "textEntries": [
+              {"id": 430367053, "unlockQuest": {"questId": 886039554, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 388296876, "textEntries": [
+              {"id": 686004202, "unlockObjective": {"type": "Interact", "parameters": [{"name": "Target", "value": "-1196180534"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 662139224, "humanId": "codex_entry_arcsurveyors", "imageAssetId": -1870669852, "secondaryImageAssetId": -605509253, "mediaAssetIds": [1669099786], "relatedEntries": [], "blocks": [
+            {"id": 387471299, "textEntries": [
+              {"id": 198674040, "unlockObjective": {"type": "Damage", "parameters": [{"name": "EnemyTargetType", "value": "1"}, {"name": "Target", "value": "1143392102"}, {"name": "Item", "value": ""}]}}
+            ]},
+            {"id": 790893916, "textEntries": [
+              {"id": 268890888, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "1143392102"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 959954616, "textEntries": [
+              {"id": 840564452, "unlockObjective": {"type": "KillEnemy", "parameters": [{"name": "Target", "value": "1143392102"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 429496613, "humanId": "codex_entry_arcdeforester", "imageAssetId": 969299433, "secondaryImageAssetId": -849255627, "mediaAssetIds": [-774008973], "relatedEntries": [], "blocks": [
+            {"id": 608802726, "textEntries": [
+              {"id": 132610760, "unlockObjective": {"type": "Interact", "parameters": [{"name": "Target", "value": "1486647024"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 812945588, "humanId": "codex_entry_archarvester", "imageAssetId": -1870669852, "secondaryImageAssetId": -884513042, "mediaAssetIds": [-1525001224], "relatedEntries": [], "blocks": [
+            {"id": 114907561, "textEntries": [
+              {"id": 981181764, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "-1454279964"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 407991413, "textEntries": [
+              {"id": 769570844, "unlockObjective": {"type": "Interact", "parameters": [{"name": "Target", "value": "1597813392"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}, {"name": "POIVolume", "value": ""}]}}
+            ]}
+          ]},
+          {"id": 210289128, "humanId": "codex_entry_assessor", "imageAssetId": -1870669852, "secondaryImageAssetId": 99411743, "mediaAssetIds": [-801871154], "relatedEntries": [662139224], "blocks": [
+            {"id": 710688662, "textEntries": [
+              {"id": 283354285, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "431449547"}]}}
+            ]}
+          ]},
+          {"id": 266569385, "humanId": "codex_entry_arcreclaimer", "imageAssetId": -154888047, "secondaryImageAssetId": -1777764432, "mediaAssetIds": [-154888047], "relatedEntries": [], "blocks": [
+            {"id": 182156755, "textEntries": [
+              {"id": 639930584}
+            ]}
+          ]}
+        ]},
+        {"id": 876410996, "humanId": "codex_subcategory_operations", "entries": [
+          {"id": 219138285, "humanId": "codex_entry_ARC", "imageAssetId": -1870669852, "secondaryImageAssetId": 1837448349, "mediaAssetIds": [1199304116], "relatedEntries": [321541985], "blocks": [
+            {"id": 331264030, "textEntries": [
+              {"id": 320443599}
+            ]},
+            {"id": 518085765, "textEntries": [
+              {"id": 147393057, "unlockQuest": {"questId": 301224792, "unlockOn": "COMPLETE"}},
+              {"id": 676440408, "unlockQuest": {"questId": 479028826, "unlockOn": "ACCEPT"}},
+              {"id": 461912163, "unlockQuest": {"questId": 478622901, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 528716005, "textEntries": [
+              {"id": 422228447, "unlockQuest": {"questId": 373106585, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 938135121, "textEntries": [
+              {"id": 611827570, "unlockQuest": {"questId": 577199311, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 435915864, "textEntries": [
+              {"id": 263663843, "unlockQuest": {"questId": 387008177, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 842080328, "textEntries": [
+              {"id": 607526810}
+            ]}
+          ]}
+        ]}
+      ]},
+    {"id": 829978093, "humanId": "codex_category_history", "sortIndex": 0, "imageAssetId": 210908777, "subCategories": [
+        {"id": 486175300, "humanId": "codex_subcategory_collapse", "entries": [
+          {"id": 545918621, "humanId": "codex_entry_thecollapse", "imageAssetId": -1870669852, "secondaryImageAssetId": 1763422064, "mediaAssetIds": [1841599022], "relatedEntries": [], "blocks": [
+            {"id": 923841163, "textEntries": [
+              {"id": 958651813}
+            ]},
+            {"id": 164203027, "textEntries": [
+              {"id": 206320898, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "401868130"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]}
+          ]},
+          {"id": 522555775, "humanId": "codex_entry_projectevergreen", "imageAssetId": -1870669852, "secondaryImageAssetId": 1023762975, "mediaAssetIds": [-130064930], "relatedEntries": [], "blocks": [
+            {"id": 603109852, "textEntries": [
+              {"id": 743626964, "unlockQuest": {"questId": 493724775, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 774551776, "textEntries": [
+              {"id": 703798192, "unlockQuest": {"questId": 376492192, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 150260020, "textEntries": [
+              {"id": 253882731, "unlockQuest": {"questId": 797680199, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 863138618, "textEntries": [
+              {"id": 613781406, "unlockQuest": {"questId": 665128450, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 771159688, "textEntries": [
+              {"id": 967055437, "unlockQuest": {"questId": 130976098, "unlockOn": "COMPLETE"}}
+            ]}
+          ]}
+        ]},
+        {"id": 351764460, "humanId": "codex_subcategory_exodus", "entries": [
+          {"id": 366786597, "humanId": "codex_entry_exodus", "imageAssetId": -1870669852, "secondaryImageAssetId": -985568281, "mediaAssetIds": [762030025], "relatedEntries": [], "blocks": [
+            {"id": 278726516, "textEntries": [
+              {"id": 163769888, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "-77040171"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]}
+          ]},
+          {"id": 719247054, "humanId": "codex_entry_launchtowers", "imageAssetId": -1870669852, "secondaryImageAssetId": 1401519559, "mediaAssetIds": [-1001388810], "relatedEntries": [], "blocks": [
+            {"id": 405847536, "textEntries": [
+              {"id": 745626363, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "1633835086"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]}
+          ]},
+          {"id": 107338713, "humanId": "codex_entry_androids", "imageAssetId": -1870669852, "secondaryImageAssetId": 1068853025, "mediaAssetIds": [-187149184], "relatedEntries": [], "blocks": [
+            {"id": 217523562, "textEntries": [
+              {"id": 754582241}
+            ]},
+            {"id": 963262040, "textEntries": [
+              {"id": 673263945},
+              {"id": 393498519},
+              {"id": 989685318}
+            ]}
+          ]},
+          {"id": 819587785, "humanId": "codex_entry_rustbeltmutiny", "imageAssetId": -1870669852, "secondaryImageAssetId": -1791147166, "mediaAssetIds": [-981663546], "relatedEntries": [723779526], "blocks": [
+            {"id": 308836760, "textEntries": [
+              {"id": 741583634, "unlockQuest": {"questId": 643896928, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 125059387, "textEntries": [
+              {"id": 274023124, "unlockQuest": {"questId": 222271531, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 309905302, "textEntries": [
+              {"id": 752767271, "unlockQuest": {"questId": 799875949, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 322726038, "textEntries": [
+              {"id": 121065147}
+            ]},
+            {"id": 239564799, "textEntries": [
+              {"id": 570900691}
+            ]}
+          ]},
+          {"id": 177991317, "humanId": "codex_entry_hotelpanoramaazzurro", "imageAssetId": -610200575, "secondaryImageAssetId": -1724180723, "mediaAssetIds": [], "relatedEntries": [], "blocks": [
+            {"id": 819110407, "textEntries": [
+              {"id": 839838828}
+            ]},
+            {"id": 496274669, "textEntries": [
+              {"id": 100316087}
+            ]}
+          ]},
+          {"id": 503369657, "humanId": "codex_entry_cieloserenoobservatory", "imageAssetId": -357043164, "secondaryImageAssetId": -1513324837, "mediaAssetIds": [-357043164], "relatedEntries": [], "blocks": [
+            {"id": 996316489, "textEntries": [
+              {"id": 353949446, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "653513096"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]}
+          ]}
+        ]},
+        {"id": 381884252, "humanId": "codex_subcategory_sunrise", "entries": [
+          {"id": 136999663, "humanId": "codex_entry_Sunrise", "imageAssetId": -1870669852, "secondaryImageAssetId": -888526520, "mediaAssetIds": [1311428796], "relatedEntries": [], "blocks": [
+            {"id": 343067219, "textEntries": [
+              {"id": 727428713}
+            ]},
+            {"id": 346038324, "textEntries": [
+              {"id": 899050332, "unlockQuest": {"questId": 342509563, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 437817704, "textEntries": [
+              {"id": 859925513, "unlockQuest": {"questId": 373106585, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 718718867, "humanId": "codex_entry_settlers", "imageAssetId": 969299433, "secondaryImageAssetId": -1163702706, "mediaAssetIds": [958164154], "relatedEntries": [136999663], "blocks": [
+            {"id": 667364110, "textEntries": [
+              {"id": 829947869, "unlockQuest": {"questId": 506560305, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 381011780, "textEntries": [
+              {"id": 734611151, "unlockQuest": {"questId": 373106585, "unlockOn": "ACCEPT"}}
+            ]}
+          ]},
+          {"id": 525186637, "humanId": "codex_entry_hydroponicdomes", "imageAssetId": -1870669852, "secondaryImageAssetId": 1888321789, "mediaAssetIds": [925255533], "relatedEntries": [], "blocks": [
+            {"id": 545280746, "textEntries": [
+              {"id": 437393938, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "-527895382"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 349063585, "textEntries": [
+              {"id": 344251278, "unlockQuest": {"questId": 342509563, "unlockOn": "COMPLETE"}}
+            ]}
+          ]}
+        ]},
+        {"id": 641205986, "humanId": "codex_subcategory_firstwave", "entries": [
+          {"id": 321541985, "humanId": "codex_entry_firstwave", "imageAssetId": -1870669852, "secondaryImageAssetId": -1190514378, "mediaAssetIds": [1572461426], "relatedEntries": [], "blocks": [
+            {"id": 951344688, "textEntries": [
+              {"id": 405770560}
+            ]},
+            {"id": 802720843, "textEntries": [
+              {"id": 870296527, "unlockObjective": {"type": "Interact", "parameters": [{"name": "Target", "value": "-552626417"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 348069479, "textEntries": [
+              {"id": 657601025, "unlockQuest": {"questId": 695075203, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 888785266, "humanId": "codex_entry_Barons", "imageAssetId": -1870669852, "secondaryImageAssetId": 1930856542, "mediaAssetIds": [1693503710], "relatedEntries": [], "blocks": [
+            {"id": 943594985, "textEntries": [
+              {"id": 749157057, "unlockObjective": {"type": "Interact", "parameters": [{"name": "Target", "value": "1523642098"}, {"name": "MustBeFirstInteraction", "value": "false"}, {"name": "AllowRepeatInteractions", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 199475529, "textEntries": [
+              {"id": 374848911},
+              {"id": 944596687}
+            ]},
+            {"id": 316241930, "textEntries": [
+              {"id": 957110064, "unlockQuest": {"questId": 373106585, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 357085839, "humanId": "codex_entry_raidercamps", "imageAssetId": -1870669852, "secondaryImageAssetId": -1837307801, "mediaAssetIds": [-1746723886], "relatedEntries": [321541985], "blocks": [
+            {"id": 263035217, "textEntries": [
+              {"id": 216548125, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "-1497983840"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 462628763, "textEntries": [
+              {"id": 372750177, "unlockQuest": {"questId": 983340906, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 886096566, "textEntries": [
+              {"id": 804532848, "unlockQuest": {"questId": 835091017, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 666169847, "humanId": "codex_entry_battleofvictoryridge", "imageAssetId": -1870669852, "secondaryImageAssetId": -1931214558, "mediaAssetIds": [-65337537], "relatedEntries": [], "blocks": [
+            {"id": 247640398, "textEntries": [
+              {"id": 894950115, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "317197348"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 715388369, "textEntries": [
+              {"id": 765690346, "unlockQuest": {"questId": 105616378, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 481319839, "textEntries": [
+              {"id": 983688827, "unlockQuest": {"questId": 695075203, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 403974940, "textEntries": [
+              {"id": 296804788, "unlockQuest": {"questId": 824772961, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 613291789, "humanId": "codex_entry_majoraiva", "imageAssetId": -1870669852, "secondaryImageAssetId": 75039200, "mediaAssetIds": [-747292226], "relatedEntries": [], "blocks": [
+            {"id": 809837711, "textEntries": [
+              {"id": 797659512, "unlockQuest": {"questId": 105616378, "unlockOn": "COMPLETE"}}
+            ]}
+          ]}
+        ]},
+        {"id": 667949999, "humanId": "codex_subcategory_secondwave", "entries": [
+          {"id": 854417987, "humanId": "codex_entry_secondwave", "imageAssetId": 969299433, "secondaryImageAssetId": 1329507660, "mediaAssetIds": [104507909], "relatedEntries": [321541985, 888785266, 815747962], "blocks": [
+            {"id": 359165949, "textEntries": [
+              {"id": 953756592}
+            ]},
+            {"id": 932558830, "textEntries": [
+              {"id": 453499840, "unlockObjective": {"type": "Ping", "parameters": [{"name": "Target", "value": "-1166795672"}, {"name": "POIVolume", "value": ""}]}}
+            ]},
+            {"id": 395138203, "textEntries": [
+              {"id": 850874265, "unlockQuest": {"questId": 533396966, "unlockOn": "COMPLETE"}}
+            ]}
+          ]}
+        ]}
+      ]},
+    {"id": 967656625, "humanId": "codex_category_people", "sortIndex": 1, "imageAssetId": -1949205660, "subCategories": [
+        {"id": 798591853, "humanId": "codex_subcategory_traders", "entries": [
+          {"id": 375109014, "humanId": "codex_entry_celeste", "imageAssetId": -850034219, "secondaryImageAssetId": 956389809, "mediaAssetIds": [-1906604181], "relatedEntries": [321541985, 472526664, 877913529], "blocks": [
+            {"id": 139377726, "textEntries": [
+              {"id": 101096427},
+              {"id": 768858240, "unlockObjective": {"type": "Damage", "parameters": [{"name": "Target", "value": ""}, {"name": "EnemyTargetType", "value": "2"}, {"name": "Item", "value": ""}, {"name": "POIVolume", "value": ""}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
+            ]},
+            {"id": 852650327, "textEntries": [
+              {"id": 207584218, "unlockQuest": {"questId": 198850633, "unlockOn": "ACCEPT"}},
+              {"id": 869931674, "unlockQuest": {"questId": 654194932, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 729614609, "textEntries": [
+              {"id": 109543514, "unlockQuest": {"questId": 824772961, "unlockOn": "COMPLETE"}},
+              {"id": 222460833, "unlockQuest": {"questId": 695075203, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 328579720, "textEntries": [
+              {"id": 485564872, "unlockQuest": {"questId": 623087552, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 472526664, "humanId": "codex_entry_shani", "imageAssetId": 1959404231, "secondaryImageAssetId": 1959404231, "mediaAssetIds": [313843683], "relatedEntries": [], "blocks": [
+            {"id": 260175128, "textEntries": [
+              {"id": 898370326}
+            ]},
+            {"id": 632042243, "textEntries": [
+              {"id": 363636032, "unlockQuest": {"questId": 301224792, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 432709097, "textEntries": [
+              {"id": 138056062, "unlockQuest": {"questId": 750429985, "unlockOn": "ACCEPT"}}
+            ]}
+          ]},
+          {"id": 894788072, "humanId": "codex_entry_tianwen", "imageAssetId": 537164689, "secondaryImageAssetId": 537164689, "mediaAssetIds": [1010173524], "relatedEntries": [], "blocks": [
+            {"id": 782498293, "textEntries": [
+              {"id": 946070129}
+            ]},
+            {"id": 670071636, "textEntries": [
+              {"id": 948804365, "unlockQuest": {"questId": 295197451, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 909331528, "textEntries": [
+              {"id": 838132179, "unlockQuest": {"questId": 695075203, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 943993376, "humanId": "codex_entry_lance", "imageAssetId": 241835016, "secondaryImageAssetId": 241835016, "mediaAssetIds": [744730967], "relatedEntries": [], "blocks": [
+            {"id": 521704595, "textEntries": [
+              {"id": 331078892}
+            ]},
+            {"id": 451141837, "textEntries": [
+              {"id": 360800080}
+            ]},
+            {"id": 256056507, "textEntries": [
+              {"id": 164959703, "unlockQuest": {"questId": 485628306, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 571128794, "humanId": "codex_entry_apollo", "imageAssetId": 432548954, "secondaryImageAssetId": 432548954, "mediaAssetIds": [-928599955], "relatedEntries": [], "blocks": [
+            {"id": 649169569, "textEntries": [
+              {"id": 348996035}
+            ]},
+            {"id": 379609341, "textEntries": [
+              {"id": 539666065, "unlockQuest": {"questId": 222974352, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 358207494, "textEntries": [
+              {"id": 653483197}
+            ]},
+            {"id": 141660505, "textEntries": [
+              {"id": 585173172, "unlockQuest": {"questId": 669785596, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 808927372, "humanId": "codex_entry_nomadicenvoy", "imageAssetId": 1959404231, "secondaryImageAssetId": 419941409, "mediaAssetIds": [145204680], "relatedEntries": [716936972], "blocks": [
+            {"id": 221143110, "textEntries": [
+              {"id": 352927022, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "-1970796639"}]}}
+            ]},
+            {"id": 546803457, "textEntries": [
+              {"id": 593153099, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "-1970796639"}]}}
+            ]},
+            {"id": 205683451, "textEntries": [
+              {"id": 698892067, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "-1970796639"}]}}
+            ]},
+            {"id": 899761502, "textEntries": [
+              {"id": 518462081, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "-1970796639"}]}}
+            ]}
+          ]},
+          {"id": 373061305, "humanId": "codex_entry_bilguun", "imageAssetId": -821147913, "secondaryImageAssetId": -1909063951, "mediaAssetIds": [-821147913], "relatedEntries": [], "blocks": [
+            {"id": 333988942, "textEntries": [
+              {"id": 102258233, "unlockQuest": {"questId": 762194558, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 243674900, "textEntries": [
+              {"id": 481313026, "unlockQuest": {"questId": 326917285, "unlockOn": "COMPLETE"}}
+            ]}
+          ]}
+        ]},
+        {"id": 221399627, "humanId": "codex_subcategory_groups_organizations", "entries": [
+          {"id": 373010013, "humanId": "codex_entry_raiders", "imageAssetId": -1870669852, "secondaryImageAssetId": -425674992, "mediaAssetIds": [-386506445], "relatedEntries": [], "blocks": [
+            {"id": 770962470, "textEntries": [
+              {"id": 477907653}
+            ]},
+            {"id": 730624557, "textEntries": [
+              {"id": 301103420, "unlockQuest": {"questId": 373106585, "unlockOn": "ACCEPT"}}
+            ]}
+          ]},
+          {"id": 716936972, "humanId": "codex_entry_bluegatenomads", "imageAssetId": 969299433, "secondaryImageAssetId": -1735250734, "mediaAssetIds": [-5604049], "relatedEntries": [], "blocks": [
+            {"id": 172518798, "textEntries": [
+              {"id": 565799881, "unlockQuest": {"questId": 515224125, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 509176970, "textEntries": [
+              {"id": 612095796, "unlockObjective": {"type": "Obtain", "parameters": [{"name": "Item", "value": "-1970796639"}]}}
+            ]}
+          ]},
+          {"id": 380713058, "humanId": "codex_entry_OTTM", "imageAssetId": -1870669852, "secondaryImageAssetId": -1395201051, "mediaAssetIds": [344752994], "relatedEntries": [], "blocks": [
+            {"id": 783436143, "textEntries": [
+              {"id": 917216173, "unlockQuest": {"questId": 700237150, "unlockOn": "ACCEPT"}}
+            ]},
+            {"id": 291013192, "textEntries": [
+              {"id": 213761650, "unlockQuest": {"questId": 180856656, "unlockOn": "COMPLETE"}}
+            ]},
+            {"id": 999575230, "textEntries": [
+              {"id": 406472439, "unlockQuest": {"questId": 161267425, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 723779526, "humanId": "codex_entry_Stella_Montis_Researchers", "imageAssetId": -1870669852, "secondaryImageAssetId": -1791147166, "mediaAssetIds": [], "relatedEntries": [522555775, 545918621, 991687430], "blocks": [
+            {"id": 901731532, "textEntries": [
+              {"id": 750331559, "unlockQuest": {"questId": 224744082, "unlockOn": "COMPLETE"}}
+            ]}
+          ]},
+          {"id": 124056362, "humanId": "codex_entry_mantikor", "imageAssetId": -1013487859, "secondaryImageAssetId": 1462142245, "mediaAssetIds": [-1013487859], "relatedEntries": [], "blocks": [
+            {"id": 247255469, "textEntries": [
+              {"id": 241868775, "unlockObjective": {"type": "VisitPOI", "parameters": [{"name": "POIVolume", "value": "2012796159"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "false"}]}}
+            ]},
+            {"id": 543919974, "textEntries": [
+              {"id": 810592875, "unlockQuest": {"questId": 798320872, "unlockOn": "ACCEPT"}},
+              {"id": 572040578, "unlockQuest": {"questId": 798320872, "unlockOn": "COMPLETE"}}
+            ]}
+          ]}
+        ]}
+      ]}
+  ]
+}

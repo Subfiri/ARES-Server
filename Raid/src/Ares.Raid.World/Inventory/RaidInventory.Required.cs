@@ -104,9 +104,17 @@ public sealed partial class RaidInventory
             Containers = Array.AsReadOnly(updated);
             Version++;
             Blackboard = EncodeContainers(Version);
+            if (Items.Carried.GetValueOrDefault(stack.AssetIndex) is { Category: ItemCategory.Consumable } consumable)
+            {
+                Consumed?.Invoke(consumable);
+            }
+
             return true;
         }
 
         return false;
     }
+
+    /// <summary>Called when a use took a consumable (<see cref="ItemCategory.Consumable"/>); what players throw or put down is none.</summary>
+    internal Action<ItemDefinition>? Consumed { get; set; }
 }

@@ -147,7 +147,8 @@ skill-reset-coins = 2000
 # periodic_sync_of_inventory makes the main menu fetch the inventory again every 15 seconds, so
 # items added from this console show up without restarting the game. super_over_encumbered shows the
 # HUD's warning for a load far above the carrying limit. Repairs during a raid are on; !field_repair
-# takes them off the players' screens. Empty: the game's own defaults.
+# takes them off the players' screens. Weapon skins are on too; !enable_weapon_skins turns them off. Empty: the game's own
+# defaults.
 # enable_skilltree_revamp, turbulence_variable_wind_intensity and extractor_cycle_exposure stay on whatever is set here:
 # the raids count on them.
 client-feature-flags = periodic_sync_of_inventory, super_over_encumbered

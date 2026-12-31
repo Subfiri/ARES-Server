@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Ares.Common.Game;
 using Ares.Common.Game.Content;
 using Ares.Common.Game.Inventory;
+using Ares.Common.GameData;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Inventory;
@@ -169,8 +170,14 @@ public sealed partial class RaidInventory
         // An item with its mod container, when it has one, holding its installed mods in the slots the loadout names.
         ContainerItem Equip(ContainerItem item)
         {
-            ContainerItem carried = WithModContainer(item, containers, []);
-            if (!_brought.TryGetValue(item.Id, out InventoryItem? record) || !parsed.Mods.TryGetValue(record.InstanceId, out IReadOnlyList<InventoryItem?>? mods))
+            if (!_brought.TryGetValue(item.Id, out InventoryItem? record))
+            {
+                return WithModContainer(item, containers, []);
+            }
+
+            ContainerItem carried = WithModContainer(item with { Skin = parsed.Skins.GetValueOrDefault(record.InstanceId) is { } worn ? Wear(record, worn) : null },
+                containers, []);
+            if (!parsed.Mods.TryGetValue(record.InstanceId, out IReadOnlyList<InventoryItem?>? mods))
             {
                 return carried;
             }
@@ -183,6 +190,11 @@ public sealed partial class RaidInventory
             containers[container] = containers[container] with { Items = Array.AsReadOnly<ContainerItem?>([.. mods.Select(mod => mod is null ? null : Carry(mod))]) };
             return carried;
         }
+
+        // A brought skin keeps its identity too. One that clients could not find on the item is left out: the item shows its own look.
+        ContainerItemSkin? Wear(InventoryItem item, InventoryItem skin) =>
+            rules.Skins.IndexOf(item.GameAssetId, skin.GameAssetId) is var index and not ItemSkinCatalog.NoSkinIndex && Guid.TryParse(skin.InstanceId, out Guid guid)
+                ? new ContainerItemSkin(guid, skin.GameAssetId, index) : null;
 
         // A brought item keeps its identity; its record is kept for reporting it home.
         ContainerItem Carry(InventoryItem item)
@@ -525,6 +537,8 @@ public sealed partial class RaidInventory
             carried.Add(new CarriedItem(place, slot, Record(item))
             {
                 Mods = [.. ModSlots(item).Select((mod, index) => mod is null ? null : new CarriedMod(index, Record(mod))).OfType<CarriedMod>()],
+                Skin = item.Skin is { } skin
+                    ? new InventoryItem(skin.Id.ToString("D"), skin.AssetId, 1, [], NewItemMaxDurability, NewItemMaxDurability, "", "", 0) : null,
             });
             if (!wholeLoadout || item.AmmoInClip <= 0 || FilledByOneRound(item) || Items.Traits.Of(item.AssetIndex).Ammunition is not { } ammo)
             {

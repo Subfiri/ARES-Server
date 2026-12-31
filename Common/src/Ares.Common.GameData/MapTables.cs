@@ -16,7 +16,22 @@ public static partial class MapTables
     /// <param name="mapName">The map's world name.</param>
     public static string StreamingCells(string mapName) => GameDataFiles.MapFile(mapName, "streaming-cells.json");
 
-    /// <summary>The levels the map's persistent level places as a whole (<see cref="PlacedLevel"/>), ordered by package (ordinal); missing on a map without any.</summary>
+    /// <summary>
+    /// The copies of levels a map without streaming cells gets for its player (<see cref="LevelCopy"/>), in the order the
+    /// client loads them; missing on every other map. The map's other tables name such a level by its package, and what they
+    /// list from it is where this copy puts it.
+    /// </summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string LevelCopies(string mapName) => GameDataFiles.MapFile(mapName, "level-copies.json");
+
+    /// <summary>What only the onboarding raid has (<see cref="OnboardingRaid"/>), one row; missing on every other map.</summary>
+    /// <param name="mapName">The map's world name.</param>
+    public static string Onboarding(string mapName) => GameDataFiles.MapFile(mapName, "onboarding.json");
+
+    /// <summary>
+    /// The levels the map's persistent level, or a level it gets a copy of (<see cref="LevelCopies"/>), places as a whole
+    /// (<see cref="PlacedLevel"/>), ordered by package (ordinal); missing on a map without any.
+    /// </summary>
     /// <param name="mapName">The map's world name.</param>
     public static string PlacedLevels(string mapName) => GameDataFiles.MapFile(mapName, "placed-levels.json");
 

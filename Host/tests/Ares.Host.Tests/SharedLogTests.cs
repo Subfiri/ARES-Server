@@ -89,6 +89,15 @@ public sealed partial class SharedLogTests : IDisposable
             SharedLog.Rewrite(["""{"host_admin":"skills reset"}""", """{"result":"100 of 100, reset"}"""]));
     }
 
+    [Theory]
+    [InlineData("""{"host_admin":"account onboarding Kaltorak off"}""", """{"host_admin":"account onboarding player-1 off"}""")]
+    [InlineData("""{"host_admin":"account onboarding Kaltorak","result":"Account Kaltorak goes through the first start of a new account. Its inventory stays as it is."}""",
+        """{"host_admin":"account onboarding player-1","result":"Account player-1 goes through the first start of a new account. Its inventory stays as it is."}""")]
+    public void The_onboarding_command_is_readable_without_the_name_of_its_player(string logged, string shared)
+    {
+        Assert.Equal([shared], SharedLog.Rewrite([logged]));
+    }
+
     [Fact]
     public void A_line_with_a_broken_text_is_hidden_and_the_others_are_not()
     {

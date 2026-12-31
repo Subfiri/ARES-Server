@@ -166,10 +166,8 @@ internal sealed class ArcFallingPiece
     /// <param name="now">Raid clock, in seconds.</param>
     public ArcFallingPiece(ArcPieceBody part, ArcPose pose, Double3 thrown, Double3 spin, CollisionWorld? collision, double now)
     {
-        Quaternion frame = Orientation(pose);
-        Quaternion orientation = ArcHoverMath.Normalize(ArcHoverMath.Multiply(frame, part.Rotation));
+        (Quaternion orientation, Double3 at) = Seat(part, pose.Location, Orientation(pose));
         (_center, _radius, _collision, _clock) = (Double3.From(part.Center), part.Radius, part.Radius > 0 ? collision : null, now);
-        Double3 at = Double3.From(pose.Location) + ArcHoverMath.Rotate(frame, Double3.From(part.Offset)) + ArcHoverMath.Rotate(orientation, _center);
         double inertia = _radius > 0 ? 0.4 * _radius * _radius : 1;
         _body = new ArcRigidBody(1, new Vector3D(inertia, inertia, inertia), 0, 0, ArcHoverTuning.GravityZ, at.ToVector3D(), orientation)
         {
@@ -194,6 +192,16 @@ internal sealed class ArcFallingPiece
     /// <param name="pose">The pose.</param>
     public static Quaternion Orientation(ArcPose pose) =>
         ArcHoverMath.FromRotator(new Rotator(pose.Pitch * ToDegrees, pose.Yaw * ToDegrees, pose.Roll * ToDegrees));
+
+    /// <summary>How a part is turned that still sits on an ARC, and where its middle is.</summary>
+    /// <param name="part">The part's body.</param>
+    /// <param name="location">Where the ARC is.</param>
+    /// <param name="frame">How the ARC is turned.</param>
+    public static (Quaternion Turned, Double3 Middle) Seat(ArcPieceBody part, Vector3D location, Quaternion frame)
+    {
+        Quaternion turned = ArcHoverMath.Normalize(ArcHoverMath.Multiply(frame, part.Rotation));
+        return (turned, Double3.From(location) + ArcHoverMath.Rotate(frame, Double3.From(part.Offset)) + ArcHoverMath.Rotate(turned, Double3.From(part.Center)));
+    }
 
     /// <summary>Its debris entry now.</summary>
     /// <param name="partId">The part.</param>

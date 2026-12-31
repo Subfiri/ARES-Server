@@ -7,7 +7,7 @@ namespace Ares.Raid.World.Quests;
 /// <summary>What a goal of a quest asks a raider to do.</summary>
 public enum RaidGoalKind
 {
-    /// <summary>Something raids do not count: damage to raiders alone, which no trader asks for.</summary>
+    /// <summary>Something raids do not count, such as several ARCs destroyed with one thrown item.</summary>
     None,
 
     /// <summary>To set foot in a place.</summary>
@@ -22,7 +22,7 @@ public enum RaidGoalKind
     /// <summary>To own items. The player's account counts it; the raid shows their client what they have, and never reports it.</summary>
     Own,
 
-    /// <summary>To damage ARCs.</summary>
+    /// <summary>To damage ARCs, raiders of other squads, or both.</summary>
     Damage,
 
     /// <summary>To break parts off ARCs.</summary>
@@ -36,6 +36,9 @@ public enum RaidGoalKind
 
     /// <summary>To take a photo of something.</summary>
     Photo,
+
+    /// <summary>To get out of raids, from anywhere.</summary>
+    Extract,
 }
 
 /// <summary>Which way the camera of a photo has to look (<c>CameraMode</c>).</summary>
@@ -71,8 +74,9 @@ public sealed record RaidGoal(int Id, RaidGoalKind Kind, int Amount)
     private const string PhotoDirectionParameter = "CameraMode";
     private const string SquadPhotosParameter = "SquadMatePhotosCount";
 
-    // The bit of that parameter for ARCs; the next one is for raiders of other squads.
+    // The bits of that parameter (EEnemyTargetType: ARC, Player, Both).
     private const long DamagedArcs = 1;
+    private const long DamagedRaiders = 2;
 
     /// <summary>What it is about: the place to visit, what using the object counts as, the ARC, or what to ping or take a photo of; 0 for anything.</summary>
     public long Target { get; private init; }
@@ -88,6 +92,12 @@ public sealed record RaidGoal(int Id, RaidGoalKind Kind, int Amount)
 
     /// <summary>Whether it counts for the player when a squadmate does it.</summary>
     public bool SquadCounts { get; private init; }
+
+    /// <summary>Whether damage to ARCs counts.</summary>
+    public bool ArcDamageCounts { get; private init; }
+
+    /// <summary>Whether damage to raiders of other squads counts.</summary>
+    public bool RaiderDamageCounts { get; private init; }
 
     /// <summary>Whether a use only counts when nobody used the object before.</summary>
     public bool FirstUseOnly { get; private init; }
@@ -143,10 +153,12 @@ public sealed record RaidGoal(int Id, RaidGoalKind Kind, int Amount)
             QuestActionTypes.Interact => read with { Kind = RaidGoalKind.Use, FirstUseOnly = action.Flag(FirstUseParameter), RepeatsCount = action.Flag(RepeatsParameter) },
             QuestActionTypes.KillEnemy => read with { Kind = RaidGoalKind.Kill, SquadCounts = true },
             QuestActionTypes.Obtain or QuestActionTypes.Deliver => read with { Kind = RaidGoalKind.Own },
-            QuestActionTypes.Damage when (action.Number(DamagedParameter) & DamagedArcs) != 0 => read with
+            QuestActionTypes.Damage when (action.Number(DamagedParameter) & (DamagedArcs | DamagedRaiders)) != 0 => read with
             {
                 Kind = RaidGoalKind.Damage,
                 SquadCounts = !action.Flag(NoSquadDamageParameter),
+                ArcDamageCounts = (action.Number(DamagedParameter) & DamagedArcs) != 0,
+                RaiderDamageCounts = (action.Number(DamagedParameter) & DamagedRaiders) != 0,
             },
             QuestActionTypes.DestroyConstructablePart => read with { Kind = RaidGoalKind.BreakPart, Part = action.Number(PartParameter) },
             QuestActionTypes.Ping => read with { Kind = RaidGoalKind.Ping, SquadCounts = false },
@@ -156,6 +168,8 @@ public sealed record RaidGoal(int Id, RaidGoalKind Kind, int Amount)
                 SquadCounts = !action.Flag(NoSquadHealingParameter),
                 SquadHealed = action.Flag(SquadHealedParameter),
             },
+            // Which exit it has to be is not read: none asks for a place.
+            QuestActionTypes.Extract when read.Place == 0 => read with { Kind = RaidGoalKind.Extract, SquadCounts = false },
             QuestActionTypes.Photo => read with
             {
                 Kind = RaidGoalKind.Photo,

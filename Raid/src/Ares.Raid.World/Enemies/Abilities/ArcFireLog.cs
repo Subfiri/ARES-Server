@@ -80,7 +80,15 @@ public sealed record PlayerShotMessage(double Time, long Shooter, ulong Pawn, Ar
 /// <param name="ProjectileClass">Class path of the projectile.</param>
 public sealed record ArcImpactMessage(double Time, ArcBulletImpact Impact, string ProjectileClass) : ArcFireMessage(Time);
 
-/// <summary>Where a bullet hits the world.</summary>
+/// <summary>A bullet of the ARC flying into a player.</summary>
+/// <param name="Time">Raid clock when it does, in seconds.</param>
+/// <param name="Target">The player's target component (<see cref="ArcBulletHit.Target"/>).</param>
+/// <param name="Muzzle">Where it was fired from, world centimetres.</param>
+/// <param name="Impact">Where it hits them.</param>
+/// <param name="ProjectileClass">Class path of the projectile.</param>
+public sealed record ArcPlayerHitMessage(double Time, ulong Target, Vector3D Muzzle, ArcBulletImpact Impact, string ProjectileClass) : ArcFireMessage(Time);
+
+/// <summary>Where a bullet hits something.</summary>
 /// <param name="Point">Impact point, world centimetres.</param>
 /// <param name="Normal">Surface normal at the impact.</param>
 /// <param name="Direction">Bullet direction at the impact (unit).</param>

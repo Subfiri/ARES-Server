@@ -92,8 +92,8 @@ public sealed partial class WorldArcs
     /// <param name="arc">The ARC.</param>
     /// <param name="index">Which of its searched parts.</param>
     /// <returns>
-    /// The middle of the part, wherever it fell when it came off the wreck, or the wreck's location for the only part of one that
-    /// stays on it. A client puts the prompt of a large part where that is nearest to the player, so they may stand at either end
+    /// The middle of the part, on the wreck or wherever it fell when it came off, or the wreck's location for a part the server
+    /// does not know apart from it. A client puts the prompt of a large part where that is nearest to the player, so they may stand at either end
     /// of it.
     /// </returns>
     public Vector3D WreckLocation(WorldArc arc, int index)
@@ -101,7 +101,7 @@ public sealed partial class WorldArcs
         ArgumentNullException.ThrowIfNull(arc);
         ArcMotion motion = _motions[arc.Index];
         int part = SearchedPartId(arc, index);
-        return GiantPartMiddle(arc, motion, part) ?? motion.Pieces?.Middle(part) ?? WreckLocation(arc);
+        return GiantPartMiddle(arc, motion, part) ?? motion.Pieces?.Middle(part) ?? MiddleOnWreck(arc, motion, part) ?? WreckLocation(arc);
     }
 
     /// <summary>
@@ -121,12 +121,25 @@ public sealed partial class WorldArcs
             return null;
         }
 
-        ArcPieceBody? body = motion.Pieces?.Middle(part) is null ? arc.Class.WreckBody : arc.Class.Pieces.First(piece => piece.PartId == part).Body;
+        bool apart = (motion.Pieces?.Middle(part) ?? MiddleOnWreck(arc, motion, part)) is not null;
+        ArcPieceBody? body = apart ? arc.Class.Pieces.First(piece => piece.PartId == part).Body : arc.Class.WreckBody;
         return body?.Center ?? default(Vector3D);
     }
 
     // The middle of one of the several searched parts of a giant that walks, on it or fallen off; null for any other ARC.
     private static Vector3D? GiantPartMiddle(WorldArc arc, ArcMotion motion, int part) => arc.Class.OtherSearchedParts.Count > 0 ? motion.Ground?.PartMiddle(part) : null;
+
+    // The middle of a part that stays on the wreck unless it was broken off before; null for any other.
+    private static Vector3D? MiddleOnWreck(WorldArc arc, ArcMotion motion, int part)
+    {
+        if (motion.Health?.Wreck is not { } wreck || arc.Class.Pieces.FirstOrDefault(piece => piece.PartId == part && !piece.WithWreck)?.Body is not { } body)
+        {
+            return null;
+        }
+
+        (double x, double y, double z, double w) = PendulumRotations.Components(wreck.Rotation, ArcDebrisEntry.RotationField);
+        return ArcFallingPiece.Seat(body, wreck.Location, new Quaternion(x, y, z, w)).Middle.ToVector3D();
+    }
 
     /// <summary>Where a part of an ARC is.</summary>
     /// <param name="arc">The ARC.</param>

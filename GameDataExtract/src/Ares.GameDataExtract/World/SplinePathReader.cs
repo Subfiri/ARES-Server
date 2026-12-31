@@ -45,7 +45,7 @@ internal sealed class SplinePathReader
                     ? found
                     : throw new InvalidDataException($"The path has no {SplinePathClasses.SplineComponent} spline component");
                 PropertyBag members = _sources.Members(new ExportRef(package, actor), SplinePathClasses.TagsMember, SplinePathClasses.PointsMember);
-                ImmutableArray<Vector3D> points = [.. members.Get<object[]>(SplinePathClasses.PointsMember, []).Cast<Vector3D>()];
+                ImmutableArray<Vector3D> points = [.. members.Get<object[]>(SplinePathClasses.PointsMember, []).Cast<Vector3D>().Select(point => _scenes.WorldLocation(package, point))];
                 _paths.Add(new SplinePathPlacement(actor.Name, IsClosedLoop(package, spline))
                 {
                     Tags = [.. members.Get<string[]>(SplinePathClasses.TagsMember, [])],

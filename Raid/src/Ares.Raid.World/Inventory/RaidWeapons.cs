@@ -212,8 +212,10 @@ public sealed partial class RaidWeapons(RaidInventory inventory, GameDataSet dat
         double elapsed = previous == 0 ? 0 : (frame - first + 1) * PawnBlackboard.TickSeconds;
         UpdateGadget(input, frame, hand, elapsed, mood);
         UpdateCamera(input, frame, hand, mood, elapsed);
-        UseItem(input, frame, hand, placing);
-        UseSecondary(input, frame, hand, mood);
+        Guid? cancelled = _cancelRequested;
+        _cancelRequested = null;
+        UseItem(input, frame, hand, placing, cancelled);
+        UseSecondary(input, frame, hand, mood, cancelled);
         Spray(frame);
         Descend(frame);
         CancelThrow(input, frame, hand, mood);

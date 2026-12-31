@@ -12,7 +12,7 @@ namespace Ares.GameDataExtract.World;
 /// Reads the authored player starts of one level of a map (<see cref="PlayerStart"/>), in export order: the
 /// placed <see cref="PlayerStartClassNames.Placed"/> and <see cref="PlayerStartClassNames.Group"/> actors, their spawn
 /// tags, the root component their <c>RootComponent</c> names (one of their own components, without an attach parent or
-/// scale, so its relative transform is the start's world transform) and, for a group start, its local spawn points.
+/// scale, so its relative transform in the level is the start's own) and, for a group start, its local spawn points.
 /// </summary>
 internal static class PlayerStartReader
 {
@@ -111,13 +111,16 @@ internal static class PlayerStartReader
             throw new InvalidDataException($"the root component {component.Name} has an attach parent or a scale");
         }
 
+        (Vector3D location, Rotator rotation) = scenes.IsPlaced(level)
+            ? PlacedRoot.Read(scenes, new ExportRef(level, component), tilted: true)
+            : (scene.Location ?? default, scene.Rotation ?? default);
         return new PlayerStart(
             actor.Name,
             group ? PlayerStartClassNames.Group : PlayerStartClassNames.Placed,
             tags,
             component.Name,
-            scene.Location ?? default,
-            scene.Rotation ?? default,
+            location,
+            rotation,
             points,
             dataLayer);
     }

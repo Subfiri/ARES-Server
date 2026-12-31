@@ -216,7 +216,7 @@ public sealed class WeaponModHandoffTests
     {
         LoadoutDefinitions definitions = TestGameData.Items.Definitions;
         Assert.All(definitions.All.Where(item => item.SlotConfig is StructuralItemSlots && definitions.SupportsCarriedItem(item.GameAssetId)), item =>
-            Assert.Equal(((StructuralItemSlots)item.SlotConfig!).SlotAssetIds.Count, TestGameData.Items.Traits.Of(definitions.UsableIndex(item.GameAssetId)).ModSlotCount));
+            Assert.Equal(definitions.ModSlots(item.GameAssetId).Count, TestGameData.Items.Traits.Of(definitions.UsableIndex(item.GameAssetId)).ModSlotCount));
     }
 
     // Drops the main weapon where the player stands.

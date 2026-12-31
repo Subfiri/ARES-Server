@@ -126,7 +126,7 @@ public sealed class ItemTraitsTests
         }
 
         Assert.Equal(TestGameData.Items.Definitions.CarriedItems.Where(item => item.Category is ItemCategory.Launcher or ItemCategory.Rifle or ItemCategory.Armor)
-                .Select(item => (item.UsableIndex, TestGameData.Items.Definitions.ByAsset[item.AssetId].SlotConfig is StructuralItemSlots slots ? slots.SlotAssetIds.Count : 0)),
+                .Select(item => (item.UsableIndex, TestGameData.Items.Definitions.ModSlots(item.AssetId).Count)),
             modSlots.OrderBy(entry => entry.Key).Select(entry => (entry.Key, entry.Value)));
         Assert.Equal(3, modSlots[TestGameData.Items.FerroIIndex]);
         Assert.Equal(0, modSlots[TestGameData.Data.Names.LightShield.UsableIndex]);

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Ares.Common.Game.Skills;
 using Ares.Host.Services.Content;
+using Ares.Structs.Backend.Progression;
 
 namespace Ares.Host.Services.Inventory;
 
@@ -21,9 +22,23 @@ public sealed record OwnedItem(string InstanceId, string Type, long Quantity, do
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<OwnedItem>? Mods { get; init; }
 
+    /// <summary>
+    /// The skin this item wears; null for its own look. It belongs to the item: it goes where the item goes, stays when the
+    /// item is repaired or upgraded, and is gone with it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OwnedSkin? Skin { get; init; }
+
     /// <summary>This item with <paramref name="mods"/> installed instead of the ones it holds.</summary>
     internal OwnedItem WithMods(IEnumerable<OwnedItem> mods) => this with { Mods = mods.ToArray() is [_, ..] installed ? installed : null };
 }
+
+/// <summary>A skin in the skin slot of an item, with its identity in the menu's inventory.</summary>
+/// <param name="InstanceId">Id of the skin's own inventory item.</param>
+/// <param name="AssetId">The skin. One the game data no longer has, or that the item cannot wear, is kept but not shown.</param>
+/// <param name="ETag">Version of the skin's inventory item.</param>
+/// <param name="UpdatedAt">When it was put on, in Unix milliseconds.</param>
+public sealed record OwnedSkin(string InstanceId, long AssetId, [property: JsonPropertyName("etag")] string ETag, long UpdatedAt);
 
 /// <summary>
 /// The stash container tier the player owns and its unordered contents. <paramref name="ContainerAssetId"/> is zero
@@ -104,6 +119,10 @@ public sealed record PlayerInventory(long Revision, PlayerStash Stash, PlayerLoa
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PlayerWorkshop? Workshop { get; init; }
 
+    /// <summary>The player's Outpost; null until they moved in.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlayerOutpost? Outpost { get; init; }
+
     /// <summary>Scrappy; null until the inventory is first initialized.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PlayerScrappy? Scrappy { get; init; }
@@ -147,6 +166,30 @@ public sealed record PlayerInventory(long Revision, PlayerStash Stash, PlayerLoa
 
     /// <summary>Per-account quest state and objective progress.</summary>
     public IReadOnlyList<PlayerQuestState> Quests { get; init; } = [];
+
+    /// <summary>The feats of the day and the milestones of the week; null until the player first got some.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlayerFeats? Feats { get; init; }
+
+    /// <summary>What the player has of the Reward Passes; null until they first got points.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlayerRewardPasses? RewardPasses { get; init; }
+
+    /// <summary>What the player has of the projects; null until they began one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlayerProjects? Projects { get; init; }
+
+    /// <summary>
+    /// The ids of the texts of the Codex the player unlocked, in the order they did. The ones quests unlock follow from
+    /// <see cref="Quests"/> and are not stored.
+    /// </summary>
+    public IReadOnlyList<int> CodexTexts { get; init; } = [];
+
+    /// <summary>What raids counted about the player since ARES counts it, added up.</summary>
+    public IReadOnlyList<PlayerStat> Stats { get; init; } = [];
+
+    /// <summary>The raids the player finished lately, the oldest first.</summary>
+    public IReadOnlyList<PlayerRound> Rounds { get; init; } = [];
 
     [JsonIgnore]
     public int ItemCount => Enum.GetValues<InventoryArea>().Sum(area => InventoryAreas.Items(this, area).Count);

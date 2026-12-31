@@ -20,7 +20,8 @@ public sealed partial class WorldArcs
     /// <param name="impact">Where it hit, in world centimetres.</param>
     /// <param name="attacker">The player.</param>
     /// <param name="now">Raid clock, in seconds.</param>
-    public void Strike(int index, double damage, CharacterSkills skills, Vector3D impact, RoundShooter attacker, double now)
+    /// <param name="item">Technical name of the item they struck with; null when it is not known.</param>
+    public void Strike(int index, double damage, CharacterSkills skills, Vector3D impact, RoundShooter attacker, double now, string? item = null)
     {
         ArgumentNullException.ThrowIfNull(attacker);
         ArcMotion motion = _motions[index];
@@ -35,7 +36,7 @@ public sealed partial class WorldArcs
         ArcAttackDamage dealt = new(ArcDamageType.Melee, SkilledCharacter.MeleeDamage(skills, damage, model.CanFly));
         ArcDamageOutcome outcome = ArcExplosionRules.Damage(_damage, model, health.Health, [dealt], shares);
         Apply(arc, motion, health, outcome, impact, attacker.Pawn, now,
-            string.Create(CultureInfo.InvariantCulture, $"struck by 0x{attacker.Pawn:x}: taken {outcome.TakenDamage:0.0}"), ArcDeathCause.Struck, ArcDamageType.Melee);
+            string.Create(CultureInfo.InvariantCulture, $"struck by 0x{attacker.Pawn:x}: taken {outcome.TakenDamage:0.0}"), ArcDeathCause.Struck, ArcDamageType.Melee, item);
         if (!attacker.Vanished)
         {
             Provoke(arc, attacker.Target, attacker.Location, now);

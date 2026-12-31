@@ -153,6 +153,15 @@ public sealed class BuriedLootTests
         raid.Run(1);
         Assert.Contains("mines=1 ready=1", player.Channels.BuriedLoot, StringComparison.Ordinal);
         raid.Press(player, BuriedMineBunches.DisarmInteraction(first.Index));
+        raid.Run(0.2);
+
+        // The clients that have the mine are told since when somebody disarms it.
+        BuriedMineView view = new(StepOnMineState.Armed, world.BuriedMines.All[first.Index].Hold!.Value.PressedAt);
+        byte[] shown = world.BuriedMineBunches.UpdateBunch(first.Index, 0, default, view).Payload;
+        Assert.NotEqual(shown, world.BuriedMineBunches.UpdateBunch(first.Index, 0, default, view with { DisarmedSince = null }).Payload);
+        Assert.Single(player.Sent, bunch => world.Channels.BuriedMines.Contains(bunch.Channel) && bunch.Payload.SequenceEqual(shown));
+        Assert.True(((IPlayerChannelsContext)player.Channels).HasInteraction(BuriedMineBunches.DisarmInteraction(first.Index)));
+
         raid.Run(world.BuriedMines.Mine!.Disarm.AlignmentSeconds + world.BuriedMines.Mine.Disarm.HoldSeconds + 0.5);
         Assert.Equal(StepOnMineState.Disarmed, world.BuriedMines.All[first.Index].State);
 

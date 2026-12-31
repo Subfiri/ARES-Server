@@ -16,6 +16,7 @@ using Ares.GameDataExtract.Profiles;
 using Ares.GameDataExtract.Registry;
 using Ares.GameDataExtract.Scripts;
 using Ares.GameDataExtract.World;
+using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Cosmetics;
 using Ares.Structs.Game.Enemies;
@@ -206,7 +207,7 @@ internal sealed record GlobalExtraction
             Table(GameTables.QuestTargets, () => QuestTargetReader.Targets(registry)),
             Table(GameTables.QuestEnemies, () => QuestTargetReader.Enemies(sources, arcs)),
             Table(GameTables.QuestClasses, () => new QuestClassReader(sources, rules).Read()),
-            RaidMapReader.Read(sources, [.. maps.Select(map => map.World)], scenarios),
+            RaidMapReader.Read(sources, [.. maps.Select(map => map.World).Where(GameNames.Maps.All.Contains)], scenarios),
             [.. RoundConfigurationAssets.MapConditions.Select(conditions.Read)],
             ZiplineDefaultsReader.Read(rules),
             InteractionAnimationReader.Read(packages, layouts, loot.ContainerClasses.Select(row => row.SearchAnimation).OfType<string>(),
@@ -271,6 +272,7 @@ internal sealed record GlobalExtraction
         writer.WriteTable(GameTables.DeployableTraps, items.DeployableTraps, json.DeployableTrapDefinition);
         writer.WriteTable(GameTables.DoorBlockers, items.DoorBlockers, json.DoorBlockerDefinition);
         writer.WriteTable(GameTables.Throwables, items.Throwables, json.ThrowableDefinition);
+        writer.WriteTable(GameTables.GroundFires, items.GroundFires, json.GroundFireDefinition);
         writer.WriteTable(GameTables.HealthSprays, items.HealthSprays, json.HealthSprayDefinition);
         writer.WriteTable(GameTables.FlameSprays, items.FlameSprays, json.FlameSprayDefinition);
         writer.WriteTable(GameTables.EmperorBeacons, items.EmperorBeacons, json.EmperorBeaconDefinition);
@@ -285,6 +287,7 @@ internal sealed record GlobalExtraction
         writer.WriteTable(GameTables.MenuSalvage, items.Menu.Salvage, json.MenuItem);
         writer.WriteTable(GameTables.MenuShields, items.Menu.Shields, json.MenuItem);
         writer.WriteTable(GameTables.MenuWeapons, items.Menu.Weapons, json.MenuItem);
+        writer.WriteTable(GameTables.ItemSkins, [items.Skins], json.ItemSkinTable);
     }
 
     /// <summary>The tables that need the game's whole item catalogue and its gameplay assets.</summary>

@@ -10,6 +10,9 @@ public sealed partial class PlayerChannels
     /// <summary>The pings of the squad this client has, by number.</summary>
     public IReadOnlyList<int> PingsShown => _families.Of<PlayerPings>().Shown;
 
+    /// <summary>The first ping calls of the client that did not decode, with their bits (<see cref="PlayerPings.Undecoded"/>).</summary>
+    public IReadOnlyList<string> UndecodedPings => _families.Of<PlayerPings>().Undecoded;
+
     /// <inheritdoc />
     int? IPlayerChannelsContext.CharacterOpening(long player) => _families.Of<PlayerObserved>().CharacterOpening(player);
 

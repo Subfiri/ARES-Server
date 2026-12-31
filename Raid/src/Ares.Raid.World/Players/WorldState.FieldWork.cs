@@ -106,5 +106,5 @@ public sealed partial class WorldState
     }
 
     private Action<BitWriter> PawnCall(string function, Dictionary<string, object?> parameters) =>
-        Replication.Calls().Call(PlayerClasses.Pawn.Class, function, parameters, RpcDirection.Multicast).Write;
+        Replication.Calls().Call(PawnClass, function, parameters, RpcDirection.Multicast).Write;
 }

@@ -3,6 +3,7 @@ using Ares.Raid.Transport;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Loot;
 using Ares.Raid.World.Movement;
+using Ares.Raid.World.Onboarding;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
@@ -97,6 +98,9 @@ public sealed record WorldPlayer(
     /// <summary>The controller's quest component (<see cref="PlayerClasses.QuestComponent"/>).</summary>
     public ulong Quests { get; init; }
 
+    /// <summary>The controller's Codex component (<see cref="PlayerClasses.CodexComponent"/>).</summary>
+    public ulong Codex { get; init; }
+
     /// <summary>The components the raid's map condition grants the character, in the order of <see cref="WorldImports.RoundComponents"/>.</summary>
     public IReadOnlyList<ulong> RoundComponents { get; init; } = [];
 
@@ -124,6 +128,8 @@ public sealed partial class WorldState
     private readonly Lock _lock = new();
     private readonly WorldImports _imports;
     private readonly MapGameMode _gameMode;
+    private readonly string _gameModeTag;
+    private readonly bool _onboarding;
     private readonly Dictionary<ulong, WorldActor> _actors = [];
     private readonly Dictionary<long, WorldPlayer> _players = [];
 
@@ -147,9 +153,12 @@ public sealed partial class WorldState
         _imports = imports ?? throw new ArgumentNullException(nameof(imports));
         ArgumentNullException.ThrowIfNull(gameData);
         _gameMode = gameData.Map.GameMode;
+        _gameModeTag = OnboardingMap.GameModeTag(gameData.Map);
+        _onboarding = gameData.Map.Onboarding is not null;
+        PawnClass = OnboardingMap.Pawn(gameData.Map).Class;
         MatchId = matchId ?? throw new ArgumentNullException(nameof(matchId));
         ArgumentOutOfRangeException.ThrowIfNegative(sessionSeed);
-        Dictionary<string, object?> properties = new(StageTimes(timer))
+        Dictionary<string, object?> properties = new(Stage(timer, hidden: _onboarding))
         {
             [PropertyNames.Role] = (ulong)NetRole.Authority,
             [PropertyNames.RemoteRole] = (ulong)NetRole.SimulatedProxy,
@@ -245,7 +254,7 @@ public sealed partial class WorldState
                 [PropertyNames.Pawn] = pawn,
                 [PropertyNames.PlayerState] = playerState,
                 [PropertyNames.SpawnLocation] = spawn,
-                [$"{PropertyNames.GameModeInfo}.{PropertyNames.Identifier}"] = new GameplayTag(RaidProtocol.GameModeTag),
+                [$"{PropertyNames.GameModeInfo}.{PropertyNames.Identifier}"] = new GameplayTag(_gameModeTag),
                 [$"{PropertyNames.GameModeInfo}.{PropertyNames.Location}"] = new GameplayTag(_gameMode.LocationTag),
                 [PropertyNames.IsServerReady] = true,
             };
@@ -272,7 +281,7 @@ public sealed partial class WorldState
 
             Add(PlayerClasses.PlayerController.Class, default, controllerValues);
             Add(PlayerClasses.PlayerState.Class, default, stateValues);
-            Add(PlayerClasses.Pawn.Class, spawn, pawnValues, rotation);
+            Add(PawnClass, spawn, pawnValues, rotation);
             ulong appearance = Next();
             ulong abilitySystem = Next();
             ulong[] sets = [.. CharacterDefaults.AttributeSets.Select(_ => Next())];
@@ -301,7 +310,7 @@ public sealed partial class WorldState
             player = player with { Interactor = Next(), EndOfRound = Next(), AiTarget = Next(), BulletProxy = Next(), Emote = Next(), PlayableAreaAgent = Next(), Announcements = Next() };
             player = player with { FieldCrafting = Next(), FieldRepair = Next(), Tagging = Next() };
             player = player with { RoundComponents = [.. _imports.RoundComponents.Select(_ => Next())] };
-            player = player with { Courier = Next(), Quests = Next() };
+            player = player with { Courier = Next(), Quests = Next(), Codex = Next() };
             _players[principal.UserId] = player;
             return player;
         }
@@ -414,7 +423,7 @@ public sealed partial class WorldState
     public ActorContentBlock ObservedPawnProperties(WorldPlayer other, ushort pitch = 0)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return Replication.Encode(PlayerClasses.Pawn.Class, new Dictionary<string, object?>
+        return Replication.Encode(PawnClass, new Dictionary<string, object?>
         {
             [PropertyNames.Role] = (ulong)NetRole.Authority,
             [PropertyNames.RemoteRole] = (ulong)NetRole.SimulatedProxy,
@@ -430,7 +439,7 @@ public sealed partial class WorldState
     /// <param name="pitch">Aim pitch, compressed (see <see cref="CompressedPitch"/>).</param>
     /// <returns>The character's properties.</returns>
     public ActorContentBlock ObservedPitch(ushort pitch) =>
-        Replication.Encode(PlayerClasses.Pawn.Class, new Dictionary<string, object?> { [PropertyNames.RemoteViewPitch16] = pitch }, Objects([]));
+        Replication.Encode(PawnClass, new Dictionary<string, object?> { [PropertyNames.RemoteViewPitch16] = pitch }, Objects([]));
 
     /// <summary>An aim pitch as the pawn replicates it: 65536 steps per turn, negative angles wrapped.</summary>
     /// <param name="radians">Pitch in radians, positive up.</param>
@@ -584,10 +593,9 @@ public sealed partial class WorldState
         Dictionary<ulong, string> objects = Objects(mapped);
         RpcCodec calls = Replication.Calls(objects);
         string controllerClass = PlayerClasses.PlayerController.Class;
-        string pawnClass = PlayerClasses.Pawn.Class;
         return
         [
-            (player.Pawn, calls.Call(pawnClass, FunctionNames.ClientPostInitializeAbilitySystem, new Dictionary<string, object?>(), RpcDirection.Client)),
+            (player.Pawn, calls.Call(PawnClass, FunctionNames.ClientPostInitializeAbilitySystem, new Dictionary<string, object?>(), RpcDirection.Client)),
             // Viewing the pawn turns the camera to the pawn's facing.
             (player.Controller, calls.Call(controllerClass, FunctionNames.ClientSetViewTarget, new Dictionary<string, object?>
             {
@@ -933,7 +941,7 @@ public sealed partial class WorldState
     /// <returns>The pawn content.</returns>
     public ActorContentBlock BlackboardFrame(uint baseline, uint frame, IReadOnlyDictionary<int, PendulumSlot> state, IReadOnlyDictionary<int, PendulumSlot> previous,
         PendulumCodec? codec = null) =>
-        Field(PlayerClasses.Pawn.Class, PropertyNames.BlackBoardReplicationPtr, writer =>
+        Field(PawnClass, PropertyNames.BlackBoardReplicationPtr, writer =>
         {
             PendulumCodec encoder = codec ?? PendulumCodec.Default;
             writer.WriteBit(true); // The server supports the delta-struct form.

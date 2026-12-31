@@ -307,9 +307,7 @@ public sealed class DepartureTests
 
             foreach ((NetField field, ActorFieldPayload payload) in codec.ReadFields(classPath, block, RpcDirection.Client))
             {
-                // Text parameters are only sent empty; they are not decoded.
-                bool text = field.Function!.Parameters.Any(path => GameReplication.Catalog.Property(path).Kind == PropertyKind.TextProperty);
-                result.Add((prefix + field.Name, text ? [] : codec.ReadParameters(field, payload)));
+                result.Add((prefix + field.Name, codec.ReadParameters(field, payload)));
             }
         }
 

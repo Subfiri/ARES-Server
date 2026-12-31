@@ -2,7 +2,6 @@ using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
-using Ares.Structs.Game.World;
 using Ares.Structs.Net.Replication;
 using Ares.Structs.Net.Session;
 
@@ -29,20 +28,15 @@ public sealed class MineBunches
     /// <param name="replication">Replication context.</param>
     /// <param name="state">The raid's actors: the characters that put mines down.</param>
     /// <param name="mines">The game's mines.</param>
-    /// <param name="traps">Optional stationary deployable traps sharing this channel pool.</param>
+    /// <param name="traps">Optional stationary deployable traps.</param>
     public MineBunches(ReplicationContext replication, WorldState state, IEnumerable<JumpMineDefinition> mines, IEnumerable<DeployableTrapDefinition>? traps = null)
     {
         _replication = replication ?? throw new ArgumentNullException(nameof(replication));
         _state = state ?? throw new ArgumentNullException(nameof(state));
         ArgumentNullException.ThrowIfNull(mines);
         List<StaticObjectExport> records = [];
-        IEnumerable<string> paths = mines.Select(mine => mine.ActorClass);
-        if (traps is not null)
-        {
-            paths = paths.Concat(traps.Select(trap => trap.ActorClass));
-        }
-
-        foreach (string path in paths.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        IEnumerable<string> classes = mines.Select(mine => mine.ActorClass).Concat(traps?.Select(trap => trap.ActorClass) ?? []);
+        foreach (string path in classes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
         {
             int dot = path.LastIndexOf('.');
             ulong package = FirstExportGuid + (2 * (ulong)records.Count);
@@ -127,7 +121,7 @@ public sealed class MineBunches
         return Bunches.Exports(exports, [actor + MeshOffset, actor + InteractionOffset]);
     }
 
-    /// <summary>A mine's interaction: usable while the mine stands there.</summary>
+    /// <summary>A mine's interaction: usable while the mine stands there and nobody disarms it, and since when somebody does.</summary>
     /// <param name="mine">The mine.</param>
     /// <param name="channel">Channel index.</param>
     /// <returns>The bunch.</returns>
@@ -135,11 +129,18 @@ public sealed class MineBunches
     {
         ArgumentNullException.ThrowIfNull(mine);
         ulong mesh = Guid(mine.Index) + MeshOffset;
-        return Bunches.Actor(channel, new StableSubobjectContent(DisarmInteraction(mine.Index), _replication.Encode(JumpMines.InteractionClass, new Dictionary<string, object?>
+        Dictionary<string, object?> values = new()
         {
             [PropertyNames.AttachParent] = mesh,
-            [PropertyNames.CurrentInteractionState] = (ulong)(mine is { Phase: MinePhase.Standing, IsStationary: false } ? CurrentInteractionState.Idle : CurrentInteractionState.Disabled),
-        }, new Dictionary<ulong, string> { [mesh] = JumpMines.MeshClass })).Write);
+            [PropertyNames.CurrentInteractionState] = (ulong)mine.Interaction,
+        };
+        if (mine.Hold is { } hold)
+        {
+            values[PropertyNames.InteractionServerHoldStartedTime] = WorldMines.Disarming.HoldStartsAt(hold.PressedAt);
+        }
+
+        return Bunches.Actor(channel, new StableSubobjectContent(DisarmInteraction(mine.Index),
+            _replication.Encode(JumpMines.InteractionClass, values, new Dictionary<ulong, string> { [mesh] = JumpMines.MeshClass })).Write);
     }
 
     /// <summary>Names who put a mine down, once the client has their character: they may always disarm it.</summary>

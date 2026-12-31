@@ -20,8 +20,9 @@ internal sealed class WorkshopBranch
     /// <param name="content">The workshop structure.</param>
     /// <param name="userId">The player.</param>
     /// <param name="workshop">The owned stations.</param>
+    /// <param name="moved">The player moved into the Outpost: there are the stations without a room, wherever they stand.</param>
     /// <param name="structure">Makes the node of an asset at a structural path with its ordered children.</param>
-    internal WorkshopBranch(WorkshopContent content, long userId, PlayerWorkshop? workshop, Func<long, string, IReadOnlyList<string>, InventoryItem> structure)
+    internal WorkshopBranch(WorkshopContent content, long userId, PlayerWorkshop? workshop, bool moved, Func<long, string, IReadOnlyList<string>, InventoryItem> structure)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId);
@@ -35,17 +36,19 @@ internal sealed class WorkshopBranch
             return;
         }
 
+        if (moved)
+        {
+            items.AddRange(workshop.Stations.Select(Station));
+            return;
+        }
+
         List<string> slots = [];
         for (int index = 0; index < content.StationSlots; index++)
         {
             List<string> held = [];
             if (workshop.Stations.FirstOrDefault(built => content.ShownSlot(built.AssetId, built.Slot) == index) is { } station)
             {
-                // The version names the level, because an upgrade changes nothing else of the item.
-                InventoryItem item = structure(station.AssetId, StationPath(content, station.AssetId), []) with
-                {
-                    ETag = "ares-station-" + station.AssetId.ToString(CultureInfo.InvariantCulture),
-                };
+                InventoryItem item = Station(station);
                 items.Add(item);
                 held.Add(item.InstanceId);
             }
@@ -59,6 +62,13 @@ internal sealed class WorkshopBranch
         InventoryItem room = structure(content.RoomAssetId, "workshop/room", slots.AsReadOnly());
         InventoryItem roomSlot = structure(content.RoomSlotAssetId, "workshop/room-slot", [room.InstanceId]);
         items.AddRange([room, roomSlot, structure(content.RootAssetId, "workshop", [roomSlot.InstanceId])]);
+        return;
+
+        // The version names the level, because an upgrade changes nothing else of the item.
+        InventoryItem Station(PlayerStation station) => structure(station.AssetId, StationPath(content, station.AssetId), []) with
+        {
+            ETag = "ares-station-" + station.AssetId.ToString(CultureInfo.InvariantCulture),
+        };
     }
 
     /// <summary>Every node of the branch.</summary>

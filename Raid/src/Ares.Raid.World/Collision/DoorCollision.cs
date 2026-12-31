@@ -12,7 +12,8 @@ namespace Ares.Raid.World.Collision;
 /// when a query of the <see cref="CollisionWorld"/> gets to such a part, so a change counts at once and no other query pays
 /// for it. The bridges that move are such parts too: one is where it lies flat or where it stands upright, and nowhere on its
 /// way (<see cref="BridgeStates"/>). A lift is the same, down or up (<see cref="LiftStates"/>). So are the walls of ice, which are in the way whole, with their upper part or not at all
-/// (<see cref="IceBlockerStates"/>).
+/// (<see cref="IceBlockerStates"/>). The door new players are robbed at goes with all its parts, and what blocks the way behind
+/// it goes with it: the game moves that out of the way instead, up to where nobody gets.
 /// </summary>
 public sealed class DoorCollision
 {
@@ -37,8 +38,9 @@ public sealed class DoorCollision
     /// <param name="bridges">The raid's bridges that move, or null when it has none. The door of a bridge's part is then the group it moves with.</param>
     /// <param name="walls">The raid's walls of ice, or null when it has none. The door of a wall's part is then the wall.</param>
     /// <param name="lifts">The raid's lifts, or null when it has none. The door of a lift's part is then the lift.</param>
+    /// <param name="ambush">The door new players are robbed at, or null in every other raid. What blocks the way behind it is then part of it.</param>
     public DoorCollision(MapCollision map, IReadOnlyList<DoorPlacement> doors, DoorStates states, BridgeStates? bridges = null, IceBlockerStates? walls = null,
-        LiftStates? lifts = null)
+        LiftStates? lifts = null, AmbushDoor? ambush = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(doors);
@@ -47,6 +49,11 @@ public sealed class DoorCollision
         _walls = walls;
         _lifts = lifts;
         Dictionary<(string Cell, string Actor), int> indexes = doors.Index().ToDictionary(door => (door.Item.Cell, door.Item.Actor), door => door.Index);
+        if (ambush is not null && indexes.TryGetValue((ambush.Cell, ambush.Actor), out int ambushDoor))
+        {
+            indexes[(ambush.Cell, ambush.Blocker)] = ambushDoor;
+        }
+
         Dictionary<(string Cell, string Actor), int> ice = Enumerable.Range(0, walls?.Count ?? 0).ToDictionary(wall => (walls!.Design(wall).Cell, walls.Design(wall).Actor));
         _parts = map.DoorParts.ToFrozenDictionary(part => part.Placement, part =>
         {
@@ -102,7 +109,7 @@ public sealed class DoorCollision
     /// <param name="placement">Index in <see cref="MapCollision.Placements"/>.</param>
     /// <returns>
     /// False for the barricade of a door that is not barricaded, for a leaf, a bridge or a lift that is not at that place of its
-    /// two, and for a part of a wall of ice that does not block with it.
+    /// two, for a part of a wall of ice that does not block with it, and for all of a door that was taken out of the raid.
     /// </returns>
     public bool Stands(int placement)
     {
@@ -116,14 +123,15 @@ public sealed class DoorCollision
         return part.Kind switch
         {
             DoorPartKind.Barricade => known && _states.Barricaded(part.Door),
-            DoorPartKind.OpenLeaf => known && _states.IsOpen(part.Door),
+            DoorPartKind.OpenLeaf => known && _states.IsOpen(part.Door) && !_states.Removed(part.Door),
+            DoorPartKind.Breakable => !known || !_states.Removed(part.Door),
             DoorPartKind.FlatBridge => !known || _bridges!.IsFlat(part.Door),
             DoorPartKind.RaisedBridge => known && _bridges!.IsRaised(part.Door),
             DoorPartKind.WholeIceWall => !known || _walls!.View(part.Door).Collision == IceBlockerCollision.Full,
             DoorPartKind.HalfIceWall => known && _walls!.View(part.Door).Collision == IceBlockerCollision.Half,
             DoorPartKind.LoweredLift => !known || _lifts!.IsLowered(part.Door),
             DoorPartKind.RaisedLift => known && _lifts!.IsRaised(part.Door),
-            _ => !known || !_states.IsOpen(part.Door),
+            _ => !known || !(_states.IsOpen(part.Door) || _states.Removed(part.Door)),
         };
     }
 

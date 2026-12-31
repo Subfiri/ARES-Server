@@ -1,5 +1,7 @@
 using Ares.Raid.World.Movement;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.Pendulum;
 
@@ -63,6 +65,29 @@ public sealed class PlayerMovementTests
         Assert.Equal(1, movement.ShoulderSwapRequests);
         movement.Restart(movement.Frame, default, 0);
         Assert.True(movement.Latest.ShoulderSwapped);
+    }
+
+    [Fact]
+    public void After_a_restart_a_drawn_item_moves_the_node_slots_the_client_keeps()
+    {
+        // A roll or a jump laid out more node slots than the ground node's. The client keeps them after a teleport.
+        ulong laidOut = NodeLayout.Initial.LaidOut | (0b11111UL << NodeLayout.FirstExtraSlot);
+        CharacterState moved = new(Start, default, false) { Nodes = NodeLayout.Initial with { LaidOut = laidOut } };
+        PlayerMovement movement = PlayerMovement.From(TestGameData.Data, TestGameData.Dam, Start, moved, 0);
+        IReadOnlyDictionary<int, PendulumSlot> before = Frame([]);
+
+        movement.Restart(Start, new Vector3D(3000, 0, 0), 0);
+        IReadOnlyDictionary<int, PendulumSlot>? placed = PawnBlackboardFrames.WithEndedSlots(Frame([]), before);
+        Assert.NotNull(placed);
+
+        // The Snap Hook's node takes one slot but two pages, so everything after it moves on.
+        QuickItemNodeLayout hook = QuickItemNodes.SnapHookNode;
+        PendulumVariable node = new(NodeLayout.FirstExtraSlot, PawnBlackboard.InitialState.Max(variable => variable.Position + variable.Size), hook.Pages, hook.Descriptor, []);
+        Assert.NotNull(PawnBlackboardFrames.WithEndedSlots(Frame([node]), placed));
+        return;
+
+        IReadOnlyDictionary<int, PendulumSlot> Frame(IReadOnlyList<PendulumVariable> items) =>
+            PawnBlackboardFrames.State(TestGameData.Data, Start, new PawnMotion(movement.Latest.Position, default, 0, movement.Latest), 0, weapons: items);
     }
 
     [Fact]

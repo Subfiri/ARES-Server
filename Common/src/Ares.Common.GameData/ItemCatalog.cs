@@ -52,6 +52,7 @@ public sealed class ItemCatalog
         DeployableZiplines = content.DeployableZiplines;
         Throwables = content.Throwables;
         ThrowablesByTechnicalName = GameDataIndex.Unique(Throwables.Select(item => (item.TechnicalName, item)), "throwable", StringComparer.Ordinal);
+        GroundFiresByClass = GameDataIndex.Unique(content.GroundFires.Select(fire => (fire.FireClass, fire)), "fire on the ground", StringComparer.Ordinal);
         HealthSprays = content.HealthSprays;
         FlameSprays = content.FlameSprays;
         EmperorBeacons = content.EmperorBeacons;
@@ -159,6 +160,9 @@ public sealed class ItemCatalog
 
     /// <summary>The throwable items, by technical name (<see cref="ItemDefinition.TechnicalName"/>).</summary>
     public IReadOnlyDictionary<string, ThrowableDefinition> ThrowablesByTechnicalName { get; }
+
+    /// <summary>The fires that grenades, amplified launchers and ARCs leave on the ground, by class path; empty for data extracted before they were read.</summary>
+    public IReadOnlyDictionary<string, GroundFireDefinition> GroundFiresByClass { get; }
 
     /// <summary>The items that call a drop out of the sky, ordered by technical name; empty for data without them.</summary>
     public ImmutableArray<EmperorBeaconDefinition> EmperorBeacons { get; }

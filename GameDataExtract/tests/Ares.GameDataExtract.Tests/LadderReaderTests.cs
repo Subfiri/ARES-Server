@@ -59,6 +59,16 @@ public sealed class LadderReaderTests
     }
 
     [Fact]
+    public void A_ladder_in_a_level_the_map_places_is_where_that_puts_it()
+    {
+        LevelInstance placed = new(new PlacedLevel(CellPath, "CELL"), TransformMath.FromParts(new Vector3D(200000, 200000, 150000), default, Vector3D.One));
+
+        LadderPlacement ladder = Assert.Single(Read(Spline(s_straight, Vector(0, 30, 0)), placed: placed).Ladders);
+
+        Assert.Equal((new Vector3D(200010, 200020, 150030), 30, 396), (ladder.Location, ladder.Yaw, ladder.SplineTop));
+    }
+
+    [Fact]
     public void A_ladder_that_names_other_logic_data_has_that_class()
     {
         (ImmutableArray<LadderPlacement> ladders, ArchetypeClass? logic) = Read(Spline(s_straight, null), [.. Header(0), .. ImportReference(0)]);
@@ -91,8 +101,11 @@ public sealed class LadderReaderTests
         Assert.Throws<InvalidDataException>(() => Read(Spline(s_straight, null), stopsAtTheTop));
     }
 
-    /// <summary>The ladders of a cell that places one ladder with <paramref name="spline"/> and the spawning component <paramref name="spawning"/>.</summary>
-    private static (ImmutableArray<LadderPlacement> Ladders, ArchetypeClass? Logic) Read(byte[] spline, byte[]? spawning = null)
+    /// <summary>
+    /// The ladders of a cell that places one ladder with <paramref name="spline"/> and the spawning component
+    /// <paramref name="spawning"/>. The cell is at the world's origin unless <paramref name="placed"/> puts it somewhere else.
+    /// </summary>
+    private static (ImmutableArray<LadderPlacement> Ladders, ArchetypeClass? Logic) Read(byte[] spline, byte[]? spawning = null, LevelInstance? placed = null)
     {
         CookedPackage cell = CookedPackage.Parse(SyntheticArchives.Package(CellPath,
             [
@@ -109,7 +122,7 @@ public sealed class LadderReaderTests
         Dictionary<PackageObjectIndex, string> scripts = new[] { SplineComponentMembers.ClassPath, LadderLogic.SpawningComponentClass, LogicDataClass, GeneratedClass }
             .ToDictionary(PackageObjectIndex.FromScriptPath);
         PackageCache cache = new(path => packages.SingleOrDefault(package => package.Name == path), scripts.GetValueOrDefault);
-        LadderReader reader = new(new MapRuleSources(cache, ScriptLayouts.Current), new ComponentReader(cache).Scenes);
+        LadderReader reader = new(new MapRuleSources(cache, ScriptLayouts.Current), new ComponentReader(cache, placed is null ? [] : [placed]).Scenes);
         reader.ReadCell(new MapCell(CellPath, [Layer]), cell);
         return reader.Build();
     }

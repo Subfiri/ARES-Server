@@ -65,6 +65,9 @@ public static class ScenarioNames
     /// <summary>The Dam Battlegrounds scenario.</summary>
     public const string TheDam = "TheDam";
 
+    /// <summary>The onboarding raid. The client asks for it by this name during a new player's first start, without a choice on the map screen.</summary>
+    public const string Onboarding = "Onboarding";
+
     /// <summary>Follows a map's scenario name in the name of its optional scenario. The client reads the map from the part before the underscore.</summary>
     public const string OptionalSuffix = "_MapCondition";
 

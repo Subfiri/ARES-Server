@@ -50,6 +50,9 @@ internal static class SyntheticHost
     /// <summary>Asset id of the synthetic offer that installs <see cref="OfferedStation"/>, for ten coins.</summary>
     internal const long StationOfferId = 5_000_002;
 
+    /// <summary>The offer id of a weapon skin the synthetic game data does not have.</summary>
+    internal const long SkinOfferId = 5_000_007;
+
     /// <summary>Asset id of the synthetic workshop's root; its room slot, two-slot room and station slot follow.</summary>
     private const long WorkshopRoot = 4_000_020;
 
@@ -77,6 +80,9 @@ internal static class SyntheticHost
     private const int BranchCount = 7;
 
     private static readonly Lazy<GameDataSet> s_data = new(BuildData, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>Technical names of the currencies of two synthetic Reward Passes, and of the one that becomes theirs.</summary>
+    internal static IReadOnlyList<string> PassCurrencies { get; } = ["DA_Item_Synthetic_PassPoints_1", "DA_Item_Synthetic_PassPoints_2", "DA_Item_Synthetic_PassPoints"];
 
     /// <summary>The synthetic game data.</summary>
     internal static GameDataSet Data => s_data.Value;
@@ -181,6 +187,27 @@ internal static class SyntheticHost
                         orderIndex = 1,
                         cost = new[] { new ItemAssetAmount(coins, 10) },
                         rewards = new[] { new ItemAssetAmount(OfferedStation, 1) },
+                    },
+                },
+            },
+        });
+        // The synthetic game data has no item skins, like a folder extracted before there were any, so this one is not offered.
+        Write(directory, AresContent.SkinOffersFile, new[]
+        {
+            new
+            {
+                owner = 6_000_003,
+                name = "Weapon skins",
+                offerType = "Crafting",
+                offers = new[]
+                {
+                    new
+                    {
+                        offerId = SkinOfferId,
+                        title = "Skin",
+                        orderIndex = 1,
+                        cost = new[] { new ItemAssetAmount(coins, 10) },
+                        rewards = new[] { new ItemAssetAmount(4_000_099, 1) },
                     },
                 },
             },
@@ -301,6 +328,8 @@ internal static class SyntheticHost
         });
         Write(directory, AresContent.SkillTreeFile, new { pointsPerLevel = 1, firstRoundPoints = 0, tree = SyntheticSkills.Tree });
         TestQuests.Write(directory, TestQuests.Quest(1, [], TestQuests.Goal(10, QuestActionTypes.Ping)));
+        TestRewardPasses.Write(directory, ItemTechnicalNames.Coins);
+        TestCodex.Write(directory, TestCodex.After(1, 1), TestCodex.Find(2, CodexObjectiveTypes.Extract));
         Write(directory, AresContent.CosmeticSeedFile, new
         {
             owned = s_seedOwned,
@@ -353,6 +382,11 @@ internal static class SyntheticHost
         foreach (string name in ItemTechnicalNames.All)
         {
             _ = data.AddItem(name, item => item with { MaxStack = 1000 });
+        }
+
+        foreach (string name in PassCurrencies)
+        {
+            _ = data.AddItem(name, item => item with { Category = ItemCategory.Currency, MaxStack = 1000 });
         }
 
         return data.With(content =>

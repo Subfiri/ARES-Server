@@ -41,7 +41,7 @@ public static class HostApplication
         ArgumentNullException.ThrowIfNull(gameData);
         time ??= TimeProvider.System;
         HostSettings settings = configuration.Settings;
-        ItemSkinCatalog itemSkins = configuration.GameDataDirectory is { } gameDataDir ? ItemSkinCatalog.LoadFromDirectory(gameDataDir) : ItemSkinCatalog.Empty;
+        LegacyItemSkinCatalog itemSkins = configuration.GameDataDirectory is { } gameDataDir ? LegacyItemSkinCatalog.LoadFromDirectory(gameDataDir) : LegacyItemSkinCatalog.Empty;
         InventoryCatalog catalog;
         try
         {
@@ -239,7 +239,7 @@ public static class HostApplication
     }
 
     // Builds the item catalogue, and checks the files every Raid reads too, so a bad one stops Host before the first raid.
-    private static InventoryCatalog CheckContent(AresContent content, GameDataSet gameData, HostSettings settings, ItemSkinCatalog itemSkins)
+    private static InventoryCatalog CheckContent(AresContent content, GameDataSet gameData, HostSettings settings, LegacyItemSkinCatalog itemSkins)
     {
         InventoryCatalog catalog = new(gameData, content, settings.StashUpgrades, settings.EnvoyRotation, settings.SkillResetCoins, itemSkins);
         content.CheckItems(gameData, catalog.Items);

@@ -39,8 +39,8 @@ public sealed class InventoryStoreTests : IDisposable
         InventorySnapshot snapshot = store.Snapshot;
         // 832 inventory nodes (the Bonus stash slot and its empty first tier among them, and every augment frame the menu
         // keeps present), 127 customization nodes, 11 workshop nodes (its root, room slot, room, seven station slots and
-        // first station), Scrappy and 23 unlock items.
-        Assert.Equal(994, snapshot.Items.Count);
+        // first station), Scrappy, 4 unlock items and who sells the Outpost.
+        Assert.Equal(976, snapshot.Items.Count);
         // The stash's content slot is also every augment frame's backpack slot, so all of them count here.
         Assert.Equal(365, snapshot.Items.Count(item => item.GameAssetId == TestCatalog.StashContentSlot));
         Assert.Equal(1, store.Inventory.ItemCount);

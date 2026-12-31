@@ -11,24 +11,38 @@ internal static class MapCells
 
     /// <summary>
     /// The cell's name in the tables: the last segment of a generated cell package of <paramref name="mapPackage"/>, empty
-    /// for the map package itself (the persistent level).
+    /// for the map package itself (the persistent level), and the whole package of a level the map gets a copy of
+    /// (<see cref="LevelCopy"/>) or such a level places.
     /// </summary>
-    /// <exception cref="InvalidDataException">The cell is neither the map package nor one of its generated cell packages.</exception>
-    private static string Name(MapCell cell, string mapPackage)
+    public static string Name(MapCell cell, string mapPackage)
     {
         string prefix = Prefix(mapPackage);
         return cell.PackageName == mapPackage ? string.Empty
             : cell.PackageName.StartsWith(prefix, StringComparison.Ordinal) ? cell.PackageName[prefix.Length..]
-            : throw new InvalidDataException($"{cell.PackageName} is not a cell of {mapPackage}");
+            : cell.PackageName;
     }
 
-    /// <summary>
-    /// The cell's name in the tables: the last segment of a generated cell package of <paramref name="mapPackage"/>, empty
-    /// for the map package itself (the persistent level), or the package name of one of <paramref name="placedLevels"/>.
-    /// </summary>
-    /// <exception cref="InvalidDataException">The cell is neither the map package, one of its generated cell packages, nor one of <paramref name="placedLevels"/>.</exception>
-    public static string Name(MapCell cell, string mapPackage, IReadOnlySet<string> placedLevels) =>
-        placedLevels.Contains(cell.PackageName) ? cell.PackageName : Name(cell, mapPackage);
+    /// <summary>Compatibility overload accepting placed level names and rejecting unknown non-map packages.</summary>
+    public static string Name(MapCell cell, string mapPackage, IReadOnlySet<string>? placedLevels)
+    {
+        string prefix = Prefix(mapPackage);
+        if (cell.PackageName == mapPackage)
+        {
+            return string.Empty;
+        }
+
+        if (cell.PackageName.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return cell.PackageName[prefix.Length..];
+        }
+
+        if (placedLevels is not null && placedLevels.Contains(cell.PackageName))
+        {
+            return cell.PackageName;
+        }
+
+        throw new InvalidDataException($"Cell {cell.PackageName} does not belong to {mapPackage}");
+    }
 
     /// <summary>Whether <paramref name="package"/> is a level of <paramref name="mapPackage"/>: the map package itself (its persistent level) or one of its generated cells.</summary>
     public static bool IsLevel(string package, string mapPackage) => package == mapPackage || package.StartsWith(Prefix(mapPackage), StringComparison.Ordinal);

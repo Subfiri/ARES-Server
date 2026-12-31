@@ -57,10 +57,16 @@ public sealed record HomingSubMunition(
 /// <content>Standard timed grenades thrown by raiders.</content>
 public sealed partial class RaidWorld
 {
+    // How far above the grenade the middle of its cloud is, in centimetres (AGameplayGasEffectWorldItem).
+    private const double CloudHeight = 50;
+
     private readonly Dictionary<ulong, double> _taggedUntil = [];
     private readonly List<ActiveTether> _tethers = [];
     private int _nextTetherLinkId = 1;
     private readonly List<HomingSubMunition> _clusterRockets = [];
+    private readonly List<PendingClusterRocket> _pendingClusterRockets = [];
+
+    private sealed record PendingClusterRocket(HomingSubMunition Rocket, RoundShooter Owner, string TechnicalName, JumpMineBlast? Blast);
 
     /// <summary>The standard timed grenades thrown by raiders. Used on the game loop only.</summary>
     public WorldGrenades Grenades { get; }
@@ -110,7 +116,7 @@ public sealed partial class RaidWorld
         }
         else
         {
-            double yaw = (player.Motion?.Motion.Yaw ?? 0) * (Math.PI / 180.0);
+            double yaw = player.Motion?.Motion.Yaw ?? 0;
             direction = new Vector3D(Math.Cos(yaw), Math.Sin(yaw), 0);
         }
 
@@ -120,20 +126,28 @@ public sealed partial class RaidWorld
             : new Vector3D(1, 0, 0);
 
         CharacterState? character = player.Motion?.Motion.Character;
-        double heading = character?.Yaw ?? (player.Motion?.Motion.Yaw ?? 0) * (Math.PI / 180.0);
+        double heading = character?.Yaw ?? player.Motion?.Motion.Yaw ?? 0;
         double halfHeight = character?.OnCrouchedCapsule == true ? GroundContactParameters.CrouchedHalfHeight : PlayerStartCapsule.Group.HalfHeight;
         Vector3D hand = GrapplingHookUse.ThrownFrom(body, halfHeight, heading, character?.ShoulderSwapped == true);
         Vector3D velocity = player.Motion?.Motion.Velocity ?? default;
         Vector3D ahead = WorldGrenades.ThrowOffset(unit, heading, velocity);
         Vector3D origin = new(hand.X + ahead.X, hand.Y + ahead.Y, hand.Z + ahead.Z);
+        Vector3D taken = WorldGrenades.TakenAlong(unit, character?.Body is { Airborne: true, Touching: false }, velocity);
         if (TriggerNadeDefaults.IsTriggerNade(thrown.Definition))
         {
-            _ = TriggerNades.Place(PlacedBy(player.Id, origin), thrown.Definition, origin, view?.Aim ?? default, WorldSeconds(now));
+            _ = Grenades.ThrowRemote(PlacedBy(player.Id, origin), thrown.Definition, origin, unit, Radius(thrown.Definition), WorldSeconds(now), thrown.ChargeFactor, taken);
             return;
         }
 
-        Vector3D taken = WorldGrenades.TakenAlong(unit, character?.Body is { Airborne: true, Touching: false }, velocity);
         Grenades.Throw(PlacedBy(player.Id, origin), thrown.Definition, origin, unit, Radius(thrown.Definition), WorldSeconds(now), thrown.ChargeFactor, taken);
+    }
+
+    // Triggers the remote detonation countdown on all armed Trigger 'Nades owned by this player.
+    internal int RemoteDetonateTriggerNades(long ownerId, double now)
+    {
+        double worldNow = WorldSeconds(now);
+        return Grenades.RemoteDetonateOwner(ownerId, worldNow, TriggerNadeDefaults.DetonationDelaySeconds)
+            + TriggerNades.RemoteUseAll(ownerId, worldNow);
     }
 
     // How far a throwable's body, which it shares with the item on the ground, reaches from its centre.
@@ -143,10 +157,48 @@ public sealed partial class RaidWorld
             : 0;
 
     // Returns the earliest entry point along [from, to] where a throwable first touches a raider (other than its thrower, or than their squad) or an ARC.
-    private Vector3D? HitBody(Vector3D from, Vector3D to, double radius, RoundShooter owner, bool foesOnly = false)
+    private Vector3D? HitBody(Vector3D from, Vector3D to, double radius, RoundShooter owner, bool foesOnly = false) =>
+        MeetBody(from, to, radius, owner, foesOnly)?.Point;
+
+    // Has a sticky throwable stick to the first ARC or raider of another squad on its way: it goes along with them from there, and an ARC
+    // learns who threw it.
+    private StuckTo? StickTo(Vector3D from, Vector3D to, double radius, RoundShooter owner)
+    {
+        if (MeetBody(from, to, radius, owner, foesOnly: true) is not var (point, target, arc) || Place() is not var (at, facing))
+        {
+            return null;
+        }
+
+        if (arc is { } alerted && !owner.Vanished)
+        {
+            Arcs.Provoke(Arcs.All[alerted], owner.Target, owner.Location, Clock());
+        }
+
+        Vector3D offset = facing.Unrotate(Difference(point, at));
+        return new StuckTo(point, () => Place() is var (now, turned) ? Sum(now, turned.Rotate(offset)) : null);
+
+        // Where whoever it sticks to is and faces; null once they are gone.
+        (Vector3D At, Rotator Facing)? Place()
+        {
+            if (arc is not { } index)
+            {
+                return PlayerOf(target)?.Motion is { } motion ? (motion.Motion.Position, new Rotator(0, double.RadiansToDegrees(motion.Motion.Yaw ?? 0), 0)) : null;
+            }
+
+            ArcPose pose = Arcs.Pose(Arcs.All[index]);
+            return (pose.Location, new Rotator(double.RadiansToDegrees(pose.Pitch), double.RadiansToDegrees(pose.Yaw), double.RadiansToDegrees(pose.Roll)));
+        }
+    }
+
+    private static Vector3D Difference(Vector3D a, Vector3D b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+
+    private static Vector3D Sum(Vector3D a, Vector3D b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+
+    // The first raider (by their target) or ARC (by its index) a throwable touches on its way, and where.
+    private (Vector3D Point, ulong Target, int? Arc)? MeetBody(Vector3D from, Vector3D to, double radius, RoundShooter owner, bool foesOnly)
     {
         double nearest = double.PositiveInfinity;
-        Vector3D? hitAt = null;
+        (Vector3D Point, ulong Target, int? Arc)? met = null;
         foreach (ArcSensedPlayer player in SensedPlayers())
         {
             if (player.Target == owner.Target || player.Status is not (PlayerStateStatus.Alive or PlayerStateStatus.Dbno)
@@ -157,7 +209,7 @@ public sealed partial class RaidWorld
 
             double halfHeight = ArcBlast.HalfHeight(PlayerStartCapsule.Group, player);
             Vector3D middle = player.Location with { Z = player.Location.Z + halfHeight };
-            Near(ArcGunnery.CapsuleEntry(from, to, middle, PlayerStartCapsule.Group.Radius + radius, halfHeight + radius)?.Point);
+            Near(ArcGunnery.CapsuleEntry(from, to, middle, PlayerStartCapsule.Group.Radius + radius, halfHeight + radius)?.Point, player.Target, null);
         }
 
         foreach (ArcBlastBody arc in Arcs.Bodies)
@@ -165,16 +217,16 @@ public sealed partial class RaidWorld
             // The ball around a big one reaches far beyond its parts.
             Near(arc.Hull is { } hull
                 ? hull.Meet(from, to, radius)?.Point.ToVector3D()
-                : ArcGunnery.CapsuleEntry(from, to, arc.Centre, arc.Radius + radius, arc.Radius + radius)?.Point);
+                : ArcGunnery.CapsuleEntry(from, to, arc.Centre, arc.Radius + radius, arc.Radius + radius)?.Point, 0, arc.Index);
         }
 
-        return hitAt;
+        return met;
 
-        void Near(Vector3D? entry)
+        void Near(Vector3D? entry, ulong target, int? arc)
         {
             if (entry is { } point && ArcRoutes.Distance(from, point) is var distance && distance < nearest)
             {
-                (nearest, hitAt) = (distance, point);
+                (nearest, met) = (distance, (point, target, arc));
             }
         }
     }
@@ -184,7 +236,8 @@ public sealed partial class RaidWorld
     {
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
         {
-            Hurt(grenade.Owner, grenade.Definition.TechnicalName, grenade.Location, blast.Area, damage, blast.HurtsOwner);
+            Hurt(grenade.Owner, grenade.Definition.TechnicalName, grenade.Location, blast.Area, damage, blast.HurtsOwner,
+                grenade.Definition.PlayerDamageFactor ?? 1);
         }
 
         if (grenade.Definition.Blast is { Effects.Count: > 0 } shock)
@@ -197,12 +250,13 @@ public sealed partial class RaidWorld
             Shove(grenade.Owner.Id, grenade.Location, push, throughWalls: grenade.Definition.Blast is { Area.Occluded: false });
         }
 
+        double now = grenade.DetonatedAt ?? WorldSeconds(Clock());
+        // A grenade of gas or smoke turns into its cloud itself.
         if (GasClouds.Of(grenade.Definition.ThrowActorClass) is { } cloud)
         {
-            Gas.Spread(cloud, grenade.Location, grenade.DetonatedAt ?? WorldSeconds(Clock()));
+            Leave(cloud.CloudClass, grenade.Location with { Z = grenade.Location.Z + CloudHeight }, grenade.Owner, grenade.Definition.TechnicalName, now);
         }
 
-        double now = grenade.DetonatedAt ?? WorldSeconds(Clock());
         if (MatchesThrowActor(grenade.Definition.ThrowActorClass, LureTaggingGrenadeCatalog.TaggingGrenade.ActorPath)
             && LureTaggingGrenadeCatalog.TaggingGrenade is { TagRange: { } tagRange, TagDurationSeconds: { } tagDuration })
         {
@@ -217,13 +271,35 @@ public sealed partial class RaidWorld
 
         if (grenade.Definition.Cluster is { Count: > 0, SearchRadius: > 0 } cluster)
         {
-            SpawnClusterRockets(grenade, cluster, Clock());
+            SpawnClusterRockets(grenade, cluster, now);
         }
     }
 
-    // Prunes expired tagging marks and expired or snapped tethers on the raid clock.
+    // Prunes expired tagging marks, expired or snapped tethers, and detonates due homing cluster rockets on the raid clock.
     internal void AdvanceGrenadeEffects(double worldNow)
     {
+        if (_pendingClusterRockets.Count > 0)
+        {
+            for (int i = _pendingClusterRockets.Count - 1; i >= 0; i--)
+            {
+                PendingClusterRocket pending = _pendingClusterRockets[i];
+                if (worldNow < pending.Rocket.LaunchAt)
+                {
+                    continue;
+                }
+
+                _pendingClusterRockets.RemoveAt(i);
+                _clusterRockets.Remove(pending.Rocket);
+                if (pending.Blast is { Damage: { } subDamage } subBlast)
+                {
+                    Vector3D impact = pending.Rocket.TargetArcIndex >= 0 && pending.Rocket.TargetArcIndex < Arcs.All.Count
+                        && !Arcs.All[pending.Rocket.TargetArcIndex].Destroyed
+                        ? Arcs.Pose(Arcs.All[pending.Rocket.TargetArcIndex]).Location
+                        : pending.Rocket.TargetLocation;
+                    Hurt(pending.Owner, pending.TechnicalName, impact, subBlast.Area, subDamage, subBlast.HurtsOwner);
+                }
+            }
+        }
         if (_taggedUntil.Count > 0)
         {
             List<ulong>? expiredTags = null;
@@ -358,7 +434,7 @@ public sealed partial class RaidWorld
                 config.Springiness,
                 LinkId: _nextTetherLinkId++,
                 CreatedAt: worldNow,
-                EndLocation: worldArc.Location,
+                EndLocation: Arcs.Pose(worldArc).Location,
                 LuckPercentage: config.LuckPercentage));
             attached = true;
         }
@@ -442,15 +518,20 @@ public sealed partial class RaidWorld
             return;
         }
 
-        _clusterRockets.AddRange(rockets);
-        if (cluster.SubMunitionBlast is not { Damage: { } subDamage } subBlast)
-        {
-            return;
-        }
-
         foreach (HomingSubMunition rocket in rockets)
         {
-            Hurt(grenade.Owner, grenade.Definition.TechnicalName, rocket.TargetLocation, subBlast.Area, subDamage, subBlast.HurtsOwner);
+            if (rocket.LaunchAt <= now)
+            {
+                if (cluster.SubMunitionBlast is { Damage: { } subDamage } subBlast)
+                {
+                    Hurt(grenade.Owner, grenade.Definition.TechnicalName, rocket.TargetLocation, subBlast.Area, subDamage, subBlast.HurtsOwner);
+                }
+            }
+            else
+            {
+                _clusterRockets.Add(rocket);
+                _pendingClusterRockets.Add(new PendingClusterRocket(rocket, grenade.Owner, grenade.Definition.TechnicalName, cluster.SubMunitionBlast));
+            }
         }
     }
 

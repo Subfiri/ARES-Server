@@ -51,8 +51,8 @@ public sealed class ProjectionWorkshopAndProfileGuardTests
         static InventoryItem MakeNode(long asset, string path, IReadOnlyList<string> children) =>
             new(path, asset, 1, children, 1.0, 1.0, "", "etag", 0);
 
-        Assert.Throws<ArgumentNullException>(() => new WorkshopBranch(null!, 1, null, MakeNode));
-        Assert.Throws<ArgumentNullException>(() => new WorkshopBranch(null!, 0, null, MakeNode));
+        Assert.Throws<ArgumentNullException>(() => new WorkshopBranch(null!, 1, null, false, MakeNode));
+        Assert.Throws<ArgumentNullException>(() => new WorkshopBranch(null!, 0, null, false, MakeNode));
     }
 
     [Fact]

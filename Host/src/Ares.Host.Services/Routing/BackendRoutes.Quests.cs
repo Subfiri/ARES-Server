@@ -18,20 +18,27 @@ public sealed partial class BackendRoutes
     // Bytes of a request's body that are logged.
     private const int MaximumLoggedBody = 2048;
 
-    private static readonly string[] s_questChanges = ["accept", "complete"];
+    private const string Accept = "accept";
+    private const string Complete = "complete";
+    private const string Reroll = "reroll";
+
+    private static readonly string[] s_questChanges = [Accept, Complete, Reroll];
 
     private BackendRoute? _otherQuests;
 
-    // The player's quests. Which path completes a quest and how a request names it are not certain yet: any other POST below the
-    // quests' path that says "accept" or "complete" does the same, and the quest is the first of the player's the path or body
-    // names. Requests that are not as expected, or refused, are logged as received; they hold only ids.
+    // The player's quests. Which path completes a quest or swaps a feat and how a request names it are not certain yet: any other
+    // POST below the quests' path that says "accept", "complete" or "reroll" does the same, and the quest or feat is the first of the
+    // player's the path or body names. Requests that are not as expected, or refused, are logged as received; they hold only ids.
     private void AddQuests(JsonEventLog log, TimeProvider time)
     {
-        Player(Get, ProgressionPaths.Quests, async (_, player, token) => ServiceReply.Ok(await player.Matchmaking.QuestsAsync(token).ConfigureAwait(false)));
-        // Which quests are open follows from the completed ones, so the list the client asks for first is always up to date.
-        Add(Post, ProgressionPaths.ReconcileQuests, new ReconcileResponse(Changeset.Empty), TimeSpan.FromSeconds(20));
-        Player(Post, ProgressionPaths.AcceptQuest, (request, player, token) => Change("accept", request, player, token));
-        Player(Post, ProgressionPaths.CompleteQuest, (request, player, token) => Change("complete", request, player, token));
+        Player(Get, ProgressionPaths.Quests, async (_, player, token) => ServiceReply.Ok(await player.Matchmaking.QuestsAsync(time.GetUtcNow(), token).ConfigureAwait(false)));
+        // Which quests are open follows from the completed ones, so the list the client asks for first is always up to date. Only feats change with time.
+        Player(Post, ProgressionPaths.ReconcileQuests, async (_, player, token) =>
+            ServiceReply.Ok(await player.Matchmaking.RefreshFeatsAsync(time.GetUtcNow(), token).ConfigureAwait(false)), TimeSpan.FromSeconds(20));
+        Player(Get, ProgressionPaths.QuestRerollCost, (_, player) => player.Inventory.RerollCost(time.GetUtcNow()));
+        Player(Post, ProgressionPaths.AcceptQuest, (request, player, token) => Change(Accept, request, player, token));
+        Player(Post, ProgressionPaths.CompleteQuest, (request, player, token) => Change(Complete, request, player, token));
+        Player(Post, ProgressionPaths.RerollQuest, (request, player, token) => Change(Reroll, request, player, token));
         _otherQuests = new BackendRoute((request, token) =>
         {
             log.Write(new JsonObject { ["unknown_quest_request"] = $"{request.Method} {request.Path}", ["quest_request_body"] = Body(request) });
@@ -42,17 +49,21 @@ public sealed partial class BackendRoutes
 
         async Task<ServiceReply> Change(string change, BackendRequest request, PlayerServices player, CancellationToken token)
         {
+            Func<string?, string?> title = change == Reroll ? player.Inventory.FeatTitle : player.Inventory.QuestTitle;
             string? quest = request.Path.Split('/').Concat(request.Json is { } json ? Texts(json) : []).Take(MaximumTexts)
-                .FirstOrDefault(text => player.Inventory.QuestTitle(text) is not null);
-            ServiceReply reply = change == "accept"
-                ? await player.Matchmaking.AcceptQuestAsync(quest, time.GetUtcNow(), token).ConfigureAwait(false)
-                : await player.Matchmaking.CompleteQuestAsync(quest, time.GetUtcNow(), token).ConfigureAwait(false);
+                .FirstOrDefault(text => title(text) is not null);
+            ServiceReply reply = await (change switch
+            {
+                Accept => player.Matchmaking.AcceptQuestAsync(quest, time.GetUtcNow(), token),
+                Reroll => player.Matchmaking.RerollFeatAsync(quest, time.GetUtcNow(), token),
+                _ => player.Matchmaking.CompleteQuestAsync(quest, time.GetUtcNow(), token),
+            }).ConfigureAwait(false);
             if (reply.Body is ErrorResponse error)
             {
                 log.Write(new JsonObject
                 {
                     ["refused_quest_change"] = change,
-                    ["quest"] = player.Inventory.QuestTitle(quest),
+                    ["quest"] = title(quest),
                     ["error"] = error.Error,
                     ["quest_request_body"] = Body(request),
                 });

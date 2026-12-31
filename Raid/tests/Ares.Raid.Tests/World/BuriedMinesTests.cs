@@ -90,6 +90,27 @@ public sealed class BuriedMinesTests
     }
 
     [Fact]
+    public void One_raider_at_a_time_disarms_it_also_while_it_counts_down()
+    {
+        BuriedMine mine = Lay();
+        Assert.True(_mines.Hold(mine.Index, Raider, 1));
+        Assert.False(_mines.Hold(mine.Index, Raider + 1, 1));
+        _visitors.Add(At(0));
+        Advance(2);
+        Assert.Equal((StepOnMineState.Triggered, new MineHold(Raider, 1)), (State(mine), _mines.All[mine.Index].Hold));
+
+        _mines.Release(Raider + 1);
+        Assert.False(_mines.Hold(mine.Index, Raider + 1, 2));
+        _mines.Release(Raider);
+        Assert.True(_mines.Hold(mine.Index, Raider + 1, 2));
+
+        _visitors.Clear();
+        Advance(3);
+        Assert.Equal((StepOnMineState.Detonated, null), (State(mine), _mines.All[mine.Index].Hold));
+        Assert.False(_mines.Hold(mine.Index, Raider, 3));
+    }
+
+    [Fact]
     public void Enough_bullets_destroy_it_without_a_blast()
     {
         BuriedMine mine = Lay();

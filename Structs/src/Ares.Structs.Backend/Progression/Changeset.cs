@@ -39,7 +39,7 @@ public sealed record QuestChanges(
     [property: JsonPropertyName("updatedObjectives")] IReadOnlyList<ChangedQuestObjective> UpdatedObjectives);
 
 public sealed record StatChanges(
-    [property: JsonPropertyName("scopedPlayerStats")] IReadOnlyList<UnknownScopedPlayerStat> ScopedPlayerStats);
+    [property: JsonPropertyName("scopedPlayerStats")] IReadOnlyList<ScopedPlayerStats> ScopedPlayerStats);
 
 /// <summary>Offer transactions a change created, updated or deleted; the element of a deletion is not decoded yet.</summary>
 public sealed record OfferChanges(
@@ -47,11 +47,12 @@ public sealed record OfferChanges(
     [property: JsonPropertyName("transactionsUpdated")] IReadOnlyList<OfferTransaction> TransactionsUpdated,
     [property: JsonPropertyName("transactionsDeleted")] IReadOnlyList<UnknownDeletedOfferTransaction> TransactionsDeleted);
 
+/// <summary>Projects a change began or moved on, and the goals whose amounts it set for the first time or changed.</summary>
 public sealed record ProjectChanges(
-    [property: JsonPropertyName("createdProjects")] IReadOnlyList<UnknownProject> CreatedProjects,
-    [property: JsonPropertyName("updatedProjects")] IReadOnlyList<UnknownProject> UpdatedProjects,
-    [property: JsonPropertyName("createdGoals")] IReadOnlyList<UnknownProjectGoal> CreatedGoals,
-    [property: JsonPropertyName("updatedGoals")] IReadOnlyList<UnknownProjectGoal> UpdatedGoals);
+    [property: JsonPropertyName("createdProjects")] IReadOnlyList<ChangedProject> CreatedProjects,
+    [property: JsonPropertyName("updatedProjects")] IReadOnlyList<ChangedProject> UpdatedProjects,
+    [property: JsonPropertyName("createdGoals")] IReadOnlyList<ChangedProjectGoal> CreatedGoals,
+    [property: JsonPropertyName("updatedGoals")] IReadOnlyList<ChangedProjectGoal> UpdatedGoals);
 
 /// <summary>Response of <c>POST /v1/pioneer/quests/reconcile</c>, <c>/accept</c> and <c>/complete</c>.</summary>
 public sealed record ReconcileResponse([property: JsonPropertyName("changeset")] Changeset Changeset);
@@ -61,10 +62,10 @@ public sealed record StoreReconcileResponse(
     [property: JsonPropertyName("changeset")] Changeset Changeset,
     [property: JsonPropertyName("productIds")] IReadOnlyList<string> ProductIds);
 
-/// <summary>Response of <c>POST /v1/pioneer/battlepass/reconcile</c> and <c>/autoclaim</c>.</summary>
+/// <summary>Response of <c>POST /v1/pioneer/battlepass/reconcile</c>, <c>/autoclaim</c> and <c>/set-active</c>.</summary>
 public sealed record BattlePassReconcileResponse(
     [property: JsonPropertyName("changeset")] Changeset Changeset,
-    [property: JsonPropertyName("battlePassStates")] IReadOnlyList<UnknownBattlePassState> BattlePassStates);
+    [property: JsonPropertyName("battlePassStates")] IReadOnlyList<BattlePassState> BattlePassStates);
 
 /// <summary>Response of <c>POST /v1/pioneer/levels/auto-claim</c>.</summary>
 public sealed record AutoClaimLevelsResponse(
@@ -101,26 +102,13 @@ public sealed record EmbarkUserInventory(
     [property: JsonPropertyName("embarkUserId")] long EmbarkUserId,
     [property: JsonPropertyName("items")] IReadOnlyList<InventoryItem> Items);
 
-/// <summary>Response of <c>GET /v1/pioneer/codex/entries/list</c>.</summary>
-public sealed record CodexEntriesResponse([property: JsonPropertyName("entries")] IReadOnlyList<UnknownCodexEntry> Entries);
-
 /// <summary>Response of <c>POST /v1/pioneer/projects/list</c>.</summary>
-public sealed record ProjectsResponse([property: JsonPropertyName("projects")] IReadOnlyList<UnknownProject> Projects);
+public sealed record ProjectsResponse([property: JsonPropertyName("projects")] IReadOnlyList<PlayerProject> Projects);
 
 public sealed record UnknownQuestObjective;
 
-public sealed record UnknownScopedPlayerStat;
-
 public sealed record UnknownDeletedOfferTransaction;
-
-public sealed record UnknownProject;
-
-public sealed record UnknownProjectGoal;
 
 public sealed record UnknownChangesetNotification;
 
-public sealed record UnknownBattlePassState;
-
 public sealed record UnknownReward;
-
-public sealed record UnknownCodexEntry;

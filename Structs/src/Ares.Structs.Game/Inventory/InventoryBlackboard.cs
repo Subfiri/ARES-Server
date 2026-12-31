@@ -93,6 +93,9 @@ public static class InventoryBlackboard
     /// <summary>SearchStatusField in the player container state.</summary>
     public const int SearchStatusField = 13;
 
+    /// <summary>SkinIndexField in the player container state.</summary>
+    public const int SkinIndexField = 12;
+
     /// <summary>Slot in the player container state.</summary>
     public const int Slot = 10;
 

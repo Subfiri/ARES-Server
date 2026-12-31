@@ -1,0 +1,43 @@
+using Ares.Structs.Game.Replication;
+
+namespace Ares.Structs.Game.Inventory;
+
+/// <summary>A throwable whose thrown actor is of a class of its own, unlike a plain grenade (<c>AGrenadeWorldItem</c>).</summary>
+/// <param name="TechnicalName">Its item, by technical name.</param>
+/// <param name="ActorClass">Class whose replication layout the thrown actor uses.</param>
+/// <param name="EndCall">The call that makes clients show how it goes off; null for one that only goes away, such as one that turns into a cloud.</param>
+public sealed record ThrownItem(string TechnicalName, string ActorClass, string? EndCall)
+{
+    /// <summary>Seconds from what it touches first until it goes off, 0 for at once; null for one with a fuse that starts with the throw.</summary>
+    public double? SecondsFromTouch { get; init; }
+
+    /// <summary>The call that tells clients that this time started; null for none.</summary>
+    public string? TouchCall { get; init; }
+}
+
+/// <summary>The throwables whose thrown actors are of classes of their own. The rest is in their <see cref="ThrowableDefinition"/>.</summary>
+public static class ThrownItems
+{
+    /// <summary>The Gas Grenade: it turns into a cloud of gas where it hits.</summary>
+    public static ThrownItem GasGrenade { get; } = new("DA_Item_Throwable_StaminaDoTGrenade", ClassPaths.GasEffectGrenadeWorldItem, null) { SecondsFromTouch = 0 };
+
+    /// <summary>
+    /// The Snap Blast Grenade: it sticks to what it hits first, an ARC or a raider of another squad too, and goes off three seconds later
+    /// (<c>AStickyGrenade.DetonationDelay</c>).
+    /// </summary>
+    public static ThrownItem SnapBlast { get; } = new("DA_Item_BasicStickyGrenade", ClassPaths.StickyGrenade, FunctionNames.MulticastUnderscoreDetonate)
+    {
+        SecondsFromTouch = 3,
+        TouchCall = FunctionNames.MulticastStartCountdown,
+    };
+
+    /// <summary>The Shrapnel Grenade, whose fuse starts with the throw.</summary>
+    public static ThrownItem Shrapnel { get; } = new("DA_Item_Throwable_ShrapnelGrenade", ClassPaths.ShrapnelGrenadeWorldItem, FunctionNames.MulticastUnderscoreDetonate);
+
+    private static readonly ThrownItem[] s_all = [GasGrenade, SnapBlast, Shrapnel];
+
+    /// <summary>The class and the end of a throwable.</summary>
+    /// <param name="technicalName">Its item, by technical name.</param>
+    /// <returns>Those, or null for a throwable that is a plain grenade or is not known.</returns>
+    public static ThrownItem? Of(string technicalName) => s_all.FirstOrDefault(item => item.TechnicalName.Equals(technicalName, StringComparison.Ordinal));
+}

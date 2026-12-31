@@ -69,4 +69,28 @@ public sealed class FrigateDevicesDataTests
         Assert.Equal(devices.Relay.GivesPower, [gate.Door.Actor]);
         Assert.Equal((0, 0, true), (gate.Sensors.Count, gate.WeakPoints.Count, gate.StaysOpen));
     }
+
+    /// <summary>Eight more are on the fans, which name them themselves.</summary>
+    [RealDataFact]
+    public void Four_weak_points_open_each_sealed_door_and_one_each_panel()
+    {
+        FrigateArrival frigate = RealGameData.Data.MapConditions["Frigate"].Frigate!;
+        if (frigate is not { Devices: { WeakPoints: { } points, Panels: { } panels } devices, Doors: { } doors })
+        {
+            Assert.Skip("The game data was extracted before it had the weak points of the Frigate");
+            return;
+        }
+
+        Assert.Equal((32, 8, 8), (points.Count, panels.Count, points.Count(point => point.Opens is null)));
+        Assert.All(points, point => Assert.Equal(200, point.Health));
+        Assert.All(panels, panel => Assert.Equal((true, 1), (devices.States.Contains(panel.Actor), points.Count(point => point.Opens == panel.Actor))));
+        Assert.All(panels, panel => Assert.Equal(1, panel.OpeningSeconds));
+        FrigateDoor[] sealedDoors = [.. doors.Where(door => door.WeakPoints.Count > 0)];
+        Assert.Equal(4, sealedDoors.Length);
+        Assert.All(sealedDoors, door => Assert.Equal(4, door.WeakPoints.Count));
+        Assert.All(sealedDoors, door => Assert.Equal(door.WeakPoints.Order(StringComparer.Ordinal), points.Where(point => point.Opens == door.Door.Actor).Select(point => point.Actor)));
+
+        // Two start hidden, each at the panel behind one of the bridges to the sides.
+        Assert.Equal(["34", "37"], points.Where(point => point.StartsHidden).Select(point => point.Actor[(point.Actor.LastIndexOf('_') + 1)..]));
+    }
 }

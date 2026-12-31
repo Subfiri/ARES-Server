@@ -16,6 +16,12 @@ public sealed record QuestMember(long Id, IReadOnlyList<long> Squad, PlayerQuest
 /// <param name="HitWith">Whether a goal's number stands for the item that hit it.</param>
 public readonly record struct QuestArc(ulong Id, Func<long, bool> Is, Vector3D At, Func<long, bool> HitWith);
 
+/// <summary>A raider a player hit, as goals see them.</summary>
+/// <param name="Id">User id.</param>
+/// <param name="At">Where they are.</param>
+/// <param name="HitWith">Whether a goal's number stands for the item that hit them.</param>
+public readonly record struct QuestRaider(long Id, Vector3D At, Func<long, bool> HitWith);
+
 /// <summary>
 /// Counts what happens in a raid for the quests of its players. An event only goes through the open goals of its kind, so
 /// one that nobody has an open goal for costs nothing. Called on the raid's game loop only.
@@ -134,7 +140,23 @@ public sealed class RaidQuests(QuestPlaces places)
     {
         foreach (OpenGoal open in For(RaidGoalKind.Damage, player))
         {
-            if (Meant(open.Goal, arc))
+            if (open.Goal.ArcDamageCounts && Meant(open.Goal, arc))
+            {
+                Change(open, progress => progress.AddDamage(damage));
+            }
+        }
+    }
+
+    /// <summary>A player damaged a raider, which counts for nobody of the raider's own squad.</summary>
+    /// <param name="player">User id.</param>
+    /// <param name="raider">The raider.</param>
+    /// <param name="damage">The damage.</param>
+    public void DamagedRaider(long player, QuestRaider raider, double damage)
+    {
+        foreach (OpenGoal open in For(RaidGoalKind.Damage, player))
+        {
+            RaidGoal goal = open.Goal;
+            if (goal.RaiderDamageCounts && !open.Owner.Squad.Contains(raider.Id) && raider.HitWith(goal.Item) && InPlace(goal, raider.At))
             {
                 Change(open, progress => progress.AddDamage(damage));
             }

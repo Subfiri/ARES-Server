@@ -27,6 +27,9 @@ internal sealed class PlayerDoors : ITimedFamily
     private Dictionary<int, int> _revisions = [];
     private Dictionary<int, ReliableKey> _updates = [];
     private HashSet<int> _failed = [];
+
+    // The doors taken out of the raid that the client was told of.
+    private HashSet<int> _removed = [];
     private Dictionary<int, int> _breachRequests = [];
     private Dictionary<int, int> _unlockRequests = [];
 
@@ -81,6 +84,7 @@ internal sealed class PlayerDoors : ITimedFamily
         copy._revisions = new Dictionary<int, int>(_revisions);
         copy._updates = new Dictionary<int, ReliableKey>(_updates);
         copy._failed = [.. _failed];
+        copy._removed = [.. _removed];
         copy._breachRequests = new Dictionary<int, int>(_breachRequests);
         copy._unlockRequests = new Dictionary<int, int>(_unlockRequests);
         return copy;
@@ -102,7 +106,9 @@ internal sealed class PlayerDoors : ITimedFamily
     public bool TryHandle(IPlayerChannelsContext player, InteractionRequest request, bool repeated, double now)
     {
         RaidWorld raid = player.Raid;
-        double breachHold = SkilledCharacter.BreachSeconds(player.Member.Skills, DoorClasses.BreachHoldSeconds);
+        // The door of the ambush has a breach of its own, and is the only one of its raid.
+        BunkerInteraction? ambush = raid.Ambush?.Design.Breach;
+        double breachHold = SkilledCharacter.BreachSeconds(player.Member.Skills, ambush?.HoldSeconds ?? DoorClasses.BreachHoldSeconds);
         if (raid.Doors.ByBreach(request.Target) is not null)
         {
             _breachRequests[request.Request] = _breachRequests.GetValueOrDefault(request.Request) + 1;
@@ -140,7 +146,7 @@ internal sealed class PlayerDoors : ITimedFamily
             player.Member.Weapons.InteractionBlocksReload(request.Frame);
             double pressed = raid.WorldSeconds(now);
             player.ShowInteraction(new PawnInteraction(request.Target, LastInteractionEvent.AlignmentStarted, pressed, pressed, pressed + DoorClasses.BreachAlignmentSeconds, 0,
-                Immobilizes: true), null, InteractNodeSource.Of(raid.GameData.Data, raid.GameData.Data.Names.DoorBreachAnimation.Path, null, 0,
+                Immobilizes: true), null, InteractNodeSource.Of(raid.GameData.Data, ambush?.AnimationContainer ?? raid.GameData.Data.Names.DoorBreachAnimation.Path, null, 0,
                 DoorClasses.BreachAlignmentSeconds, breachHold, restages: false));
         }
         else if (UnlockableDoor(player, request.Target) is { } locked && Unlock(player, locked, request.Frame))
@@ -210,7 +216,7 @@ internal sealed class PlayerDoors : ITimedFamily
         if (!Running(player))
         {
             _hold = null;
-            player.HoldFrames(now + PlayerChannels.BreachEndingSeconds);
+            player.HoldFrames(now + EndingSeconds(player.Raid, hold.Opens));
             player.ShownInteractionEvent(LastInteractionEvent.Succeeded);
             Succeed(player, hold.Door, hold.Opens, now);
             return;
@@ -223,6 +229,16 @@ internal sealed class PlayerDoors : ITimedFamily
 
         LetGo(player);
         CancelledBreaches += hold.Opens ? 0 : 1;
+    }
+
+    // How long the client plays the way out of what the player did at a door. The breach of the ambush ends with its whole film, in
+    // which the player lies on the ground: a frame before it is over would stand them up.
+    private static double EndingSeconds(RaidWorld raid, bool opens)
+    {
+        int container = !opens && raid.Ambush?.Design.Breach.AnimationContainer is { } path ? raid.GameData.Data.Movement.InteractNodeIndex(path) : -1;
+        return container < 0 ? PlayerChannels.BreachEndingSeconds
+            : raid.GameData.Data.Movement.InteractNodeContainers[container].Animations
+                .FirstOrDefault(animation => animation.Type == InteractionAnimationType.DetachmentSuccess)?.Length ?? PlayerChannels.BreachEndingSeconds;
     }
 
     // Counts a door the player held open, or gives them what they get for the one they breached.
@@ -282,7 +298,7 @@ internal sealed class PlayerDoors : ITimedFamily
     public void Service(IPlayerChannelsContext player, ReliableSender sender, double now)
     {
         // Replicates the doors of the cells the client reports visible: exports each door's path, opens its
-        // channel with usable buttons, sends state changes, and closes the channel when the cell unloads.
+        // channel with usable buttons, sends state changes, and closes the channel when the cell unloads or the door is gone.
         RaidWorld raid = player.Raid;
         // A breach is loud: ARCs in earshot hear it from the breaching player.
         if (_hold is { Opens: false } && Running(player))
@@ -316,9 +332,22 @@ internal sealed class PlayerDoors : ITimedFamily
                     break;
             }
 
-            bool wanted = raid.DoorStates.Present(door.Index) && player.LevelVisible(door.Cell) && !_failed.Contains(door.Index);
+            // The client takes a door out of its level when the channel closes for good. It has the door again after the level
+            // has loaded again, and is told again.
+            bool visible = player.LevelVisible(door.Cell);
+            if (!visible)
+            {
+                _removed.Remove(door.Index);
+            }
+
+            bool wanted = raid.DoorStates.Present(door.Index) && visible && !_failed.Contains(door.Index) && !_removed.Contains(door.Index);
             switch (state)
             {
+                case DoorChannel.Open when wanted && raid.DoorStates.Removed(door.Index):
+                    (state, keys) = (DoorChannel.Closing, [sender.Queue(Bunches.Close(channel, Bunches.Destroyed))]);
+                    _updates.Remove(door.Index);
+                    _removed.Add(door.Index);
+                    break;
                 case DoorChannel.Closed when wanted && inFlight < MaxDoorsInFlight:
                     (state, keys) = (DoorChannel.Exporting, [.. raid.Doors.ExportBunches(door, player.PlacedLevelNames).Select(sender.Queue)]);
                     inFlight++;

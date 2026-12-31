@@ -2,7 +2,7 @@
 
 ## What changes
 
-<!-- What is different afterwards, in a few sentences. For more than about 1,000 added lines, link the issue where this was agreed. -->
+<!-- What is different afterwards, in a few sentences. -->
 
 ## Kind
 

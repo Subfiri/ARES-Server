@@ -4,6 +4,7 @@ using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Journeys;
 using Ares.Raid.World.Players;
+using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Inventory;
@@ -22,6 +23,8 @@ public sealed partial class RaidWorld
         JourneyRevive revive = new(WorldSeconds(Clock()), revived.Id, by.Id, AssetIdOf(item?.TechnicalName), RootOf(revived));
         by.Journey.Add(revive);
         revived.Journey.Add(revive);
+        by.Tally.Add(PlayerStatEvents.Revived, KindOf(revived, by));
+        revived.Tally.Add(PlayerStatEvents.RevivedBy, KindOf(by, revived));
         if (item is not null)
         {
             Healed(by, revived.Id, item.TechnicalName);
@@ -57,14 +60,19 @@ public sealed partial class RaidWorld
     {
         player.Inventory.Taken = (item, amount) => player.Journey.Add(new JourneyLoot(WorldSeconds(Clock()),
             GameData.Data.Items.All[item.AssetIndex].AssetId, item.Id, amount, RootOf(player)));
-        player.Healing.Healed = (item, amount) => NoteHeal(player, player.Id, item.TechnicalName, amount);
+        player.Healing.Healed = (item, by, amount) => NoteHeal(player, by, item.TechnicalName, amount);
         player.Vitals.StatusChanged += status =>
         {
             if (status == PlayerStateStatus.Alive)
             {
                 player.Journey.GotUp();
             }
+            else if (player.Vitals.Death is { } death)
+            {
+                NoteDeath(player, death);
+            }
         };
+        player.Inventory.Consumed = item => player.Tally.Add(PlayerStatEvents.UsedConsumable, item.AssetId);
         player.Vitals.Died += death => player.Journey.Die(new JourneyDeath(death.At, RootOf(player), death.Killer));
     }
 
@@ -105,6 +113,7 @@ public sealed partial class RaidWorld
     // no source a client could name, so it is left out.
     private void NoteDamage(PlayerDamageTaken damage)
     {
+        NoteHit(damage);
         RaidPlayer victim = damage.Player;
         JourneyArc? arc = damage.Shown.Arc is { } index && Arcs.All.ElementAtOrDefault(index) is { } attacking ? JourneyArcOf(attacking) : null;
         ulong pawn = State.FindPlayer(victim.Id)?.Pawn ?? 0;
@@ -147,6 +156,7 @@ public sealed partial class RaidWorld
         RaidPlayer? healer = by == player.Id ? player : Player(by);
         player.Journey.Add(new JourneyHit(WorldSeconds(Clock()), null, by, player.Id, place, healer is null ? place : RootOf(healer), -amount, -amount,
             vitals.Health, vitals.MaxHealth, ShieldOf(player), AssetIdOf(item), vitals.Status, vitals.Status, healer?.Vitals.Status ?? PlayerStateStatus.Alive), own: true);
+        healer?.Tally.Add(PlayerStatEvents.Healed, KindOf(player, healer), amount);
         if (healer is not null && by != player.Id)
         {
             Healed(healer, player.Id, item);

@@ -32,8 +32,12 @@ internal readonly record struct PlacedDoorPart(string Door, DoorPartKind Kind, T
 /// there in the same way. Of an ice wall (<see cref="IceBlockerClasses.Blueprints"/>) other
 /// boxes are in the way while it is whole than once it is damaged. Aboard the Frigate the lids of its hatches and the shells
 /// of its shields are leaves, each pair of lids of its relay with a name of its own (<see cref="FrigateDeviceMembers.RelayPart"/>).
+/// So are its panels, which start where their animation does. Its weak points can be destroyed; those a map places have no
+/// known use and stay.
 /// The core that raiders raise is a lift. The shields on it go up with it, and have a name of their own there
 /// (<see cref="FrigateDeviceMembers.RaisedShield"/>).
+/// The door new players are robbed at goes as a whole, and so does what blocks the way behind it
+/// (<see cref="OnboardingClasses.BlockerBlueprint"/>).
 /// </summary>
 internal sealed class DoorPartReader
 {
@@ -43,14 +47,19 @@ internal sealed class DoorPartReader
 
     private readonly MapRuleSources _sources;
     private readonly SceneResolver _scenes;
+    private readonly bool _aboard;
     private readonly Dictionary<(CookedPackage Package, int Actor, string Animation, bool AtEnd), IReadOnlyDictionary<int, RelativePlace>> _movedPlaces = [];
     private readonly Dictionary<CookedPackage, Dictionary<string, Vector3D>> _rises = [];
 
-    /// <summary>A reader over <paramref name="sources"/> that finds places in the world with <paramref name="scenes"/>.</summary>
-    public DoorPartReader(MapRuleSources sources, SceneResolver scenes)
+    /// <summary>
+    /// A reader over <paramref name="sources"/> that finds places in the world with <paramref name="scenes"/>, and
+    /// <paramref name="aboard"/> the Frigate the weak points too.
+    /// </summary>
+    public DoorPartReader(MapRuleSources sources, SceneResolver scenes, bool aboard = false)
     {
         _sources = sources;
         _scenes = scenes;
+        _aboard = aboard;
     }
 
     /// <summary>
@@ -103,6 +112,16 @@ internal sealed class DoorPartReader
             return Moving(FrigateDeviceMembers.RisingAnimation, DoorPartKind.LoweredLift, world);
         }
 
+        if (PoweredActors.Is(package, actor.Class, FrigateDeviceMembers.WeakPointBlueprints))
+        {
+            return _aboard && export.Name == FrigateDeviceMembers.WeakPointMesh ? new PlacedDoorPart(actor.Name, DoorPartKind.Breakable, world, world) : null;
+        }
+
+        if (PoweredActors.Is(package, actor.Class, FrigateDeviceMembers.PanelBlueprints))
+        {
+            return Moving(FrigateDeviceMembers.PanelAnimation, DoorPartKind.ClosedLeaf, Animated(package, actor, export, FrigateDeviceMembers.PanelAnimation, atEnd: false) ?? world);
+        }
+
         if (PoweredActors.Is(package, actor.Class, FrigateDeviceMembers.HatchBlueprints))
         {
             return Moving(FrigateDeviceMembers.HatchAnimation, DoorPartKind.ClosedLeaf, world);
@@ -117,6 +136,11 @@ internal sealed class DoorPartReader
                 .FirstOrDefault(lid => lid is not null);
         }
 
+        if (PoweredActors.Is(package, actor.Class, [OnboardingClasses.BlockerBlueprint]))
+        {
+            return Whole();
+        }
+
         if (DoorClasses.InteractionComponents.Any(button => package.Child(actor.Index, button) is null))
         {
             return null;
@@ -127,7 +151,15 @@ internal sealed class DoorPartReader
             return new PlacedDoorPart(actor.Name, DoorPartKind.Barricade, world, world);
         }
 
+        if (PoweredActors.Is(package, actor.Class, [OnboardingClasses.AmbushDoor]))
+        {
+            return Moving(M.Component, DoorPartKind.ClosedLeaf, world) ?? Whole();
+        }
+
         return package.Child(actor.Index, M.BarrierComponent) is null ? Moving(M.Component, DoorPartKind.ClosedLeaf, world) : Moving(M.BarrierComponent, DoorPartKind.OpenLeaf, world);
+
+        // A part that stays where it is until the whole actor goes.
+        PlacedDoorPart Whole() => new(actor.Name, DoorPartKind.Breakable, world, world);
 
         // The part at its first place, with where an animation of its actor moves it to; null when it stays.
         PlacedDoorPart? Moving(string animation, DoorPartKind kind, Transform placed)

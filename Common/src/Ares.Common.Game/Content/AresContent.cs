@@ -1,12 +1,15 @@
 using System.Collections.Frozen;
 using System.Collections.ObjectModel;
+using Ares.Common.Game.Codex;
 using Ares.Common.Game.Enemies;
 using Ares.Common.Game.Experience;
 using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Loot;
 using Ares.Common.Game.Players;
+using Ares.Common.Game.Projects;
 using Ares.Common.Game.Quests;
 using Ares.Common.Game.Raids;
+using Ares.Common.Game.RewardPasses;
 using Ares.Common.Game.Skills;
 using Ares.Common.GameData;
 using Ares.Structs.Backend.Progression;
@@ -54,6 +57,9 @@ public sealed class AresContent
 
     /// <summary>The workshop's offers: station installations, recipes and the blueprints that unlock recipes.</summary>
     public const string WorkshopOffersFile = "workshop-offers.json";
+
+    /// <summary>The offers that learn a stencil and those that put a learned skin on a weapon.</summary>
+    public const string SkinOffersFile = "skin-offers.json";
 
     /// <summary>The recipe unlocks: account-wide unlocks a player earns, such as a learned blueprint.</summary>
     public const string RecipeUnlocksFile = "recipe-unlocks.json";
@@ -169,8 +175,32 @@ public sealed class AresContent
     /// <summary>The quests: who gives them, their goals and rewards, and which quests come before them.</summary>
     public const string QuestsFile = "quests.json";
 
-    /// <summary>The words of the quests, by language.</summary>
+    /// <summary>The feats and the weekly milestones, and when they change.</summary>
+    public const string FeatsFile = "feats.json";
+
+    /// <summary>The Reward Passes and what their levels give.</summary>
+    public const string RewardPassesFile = "reward-passes.json";
+
+    /// <summary>The Outpost: its rooms, their slots, the furniture and how a player moves in.</summary>
+    public const string OutpostFile = "outpost.json";
+
+    /// <summary>What the Outpost sells: rooms, furniture and its designs.</summary>
+    public const string OutpostOffersFile = "outpost-offers.json";
+
+    /// <summary>The projects: their steps, quests and rewards.</summary>
+    public const string ProjectsFile = "projects.json";
+
+    /// <summary>The words of the projects, by language.</summary>
+    public const string ProjectTextsFile = "project-texts.json";
+
+    /// <summary>The words of the quests and feats, by language.</summary>
     public const string QuestTextsFile = "quest-texts.json";
+
+    /// <summary>The Codex: its entries, and what unlocks their texts.</summary>
+    public const string CodexFile = "codex.json";
+
+    /// <summary>The words of the Codex, by language.</summary>
+    public const string CodexTextsFile = "codex-texts.json";
 
     private readonly LootSpawnDocument _lootSpawn;
     private readonly LootContentsDocument _lootContents;
@@ -191,6 +221,8 @@ public sealed class AresContent
         UnlockItems = Read<IReadOnlyList<ItemDescription>>(UnlockItemsFile);
         WorkshopDocument workshop = Read<WorkshopDocument>(WorkshopFile);
         WorkshopOffers = [.. Read<IReadOnlyList<WorkshopOfferGroup>>(WorkshopOffersFile).SelectMany(group => group.Descriptions())];
+        OutpostOffers = [.. Read<IReadOnlyList<WorkshopOfferGroup>>(OutpostOffersFile).SelectMany(group => group.Descriptions())];
+        SkinOffers = [.. Read<IReadOnlyList<WorkshopOfferGroup>>(SkinOffersFile).SelectMany(group => group.Descriptions())];
         RecipeUnlocks = Read<IReadOnlyList<ItemDescription>>(RecipeUnlocksFile);
         Scrappy = new ScrappyContent(Read<ScrappyDocument>(ScrappyFile), problem => Invalid(ScrappyFile, problem));
         FieldCrafting = new FieldCraftingContent(Read<FieldCraftingDocument>(FieldCraftingFile), Read<FieldSalvageDocument>(FieldSalvageFile), Invalid);
@@ -206,7 +238,15 @@ public sealed class AresContent
         _skillTree = Read<SkillTreeDocument>(SkillTreeFile);
         QuestTexts = new QuestTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, QuestText?>?>>(QuestTextsFile), problem => Invalid(QuestTextsFile, problem));
         Quests = QuestContent.Resolve(Read<IReadOnlyList<QuestDescription?>>(QuestsFile), QuestTexts, problem => Invalid(QuestsFile, problem));
-        QuestTexts.Check(Quests, problem => Invalid(QuestTextsFile, problem));
+        Feats = new FeatContent(Read<FeatsDocument>(FeatsFile), QuestTexts, Quests, problem => Invalid(FeatsFile, problem));
+        RewardPasses = new RewardPassContent(Read<RewardPassesDocument>(RewardPassesFile), problem => Invalid(RewardPassesFile, problem));
+        ProjectTexts = new ProjectTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, ProjectText?>?>>(ProjectTextsFile), problem => Invalid(ProjectTextsFile, problem));
+        Projects = new ProjectContent(Read<ProjectsDocument>(ProjectsFile), QuestTexts, [.. Quests, .. Feats.All], problem => Invalid(ProjectsFile, problem));
+        ProjectTexts.Check(Projects.All, problem => Invalid(ProjectTextsFile, problem));
+        QuestTexts.Check([.. Quests, .. Feats.All, .. Projects.Quests], problem => Invalid(QuestTextsFile, problem));
+        Codex = CodexContent.Resolve(Read<CodexTable>(CodexFile), problem => Invalid(CodexFile, problem));
+        CodexTexts = new CodexTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, CodexWords?>?>>(CodexTextsFile), problem => Invalid(CodexTextsFile, problem));
+        CodexTexts.Check(Codex, problem => Invalid(CodexTextsFile, problem));
         BreachItems = BreachItemsContent.Settings(Read<BreachItemsDocument>(BreachItemsFile), problem => Invalid(BreachItemsFile, problem));
         ArcPopulation = ArcPopulationContent.Settings(Read<ArcPopulationDocument>(ArcPopulationFile), problem => Invalid(ArcPopulationFile, problem));
         BulletImpacts = ArcContent.Impacts(Read<BulletImpactsDocument>(BulletImpactsFile), problem => Invalid(BulletImpactsFile, problem));
@@ -242,6 +282,7 @@ public sealed class AresContent
         }
 
         RecycleOutputs = Unique(recycling.Select(row => (row.GameAssetId, row.Outputs)), RecyclingFile, "recycles");
+        Outpost = new OutpostContent(Read<OutpostDocument>(OutpostFile), RecycleOutputs, problem => Invalid(OutpostFile, problem));
         if (recycling.FirstOrDefault(row => row.Outputs.Count == 0 || row.Outputs.Any(output => output.Amount <= 0)) is { } empty)
         {
             throw Invalid(RecyclingFile, $"item {empty.GameAssetId} must give at least one item, each a positive amount");
@@ -278,10 +319,29 @@ public sealed class AresContent
             throw Invalid(ScrappyFile, $"lists offer {found.OfferId}, which another offer file lists too");
         }
 
+        CheckOffers(OutpostOffers, OutpostOffersFile);
+        if (OutpostOffers.Append(Outpost.MoveIn).FirstOrDefault(offer => TraderOffers.Concat(WorkshopOffers).Concat(Scrappy.Offers).Concat(EnvoyWeeks.SelectMany(week => week.Offers))
+                .Any(other => other.OfferId == offer.OfferId)) is { } known)
+        {
+            throw Invalid(OutpostOffersFile, $"lists offer {known.OfferId}, which another offer file lists too");
+        }
+
+        HashSet<long> unlocks = [.. RecipeUnlocks.Select(item => item.GameAssetId)];
+        if (Outpost.Levels.SelectMany(level => level.Rewards).FirstOrDefault(reward => !unlocks.Contains(reward)) is var foreign and not 0)
+        {
+            throw Invalid(OutpostFile, $"gives {foreign} for a level, which {RecipeUnlocksFile} does not define");
+        }
+
+        if (Outpost.Project != 0 && Projects.All.All(project => project.Id != Outpost.Project))
+        {
+            throw Invalid(OutpostFile, $"waits for project {Outpost.Project}, which {ProjectsFile} does not have");
+        }
+
         CheckOffers(FieldCrafting.Recipes, FieldCraftingFile);
         CheckOffers(FieldCrafting.Salvages, FieldSalvageFile);
+        CheckOffers(SkinOffers, SkinOffersFile, free: true);
         HashSet<long> others = [.. TraderOffers.Concat(WorkshopOffers).Concat(Scrappy.Offers).Concat(EnvoyWeeks.SelectMany(week => week.Offers)).Select(offer => offer.OfferId)];
-        foreach ((IReadOnlyList<OfferDescription> offers, string file) in new[] { (FieldCrafting.Recipes, FieldCraftingFile), (FieldCrafting.Salvages, FieldSalvageFile) })
+        foreach ((IReadOnlyList<OfferDescription> offers, string file) in new[] { (FieldCrafting.Recipes, FieldCraftingFile), (FieldCrafting.Salvages, FieldSalvageFile), (SkinOffers, SkinOffersFile) })
         {
             if (offers.FirstOrDefault(offer => !others.Add(offer.OfferId)) is { } listed)
             {
@@ -372,11 +432,11 @@ public sealed class AresContent
     }
 
     /// <summary>Every content file, by its path in the content folder.</summary>
-    public static IReadOnlyList<string> FileNames { get; } = [StashFile, LoadoutFile, FreeLoadoutFile, RecyclingFile, TraderOffersFile, EnvoyOffersFile, UnlockItemsFile, WorkshopFile, WorkshopOffersFile, RecipeUnlocksFile, ScrappyFile, FieldCraftingFile, FieldSalvageFile, ItemUpgradesFile, ItemRepairsFile,
+    public static IReadOnlyList<string> FileNames { get; } = [StashFile, LoadoutFile, FreeLoadoutFile, RecyclingFile, TraderOffersFile, EnvoyOffersFile, UnlockItemsFile, WorkshopFile, WorkshopOffersFile, OutpostFile, OutpostOffersFile, SkinOffersFile, RecipeUnlocksFile, ScrappyFile, FieldCraftingFile, FieldSalvageFile, ItemUpgradesFile, ItemRepairsFile,
         QualityLevelsFile, LootSpawnFile, LootContentsFile,
         LootRulesFile, ArcLootFile, BreachItemsFile, ArcPopulationFile, BulletImpactsFile, ArcDamageFile, PlayerDamageFile, DownedFlareFile, CarryingFile, MinesFile, BullRushFile, AugmentSkillsFile, GrapplingHookFile,
         DistantLandingsFile, ExtractionCapsulesFile, HiddenBunkerFile, LandedExtractorsFile, ArcProbesFile, EmperorBeaconsFile, FlashFreezesFile, BridgesFile, MapConditionsFile, VisibilityBlockersFile, CosmeticSeedFile, ExperienceFile,
-        SkillTreeFile, QuestsFile, QuestTextsFile, .. Arcs.All.Select(ArcFile),
+        SkillTreeFile, QuestsFile, FeatsFile, RewardPassesFile, ProjectsFile, ProjectTextsFile, QuestTextsFile, CodexFile, CodexTextsFile, .. Arcs.All.Select(ArcFile),
         .. GameNames.Maps.All.Select(ArcSpawnersFile)];
 
     /// <summary>The file of an ARC: how it moves, perceives players, takes damage and fires.</summary>
@@ -426,6 +486,18 @@ public sealed class AresContent
     /// offer file.
     /// </summary>
     public IReadOnlyList<OfferDescription> WorkshopOffers { get; }
+
+    /// <summary>The Outpost.</summary>
+    public OutpostContent Outpost { get; }
+
+    /// <summary>What the Outpost sells, in serving order: rooms, furniture, and the designs and what they teach. Not <see cref="OutpostContent.MoveIn"/>.</summary>
+    public IReadOnlyList<OfferDescription> OutpostOffers { get; }
+
+    /// <summary>
+    /// The offers of weapon skins, in serving order: those that turn a stencil into the unlock that teaches its skin, and those
+    /// that put a learned skin on a weapon, which the menus buy for the skin slot of that weapon.
+    /// </summary>
+    public IReadOnlyList<OfferDescription> SkinOffers { get; }
 
     /// <summary>
     /// The recipe unlocks, in serving order: like <see cref="UnlockItems"/>, but a player owns one only after earning it, for
@@ -529,8 +601,26 @@ public sealed class AresContent
     /// <summary>The quests, in serving order.</summary>
     public IReadOnlyList<QuestDefinition> Quests { get; }
 
-    /// <summary>The words of the quests, by language. The definitions of <see cref="Quests"/> have the English ones already.</summary>
+    /// <summary>The feats and the weekly milestones.</summary>
+    public FeatContent Feats { get; }
+
+    /// <summary>The Reward Passes.</summary>
+    public RewardPassContent RewardPasses { get; }
+
+    /// <summary>The projects.</summary>
+    public ProjectContent Projects { get; }
+
+    /// <summary>The words of the projects, by language.</summary>
+    public ProjectTexts ProjectTexts { get; }
+
+    /// <summary>The words of the quests and feats, by language. The definitions of <see cref="Quests"/> and <see cref="Feats"/> have the English ones already.</summary>
     public QuestTexts QuestTexts { get; }
+
+    /// <summary>The Codex.</summary>
+    public CodexDefinition Codex { get; }
+
+    /// <summary>The words of the Codex, by language.</summary>
+    public CodexTexts CodexTexts { get; }
 
     /// <summary>Loads the content of a content folder, which must hold every content file.</summary>
     /// <param name="directory">The content folder.</param>
@@ -589,7 +679,7 @@ public sealed class AresContent
         return new BackendItemContent(Stash.Definitions, Loadout.Definitions, Loadout.FrameSlotAssetId, Loadout.StandardFrameAssetId, RecycleOutputs,
             qualityLevels.AsReadOnly())
         {
-            Currencies = Workshop.Currencies,
+            Currencies = [.. Workshop.Currencies, .. Feats.Currencies.Union(RewardPasses.Currencies)],
         };
     }
 
@@ -619,7 +709,10 @@ public sealed class AresContent
     public ArcLootSettings ArcLoot(GameDataSet data, LoadoutDefinitions items) =>
         ArcLootContent.Resolve(_arcLoot, data, items, problem => AresContentReader.Invalid(Directory, ArcLootFile, problem));
 
-    /// <summary>Reads the ARC spawners of each loaded map, checked against the game data. The files of the other maps are left alone.</summary>
+    /// <summary>
+    /// Reads the ARC spawners of each loaded map, checked against the game data. The files of the other maps are left alone. The
+    /// onboarding raid has no file: the map itself says which ARCs come when.
+    /// </summary>
     /// <param name="data">The game data: the maps, their spline paths and the enemy tables.</param>
     /// <returns>The spawners of each loaded map, by world name.</returns>
     /// <exception cref="AresContentException">
@@ -633,6 +726,11 @@ public sealed class AresContent
 
         IReadOnlyList<ArcSpawner> Spawners(MapData map)
         {
+            if (map.Onboarding is not null)
+            {
+                return [];
+            }
+
             string file = ArcSpawnersFile(map.WorldName);
             return ArcContent.Spawners(AresContentReader.Read<IReadOnlyList<ArcSpawnerDocument?>>(Directory, file), map, data.EnemyTables, ArcPopulation.Profiles,
                 problem => AresContentReader.Invalid(Directory, file, problem));

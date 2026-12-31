@@ -9,6 +9,7 @@ using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Loot;
 using Ares.Raid.World.Movement;
+using Ares.Raid.World.Onboarding;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Quests;
 using Ares.Raid.World.Replication;
@@ -21,7 +22,6 @@ using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
 using Ares.Structs.Net.Control;
-using Ares.Structs.Net.GameplayTags;
 using Ares.Structs.Net.Replication;
 
 namespace Ares.Raid.World;
@@ -55,7 +55,7 @@ public sealed partial class RaidWorld
     private readonly (int Door, int Station)[] _barriers;
     private bool _ticked;
 
-    internal RaidWorld(RaidWorlds worlds, string matchId, int seed, string lighting)
+    internal RaidWorld(RaidWorlds worlds, string matchId, int seed, string? lighting)
     {
         MatchId = matchId;
         Seed = seed;
@@ -66,10 +66,11 @@ public sealed partial class RaidWorld
         (Ceasefire, PvE) = (round.ContentQuery.Matches([RoundConfigurationAssets.CeasefireContentTag]), round.PvE);
         Lighting = lighting;
         Welcome = new ControlWelcome(map.MapPackage, map.GameMode.GameModeClass, "");
-        Frigate = RoundFrigate.Of(round, map.FrigatePoses, map.CellLevels, seed, map.LightingScenarios.Single(row => row.Tag == lighting).CloudBottom);
+        Frigate = RoundFrigate.Of(round, map.FrigatePoses, map.CellLevels, seed, map.LightingScenarios.SingleOrDefault(row => row.Tag == lighting)?.CloudBottom);
         LevelPackages = new HashSet<string>([map.MapPackage, .. map.StreamingCells, .. Frigate is null ? Array.Empty<string>() : [Frigate.LevelPackage]], StringComparer.Ordinal);
         (ActiveDataLayers, IReadOnlyList<string> loadedLayers) = DataLayerNames(map, lighting, round);
         DoorStates = new DoorStates(map.Doors, ActiveDataLayers) { InTheWay = InTheWay };
+        Ambush = OnboardingAmbush.Of(map, DoorStates);
         Bunker = HiddenBunkerStates.Of(map.HiddenBunker, map.Doors, DoorStates, ActiveDataLayers, seed);
         BunkerCatalog = worlds.HiddenBunker;
         Downloads = BunkerDownloadStates.Of(map.HiddenBunker, ActiveDataLayers, Attended);
@@ -102,7 +103,7 @@ public sealed partial class RaidWorld
         Bridges = BridgeStates.Of(map.Bridges, ActiveDataLayers, GameData.Bridges);
         LiftCatalog = worlds.Lifts;
         Lifts = LiftStates.Of(map.Lifts, ActiveDataLayers);
-        FrigateCatalog = Frigate is null ? null : worlds.FrigateDevices;
+        (FrigateCatalog, FrigateWeakPointCatalog) = Frigate is null ? default : (worlds.FrigateDevices, worlds.FrigateWeakPoints);
         FrigateDoors = HangDoors(round.Frigate?.Doors);
         IceBlockerCatalog = worlds.IceBlockers;
         IceBlockers = IceBlockerCatalog is null ? null : new IceBlockerStates(map.IceBlockers, place => FlashFreezes?.Over(place) == true);
@@ -128,7 +129,8 @@ public sealed partial class RaidWorld
         FamilySections = worlds.Profile.Sections(PlayerProfileGroup);
         Timer = new RaidTimer(round);
         StartedAt = Clock() - ElapsedAtStart;
-        Shutdowns = new ExtractionPointShutdowns(Extraction.Points, ExtractionStates, Timer, round.FirstExtractionShutdown, seed, MultiProbeStates,
+        // The only way out of a new player's first raid stays open as long as the raid runs (a guess: the round has shutdown times).
+        Shutdowns = new ExtractionPointShutdowns(IsOnboarding ? [] : Extraction.Points, ExtractionStates, Timer, round.FirstExtractionShutdown, seed, MultiProbeStates,
             round.ActiveExtractionPoints);
         LandingCatalog = worlds.Landings;
         Landings = new DistantLandings(LandingCatalog?.Placement, GameData.DistantLandings, seed, ElapsedAtStart);
@@ -184,7 +186,7 @@ public sealed partial class RaidWorld
             {
                 Air = GameData.AirNavigation,
                 Blockers = SightBlockers,
-                Doors = new DoorCollision(trees.Map, map.Doors, DoorStates, Bridges, IceBlockers, Lifts),
+                Doors = new DoorCollision(trees.Map, map.Doors, DoorStates, Bridges, IceBlockers, Lifts, Ambush?.Design),
             }
             : null;
         Loot = new LootCatalog(GameData, replication, round.ContentQuery, ActiveDataLayers, seed, lootRules,
@@ -203,7 +205,7 @@ public sealed partial class RaidWorld
         _ = Collision?.WithoutFoliage;
         Quests = new RaidQuests(GameData.QuestPlaces);
         Experience = new RaidExperience(GameData.Experience.Rules, Player, Clock);
-        PlayerDamage = new PlayerDamageLog(Experience, CanHurt) { Taken = NoteDamage };
+        PlayerDamage = new PlayerDamageLog(Experience, CanHurt) { Taken = PlayerDamaged };
         Hazards = RoundHazards.Of(round, GameData, ActiveDataLayers, PlayerDamage, seed, FlashFreezes);
         Arcs = new WorldArcs(replication, Imports, GameData.ArcBuilds, GameData.ArcDamage, Collision, StartedAt, worlds.Profile)
         {
@@ -212,6 +214,7 @@ public sealed partial class RaidWorld
             Dormancy = true,
             SightBlockers = SightBlockers,
             SmokeVolumes = () => Smoke.Active,
+            Smoke = () => Gas.Smoke,
             SightScale = now => Hazards.Wind?.StrongAt(WorldSeconds(now)) == true ? GameData.StormSenses.Sight : 1,
             HearingScale = now => Hazards.Wind?.StrongAt(WorldSeconds(now)) == true ? GameData.StormSenses.Hearing : 1,
             GroundPaths = GameData.GroundPaths(worlds.BridgeDecks, Bridges is { } bridges ? bridges.IsFlat : null),
@@ -237,7 +240,7 @@ public sealed partial class RaidWorld
         Flares = new WorldFlares(replication, State, GameData.DownedFlare, Collision, seed) { CharacterRoot = CharacterRoot };
         ArcProjectiles = new ProjectileClasses(GameData.Data.ArcWeapons, Imports, GameData.Data.ArcShrapnel);
         FirearmProjectiles = new ProjectileClasses(GameData.Data.Items.Firearms.Select(firearm => firearm.Projectile).OfType<FirearmProjectile>(), Imports);
-        Rounds = new LaunchedRounds(Arcs, Collision, PlayerStartCapsule.Group, GameData.PlayerHitZones, SensedPlayers, ApplyRound);
+        Rounds = new LaunchedRounds(Arcs, Collision, PlayerStartCapsule.Group, GameData.PlayerHitZones, SensedPlayers, ApplyRound) { Leaves = LeaveOfRound };
         MeleeHits = new MeleeHits(this);
         Sprays = new HealingSprays(this);
         BulletHits.Sink = new ArcHitReactions(Arcs, GameData.BulletImpacts, Shooter, hit => ApplyPlayerBullet(hit)) { OtherHit = HitDevice, ArcHit = TagArcForShooter };
@@ -259,7 +262,7 @@ public sealed partial class RaidWorld
         Barricades = new WorldBarricades(Collision, ChannelLayout.BarricadeChannels, AreFriends);
         BarricadeBunches = new BarricadeBunches(replication, State, GameData.Data.Items.Barricades);
         Grenades = new WorldGrenades(Collision, Detonate, (from, to, radius, owner) => HitBody(from, to, radius, owner),
-            (from, to, radius, owner) => HitBody(from, to, radius, owner, foesOnly: true) is not null);
+            (from, to, radius, owner) => HitBody(from, to, radius, owner, foesOnly: true) is not null, StickTo);
         GrenadeBunches = new GrenadeBunches(replication, State, GameData.Data.Items.Throwables.Where(WorldGrenades.IsSupported));
         TriggerNades = new WorldTriggerNades(DetonateTriggerNade);
         TetherBunches = new TetherLinkBunches(replication);
@@ -276,7 +279,7 @@ public sealed partial class RaidWorld
             FlashFreezes is null ? 0 : 1, FlashFreezes?.Lamps ?? 0, QuestObjects.Count, Launchers?.Count ?? 0,
             Bridges?.Devices.Bridges.Length ?? 0, Bridges?.Devices.Levers.Length ?? 0, SupplyDepots?.Count ?? 0, BirdFlocks?.Count ?? 0,
             CrashedArcs?.States.Count ?? 0, LandedProbes?.States.Count ?? 0, IceBlockers?.Count ?? 0, PowerStations?.Count ?? 0, SignalCircuits?.Count ?? 0, Lifts?.Lifts.Length ?? 0,
-            Frigate?.CloudHole is null ? 0 : 1, FrigateCatalog?.Count ?? 0, FrigateContainers?.Count ?? 0);
+            Frigate?.CloudHole is null ? 0 : 1, FrigateCatalog?.Count ?? 0, FrigateContainers?.Count ?? 0, FrigateWeakPointCatalog?.Count ?? 0);
         CloudHoleBunches = Frigate?.CloudHole is { } hole ? new CloudHoleBunches(replication, hole) : null;
         Debris = new FallingDebris(Beacons, Collision, Channels.BeaconDebris.Count, GameData.EmperorBeacons.DebrisHeight, seed, (debris, place, random) =>
             debris.Container is { } container ? FillHatch(container.LootType, debris.ActorClass, container.SlotCount, lootValues.At(place), random) : []);
@@ -292,13 +295,8 @@ public sealed partial class RaidWorld
             })]);
         StaticActors =
         [
-            new StaticWorldActor(ChannelLayout.LevelScript, Imports.LevelScriptGuid, map.World.LevelScriptClass, [replication.Encode(ClassPaths.PioneerLevelScript, new Dictionary<string, object?>
-            {
-                [PropertyNames.Role] = (ulong)NetRole.Authority,
-                [PropertyNames.RemoteRole] = (ulong)NetRole.SimulatedProxy,
-                [PropertyNames.SelectedLighting] = new GameplayTag(lighting),
-            })]),
-            DataLayers(replication, Imports.DataLayersGuid, ActiveDataLayers, loadedLayers),
+            LevelScript(replication, map, Imports.LevelScriptGuid, lighting),
+            .. (StaticWorldActor[])(Imports.DataLayersGuid == 0 ? [] : [DataLayers(replication, Imports.DataLayersGuid, ActiveDataLayers, loadedLayers)]),
 
             // One in a cell opens for each player once their client has loaded the cell.
             .. (StaticWorldActor[])(Imports.PlayableArea.Level == map.MapPackage ? [PlayableArea] : []),
@@ -440,8 +438,8 @@ public sealed partial class RaidWorld
     // Whether the raid is one of the players against the ARCs only, where ARCs go on at downed players.
     private bool PvE { get; }
 
-    /// <summary>Lighting tag.</summary>
-    public string Lighting { get; }
+    /// <summary>Lighting tag, or null on a map that has a single lighting of its own.</summary>
+    public string? Lighting { get; }
 
     /// <summary>Names of the active data layers: lighting, game mode, round content and those active from the start.</summary>
     public IReadOnlyList<string> ActiveDataLayers { get; }
@@ -598,7 +596,7 @@ public sealed partial class RaidWorld
     public PlayerLifeLog LifeLog { get; } = new();
 
     /// <summary>Most players the raid can hold: one per spawn point of its eligible player starts.</summary>
-    private int MaxPlayers => _starts.Sum(start => start.SpawnPoints.Count);
+    private int MaxPlayers => _starts.Sum(Spawns.Slots);
 
     /// <summary>Which actor channel carries what for the raid's connections.</summary>
     public ChannelLayout Channels { get; }
@@ -636,7 +634,7 @@ public sealed partial class RaidWorld
             }
 
             PlayerStart start = _starts[(Seed + party) % _starts.Count];
-            if (players.Count > start.SpawnPoints.Count)
+            if (players.Count > Spawns.Slots(start))
             {
                 throw new WorldPreparationException("The party is larger than its player start");
             }
@@ -768,6 +766,7 @@ public sealed partial class RaidWorld
         LootStates.Advance(world);
         AdvanceCarrying(world);
         DoorStates.Advance(now);
+        Ambush?.Advance(now);
         DropFromGone(now);
         ExploitAreas.Advance(now, PlayerLocations());
         HatchStates.Advance(world);
@@ -970,8 +969,9 @@ public sealed partial class RaidWorld
     // When the raid was prepared, on Clock: the start of its world time. Earlier by ElapsedAtStart.
     private double StartedAt { get; }
 
-    // Seconds the raid has already run when it starts (RaidSettings.StartElapsedSeconds), its displayed time at most.
-    private double ElapsedAtStart => Math.Min(GameData.Settings.StartElapsedSeconds, Timer.Length - Timer.GracePeriod);
+    // Seconds the raid has already run when it starts (RaidSettings.StartElapsedSeconds), its displayed time at most. A new
+    // player's first raid always starts at its beginning.
+    private double ElapsedAtStart => IsOnboarding ? 0 : Math.Min(GameData.Settings.StartElapsedSeconds, Timer.Length - Timer.GracePeriod);
 
     /// <summary>Starts the raid's timer, with the time the raid has already run gone from it; does nothing once it runs.</summary>
     /// <param name="now">Clock reading.</param>
@@ -979,45 +979,4 @@ public sealed partial class RaidWorld
 
     /// <summary>The Welcome that sends a client to this world.</summary>
     public ControlWelcome Welcome { get; }
-
-    // The selected lighting layer, the game mode's and the round's layers present on this map (gameplay, locked doors, toxic
-    // swamp…) and the layers active from the start are active; the other layers that start loaded stay loaded. A layer the
-    // round excludes is neither, whatever else names it.
-    private static (string[] Active, string[] Loaded) DataLayerNames(MapData map, string lighting, RoundConfiguration round)
-    {
-        LightingScenario scenario = map.LightingScenarios.Single(row => row.Tag == lighting);
-        string[] lightingLayers = [.. map.DataLayers.Where(layer => Package(layer) == scenario.DataLayerPackage).Select(layer => layer.Name)];
-        if (lightingLayers.Length != 1)
-        {
-            throw new WorldPreparationException("The lighting has no unique data layer");
-        }
-
-        HashSet<string> packages = [.. map.GameMode.DataLayers, .. round.DataLayers.Select(layer => layer.Package)];
-        HashSet<string> excluded = [.. (round.ExcludedDataLayers ?? []).Select(layer => layer.Package)];
-        DataLayer[] layers = [.. map.DataLayers.Where(layer => !excluded.Contains(Package(layer)))];
-        string[] selected = [.. lightingLayers, .. layers.Where(layer => packages.Contains(Package(layer))).Select(layer => layer.Name)];
-        string[] active = [.. selected.Concat(layers.Where(layer => layer.InitialRuntimeState == DataLayerRuntimeState.Activated).Select(layer => layer.Name))
-            .Distinct().Order(StringComparer.Ordinal)];
-        string[] loaded = [.. layers.Where(layer => layer.InitialRuntimeState == DataLayerRuntimeState.Loaded && !selected.Contains(layer.Name))
-            .Select(layer => layer.Name).Order(StringComparer.Ordinal)];
-        return (active, loaded);
-
-        static string Package(DataLayer layer) => layer.Asset[..layer.Asset.LastIndexOf('.')];
-    }
-
-    // Every data layer is a root layer, so the effective state is the target state.
-    private static StaticWorldActor DataLayers(ReplicationContext replication, ulong guid, IReadOnlyList<string> activeNames, IReadOnlyList<string> loadedNames)
-    {
-        object?[] active = [.. activeNames.Select(object? (name) => new NetworkName(name, 0))];
-        object?[] loaded = [.. loadedNames.Select(object? (name) => new NetworkName(name, 0))];
-        return new StaticWorldActor(ChannelLayout.DataLayers, guid, MapWorldClasses.WorldDataLayers, [replication.Encode(MapWorldClasses.WorldDataLayers, new Dictionary<string, object?>
-        {
-            [PropertyNames.Role] = (ulong)NetRole.Authority,
-            [PropertyNames.RemoteRole] = (ulong)NetRole.SimulatedProxy,
-            [PropertyNames.RepActiveDataLayerNames] = active,
-            [PropertyNames.RepLoadedDataLayerNames] = loaded,
-            [PropertyNames.RepEffectiveActiveDataLayerNames] = active,
-            [PropertyNames.RepEffectiveLoadedDataLayerNames] = loaded,
-        })]);
-    }
 }

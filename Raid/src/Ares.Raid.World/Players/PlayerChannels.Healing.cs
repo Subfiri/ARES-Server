@@ -1,6 +1,9 @@
 using Ares.Raid.Transport;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Healing;
+using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Replication;
+using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Inventory;
 
 namespace Ares.Raid.World.Players;
@@ -11,7 +14,36 @@ namespace Ares.Raid.World.Players;
 /// </summary>
 public sealed partial class PlayerChannels
 {
+    // Centimetres a raider may be further away than a healing item reaches to be healed with it: what the client allows them to move
+    // away while the use runs.
+    private const double OthersLeeway = 100;
+
     private int _healingCloudSequence;
+
+    // The raider whose character has a network id, while a healing item in the player's hand reaches them; null for no such raider.
+    private RaidPlayer? HealTarget(HealingItemDefinition item, ulong character)
+    {
+        if (character == 0 || _member.Motion?.Motion.Position is not { } from)
+        {
+            return null;
+        }
+
+        RaidPlayer? target = _raid.Players.FirstOrDefault(other => other.Id != _member.Id && _raid.State.FindPlayer(other.Id)?.Pawn == character);
+        return target is { Left: false, Departed: false, Vanished: false, Vitals.Status: PlayerStateStatus.Alive or PlayerStateStatus.Dbno, Motion.Motion.Position: var place }
+            && ArcRoutes.Distance(from, place) < item.UseDistance + OthersLeeway ? target : null;
+    }
+
+    // A completed use takes effect on who it was for: the player, or the raider in front of them.
+    private void Heal(CompletedUse use, double now)
+    {
+        if (use.Target is not { } character)
+        {
+            _member.Healing.Complete(use, _raid.WorldSeconds(now), DateTime.UtcNow);
+            return;
+        }
+
+        HealTarget(use.Item, character)?.Healing.Receive(use.Item, _member.Id, _raid.WorldSeconds(now), DateTime.UtcNow);
+    }
 
     // The classes of the healing items' effects that last, each once: the heals over time, then those that give stamina.
     private string[] HealingEffectClasses =>

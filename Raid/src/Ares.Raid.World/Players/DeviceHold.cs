@@ -7,7 +7,7 @@ namespace Ares.Raid.World.Players;
 
 /// <summary>
 /// Things in the raid that players use with a press or a hold. The raid has a player at a console, a switch or a drop box and
-/// ends the use itself once its time is over. Of a mine that a player disarms it knows nothing until the player is done.
+/// ends the use itself once its time is over. A mine that a player disarms is theirs alone too, but only their input ends the use.
 /// </summary>
 /// <typeparam name="TDevice">What names a device, and what the player does with it if there is more than one thing to do.</typeparam>
 internal interface IHeldDevices<in TDevice>

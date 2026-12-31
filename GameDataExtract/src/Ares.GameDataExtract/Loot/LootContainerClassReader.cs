@@ -207,10 +207,12 @@ internal sealed class LootContainerClassReader
         string preset = interaction.ContainsKey(B.PromptDistancePreset)
             ? EnumName(_presets, Value<byte>(interaction, B.PromptDistancePreset, 0))
             : LootInteractionDefaults.PromptDistancePreset;
-        if (preset != B.StandardPreset)
+        (double standing, double stationary) = preset switch
         {
-            throw new InvalidDataException($"{classPath}: prompt distance preset {preset}");
-        }
+            B.StandardPreset => (InteractionMovementParameters.StandardPromptDistance, InteractionMovementParameters.StationaryPromptDistance),
+            B.CustomPreset when Value(interaction, B.CustomPromptDistances, InteractionMovementParameters.StandardPromptDistance) is var custom => (custom, custom),
+            _ => throw new InvalidDataException($"{classPath}: prompt distance preset {preset}"),
+        };
 
         byte type = Value(interaction, B.InteractionType, (byte)LootInteractionDefaults.InteractionType);
         double hold = Seconds(interaction, B.HoldDuration, LootInteractionDefaults.HoldSeconds);
@@ -235,8 +237,8 @@ internal sealed class LootContainerClassReader
             hold,
             openDelay,
             Value(interaction, B.EquipRaiderTool, LootInteractionDefaults.EquipsRaiderTool),
-            immobilized || hold > 0 ? InteractionMovementParameters.StationaryPromptDistance : InteractionMovementParameters.StandardPromptDistance,
-            immobilized ? InteractionMovementParameters.StationaryPromptDistance : InteractionMovementParameters.StandardPromptDistance,
+            immobilized || hold > 0 ? stationary : standing,
+            immobilized ? stationary : standing,
             Value(templates.Container, ItemContainerComponentMembers.ItemLimit, LootInteractionDefaults.SlotCount),
             interaction.GetValueOrDefault(B.RequiredSkill) as string,
             interaction.GetValueOrDefault(B.BreachItems) as string,
@@ -397,6 +399,7 @@ internal sealed class LootContainerClassReader
                 ScriptTypeSchemas.AttachParent => AttachName(package, (ObjectReference)value),
                 B.AnimationContainer => _packages.Reference(package, ((ObjectReference)value).Value)?.Path,
                 B.RequiredSkill or B.BreachItems => _packages.Reference(package, ((ObjectReference)value).Value)?.Export.Name,
+                B.CustomPromptDistances => ((PropertyBag)value).Get(B.PromptDistance, Value(values, name, InteractionMovementParameters.StandardPromptDistance)),
                 _ => value,
             };
         }

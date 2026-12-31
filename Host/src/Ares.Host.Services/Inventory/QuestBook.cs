@@ -109,8 +109,8 @@ internal sealed class QuestBook(IReadOnlyList<QuestDefinition> quests)
 
     /// <summary>
     /// The player's quests after a raid. Only goals of accepted quests that raids count get further, never back and never beyond
-    /// what the goal asks for; anything else in <paramref name="progress"/> is left out. A hidden quest whose goals are done is
-    /// completed.
+    /// what the goal asks for; anything else in <paramref name="progress"/> is left out. Those that complete themselves do so
+    /// afterwards, see <see cref="InventoryRules.FinishDoneQuests"/>.
     /// </summary>
     internal IReadOnlyList<PlayerQuestState> WithProgress(IReadOnlyList<PlayerQuestState> saved, IReadOnlyList<QuestProgress> progress, string etag, long updatedAt)
     {
@@ -145,7 +145,6 @@ internal sealed class QuestBook(IReadOnlyList<QuestDefinition> quests)
 
             return !changed ? state : state with
             {
-                State = quest.IsHidden && quest.Root.IsDone(amounts.GetValueOrDefault) ? QuestStatuses.Completed : QuestStatuses.Accepted,
                 Goals = [.. amounts.Select(pair => new QuestGoalAmount(pair.Key, pair.Value))],
                 ETag = etag,
                 UpdatedAt = updatedAt,

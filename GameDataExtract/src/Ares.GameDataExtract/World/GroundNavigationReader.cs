@@ -43,19 +43,18 @@ internal static class GroundNavigationReader
     private const int AreaName = 0;
     private const int MaxAreas = 64;
 
-    /// <summary>The ground navigation meshes for some agent sizes in map package <paramref name="mapPackage"/> and its cells.</summary>
+    /// <summary>The ground navigation meshes for some agent sizes in a map's levels.</summary>
     /// <param name="packages">The game's packages.</param>
     /// <param name="gameBuildId">The game build the meshes are read from.</param>
-    /// <param name="mapPackage">The map package.</param>
-    /// <param name="cellPackages">The map's generated cell packages.</param>
+    /// <param name="levels">The map's levels.</param>
     /// <param name="agents">The names of the agent sizes to read; those the map has no mesh for are left out.</param>
     /// <exception cref="InvalidDataException">A level is missing, an agent size has several meshes, an outdated one only, or a mesh does not decode.</exception>
-    public static MapGroundNavigation Read(PackageCache packages, int gameBuildId, string mapPackage, IReadOnlyList<string> cellPackages, IReadOnlyCollection<string> agents)
+    public static MapGroundNavigation Read(PackageCache packages, int gameBuildId, MapLevels levels, IReadOnlyCollection<string> agents)
     {
         Dictionary<PackageObjectIndex, string> classes = agents.ToDictionary(agent => PackageObjectIndex.FromScriptPath(ClassPrefix + agent));
         Dictionary<string, GroundNavigationMesh> meshes = new(StringComparer.Ordinal);
         HashSet<string> outdated = new(StringComparer.Ordinal);
-        foreach (string path in (IEnumerable<string>)[mapPackage, .. cellPackages])
+        foreach (string path in levels.Packages)
         {
             CookedPackage level = packages.Load(path) ?? throw new InvalidDataException($"{path} is not in the game archives");
             foreach (ZenExport actor in PlacedActors.Actors(level))
@@ -86,10 +85,10 @@ internal static class GroundNavigationReader
 
         if (outdated.FirstOrDefault(agent => !meshes.ContainsKey(agent)) is { } missing)
         {
-            throw new InvalidDataException($"{mapPackage}: the only mesh for {missing} is an outdated one");
+            throw new InvalidDataException($"{levels.MapPackage}: the only mesh for {missing} is an outdated one");
         }
 
-        return new MapGroundNavigation(gameBuildId, mapPackage[(mapPackage.LastIndexOf('/') + 1)..], meshes.Values);
+        return new MapGroundNavigation(gameBuildId, levels.MapName, meshes.Values);
     }
 
     /// <summary>Reads the mesh of one placed actor, null for one an earlier build of the map left.</summary>

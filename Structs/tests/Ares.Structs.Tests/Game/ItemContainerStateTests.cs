@@ -34,6 +34,19 @@ public sealed class ItemContainerStateTests
         Assert.Throws<InvalidPacketException>(() => ItemContainerState.Encode([new ItemContainerState(4, [gun])]));
     }
 
+    [Fact]
+    public void An_item_sends_the_index_of_its_skin_and_nothing_without_one()
+    {
+        ContainerItem gun = new(InventoryBlackboard.RubberDuckIndex, Guid.Parse("01234567-89ab-cdef-1234-56789abcdef0"), 1, 1);
+        Assert.DoesNotContain(PlainSlot(gun).Values, value => value.Field == InventoryBlackboard.SkinIndexField);
+        PendulumArrayField slots = Assert.IsType<PendulumArrayField>(PendulumRegistry.Descriptors[InventoryBlackboard.Descriptor].Fields[InventoryBlackboard.SlotsField]);
+        Assert.Equal(byte.MaxValue, Assert.IsType<PendulumScalarField>(slots.ElementFields[InventoryBlackboard.SkinIndexField]).Default);
+
+        ContainerItem skinned = gun with { Skin = new ContainerItemSkin(Guid.NewGuid(), 7, 3) };
+        Assert.Contains(new PendulumIntegerValue(InventoryBlackboard.SkinIndexField, 3), PlainSlot(skinned).Values);
+        RoundTrips(ItemContainerState.Encode([new ItemContainerState(0, [skinned])]));
+    }
+
     [Theory]
     [InlineData(0, 1.0)]
     [InlineData(1000, 1.0)]

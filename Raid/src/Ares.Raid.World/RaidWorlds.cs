@@ -74,7 +74,7 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
             : null;
         Collision = trees ?? (collision is null ? null : new CollisionTrees(collision, arrivals is null ? null : ArrivalCollision.Without(arrivals, OtherShips(gameData.Data, condition))));
         LootRules = lootRules ?? LootSpawnRules.Of(gameData.Map, gameData.LootSpawn.Under(condition));
-        ReplicationCatalog catalog = WorldImports.WithLevelScript(
+        ReplicationCatalog catalog = WorldImports.WithMapClasses(
             WorldImports.WithMeshClass(WorldImports.WithExtractionClasses(WorldImports.WithEmoteClasses(WorldImports.WithItemClasses(GameReplication.Catalog, gameData)))), gameData.Map);
         Imports = new WorldImports(catalog, gameData, condition, RaidWorld.BringsFlashFreezes(gameData, condition ?? gameData.Map.Rounds[0]));
         Replication = new ReplicationContext(
@@ -125,6 +125,7 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
         BirdFlocks = BirdFlockCatalog.Of(Replication, paths, gameData.Map);
         IceBlockers = IceBlockerCatalog.Of(Replication, paths, gameData.Map);
         FrigateDevices = FrigateDeviceCatalog.Of(Replication, paths, gameData.Map, round);
+        FrigateWeakPoints = FrigateWeakPointCatalog.Of(Replication, paths, gameData.Map, round);
     }
 
     /// <summary>Where the game loop's section times go.</summary>
@@ -230,6 +231,9 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
     /// <summary>How clients get the power cores aboard the Frigate, or null without the ship.</summary>
     internal FrigateDeviceCatalog? FrigateDevices { get; }
 
+    /// <summary>How clients get the weak points aboard the Frigate, or null without the ship.</summary>
+    internal FrigateWeakPointCatalog? FrigateWeakPoints { get; }
+
     /// <summary>Where those bridges lie on the ground of each body size, or null without them or without the map's collision.</summary>
     internal IReadOnlyDictionary<string, GroundDecks>? BridgeDecks { get; }
 
@@ -274,7 +278,7 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
             }
 
             int seed = _random();
-            RaidWorld raid = new(this, matchId, seed, _lighting ?? PickLighting(_random()));
+            RaidWorld raid = new(this, matchId, seed, _lighting ?? (_lightings.Count == 0 ? null : PickLighting(_random())));
             raid.AddParty(players, snapshots, profileSnapshots, looks);
             _current = raid;
         }
@@ -393,7 +397,7 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
         {
             // Motion reports feet; the pawn actor spawns at the capsule centre.
             location = lastMotion.Motion.Position with { Z = lastMotion.Motion.Position.Z + PlayerStartCapsule.Group.HalfHeight };
-            rotation = new Rotator(0, lastMotion.Motion.Yaw ?? spawn.Yaw, 0);
+            rotation = new Rotator(0, lastMotion.Motion.Yaw is { } facing ? double.RadiansToDegrees(facing) : spawn.Yaw, 0);
         }
 
         WorldPlayer worldPlayer = raid.State.PlayerFor(principal, login.UniqueId, location, rotation, member.Inventory, member.Party);

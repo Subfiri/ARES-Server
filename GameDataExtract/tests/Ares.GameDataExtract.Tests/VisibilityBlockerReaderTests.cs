@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using Ares.Common.Maps;
+using Ares.GameDataExtract.Cells;
 using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.World;
@@ -22,7 +23,7 @@ public sealed class VisibilityBlockerReaderTests
     private const string LayerB = "DataLayer_B";
     private const string Tag = GameNames.SocketTags.AiVisibilityBlocker + ".Synthetic";
 
-    private static readonly IReadOnlyList<DataLayer> s_layers =
+    private static readonly ImmutableArray<DataLayer> s_layers =
     [
         new(LayerA, "/Game/Layers/A.A", DataLayerRuntimeState.Unloaded),
         new(LayerB, "/Game/Layers/B.B", DataLayerRuntimeState.Unloaded),
@@ -32,8 +33,10 @@ public sealed class VisibilityBlockerReaderTests
     public void A_cell_of_several_data_layers_gives_its_blockers_to_each_of_them()
     {
         (PackageCache packages, _) = Map();
+        CookedPackage persistent = Assert.IsType<CookedPackage>(packages.Load(MapPath));
+        MapLevels levels = new(persistent, [CellPath], s_layers, [], [.. MapCellReader.ReadCells(persistent, [MapPath, CellPath], s_layers)]);
 
-        VisibilityBlockerData read = VisibilityBlockerReader.Read(packages, 1, MapPath, [CellPath], s_layers);
+        VisibilityBlockerData read = VisibilityBlockerReader.Read(packages, 1, levels);
 
         Assert.Equal(0, read.Failures);
         Assert.Equal([LayerA, LayerB], read.Blockers.DataLayers);

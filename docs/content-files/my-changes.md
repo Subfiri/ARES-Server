@@ -82,13 +82,15 @@ Don't take out a limited offer that players already bought:
 
 | List | File | Entries are found by |
 | --- | --- | --- |
-| Offers, recipes, salvaged items, what Scrappy finds and eats | `trader-offers.json`, `envoy-offers.json`, `workshop-offers.json`, `field-crafting.json`, `field-salvage.json`, `scrappy.json` | `offerId` |
-| Weeks of the Envoys, sellers of the workshop | `envoy-offers.json`, `workshop-offers.json` | `name` |
+| Offers, recipes, salvaged items, what Scrappy finds and eats | `trader-offers.json`, `envoy-offers.json`, `workshop-offers.json`, `outpost-offers.json`, `skin-offers.json`, `field-crafting.json`, `field-salvage.json`, `scrappy.json` | `offerId` |
+| Weeks of the Envoys, sellers of the workshop | `envoy-offers.json`, `workshop-offers.json`, `outpost-offers.json`, `skin-offers.json` | `name` |
 | Recycling, repairs, upgrades | `item-recycling.json`, `item-repairs.json`, `item-upgrades.json` | `gameAssetId` |
 | The upgrades of one item | `item-upgrades.json`, `upgrades` | `nextItemGameAssetId` |
-| Definitions, unlocks, Scrappy's levels | `stash.json`, `loadout.json`, `workshop.json`, `unlock-items.json`, `recipe-unlocks.json`, `scrappy.json` | `gameAssetId` |
-| Quests and their goals | `quests.json` | `gameAssetId` |
-| The parameters of a goal | `quests.json`, `action.parameters` | `name` |
+| Definitions, unlocks, Scrappy's levels | `stash.json`, `loadout.json`, `workshop.json`, `outpost.json`, `unlock-items.json`, `recipe-unlocks.json`, `scrappy.json` | `gameAssetId` |
+| Items, passes, pages and entries of the Reward Passes | `reward-passes.json` | `gameAssetId`, `battlePassId`, `pageId`, `entryId` |
+| Quests, feats, milestones and their goals | `quests.json`, `feats.json`, `quests` of `projects.json` | `gameAssetId` |
+| Projects, their phases, steps and goals | `projects.json` | `id` |
+| The parameters of a goal | `quests.json`, `feats.json`, `action.parameters` | `name` |
 | Skills and skill groups | `skill-tree.json` | `nodeId`, `groupId` |
 | Loot rules, tiers, pools and profiles | `loot-rules.json`, `loot-contents.json` | `name` |
 | Loot of destroyed ARCs | `arc-loot.json` | `item` |

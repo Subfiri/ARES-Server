@@ -109,14 +109,21 @@ public sealed partial class PlayerChannels
         MeleePose? aimed = movement is not null && _input.Yaw(input.Frame) is { } yaw && _input.Pitch(input.Frame) is { } pitch
             ? new MeleePose(movement.Latest.Position, low, yaw, pitch)
             : null;
+        bool alive = _member.Vitals.Status == PlayerStateStatus.Alive;
         foreach (SprayApplication spray in _member.Weapons.TakeSprays())
         {
-            _raid.Sprays.Apply(_member, spray, aimed, now);
+            if (alive)
+            {
+                _raid.Sprays.Apply(_member, spray, aimed, now);
+            }
         }
 
         foreach (FlameSprayDefinition flame in _member.Weapons.TakeFlames())
         {
-            _raid.FlameSprays.Apply(_member, flame, aimed, now);
+            if (alive)
+            {
+                _raid.FlameSprays.Apply(_member, flame, aimed, now);
+            }
         }
 
         if (aimed is not { } pose)

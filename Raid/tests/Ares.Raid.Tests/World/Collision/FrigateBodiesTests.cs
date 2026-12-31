@@ -24,11 +24,13 @@ public sealed class FrigateBodiesTests
             .. devices.Doors.Select(door => (door.Actor, DoorPartKind.ClosedLeaf)),
             .. devices.RisingCore is { } core ? new[] { (core.Actor, DoorPartKind.LoweredLift), (core.Actor, DoorPartKind.RaisedLift) } : [],
             .. (devices.RisingCore?.Shields ?? []).Select(FrigateDeviceMembers.RaisedShield).SelectMany(shield => new[] { (shield, DoorPartKind.Breakable), (shield, DoorPartKind.ClosedLeaf) }),
+            .. (devices.WeakPoints ?? []).Select(point => (point.Actor, DoorPartKind.Breakable)),
+            .. (devices.Panels ?? []).SelectMany(panel => new[] { (panel.Actor, DoorPartKind.ClosedLeaf), (panel.Actor, DoorPartKind.OpenLeaf) }),
         ];
         (string, DoorPartKind)[] missing = [.. expected.Except(parts)];
         Assert.Empty(missing);
 
-        // Nothing else is a part: nobody would say whether it is there.
+        // Nothing else is a part: nobody would say whether it is there. The weak points of the fans stay whole.
         string[] unknown = [.. parts.Select(part => part.Item1).Except(expected.Select(part => part.Actor))];
         Assert.Empty(unknown);
     }
@@ -50,6 +52,36 @@ public sealed class FrigateBodiesTests
             Assert.True(states.Hurt(shield, states.Design.Shields[shield].Health, 0));
             Assert.False(parts.Stands(shield, DoorPartKind.Breakable));
         }
+    }
+
+    /// <summary>Each weak point is hit where it says it is. The panel of one is somewhere else once it is open.</summary>
+    [RealDataFact]
+    public void Each_weak_point_and_panel_is_there_until_the_weak_point_is_destroyed()
+    {
+        FrigateDevices design = Devices();
+        Assert.SkipWhen(design.WeakPoints is null, "The game data was extracted before it had the weak points of the Frigate");
+        FrigateArrival frigate = RealGameData.Data.MapConditions["Frigate"].Frigate!;
+        FrigateWeakPoints points = new(design, place => place, (_, _) => { });
+        CollisionWorld world = new(new CollisionTrees(ArrivalCollisionTests.Ground(), Ship()), arrivals: [new Arrival(frigate.Level, default, new Rotator(0, 0, 0), () => true) { Parts = [points] }]);
+        IArrivalParts parts = points;
+        Assert.Equal(24, points.Design.Count);
+        for (int point = 0; point < points.Design.Count; point++)
+        {
+            Assert.True(world.Touches(world.PartsOf(points, point, DoorPartKind.Breakable), points.Places[point], points.Places[point], 50));
+            points.Reveal(point);
+            Assert.True(points.Hurt(point, points.Design[point].Health, 0));
+            Assert.False(parts.Stands(point, DoorPartKind.Breakable));
+        }
+
+        points.Advance(10);
+        Assert.All(design.Panels!, panel =>
+        {
+            int part = parts.Find(panel.Actor)!.Value;
+            Assert.Equal((false, true), (parts.Stands(part, DoorPartKind.ClosedLeaf), parts.Stands(part, DoorPartKind.OpenLeaf)));
+            Vector3D shut = world.Middle(world.PartsOf(points, part, DoorPartKind.ClosedLeaf));
+            Vector3D open = world.Middle(world.PartsOf(points, part, DoorPartKind.OpenLeaf));
+            Assert.InRange(Math.Abs(shut.X - open.X) + Math.Abs(shut.Y - open.Y) + Math.Abs(shut.Z - open.Z), 50, 1000);
+        });
     }
 
     /// <summary>Raised, the cylinders on the core are hit where they went, and no longer where they were.</summary>

@@ -216,8 +216,10 @@ public sealed partial class HostDatabase : IDisposable
 
         BsonDocument record = Execute(() => _reservations.Find(new BsonDocument("_id", ReservationId(ticketId, userId))).FirstOrDefault())
             ?? throw new InvalidDataException("Referenced raid reservation is missing");
-        bool isFreeLoadout = record.TryGetValue("isFreeLoadout", out BsonValue? flag) && flag.IsBoolean && flag.AsBoolean;
-        return new InventoryReservation(ticketId, ReservationLoadout(catalog, userId, record), isFreeLoadout);
+        return new InventoryReservation(ticketId, ReservationLoadout(catalog, userId, record), Is("isFreeLoadout")) { IsOnboarding = Is("isOnboarding") };
+
+        // Only a raid that is one says so.
+        bool Is(string kind) => record.TryGetValue(kind, out BsonValue? flag) && flag.IsBoolean && flag.AsBoolean;
     }
 
     private static PlayerLoadout ReservationLoadout(InventoryCatalog catalog, long userId, BsonDocument record)
@@ -229,14 +231,21 @@ public sealed partial class HostDatabase : IDisposable
 
         PlayerLoadoutState loadout = Decode<PlayerLoadoutState>(record["loadout"], InventoryStore.SerializationOptions);
         PlayerInventory inventory = new(record["inventoryRevision"].AsInt64, new PlayerStash(0, []), loadout);
-        // A player without skills, recipe unlocks or accepted quests has none in the record either.
+        // A player without skills, recipe unlocks, accepted quests or locked Codex texts has none in the record either.
         IReadOnlyList<SkillRank> skills = record.TryGetValue("skills", out BsonValue? ranks) ? Decode<ReservedSkills>(ranks, InventoryStore.SerializationOptions).Ranks : [];
         IReadOnlyList<long> unlocks = record.TryGetValue("recipeUnlocks", out BsonValue? recipes) ? [.. recipes.AsBsonArray.Select(recipe => recipe.AsInt64)] : [];
         ReservedQuests quests = record.TryGetValue("quests", out BsonValue? accepted) ? Decode<ReservedQuests>(accepted, InventoryStore.SerializationOptions) : new ReservedQuests([], []);
+        IReadOnlyDictionary<long, long> equippedItemSkins = record.TryGetValue("equippedItemSkins", out BsonValue? skins) && skins.IsBsonDocument
+            ? skins.AsBsonDocument.Elements.ToDictionary(
+                element => long.Parse(element.Name, CultureInfo.InvariantCulture),
+                element => element.Value.AsInt64)
+            : new Dictionary<long, long>();
         return InventorySnapshots.Loadout(InventoryProjection.Create(catalog, userId, inventory).Snapshot, skills, unlocks) with
         {
             Quests = quests.Accepted,
             QuestItemsInStash = quests.ItemsInStash,
+            EquippedItemSkins = equippedItemSkins,
+            LockedCodexTexts = record.TryGetValue("lockedCodexTexts", out BsonValue? texts) ? [.. texts.AsBsonArray.Select(text => text.AsInt32)] : [],
         };
     }
 
@@ -302,12 +311,18 @@ public sealed partial class HostDatabase : IDisposable
             ["ticketId"] = reservation.TicketId,
             ["playerId"] = playerId,
             ["inventoryRevision"] = inventory.Revision,
-            ["loadout"] = Encode(reservation.FreeLoadoutState ?? inventory.Loadout, InventoryStore.SerializationOptions),
+            ["loadout"] = Encode(reservation.SeparateLoadout ?? inventory.Loadout, InventoryStore.SerializationOptions),
         };
         if (reservation.IsFreeLoadout)
         {
             document["isFreeLoadout"] = true;
         }
+
+        if (reservation.IsOnboarding)
+        {
+            document["isOnboarding"] = true;
+        }
+
         if (reservation.Loadout.Skills is [_, ..] skills)
         {
             document["skills"] = Encode(new ReservedSkills(skills), InventoryStore.SerializationOptions);
@@ -327,6 +342,11 @@ public sealed partial class HostDatabase : IDisposable
         {
             document["equippedItemSkins"] = new BsonDocument(reservation.Loadout.EquippedItemSkins.Select(pair =>
                 new BsonElement(pair.Key.ToString(CultureInfo.InvariantCulture), new BsonInt64(pair.Value))));
+        }
+
+        if (reservation.Loadout.LockedCodexTexts is [_, ..] texts)
+        {
+            document["lockedCodexTexts"] = new BsonArray(texts);
         }
 
         _reservations.InsertOne(session, document, cancellationToken: cancellationToken);

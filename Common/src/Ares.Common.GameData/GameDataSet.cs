@@ -42,6 +42,7 @@ public sealed class GameDataSet
         PlayerHealth = Checked(content.PlayerHealth);
         PlayerDowned = PlayerDownedData.Checked(content.PlayerDowned, Items);
         Emotes = new EmoteCatalog(content);
+        ItemSkins = new ItemSkinCatalog(content.ItemSkins, Items);
         Experience = content.Experience;
         Skills = new CharacterSkillCatalog(content);
         Carryables = [.. GameDataIndex.Unique(content.Carryables.Select(carryable => (carryable.Class, carryable)), "class of carried objects", StringComparer.Ordinal).Values];
@@ -109,6 +110,9 @@ public sealed class GameDataSet
 
     /// <summary>The cosmetic items: the customization trees and the net registry of skin selections.</summary>
     public CosmeticCatalog Cosmetics { get; }
+
+    /// <summary>The skins of items, which stencils give.</summary>
+    public ItemSkinCatalog ItemSkins { get; }
 
     /// <summary>The weapons of the ARCs.</summary>
     public ArcWeapons ArcWeapons { get; }

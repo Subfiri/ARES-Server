@@ -6,7 +6,7 @@ using Ares.Structs.Net.Session;
 
 namespace Ares.Raid.World.Enemies.Abilities;
 
-/// <summary>What clients are sent about ground an ARC set on fire (see <see cref="ArcFirePatches"/> and <see cref="ArcScorches"/>).</summary>
+/// <summary>What clients are sent about ground an ARC or a raider set on fire (see <see cref="ArcFirePatches"/> and <see cref="ArcScorches"/>).</summary>
 public static class ArcFirePatchBunches
 {
     /// <summary>Names the class default a fire spawns from.</summary>
@@ -28,9 +28,10 @@ public static class ArcFirePatchBunches
     /// <param name="fire">The fire.</param>
     /// <param name="channel">Channel index.</param>
     /// <param name="sequence">Reliable sequence number.</param>
-    /// <param name="named">Whether the client has the ARC that left it, so a patch can name it.</param>
+    /// <param name="named">Whether the client has the ARC or the character who left it, so a patch can name it.</param>
+    /// <param name="character">The character who left it, by id, with its class; null for the fire of an ARC.</param>
     /// <returns>The bunch.</returns>
-    public static ChannelBunch OpenBunch(ReplicationContext replication, WorldArcFire fire, int channel, int sequence, bool named)
+    public static ChannelBunch OpenBunch(ReplicationContext replication, WorldArcFire fire, int channel, int sequence, bool named, IReadOnlyDictionary<ulong, string>? character = null)
     {
         ArgumentNullException.ThrowIfNull(replication);
         ArgumentNullException.ThrowIfNull(fire);
@@ -45,11 +46,11 @@ public static class ArcFirePatchBunches
             values[PropertyNames.MyRepCollisionEnabled] = ArcFirePatches.CollisionEnabled;
             if (named)
             {
-                values[PropertyNames.Instigator] = fire.Arc.Guid;
+                values[PropertyNames.Instigator] = fire.Arc?.Guid ?? fire.Raider?.By.Pawn ?? 0;
             }
         }
 
-        ActorContentBlock actor = replication.Encode(fire.Look.ActorClass, values, new Dictionary<ulong, string> { [fire.Arc.Guid] = Arcs.ActorClass });
+        ActorContentBlock actor = replication.Encode(fire.Look.ActorClass, values, fire.Arc is { } arc ? new Dictionary<ulong, string> { [arc.Guid] = Arcs.ActorClass } : character);
         return new ActorInitialization(new ActorSpawn(fire.Guid, fire.Look.Archetype, 0, fire.Location, fire.Rotation), null, [actor]).ToBunch(channel, sequence, []);
     }
 

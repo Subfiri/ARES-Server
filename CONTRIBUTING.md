@@ -40,7 +40,10 @@ each component's `ArchitectureTests` check the compiled assemblies' references.
 
 ## Workflow
 
-1. For larger changes, open an issue first to agree on the approach.
+1. Pick an [issue](https://github.com/NobodyByName/ARES-Server/issues), or open one if there is none for it yet.
+   Comment on it to have it assigned to you; one that is assigned to somebody else is taken. If you stop working
+   on it, say so there. For larger changes, agree on the approach in the issue first, and write `Closes #` and its
+   number in your pull request.
 2. Fork the repository and work on a branch with focused commits.
 3. Run the checks below; all of them must pass.
 4. Open a pull request and fill in its description, see [Pull requests](#pull-requests). For tests with the
@@ -55,15 +58,13 @@ matchmaking. Direct-start URLs, scripted travel, map previews and client listen 
   together, not one pull request each. Several commits in it are welcome, best one per step. Two changes that work
   without each other are two pull requests.
 - At most 5 open at a time per person, drafts included.
-- More than about 1,000 added lines, tests not counted, need an issue first where the approach is agreed. Link it
-  in the description.
 - No game data typed out as code. ARES-GameDataExtract reads it from each operator's installation, see the
   [client integrity rules](#client-integrity-rules).
 
 "Ready for review" means that you think it is finished: the description is filled in, the checks below pass, and you
 have read the whole change once yourself. Keep it a draft until then.
 
-A check looks at the description and at the size of the change once a pull request is ready for review. If something is
+A check looks at the description and at the changed files once a pull request is ready for review. If something is
 missing, or CI or the check of the commit messages fails, it turns the pull request into a draft and says why in a
 comment. Edit the description or push a change, and the comment is updated; when nothing is left, mark the pull request
 as ready again, which runs all checks once more. The check can be wrong, most of all about game data. Say so in a

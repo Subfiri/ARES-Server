@@ -66,6 +66,22 @@ public sealed class EnvoyOfferTests : IDisposable
     }
 
     [Fact]
+    public void The_items_picked_in_the_trade_window_pay_a_scrap_value_offer()
+    {
+        InventoryCatalog catalog = Catalog();
+        InventoryStore store = Create(catalog);
+        string stack = Add(store, ItemTechnicalNames.MetalParts, 5);
+
+        ServiceReply invalid = store.Commit(Picked(stack, 0), At(catalog, 0));
+        ServiceReply bought = store.Commit(Picked(stack, 3), At(catalog, 0));
+
+        Assert.Equal((400, "invalid_inventory_operations"), (invalid.StatusCode, Assert.IsType<ErrorResponse>(invalid.Body).Error));
+        Assert.Equal(200, bought.StatusCode);
+        Assert.Equal(2, store.Inventory.Stash.Items.Single(item => item.InstanceId == stack).Quantity);
+        Assert.Equal(1, Owned(store, ItemTechnicalNames.SheetMetal));
+    }
+
+    [Fact]
     public void A_scrap_value_offer_refuses_too_little_value_unaccepted_items_and_no_payment()
     {
         InventoryCatalog catalog = Catalog();
@@ -288,6 +304,11 @@ public sealed class EnvoyOfferTests : IDisposable
 
     private static InventoryOperationsRequest Buy(long offerId, long times, params ItemAmountToConsume[] payment) =>
         new([new AcceptOffer(offerId, times, payment, [])], "");
+
+    // The purchase as the game writes it when the player picks what to pay with.
+    private static InventoryOperationsRequest Picked(string stack, long amount) => JsonSerializer.Deserialize<InventoryOperationsRequest>($$"""
+        {"operations":[{"discriminator":"acceptOffer","offerId":{{ValueOffer}},"times":1,"payment":[],"paymentByAmounts":[{"itemInstanceId":"{{stack}}","amount":{{amount}}}]}]}
+        """, BackendJson.Options)!;
 
     private static long Owned(InventoryStore store, string type) => store.Inventory.Stash.Items.Where(item => item.Type == type).Sum(item => item.Quantity);
 

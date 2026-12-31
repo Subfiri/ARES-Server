@@ -24,7 +24,7 @@ public sealed class WorkshopBranchTests
     [Fact]
     public void Null_workshop_produces_empty_items_but_still_recognizes_station_ids()
     {
-        WorkshopBranch branch = new(Workshop, userId: 100, workshop: null, MakeNode);
+        WorkshopBranch branch = new(Workshop, userId: 100, workshop: null, moved: false, MakeNode);
         long firstStation = Workshop.Stations.Values.First();
         string stationId = WorkshopBranch.StationInstanceId(Workshop, userId: 100, firstStation);
 
@@ -54,7 +54,7 @@ public sealed class WorkshopBranchTests
     {
         long stationAsset = Workshop.StartingStations[0];
         PlayerWorkshop workshop = new([new PlayerStation(stationAsset, Slot: 0)]);
-        WorkshopBranch branch = new(Workshop, userId: 100, workshop, MakeNode);
+        WorkshopBranch branch = new(Workshop, userId: 100, workshop, moved: false, MakeNode);
 
         // Expect: 1 station + StationSlots slots + room + roomSlot + root.
         Assert.Equal(Workshop.StationSlots + 4, branch.Items.Count);
@@ -76,7 +76,7 @@ public sealed class WorkshopBranchTests
     {
         long ownedAsset = Workshop.StartingStations[0];
         PlayerWorkshop workshop = new([new PlayerStation(ownedAsset, Slot: 0)]);
-        WorkshopBranch branch = new(Workshop, userId: 100, workshop, MakeNode);
+        WorkshopBranch branch = new(Workshop, userId: 100, workshop, moved: false, MakeNode);
 
         string ownedId = WorkshopBranch.StationInstanceId(Workshop, userId: 100, ownedAsset);
         string validSlotId = branch.Items.First(item => item.GameAssetId == Workshop.StationSlotAssetId).InstanceId;
@@ -99,7 +99,7 @@ public sealed class WorkshopBranchTests
         Assert.NotEmpty(Workshop.StationOrder);
         long firstAsset = Workshop.StationOrder[0];
         PlayerWorkshop workshop = new([new PlayerStation(firstAsset, Slot: 0)]);
-        WorkshopBranch branch = new(Workshop, userId: 100, workshop, MakeNode);
+        WorkshopBranch branch = new(Workshop, userId: 100, workshop, moved: false, MakeNode);
 
         string stationId = WorkshopBranch.StationInstanceId(Workshop, userId: 100, firstAsset);
         string otherSlotId = branch.Items.Last(item => item.GameAssetId == Workshop.StationSlotAssetId).InstanceId;

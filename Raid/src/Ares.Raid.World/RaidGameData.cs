@@ -12,6 +12,7 @@ using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Loot;
 using Ares.Raid.World.Navigation;
+using Ares.Raid.World.Onboarding;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Quests;
 using Ares.Structs.Game;
@@ -40,7 +41,8 @@ public sealed class RaidGameData
         QuestTargets? questTargets = null)
     {
         Data = data ?? throw new ArgumentNullException(nameof(data));
-        Map = map ?? throw new ArgumentNullException(nameof(map));
+        map = OnboardingMap.Usable(map);
+        Map = map;
         ArgumentNullException.ThrowIfNull(content);
         Items = new RaidItems(data, content);
         FieldWork = new FieldWorkRules(Items, data, content);
@@ -51,7 +53,8 @@ public sealed class RaidGameData
         LootRules = content.LootRules(data, Items.Definitions);
         ArcLoot = content.ArcLoot(data, Items.Definitions);
         BreachItems = content.BreachItems;
-        Quests = content.Quests.ToDictionary(quest => quest.Id);
+        Quests = content.Quests.Concat(content.Feats.All).Concat(content.Projects.Quests).ToDictionary(quest => quest.Id);
+        Codex = content.Codex;
         QuestMap = data.RaidMaps.FirstOrDefault(known => known.World == map.WorldName)?.LocationAssetId;
         QuestTargets = questTargets ?? data.QuestTargets;
         QuestPlaces = QuestPlaces.Of(QuestTargets, map);
@@ -101,7 +104,7 @@ public sealed class RaidGameData
     /// <summary>The loaded game data.</summary>
     public GameDataSet Data { get; }
 
-    /// <summary>The map the raids run.</summary>
+    /// <summary>The map the raids run, with what they use of it (<see cref="OnboardingMap.Usable"/>).</summary>
     public MapData Map { get; }
 
     /// <summary>The item rules and facts.</summary>
@@ -130,6 +133,9 @@ public sealed class RaidGameData
 
     /// <summary>The quests raiders may be on, by id.</summary>
     public IReadOnlyDictionary<int, QuestDefinition> Quests { get; }
+
+    /// <summary>The Codex, whose texts raids unlock.</summary>
+    public Common.Game.Codex.CodexDefinition Codex { get; }
 
     /// <summary>The number goals of quests have for the map; null for a map the game starts no raids on.</summary>
     public long? QuestMap { get; }
@@ -225,6 +231,11 @@ public sealed class RaidGameData
     /// <param name="condition">The map condition, or null for a regular raid.</param>
     /// <returns>True when a Frigate comes to the map without them.</returns>
     public bool LacksFrigateDevices(RoundConfiguration? condition) => !Map.FrigatePoses.IsEmpty && condition is { Frigate.Devices: null };
+
+    /// <summary>Whether the panels and sealed doors aboard the Frigate of a raid under a map condition stay shut, because the game data is older than their weak points.</summary>
+    /// <param name="condition">The map condition, or null for a regular raid.</param>
+    /// <returns>True when a Frigate comes to the map without the weak points alone.</returns>
+    public bool LacksFrigateWeakPoints(RoundConfiguration? condition) => !Map.FrigatePoses.IsEmpty && condition is { Frigate.Devices.WeakPoints: null };
 
     /// <summary>Whether nobody can search the containers aboard the Frigate of a raid under a map condition, because the game data is older than them.</summary>
     /// <param name="condition">The map condition, or null for a regular raid.</param>

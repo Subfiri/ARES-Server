@@ -20,6 +20,9 @@ the values that differ in [`my-changes/`](my-changes.md), a folder of your own t
 | Trader tier unlocks | `unlock-items.json` | [Stash and traders](stash-and-traders.md#unlock-items) |
 | Workshop stations and their upgrades | `workshop.json` | [Workshop](workshop.md#stations) |
 | Building stations, crafting, blueprints and research | `workshop-offers.json`, `recipe-unlocks.json` | [Workshop](workshop.md#recipes) |
+| The Outpost: its rooms and furniture, and moving in | `outpost.json` | [Outpost](outpost.md) |
+| What the Outpost sells | `outpost-offers.json` | [Outpost](outpost.md#offers) |
+| Stencils and weapon skins | `skin-offers.json`, `recipe-unlocks.json` | [Workshop](workshop.md#weapon-skins) |
 | Weapon and item upgrades | `item-upgrades.json` | [Workshop](workshop.md#item-upgrades) |
 | Repairs | `item-repairs.json` | [Workshop](workshop.md#repairs) |
 | Crafting and repairs during a raid | `field-crafting.json` | [Workshop](workshop.md#crafting-in-a-raid) |
@@ -34,7 +37,13 @@ the values that differ in [`my-changes/`](my-changes.md), a folder of your own t
 | Experience and player levels | `experience.json` | [Players](players.md#experience) |
 | Skill points and the skill tree | `skill-tree.json` | [Players](players.md#skill-tree) |
 | Quests: their goals, rewards and order | `quests.json` | [Quests](quests.md) |
-| What quests and their goals are called, in each language | `quest-texts.json` | [Quests](quests.md#texts) |
+| Feats and weekly milestones, and when they change | `feats.json` | [Feats](feats.md) |
+| The Reward Passes and what their levels give | `reward-passes.json` | [Reward Passes](reward-passes.md) |
+| Projects: their steps, quests and rewards | `projects.json` | [Projects](projects.md) |
+| What projects and their steps are called, in each language | `project-texts.json` | [Projects](projects.md#texts) |
+| What quests, feats and their goals are called, in each language | `quest-texts.json` | [Quests](quests.md#texts) |
+| Codex entries and what unlocks them | `codex.json` | [Codex](codex.md) |
+| What the Codex says, in each language | `codex-texts.json` | [Codex](codex.md#texts) |
 | Starting cosmetics | `cosmetics-seed.json` | [Players](players.md#starting-cosmetics) |
 | The flare of a downed player | `downed-flare.json` | [Players](players.md#downed-flare) |
 | The objects players carry in their hands | `carrying.json` | [Players](players.md#carried-objects) |
@@ -113,7 +122,7 @@ Don't edit `content/` itself: the next update replaces it. If you keep a complet
 Host and Raid check every file and stop with exit code 2 when something is wrong. The error names the file and the
 problem; for one of your changes it names [your file](my-changes.md#when-host-refuses-to-start). The usual causes:
 
-- A file of `content/` is missing: all 69 must be there, the 21 in `arcs/` and the seven in `maps/` included.
+- A file of `content/` is missing: all 74 must be there, the 21 in `arcs/` and the seven in `maps/` included.
 - The folder holds a `.json` file that isn't a content file. Give backups another extension, such as `loot-rules.json.bak`.
 - The JSON is broken. Comments and trailing commas aren't allowed.
 - A field is misspelled, unknown or missing.

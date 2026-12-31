@@ -101,6 +101,9 @@ public sealed class QuestContentTests : IDisposable
         Refused("hidden and has rewards", TestQuests.HiddenQuest(1, [], goal) with { CompleteRewardPackage = TestQuests.Reward((5, 1)) });
         Refused("raids don't count its goal 10", TestQuests.HiddenQuest(1, [], TestQuests.Goal(10, QuestActionTypes.Obtain, 1, (QuestParameters.Item, "77"))));
         Refused("raids don't count its goal 10", TestQuests.HiddenQuest(1, [], goal with { NotCounted = true }));
+        Refused("all of hidden, autoAccept and autoComplete", quest with { AutoAccept = true, AutoComplete = true });
+        Refused("autoComplete, but raids don't count its goal 10", TestQuests.Quest(1, [], TestQuests.Goal(10, QuestActionTypes.Obtain, 1, (QuestParameters.Item, "77"))) with { AutoComplete = true });
+        Refused("a reward for optional goals", quest with { AutoComplete = true, OptionalsCompleteRewardPackage = TestQuests.Reward((5, 1)) });
         Refused("names goal 9", quest with { RootObjectiveGameAssetId = 9 });
         Refused("which no group holds", TestQuests.Quest(1, [], goal, TestQuests.Goal(11, QuestActionTypes.Ping)));
         Refused("another group holds too", TestQuests.Quest(1, [], TestQuests.Group(9, QuestObjectiveNodeKinds.AllOf, 10, 10), goal));
@@ -118,6 +121,18 @@ public sealed class QuestContentTests : IDisposable
         Refused("Deliver goal for item 77", TestQuests.Quest(1, [], TestQuests.Group(9, QuestObjectiveNodeKinds.AllOf, 10, 11),
             TestQuests.Goal(10, QuestActionTypes.Deliver, 1, (QuestParameters.Item, "77")), TestQuests.Goal(11, QuestActionTypes.Deliver, 2, (QuestParameters.Item, "77"))));
         Refused("random rewards", quest with { CompleteRewardPackage = new QuestRewardPackage([]) { RandomRewards = new QuestRandomRewards(1, [new UnknownRewardPool()]) } });
+    }
+
+    [Fact]
+    public void A_quest_players_see_can_complete_itself_with_a_reward_and_a_goal_raids_do_not_count()
+    {
+        QuestDescription quest = TestQuests.Quest(1, [], TestQuests.Goal(10, QuestActionTypes.Ping) with { NotCounted = true });
+
+        QuestDefinition loaded = Assert.Single(Load(quest with { AutoComplete = true, CompleteRewardPackage = TestQuests.Reward((5, 1)) }));
+
+        Assert.True(loaded.CompletesItself);
+        Assert.False(loaded.IsHidden);
+        Assert.False(Assert.Single(Load(quest)).CompletesItself);
     }
 
     [Theory]
@@ -169,7 +184,7 @@ public sealed class QuestContentTests : IDisposable
         // Nobody reads those of a hidden quest.
         QuestDefinition[] quests = [.. ShippedContent.Value.Quests.Where(quest => !quest.IsHidden)];
 
-        Assert.Equal(123, quests.Length);
+        Assert.Equal(138, quests.Length);
         Assert.All(quests, quest => Assert.NotEmpty(quest.Description.Description));
         // The client shows the description of a goal without a title, and writes no line of its own.
         Assert.All(quests.SelectMany(quest => quest.Description.QuestObjectiveNodes).Where(node => node.Action is not null), node => Assert.NotEmpty(node.Title + node.Description));
@@ -204,7 +219,9 @@ public sealed class QuestContentTests : IDisposable
     {
         IReadOnlyList<QuestDefinition> quests = ShippedContent.Value.Quests;
 
-        QuestDefinition start = Assert.Single(quests, quest => quest is { IsHidden: false } && !quest.Prerequisites.Any());
+        // Those that complete themselves belong to the Research Station, which offers every one from the start.
+        Assert.All(quests.Where(quest => quest is { CompletesItself: true, IsHidden: false }), quest => Assert.Empty(quest.Prerequisites));
+        QuestDefinition start = Assert.Single(quests, quest => !quest.CompletesItself && !quest.Prerequisites.Any());
         Assert.Equal("Picking Up The Pieces", start.Description.Title);
         int before = Assert.Single(quests.Single(quest => quest.Description.Title == "The First Nomads").Prerequisites);
         QuestDefinition visit = quests.Single(quest => quest.Id == before);

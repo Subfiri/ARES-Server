@@ -21,8 +21,8 @@ A player builds the other stations with the offers in `workshop-offers.json`. Ea
 The default `stationOrder` is the game's own: Workbench, Gunsmith, Gear Bench, Utility Station, Medical Lab, Refiner,
 Explosives Station.
 
-**Don't put the Research Station (`117037428`) in this room.** The game's workshop doesn't have it: its place is the Outpost,
-which ARES doesn't have yet. With it in the room, clicking Workshop breaks the main menu. Removing `stationOrder` can bring it
+**Don't put the Research Station (`117037428`) in this room.** The game's workshop doesn't have it: its place is the
+[Outpost](outpost.md). With it in the room, clicking Workshop breaks the main menu. Removing `stationOrder` can bring it
 back, because each station then stands where it was built. An account that already has one keeps it, but doesn't see it.
 
 The game's files also have a Recycle Station with three levels, but nothing builds it and it makes nothing, so ARES doesn't
@@ -56,6 +56,36 @@ that level brings.
 `recipe-unlocks.json` defines the invisible items a player gets by learning a recipe. An offer that asks for one in
 `requiredItems` stays locked until then. To give a recipe to everyone, move its unlock item to
 [`unlock-items.json`](stash-and-traders.md#unlock-items).
+
+## Weapon skins
+
+`skin-offers.json` has the same shape as `workshop-offers.json` and holds two groups:
+
+- `Stencils`: learning one. It takes the stencil and gives the skin's invisible unlock item from `recipe-unlocks.json`.
+- `Weapon skins`: putting one on a weapon. It asks for that unlock item, and the `cost` is what the player pays each time.
+
+Which skins a weapon can wear comes from the game itself, so a new skin can't be added here. A skin belongs to the weapon it was
+put on. It goes where the weapon goes, also to a raider who loots it. The game has no way to take a skin off, only to put on
+another.
+
+Adding `!enable_weapon_skins` to `client-feature-flags` in `ares-host.conf` turns weapon skins off in the game. What players
+have learned and put on stays saved.
+
+## Amplified research
+
+The Research Station (`117037428`) earns research points and spends them on amplified weapons.
+
+- Its first level sells research points for items: the offers whose reward is `1206014721`. Points are kept in the wallet.
+- Its last level (`-1861284649`) has 15 amplified researches. For each, the player accepts a [quest](quests.md) at the station.
+  Completed, it gives an unlock item that the research's offer has in `requiredItems`. The offer costs research points and
+  parts, and gives the research's own item.
+- [`item-upgrades.json`](#item-upgrades) asks for that item in the `requirements` of the weapons it is for.
+
+The unlock items of the researches are in `recipe-unlocks.json`. To let players skip the quests, move them to
+[`unlock-items.json`](stash-and-traders.md#unlock-items). Accounts from before the quests keep the ones they have.
+
+Officially, a player can only do a number of these quests at the same time. The game itself keeps to that limit, with 5 when
+the server names no other; ARES doesn't check it.
 
 ## Item upgrades
 
@@ -153,3 +183,15 @@ of the one the player has. With the technical name of one of Scrappy's levels, i
 
 `station <account>` lists the stations a player has. `station <account> set <technical-name>` builds a station or sets its
 level, like `inventory <account> add` does.
+
+`inventory <account> skins <name>` teaches a player a [weapon skin](#weapon-skins) without its stencil, and
+`inventory <account> stencils <name>` puts the stencil in the stash. Press Tab to go through the names, or write `all` for every
+one. Neither works while the player is in a raid.
+
+| Command | What it does |
+| --- | --- |
+| `research <account>` | Shows the player's research points, and how far each [amplified research](#amplified-research) is. |
+| `research <account> points <amount>` | Sets the player's research points. |
+| `research <account> complete <research>` | Completes an amplified research, named by its English title: its quest too. Takes no points and no parts. `complete all` completes every one. |
+
+The last two don't work while the player is in a raid. The player sees the change when they next return to the menu.

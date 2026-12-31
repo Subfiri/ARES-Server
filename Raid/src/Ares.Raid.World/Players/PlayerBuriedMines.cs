@@ -59,7 +59,7 @@ internal sealed class PlayerBuriedMines(ChannelRange channels) : ITimedFamily, I
 
     /// <inheritdoc />
     public bool Usable(IPlayerChannelsContext player, ulong target) =>
-        player.Phase == DeliveryPhase.Possessed && !_hold.Running && Find(player, target) is { Live: true } mine && _mines.Has(mine.Index);
+        player.Phase == DeliveryPhase.Possessed && !_hold.Running && Find(player, target) is { Live: true, Hold: null } mine && _mines.Has(mine.Index);
 
     /// <inheritdoc />
     public PromptReach? ReachOf(IPlayerChannelsContext player, ulong target) => Find(player, target) is { } mine
@@ -76,7 +76,7 @@ internal sealed class PlayerBuriedMines(ChannelRange channels) : ITimedFamily, I
     public bool NeedsFreeHands(IPlayerChannelsContext player, ulong target) => Knows(player, target);
 
     /// <inheritdoc />
-    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) => false;
+    public bool ShowsOthersUsing(IPlayerChannelsContext player, ulong target) => Find(player, target) is { } mine && _mines.Has(mine.Index);
 
     /// <inheritdoc />
     public bool HoldsFrames(IPlayerChannelsContext player) => _hold.Running;
@@ -96,21 +96,17 @@ internal sealed class PlayerBuriedMines(ChannelRange channels) : ITimedFamily, I
 
     BunkerInteraction IHeldDevices<int>.Interaction(IPlayerChannelsContext player, int device) => player.Raid.BuriedMines.Mine!.Disarm;
 
-    // Several players may disarm a mine at once; the first one done has it.
     bool IHeldDevices<int>.TryHold(IPlayerChannelsContext player, int device, double world)
     {
         (_done, _followed) = (player.Raid.BuriedMines.Mine!.Disarm.EndsAt(world), world);
-        return true;
+        return player.Raid.BuriedMines.Hold(device, player.Member.Id, world);
     }
 
-    bool IHeldDevices<int>.Holds(IPlayerChannelsContext player, int device) => player.Raid.BuriedMines.All[device].Live;
+    bool IHeldDevices<int>.Holds(IPlayerChannelsContext player, int device) => player.Raid.BuriedMines.All[device].Hold?.Player == player.Member.Id;
 
     bool IHeldDevices<int>.Lasted() => _followed >= _done;
 
-    void IHeldDevices<int>.LetGo(IPlayerChannelsContext player)
-    {
-        // Only this player knows of it.
-    }
+    void IHeldDevices<int>.LetGo(IPlayerChannelsContext player) => player.Raid.BuriedMines.Release(player.Member.Id);
 
     // Fails for a mine that is not live any more.
     bool IHeldDevices<int>.Ended(IPlayerChannelsContext player, int device, uint frame)
@@ -130,7 +126,7 @@ internal sealed class PlayerBuriedMines(ChannelRange channels) : ITimedFamily, I
             // A client keeps one it has.
             bool there = raid.BuriedMines.Present(mine.Index, world)
                 && (_mines.HasChannel(mine.Index) || ArcRoutes.Distance(mine.Location, player.RelevancePosition) <= StepOnMineClasses.NetCullDistance);
-            _mines.Service(sender, raid.BuriedMineBunches, mine.Index, there ? new BuriedMineView(mine.State) : null);
+            _mines.Service(sender, raid.BuriedMineBunches, mine.Index, there ? new BuriedMineView(mine.State, mine.Hold?.PressedAt) : null);
         }
     }
 

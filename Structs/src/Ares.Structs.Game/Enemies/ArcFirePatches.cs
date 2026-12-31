@@ -1,5 +1,6 @@
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Replication;
+using Ares.Structs.Game.World;
 
 namespace Ares.Structs.Game.Enemies;
 
@@ -13,9 +14,15 @@ public static class ArcFirePatches
     /// <summary>Class whose replication layout a patch uses.</summary>
     public const string ActorClass = ClassPaths.PhysicsSpreadEffectWorldItem;
 
+    private const string Blueprint = "BP_WItem_Shared_Fireball_IncendiarySpread";
+    private const string Package = $"/Game/Pioneer/Enemies/Shared/Capabilities/IncendiarySpread/{Blueprint}";
+
     /// <summary>Class default a patch spawns from.</summary>
-    public const string Archetype =
-        "/Game/Pioneer/Enemies/Shared/Capabilities/IncendiarySpread/BP_WItem_Shared_Fireball_IncendiarySpread.Default__BP_WItem_Shared_Fireball_IncendiarySpread_C";
+    public const string Archetype = $"{Package}.Default__{Blueprint}_C";
+
+    /// <summary>The patch as one of the kinds of fire on the ground.</summary>
+    public static GroundFireDefinition Kind { get; } =
+        new($"{Package}.{Blueprint}_C", MaxFlames, Seconds, FlameRadius, BurnInterval, MinThrowSpeed, MaxThrowSpeed, MinRollSpeed, GameNames.BurningEffects.Fire);
 
     /// <summary>The call that tells clients of a flame.</summary>
     public const string AddFlame = FunctionNames.MulticastAddFire;
@@ -30,13 +37,10 @@ public static class ArcFirePatches
     public const double Seconds = 5;
 
     /// <summary>Least distance between two flames of a patch, in centimetres.</summary>
-    public const double Spacing = 130;
+    public const double Spacing = GroundFires.Spacing;
 
     /// <summary>Radius within which a flame burns, in centimetres.</summary>
     public const double FlameRadius = 100;
-
-    /// <summary>How far above a flame the middle of what it burns is, in centimetres.</summary>
-    public const double FlameHeight = FlameRadius * 0.5;
 
     /// <summary>Time between two moments a patch sets whoever is in it on fire, in seconds.</summary>
     public const double BurnInterval = 0.5;

@@ -101,8 +101,8 @@ public sealed record ExtractionFan(double BrakeDelaySeconds, double StartSeconds
 /// <param name="Actor">Actor name in that level.</param>
 /// <param name="DataAsset">Package of the extraction data asset.</param>
 /// <param name="TitleKey">String-table key of the title.</param>
-/// <param name="DescriptionKey">String-table key of the description.</param>
-/// <param name="DialogueTag">Dialogue tag of the location.</param>
+/// <param name="DescriptionKey">String-table key of the description, or empty when the data asset has none.</param>
+/// <param name="DialogueTag">Dialogue tag of the location, or empty when the data asset has none.</param>
 /// <param name="Location">World location of the extraction point (its root component), in centimetres.</param>
 /// <param name="Rotation">World rotation of the extraction point, in degrees.</param>
 public readonly record struct ExtractionPointPlacement(

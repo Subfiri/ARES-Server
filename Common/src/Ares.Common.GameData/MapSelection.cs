@@ -4,7 +4,7 @@ namespace Ares.Common.GameData;
 /// <param name="Navigation">Whether to read the maps' navigation, which only a server that runs raids needs.</param>
 public sealed record MapSelection(bool Navigation = true)
 {
-    /// <summary>Every map, whole.</summary>
+    /// <summary>Every raid map, whole. The map of the onboarding raid is only loaded by its name (<see cref="Only"/>).</summary>
     public static MapSelection All { get; } = new();
 
     /// <summary>World name of the only map to load, or null for no such limit.</summary>

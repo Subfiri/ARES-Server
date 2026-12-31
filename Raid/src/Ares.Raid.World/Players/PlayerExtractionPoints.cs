@@ -219,7 +219,7 @@ internal sealed class PlayerExtractionPoints : ITimedFamily
             switch (state)
             {
                 case PointChannel.Closed when wanted:
-                    (state, keys) = (PointChannel.Exporting, [.. raid.Extraction.ExportBunches(point).Select(sender.Queue)]);
+                    (state, keys) = (PointChannel.Exporting, [.. raid.Extraction.ExportBunches(point, player.PlacedLevelNames).Select(sender.Queue)]);
                     break;
                 case PointChannel.Exporting:
                     (state, keys) = (PointChannel.Opening, [sender.Queue(raid.Extraction.OpenBunch(point, channel, sender.NextSequence(channel), value,

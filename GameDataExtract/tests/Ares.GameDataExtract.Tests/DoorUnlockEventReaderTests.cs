@@ -10,19 +10,29 @@ public sealed class DoorUnlockEventReaderTests
 {
     private const string Door = "/Game/Doors/BP_Gate";
     private const string Child = "/Game/Doors/BP_GateChild";
+    private const string BoundFunction = "BndEvt__BP_Gate";
+    private const string UnlockedForClients = "OnInteractionEndedSuccessfully_Client";
 
-    // Export indices of the Blueprint: its class, its event and its event graph.
+    // Export indices of the Blueprint: its class, its event or bound function, and its event graph.
     private const int EventExport = 1;
     private const int GraphExport = 2;
 
-    // Name-map indices: the package path and the exports' names come first.
-    private const int Open = 4;
-    private const int SetEnabled = 5;
-    private const int Exterior = 6;
-    private const int Interior = 7;
+    // Name-map indices: the package path and the names of the class, the event, the graph and the bindings come first.
+    private const int Event = 2;
+    private const int Open = 5;
+    private const int SetEnabled = 6;
+    private const int Exterior = 7;
+    private const int Interior = 8;
+    private const int UnlockButton = 9;
+    private const int Unlocked = 10;
+    private const int ClientUnlocked = 11;
 
     private static readonly PackageObjectIndex s_function = PackageObjectIndex.FromScriptPath("/Script/CoreUObject.Function");
     private static readonly PackageObjectIndex s_blueprint = PackageObjectIndex.FromScriptPath("/Script/Engine.BlueprintGeneratedClass");
+    private static readonly PackageObjectIndex s_bindings = PackageObjectIndex.FromScriptPath(ComponentDelegateBindings.ClassPath);
+    private static readonly PackageObjectIndex s_delay = PackageObjectIndex.FromScriptPath(DoorUnlockEvent.Delay);
+
+    private static FunctionBytes Pop => FunctionBytes.Of(ScriptToken.PopExecutionFlow);
 
     [Theory]
     [InlineData(true, true, true)]
@@ -33,11 +43,34 @@ public sealed class DoorUnlockEventReaderTests
         FunctionBytes[] body = [.. opens ? [CallOpen()] : (FunctionBytes[])[], TurnOff(Exterior), .. bothButtons ? [TurnOff(Interior)] : (FunctionBytes[])[]];
 
         Assert.Equal(forGood, OpensForGood(Door, body));
+        Assert.Equal(forGood, OpensForGood(Door, body, (UnlockButton, Unlocked)));
     }
 
     [Fact]
-    public void A_blueprint_does_what_the_one_it_derives_from_does() =>
-        Assert.True(OpensForGood(Child, [CallOpen(), TurnOff(Exterior), TurnOff(Interior)]));
+    public void A_blueprint_does_what_the_one_it_derives_from_does()
+    {
+        FunctionBytes[] body = [CallOpen(), TurnOff(Exterior), TurnOff(Interior)];
+
+        Assert.True(OpensForGood(Child, body));
+        Assert.True(OpensForGood(Child, body, (UnlockButton, Unlocked)));
+    }
+
+    /// <summary>The unlock button tells clients apart from the server, and the other buttons have the same events.</summary>
+    [Theory]
+    [InlineData(UnlockButton, ClientUnlocked)]
+    [InlineData(Exterior, Unlocked)]
+    public void Only_what_is_bound_to_the_unlocking_itself_counts(int button, int boundEvent) =>
+        Assert.False(OpensForGood(Door, [CallOpen(), TurnOff(Exterior), TurnOff(Interior)], (button, boundEvent)));
+
+    [Fact]
+    public void What_comes_after_a_wait_is_followed()
+    {
+        // The graph goes on past the end of the statements that start the wait.
+        int next = FunctionBytes.Of(ScriptToken.Nothing).InMemory + CallOpen().InMemory + Wait(0).InMemory + Pop.InMemory;
+
+        Assert.True(OpensForGood(Door, [CallOpen(), Wait(next), Pop, TurnOff(Exterior), TurnOff(Interior), Pop], (UnlockButton, Unlocked)));
+        Assert.False(OpensForGood(Door, [CallOpen(), Wait(next), Pop, TurnOff(Exterior), Pop, TurnOff(Interior)], (UnlockButton, Unlocked)));
+    }
 
     [Fact]
     public void A_button_that_is_turned_on_still_works() =>
@@ -69,8 +102,15 @@ public sealed class DoorUnlockEventReaderTests
         FunctionBytes.Of(ScriptToken.Context, FunctionBytes.Of(ScriptToken.InstanceVariable, FunctionBytes.Field(button)), FunctionBytes.Int32(0), FunctionBytes.Field(),
             FunctionBytes.Of(ScriptToken.VirtualFunction, FunctionBytes.Name(SetEnabled), FunctionBytes.Of(enabled), FunctionBytes.Of(ScriptToken.False), FunctionBytes.Of(ScriptToken.EndFunctionParameters)));
 
-    // Reads the Blueprint, or one that derives from it, whose event graph jumps back to the body from the place the event enters it at.
-    private static bool OpensForGood(string type, FunctionBytes[] body)
+    // Delay(this, 0.2, (next, …)), after which the graph goes on at next.
+    private static FunctionBytes Wait(int next) =>
+        FunctionBytes.Call(-1, FunctionBytes.Of(ScriptToken.Self), FunctionBytes.Float(0.2f),
+            FunctionBytes.Of(ScriptToken.StructConstant, FunctionBytes.Object(0), FunctionBytes.Int32(0),
+                FunctionBytes.Of(ScriptToken.SkipOffsetConstant, FunctionBytes.Int32(next)), FunctionBytes.Of(ScriptToken.Self), FunctionBytes.Of(ScriptToken.EndStructConstant)));
+
+    // Reads the Blueprint, or one that derives from it, whose event graph jumps back to the body from the place its event
+    // enters it at, or the function it binds to an event of one of its components.
+    private static bool OpensForGood(string type, FunctionBytes[] body, (int Component, int Event)? bound = null)
     {
         FunctionBytes first = FunctionBytes.Of(ScriptToken.Nothing);
         FunctionBytes[] end = FunctionBytes.End;
@@ -80,17 +120,30 @@ public sealed class DoorUnlockEventReaderTests
             FunctionBytes.Of(ScriptToken.IntConstant, FunctionBytes.Int32(entry)), FunctionBytes.Of(ScriptToken.EndFunctionParameters));
         FunctionBytes argument = FunctionBytes.Of(ScriptToken.LetValueOnPersistentFrame, FunctionBytes.Field(Open), FunctionBytes.Local(Open));
         PackageObjectIndex owner = PackageObjectIndex.FromExport(0);
+        string function = bound is null ? DoorUnlockEvent.LockStateChanged : BoundFunction;
         CookedPackage door = CookedPackage.Parse(SyntheticArchives.Package(Door,
             [
                 ("BP_Gate_C", PackageObjectIndex.Null, s_blueprint, 1, []),
-                (DoorUnlockEvent.LockStateChanged, owner, s_function, 0, FunctionBytes.Export([], [argument, call, .. end])),
+                (function, owner, s_function, 0, FunctionBytes.Export([], [argument, call, .. end])),
                 ("ExecuteUbergraph_BP_Gate", owner, s_function, 0, FunctionBytes.Export([], graph)),
+                ("ComponentDelegateBinding_0", owner, s_bindings, 0, Bindings(bound)),
             ],
-            extraNames: [DoorUnlockEvent.Open, DoorUnlockEvent.SetEnabled, .. DoorClasses.InteractionComponents]));
-        Assert.Equal(DoorUnlockEvent.LockStateChanged, door.Exports[EventExport].Name);
+            imports: [s_delay],
+            extraNames: [DoorUnlockEvent.Open, DoorUnlockEvent.SetEnabled, .. DoorClasses.InteractionComponents, DoorClasses.UnlockInteractionComponent, DoorUnlockEvent.Unlocked, UnlockedForClients]));
+        Assert.Equal(function, door.Exports[EventExport].Name);
         CookedPackage child = CookedPackage.Parse(SyntheticArchives.Package(Child, [("BP_GateChild_C", PackageObjectIndex.Null, s_blueprint, 2, [])],
             importedPackages: [Door], importedHashes: [1], supers: new Dictionary<int, PackageObjectIndex> { [0] = SyntheticLevels.Import(0) }));
         CookedPackage read = type == Door ? door : child;
-        return new DoorUnlockEventReader(new PackageCache(path => path == Door ? door : null, _ => null)).OpensForGood(new ExportRef(read, read.Exports[0]));
+        PackageCache packages = new(path => path == Door ? door : null, index => index == s_delay ? DoorUnlockEvent.Delay : null);
+        return new DoorUnlockEventReader(packages).OpensForGood(new ExportRef(read, read.Exports[0]));
+    }
+
+    // The list of what the Blueprint binds: nothing, or its function to an event of a component.
+    private static byte[] Bindings((int Component, int Event)? bound)
+    {
+        byte[] binding = bound is { } to
+            ? [.. PropertyBlocks.Header(0, 1, 2), .. PropertyBlocks.Name(to.Component), .. PropertyBlocks.Name(to.Event), .. PropertyBlocks.Name(Event)]
+            : [];
+        return [.. PropertyBlocks.Header(0), .. BitConverter.GetBytes(bound is null ? 0 : 1), .. binding, 0, 0, 0, 0];
     }
 }

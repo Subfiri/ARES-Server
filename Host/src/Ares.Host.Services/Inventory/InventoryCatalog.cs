@@ -2,9 +2,12 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Ares.Common.Game.Codex;
 using Ares.Common.Game.Content;
 using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Projects;
 using Ares.Common.Game.Quests;
+using Ares.Common.Game.RewardPasses;
 using Ares.Common.GameData;
 using Ares.Host.Services.Content;
 using Ares.Structs.Backend;
@@ -43,6 +46,8 @@ public sealed class InventoryCatalog
     private readonly IReadOnlyList<EnvoyWeek> _envoyWeeks;
     private readonly IReadOnlyList<ItemDescription> _servedItems;
     private readonly QuestTexts _questTexts;
+    private readonly ProjectTexts _projectTexts;
+    private readonly CodexTexts _codexTexts;
     private readonly LoadoutBranches _carried;
     private readonly int _walletCapacity;
     private readonly Lock _servedLock = new();
@@ -62,7 +67,7 @@ public sealed class InventoryCatalog
     /// players to an area the game does not have.
     /// </exception>
     public InventoryCatalog(GameDataSet data, AresContent content, StashUpgradePrices stashUpgrades, EnvoyRotation? envoyRotation = null,
-        long skillResetCoins = HostSettings.DefaultSkillResetCoins, ItemSkinCatalog? itemSkins = null)
+        long skillResetCoins = HostSettings.DefaultSkillResetCoins, LegacyItemSkinCatalog? itemSkins = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(content);
@@ -79,10 +84,11 @@ public sealed class InventoryCatalog
         _technicalNames = Items.AssetIds.ToDictionary(pair => pair.Value, pair => pair.Key);
         Workshop = content.Workshop;
         Scrappy = content.Scrappy;
+        Outpost = content.Outpost;
         IReadOnlyList<ItemDescription> structures = [.. Workshop.Definitions, .. Scrappy.Definitions];
         _stations = data.Items.All.Where(item => Workshop.IsStation(item.AssetId)).ToDictionary(item => item.TechnicalName, item => item.AssetId, StringComparer.Ordinal);
         _scrappyLevels = data.Items.All.Where(item => Scrappy.Levels.Contains(item.AssetId)).ToDictionary(item => item.TechnicalName, item => item.AssetId, StringComparer.Ordinal);
-        _currencies = [.. data.Menu.Currency.AssetIds.Keys, .. Workshop.Currencies];
+        _currencies = [.. data.Menu.Currency.AssetIds.Keys, .. Workshop.Currencies, .. content.Feats.Currencies, .. content.RewardPasses.Currencies];
         _walletCapacity = _currencies.Count;
         _carried = content.Loadout.Branches;
         // Branches of the standard frame without a carried place stay empty: the melee branch.
@@ -152,20 +158,28 @@ public sealed class InventoryCatalog
         }
 
         CosmeticRules = new CosmeticRules(data, content);
-        ItemSkins = itemSkins ?? ItemSkinCatalog.Empty;
+        ItemSkins = itemSkins ?? LegacyItemSkinCatalog.Empty;
         ItemSkinRules = new ItemSkinRules(ItemSkins);
         _cosmeticRewards = CosmeticRules.Grantable.ToDictionary(item => item.AssetId);
         _displayTags = data.Items.DisplayTags;
+        // Game data extracted before it held the item skins has no weapon to put one on, so nothing of them is offered.
+        IReadOnlyList<OfferDescription> skinOffers = Items.Skins.All.IsEmpty ? [] : content.SkinOffers;
         // What Scrappy finds, and what a raider crafts and salvages during a raid, are served as offers but never sold.
-        _permanentOfferIds = [.. content.TraderOffers.Concat(content.WorkshopOffers).Concat(Scrappy.Offers).Select(offer => offer.OfferId).Where(offer => !Scrappy.IsFind(offer))];
-        _permanentOffers = [.. content.TraderOffers, .. content.WorkshopOffers, .. Scrappy.Offers, .. content.FieldCrafting.Recipes, .. content.FieldCrafting.Salvages];
+        _permanentOfferIds =
+        [
+            .. content.TraderOffers.Concat(content.WorkshopOffers).Concat(content.OutpostOffers).Append(Outpost.MoveIn).Concat(skinOffers).Concat(Scrappy.Offers).Select(offer => offer.OfferId).Where(offer => !Scrappy.IsFind(offer)),
+        ];
+        _permanentOffers = [.. content.TraderOffers, .. content.WorkshopOffers, .. skinOffers, .. Scrappy.Offers, .. content.FieldCrafting.Recipes, .. content.FieldCrafting.Salvages, .. content.OutpostOffers, Outpost.MoveIn];
         _fieldRepairMultiplier = content.FieldCrafting.RepairMultiplier;
         _envoyWeeks = content.EnvoyWeeks;
         Skills = new SkillCatalog(content.SkillTree(data), data, skillResetCoins);
+        IReadOnlyDictionary<long, (long First, int Upgrades)> chains = UpgradeChains.Of(content.ItemUpgrades);
         _servedItems =
         [
             .. Items.All.Select(definition => definition with
             {
+                BaseGameAssetId = chains.TryGetValue(definition.GameAssetId, out (long First, int Upgrades) place) ? place.First : definition.BaseGameAssetId,
+                QualityLevel = chains.ContainsKey(definition.GameAssetId) ? place.Upgrades : definition.QualityLevel,
                 Upgrade = Upgrades(definition.GameAssetId) is [{ } next, ..] ? next : definition.Upgrade,
                 Upgrades = content.ItemUpgrades.ContainsKey(definition.GameAssetId) ? Upgrades(definition.GameAssetId) : null,
                 Repair = Repair(definition.GameAssetId),
@@ -174,7 +188,9 @@ public sealed class InventoryCatalog
             .. EmoteDescriptions.Of(data.Emotes),
             .. content.UnlockItems,
             .. content.RecipeUnlocks,
+            .. content.RewardPasses.Items,
             .. structures.Select(definition => definition.Upgrade is { } upgrade ? definition with { Upgrades = [upgrade] } : definition),
+            .. Outpost.Definitions,
             .. Skills.Descriptions,
         ];
         HashSet<long> existingItemIds = [.. _servedItems.Select(item => item.GameAssetId)];
@@ -185,11 +201,38 @@ public sealed class InventoryCatalog
         }
         UnlockItems = [.. content.UnlockItems.Select(item => item.GameAssetId)];
         RecipeUnlocks = [.. content.RecipeUnlocks.Select(item => item.GameAssetId)];
-        Levels = new LevelTracks(content.Experience.Levels, data.Experience.ItemAssetId, Skills.LevelReward);
+        Levels = new LevelTracks(content.Experience.Levels, data.Experience.ItemAssetId, Skills.LevelReward, Outpost);
         Quests = content.Quests;
         _questTexts = content.QuestTexts;
         QuestBook = new QuestBook(Quests);
-        foreach (QuestDescription quest in Quests.Select(quest => quest.Description))
+        Feats = content.Feats;
+        FeatBook = new FeatBook(Feats);
+        HashSet<long> emotes = [.. data.Emotes.All.Select(emote => emote.AssetId)];
+        RewardPasses = content.RewardPasses;
+        RewardPassUnlocks =
+        [
+            .. RewardPasses.Items.Select(item => item.GameAssetId)
+                .Union(RewardPasses.Passes.SelectMany(pass => pass.Entries).SelectMany(entry => entry.Rewards).Select(reward => reward.Item).Where(emotes.Contains)),
+        ];
+        RewardPassBook = new RewardPassBook(RewardPasses, AssetId);
+        Projects = content.Projects;
+        _projectTexts = content.ProjectTexts;
+        ProjectBook = new ProjectBook(Projects);
+        long[] projectRewards = [.. Projects.All.SelectMany(project => project.Rewards).SelectMany(package => package.RewardedItems ?? []).Select(reward => reward.GameAssetId)];
+        RewardedEmotes = [.. projectRewards.Where(emotes.Contains)];
+        IEnumerable<long> projectTargets = Projects.All.SelectMany(project => project.Goals).Where(goal => goal.GoalType == ProjectGoalTypes.ContributeItems).SelectMany(goal => goal.TargetIds);
+        if (projectRewards
+                .Where(asset => asset != Levels.ExperienceItemAssetId && !_cosmeticRewards.ContainsKey(asset) && !IsUnlock(asset) && !IsSkin(asset))
+                .Concat(projectTargets).Where(asset => !Holds(asset)).Cast<long?>().FirstOrDefault() is { } unheld)
+        {
+            throw new AresContentException($"{AresContent.ProjectsFile} gives or asks for item {unheld}, which players cannot hold.");
+        }
+
+        Codex = content.Codex;
+        _codexTexts = content.CodexTexts;
+        CodexBook = new CodexBook(Codex);
+        Researches = AmplifiedResearch.Of(Quests, content.WorkshopOffers);
+        foreach (QuestDescription quest in AllQuests.Select(quest => quest.Description))
         {
             IEnumerable<long> given = new[] { quest.AcceptRewardPackage, quest.CompleteRewardPackage, quest.OptionalsCompleteRewardPackage }
                 .SelectMany(package => package?.RewardedItems ?? []).Select(reward => reward.GameAssetId)
@@ -199,18 +242,25 @@ public sealed class InventoryCatalog
                 .Select(parameter => long.Parse(parameter.Value, CultureInfo.InvariantCulture));
             if (given.Concat(wanted).Where(asset => !Holds(asset)).Cast<long?>().FirstOrDefault() is { } unknown)
             {
-                throw new AresContentException($"Quest {quest.GameAssetId} ({quest.Title}) of {AresContent.QuestsFile} gives or asks for item {unknown}, which players cannot hold.");
+                throw new AresContentException($"Quest {quest.GameAssetId} ({quest.Title}) of {AresContent.QuestsFile}, {AresContent.FeatsFile} or {AresContent.ProjectsFile} gives or asks for item {unknown}, which players cannot hold.");
             }
         }
 
-        CheckAreas(Quests, data.QuestTargets);
+        CheckAreas([.. AllQuests], data.QuestTargets);
+        if (RewardPasses.Passes.SelectMany(pass => pass.Entries).FirstOrDefault(entry =>
+                entry.Rewards.SelectMany(reward => reward.All).Any(reward => !Holds(reward.Item) && !_cosmeticRewards.ContainsKey(reward.Item) && !IsUnlock(reward.Item))) is { } ungivable)
+        {
+            throw new AresContentException($"Entry {ungivable.EntryId} of {AresContent.RewardPassesFile} gives an item players cannot hold.");
+        }
 
-        IReadOnlyList<ItemDescription> descriptions = BackendContent.GameData([], [], _servedItems, Levels, Skills.Tree.Table).ItemDescriptions.ItemDescriptions;
+        IReadOnlyList<ItemDescription> descriptions = BackendContent.GameData([], [], _servedItems, Levels, Skills.Tree.Table, Codex.Table, RewardPassBook.Table, ProjectTable).ItemDescriptions.ItemDescriptions;
         ILookup<long, ItemDescription> byAsset = descriptions.ToLookup(item => item.GameAssetId);
         foreach ((IEnumerable<long> assets, string file) in new[]
                  {
                      (UnlockItems, AresContent.UnlockItemsFile), (RecipeUnlocks, AresContent.RecipeUnlocksFile),
+                     (RewardPasses.Items.Select(item => item.GameAssetId), AresContent.RewardPassesFile),
                      (Workshop.Definitions.Select(definition => definition.GameAssetId), AresContent.WorkshopFile), (Scrappy.Levels, AresContent.ScrappyFile),
+                     (Outpost.Definitions.Select(definition => definition.GameAssetId), AresContent.OutpostFile),
                  })
         {
             if (assets.Any(asset => byAsset[asset].Count() != 1))
@@ -238,6 +288,8 @@ public sealed class InventoryCatalog
         HashSet<long> fieldRequirements = [.. Skills.Descriptions.Select(item => item.GameAssetId).Concat(RecipeUnlocks)];
         foreach ((OfferDescription offer, string file) in content.TraderOffers.Select(offer => (offer, AresContent.TraderOffersFile))
                      .Concat(content.WorkshopOffers.Select(offer => (offer, AresContent.WorkshopOffersFile)))
+                     .Concat(content.OutpostOffers.Select(offer => (offer, AresContent.OutpostOffersFile)))
+                     .Concat(skinOffers.Select(offer => (offer, AresContent.SkinOffersFile)))
                      .Concat(Scrappy.Offers.Select(offer => (offer, AresContent.ScrappyFile)))
                      .Concat(content.FieldCrafting.Recipes.Select(offer => (offer, AresContent.FieldCraftingFile)))
                      .Concat(content.FieldCrafting.Salvages.Select(offer => (offer, AresContent.FieldSalvageFile)))
@@ -251,9 +303,11 @@ public sealed class InventoryCatalog
                 throw new AresContentException($"Offer {offer.OfferId} of {file} requires an item that is not served.");
             }
 
-            if (offer.Cost is ItemAmountsOfferCost cost && cost.ItemAmounts.Any(price => !Holds(price.GameAssetId))
+            if (offer.Cost is ItemAmountsOfferCost cost && cost.ItemAmounts.Any(price => !Holds(price.GameAssetId) && (!GivesPiece(offer) || !IsUnlock(price.GameAssetId)))
                 || offer.RewardPackage.RewardedItems.Any(reward => !Holds(reward.GameAssetId) && !_cosmeticRewards.ContainsKey(reward.GameAssetId)
-                    && !Workshop.IsStation(reward.GameAssetId) && !IsUnlock(reward.GameAssetId)))
+                    && !Workshop.IsStation(reward.GameAssetId) && !IsUnlock(reward.GameAssetId)
+                    && (file != AresContent.OutpostOffersFile || !Outpost.IsPiece(reward.GameAssetId) && reward.GameAssetId != Outpost.RoomCounterAssetId)
+                    && (file != AresContent.SkinOffersFile || SkinOf(offer) != reward.GameAssetId)))
             {
                 throw new AresContentException($"Offer {offer.OfferId} ({offer.Title}) of {file} costs or gives an item players cannot hold.");
             }
@@ -265,6 +319,8 @@ public sealed class InventoryCatalog
 
             _offers.Add(offer.OfferId, offer);
         }
+
+        _offers.Add(Outpost.MoveIn.OfferId, Outpost.MoveIn);
 
         if (Scrappy.Offers.FirstOrDefault(offer => offer.RewardPackage.RewardedItems.Select(reward => reward.GameAssetId).Concat(Scrappy.Extras(offer.OfferId)).Any(asset => !Holds(asset)))
             is { } unstorable)
@@ -300,13 +356,59 @@ public sealed class InventoryCatalog
     /// <summary>Which of the quests a player has, and how far they are.</summary>
     internal QuestBook QuestBook { get; }
 
+    /// <summary>The feats and the milestones, and when they change.</summary>
+    public FeatContent Feats { get; }
+
+    /// <summary>Which feats a player has, and how far they are.</summary>
+    internal FeatBook FeatBook { get; }
+
+    /// <summary>The Reward Passes.</summary>
+    public RewardPassContent RewardPasses { get; }
+
+    /// <summary>What a player has of the Reward Passes.</summary>
+    internal RewardPassBook RewardPassBook { get; }
+
+    /// <summary>The projects.</summary>
+    public ProjectContent Projects { get; }
+
+    /// <summary>Which projects a player began, and how far they are.</summary>
+    internal ProjectBook ProjectBook { get; }
+
+    /// <summary>The English title of a project.</summary>
+    internal string ProjectTitle(ProjectDefinition project) => _projectTexts.Title(project.Id);
+
+    private ProjectTable ProjectTable => new(Projects.Enabled ? [.. Projects.All.Select(project => project.Description)] : []);
+
+    // Asset ids of the emotes projects give, which are owned like an unlock item.
+    private HashSet<long> RewardedEmotes { get; }
+
+    // Everything the game takes for a quest.
+    private IEnumerable<QuestDefinition> AllQuests => Quests.Concat(Feats.All).Concat(Projects.Quests);
+
+    /// <summary>The Codex.</summary>
+    public CodexDefinition Codex { get; }
+
+    /// <summary>Which texts of the Codex a player has unlocked.</summary>
+    internal CodexBook CodexBook { get; }
+
+    /// <summary>The words Host's definitions use, in the language of a client: those of the quests, the Codex and the projects.</summary>
+    /// <param name="language">The language, such as <c>pt-BR</c>.</param>
+    public LocalizationResponse Localization(string? language) => new(
+    [
+        .. QuestLocalization(language).Entries,
+        .. _codexTexts.Of(language).Select(text => new LocalizationEntry(LocalizationNamespaces.Codex, text.Key, text.English, text.Text)),
+        .. _projectTexts.Of(language).Select(text => new LocalizationEntry(LocalizationNamespaces.Projects, text.Key, text.English, text.Text)),
+    ]);
+    /// <summary>The amplified researches of the Research Station, in the order it offers them.</summary>
+    public IReadOnlyList<AmplifiedResearch> Researches { get; }
+
     /// <summary>
-    /// The words of the quests in the language of a client, in English where there are none in it. The definitions carry the
+    /// The words of the quests, feats and quests of projects in the language of a client, in English where there are none in it. The definitions carry the
     /// English text, so it is both the key and the original of each entry.
     /// </summary>
     /// <param name="language">The language, such as <c>pt-BR</c>.</param>
     public LocalizationResponse QuestLocalization(string? language) => new(
-        [.. _questTexts.Translations(Quests, language).Select(text => new LocalizationEntry(LocalizationNamespaces.Quest, text.Key, text.Key, text.Value))]);
+        [.. _questTexts.Translations(AllQuests, language).Select(text => new LocalizationEntry(LocalizationNamespaces.Quest, text.Key, text.Key, text.Value))]);
 
     /// <summary>The skill points a player with <paramref name="experience"/> in total has earned, spent or not.</summary>
     internal int SkillPointsEarned(long experience) => Skills.Tree.PointsEarned(Levels.PlayerLevel(experience).Level, experience);
@@ -315,7 +417,7 @@ public sealed class InventoryCatalog
     /// The definition tables Host serves at <paramref name="now"/>: every supported item and stash tier with its upgrades and
     /// repair, every cosmetic item, the unlock items and recipe unlocks, the workshop structure, the trader and workshop
     /// offers, the Nomadic Envoys' offers of the current week and the next (<see cref="EnvoyOffers"/>), the level groups
-    /// with their tracking items, and the skill tree with its skills.
+    /// with their tracking items, the skill tree with its skills, and the Codex.
     /// </summary>
     public GameDataResponse GameData(DateTimeOffset now) => Served(now).Data;
 
@@ -406,8 +508,17 @@ public sealed class InventoryCatalog
     /// </summary>
     internal IReadOnlyList<long> RecipeUnlocks { get; }
 
+    /// <summary>Asset ids of what the Reward Passes give that is owned like an unlock item: their own items and emotes.</summary>
+    private HashSet<long> RewardPassUnlocks { get; }
+
     /// <summary>The workshop structure and its stations.</summary>
     internal WorkshopContent Workshop { get; }
+
+    /// <summary>The Outpost.</summary>
+    internal OutpostContent Outpost { get; }
+
+    /// <summary>Whether <paramref name="offer"/> gives a room or furniture of the Outpost.</summary>
+    internal bool GivesPiece(OfferDescription offer) => offer.RewardPackage.RewardedItems.Any(reward => Outpost.IsPiece(reward.GameAssetId));
 
     /// <summary>Scrappy: his levels, what he gathers and what he eats.</summary>
     internal ScrappyContent Scrappy { get; }
@@ -449,7 +560,7 @@ public sealed class InventoryCatalog
     internal CosmeticRules CosmeticRules { get; }
 
     /// <summary>Weapon/item skin catalog (skins, slots, recipes, unlocks).</summary>
-    public ItemSkinCatalog ItemSkins { get; }
+    public LegacyItemSkinCatalog ItemSkins { get; }
 
     /// <summary>Weapon/item skin validation and lookup rules.</summary>
     public ItemSkinRules ItemSkinRules { get; }
@@ -478,8 +589,12 @@ public sealed class InventoryCatalog
     /// <summary>Whether the item is a currency, owned in the wallet rather than in a container.</summary>
     internal bool IsCurrency(string name) => _currencies.Contains(name);
 
-    /// <summary>Whether <paramref name="assetId"/> is an unlock item or a recipe unlock, owned once and in no container.</summary>
-    internal bool IsUnlock(long assetId) => UnlockItems.Contains(assetId) || RecipeUnlocks.Contains(assetId) || ItemSkins.Unlocks.Any(u => u.AssetId == assetId);
+    /// <summary>Whether <paramref name="assetId"/> is an unlock item, a recipe unlock, one of a Reward Pass, an emote a project gives, or a skin unlock, owned once and in no container.</summary>
+    internal bool IsUnlock(long assetId) =>
+        UnlockItems.Contains(assetId) || RecipeUnlocks.Contains(assetId) || RewardPassUnlocks.Contains(assetId) || RewardedEmotes.Contains(assetId) || ItemSkins.Unlocks.Any(u => u.AssetId == assetId);
+
+    /// <summary>Whether <paramref name="assetId"/> is the skin of a weapon, which only comes on one.</summary>
+    internal bool IsSkin(long assetId) => Items.Skins.Find(assetId)?.AssetId == assetId;
 
     internal long FrameAssetId(PlayerLoadoutState loadout) => Items.FrameAssetId(loadout.Augment is { } augment ? AssetId(augment.Type) : null);
 
@@ -522,7 +637,7 @@ public sealed class InventoryCatalog
             }
 
             containers++;
-            slots += ByAsset[assetId].SlotConfig is StructuralItemSlots modSlots ? modSlots.SlotAssetIds.Count : 0;
+            slots += Items.ModSlots(assetId).Count;
         }
 
         return ItemContainerState.Fit(containers, slots);
@@ -558,6 +673,14 @@ public sealed class InventoryCatalog
         Offer(offerId) is not { } offer ? null
         : _permanentOfferIds.Contains(offerId) ? offer
         : EnvoyOffers(DateTimeOffset.FromUnixTimeSeconds(now)).FirstOrDefault(dated => dated.OfferId == offerId && OnSale(dated, now));
+
+    /// <summary>The item skins a player can learn from a stencil, in the order of the game data; none without skins in it.</summary>
+    public IReadOnlyList<ItemSkin> LearnableSkins =>
+        [.. Items.Skins.All.Where(skin => skin.RecipeAssetId is { } stencil && ByAsset.ContainsKey(stencil) && skin.UnlockAssetId is { } unlock && RecipeUnlocks.Contains(unlock))];
+
+    /// <summary>The item skin <paramref name="offer"/> puts on an item, its only reward; null for any other offer.</summary>
+    internal long? SkinOf(OfferDescription offer) =>
+        offer.RewardPackage.RewardedItems is [{ Amount: 1 } reward] && Items.Skins.Find(reward.GameAssetId) is { } skin ? skin.AssetId : null;
 
     /// <summary>The cosmetic part or skin an offer reward of <paramref name="assetId"/> grants, or null when the reward is an item.</summary>
     internal CosmeticItem? CosmeticReward(long assetId) => _cosmeticRewards.GetValueOrDefault(assetId);
@@ -619,7 +742,7 @@ public sealed class InventoryCatalog
                 return current;
             }
 
-            GameDataResponse data = BackendContent.GameData([.. Quests.Select(quest => quest.Description)], [.. _permanentOffers, .. EnvoyOffers(now)], _servedItems, Levels, Skills.Tree.Table);
+            GameDataResponse data = BackendContent.GameData([.. AllQuests.Select(quest => quest.Description)], [.. _permanentOffers, .. EnvoyOffers(now)], _servedItems, Levels, Skills.Tree.Table, Codex.Table, RewardPassBook.Table, ProjectTable);
             ServedTables served = new(window, data,
                 "ares-host-" + Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(data, BackendJson.Options))));
             _served = served;

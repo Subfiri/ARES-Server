@@ -4,9 +4,13 @@ using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Movement;
+using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.Physics;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.Tests.World;
 
@@ -62,6 +66,64 @@ public sealed class InvulnerableTests
 
         player.Invulnerable = false;
         Assert.Equal((true, true, true, push), Affect(player, 12, push));
+    }
+
+    /// <summary>A client works out the wind itself while its frames name the map condition, so the simulation follows once the client has the frame.</summary>
+    [Theory]
+    [InlineData("WindStorm", PawnBlackboard.WindStormMapCondition)]
+    [InlineData("Frigate", PawnBlackboard.FrigateMapCondition)]
+    public void No_wind_moves_a_player_until_it_ends(string condition, ulong told)
+    {
+        ScriptedPlayer session = new(gameData: RealMaps.Game(GameNames.Maps.Dam), condition: Round(condition));
+        session.Possess(after: 600);
+        session.Sent.Clear();
+        (uint frame, double at) = (30, 700.0);
+        Dictionary<int, PendulumSlot> state = session.SpawnState;
+        Run(20);
+        int frames = session.Channels.BlackboardFrames;
+        Assert.Equal((told, true), (MapCondition(), Blows()));
+
+        session.Member.Invulnerable = true;
+        session.HoldAcknowledgements = true;
+        Run(3);
+        Assert.Equal((frames + 1, 0UL, true), (session.Channels.BlackboardFrames, MapCondition(), Blows()));
+        session.HoldAcknowledgements = false;
+        Run(5);
+        Assert.Equal((frames + 1, 0UL, false), (session.Channels.BlackboardFrames, MapCondition(), Blows()));
+
+        session.Member.Invulnerable = false;
+        Run(5);
+        Assert.Equal((frames + 2, told, true), (session.Channels.BlackboardFrames, MapCondition(), Blows()));
+        return;
+
+        static RoundConfiguration Round(string name)
+        {
+            RoundConfiguration round = TestGameData.Data.MapConditions[name];
+            return round.Frigate is { } frigate ? round with { Frigate = frigate with { Winds = [] } } : round;
+        }
+
+        void Run(int steps)
+        {
+            for (int step = 0; step < steps; step++)
+            {
+                int before = session.Channels.BlackboardFrames;
+                session.Sent.Clear();
+                session.Input(frame, frame + 3, position: session.Member.Spawn.Location);
+                session.Service(at);
+                state = session.Channels.BlackboardFrames > before ? session.PawnFrame(state) : state;
+                (frame, at) = (frame + 3, at + 0.1);
+            }
+        }
+
+        // What the newest frame tells the client.
+        ulong MapCondition()
+        {
+            PendulumSlot shown = state[PawnBlackboard.ActionStateSlot];
+            return PendulumCodec.Integer(PendulumRegistry.Descriptors[shown.DescriptorId!.Value].Fields[PawnBlackboard.ActionMapConditionField], shown.Value);
+        }
+
+        // Whether the simulation has the character in a wind, however weak it is.
+        bool Blows() => session.Member.Motion!.Motion.Character is { Wind: not null } or { ShipWind: not null };
     }
 
     [Fact]

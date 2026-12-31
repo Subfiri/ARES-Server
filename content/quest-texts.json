@@ -1248,6 +1248,301 @@
         "413380862": {"title": "Search for the Nomad recording at Almatera Station", "description": "Search for the Nomad recording at Almatera Station"},
         "440629432": {"title": "Search for the Nomad recording at the Dispatch Tower", "description": "Search for the Nomad recording at the Dispatch Tower"}
       }
+    },
+    "719538477": {
+      "title": "Action Economy",
+      "description": "The Hairpin wastes very little motion between shots. That sort of efficiency gets more interesting once a scope is involved.",
+      "goals": {
+        "979711813": {"title": "Deal {0} damage with a Hairpin", "description": "Deal {0} damage with a Hairpin"},
+        "721816809": {"title": "Deal {0} damage with a Hairpin", "description": "Deal {0} damage with a Hairpin"}
+      }
+    },
+    "535895416": {
+      "title": "Beam Resonance Tech",
+      "description": "The Equalizer is at its best when the beam stays exactly where the target would rather not have it. Maybe we can work with that.",
+      "goals": {
+        "600327202": {"title": "Deal {0} damage to Vaporizers with an Equalizer in one round", "description": "Deal {0} damage to Vaporizers with an Equalizer in one round"},
+        "514323988": {"title": "Deal {0} damage to Vaporizers with an Equalizer in one round", "description": "Deal {0} damage to Vaporizers with an Equalizer in one round"}
+      }
+    },
+    "800313646": {
+      "title": "Burst Assembly Recovery",
+      "description": "Shredders manage rapid volleys with little downtime. Careful dismantling with a Raider Tool might preserve the firing assembly long enough to figure out how.",
+      "goals": {
+        "756651479": {"title": "Burst Assembly Recovery", "description": "Burst Assembly Recovery"},
+        "678214281": {"title": "Destroy {0} Shredders with a Raider Tool", "description": "Destroy {0} Shredders with a Raider Tool"}
+      }
+    },
+    "436091514": {
+      "title": "Compact Combustion Charges",
+      "description": "Most explosives end with the detonation. Blaze Grenades have the good sense to keep causing trouble afterward. There may be something worth borrowing in that.",
+      "goals": {
+        "132724150": {"title": "Deal {0} damage with Blaze Grenades"},
+        "354062823": {"title": "Deal {0} damage with Blaze Grenades", "description": "Deal {0} damage with Blaze Grenades"}
+      }
+    },
+    "689514526": {
+      "title": "Embedded Blast Engineering",
+      "description": "Armor does a good job against bullets. Small explosions are less respectful of the arrangement. Combining the two might be worth exploring.",
+      "goals": {
+        "783888272": {"title": "Break ARC's armor plating {0} times using Light Impact Grenades", "description": "Break ARC's armor plating {0} times using Light Impact Grenades"},
+        "542516208": {"title": "Deal {0} Damage to Fireflies using Light Impact Grenades", "description": "Deal {0} Damage to Fireflies using Light Impact Grenades"},
+        "550036869": {"title": "Deal {0} Damage to Hornets using Light Impact Grenades", "description": "Deal {0} Damage to Hornets using Light Impact Grenades"},
+        "184554227": {"title": "Deal {0} Damage to Fireballs using Light Impact Grenades", "description": "Deal {0} Damage to Fireballs using Light Impact Grenades"},
+        "296415957": {"title": "Deal {0} Damage to Surveyors using Light Impact Grenades", "description": "Deal {0} Damage to Surveyors using Light Impact Grenades"}
+      }
+    },
+    "438994396": {
+      "title": "Extended Burst Cycles",
+      "description": "A burst has a beginning, a middle, and an end. The middle could probably use more bullets. Let's investigate.",
+      "goals": {
+        "662550687": {"title": "Deal {0} damage with a Burst Burletta or Charged Burst Aphelion", "description": "Deal {0} damage with a Burst Burletta or Charged Burst Aphelion"},
+        "527327788": {"title": "Deal {0} damage with a Burst Burletta or Charged Burst Aphelion", "description": "Deal {0} damage with a Burst Burletta or Charged Burst Aphelion"}
+      }
+    },
+    "156503065": {
+      "title": "High-Voltage Exposure",
+      "description": "Some ARC machines appear capable of absorbing energy before putting it back to use. The same principle might be worth testing on something a little less insulated.",
+      "goals": {
+        "748779371": {"title": "High-Voltage Exposure", "description": "High-Voltage Exposure"},
+        "302356188": {"title": "Destroy {0} ARC Turbines", "description": "Destroy {0} ARC Turbines"}
+      }
+    },
+    "915133299": {
+      "title": "Magazine Geometry 101",
+      "description": "A standard magazine does its job, but it can only hold so much. Getting familiar with a drum-fed design could reveal how that extra room is put to use, and where the same idea might fit elsewhere.",
+      "goals": {
+        "528725554": {"title": "Magazine Geometry 101", "description": "Magazine Geometry 101"},
+        "926344026": {"title": "Destroy {0} Bastions with a Rattler", "description": "Destroy {0} Bastions with a Rattler"},
+        "225054651": {"title": "Deal {0} damage to a Bastion with a Rattler", "description": "Deal {0} damage to a Bastion with a Rattler"}
+      }
+    },
+    "178594494": {
+      "title": "Shield Stress Testing",
+      "description": "Sustained damage could reveal exactly what makes a shield give out, and how to make that happen faster. For science, naturally.",
+      "goals": {
+        "234958277": {"title": "Shield Stress Testing", "description": "Shield Stress Testing"},
+        "180674205": {"title": "Deal {0} damage to encountered Raiders", "description": "Deal {0} damage to encountered Raiders"}
+      }
+    },
+    "994952001": {
+      "title": "Solid-Core Casting Tech",
+      "description": "Shotgun engagements against drones offer a useful test of stopping power. Concentrating the full charge into a single projectile could produce far more decisive results.",
+      "goals": {
+        "691123321": {"title": "Destroy {0} Flying ARC using shotguns", "description": "Destroy {0} Flying ARC using shotguns"},
+        "562087690": {"title": "Destroy {0} Flying ARC using shotguns", "description": "Destroy {0} Flying ARC using shotguns"}
+      }
+    },
+    "121882227": {
+      "title": "Sprint Shooting",
+      "description": "Fast movement is useful right up until a weapon needs to come into play. A weapon that keeps up with the pace would be useful.",
+      "goals": {
+        "462802640": {"title": "Visit {0} locations on Pendola Pass", "description": "Visit {0} locations on Pendola Pass"},
+        "420819656": {"title": "Visit the Electrical Substation", "description": "Visit the Electrical Substation"},
+        "883078418": {"title": "Visit the Truck Stop", "description": "Visit the Truck Stop"},
+        "106429215": {"title": "Visit the Old Town", "description": "Visit the Old Town"},
+        "879782326": {"title": "Visit the Almatera Station", "description": "Visit the Almatera Station"},
+        "700378022": {"title": "Visit the Researcher Lodgings", "description": "Visit the Researcher Lodgings"},
+        "849724867": {"title": "Visit the Deep-Space Telescope", "description": "Visit the Deep-Space Telescope"},
+        "116698100": {"title": "Visit the Commissary Supermarket", "description": "Visit the Commissary Supermarket"}
+      }
+    },
+    "690671917": {
+      "title": "Targeted Component Trial",
+      "description": "Even the toughest machines have their weak spots. Consistent strikes against vulnerable components could reveal a way to develop rounds that hit them where it hurts most. Metaphorically speaking.",
+      "goals": {
+        "609877973": {"title": "Targeted Component Trial", "description": "Targeted Component Trial"},
+        "511895883": {"title": "Destroy {0} thrusters on flying ARC enemies", "description": "Destroy {0} thrusters on flying ARC enemies"}
+      }
+    },
+    "229271627": {
+      "title": "Thermite-Tipped Rounds",
+      "description": "Impact damage is useful. Setting the problem on fire afterward feels like a reasonable improvement.",
+      "goals": {
+        "241514841": {"title": "Destroy {0} Fireballs with Explosive Mines", "description": "Destroy {0} Fireballs with Explosive Mines"},
+        "287283287": {"title": "Destroy {0} Fireballs with Explosive Mines"}
+      }
+    },
+    "186625142": {
+      "title": "Top Mounted Optics Retrofittings",
+      "description": "Elevated firing positions provide clear sightlines. Osprey field data under those conditions could support development of improved magnification.",
+      "goals": {
+        "932740928": {"title": "On Blue Gate, head to Pilgrim's Peak", "description": "On Blue Gate, head to Pilgrim's Peak"},
+        "270291433": {"title": "Deal {0} Damage to ARC enemies using the Osprey", "description": "Deal {0} Damage to ARC enemies using the Osprey"},
+        "677680021": {"title": "On Blue Gate, head to Pilgrim's Peak", "description": "On Blue Gate, head to Pilgrim's Peak"}
+      }
+    },
+    "512319151": {
+      "title": "Trigger Reset Systems",
+      "description": "Fast-moving threats leave little margin for hesitation. Close encounters with Skulkers could reveal ways to improve paced combat effectiveness.",
+      "goals": {
+        "266952707": {"title": "Destroy {0} Skulkers with a Raider Tool", "description": "Destroy {0} Skulkers with a Raider Tool"},
+        "434778155": {"title": "Destroy {0} Skulkers with a Raider Tool", "description": "Destroy {0} Skulkers with a Raider Tool"}
+      }
+    },
+    "134475051": {
+      "title": "Damage dealt using Light Ammo Weapons"
+    },
+    "214045323": {
+      "title": "Damage dealt to Flying ARC"
+    },
+    "404803322": {
+      "title": "Returned safely to Speranza"
+    },
+    "423314253": {
+      "title": "Damage dealt using Heavy Ammo weapons"
+    },
+    "514414616": {
+      "title": "Damage dealt to Wasps"
+    },
+    "548741951": {
+      "title": "Flying ARC destroyed"
+    },
+    "585481988": {
+      "title": "Damage dealt using Medium Ammo Weapons"
+    },
+    "673595622": {
+      "title": "Damage dealt to ARC enemies"
+    },
+    "687282873": {
+      "title": "ARC machines destroyed"
+    },
+    "706126182": {
+      "title": "Unopened containers searched"
+    },
+    "836005866": {
+      "title": "Ground ARC destroyed"
+    },
+    "889789000": {
+      "title": "Damage dealt to Ground ARC"
+    },
+    "910650791": {
+      "title": "Wasps destroyed"
+    },
+    "130311121": {
+      "title": "Damage dealt to Flying ARC"
+    },
+    "228013753": {
+      "title": "Unopened containers searched"
+    },
+    "263343661": {
+      "title": "Damage dealt to Ground ARC"
+    },
+    "275303650": {
+      "title": "Returned safely to Speranza"
+    },
+    "454563226": {
+      "title": "Ground ARC destroyed"
+    },
+    "507211838": {
+      "title": "Damage dealt using Light Ammo Weapons"
+    },
+    "624910346": {
+      "title": "ARC machines destroyed"
+    },
+    "781629168": {
+      "title": "Damage dealt using Medium Ammo Weapons"
+    },
+    "787146537": {
+      "title": "Lockers searched"
+    },
+    "869465499": {
+      "title": "Flying ARC destroyed"
+    },
+    "883343469": {
+      "title": "Damage dealt to ARC enemies"
+    },
+    "944118504": {
+      "title": "Damage dealt to Hornets"
+    },
+    "998102360": {
+      "title": "Damage dealt using Heavy Ammo weapons"
+    },
+    "121317373": {
+      "title": "Damage dealt to Rocketeers"
+    },
+    "215191236": {
+      "title": "Rocketeers destroyed"
+    },
+    "354096271": {
+      "title": "Leapers destroyed"
+    },
+    "405396006": {
+      "title": "Damage dealt to Shredders"
+    },
+    "527011308": {
+      "title": "Multiple ARC destroyed with one Wolfpack"
+    },
+    "621141089": {
+      "title": "Vaporizers destroyed"
+    },
+    "845565317": {
+      "title": "Damage dealt to ARC using Hullcracker"
+    },
+    "849510744": {
+      "title": "Bastions destroyed"
+    },
+    "894441269": {
+      "title": "Melee damage dealt to ARC"
+    },
+    "945884303": {
+      "title": "Bombardiers destroyed"
+    },
+    "806390138": {
+      "title": "Milestone 1"
+    },
+    "955906488": {
+      "title": "Milestone 1"
+    },
+    "174909036": {
+      "title": "Milestone 1"
+    },
+    "160439747": {
+      "title": "Party Like Ferrovia",
+      "description": "Celebrate Flickering Flames like the Ferrovians do. Time for a snowball fight.",
+      "goals": {
+        "493656975": {"title": "Throw snowballs at {0} other Raiders or ARC."}
+      }
+    },
+    "679920890": {
+      "title": "A Favor For Vaulto",
+      "description": "Vaulto favors those who help others return to Toledo safely. Return with Raiders outside your squad to earn some goodwill.",
+      "goals": {
+        "510595675": {"title": "Return safely with Raiders outside of your squad {0} times."}
+      }
+    },
+    "820484356": {
+      "title": "Decisive Action",
+      "description": "Murteta has been losing many Raiders to the fierce blizzards on Pendola Pass. They want you to help weaken the Queen.",
+      "goals": {
+        "134010810": {"title": "Deal Damage to the Queen on Pendola Pass", "description": "Deal Damage to the Queen on Pendola Pass"}
+      }
+    },
+    "856795931": {
+      "title": "Study old Outposts",
+      "description": "To build Outposts that last, it is wise to draw inspiration from what few structures are still standing. Photograph surviving structures.",
+      "goals": {
+        "591046550": {"title": "Study old Outposts", "description": "To build Outposts that last, it is wise to draw inspiration from what few structures are still standing. Photograph surviving structures."},
+        "249183902": {"title": "Take a photo of any farmland house around the Ruined Homestead"}
+      }
+    },
+    "942776424": {
+      "title": "Clear The Way",
+      "description": "Clear the way for Raiders to head to dinner.",
+      "goals": {
+        "132837347": {"title": "Clear the way for Raiders to head to dinner."},
+        "414947478": {"title": "Heal {0} unique Raiders outside of your squad"},
+        "770458584": {"title": "Deal {0} damage to fire-wielding ARC (Vaporizer, Firefly, Fireball)"}
+      }
+    },
+    "995122859": {
+      "title": "Distract and destroy ARC enemies",
+      "description": "Safety first Raiders! Distract and damage ARC machines to allow for the construction efforts to take place undisturbed",
+      "goals": {
+        "735192627": {"title": "Distract and destroy ARC enemies", "description": "Safeguard the construction site"},
+        "425771247": {"title": "Deal damage to flying ARC enemies"},
+        "355090320": {"title": "Deal damage to Bullies"}
+      }
     }
   },
   "de": {
@@ -2494,6 +2789,245 @@
         "413380862": {"title": "Suche in der Almatera-Station nach der Aufnahme der Nomaden.", "description": "Suche in der Almatera-Station nach der Aufnahme der Nomaden."},
         "440629432": {"title": "Suche im Einsatzturm nach der Aufnahme der Nomaden.", "description": "Suche im Einsatzturm nach der Aufnahme der Nomaden."}
       }
+    },
+    "719538477": {
+      "title": "Aktionseffizienz",
+      "description": "Die Hairpin verschwendet zwischen den Schüssen kaum Bewegung. Diese Art von Effizienz wird erst richtig interessant, wenn ein Zielfernrohr ins Spiel kommt.",
+      "goals": {
+        "979711813": {"title": "Verursache {0} Schaden mit einer Hairpin.", "description": "Verursache {0} Schaden mit einer Hairpin."},
+        "721816809": {"title": "Verursache {0} Schaden mit einer Hairpin.", "description": "Verursache {0} Schaden mit einer Hairpin."}
+      }
+    },
+    "535895416": {
+      "title": "Strahlenresonanz-Technik",
+      "description": "Der Equalizer ist am effektivsten, wenn der Strahl genau dort bleibt, wo das Ziel ihn lieber nicht hätte. Vielleicht können wir damit arbeiten.",
+      "goals": {
+        "600327202": {"title": "Füge Verdampfern {0} Schaden mit einem Equalizer in einer Runde zu.", "description": "Füge Verdampfern {0} Schaden mit einem Equalizer in einer Runde zu."},
+        "514323988": {"title": "Füge Verdampfern {0} Schaden mit einem Equalizer in einer Runde zu.", "description": "Füge Verdampfern {0} Schaden mit einem Equalizer in einer Runde zu."}
+      }
+    },
+    "800313646": {
+      "title": "Wiederherstellung der Schnellfeuer-Baugruppe",
+      "description": "Schredder bewältigen schnelle Salven mit nur geringen Ausfallzeiten. Durch vorsichtiges Zerlegen mit einem Raider-Tool lässt sich die Zündvorrichtung vielleicht lange genug intakt halten, um herauszufinden, wie das funktioniert.",
+      "goals": {
+        "756651479": {"title": "Wiederherstellung der Schnellfeuer-Baugruppe", "description": "Wiederherstellung der Schnellfeuer-Baugruppe"},
+        "678214281": {"title": "Zerstöre {0} Schredder mit einem Raider-Tool.", "description": "Zerstöre {0} Schredder mit einem Raider-Tool."}
+      }
+    },
+    "436091514": {
+      "title": "Kompakte Verbrennungsladungen",
+      "description": "Bei den meisten Sprengstoffen ist es mit der Detonation vorbei. Flammengranaten sind so clever, dass sie auch danach noch für Ärger sorgen. Da lässt sich vielleicht was ablernen.",
+      "goals": {
+        "132724150": {"title": "Verursache {0} Schaden mit Flammengranaten."},
+        "354062823": {"title": "Verursache {0} Schaden mit Flammengranaten.", "description": "Verursache {0} Schaden mit Flammengranaten."}
+      }
+    },
+    "689514526": {
+      "title": "Eingebettete Sprengtechnik",
+      "description": "Rüstung schützt gut vor Kugeln. Bei kleinen Explosionen sieht das schon anders aus. Es könnte sich lohnen, beides mal zu kombinieren.",
+      "goals": {
+        "783888272": {"title": "Zerstöre ARC-Panzerung {0}-mal mit leichten Aufschlaggranaten.", "description": "Zerstöre ARC-Panzerung {0}-mal mit leichten Aufschlaggranaten."},
+        "542516208": {"title": "Füge Glühwürmchen {0} Schaden mit leichten Aufschlaggranaten zu.", "description": "Füge Glühwürmchen {0} Schaden mit leichten Aufschlaggranaten zu."},
+        "550036869": {"title": "Füge Hornissen {0} Schaden mit leichten Aufschlaggranaten zu.", "description": "Füge Hornissen {0} Schaden mit leichten Aufschlaggranaten zu."},
+        "184554227": {"title": "Füge Feuerbällen {0} Schaden mit leichten Aufschlaggranaten zu.", "description": "Füge Feuerbällen {0} Schaden mit leichten Aufschlaggranaten zu."},
+        "296415957": {"title": "Füge Beobachtern {0} Schaden mit leichten Aufschlaggranaten zu.", "description": "Füge Beobachtern {0} Schaden mit leichten Aufschlaggranaten zu."}
+      }
+    },
+    "438994396": {
+      "title": "Verlängerte Schnellfeuer-Zyklen",
+      "description": "Eine Salve hat einen Anfang, einen Mittelteil und ein Ende. Im Mittelteil könnten wahrscheinlich noch ein paar Kugeln fehlen. Schauen wir mal nach.",
+      "goals": {
+        "662550687": {"title": "Verursache mit einer Schnellfeuer-Burletta oder einem geladenen Schnellfeuer-Aphelion {0} Schaden.", "description": "Verursache mit einer Schnellfeuer-Burletta oder einem geladenen Schnellfeuer-Aphelion {0} Schaden."},
+        "527327788": {"title": "Verursache mit einer Schnellfeuer-Burletta oder einem geladenen Schnellfeuer-Aphelion {0} Schaden.", "description": "Verursache mit einer Schnellfeuer-Burletta oder einem geladenen Schnellfeuer-Aphelion {0} Schaden."}
+      }
+    },
+    "156503065": {
+      "title": "Kontakt mit Hochspannung",
+      "description": "Manche ARC-Maschinen scheinen in der Lage zu sein, Energie zu absorbieren, bevor sie sie wieder nutzen. Es könnte sich lohnen, dasselbe Prinzip mal an etwas zu testen, das etwas weniger isoliert ist.",
+      "goals": {
+        "748779371": {"title": "Kontakt mit Hochspannung", "description": "Kontakt mit Hochspannung"},
+        "302356188": {"title": "Zerstöre {0} ARC-Turbinen.", "description": "Zerstöre {0} ARC-Turbinen."}
+      }
+    },
+    "915133299": {
+      "title": "Magazin-Geometrie 101",
+      "description": "Ein Standardmagazin erfüllt zwar seinen Zweck, hat aber nur eine begrenzte Kapazität. Wenn man sich mit einer Trommelkonstruktion vertraut macht, könnte man erkennen, wie dieser zusätzliche Platz genutzt wird und wo sich dieses Konzept noch anderswo anwenden lässt.",
+      "goals": {
+        "528725554": {"title": "Magazin-Geometrie 101", "description": "Magazin-Geometrie 101"},
+        "926344026": {"title": "Zerstöre {0} Bastionen mit einem Rattler.", "description": "Zerstöre {0} Bastionen mit einem Rattler."},
+        "225054651": {"title": "Füge einer Bastion {0} Schaden mit einem Rattler zu.", "description": "Füge einer Bastion {0} Schaden mit einem Rattler zu."}
+      }
+    },
+    "178594494": {
+      "title": "Belastungstest für Schilde",
+      "description": "Anhaltende Schäden könnten genau aufzeigen, was dazu führt, dass ein Schild versagt – und wie man das schneller herbeiführen kann. Natürlich nur zu wissenschaftlichen Zwecken.",
+      "goals": {
+        "234958277": {"title": "Belastungstest für Schilde", "description": "Belastungstest für Schilde"},
+        "180674205": {"title": "Füge Raidern, denen du begegnest, {0} Schaden zu.", "description": "Füge Raidern, denen du begegnest, {0} Schaden zu."}
+      }
+    },
+    "994952001": {
+      "title": "Hartkern-Gusstechnik",
+      "description": "Schusswechsel mit Schrotflinten gegen Drohnen sind ein guter Test für die Stoppwirkung. Würde man die gesamte Ladung auf ein einziges Projektil konzentrieren, könnte das weitaus entscheidendere Ergebnisse liefern.",
+      "goals": {
+        "691123321": {"title": "Zerstöre {0} fliegende ARC mit Schrotflinten.", "description": "Zerstöre {0} fliegende ARC mit Schrotflinten."},
+        "562087690": {"title": "Zerstöre {0} fliegende ARC mit Schrotflinten.", "description": "Zerstöre {0} fliegende ARC mit Schrotflinten."}
+      }
+    },
+    "121882227": {
+      "title": "Schnellschießen",
+      "description": "Schnelles Bewegen ist nützlich – bis zu dem Punkt, an dem eine Waffe zum Einsatz kommen muss. Eine Waffe, die mit dem Tempo mithalten kann, wäre da hilfreich.",
+      "goals": {
+        "462802640": {"title": "Besuche {0} Standorte am Pendola-Pass.", "description": "Besuche {0} Standorte am Pendola-Pass."},
+        "420819656": {"title": "Besuche das Umspannwerk.", "description": "Besuche das Umspannwerk."},
+        "883078418": {"title": "Besuche die Raststätte.", "description": "Besuche die Raststätte."},
+        "106429215": {"title": "Besuche die Altstadt.", "description": "Besuche die Altstadt."},
+        "879782326": {"title": "Besuche die Almatera-Station.", "description": "Besuche die Almatera-Station."},
+        "700378022": {"title": "Besuche die Forscherunterkünfte.", "description": "Besuche die Forscherunterkünfte."},
+        "849724867": {"title": "Besuche das Weltraumteleskop.", "description": "Besuche das Weltraumteleskop."},
+        "116698100": {"title": "Besuche den Militärsupermarkt.", "description": "Besuche den Militärsupermarkt."}
+      }
+    },
+    "690671917": {
+      "title": "Gezielte Komponentenstudie",
+      "description": "Selbst die robustesten Maschinen haben ihre Schwachstellen. Wiederholte Schläge gegen anfällige Bauteile könnten einen Weg aufzeigen, wie man Geschosse entwickelt, die sie dort treffen, wo es am meisten wehtut. Im übertragenen Sinne.",
+      "goals": {
+        "609877973": {"title": "Gezielte Komponentenstudie", "description": "Gezielte Komponentenstudie"},
+        "511895883": {"title": "Zerstöre {0} Schubdüsen von fliegenden ARC-Gegnern.", "description": "Zerstöre {0} Schubdüsen von fliegenden ARC-Gegnern."}
+      }
+    },
+    "229271627": {
+      "title": "Geschosse mit Thermitspitze",
+      "description": "Aufprallschaden ist nützlich. Das Problem anschließend in Brand zu setzen, scheint eine sinnvolle Verbesserung zu sein.",
+      "goals": {
+        "241514841": {"title": "Zerstöre {0} Feuerbälle mit Sprengminen.", "description": "Zerstöre {0} Feuerbälle mit Sprengminen."},
+        "287283287": {"title": "Zerstöre {0} Feuerbälle mit Sprengminen."}
+      }
+    },
+    "186625142": {
+      "title": "Nachrüstung mit oben montierten Optiken",
+      "description": "Erhöhte Schussstellungen sorgen für freie Sicht. Felddaten des Osprey unter diesen Bedingungen könnten die Entwicklung einer verbesserten Vergrößerung unterstützen.",
+      "goals": {
+        "932740928": {"title": "Gehe in Blaues Tor zum Pilgergipfel.", "description": "Gehe in Blaues Tor zum Pilgergipfel."},
+        "270291433": {"title": "Füge ARC-Gegnern {0} Schaden mit einem Osprey zu.", "description": "Füge ARC-Gegnern {0} Schaden mit einem Osprey zu."},
+        "677680021": {"title": "Gehe in Blaues Tor zum Pilgergipfel.", "description": "Gehe in Blaues Tor zum Pilgergipfel."}
+      }
+    },
+    "512319151": {
+      "title": "Auslöser-Rücksetzsysteme",
+      "description": "Schnell auftretende Bedrohungen lassen kaum Raum zum Zögern. Nahkämpfe mit Skulkern könnten Wege aufzeigen, wie man die Effektivität im temporeichen Kampf verbessern kann.",
+      "goals": {
+        "266952707": {"title": "Zerstöre {0} Skulker mit einem Raider-Tool.", "description": "Zerstöre {0} Skulker mit einem Raider-Tool."},
+        "434778155": {"title": "Zerstöre {0} Skulker mit einem Raider-Tool.", "description": "Zerstöre {0} Skulker mit einem Raider-Tool."}
+      }
+    },
+    "134475051": {
+      "title": "Mit Waffen mit leichter Munition Schaden zugefügt"
+    },
+    "214045323": {
+      "title": "Fliegenden ARC Schaden zugefügt"
+    },
+    "404803322": {
+      "title": "Wohlbehalten nach Speranza zurückgekehrt"
+    },
+    "423314253": {
+      "title": "Mit Waffen mit schwerer Munition Schaden zugefügt"
+    },
+    "514414616": {
+      "title": "Wespen Schaden zugefügt"
+    },
+    "548741951": {
+      "title": "Fliegende ARC zerstört"
+    },
+    "585481988": {
+      "title": "Mit Waffen mit mittlerer Munition Schaden zugefügt"
+    },
+    "673595622": {
+      "title": "ARC-Gegnern Schaden zugefügt"
+    },
+    "687282873": {
+      "title": "ARC-Maschinen zerstört"
+    },
+    "706126182": {
+      "title": "Ungeöffnete Container durchsucht"
+    },
+    "836005866": {
+      "title": "Boden-ARC zerstört"
+    },
+    "889789000": {
+      "title": "Boden-ARC Schaden zugefügt"
+    },
+    "910650791": {
+      "title": "Wespen zerstört"
+    },
+    "130311121": {
+      "title": "Fliegenden ARC Schaden zugefügt"
+    },
+    "228013753": {
+      "title": "Ungeöffnete Container durchsucht"
+    },
+    "263343661": {
+      "title": "Boden-ARC Schaden zugefügt"
+    },
+    "275303650": {
+      "title": "Wohlbehalten nach Speranza zurückgekehrt"
+    },
+    "454563226": {
+      "title": "Boden-ARC zerstört"
+    },
+    "507211838": {
+      "title": "Mit Waffen mit leichter Munition Schaden zugefügt"
+    },
+    "624910346": {
+      "title": "ARC-Maschinen zerstört"
+    },
+    "781629168": {
+      "title": "Mit Waffen mit mittlerer Munition Schaden zugefügt"
+    },
+    "787146537": {
+      "title": "Schließfächer durchsucht"
+    },
+    "869465499": {
+      "title": "Fliegende ARC zerstört"
+    },
+    "883343469": {
+      "title": "ARC-Gegnern Schaden zugefügt"
+    },
+    "944118504": {
+      "title": "Hornissen Schaden zugefügt"
+    },
+    "998102360": {
+      "title": "Mit Waffen mit schwerer Munition Schaden zugefügt"
+    },
+    "121317373": {
+      "title": "Raketenkanonieren Schaden zugefügt"
+    },
+    "215191236": {
+      "title": "Raketenkanoniere zerstört"
+    },
+    "354096271": {
+      "title": "Springer zerstört"
+    },
+    "405396006": {
+      "title": "Schreddern Schaden zugefügt"
+    },
+    "527011308": {
+      "title": "Mehrere ARC-Gegner mit einer Wolfpack zerstört."
+    },
+    "621141089": {
+      "title": "Verdampfer zerstört"
+    },
+    "845565317": {
+      "title": "Schaden an ARC-Gegnern mit einem Hüllenbrecher zugefügt"
+    },
+    "849510744": {
+      "title": "Bastionen zerstört"
+    },
+    "894441269": {
+      "title": "Nahkampfschaden an ARC-Gegnern zugefügt"
+    },
+    "945884303": {
+      "title": "Kanoniere zerstört"
     }
   },
   "es": {
@@ -3740,6 +4274,245 @@
         "413380862": {"title": "Busca la grabación de un nómada en la estación Almatera", "description": "Busca la grabación de un nómada en la estación Almatera"},
         "440629432": {"title": "Busca la grabación de un nómada en la torre de mando", "description": "Busca la grabación de un nómada en la torre de mando"}
       }
+    },
+    "719538477": {
+      "title": "Eficiencia del cerrojo",
+      "description": "La Horquilla aprovecha al máximo cada movimiento entre un disparo y otro. Esa eficiencia resulta todavía más interesante al añadirle una mira.",
+      "goals": {
+        "979711813": {"title": "Inflige {0} de daño con una Horquilla", "description": "Inflige {0} de daño con una Horquilla"},
+        "721816809": {"title": "Inflige {0} de daño con una Horquilla", "description": "Inflige {0} de daño con una Horquilla"}
+      }
+    },
+    "535895416": {
+      "title": "Tecnología de resonancia del haz",
+      "description": "El Ecualizador es más efectivo cuando el haz permanece un tiempo allí donde el objetivo no lo quiere. Quizá podamos investigar eso.",
+      "goals": {
+        "600327202": {"title": "Inflige {0} de daño a atomizadores con un Ecualizador en una ronda", "description": "Inflige {0} de daño a atomizadores con un Ecualizador en una ronda"},
+        "514323988": {"title": "Inflige {0} de daño a atomizadores con un Ecualizador en una ronda", "description": "Inflige {0} de daño a atomizadores con un Ecualizador en una ronda"}
+      }
+    },
+    "800313646": {
+      "title": "Recuperación de mecanismo de disparo",
+      "description": "Los trituradores lanzan andanadas rápidas con un tiempo de recuperación muy corto. Si desmontamos su mecanismo de disparo con una herramienta de Raider, podríamos preservarlo lo suficiente como para averiguar cómo funciona.",
+      "goals": {
+        "756651479": {"title": "Recuperación de mecanismo de disparo", "description": "Recuperación de mecanismo de disparo"},
+        "678214281": {"title": "Destruye {0} trituradores con una herramienta de Raider", "description": "Destruye {0} trituradores con una herramienta de Raider"}
+      }
+    },
+    "436091514": {
+      "title": "Cargas de combustión compactas",
+      "description": "La mayoría de explosivos detonan y ahí termina la cosa. Las granadas incendiarias tienen la decencia de seguir incordiando después de la explosión. Quizá podamos aplicar eso en otros ámbitos.",
+      "goals": {
+        "132724150": {"title": "Inflige {0} de daño con granadas incendiarias"},
+        "354062823": {"title": "Inflige {0} de daño con granadas incendiarias", "description": "Inflige {0} de daño con granadas incendiarias"}
+      }
+    },
+    "689514526": {
+      "title": "Tecnología de explosión integrada",
+      "description": "El blindaje ofrece una buena protección contra las balas. Las explosiones pequeñas no opinan lo mismo. Sería interesante investigar una forma de combinar ambas cosas.",
+      "goals": {
+        "783888272": {"title": "Rompe el blindaje de las ARC {0} veces con granadas de impacto ligeras", "description": "Rompe el blindaje de las ARC {0} veces con granadas de impacto ligeras"},
+        "542516208": {"title": "Inflige {0} de daño a luciérnagas con granadas de impacto ligeras", "description": "Inflige {0} de daño a luciérnagas con granadas de impacto ligeras"},
+        "550036869": {"title": "Inflige {0} de daño a avispones con granadas de impacto ligeras", "description": "Inflige {0} de daño a avispones con granadas de impacto ligeras"},
+        "184554227": {"title": "Inflige {0} de daño a esferígneos con granadas de impacto ligeras", "description": "Inflige {0} de daño a esferígneos con granadas de impacto ligeras"},
+        "296415957": {"title": "Inflige {0} de daño a vigilantes con granadas de impacto ligeras", "description": "Inflige {0} de daño a vigilantes con granadas de impacto ligeras"}
+      }
+    },
+    "438994396": {
+      "title": "Ciclos de ráfaga extendidos",
+      "description": "Una ráfaga tiene un principio, un nudo y un desenlace. No vendría mal añadirle más balas al nudo. Investiguemos.",
+      "goals": {
+        "662550687": {"title": "Inflige {0} de daño con una Burletta a ráfagas o un Afelio de ráfaga cargada", "description": "Inflige {0} de daño con una Burletta a ráfagas o un Afelio de ráfaga cargada"},
+        "527327788": {"title": "Inflige {0} de daño con una Burletta a ráfagas o un Afelio de ráfaga cargada", "description": "Inflige {0} de daño con una Burletta a ráfagas o un Afelio de ráfaga cargada"}
+      }
+    },
+    "156503065": {
+      "title": "Exposición al alto voltaje",
+      "description": "Algunas máquinas ARC parecen ser capaces de absorber energía y reaprovecharla. Sería interesante probar este mismo mecanismo con algo que tenga menos aislamiento.",
+      "goals": {
+        "748779371": {"title": "Exposición al alto voltaje", "description": "Exposición al alto voltaje"},
+        "302356188": {"title": "Destruye {0} turbinas ARC", "description": "Destruye {0} turbinas ARC"}
+      }
+    },
+    "915133299": {
+      "title": "Principios básicos de la geometría del cargador",
+      "description": "Los cargadores estándar cumplen su función, pero tienen una capacidad limitada. Familiarízate con un diseño de alimentación por tambor para averiguar cómo aprovechar esa capacidad adicional y cómo aplicar esa misma idea a otros conceptos.",
+      "goals": {
+        "528725554": {"title": "Principios básicos de la geometría del cargador", "description": "Principios básicos de la geometría del cargador"},
+        "926344026": {"title": "Destruye {0} bastiones con un Crótalo", "description": "Destruye {0} bastiones con un Crótalo"},
+        "225054651": {"title": "Inflige {0} de daño a un bastión con un Crótalo", "description": "Inflige {0} de daño a un bastión con un Crótalo"}
+      }
+    },
+    "178594494": {
+      "title": "Pruebas de resistencia de los escudos",
+      "description": "Infligir daño de forma prolongada podría ayudarnos a descubrir qué es lo que hace que un escudo se rompa, y cómo hacerlo más rápido. En nombre de la ciencia, claro está.",
+      "goals": {
+        "234958277": {"title": "Pruebas de resistencia de los escudos", "description": "Pruebas de resistencia de los escudos"},
+        "180674205": {"title": "Inflige {0} de daño a Raiders que te hayas encontrado", "description": "Inflige {0} de daño a Raiders que te hayas encontrado"}
+      }
+    },
+    "994952001": {
+      "title": "Tecnología de fundición del núcleo sólido",
+      "description": "Los enfrentamientos con escopeta contra los drones nos brindan una oportunidad de oro para probar la fuerza vulnerante. Concentrar toda la carga en un único proyectil podría dar unos resultados más concluyentes.",
+      "goals": {
+        "691123321": {"title": "Destruye {0} ARC voladoras con escopetas", "description": "Destruye {0} ARC voladoras con escopetas"},
+        "562087690": {"title": "Destruye {0} ARC voladoras con escopetas", "description": "Destruye {0} ARC voladoras con escopetas"}
+      }
+    },
+    "121882227": {
+      "title": "Disparar esprintando",
+      "description": "Moverse rápidamente resulta muy útil hasta que debes empuñar el arma. Un arma que permita mantener ese ritmo sería tremendamente práctica.",
+      "goals": {
+        "462802640": {"title": "Visita {0} ubicaciones en el Paso Pendola", "description": "Visita {0} ubicaciones en el Paso Pendola"},
+        "420819656": {"title": "Visita la subestación eléctrica", "description": "Visita la subestación eléctrica"},
+        "883078418": {"title": "Visita el área de servicio", "description": "Visita el área de servicio"},
+        "106429215": {"title": "Visita el casco antiguo", "description": "Visita el casco antiguo"},
+        "879782326": {"title": "Visita la estación Almatera", "description": "Visita la estación Almatera"},
+        "700378022": {"title": "Visita los alojamientos de los investigadores", "description": "Visita los alojamientos de los investigadores"},
+        "849724867": {"title": "Visita el telescopio de espacio profundo", "description": "Visita el telescopio de espacio profundo"},
+        "116698100": {"title": "Visita el economato", "description": "Visita el economato"}
+      }
+    },
+    "690671917": {
+      "title": "Prueba de componente específico",
+      "description": "Hasta las máquinas más duras de roer tienen puntos débiles. Atacar repetidamente a los componentes vulnerables podría ayudarnos a desarrollar munición que les dé donde más les duele, en sentido figurado.",
+      "goals": {
+        "609877973": {"title": "Prueba de componente específico", "description": "Prueba de componente específico"},
+        "511895883": {"title": "Destruye {0} propulsores de enemigos ARC voladores", "description": "Destruye {0} propulsores de enemigos ARC voladores"}
+      }
+    },
+    "229271627": {
+      "title": "Munición de termita",
+      "description": "El daño de impacto es útil, pero prenderle fuego al problema después del impacto es una mejora sustancial.",
+      "goals": {
+        "241514841": {"title": "Destruye {0} esferígneos con minas explosivas", "description": "Destruye {0} esferígneos con minas explosivas"},
+        "287283287": {"title": "Destruye {0} esferígneos con minas explosivas"}
+      }
+    },
+    "186625142": {
+      "title": "Mejora con mira montada en la parte superior",
+      "description": "Las posiciones elevadas proporcionan líneas visuales despejadas. Recabar datos del Halieto bajo esas condiciones nos ayudará a desarrollar miras con más aumento.",
+      "goals": {
+        "932740928": {"title": "En la Puerta azul, ve a la cima del peregrino", "description": "En la Puerta azul, ve a la cima del peregrino"},
+        "270291433": {"title": "Inflige {0} de daño a enemigos ARC con el Halieto", "description": "Inflige {0} de daño a enemigos ARC con el Halieto"},
+        "677680021": {"title": "En la Puerta azul, ve a la cima del peregrino", "description": "En la Puerta azul, ve a la cima del peregrino"}
+      }
+    },
+    "512319151": {
+      "title": "Sistemas de recuperación del gatillo",
+      "description": "Las amenazas ágiles ofrecen muy poco margen de indecisión. Puede que los enfrentamientos a corta distancia contra los merodeadores nos ayuden a encontrar formas de mejorar la eficacia en combates acelerados.",
+      "goals": {
+        "266952707": {"title": "Destruye {0} merodeadores con una herramienta de Raider", "description": "Destruye {0} merodeadores con una herramienta de Raider"},
+        "434778155": {"title": "Destruye {0} merodeadores con una herramienta de Raider", "description": "Destruye {0} merodeadores con una herramienta de Raider"}
+      }
+    },
+    "134475051": {
+      "title": "Daño infligido con armas de munición ligera"
+    },
+    "214045323": {
+      "title": "Daño infligido a ARC voladoras"
+    },
+    "404803322": {
+      "title": "Regresa a salvo a Speranza"
+    },
+    "423314253": {
+      "title": "Daño infligido con armas de munición pesada"
+    },
+    "514414616": {
+      "title": "Daño infligido a las avispas"
+    },
+    "548741951": {
+      "title": "ARC voladoras destruidas"
+    },
+    "585481988": {
+      "title": "Daño infligido con armas de munición mediana"
+    },
+    "673595622": {
+      "title": "Daño infligido a enemigos ARC"
+    },
+    "687282873": {
+      "title": "Máquinas ARC destruidas"
+    },
+    "706126182": {
+      "title": "Contenedores sin abrir registrados"
+    },
+    "836005866": {
+      "title": "ARC terrestres destruidas"
+    },
+    "889789000": {
+      "title": "Daño infligido a ARC terrestres"
+    },
+    "910650791": {
+      "title": "Avispas destruidas"
+    },
+    "130311121": {
+      "title": "Daño infligido a ARC voladoras"
+    },
+    "228013753": {
+      "title": "Contenedores sin abrir registrados"
+    },
+    "263343661": {
+      "title": "Daño infligido a ARC terrestres"
+    },
+    "275303650": {
+      "title": "Regresa a salvo a Speranza."
+    },
+    "454563226": {
+      "title": "ARC terrestres destruidas"
+    },
+    "507211838": {
+      "title": "Daño infligido con armas de munición ligera"
+    },
+    "624910346": {
+      "title": "Máquinas ARC destruidas"
+    },
+    "781629168": {
+      "title": "Daño infligido con armas de munición mediana"
+    },
+    "787146537": {
+      "title": "Taquillas registradas"
+    },
+    "869465499": {
+      "title": "ARC voladoras destruidas"
+    },
+    "883343469": {
+      "title": "Daño infligido a enemigos ARC"
+    },
+    "944118504": {
+      "title": "Daño infligido a los avispones"
+    },
+    "998102360": {
+      "title": "Daño infligido con armas de munición pesada"
+    },
+    "121317373": {
+      "title": "Daño infligido a los coheteros"
+    },
+    "215191236": {
+      "title": "Coheteros destruidos"
+    },
+    "354096271": {
+      "title": "Saltadores destruidos"
+    },
+    "405396006": {
+      "title": "Daño infligido a los trituradores"
+    },
+    "527011308": {
+      "title": "Varias ARC destruidas con una manada de lobos"
+    },
+    "621141089": {
+      "title": "Atomizadores destruidos"
+    },
+    "845565317": {
+      "title": "Daño infligido a las ARC con el Partecascos"
+    },
+    "849510744": {
+      "title": "Bastiones destruidos"
+    },
+    "894441269": {
+      "title": "Daño cuerpo a cuerpo infligido a las ARC"
+    },
+    "945884303": {
+      "title": "Bombarderos destruidos"
     }
   },
   "fr": {
@@ -4986,6 +5759,245 @@
         "413380862": {"title": "Trouver l'enregistrement nomade à la Station Almatera", "description": "Trouver l'enregistrement nomade à la Station Almatera"},
         "440629432": {"title": "Chercher l'enregistrement nomade à la Tour de commandement", "description": "Chercher l'enregistrement nomade à la Tour de commandement"}
       }
+    },
+    "719538477": {
+      "title": "Économie d'action",
+      "description": "L'Épingle gaspille très peu de mouvement entre les tirs. Cette efficacité devient encore plus intéressante lorsqu'une lunette entre en jeu.",
+      "goals": {
+        "979711813": {"title": "Infliger {0} points de dégâts à l'aide d'une Épingle", "description": "Infliger {0} points de dégâts à l'aide d'une Épingle"},
+        "721816809": {"title": "Infliger {0} points de dégâts à l'aide d'une Épingle", "description": "Infliger {0} points de dégâts à l'aide d'une Épingle"}
+      }
+    },
+    "535895416": {
+      "title": "Résonance du faisceau",
+      "description": "Rien ne vaut un faisceau d'Égaliseur bien concentré sur sa cible. Peut-être pouvons-nous exploiter cela.",
+      "goals": {
+        "600327202": {"title": "Infliger {0} points de dégâts à des Vaporisateurs à l'aide d'un Égaliseur en une manche", "description": "Infliger {0} points de dégâts à des Vaporisateurs à l'aide d'un Égaliseur en une manche"},
+        "514323988": {"title": "Infliger {0} points de dégâts à des Vaporisateurs à l'aide d'un Égaliseur en une manche", "description": "Infliger {0} points de dégâts à des Vaporisateurs à l'aide d'un Égaliseur en une manche"}
+      }
+    },
+    "800313646": {
+      "title": "Récupération du mécanisme de rafale",
+      "description": "Les Déchiqueteuses enchaînent les salves rapides avec peu de temps mort. Un démontage soigneux à l'aide d'un outil Raider pourrait préserver assez longtemps le mécanisme de tir pour comprendre comment il fonctionne.",
+      "goals": {
+        "756651479": {"title": "Récupération du mécanisme de rafale", "description": "Récupération du mécanisme de rafale"},
+        "678214281": {"title": "Détruire {0} Déchiqueteuses à l'aide d'un outil Raider", "description": "Détruire {0} Déchiqueteuses à l'aide d'un outil Raider"}
+      }
+    },
+    "436091514": {
+      "title": "Charges de combustion compactes",
+      "description": "Avec la plupart des explosifs, il n'y a plus rien après l'explosion. Les grenades flamboyantes ont la bonne idée de continuer à semer le chaos. Il y a peut-être quelque chose à creuser.",
+      "goals": {
+        "132724150": {"title": "Infliger {0} points de dégâts à l'aide de grenades flamboyantes"},
+        "354062823": {"title": "Infliger {0} points de dégâts à l'aide de grenades flamboyantes", "description": "Infliger {0} points de dégâts à l'aide de grenades flamboyantes"}
+      }
+    },
+    "689514526": {
+      "title": "Explosifs intégrés",
+      "description": "Le blindage protège efficacement contre les balles. Les petites explosions respectent moins cette disposition. Combiner les deux pourrait mériter quelques recherches.",
+      "goals": {
+        "783888272": {"title": "Détruire le blindage de machines ARC {0} fois à l'aide de grenades à choc léger", "description": "Détruire le blindage de machines ARC {0} fois à l'aide de grenades à choc léger"},
+        "542516208": {"title": "Infliger {0} points de dégâts à des Lucioles à l'aide de grenades à choc léger", "description": "Infliger {0} points de dégâts à des Lucioles à l'aide de grenades à choc léger"},
+        "550036869": {"title": "Infliger {0} points de dégâts à des Frelons à l'aide de grenades à choc léger", "description": "Infliger {0} points de dégâts à des Frelons à l'aide de grenades à choc léger"},
+        "184554227": {"title": "Infliger {0} points de dégâts à des Bolides à l'aide de grenades à choc léger", "description": "Infliger {0} points de dégâts à des Bolides à l'aide de grenades à choc léger"},
+        "296415957": {"title": "Infliger {0} points de dégâts à des Guetteurs à l'aide de grenades à choc léger", "description": "Infliger {0} points de dégâts à des Guetteurs à l'aide de grenades à choc léger"}
+      }
+    },
+    "438994396": {
+      "title": "Cycles de rafale prolongés",
+      "description": "Une rafale a un début, un milieu et une fin. Le milieu pourrait probablement contenir davantage de balles. Étudions cela.",
+      "goals": {
+        "662550687": {"title": "Infliger {0} points de dégâts à l'aide d'une Burletta à rafale ou d'un d'Aphelion à rafale chargée", "description": "Infliger {0} points de dégâts à l'aide d'une Burletta à rafale ou d'un d'Aphelion à rafale chargée"},
+        "527327788": {"title": "Infliger {0} points de dégâts à l'aide d'une Burletta à rafale ou d'un d'Aphelion à rafale chargée", "description": "Infliger {0} points de dégâts à l'aide d'une Burletta à rafale ou d'un d'Aphelion à rafale chargée"}
+      }
+    },
+    "156503065": {
+      "title": "Exposition à haute tension",
+      "description": "Certaines machines ARC semblent capables d'absorber de l'énergie avant de la réutiliser. Ce même principe mériterait peut-être d'être testé sur quelque chose d'un peu moins isolé.",
+      "goals": {
+        "748779371": {"title": "Exposition à haute tension", "description": "Exposition à haute tension"},
+        "302356188": {"title": "Détruire {0} Turbines ARC", "description": "Détruire {0} Turbines ARC"}
+      }
+    },
+    "915133299": {
+      "title": "B.a.-ba de la géométrie des chargeurs",
+      "description": "Un chargeur standard fait le travail, mais sa capacité est limitée. Se familiariser avec un modèle à tambour pourrait révéler comment exploiter cet espace supplémentaire et comment appliquer la même idée ailleurs.",
+      "goals": {
+        "528725554": {"title": "B.a.-ba de la géométrie des chargeurs", "description": "B.a.-ba de la géométrie des chargeurs"},
+        "926344026": {"title": "Détruire {0} Bastions à l'aide d'un Crotale", "description": "Détruire {0} Bastions à l'aide d'un Crotale"},
+        "225054651": {"title": "Infliger {0} points de dégâts à un Bastion à l'aide d'un Crotale", "description": "Infliger {0} points de dégâts à un Bastion à l'aide d'un Crotale"}
+      }
+    },
+    "178594494": {
+      "title": "Test de résistance des boucliers",
+      "description": "Des dégâts soutenus pourraient révéler ce qui fait céder un bouclier, et comment accélérer ce processus. Pour la science, naturellement.",
+      "goals": {
+        "234958277": {"title": "Test de résistance des boucliers", "description": "Test de résistance des boucliers"},
+        "180674205": {"title": "Infliger {0} points de dégâts à des Raiders", "description": "Infliger {0} points de dégâts à des Raiders"}
+      }
+    },
+    "994952001": {
+      "title": "Moulage de sphère solide",
+      "description": "Les affrontements au fusil à pompe contre des drones offrent un bon test de puissance d'arrêt. Concentrer toute la charge en un seul projectile pourrait produire des résultats bien plus décisifs.",
+      "goals": {
+        "691123321": {"title": "Détruire {0} ARC aériens à l'aide de fusils à pompe", "description": "Détruire {0} ARC aériens à l'aide de fusils à pompe"},
+        "562087690": {"title": "Détruire {0} ARC aériens à l'aide de fusils à pompe", "description": "Détruire {0} ARC aériens à l'aide de fusils à pompe"}
+      }
+    },
+    "121882227": {
+      "title": "Tir en sprint",
+      "description": "Les déplacements rapides sont utiles... jusqu'au moment où il faut dégainer son arme. Une arme capable de suivre le rythme serait appréciable.",
+      "goals": {
+        "462802640": {"title": "Visiter {0} lieux au Col de Pendola", "description": "Visiter {0} lieux au Col de Pendola"},
+        "420819656": {"title": "Visiter la Sous-station électrique", "description": "Visiter la Sous-station électrique"},
+        "883078418": {"title": "Visiter le Relais routier", "description": "Visiter le Relais routier"},
+        "106429215": {"title": "Visiter la Vieille ville", "description": "Visiter la Vieille ville"},
+        "879782326": {"title": "Visiter la Station Almatera", "description": "Visiter la Station Almatera"},
+        "700378022": {"title": "Visiter les Logements des chercheurs", "description": "Visiter les Logements des chercheurs"},
+        "849724867": {"title": "Visiter le Télescope spatial", "description": "Visiter le Télescope spatial"},
+        "116698100": {"title": "Visiter le Supermarché militaire", "description": "Visiter le Supermarché militaire"}
+      }
+    },
+    "690671917": {
+      "title": "Essai sur les composants ciblés",
+      "description": "Même les machines les plus résistantes ont leurs points faibles. Des tirs répétés sur des composants vulnérables pourraient permettre de développer des munitions qui les frappent là où ça fait le plus mal. Au sens figuré, bien sûr.",
+      "goals": {
+        "609877973": {"title": "Essai sur les composants ciblés", "description": "Essai sur les composants ciblés"},
+        "511895883": {"title": "Détruire {0} propulseurs d'ennemis ARC aériens", "description": "Détruire {0} propulseurs d'ennemis ARC aériens"}
+      }
+    },
+    "229271627": {
+      "title": "Munitions à pointe thermite",
+      "description": "C'est bien d'infliger des dégâts d'impact, mais mettre la cible en feu ensuite semble être une amélioration particulièrement appréciable.",
+      "goals": {
+        "241514841": {"title": "Détruire {0} Bolides à l'aide de mines explosives", "description": "Détruire {0} Bolides à l'aide de mines explosives"},
+        "287283287": {"title": "Détruire {0} Bolides à l'aide de mines explosives"}
+      }
+    },
+    "186625142": {
+      "title": "Modernisation d'optique supérieure",
+      "description": "Les positions de tir surélevées offrent des lignes de vue dégagées. Les données de terrain du Balbuzard recueillies dans ces conditions pourraient contribuer au développement d'un grossissement amélioré.",
+      "goals": {
+        "932740928": {"title": "Au Portail bleu, se rendre au Pic Pèlerin", "description": "Au Portail bleu, se rendre au Pic Pèlerin"},
+        "270291433": {"title": "Infliger {0} points de dégâts à des ennemis ARC à l'aide d'un Balbuzard", "description": "Infliger {0} points de dégâts à des ennemis ARC à l'aide d'un Balbuzard"},
+        "677680021": {"title": "Au Portail bleu, se rendre au Pic Pèlerin", "description": "Au Portail bleu, se rendre au Pic Pèlerin"}
+      }
+    },
+    "512319151": {
+      "title": "Systèmes de réinitialisation de détente",
+      "description": "Les menaces rapides laissent peu de place à l'hésitation. Des affrontements rapprochés avec des Rôdeurs pourraient révéler des moyens d'améliorer l'efficacité des combats rythmés.",
+      "goals": {
+        "266952707": {"title": "Détruire {0} Rôdeurs à l'aide d'un outil Raider", "description": "Détruire {0} Rôdeurs à l'aide d'un outil Raider"},
+        "434778155": {"title": "Détruire {0} Rôdeurs à l'aide d'un outil Raider", "description": "Détruire {0} Rôdeurs à l'aide d'un outil Raider"}
+      }
+    },
+    "134475051": {
+      "title": "Dégâts infligés en utilisant des armes à munitions légères"
+    },
+    "214045323": {
+      "title": "Dégâts infligés aux ARC aériens"
+    },
+    "404803322": {
+      "title": "Revenu(e) en sécurité à Speranza"
+    },
+    "423314253": {
+      "title": "Dégâts infligés en utilisant des armes à munitions lourdes"
+    },
+    "514414616": {
+      "title": "Dégâts infligés aux Guêpes"
+    },
+    "548741951": {
+      "title": "ARC aériens détruits"
+    },
+    "585481988": {
+      "title": "Dégâts infligés en utilisant des armes à munitions moyennes"
+    },
+    "673595622": {
+      "title": "Dégâts infligés aux ennemis ARC"
+    },
+    "687282873": {
+      "title": "Machines ARC détruites"
+    },
+    "706126182": {
+      "title": "Conteneurs fermés fouillés"
+    },
+    "836005866": {
+      "title": "ARC terrestres détruits"
+    },
+    "889789000": {
+      "title": "Dégâts infligés aux ARC terrestres"
+    },
+    "910650791": {
+      "title": "Guêpes détruites"
+    },
+    "130311121": {
+      "title": "Dégâts infligés aux ARC aériens"
+    },
+    "228013753": {
+      "title": "Conteneurs fermés fouillés"
+    },
+    "263343661": {
+      "title": "Dégâts infligés aux ARC terrestres"
+    },
+    "275303650": {
+      "title": "Revenu(e) en sécurité à Speranza"
+    },
+    "454563226": {
+      "title": "ARC terrestres détruits"
+    },
+    "507211838": {
+      "title": "Dégâts infligés en utilisant des armes à munitions légères"
+    },
+    "624910346": {
+      "title": "Machines ARC détruites"
+    },
+    "781629168": {
+      "title": "Dégâts infligés en utilisant des armes à munitions moyennes"
+    },
+    "787146537": {
+      "title": "Casiers fouillés"
+    },
+    "869465499": {
+      "title": "ARC aériens détruits"
+    },
+    "883343469": {
+      "title": "Dégâts infligés aux ennemis ARC"
+    },
+    "944118504": {
+      "title": "Dégâts infligés aux Frelons"
+    },
+    "998102360": {
+      "title": "Dégâts infligés en utilisant des armes à munitions lourdes"
+    },
+    "121317373": {
+      "title": "Dégâts infligés aux Artificiers"
+    },
+    "215191236": {
+      "title": "Artificiers détruits"
+    },
+    "354096271": {
+      "title": "Bondisseurs détruits"
+    },
+    "405396006": {
+      "title": "Dégâts infligés aux Déchiqueteuses"
+    },
+    "527011308": {
+      "title": "Détruire plusieurs ARC avec une seule grenade de type meute"
+    },
+    "621141089": {
+      "title": "Vaporisateurs détruits"
+    },
+    "845565317": {
+      "title": "Dégâts infligés à l'ARC à l'aide du Brise-fuselage"
+    },
+    "849510744": {
+      "title": "Bastion détruits"
+    },
+    "894441269": {
+      "title": "Dégâts de corps à corps infligés à l'ARC"
+    },
+    "945884303": {
+      "title": "Bombardiers détruits"
     }
   },
   "it": {
@@ -6232,6 +7244,245 @@
         "413380862": {"title": "Cerca la registrazione dei Nomadi alla stazione di Almatera", "description": "Cerca la registrazione dei Nomadi alla stazione di Almatera"},
         "440629432": {"title": "Cerca la registrazione dei Nomadi presso la torre di smistamento", "description": "Cerca la registrazione dei Nomadi presso la torre di smistamento"}
       }
+    },
+    "719538477": {
+      "title": "Economia delle azioni",
+      "description": "Il Tornante spreca pochissimo movimento tra un colpo e l'altro. Questo tipo di efficienza diventa ancora più interessante quando è coinvolto un mirino ottico.",
+      "goals": {
+        "979711813": {"title": "Infliggi {0} danni con un Tornante", "description": "Infliggi {0} danni con un Tornante"},
+        "721816809": {"title": "Infliggi {0} danni con un Tornante", "description": "Infliggi {0} danni con un Tornante"}
+      }
+    },
+    "535895416": {
+      "title": "Tecnologia di risonanza raggio",
+      "description": "L'Equalizzatore dà il meglio di sé quando il raggio rimane esattamente dove il bersaglio preferirebbe non averlo. Forse possiamo sfruttare questa caratteristica.",
+      "goals": {
+        "600327202": {"title": "Infliggi {0} danni ai Vaporizzatori con un Equalizzatore in un round", "description": "Infliggi {0} danni ai Vaporizzatori con un Equalizzatore in un round"},
+        "514323988": {"title": "Infliggi {0} danni ai Vaporizzatori con un Equalizzatore in un round", "description": "Infliggi {0} danni ai Vaporizzatori con un Equalizzatore in un round"}
+      }
+    },
+    "800313646": {
+      "title": "Recupero montaggio a raffica",
+      "description": "I Trituratori gestiscono raffiche rapide con tempi di inattività minimi. Uno smontaggio accurato con uno strumento Raider potrebbe preservare il montaggio di fuoco abbastanza a lungo da capire come funziona.",
+      "goals": {
+        "756651479": {"title": "Recupero montaggio a raffica", "description": "Recupero montaggio a raffica"},
+        "678214281": {"title": "Distruggi {0} Shredder con uno strumento Raider", "description": "Distruggi {0} Shredder con uno strumento Raider"}
+      }
+    },
+    "436091514": {
+      "title": "Cariche combustione compatte",
+      "description": "La maggior parte degli esplosivi si esaurisce con la detonazione. Le granate incendiarie hanno invece il pregio di continuare a causare problemi anche dopo. C'è qualcosa di utile da prendere in prestito da questo approccio.",
+      "goals": {
+        "132724150": {"title": "Infliggi {0} danni con le granate incendiarie"},
+        "354062823": {"title": "Infliggi {0} danni con le granate incendiarie", "description": "Infliggi {0} danni con le granate incendiarie"}
+      }
+    },
+    "689514526": {
+      "title": "Ingegneria degli esplosivi integrata",
+      "description": "L'armatura offre una buona protezione contro i proiettili. Le piccole esplosioni, invece, la rispettano meno. Potrebbe valere la pena esplorare la combinazione delle due.",
+      "goals": {
+        "783888272": {"title": "Rompi la placcatura dell'armatura ARC {0} volte usando granate a impatto leggero", "description": "Rompi la placcatura dell'armatura ARC {0} volte usando granate a impatto leggero"},
+        "542516208": {"title": "Infliggi {0} danni alle Lucciole usando granate a impatto leggero", "description": "Infliggi {0} danni alle Lucciole usando granate a impatto leggero"},
+        "550036869": {"title": "Infliggi {0} danni ai Calabroni usando granate a impatto leggero", "description": "Infliggi {0} danni ai Calabroni usando granate a impatto leggero"},
+        "184554227": {"title": "Infliggi {0} danni alle Sfere infuocate usando granate a impatto leggero", "description": "Infliggi {0} danni alle Sfere infuocate usando granate a impatto leggero"},
+        "296415957": {"title": "Infliggi {0} danni ai Supervisori usando granate a impatto leggero", "description": "Infliggi {0} danni ai Supervisori usando granate a impatto leggero"}
+      }
+    },
+    "438994396": {
+      "title": "Cicli di raffica estesi",
+      "description": "Una raffica ha un inizio, una parte centrale e una fine. La parte centrale potrebbe probabilmente trarre giovamento da più proiettili. Approfondiamo.",
+      "goals": {
+        "662550687": {"title": "Infliggi {0} danni con una Burletta a raffica o una Raffica carica dell'Aphelion", "description": "Infliggi {0} danni con una Burletta a raffica o una Raffica carica dell'Aphelion"},
+        "527327788": {"title": "Infliggi {0} danni con una Burletta a raffica o una Raffica carica dell'Aphelion", "description": "Infliggi {0} danni con una Burletta a raffica o una Raffica carica dell'Aphelion"}
+      }
+    },
+    "156503065": {
+      "title": "Esposizione ad alto voltaggio",
+      "description": "Alcune macchine ARC sembrano in grado di assorbire energia prima di riutilizzarla. Potrebbe valere la pena testare lo stesso principio su qualcosa di un po' meno isolato.",
+      "goals": {
+        "748779371": {"title": "Esposizione ad alto voltaggio", "description": "Esposizione ad alto voltaggio"},
+        "302356188": {"title": "Distruggi {0} Turbine ARC", "description": "Distruggi {0} Turbine ARC"}
+      }
+    },
+    "915133299": {
+      "title": "Geometria dei caricatori 101",
+      "description": "Un caricatore standard fa il suo dovere, ma ha una capacità limitata. Prendere confidenza con un design alimentato a tamburo potrebbe rivelare come viene usato quello spazio in più e dove la stessa idea potrebbe adattarsi altrove.",
+      "goals": {
+        "528725554": {"title": "Geometria dei caricatori 101", "description": "Geometria dei caricatori 101"},
+        "926344026": {"title": "Distruggi {0} Bastioni con un Rattler", "description": "Distruggi {0} Bastioni con un Rattler"},
+        "225054651": {"title": "Infliggi {0} danni a un Bastione con un Rattler", "description": "Infliggi {0} danni a un Bastione con un Rattler"}
+      }
+    },
+    "178594494": {
+      "title": "Test di resistenza dello scudo",
+      "description": "Un danno prolungato potrebbe rivelare esattamente cosa porta uno scudo a cedere e come accelerare il processo. Per la scienza, naturalmente.",
+      "goals": {
+        "234958277": {"title": "Test di resistenza dello scudo", "description": "Test di resistenza dello scudo"},
+        "180674205": {"title": "Infliggi {0} danni ai Raider incontrati", "description": "Infliggi {0} danni ai Raider incontrati"}
+      }
+    },
+    "994952001": {
+      "title": "Tecnologia fusione a nucleo solido",
+      "description": "Gli scontri col fucile a pompa contro i droni offrono un utile banco di prova per il potere d'arresto. Concentrare l'intera carica in un unico proiettile potrebbe produrre risultati di gran lunga più decisivi.",
+      "goals": {
+        "691123321": {"title": "Distruggi {0} ARC volanti usando i fucili", "description": "Distruggi {0} ARC volanti usando i fucili"},
+        "562087690": {"title": "Distruggi {0} ARC volanti usando i fucili", "description": "Distruggi {0} ARC volanti usando i fucili"}
+      }
+    },
+    "121882227": {
+      "title": "Sparo in corsa",
+      "description": "La rapidità di movimento è utile fino a quando non è necessario usare un'arma. Un'arma in grado di tenere il passo sarebbe utile.",
+      "goals": {
+        "462802640": {"title": "Visita {0} luoghi al Passo di Pendola", "description": "Visita {0} luoghi al Passo di Pendola"},
+        "420819656": {"title": "Visita la Sottostazione elettrica", "description": "Visita la Sottostazione elettrica"},
+        "883078418": {"title": "Visita la stazione di servizio", "description": "Visita la stazione di servizio"},
+        "106429215": {"title": "Visita la Città vecchia", "description": "Visita la Città vecchia"},
+        "879782326": {"title": "Visita la stazione di Almatera", "description": "Visita la stazione di Almatera"},
+        "700378022": {"title": "Visita gli alloggi del ricercatore", "description": "Visita gli alloggi del ricercatore"},
+        "849724867": {"title": "Visita il telescopio dello spazio profondo", "description": "Visita il telescopio dello spazio profondo"},
+        "116698100": {"title": "Visita il supermercato Commissary", "description": "Visita il supermercato Commissary"}
+      }
+    },
+    "690671917": {
+      "title": "Prova componente mirata",
+      "description": "Anche le macchine più resistenti hanno i loro punti deboli. Colpi mirati contro i componenti vulnerabili potrebbero rivelare un modo per sviluppare proiettili capaci di colpirli dove fa più male. Metaforicamente parlando.",
+      "goals": {
+        "609877973": {"title": "Prova componente mirata", "description": "Prova componente mirata"},
+        "511895883": {"title": "Distruggi {0} propulsori su nemici ARC volanti", "description": "Distruggi {0} propulsori su nemici ARC volanti"}
+      }
+    },
+    "229271627": {
+      "title": "Munizioni a punta di termite",
+      "description": "Il danno da impatto è utile. Dare fuoco al bersaglio successivamente sembra un miglioramento ragionevole.",
+      "goals": {
+        "241514841": {"title": "Distruggi {0} Sfere infuocate con mine esplosive", "description": "Distruggi {0} Sfere infuocate con mine esplosive"},
+        "287283287": {"title": "Distruggi {0} Sfere infuocate con mine esplosive"}
+      }
+    },
+    "186625142": {
+      "title": "Modifiche ottiche a montaggio superiore",
+      "description": "Le posizioni di tiro sopraelevate offrono linee di tiro libere. I dati raccolti sul campo con il Falco pescatore in tali condizioni potrebbero supportare lo sviluppo di un ingrandimento migliorato.",
+      "goals": {
+        "932740928": {"title": "Al Varco Blu, dirigiti verso il Picco del pellegrino", "description": "Al Varco Blu, dirigiti verso il Picco del pellegrino"},
+        "270291433": {"title": "Infliggi {0} danni ai nemici ARC usando il Falco pescatore", "description": "Infliggi {0} danni ai nemici ARC usando il Falco pescatore"},
+        "677680021": {"title": "Al Varco Blu, dirigiti verso il Picco del pellegrino", "description": "Al Varco Blu, dirigiti verso il Picco del pellegrino"}
+      }
+    },
+    "512319151": {
+      "title": "Sistemi ripristino grilletti",
+      "description": "Le minacce in rapido movimento lasciano poco margine per l'esitazione. Gli scontri ravvicinati con gli Skulker potrebbero rivelare modi per migliorare l'efficacia del combattimento a ritmo sostenuto.",
+      "goals": {
+        "266952707": {"title": "Distruggi {0} Skulker con uno strumento Raider", "description": "Distruggi {0} Skulker con uno strumento Raider"},
+        "434778155": {"title": "Distruggi {0} Skulker con uno strumento Raider", "description": "Distruggi {0} Skulker con uno strumento Raider"}
+      }
+    },
+    "134475051": {
+      "title": "Danni inflitti usando armi con munizioni leggere"
+    },
+    "214045323": {
+      "title": "Danni inflitti ad ARC volanti"
+    },
+    "404803322": {
+      "title": "Ritorno a Speranza incolume"
+    },
+    "423314253": {
+      "title": "Danni inflitti usando armi con munizioni pesanti"
+    },
+    "514414616": {
+      "title": "Danni inflitti alle Vespe"
+    },
+    "548741951": {
+      "title": "ARC volanti distrutti"
+    },
+    "585481988": {
+      "title": "Danni inflitti usando armi con munizioni medie"
+    },
+    "673595622": {
+      "title": "Danni inflitti ai nemici ARC"
+    },
+    "687282873": {
+      "title": "Macchine ARC distrutte"
+    },
+    "706126182": {
+      "title": "Contenitori non aperti ispezionati"
+    },
+    "836005866": {
+      "title": "ARC a terra distrutti"
+    },
+    "889789000": {
+      "title": "Danni inflitti ad ARC a terra"
+    },
+    "910650791": {
+      "title": "Vespe distrutte"
+    },
+    "130311121": {
+      "title": "Danni inflitti ad ARC volanti"
+    },
+    "228013753": {
+      "title": "Contenitori non aperti ispezionati"
+    },
+    "263343661": {
+      "title": "Danni inflitti ad ARC a terra"
+    },
+    "275303650": {
+      "title": "Ritorno a Speranza incolume"
+    },
+    "454563226": {
+      "title": "ARC a terra distrutti"
+    },
+    "507211838": {
+      "title": "Danni inflitti usando armi con munizioni leggere"
+    },
+    "624910346": {
+      "title": "Macchine ARC distrutte"
+    },
+    "781629168": {
+      "title": "Danni inflitti usando armi con munizioni medie"
+    },
+    "787146537": {
+      "title": "Armadietti ispezionati"
+    },
+    "869465499": {
+      "title": "ARC volanti distrutti"
+    },
+    "883343469": {
+      "title": "Danni inflitti ai nemici ARC"
+    },
+    "944118504": {
+      "title": "Danni inflitti ai Calabroni"
+    },
+    "998102360": {
+      "title": "Danni inflitti usando armi con munizioni pesanti"
+    },
+    "121317373": {
+      "title": "Danni inflitti ai Lanciarazzi"
+    },
+    "215191236": {
+      "title": "Lanciarazzi distrutti"
+    },
+    "354096271": {
+      "title": "Leaper distrutti"
+    },
+    "405396006": {
+      "title": "Danni inflitti ai Trituratori"
+    },
+    "527011308": {
+      "title": "Diversi ARC distrutti con un Branco di lupi"
+    },
+    "621141089": {
+      "title": "Vaporizzatori distrutti"
+    },
+    "845565317": {
+      "title": "Danni inflitti all'ARC usando lo Spaccascudi"
+    },
+    "849510744": {
+      "title": "Bastioni distrutti"
+    },
+    "894441269": {
+      "title": "Danni da mischia inflitti all'ARC"
+    },
+    "945884303": {
+      "title": "Bombardieri distrutti"
     }
   },
   "ja": {
@@ -7478,6 +8729,245 @@
         "413380862": {"title": "アルマテラ駅で放浪民の記録を探す", "description": "アルマテラ駅で放浪民の記録を探す"},
         "440629432": {"title": "指令塔で放浪民の記録を探す", "description": "指令塔で放浪民の記録を探す"}
       }
+    },
+    "719538477": {
+      "title": "アクションエコノミー",
+      "description": "ヘアピンは、射撃の合間に無駄な動きがほとんどない。スコープを装着すれば、その効率性はさらに際立つだろう。",
+      "goals": {
+        "979711813": {"title": "ヘアピンで{0}ダメージを与える", "description": "ヘアピンで{0}ダメージを与える"},
+        "721816809": {"title": "ヘアピンで{0}ダメージを与える", "description": "ヘアピンで{0}ダメージを与える"}
+      }
+    },
+    "535895416": {
+      "title": "ビーム共振技術",
+      "description": "標的が嫌がる場所にビームを当てている時に、イコライザーはその真価を発揮する。その特性を活かして何かできるかもしれない。",
+      "goals": {
+        "600327202": {"title": "1ラウンドでイコライザーを使ってヴェイパライザーに{0}ダメージを与える", "description": "1ラウンドでイコライザーを使ってヴェイパライザーに{0}ダメージを与える"},
+        "514323988": {"title": "1ラウンドでイコライザーを使ってヴェイパライザーに{0}ダメージを与える", "description": "1ラウンドでイコライザーを使ってヴェイパライザーに{0}ダメージを与える"}
+      }
+    },
+    "800313646": {
+      "title": "バースト機構の復旧",
+      "description": "シュレッダーは、合間をほとんど置かずに高速射撃を繰り出す。レイダーツールを使って慎重に分解すれば、仕組みの解明が完了するまで、発射機構を良好な状態に保つことができるかもしれない。",
+      "goals": {
+        "756651479": {"title": "バースト機構の復旧", "description": "バースト機構の復旧"},
+        "678214281": {"title": "レイダーツールを使ってシュレッダーを{0}体破壊する", "description": "レイダーツールを使ってシュレッダーを{0}体破壊する"}
+      }
+    },
+    "436091514": {
+      "title": "小型燃焼装薬",
+      "description": "たいていの爆発物は、爆発して終わりだ。だがブレイズ・グレネードは、爆発後もなおトラブルを引き起こし続けるという気の利いた武器だ。ここには見習うべき点があるかもしれない。",
+      "goals": {
+        "132724150": {"title": "ブレイズ・グレネードで{0}ダメージを与える"},
+        "354062823": {"title": "ブレイズ・グレネードで{0}ダメージを与える", "description": "ブレイズ・グレネードで{0}ダメージを与える"}
+      }
+    },
+    "689514526": {
+      "title": "埋込型爆破工学",
+      "description": "装甲は銃弾に対しては効果的だが、ちょっとした爆発に対する耐性はあまりない。装甲と爆発の組み合わせは検討の価値があるかもしれない。",
+      "goals": {
+        "783888272": {"title": "ライトインパクト・グレネードを使ってARCアーマープレートを{0}回破壊する", "description": "ライトインパクト・グレネードを使ってARCアーマープレートを{0}回破壊する"},
+        "542516208": {"title": "ライトインパクト・グレネードを使ってファイアフライに{0}ダメージを与える", "description": "ライトインパクト・グレネードを使ってファイアフライに{0}ダメージを与える"},
+        "550036869": {"title": "ライトインパクト・グレネードを使ってホーネットに{0}ダメージを与える", "description": "ライトインパクト・グレネードを使ってホーネットに{0}ダメージを与える"},
+        "184554227": {"title": "ライトインパクト・グレネードを使ってファイアボールに{0}ダメージを与える", "description": "ライトインパクト・グレネードを使ってファイアボールに{0}ダメージを与える"},
+        "296415957": {"title": "ライトインパクト・グレネードを使ってサーベイヤーに{0}ダメージを与える", "description": "ライトインパクト・グレネードを使ってサーベイヤーに{0}ダメージを与える"}
+      }
+    },
+    "438994396": {
+      "title": "バーストサイクルの延長",
+      "description": "バーストには「始まり」「中間」「終わり」がある。中間部分の弾数をもう少し増やした方がいいのではないか。調べてみよう。",
+      "goals": {
+        "662550687": {"title": "バースト・バーレッタまたはチャージ・バースト・アフェリオンで{0}ダメージを与える", "description": "バースト・バーレッタまたはチャージ・バースト・アフェリオンで{0}ダメージを与える"},
+        "527327788": {"title": "バースト・バーレッタまたはチャージ・バースト・アフェリオンで{0}ダメージを与える", "description": "バースト・バーレッタまたはチャージ・バースト・アフェリオンで{0}ダメージを与える"}
+      }
+    },
+    "156503065": {
+      "title": "高電圧への曝露",
+      "description": "一部のARCマシンは、エネルギーを吸収してから再利用できるようだ。もう少し絶縁性の低いものを使って、同じ原理を試してみる価値があるかもしれない。",
+      "goals": {
+        "748779371": {"title": "高電圧への曝露", "description": "高電圧への曝露"},
+        "302356188": {"title": "ARCタービンを{0}体破壊する", "description": "ARCタービンを{0}体破壊する"}
+      }
+    },
+    "915133299": {
+      "title": "マガジン幾何学入門",
+      "description": "標準的なマガジンでも十分に役割を果たすが、装弾数に限界がある。ドラム式マガジンの仕組みを理解することで、その余分なスペースがどのように活用されているのか、他の場面で同じアイデアをどのように応用できるのかが見えてくるかもしれない。",
+      "goals": {
+        "528725554": {"title": "マガジン幾何学入門", "description": "マガジン幾何学入門"},
+        "926344026": {"title": "ラトラーを使ってバスティオンを{0}体破壊する", "description": "ラトラーを使ってバスティオンを{0}体破壊する"},
+        "225054651": {"title": "ラトラーを使ってバスティオンに{0}ダメージを与える", "description": "ラトラーを使ってバスティオンに{0}ダメージを与える"}
+      }
+    },
+    "178594494": {
+      "title": "シールド耐久テスト",
+      "description": "継続的なダメージを与えることで、シールド故障の原因、そしてその状態をより早く引き起こす方法が明らかになるかもしれない。これはもちろん科学のためだ。",
+      "goals": {
+        "234958277": {"title": "シールド耐久テスト", "description": "シールド耐久テスト"},
+        "180674205": {"title": "遭遇したレイダーに{0}ダメージを与える", "description": "遭遇したレイダーに{0}ダメージを与える"}
+      }
+    },
+    "994952001": {
+      "title": "ソリッドコア鋳造技術",
+      "description": "ショットガンによるドローン迎撃は、阻止能力を検証する上で有用なテストとなる。装薬をすべて単一の弾体に集中させれば、はるかに決定的な効果が得られる可能性がある。",
+      "goals": {
+        "691123321": {"title": "ショットガンを使って飛行型のARCを{0}体破壊する", "description": "ショットガンを使って飛行型のARCを{0}体破壊する"},
+        "562087690": {"title": "ショットガンを使って飛行型のARCを{0}体破壊する", "description": "ショットガンを使って飛行型のARCを{0}体破壊する"}
+      }
+    },
+    "121882227": {
+      "title": "ダッシュ射撃",
+      "description": "武器を取り出す直前までは、素早い移動力が物を言う。その速さについていける武器があれば便利だろう。",
+      "goals": {
+        "462802640": {"title": "ペンドラ峠で{0}つの地点を訪れる", "description": "ペンドラ峠で{0}つの地点を訪れる"},
+        "420819656": {"title": "変電所を訪れる", "description": "変電所を訪れる"},
+        "883078418": {"title": "トラックストップを訪れる", "description": "トラックストップを訪れる"},
+        "106429215": {"title": "古い町を訪れる", "description": "古い町を訪れる"},
+        "879782326": {"title": "アルマテラ駅を訪れる", "description": "アルマテラ駅を訪れる"},
+        "700378022": {"title": "研究者宿舎を訪れる", "description": "研究者宿舎を訪れる"},
+        "849724867": {"title": "深宇宙望遠鏡を訪れる", "description": "深宇宙望遠鏡を訪れる"},
+        "116698100": {"title": "コミッサリー・スーパーマーケットを訪れる", "description": "コミッサリー・スーパーマーケットを訪れる"}
+      }
+    },
+    "690671917": {
+      "title": "ターゲティング部品試験",
+      "description": "どんなに頑丈な機械にも弱点はある。脆弱な部品に対して繰り返し攻撃を加えることで、相手の急所を的確に突く弾薬を開発するための糸口が見えてくるかもしれない。",
+      "goals": {
+        "609877973": {"title": "ターゲティング部品試験", "description": "ターゲティング部品試験"},
+        "511895883": {"title": "飛行型ARCエネミーのスラスターを{0}個破壊する", "description": "飛行型ARCエネミーのスラスターを{0}個破壊する"}
+      }
+    },
+    "229271627": {
+      "title": "テルミット弾頭弾",
+      "description": "衝撃によるダメージは有用だ。そのあと炎上させるのは理にかなった改良と言えるだろう。",
+      "goals": {
+        "241514841": {"title": "爆発地雷を使ってファイアボールを{0}体破壊する", "description": "爆発地雷を使ってファイアボールを{0}体破壊する"},
+        "287283287": {"title": "爆発地雷を使ってファイアボールを{0}体破壊する"}
+      }
+    },
+    "186625142": {
+      "title": "トップマウント型光学機器改良",
+      "description": "射撃位置を高所に取れば良好な視界が得られる。こうした条件下で得られるオスプレーの実戦データは、倍率の向上に向けた開発研究の参考になるかもしれない。",
+      "goals": {
+        "932740928": {"title": "ブルーゲートでピリグリム・ピークへ向かう", "description": "ブルーゲートでピリグリム・ピークへ向かう"},
+        "270291433": {"title": "オスプレーを使ってARCエネミーに{0}ダメージを与える", "description": "オスプレーを使ってARCエネミーに{0}ダメージを与える"},
+        "677680021": {"title": "ブルーゲートでピリグリム・ピークへ向かう", "description": "ブルーゲートでピリグリム・ピークへ向かう"}
+      }
+    },
+    "512319151": {
+      "title": "トリガーリセットシステム",
+      "description": "急速に迫る脅威を前に、躊躇している暇ななどほとんどない。スカルカーと至近距離で遭遇すれば、高速戦闘の効率を高めるための方法がわかるかもしれない。",
+      "goals": {
+        "266952707": {"title": "レイダーツールを使ってスカルカーを{0}体破壊する", "description": "レイダーツールを使ってスカルカーを{0}体破壊する"},
+        "434778155": {"title": "レイダーツールを使ってスカルカーを{0}体破壊する", "description": "レイダーツールを使ってスカルカーを{0}体破壊する"}
+      }
+    },
+    "134475051": {
+      "title": "小型弾薬を使う武器で与えたダメージ"
+    },
+    "214045323": {
+      "title": "飛行型ARCに与えたダメージ"
+    },
+    "404803322": {
+      "title": "スペランザに無事帰還した"
+    },
+    "423314253": {
+      "title": "大型弾薬を使う武器で与えたダメージ"
+    },
+    "514414616": {
+      "title": "ワスプに与えたダメージ"
+    },
+    "548741951": {
+      "title": "破壊した飛行型ARC"
+    },
+    "585481988": {
+      "title": "中型弾薬を使う武器で与えたダメージ"
+    },
+    "673595622": {
+      "title": "ARCエネミーに与えたダメージ"
+    },
+    "687282873": {
+      "title": "破壊したARCマシン"
+    },
+    "706126182": {
+      "title": "調査済みの未開封容器"
+    },
+    "836005866": {
+      "title": "破壊した地上型ARC"
+    },
+    "889789000": {
+      "title": "地上型ARCに与えたダメージ"
+    },
+    "910650791": {
+      "title": "破壊したワスプ"
+    },
+    "130311121": {
+      "title": "飛行型ARCに与えたダメージ"
+    },
+    "228013753": {
+      "title": "調査済みの未開封容器"
+    },
+    "263343661": {
+      "title": "地上型ARCに与えたダメージ"
+    },
+    "275303650": {
+      "title": "スペランザに無事帰還した"
+    },
+    "454563226": {
+      "title": "破壊した地上型ARC"
+    },
+    "507211838": {
+      "title": "小型弾薬を使う武器で与えたダメージ"
+    },
+    "624910346": {
+      "title": "破壊したARCマシン"
+    },
+    "781629168": {
+      "title": "中型弾薬を使う武器で与えたダメージ"
+    },
+    "787146537": {
+      "title": "調査したロッカー"
+    },
+    "869465499": {
+      "title": "破壊した飛行型ARC"
+    },
+    "883343469": {
+      "title": "ARCエネミーに与えたダメージ"
+    },
+    "944118504": {
+      "title": "ホーネットに与えたダメージ"
+    },
+    "998102360": {
+      "title": "大型弾薬を使う武器で与えたダメージ"
+    },
+    "121317373": {
+      "title": "ロケッティアに与えたダメージ"
+    },
+    "215191236": {
+      "title": "破壊したロケッティア"
+    },
+    "354096271": {
+      "title": "破壊したリーパー"
+    },
+    "405396006": {
+      "title": "シュレッダーに与えたダメージ"
+    },
+    "527011308": {
+      "title": "ウルフパック1回で複数のARCを破壊した"
+    },
+    "621141089": {
+      "title": "破壊したヴェイパライザー"
+    },
+    "845565317": {
+      "title": "ハルクラッカーを使ってARCに与えたダメージ"
+    },
+    "849510744": {
+      "title": "破壊したバスティオン"
+    },
+    "894441269": {
+      "title": "ARCに与えた近接ダメージ"
+    },
+    "945884303": {
+      "title": "破壊したボンバルディア"
     }
   },
   "ko-KR": {
@@ -8724,6 +10214,245 @@
         "413380862": {"title": "알마테라 역에서 유랑민의 녹음 기록 찾기", "description": "알마테라 역에서 유랑민의 녹음 기록 찾기"},
         "440629432": {"title": "운행 관제탑에서 유랑민의 녹음 기록 찾기", "description": "운행 관제탑에서 유랑민의 녹음 기록 찾기"}
       }
+    },
+    "719538477": {
+      "title": "작동 효율",
+      "description": "헤어핀은 사격 사이에 불필요한 동작이 거의 없습니다. 스코프까지 더해지면 그 효율성이 더욱 돋보입니다.",
+      "goals": {
+        "979711813": {"title": "헤어핀으로 대미지 {0} 주기", "description": "헤어핀으로 대미지 {0} 주기"},
+        "721816809": {"title": "헤어핀으로 대미지 {0} 주기", "description": "헤어핀으로 대미지 {0} 주기"}
+      }
+    },
+    "535895416": {
+      "title": "빔 공명 기술",
+      "description": "이퀄라이저는 대상이 가장 싫어할 지점에 빔을 정확히 유지할 때 최고의 성능을 냅니다. 이 점을 활용할 수 있을지도 모릅니다.",
+      "goals": {
+        "600327202": {"title": "한 라운드에서 이퀄라이저로 베이퍼라이저에 대미지 {0} 주기", "description": "한 라운드에서 이퀄라이저로 베이퍼라이저에 대미지 {0} 주기"},
+        "514323988": {"title": "한 라운드에서 이퀄라이저로 베이퍼라이저에 대미지 {0} 주기", "description": "한 라운드에서 이퀄라이저로 베이퍼라이저에 대미지 {0} 주기"}
+      }
+    },
+    "800313646": {
+      "title": "점사 장치 회수",
+      "description": "슈레더는 거의 쉬지 않고 빠른 연사를 퍼붓습니다. 레이더 툴로 조심스럽게 해체하면 발사 장치를 온전하게 보존하면서 그 원리를 알아낼 수 있을지도 모릅니다.",
+      "goals": {
+        "756651479": {"title": "점사 장치 회수", "description": "점사 장치 회수"},
+        "678214281": {"title": "레이더 툴로 슈레더 {0}개 파괴하기", "description": "레이더 툴로 슈레더 {0}개 파괴하기"}
+      }
+    },
+    "436091514": {
+      "title": "소형 연소 장약",
+      "description": "대부분의 폭발물은 폭발하면 끝이지만, 화염 수류탄은 폭발한 뒤에도 계속 대상을 괴롭히죠. 거기서 참고할 만한 점이 있을지도 모릅니다.",
+      "goals": {
+        "132724150": {"title": "화염 수류탄으로 대미지 {0} 주기"},
+        "354062823": {"title": "화염 수류탄으로 대미지 {0} 주기", "description": "화염 수류탄으로 대미지 {0} 주기"}
+      }
+    },
+    "689514526": {
+      "title": "내장형 폭발 공학",
+      "description": "장갑판은 탄환을 잘 막아냅니다. 하지만 작은 폭발에는 별 소용이 없죠. 장갑판에 폭발을 먹여보면 좋을 겁니다.",
+      "goals": {
+        "783888272": {"title": "경량 충돌 수류탄으로 아크 장갑판 {0}회 파괴하기", "description": "경량 충돌 수류탄으로 아크 장갑판 {0}회 파괴하기"},
+        "542516208": {"title": "경량 충돌 수류탄으로 파이어플라이에 대미지 {0} 주기", "description": "경량 충돌 수류탄으로 파이어플라이에 대미지 {0} 주기"},
+        "550036869": {"title": "경량 충돌 수류탄으로 호넷에 대미지 {0} 주기", "description": "경량 충돌 수류탄으로 호넷에 대미지 {0} 주기"},
+        "184554227": {"title": "경량 충돌 수류탄으로 파이어볼에 대미지 {0} 주기", "description": "경량 충돌 수류탄으로 파이어볼에 대미지 {0} 주기"},
+        "296415957": {"title": "경량 충돌 수류탄으로 서베이어에 대미지 {0} 주기", "description": "경량 충돌 수류탄으로 서베이어에 대미지 {0} 주기"}
+      }
+    },
+    "438994396": {
+      "title": "점사 주기 연장",
+      "description": "점사에는 시작과 중간과 끝이 있습니다. 중간에는 탄환이 좀 더 필요하겠군요. 한번 연구해 봅시다.",
+      "goals": {
+        "662550687": {"title": "점사 부를레타 또는 충전 점사 아펠리온으로 대미지 {0} 주기", "description": "점사 부를레타 또는 충전 점사 아펠리온으로 대미지 {0} 주기"},
+        "527327788": {"title": "점사 부를레타 또는 충전 점사 아펠리온으로 대미지 {0} 주기", "description": "점사 부를레타 또는 충전 점사 아펠리온으로 대미지 {0} 주기"}
+      }
+    },
+    "156503065": {
+      "title": "고전압 노출",
+      "description": "일부 아크 머신은 에너지를 흡수한 뒤, 다시 사용할 수 있는 듯합니다. 절연이 조금 덜 된 대상에게 같은 원리를 시험해 볼 만합니다.",
+      "goals": {
+        "748779371": {"title": "고전압 노출", "description": "고전압 노출"},
+        "302356188": {"title": "아크 터빈 {0}개 파괴하기", "description": "아크 터빈 {0}개 파괴하기"}
+      }
+    },
+    "915133299": {
+      "title": "탄창 기하학 101",
+      "description": "일반 탄창도 제 역할은 하지만 장탄 수에는 한계가 있습니다. 드럼 급탄식 설계를 살펴보면 추가 공간을 어떻게 활용하는지, 같은 발상을 또 어디에 적용할 수 있을지 알 수 있을 겁니다.",
+      "goals": {
+        "528725554": {"title": "탄창 기하학 101", "description": "탄창 기하학 101"},
+        "926344026": {"title": "래틀러로 바스티온 {0}개 파괴하기", "description": "래틀러로 바스티온 {0}개 파괴하기"},
+        "225054651": {"title": "래틀러로 바스티온에 대미지 {0} 주기", "description": "래틀러로 바스티온에 대미지 {0} 주기"}
+      }
+    },
+    "178594494": {
+      "title": "실드 부하 시험",
+      "description": "지속적으로 대미지를 주다 보면 실드가 정확히 무엇 때문에 파괴되는지, 그리고 어떻게 하면 더 빨리 파괴할 수 있는지 알아낼 수 있을 겁니다. 물론 과학을 위해서죠.",
+      "goals": {
+        "234958277": {"title": "실드 부하 시험", "description": "실드 부하 시험"},
+        "180674205": {"title": "마주친 레이더에게 대미지 {0} 주기", "description": "마주친 레이더에게 대미지 {0} 주기"}
+      }
+    },
+    "994952001": {
+      "title": "솔리드 코어 주조 기술",
+      "description": "드론을 산탄총으로 상대해 보면 저지력을 시험하기 좋습니다. 산탄의 전체 위력을 단일 투사체에 집중하면 훨씬 더 확실한 결과를 낼 수 있을 겁니다.",
+      "goals": {
+        "691123321": {"title": "산탄총으로 비행형 아크 {0}개 파괴하기", "description": "산탄총으로 비행형 아크 {0}개 파괴하기"},
+        "562087690": {"title": "산탄총으로 비행형 아크 {0}개 파괴하기", "description": "산탄총으로 비행형 아크 {0}개 파괴하기"}
+      }
+    },
+    "121882227": {
+      "title": "전력 질주 사격",
+      "description": "빠르게 움직여도 무기를 꺼내는 순간에는 흐름이 끊깁니다. 그 속도를 따라갈 수 있는 무기라면 유용하겠죠.",
+      "goals": {
+        "462802640": {"title": "펜돌라 고개에서 장소 {0}곳 방문하기", "description": "펜돌라 고개에서 장소 {0}곳 방문하기"},
+        "420819656": {"title": "변전소 방문하기", "description": "변전소 방문하기"},
+        "883078418": {"title": "트럭 휴게소 방문하기", "description": "트럭 휴게소 방문하기"},
+        "106429215": {"title": "구시가지 방문하기", "description": "구시가지 방문하기"},
+        "879782326": {"title": "알마테라 역 방문하기", "description": "알마테라 역 방문하기"},
+        "700378022": {"title": "연구원 숙소 방문하기", "description": "연구원 숙소 방문하기"},
+        "849724867": {"title": "심우주 망원경 방문하기", "description": "심우주 망원경 방문하기"},
+        "116698100": {"title": "부대 슈퍼마켓 방문하기", "description": "부대 슈퍼마켓 방문하기"}
+      }
+    },
+    "690671917": {
+      "title": "표적 부품 시험",
+      "description": "아무리 튼튼한 머신에도 약점은 있습니다. 취약한 부품을 꾸준히 타격하면 가장 아픈 곳을 노리는 탄환을 개발할 방법을 알아낼 수 있을 겁니다. 물론 비유적인 의미입니다.",
+      "goals": {
+        "609877973": {"title": "표적 부품 시험", "description": "표적 부품 시험"},
+        "511895883": {"title": "비행형 아크 적의 추진기 {0}개 파괴하기", "description": "비행형 아크 적의 추진기 {0}개 파괴하기"}
+      }
+    },
+    "229271627": {
+      "title": "테르밋 탄두탄",
+      "description": "충돌 대미지는 유용합니다. 거기에 대상을 불태우는 효과까지 더하면 꽤 괜찮게 개선되겠군요.",
+      "goals": {
+        "241514841": {"title": "폭발 지뢰로 파이어볼 {0}개 파괴하기", "description": "폭발 지뢰로 파이어볼 {0}개 파괴하기"},
+        "287283287": {"title": "폭발 지뢰로 파이어볼 {0}개 파괴하기"}
+      }
+    },
+    "186625142": {
+      "title": "상부 장착형 광학 장비 개조",
+      "description": "높은 곳에서 사격하면 시야가 탁 트입니다. 그런 조건에서 얻은 오스프레이 필드 데이터는 더 높은 배율을 개발하는 데 도움이 될 수 있습니다.",
+      "goals": {
+        "932740928": {"title": "블루 게이트에서 순례자의 봉우리로 이동하기", "description": "블루 게이트에서 순례자의 봉우리로 이동하기"},
+        "270291433": {"title": "오스프레이로 아크 적에 대미지 {0} 주기", "description": "오스프레이로 아크 적에 대미지 {0} 주기"},
+        "677680021": {"title": "블루 게이트에서 순례자의 봉우리로 이동하기", "description": "블루 게이트에서 순례자의 봉우리로 이동하기"}
+      }
+    },
+    "512319151": {
+      "title": "방아쇠 복귀 시스템",
+      "description": "빠르게 움직이는 위협을 상대할 때는 망설일 틈이 없습니다. 스컬커와 근접전을 벌이면 빠른 교전에서 전투 효율을 높일 방법을 찾을 수 있을지도 모릅니다.",
+      "goals": {
+        "266952707": {"title": "레이더 툴로 스컬커 {0}개 파괴하기", "description": "레이더 툴로 스컬커 {0}개 파괴하기"},
+        "434778155": {"title": "레이더 툴로 스컬커 {0}개 파괴하기", "description": "레이더 툴로 스컬커 {0}개 파괴하기"}
+      }
+    },
+    "134475051": {
+      "title": "경량 탄약용 무기로 가한 대미지"
+    },
+    "214045323": {
+      "title": "비행형 아크에 가한 대미지"
+    },
+    "404803322": {
+      "title": "스페란자에 무사히 귀환"
+    },
+    "423314253": {
+      "title": "중량 탄약용 무기로 가한 대미지"
+    },
+    "514414616": {
+      "title": "와스프에 가한 대미지"
+    },
+    "548741951": {
+      "title": "비행형 아크 파괴"
+    },
+    "585481988": {
+      "title": "준중량 탄약용 무기로 가한 대미지"
+    },
+    "673595622": {
+      "title": "아크 머신에 가한 대미지"
+    },
+    "687282873": {
+      "title": "아크 머신 파괴"
+    },
+    "706126182": {
+      "title": "미개봉 컨테이너 수색"
+    },
+    "836005866": {
+      "title": "지상형 아크 파괴"
+    },
+    "889789000": {
+      "title": "지상형 아크에 가한 대미지"
+    },
+    "910650791": {
+      "title": "와스프 파괴"
+    },
+    "130311121": {
+      "title": "비행형 아크에 가한 대미지"
+    },
+    "228013753": {
+      "title": "미개봉 컨테이너 수색"
+    },
+    "263343661": {
+      "title": "지상형 아크에 가한 대미지"
+    },
+    "275303650": {
+      "title": "스페란자에 무사히 귀환"
+    },
+    "454563226": {
+      "title": "지상형 아크 파괴"
+    },
+    "507211838": {
+      "title": "경량 탄약용 무기로 가한 대미지"
+    },
+    "624910346": {
+      "title": "아크 머신 파괴"
+    },
+    "781629168": {
+      "title": "준중량 탄약용 무기로 가한 대미지"
+    },
+    "787146537": {
+      "title": "수색한 사물함"
+    },
+    "869465499": {
+      "title": "비행형 아크 파괴"
+    },
+    "883343469": {
+      "title": "아크 머신에 가한 대미지"
+    },
+    "944118504": {
+      "title": "호넷에 가한 대미지"
+    },
+    "998102360": {
+      "title": "중량 탄약용 무기로 가한 대미지"
+    },
+    "121317373": {
+      "title": "로켓티어에 가한 대미지"
+    },
+    "215191236": {
+      "title": "파괴한 로켓티어"
+    },
+    "354096271": {
+      "title": "파괴한 리퍼"
+    },
+    "405396006": {
+      "title": "슈레더에 가한 대미지"
+    },
+    "527011308": {
+      "title": "울프팩 1개로 아크 여러 개 파괴"
+    },
+    "621141089": {
+      "title": "파괴한 베이퍼라이저"
+    },
+    "845565317": {
+      "title": "헐크래커로 아크에 가한 대미지"
+    },
+    "849510744": {
+      "title": "파괴한 바스티온"
+    },
+    "894441269": {
+      "title": "아크에 가한 근접 대미지"
+    },
+    "945884303": {
+      "title": "파괴한 봄바디어"
     }
   },
   "pl": {
@@ -9970,6 +11699,245 @@
         "413380862": {"title": "Poszukaj nagrania koczowników na stacji Almatera", "description": "Poszukaj nagrania koczowników na stacji Almatera"},
         "440629432": {"title": "Poszukaj nagrania koczowników w wieży taktycznej", "description": "Poszukaj nagrania koczowników w wieży taktycznej"}
       }
+    },
+    "719538477": {
+      "title": "Oszczędność działania",
+      "description": "Pociski wystrzeliwane z Wsuwki lecą prosto, co zapewnia tej broni wyjątkową skuteczność. A gdyby wyposażyć ją w lunetę, zrobiłoby się jeszcze ciekawiej.",
+      "goals": {
+        "979711813": {"title": "Zadaj {0} pkt obrażeń za pomocą Wsuwki", "description": "Zadaj {0} pkt obrażeń za pomocą Wsuwki"},
+        "721816809": {"title": "Zadaj {0} pkt obrażeń za pomocą Wsuwki", "description": "Zadaj {0} pkt obrażeń za pomocą Wsuwki"}
+      }
+    },
+    "535895416": {
+      "title": "Technologia rezonansu wiązki",
+      "description": "Gładziciel sprawdza się najlepiej, gdy jego wiązka trafia dokładnie tam, gdzie cel wolałby nie zostać trafiony. Może da się coś z tego wyciągnąć.",
+      "goals": {
+        "600327202": {"title": "Zadaj {0} pkt obrażeń spopielaczom za pomocą Gładziciela podczas jednej rundy", "description": "Zadaj {0} pkt obrażeń spopielaczom za pomocą Gładziciela podczas jednej rundy"},
+        "514323988": {"title": "Zadaj {0} pkt obrażeń spopielaczom za pomocą Gładziciela podczas jednej rundy", "description": "Zadaj {0} pkt obrażeń spopielaczom za pomocą Gładziciela podczas jednej rundy"}
+      }
+    },
+    "800313646": {
+      "title": "Odnowa mechanizmu seryjnego",
+      "description": "Siekacze atakują szybkimi salwami niemal bez przerw. Ostrożne rozłożenie ich na części pierwsze przy pomocy narzędzia łupieżcy może pozwolić zachować mechanizm artyleryjski w nienaruszonym stanie na odpowiednio długi czas, a co za tym idzie – dowiedzieć się, jak maszyna to robi.",
+      "goals": {
+        "756651479": {"title": "Odnowa mechanizmu seryjnego", "description": "Odnowa mechanizmu seryjnego"},
+        "678214281": {"title": "Zniszcz siekacze ({0}) za pomocą narzędzia łupieżcy", "description": "Zniszcz siekacze ({0}) za pomocą narzędzia łupieżcy"}
+      }
+    },
+    "436091514": {
+      "title": "Kompaktowe ładunki zapalające",
+      "description": "Większość ładunków wybuchowych sprowadza się wyłącznie do detonacji. Granaty zapalające mają potencjał do wyrządzania szkód nawet po wybuchu. Może da się z nich wyciągnąć jakąś cenną lekcję.",
+      "goals": {
+        "132724150": {"title": "Zadaj {0} pkt obrażeń za pomocą granatów zapalających"},
+        "354062823": {"title": "Zadaj {0} pkt obrażeń za pomocą granatów zapalających", "description": "Zadaj {0} pkt obrażeń za pomocą granatów zapalających"}
+      }
+    },
+    "689514526": {
+      "title": "Wbudowane mechanizmy wybuchowe",
+      "description": "Pancerz dobrze sprawdza się w starciu z pociskami, ale niekoniecznie z małymi wybuchami. Być może warto połączyć obydwie te kwestie.",
+      "goals": {
+        "783888272": {"title": "Zniszcz opancerzenie ARC {0} razy za pomocą granatów małego rażenia", "description": "Zniszcz opancerzenie ARC {0} razy za pomocą granatów małego rażenia"},
+        "542516208": {"title": "Zadaj {0} pkt obrażeń świetlikom za pomocą granatów małego rażenia", "description": "Zadaj {0} pkt obrażeń świetlikom za pomocą granatów małego rażenia"},
+        "550036869": {"title": "Zadaj {0} pkt obrażeń szerszeniom za pomocą granatów małego rażenia", "description": "Zadaj {0} pkt obrażeń szerszeniom za pomocą granatów małego rażenia"},
+        "184554227": {"title": "Zadaj {0} pkt obrażeń ogniomiotom za pomocą granatów małego rażenia", "description": "Zadaj {0} pkt obrażeń ogniomiotom za pomocą granatów małego rażenia"},
+        "296415957": {"title": "Zadaj {0} pkt obrażeń szperaczom za pomocą granatów małego rażenia", "description": "Zadaj {0} pkt obrażeń szperaczom za pomocą granatów małego rażenia"}
+      }
+    },
+    "438994396": {
+      "title": "Wydłużone cykle serii",
+      "description": "Każda seria ma swój początek, środek i koniec. Na etapie środkowym przydałoby się chyba więcej pocisków. Warto się temu przyjrzeć.",
+      "goals": {
+        "662550687": {"title": "Zadaj {0} pkt obrażeń za pomocą Burletty strzelającej seriami lub Apheliona strzelającego naładowanymi seriami", "description": "Zadaj {0} pkt obrażeń za pomocą Burletty strzelającej seriami lub Apheliona strzelającego naładowanymi seriami"},
+        "527327788": {"title": "Zadaj {0} pkt obrażeń za pomocą Burletty strzelającej seriami lub Apheliona strzelającego naładowanymi seriami", "description": "Zadaj {0} pkt obrażeń za pomocą Burletty strzelającej seriami lub Apheliona strzelającego naładowanymi seriami"}
+      }
+    },
+    "156503065": {
+      "title": "Ekspozycja na wysokie napięcie",
+      "description": "Niektóre maszyny ARC są w stanie pochłaniać energię, a następnie ponownie ją wykorzystywać. Warto przetestować tę zasadę na czymś o trochę mniejszej izolacji.",
+      "goals": {
+        "748779371": {"title": "Ekspozycja na wysokie napięcie", "description": "Ekspozycja na wysokie napięcie"},
+        "302356188": {"title": "Zniszcz turbiny ARC ({0})", "description": "Zniszcz turbiny ARC ({0})"}
+      }
+    },
+    "915133299": {
+      "title": "Podstawy geometrii magazynka",
+      "description": "Standardowy magazynek sprawdza się dobrze, ale ma ograniczoną pojemność. Zapoznanie się z magazynkiem bębnowym może pomóc odkryć, jak wykorzystać dodatkową pojemność i gdzie jeszcze można by go użyć.",
+      "goals": {
+        "528725554": {"title": "Podstawy geometrii magazynka", "description": "Podstawy geometrii magazynka"},
+        "926344026": {"title": "Zniszcz bastiony ({0}) za pomocą Grzechotnika", "description": "Zniszcz bastiony ({0}) za pomocą Grzechotnika"},
+        "225054651": {"title": "Zadaj {0} pkt obrażeń bastionowi za pomocą Grzechotnika", "description": "Zadaj {0} pkt obrażeń bastionowi za pomocą Grzechotnika"}
+      }
+    },
+    "178594494": {
+      "title": "Testowanie obciążenia osłony",
+      "description": "Długotrwałe obrażenia mogą ujawnić, co odpowiada za wyczerpywanie się osłony – i pomóc ustalić, jak doprowadzić do tego szybciej. Oczywiście w imię nauki.",
+      "goals": {
+        "234958277": {"title": "Testowanie obciążenia osłony", "description": "Testowanie obciążenia osłony"},
+        "180674205": {"title": "Zadaj {0} pkt obrażeń napotkanym łupieżcom", "description": "Zadaj {0} pkt obrażeń napotkanym łupieżcom"}
+      }
+    },
+    "994952001": {
+      "title": "Technologia odlewu solidnego rdzenia",
+      "description": "Strzelby dobrze sprawdzają się przeciwko dronom, ale skoncentrowanie pełnego ładunku w jeden pocisk mogłoby przynieść o wiele bardziej konkretne rezultaty.",
+      "goals": {
+        "691123321": {"title": "Zniszcz latające maszyny ARC ({0}) za pomocą strzelb", "description": "Zniszcz latające maszyny ARC ({0}) za pomocą strzelb"},
+        "562087690": {"title": "Zniszcz latające maszyny ARC ({0}) za pomocą strzelb", "description": "Zniszcz latające maszyny ARC ({0}) za pomocą strzelb"}
+      }
+    },
+    "121882227": {
+      "title": "Strzelanie w sprincie",
+      "description": "Szybkość przydaje się do momentu, w którym trzeba wyciągnąć broń. W takich sytuacjach sprawdziłaby się broń, która nadąża za swoim właścicielem.",
+      "goals": {
+        "462802640": {"title": "Odwiedź różne miejsca na terenie przełęczy Pendola ({0})", "description": "Odwiedź różne miejsca na terenie przełęczy Pendola ({0})"},
+        "420819656": {"title": "Odwiedź podstację elektryczną", "description": "Odwiedź podstację elektryczną"},
+        "883078418": {"title": "Odwiedź postój ciężarówek", "description": "Odwiedź postój ciężarówek"},
+        "106429215": {"title": "Odwiedź Starówkę", "description": "Odwiedź Starówkę"},
+        "879782326": {"title": "Odwiedź stację Almatera", "description": "Odwiedź stację Almatera"},
+        "700378022": {"title": "Odwiedź kwatery badaczy", "description": "Odwiedź kwatery badaczy"},
+        "849724867": {"title": "Odwiedź teleskop kosmiczny", "description": "Odwiedź teleskop kosmiczny"},
+        "116698100": {"title": "Odwiedź supermarket wojskowy", "description": "Odwiedź supermarket wojskowy"}
+      }
+    },
+    "690671917": {
+      "title": "Ukierunkowana próba elementu",
+      "description": "Nawet najmocniejsze maszyny mają słabe punkty. Konsekwentne trafienia we wrażliwe elementy mogą ujawnić sposób na to, jak stworzyć pociski, które zabolą najbardziej. Metaforycznie rzecz biorąc.",
+      "goals": {
+        "609877973": {"title": "Ukierunkowana próba elementu", "description": "Ukierunkowana próba elementu"},
+        "511895883": {"title": "Zniszcz silniki sterujące latających maszyn ARC ({0})", "description": "Zniszcz silniki sterujące latających maszyn ARC ({0})"}
+      }
+    },
+    "229271627": {
+      "title": "Pociski termitowe",
+      "description": "Obrażenia zadawane po trafieniu są przydatne, ale możliwość podpalenia trafionego celu wydaje się rozsądnym usprawnieniem.",
+      "goals": {
+        "241514841": {"title": "Zniszcz ogniomioty ({0}) za pomocą min wybuchowych", "description": "Zniszcz ogniomioty ({0}) za pomocą min wybuchowych"},
+        "287283287": {"title": "Zniszcz ogniomioty ({0}) za pomocą min wybuchowych"}
+      }
+    },
+    "186625142": {
+      "title": "Modernizacja celowników montowanych od góry",
+      "description": "Strzelając z wysoko położonego miejsca, ma się lepsze pole widzenia. Dane terenowe dotyczące wykorzystania Rybołowa w tych warunkach mogłyby pomóc w rozwoju ulepszonych mechanizmów przybliżania.",
+      "goals": {
+        "932740928": {"title": "W okolicy Błękitnej Bramy wyrusz na Szczyt Pielgrzyma", "description": "W okolicy Błękitnej Bramy wyrusz na Szczyt Pielgrzyma"},
+        "270291433": {"title": "Zadaj {0} pkt obrażeń wrogim maszynom ARC za pomocą Rybołowa", "description": "Zadaj {0} pkt obrażeń wrogim maszynom ARC za pomocą Rybołowa"},
+        "677680021": {"title": "W okolicy Błękitnej Bramy wyrusz na Szczyt Pielgrzyma", "description": "W okolicy Błękitnej Bramy wyrusz na Szczyt Pielgrzyma"}
+      }
+    },
+    "512319151": {
+      "title": "Systemy resetowania spustu",
+      "description": "W walce z poruszającymi się szybko przeciwnikami nie ma miejsca na zawahanie. Bliskie starcia z zerkaczami mogą pomóc odkryć sposoby na zwiększenie skuteczności w szybkiej walce.",
+      "goals": {
+        "266952707": {"title": "Zniszcz zerkacze ({0}) za pomocą narzędzia łupieżcy", "description": "Zniszcz zerkacze ({0}) za pomocą narzędzia łupieżcy"},
+        "434778155": {"title": "Zniszcz zerkacze ({0}) za pomocą narzędzia łupieżcy", "description": "Zniszcz zerkacze ({0}) za pomocą narzędzia łupieżcy"}
+      }
+    },
+    "134475051": {
+      "title": "Obrażenia zadane za pomocą broni na lekką amunicję"
+    },
+    "214045323": {
+      "title": "Obrażenia zadane latającym maszynom ARC"
+    },
+    "404803322": {
+      "title": "Powrócono bezpiecznie do Speranzy"
+    },
+    "423314253": {
+      "title": "Obrażenia zadane za pomocą broni na ciężką amunicję"
+    },
+    "514414616": {
+      "title": "Zadano obrażenia osom"
+    },
+    "548741951": {
+      "title": "Zniszczono latającą maszynę ARC"
+    },
+    "585481988": {
+      "title": "Obrażenia zadane za pomocą broni na średnią amunicję"
+    },
+    "673595622": {
+      "title": "Zadano obrażenia wrogim maszynom ARC"
+    },
+    "687282873": {
+      "title": "Zniszczono maszyny ARC"
+    },
+    "706126182": {
+      "title": "Przeszukano nieotwarte pojemniki"
+    },
+    "836005866": {
+      "title": "Zniszczono naziemną maszynę ARC"
+    },
+    "889789000": {
+      "title": "Obrażenia zadane naziemnym maszynom ARC"
+    },
+    "910650791": {
+      "title": "Zniszczone osy"
+    },
+    "130311121": {
+      "title": "Obrażenia zadane latającym maszynom ARC"
+    },
+    "228013753": {
+      "title": "Przeszukano nieotwarte pojemniki"
+    },
+    "263343661": {
+      "title": "Obrażenia zadane naziemnym maszynom ARC"
+    },
+    "275303650": {
+      "title": "Powrócono bezpiecznie do Speranzy"
+    },
+    "454563226": {
+      "title": "Zniszczono naziemną maszynę ARC"
+    },
+    "507211838": {
+      "title": "Obrażenia zadane za pomocą broni na lekką amunicję"
+    },
+    "624910346": {
+      "title": "Zniszczono maszyny ARC"
+    },
+    "781629168": {
+      "title": "Obrażenia zadane za pomocą broni na średnią amunicję"
+    },
+    "787146537": {
+      "title": "Przeszukane szafki"
+    },
+    "869465499": {
+      "title": "Zniszczono latającą maszynę ARC"
+    },
+    "883343469": {
+      "title": "Zadano obrażenia wrogim maszynom ARC"
+    },
+    "944118504": {
+      "title": "Zadano obrażenia szerszeniom"
+    },
+    "998102360": {
+      "title": "Obrażenia zadane za pomocą broni na ciężką amunicję"
+    },
+    "121317373": {
+      "title": "Obrażenia zadane rakietowcom"
+    },
+    "215191236": {
+      "title": "Zniszczeni rakietowcy"
+    },
+    "354096271": {
+      "title": "Zniszczone skoczki"
+    },
+    "405396006": {
+      "title": "Obrażenia zadane siekaczom"
+    },
+    "527011308": {
+      "title": "Liczne maszyny ARC zniszczone za pomocą jednej Watahy"
+    },
+    "621141089": {
+      "title": "Zniszczone spopielacze"
+    },
+    "845565317": {
+      "title": "Obrażenia zadane maszynom ARC za pomocą Rozłupywacza"
+    },
+    "849510744": {
+      "title": "Zniszczone bastiony"
+    },
+    "894441269": {
+      "title": "Obrażenia zadane maszynom ARC za pomocą ataków wręcz"
+    },
+    "945884303": {
+      "title": "Zniszczeni bombardierzy"
     }
   },
   "pt-BR": {
@@ -11215,6 +13183,292 @@
         "399858568": {"title": "Procure pela gravação Nômade nas Plataformas de Carregamento", "description": "Procure pela gravação Nômade nas Plataformas de Carregamento"},
         "413380862": {"title": "Procure pela gravação Nômade na Estação Almatera", "description": "Procure pela gravação Nômade na Estação Almatera"},
         "440629432": {"title": "Procure pela gravação Nômade na Torre de Despacho", "description": "Procure pela gravação Nômade na Torre de Despacho"}
+      }
+    },
+    "719538477": {
+      "title": "Economia de Ação",
+      "description": "O Grampo de Cabelo se desloca pouquíssimo entre cada disparo. Esse tipo de eficiência se torna mais interessante se incluirmos um visor.",
+      "goals": {
+        "979711813": {"title": "Cause {0} de dano com um Grampo de Cabelo", "description": "Cause {0} de dano com um Grampo de Cabelo"},
+        "721816809": {"title": "Cause {0} de dano com um Grampo de Cabelo", "description": "Cause {0} de dano com um Grampo de Cabelo"}
+      }
+    },
+    "535895416": {
+      "title": "Tecnologia de Ressonância de Feixe",
+      "description": "O Equalizador é melhor aproveitado quando o feixe fica exatamente onde o alvo não quer. Podemos aproveitar algo com isso.",
+      "goals": {
+        "600327202": {"title": "Cause {0} de dano a Vaporizadores com um Equalizador em uma rodada", "description": "Cause {0} de dano a Vaporizadores com um Equalizador em uma rodada"},
+        "514323988": {"title": "Cause {0} de dano a Vaporizadores com um Equalizador em uma rodada", "description": "Cause {0} de dano a Vaporizadores com um Equalizador em uma rodada"}
+      }
+    },
+    "800313646": {
+      "title": "Recuperação de Montagem de Rajada",
+      "description": "Trituradores lançam salvas rápidas com pouco tempo de recarga. Desmontá-los cuidadosamente com uma Ferramenta de Raider pode preservar o mecanismo de disparo por tempo suficiente para nos mostrar como reproduzir isso.",
+      "goals": {
+        "756651479": {"title": "Recuperação de Montagem de Rajada", "description": "Recuperação de Montagem de Rajada"},
+        "678214281": {"title": "Destrua {0} Trituradores com uma Ferramenta de Raider", "description": "Destrua {0} Trituradores com uma Ferramenta de Raider"}
+      }
+    },
+    "436091514": {
+      "title": "Cargas de Combustão Compactas",
+      "description": "A maioria dos explosivos termina com a detonação. Granadas Incendiárias têm o bom senso de continuar atrapalhando a vida do inimigo em seguida. Pode valer a pena aplicar essa ideia de alguma forma.",
+      "goals": {
+        "132724150": {"title": "Cause {0} de dano com Granadas Incendiárias"},
+        "354062823": {"title": "Cause {0} de dano com Granadas Incendiárias", "description": "Cause {0} de dano com Granadas Incendiárias"}
+      }
+    },
+    "689514526": {
+      "title": "Engenharia de Explosão Embutida",
+      "description": "Ter uma blindagem protege bem contra projéteis, mas não ajuda muito contra explosões menores. Pode valer a pena explorar uma combinação desses dois elementos.",
+      "goals": {
+        "783888272": {"title": "Quebre a blindagem de ARCs {0} vezes usando Granadas de Impacto Leve", "description": "Quebre a blindagem de ARCs {0} vezes usando Granadas de Impacto Leve"},
+        "542516208": {"title": "Cause {0} de dano a Vaga-lumes usando Granadas de Impacto Leve", "description": "Cause {0} de dano a Vaga-lumes usando Granadas de Impacto Leve"},
+        "550036869": {"title": "Cause {0} de dano a Marimbondos usando Granadas de Impacto Leve", "description": "Cause {0} de dano a Marimbondos usando Granadas de Impacto Leve"},
+        "184554227": {"title": "Cause {0} de dano a Bolas de Fogo usando Granadas de Impacto Leve", "description": "Cause {0} de dano a Bolas de Fogo usando Granadas de Impacto Leve"},
+        "296415957": {"title": "Cause {0} de dano a Inspetores usando Granadas de Impacto Leve", "description": "Cause {0} de dano a Inspetores usando Granadas de Impacto Leve"}
+      }
+    },
+    "438994396": {
+      "title": "Ciclos de Rajada Estendidos",
+      "description": "Uma rajada tem um começo, meio e fim. O meio provavelmente poderia ter mais projéteis. Vamos investigar.",
+      "goals": {
+        "662550687": {"title": "Cause {0} de dano com uma Burletta de Rajada ou um Afélio de Rajada Carregada", "description": "Cause {0} de dano com uma Burletta de Rajada ou um Afélio de Rajada Carregada"},
+        "527327788": {"title": "Cause {0} de dano com uma Burletta de Rajada ou um Afélio de Rajada Carregada", "description": "Cause {0} de dano com uma Burletta de Rajada ou um Afélio de Rajada Carregada"}
+      }
+    },
+    "156503065": {
+      "title": "Exposição a Alta Voltagem",
+      "description": "Algumas máquinas ARC parecem ser capazes de absorver energia antes de reaproveitá-la. Pode valer a pena testar o mesmo princípio em algo um pouco menos isolado.",
+      "goals": {
+        "748779371": {"title": "Exposição a Alta Voltagem", "description": "Exposição a Alta Voltagem"},
+        "302356188": {"title": "Destrua {0} Turbinas ARC", "description": "Destrua {0} Turbinas ARC"}
+      }
+    },
+    "915133299": {
+      "title": "Geometria de Pente para Leigos",
+      "description": "Um pente padrão serve a sua função, mas sua capacidade é limitada. Familiarizar-se com um modelo cilíndrico pode revelar como esse espaço extra é utilizado, e onde a mesma ideia pode ser aplicada também.",
+      "goals": {
+        "528725554": {"title": "Geometria de Pente para Leigos", "description": "Geometria de Pente para Leigos"},
+        "926344026": {"title": "Destrua {0} Baluartes com uma Matraca", "description": "Destrua {0} Baluartes com uma Matraca"},
+        "225054651": {"title": "Cause {0} de dano a um Baluarte com uma Matraca", "description": "Cause {0} de dano a um Baluarte com uma Matraca"}
+      }
+    },
+    "178594494": {
+      "title": "Teste de Tensão de Escudo",
+      "description": "Causar dano contínuo pode revelar exatamente o que destrói um escudo, e como fazer isso mais rapidamente. Naturalmente, em nome da ciência.",
+      "goals": {
+        "234958277": {"title": "Teste de Tensão de Escudo", "description": "Teste de Tensão de Escudo"},
+        "180674205": {"title": "Cause {0} de dano a Raiders encontrados", "description": "Cause {0} de dano a Raiders encontrados"}
+      }
+    },
+    "994952001": {
+      "title": "Tecnologia de Fundição Sólida",
+      "description": "Confrontar drones com uma escopeta oferece um teste útil de poder de fogo. Concentrar a carga completa em um único projétil pode gerar resultados bem mais decisivos.",
+      "goals": {
+        "691123321": {"title": "Destrua {0} ARCs voadoras usando escopetas", "description": "Destrua {0} ARCs voadoras usando escopetas"},
+        "562087690": {"title": "Destrua {0} ARCs voadoras usando escopetas", "description": "Destrua {0} ARCs voadoras usando escopetas"}
+      }
+    },
+    "121882227": {
+      "title": "Disparo de Arrancada",
+      "description": "Movimentar-se com rapidez é útil até o momento em que uma arma precisa ser usada. Uma arma que se mantém no seu ritmo deve ajudar.",
+      "goals": {
+        "462802640": {"title": "Visite {0} locais na Passagem Pendola", "description": "Visite {0} locais na Passagem Pendola"},
+        "420819656": {"title": "Visite a Subestação Elétrica", "description": "Visite a Subestação Elétrica"},
+        "883078418": {"title": "Visite o Ponto de Parada", "description": "Visite o Ponto de Parada"},
+        "106429215": {"title": "Visite a Cidade Antiga", "description": "Visite a Cidade Antiga"},
+        "879782326": {"title": "Visite a Estação Almatera", "description": "Visite a Estação Almatera"},
+        "700378022": {"title": "Visite os Alojamentos de Pesquisadores", "description": "Visite os Alojamentos de Pesquisadores"},
+        "849724867": {"title": "Visite o Telescópio Espacial", "description": "Visite o Telescópio Espacial"},
+        "116698100": {"title": "Visite o Supermercado Comissário", "description": "Visite o Supermercado Comissário"}
+      }
+    },
+    "690671917": {
+      "title": "Desafio de Componente Visado",
+      "description": "Até as máquinas mais fortes têm seus pontos fracos. Ataques consistentes contra componentes vulneráveis podem revelar uma forma de desenvolver rajadas que as atingem onde mais dói. Digo, metaforicamente.",
+      "goals": {
+        "609877973": {"title": "Desafio de Componente Visado", "description": "Desafio de Componente Visado"},
+        "511895883": {"title": "Destrua {0} propulsores de inimigos ARC voadores", "description": "Destrua {0} propulsores de inimigos ARC voadores"}
+      }
+    },
+    "229271627": {
+      "title": "Projéteis com Ponta de Termite",
+      "description": "O dano do impacto é útil. Botar fogo no problema em seguida me parece uma melhoria razoável.",
+      "goals": {
+        "241514841": {"title": "Destrua {0} Bolas de Fogo com Minas Explosivas", "description": "Destrua {0} Bolas de Fogo com Minas Explosivas"},
+        "287283287": {"title": "Destrua {0} Bolas de Fogo com Minas Explosivas"}
+      }
+    },
+    "186625142": {
+      "title": "Readaptação Ótica Superior",
+      "description": "Posições de disparo elevadas oferecem uma linha de visão clara. Os dados de campo da Osprey nessas condições devem dar suporte ao desenvolvimento de uma magnificação melhorada.",
+      "goals": {
+        "932740928": {"title": "No Portão Azul, siga para o Pico do Peregrino", "description": "No Portão Azul, siga para o Pico do Peregrino"},
+        "270291433": {"title": "Cause {0} de dano a inimigos ARC usando a Osprey", "description": "Cause {0} de dano a inimigos ARC usando a Osprey"},
+        "677680021": {"title": "No Portão Azul, siga para o Pico do Peregrino", "description": "No Portão Azul, siga para o Pico do Peregrino"}
+      }
+    },
+    "512319151": {
+      "title": "Sistemas de Redefinição de Gatilho",
+      "description": "Ameaças ágeis oferecem pouco tempo para hesitar. Encontros imediatos com Espreitadores podem revelar formas de melhorar a efetividade em combates acelerados.",
+      "goals": {
+        "266952707": {"title": "Destrua {0} Espreitadores com uma Ferramenta de Raider", "description": "Destrua {0} Espreitadores com uma Ferramenta de Raider"},
+        "434778155": {"title": "Destrua {0} Espreitadores com uma Ferramenta de Raider", "description": "Destrua {0} Espreitadores com uma Ferramenta de Raider"}
+      }
+    },
+    "134475051": {
+      "title": "Dano causado usando armas de Munição Leve"
+    },
+    "214045323": {
+      "title": "Dano causado em ARCs voadoras"
+    },
+    "404803322": {
+      "title": "Voltou em segurança para Speranza"
+    },
+    "423314253": {
+      "title": "Dano causado usando armas de Munição Pesada"
+    },
+    "514414616": {
+      "title": "Dano causado em Vespas"
+    },
+    "548741951": {
+      "title": "ARC voadora destruída"
+    },
+    "585481988": {
+      "title": "Dano causado usando armas de Munição Média"
+    },
+    "673595622": {
+      "title": "Dano causado em inimigos ARC"
+    },
+    "687282873": {
+      "title": "Máquinas ARC destruídas"
+    },
+    "706126182": {
+      "title": "Contentores fechados vasculhados"
+    },
+    "836005866": {
+      "title": "ARC terrestre destruída"
+    },
+    "889789000": {
+      "title": "Dano causado em ARCs terrestres"
+    },
+    "910650791": {
+      "title": "Vespas destruídas"
+    },
+    "130311121": {
+      "title": "Dano causado em ARCs voadoras"
+    },
+    "228013753": {
+      "title": "Contentores fechados vasculhados"
+    },
+    "263343661": {
+      "title": "Dano causado em ARCs terrestres"
+    },
+    "275303650": {
+      "title": "Voltou em segurança para Speranza"
+    },
+    "454563226": {
+      "title": "ARC terrestre destruída"
+    },
+    "507211838": {
+      "title": "Dano causado usando armas de Munição Leve"
+    },
+    "624910346": {
+      "title": "Máquinas ARC destruídas"
+    },
+    "781629168": {
+      "title": "Dano causado usando armas de Munição Média"
+    },
+    "787146537": {
+      "title": "Armários vasculhados"
+    },
+    "869465499": {
+      "title": "ARC voadora destruída"
+    },
+    "883343469": {
+      "title": "Dano causado em inimigos ARC"
+    },
+    "944118504": {
+      "title": "Dano causado em Marimbondos"
+    },
+    "998102360": {
+      "title": "Dano causado usando armas de Munição Pesada"
+    },
+    "121317373": {
+      "title": "Dano causado em Fogueteiros"
+    },
+    "215191236": {
+      "title": "Fogueteiros destruídos"
+    },
+    "354096271": {
+      "title": "Saltadores destruídos"
+    },
+    "405396006": {
+      "title": "Dano causado em Trituradores"
+    },
+    "527011308": {
+      "title": "Múltiplas ARCs destruídas com uma Matilha"
+    },
+    "621141089": {
+      "title": "Vaporizadores destruídos"
+    },
+    "845565317": {
+      "title": "Dano causado a ARC usando Quebra-Casco"
+    },
+    "849510744": {
+      "title": "Baluartes destruídos"
+    },
+    "894441269": {
+      "title": "Dano corpo a corpo causado a ARC"
+    },
+    "945884303": {
+      "title": "Bombardeiros destruídos"
+    },
+    "160439747": {
+      "title": "Festejando à Moda de Ferrovia",
+      "description": "Celebre as Chamas Trêmulas como os ferrovianos fazem. Ou seja, guerra de bola de neve.",
+      "goals": {
+        "493656975": {"title": "Jogue bolas de neve em {0} ARCs ou outros Raiders."}
+      }
+    },
+    "679920890": {
+      "title": "Um Favor para Vaulto",
+      "description": "Vaulto favorece quem ajuda outros a retornar a Toledo em segurança. Retorne com Raiders que não pertençam ao seu esquadrão para conquistar boa vontade.",
+      "goals": {
+        "510595675": {"title": "Retorne em segurança com Raiders que não sejam do seu esquadrão {0} vezes."}
+      }
+    },
+    "820484356": {
+      "title": "Ação Decisiva",
+      "description": "Murteta tem perdido muitos Raiders para as nevascas ferozes na Passagem Pendola. Eles querem que você ajude a enfraquecer a Rainha.",
+      "goals": {
+        "134010810": {"title": "Danifique a Rainha na Passagem Pendola", "description": "Danifique a Rainha na Passagem Pendola"}
+      }
+    },
+    "856795931": {
+      "title": "Estude postos avançados antigos",
+      "description": "Para construir postos avançados duradouros, é recomendável se inspirar nas poucas estruturas que ainda resistem de pé. Fotografe estruturas sobreviventes.",
+      "goals": {
+        "591046550": {"title": "Estude postos avançados antigos", "description": "Para construir postos avançados duradouros, é recomendável se inspirar nas poucas estruturas que ainda resistem de pé. Fotografe estruturas sobreviventes."},
+        "249183902": {"title": "Tire uma foto de qualquer casa de fazenda em torno da Propriedade em Ruínas"}
+      }
+    },
+    "942776424": {
+      "title": "Abra Caminho",
+      "description": "Abra caminho para que Raiders possam ir jantar.",
+      "goals": {
+        "132837347": {"title": "Abra caminho para que Raiders possam ir jantar."},
+        "414947478": {"title": "Cure {0} Raiders diferentes que não sejam do seu time"},
+        "770458584": {"title": "Cause {0} de dano a ARCs incendiárias (Vaporizador, Vaga-lume, Bola de Fogo)"}
+      }
+    },
+    "995122859": {
+      "title": "Distraia e destrua inimigos ARC",
+      "description": "Segurança em primeiro lugar, Raiders! Distraia e cause dano a máquinas ARC para permitir que os esforços de construção prossigam sem perturbações",
+      "goals": {
+        "735192627": {"title": "Distraia e destrua inimigos ARC", "description": "Safeguard the construction site"},
+        "425771247": {"title": "Danifique inimigos ARC voadores"},
+        "355090320": {"title": "Cause dano a Brigões"}
       }
     }
   },
@@ -12462,6 +14716,245 @@
         "413380862": {"title": "Найдите запись кочевников на станции Альматера.", "description": "Найдите запись кочевников на станции Альматера."},
         "440629432": {"title": "Найдите запись кочевников у командной вышки.", "description": "Найдите запись кочевников у командной вышки."}
       }
+    },
+    "719538477": {
+      "title": "Оптимизация действий",
+      "description": "Заколка требует минимум лишних движений между выстрелами. Но что, если добавить в это уравнение прицел?",
+      "goals": {
+        "979711813": {"title": "Нанесите {0} ед. урона при помощи Заколки.", "description": "Нанесите {0} ед. урона при помощи Заколки."},
+        "721816809": {"title": "Нанесите {0} ед. урона при помощи Заколки.", "description": "Нанесите {0} ед. урона при помощи Заколки."}
+      }
+    },
+    "535895416": {
+      "title": "Техника резонансного луча",
+      "description": "Уравнитель работает лучше всего, когда его лазер не покидает избегающую его цель. Тут есть с чем поработать.",
+      "goals": {
+        "600327202": {"title": "Нанесите {0} ед. урона «Испепелителям» при помощи Уравнителя за один раунд.", "description": "Нанесите {0} ед. урона «Испепелителям» при помощи Уравнителя за один раунд."},
+        "514323988": {"title": "Нанесите {0} ед. урона «Испепелителям» при помощи Уравнителя за один раунд.", "description": "Нанесите {0} ед. урона «Испепелителям» при помощи Уравнителя за один раунд."}
+      }
+    },
+    "800313646": {
+      "title": "Скорость перезарядки между залпами",
+      "description": "«Измельчители» выпускают стремительные залпы практически без пауз. Аккуратный демонтаж с помощью инструмента рейдера, возможно, позволит сохранить модуль стрельбы в целости и раскрыть его секреты.",
+      "goals": {
+        "756651479": {"title": "Скорость перезарядки между залпами", "description": "Скорость перезарядки между залпами"},
+        "678214281": {"title": "Уничтожьте «Измельчителей» ({0}) при помощи инструмента рейдера.", "description": "Уничтожьте «Измельчителей» ({0}) при помощи инструмента рейдера."}
+      }
+    },
+    "436091514": {
+      "title": "Компактные зажигательные заряды",
+      "description": "Большинство взрывчатых веществ вызывают только взрыв. А вот пламенные гранаты еще долго приносят проблемы. У них есть чему поучиться.",
+      "goals": {
+        "132724150": {"title": "Нанесите {0} ед. урона при помощи пламенных гранат."},
+        "354062823": {"title": "Нанесите {0} ед. урона при помощи пламенных гранат.", "description": "Нанесите {0} ед. урона при помощи пламенных гранат."}
+      }
+    },
+    "689514526": {
+      "title": "Интеграция взрывных компонентов",
+      "description": "Броня отлично защищает от пуль, а вот с небольшими взрывами справляется не очень. Возможно, стоит этим воспользоваться.",
+      "goals": {
+        "783888272": {"title": "Пробейте броню ARC {0} {0}|plural(one=раз,few=раза,many=раз,other=раза) при помощи легкой гранаты.", "description": "Пробейте броню ARC {0} {0}|plural(one=раз,few=раза,many=раз,other=раза) при помощи легкой гранаты."},
+        "542516208": {"title": "Нанесите {0} ед. урона «Светлячкам» при помощи легких гранат.", "description": "Нанесите {0} ед. урона «Светлячкам» при помощи легких гранат."},
+        "550036869": {"title": "Нанесите {0} ед. урона «Шершням» при помощи легких гранат.", "description": "Нанесите {0} ед. урона «Шершням» при помощи легких гранат."},
+        "184554227": {"title": "Нанесите {0} ед. урона «Огнешарам» при помощи легких гранат.", "description": "Нанесите {0} ед. урона «Огнешарам» при помощи легких гранат."},
+        "296415957": {"title": "Нанесите {0} ед. урона «Наблюдателям» при помощи легких гранат.", "description": "Нанесите {0} ед. урона «Наблюдателям» при помощи легких гранат."}
+      }
+    },
+    "438994396": {
+      "title": "Увеличенные циклы отсечки",
+      "description": "У залпа есть начало, середина и конец. Середине не помешало бы больше пуль. Надо изучить этот вопрос.",
+      "goals": {
+        "662550687": {"title": "Нанесите {0} ед. урона при помощи залповой Бурлетты или Афелия с заряженным залпом.", "description": "Нанесите {0} ед. урона при помощи залповой Бурлетты или Афелия с заряженным залпом."},
+        "527327788": {"title": "Нанесите {0} ед. урона при помощи залповой Бурлетты или Афелия с заряженным залпом.", "description": "Нанесите {0} ед. урона при помощи залповой Бурлетты или Афелия с заряженным залпом."}
+      }
+    },
+    "156503065": {
+      "title": "Поражение высоким напряжением",
+      "description": "Похоже, что некоторые машины ARC способны поглощать энергию, чтобы затем ее использовать. Стоит изучить этот принцип в полевых условиях.",
+      "goals": {
+        "748779371": {"title": "Поражение высоким напряжением", "description": "Поражение высоким напряжением"},
+        "302356188": {"title": "Уничтожьте «Турбины» ARC ({0}).", "description": "Уничтожьте «Турбины» ARC ({0})."}
+      }
+    },
+    "915133299": {
+      "title": "Устройство магазина для чайников",
+      "description": "Обычный магазин со своей задачей справляется, но много в него не поместится. Стоит изучить конструкцию барабанного магазина, чтобы понять, как в нем используется дополнительное пространство и где еще можно применить тот же принцип.",
+      "goals": {
+        "528725554": {"title": "Устройство магазина для чайников", "description": "Устройство магазина для чайников"},
+        "926344026": {"title": "Уничтожьте «Бастионы» ({0}) при помощи Трещотки.", "description": "Уничтожьте «Бастионы» ({0}) при помощи Трещотки."},
+        "225054651": {"title": "Нанесите {0} ед. урона «Бастиону» при помощи Трещотки.", "description": "Нанесите {0} ед. урона «Бастиону» при помощи Трещотки."}
+      }
+    },
+    "178594494": {
+      "title": "Стресс-тест щитов",
+      "description": "Длительный огонь по щиту может помочь определить, из-за чего именно он ломается и как этот процесс ускорить. Ради науки, разумеется.",
+      "goals": {
+        "234958277": {"title": "Стресс-тест щитов", "description": "Стресс-тест щитов"},
+        "180674205": {"title": "Нанесите {0} ед. урона рейдерам.", "description": "Нанесите {0} ед. урона рейдерам."}
+      }
+    },
+    "994952001": {
+      "title": "Технология цельного литья",
+      "description": "Стрельба из дробовика по дронам хорошо показывает, насколько эффективно он способен остановить цель. Если сосредоточить весь заряд в одном снаряде, результат может оказаться куда более впечатляющим.",
+      "goals": {
+        "691123321": {"title": "Уничтожьте летающие машины ARC ({0}) при помощи дробовиков.", "description": "Уничтожьте летающие машины ARC ({0}) при помощи дробовиков."},
+        "562087690": {"title": "Уничтожьте летающие машины ARC ({0}) при помощи дробовиков.", "description": "Уничтожьте летающие машины ARC ({0}) при помощи дробовиков."}
+      }
+    },
+    "121882227": {
+      "title": "Стрельба в спринте",
+      "description": "Быстро бежать здорово только до тех пор, пока не требуется стрелять. Было бы неплохо иметь оружие, с которым бы не пришлось замедляться.",
+      "goals": {
+        "462802640": {"title": "Посетите {0} {0}|plural(one=место,few=места,many=мест,other=места) на перевале Пендола.", "description": "Посетите {0} {0}|plural(one=место,few=места,many=мест,other=места) на перевале Пендола."},
+        "420819656": {"title": "Посетите электроподстанцию.", "description": "Посетите электроподстанцию."},
+        "883078418": {"title": "Посетите стоянку грузовых автомобилей.", "description": "Посетите стоянку грузовых автомобилей."},
+        "106429215": {"title": "Посетите Старый город.", "description": "Посетите Старый город."},
+        "879782326": {"title": "Посетите станцию Альматера.", "description": "Посетите станцию Альматера."},
+        "700378022": {"title": "Посетите жилье исследователей.", "description": "Посетите жилье исследователей."},
+        "849724867": {"title": "Посетите космический телескоп.", "description": "Посетите космический телескоп."},
+        "116698100": {"title": "Посетите специальный супермаркет.", "description": "Посетите специальный супермаркет."}
+      }
+    },
+    "690671917": {
+      "title": "Целевое испытание компонентов",
+      "description": "Даже у самых крепких машин есть слабые места. Многократные попадания по уязвимым компонентам могут подсказать, как разработать боеприпасы, которые будут бить прямо по больному. Ну, в переносном смысле.",
+      "goals": {
+        "609877973": {"title": "Целевое испытание компонентов", "description": "Целевое испытание компонентов"},
+        "511895883": {"title": "Уничтожьте двигатели летающих машин ARC: {0}.", "description": "Уничтожьте двигатели летающих машин ARC: {0}."}
+      }
+    },
+    "229271627": {
+      "title": "Термитные патроны",
+      "description": "Нанести урон при попадании — здорово. Но поджечь источник проблем — еще лучше.",
+      "goals": {
+        "241514841": {"title": "Уничтожьте «Огнешары» ({0}) при помощи взрывных мин.", "description": "Уничтожьте «Огнешары» ({0}) при помощи взрывных мин."},
+        "287283287": {"title": "Уничтожьте «Огнешары» ({0}) при помощи взрывных мин."}
+      }
+    },
+    "186625142": {
+      "title": "Донастройка устанавливаемого прицела",
+      "description": "С возвышенности открывается хороший обзор для стрельбы. Полевые данные о «Ястребе», собранные в таких условиях, могут помочь улучшить увеличение прицела.",
+      "goals": {
+        "932740928": {"title": "Отправляйтесь к Вершине странника от Синих ворот.", "description": "Отправляйтесь к Вершине странника от Синих ворот."},
+        "270291433": {"title": "Нанесите {0} ед. урона машинам ARC при помощи Ястреба.", "description": "Нанесите {0} ед. урона машинам ARC при помощи Ястреба."},
+        "677680021": {"title": "Отправляйтесь к Вершине странника от Синих ворот.", "description": "Отправляйтесь к Вершине странника от Синих ворот."}
+      }
+    },
+    "512319151": {
+      "title": "Системы возврата спускового крючка",
+      "description": "Быстро передвигающиеся угрозы почти не оставляют времени на раздумья. Ближние столкновения с «Пронырами» могут помочь эффективнее действовать в стремительном бою.",
+      "goals": {
+        "266952707": {"title": "Уничтожьте «Проныр» ({0}) при помощи инструмента рейдера.", "description": "Уничтожьте «Проныр» ({0}) при помощи инструмента рейдера."},
+        "434778155": {"title": "Уничтожьте «Проныр» ({0}) при помощи инструмента рейдера.", "description": "Уничтожьте «Проныр» ({0}) при помощи инструмента рейдера."}
+      }
+    },
+    "134475051": {
+      "title": "Урон из малокалиберного оружия"
+    },
+    "214045323": {
+      "title": "Урон по летающим машинам ARC"
+    },
+    "404803322": {
+      "title": "Возвращение в Сперанцу"
+    },
+    "423314253": {
+      "title": "Урон из крупнокалиберного оружия"
+    },
+    "514414616": {
+      "title": "Урон по «Осам»"
+    },
+    "548741951": {
+      "title": "Уничтожена летающая машина ARC"
+    },
+    "585481988": {
+      "title": "Урон из среднекалиберного оружия"
+    },
+    "673595622": {
+      "title": "Урон по машинам ARC"
+    },
+    "687282873": {
+      "title": "Машин ARC уничтожено"
+    },
+    "706126182": {
+      "title": "Обыскано закрытых контейнеров"
+    },
+    "836005866": {
+      "title": "Уничтожена наземная машина ARC"
+    },
+    "889789000": {
+      "title": "Урон по наземным машинам ARC"
+    },
+    "910650791": {
+      "title": "«Ос» уничтожено"
+    },
+    "130311121": {
+      "title": "Урон по летающим машинам ARC"
+    },
+    "228013753": {
+      "title": "Обыскано закрытых контейнеров"
+    },
+    "263343661": {
+      "title": "Урон по наземным машинам ARC"
+    },
+    "275303650": {
+      "title": "Возвращение в Сперанцу"
+    },
+    "454563226": {
+      "title": "Уничтожена наземная машина ARC"
+    },
+    "507211838": {
+      "title": "Урон из малокалиберного оружия"
+    },
+    "624910346": {
+      "title": "Машин ARC уничтожено"
+    },
+    "781629168": {
+      "title": "Урон из среднекалиберного оружия"
+    },
+    "787146537": {
+      "title": "Осмотрено шкафчиков"
+    },
+    "869465499": {
+      "title": "Уничтожена летающая машина ARC"
+    },
+    "883343469": {
+      "title": "Урон по машинам ARC"
+    },
+    "944118504": {
+      "title": "Урон по «Шершням»"
+    },
+    "998102360": {
+      "title": "Урон из крупнокалиберного оружия"
+    },
+    "121317373": {
+      "title": "Урон по «Ракетчикам»"
+    },
+    "215191236": {
+      "title": "«Ракетчиков» уничтожено"
+    },
+    "354096271": {
+      "title": "«Прыгунов» уничтожено"
+    },
+    "405396006": {
+      "title": "Урон по «Измельчителям»"
+    },
+    "527011308": {
+      "title": "Уничтожьте несколько машин ARC одной «Волчьей стаей»."
+    },
+    "621141089": {
+      "title": "Уничтожено «Испепелителей»"
+    },
+    "845565317": {
+      "title": "Урон по машинам ARC с помощью Взломщика корпусов"
+    },
+    "849510744": {
+      "title": "Уничтожено «Бастионов»"
+    },
+    "894441269": {
+      "title": "Нанесено урона по машинам ARC в ближнем бою"
+    },
+    "945884303": {
+      "title": "«Бомбардиров» уничтожено"
     }
   },
   "tr": {
@@ -13708,6 +16201,245 @@
         "413380862": {"title": "Almatera İstasyonu'nda Göçebe kaydını ara", "description": "Almatera İstasyonu'nda Göçebe kaydını ara"},
         "440629432": {"title": "Sevk Kulesi'nde Göçebe kaydını ara", "description": "Sevk Kulesi'nde Göçebe kaydını ara"}
       }
+    },
+    "719538477": {
+      "title": "Aksiyon Ekonomisi",
+      "description": "Toka, atışlar arasında çok az hareket kaybı yaşar. Bu denli bir verimlilik, işin içine dürbün girince daha da ilginç bir hâl alır.",
+      "goals": {
+        "979711813": {"title": "Toka ile {0} hasar ver", "description": "Toka ile {0} hasar ver"},
+        "721816809": {"title": "Toka ile {0} hasar ver", "description": "Toka ile {0} hasar ver"}
+      }
+    },
+    "535895416": {
+      "title": "Işın Rezonans Teknolojisi",
+      "description": "Lazer, hedefin tam da istemeyeceği bir yerde durduğu zaman Dengeleyici en iyi hâlindedir. Buna çalışabiliriz.",
+      "goals": {
+        "600327202": {"title": "Bir Dengeleyici'ye bir turda {0} hasar ver", "description": "Bir Dengeleyici'ye bir turda {0} hasar ver"},
+        "514323988": {"title": "Bir Dengeleyici'ye bir turda {0} hasar ver", "description": "Bir Dengeleyici'ye bir turda {0} hasar ver"}
+      }
+    },
+    "800313646": {
+      "title": "Seri Atış Düzenek Toparlaması",
+      "description": "Öğütücüler kısa kesinti süresiyle seri yaylım ateşi açabilir. Raider Aleti ile dikkatlice söküldüğünde ateşleme mekanizması nasıl olduğu anlaşılana dek dayanabilir.",
+      "goals": {
+        "756651479": {"title": "Seri Atış Düzenek Toparlaması", "description": "Seri Atış Düzenek Toparlaması"},
+        "678214281": {"title": "Bir Raider Aleti ile {0} Öğütücü yok et", "description": "Bir Raider Aleti ile {0} Öğütücü yok et"}
+      }
+    },
+    "436091514": {
+      "title": "Kompakt Yanma Yükleri",
+      "description": "Çoğu patlayıcı patlamayla sonuçlanır. Alev Bombaları, sonrasında da sorun çıkarmakta iyidir. Bunda örnek alınacak bir şeyler olabilir.",
+      "goals": {
+        "132724150": {"title": "Alev Bombası ile {0} hasar ver"},
+        "354062823": {"title": "Alev Bombası ile {0} hasar ver", "description": "Alev Bombası ile {0} hasar ver"}
+      }
+    },
+    "689514526": {
+      "title": "Gömülü Patlama Mühendisliği",
+      "description": "Zırh, mermiler karşısında iyi koruma sağlar ancak küçük patlamalar bu düzene pek ayak uydurmaz. Bu ikisini birleştirmek denemeye değebilir.",
+      "goals": {
+        "783888272": {"title": "Hafif Darbe Bombası ile ARC'ın zırh kaplamasını {0} kez kır", "description": "Hafif Darbe Bombası ile ARC'ın zırh kaplamasını {0} kez kır"},
+        "542516208": {"title": "Hafif Darbe Bombası ile Ateş Böceklerine {0} Hasar ver", "description": "Hafif Darbe Bombası ile Ateş Böceklerine {0} Hasar ver"},
+        "550036869": {"title": "Hafif Darbe Bombası ile Yaban Arılarına {0} Hasar ver", "description": "Hafif Darbe Bombası ile Yaban Arılarına {0} Hasar ver"},
+        "184554227": {"title": "Hafif Darbe Bombası ile Ateş Toplarına {0} Hasar ver", "description": "Hafif Darbe Bombası ile Ateş Toplarına {0} Hasar ver"},
+        "296415957": {"title": "Hafif Darbe Bombası ile Gözetleyicilere {0} Hasar ver", "description": "Hafif Darbe Bombası ile Gözetleyicilere {0} Hasar ver"}
+      }
+    },
+    "438994396": {
+      "title": "Uzatılmış Seri Atış Döngüleri",
+      "description": "Seri atışın başı, ortası ve sonu vardır. Ortası herhâlde daha çok mermi harcar. Bakalım görelim.",
+      "goals": {
+        "662550687": {"title": "Seri Atış Burletta veya Yüklü Seri Atış Aphelion ile {0} hasar ver", "description": "Seri Atış Burletta veya Yüklü Seri Atış Aphelion ile {0} hasar ver"},
+        "527327788": {"title": "Seri Atış Burletta veya Yüklü Seri Atış Aphelion ile {0} hasar ver", "description": "Seri Atış Burletta veya Yüklü Seri Atış Aphelion ile {0} hasar ver"}
+      }
+    },
+    "156503065": {
+      "title": "Yüksek Gerilime Maruz Kalma",
+      "description": "Bazı ARC makineleri enerjiyi tekrar kullanmadan önce onu emebiliyorlar gibi görünüyor. Aynı prensip daha az izolasyonlu bir şey üzerinde denemeye değer olabilir.",
+      "goals": {
+        "748779371": {"title": "Yüksek Gerilime Maruz Kalma", "description": "Yüksek Gerilime Maruz Kalma"},
+        "302356188": {"title": "{0} ARC Türbini yok et", "description": "{0} ARC Türbini yok et"}
+      }
+    },
+    "915133299": {
+      "title": "Şarjör Geometrisi 101",
+      "description": "Standart bir şarjör iş görür ancak mermi kapasitesi ortadadır. Tambur tasarımını deneyince fazladan kapasitenin uygulamaya nasıl koyulduğunu ve aynı fikrin başka nerelere yakışabileceğini görebilirsin.",
+      "goals": {
+        "528725554": {"title": "Şarjör Geometrisi 101", "description": "Şarjör Geometrisi 101"},
+        "926344026": {"title": "{0} Çıngırak'lı Burç yok et", "description": "{0} Çıngırak'lı Burç yok et"},
+        "225054651": {"title": "Çıngıraklı Burçlara {0} hasar ver", "description": "Çıngıraklı Burçlara {0} hasar ver"}
+      }
+    },
+    "178594494": {
+      "title": "Kalkan Basınç Testi",
+      "description": "Sürekli hasar, bir kalkanın ne zaman dağılacağını ve bunun nasıl daha hızlı gerçekleşeceğini tam olarak ortaya çıkarabilir. Bilim adına elbette.",
+      "goals": {
+        "234958277": {"title": "Kalkan Basınç Testi", "description": "Kalkan Basınç Testi"},
+        "180674205": {"title": "Karşına çıkan Raider'lara {0} hasar ver", "description": "Karşına çıkan Raider'lara {0} hasar ver"}
+      }
+    },
+    "994952001": {
+      "title": "Katı Çekirdekli Döküm Teknolojisi",
+      "description": "Dronlara karşı pompalı tüfeklerle çatışmak durdurma gücünü sınamak için iyi bir fırsattır. Tüm mermi gücünü tek bir atışa yoğunlaştırmak çok daha kesin sonuçlar doğurabilir.",
+      "goals": {
+        "691123321": {"title": "Av tüfekleri ile {0} Uçan ARC yok et", "description": "Av tüfekleri ile {0} Uçan ARC yok et"},
+        "562087690": {"title": "Av tüfekleri ile {0} Uçan ARC yok et", "description": "Av tüfekleri ile {0} Uçan ARC yok et"}
+      }
+    },
+    "121882227": {
+      "title": "Depar Ateşi",
+      "description": "Hızlı hareket etmek silahlar konuşmaya başlayana dek faydalıdır. Hıza ayak uyduran silahlar kullanışlı olur.",
+      "goals": {
+        "462802640": {"title": "Pendola Geçidi'nde {0} konumu ziyaret et", "description": "Pendola Geçidi'nde {0} konumu ziyaret et"},
+        "420819656": {"title": "Elektrik Trafo Merkezi'ni ziyaret et", "description": "Elektrik Trafo Merkezi'ni ziyaret et"},
+        "883078418": {"title": "Kamyon Durağı'nı ziyaret et", "description": "Kamyon Durağı'nı ziyaret et"},
+        "106429215": {"title": "Eski Şehir'i ziyaret et", "description": "Eski Şehir'i ziyaret et"},
+        "879782326": {"title": "Almatera İstasyonu'nu ziyaret et", "description": "Almatera İstasyonu'nu ziyaret et"},
+        "700378022": {"title": "Araştırmacı Binası'nı ziyaret et", "description": "Araştırmacı Binası'nı ziyaret et"},
+        "849724867": {"title": "Derin Uzay Teleskobu'nu ziyaret et", "description": "Derin Uzay Teleskobu'nu ziyaret et"},
+        "116698100": {"title": "Askerî Süpermarket'i ziyaret et", "description": "Askerî Süpermarket'i ziyaret et"}
+      }
+    },
+    "690671917": {
+      "title": "Hedeflenmiş Bileşen Deneyi",
+      "description": "En zorlu makinelerin bile zayıf noktaları vardır. Savunmasız parçalara yapılan sürekli saldırılar onları canevlerinden vuracak mermiler geliştirmek için bir yol gösterebilir. Mecazen konuşuyoruz.",
+      "goals": {
+        "609877973": {"title": "Hedeflenmiş Bileşen Deneyi", "description": "Hedeflenmiş Bileşen Deneyi"},
+        "511895883": {"title": "{0} Uçan ARC düşmanı itici motoru yok et", "description": "{0} Uçan ARC düşmanı itici motoru yok et"}
+      }
+    },
+    "229271627": {
+      "title": "Termit Uçlu Mermiler",
+      "description": "Darbe hasarı kullanışlıdır. Sorunu sonrasında ateşe vermek makul bir gelişme gibi geliyor.",
+      "goals": {
+        "241514841": {"title": "Patlayıcı Mayın ile {0} Ateş Topu yok et", "description": "Patlayıcı Mayın ile {0} Ateş Topu yok et"},
+        "287283287": {"title": "Patlayıcı Mayın ile {0} Ateş Topu yok et"}
+      }
+    },
+    "186625142": {
+      "title": "Üstten Takılan Optik İyileştirmesi",
+      "description": "Yüksek ateş mevzileri net görüş hattı sağlar. O şartlarda edinilen Kartal saha verileri daha iyi bir büyütme oranının geliştirilmesine katkı sağlayabilir.",
+      "goals": {
+        "932740928": {"title": "Mavi Kapı'da Seyyah Zirvesi'ne git", "description": "Mavi Kapı'da Seyyah Zirvesi'ne git"},
+        "270291433": {"title": "Kartal ile ARC düşmanlarına {0} hasar ver", "description": "Kartal ile ARC düşmanlarına {0} hasar ver"},
+        "677680021": {"title": "Mavi Kapı'da Seyyah Zirvesi'ne git", "description": "Mavi Kapı'da Seyyah Zirvesi'ne git"}
+      }
+    },
+    "512319151": {
+      "title": "Tetikleme Sıfırlama Sistemleri",
+      "description": "Hızlı hareket eden tehditler tereddüte pay bırakmaz. Pusucularla yakın temasa geçmek tempolu savaşların etkililiğini geliştirme yollarını açığa çıkarabilir.",
+      "goals": {
+        "266952707": {"title": "Bir Raider Aleti ile {0} Pusucu yok et", "description": "Bir Raider Aleti ile {0} Pusucu yok et"},
+        "434778155": {"title": "Bir Raider Aleti ile {0} Pusucu yok et", "description": "Bir Raider Aleti ile {0} Pusucu yok et"}
+      }
+    },
+    "134475051": {
+      "title": "Hafif Cephaneli silah kullanılarak verilen hasar"
+    },
+    "214045323": {
+      "title": "Uçan ARC'a verilen hasar"
+    },
+    "404803322": {
+      "title": "Speranza'ya güvenli bir şekilde dönüldü"
+    },
+    "423314253": {
+      "title": "Ağır Cephaneli silah kullanılarak verilen hasar"
+    },
+    "514414616": {
+      "title": "Eşek Arılarına verilen hasar"
+    },
+    "548741951": {
+      "title": "Uçan ARC yok edildi"
+    },
+    "585481988": {
+      "title": "Orta Cephaneli silah kullanılarak verilen hasar"
+    },
+    "673595622": {
+      "title": "ARC düşmanlarına verilen hasar"
+    },
+    "687282873": {
+      "title": "Yok edilen ARC makinesi"
+    },
+    "706126182": {
+      "title": "Aranan açılmamış ganimet kaynağı"
+    },
+    "836005866": {
+      "title": "Kara ARC'ı yok edildi"
+    },
+    "889789000": {
+      "title": "Kara ARC'ına verilen hasar"
+    },
+    "910650791": {
+      "title": "Yok edilen Eşek Arısı"
+    },
+    "130311121": {
+      "title": "Uçan ARC'a verilen hasar"
+    },
+    "228013753": {
+      "title": "Aranan açılmamış ganimet kaynağı"
+    },
+    "263343661": {
+      "title": "Kara ARC'ına verilen hasar"
+    },
+    "275303650": {
+      "title": "Speranza'ya güvenli bir şekilde dönüldü"
+    },
+    "454563226": {
+      "title": "Kara ARC'ı yok edildi"
+    },
+    "507211838": {
+      "title": "Hafif Cephaneli silah kullanılarak verilen hasar"
+    },
+    "624910346": {
+      "title": "Yok edilen ARC makinesi"
+    },
+    "781629168": {
+      "title": "Orta Cephaneli silah kullanılarak verilen hasar"
+    },
+    "787146537": {
+      "title": "Aranan dolaplar"
+    },
+    "869465499": {
+      "title": "Uçan ARC yok edildi"
+    },
+    "883343469": {
+      "title": "ARC düşmanlarına verilen hasar"
+    },
+    "944118504": {
+      "title": "Yaban Arılarına verilen hasar"
+    },
+    "998102360": {
+      "title": "Ağır Cephaneli silah kullanılarak verilen hasar"
+    },
+    "121317373": {
+      "title": "Roketçilere verilen hasar"
+    },
+    "215191236": {
+      "title": "Yok edilen Roketçiler"
+    },
+    "354096271": {
+      "title": "Yok edilen Sıçrayıcılar"
+    },
+    "405396006": {
+      "title": "Öğütücülere verilen hasar"
+    },
+    "527011308": {
+      "title": "Tek bir Kurt Sürüsü ile yok edilen çoklu ARC"
+    },
+    "621141089": {
+      "title": "Yok edilen Buharlaştırıcılar"
+    },
+    "845565317": {
+      "title": "Kabukkıran ile ARC'a verilen hasar"
+    },
+    "849510744": {
+      "title": "Yok edilen Burçlar"
+    },
+    "894441269": {
+      "title": "ARC'a verilen yakın dövüş hasarı"
+    },
+    "945884303": {
+      "title": "Yok edilen Bombardımancılar"
     }
   },
   "uk": {
@@ -14954,6 +17686,245 @@
         "413380862": {"title": "Знайдіть запис кочівника на станції «Альматера».", "description": "Знайдіть запис кочівника на станції «Альматера»."},
         "440629432": {"title": "Знайти запис кочівника на диспетчерській вежі", "description": "Знайти запис кочівника на диспетчерській вежі"}
       }
+    },
+    "719538477": {
+      "title": "Економіка дій",
+      "description": "Шпилька вимагає мінімуму рухів між пострілами. З прицілом ця ефективність розкривається на повну.",
+      "goals": {
+        "979711813": {"title": "Завдати {0} шкоди за допомогою Шпильки", "description": "Завдати {0} шкоди за допомогою Шпильки"},
+        "721816809": {"title": "Завдати {0} шкоди за допомогою Шпильки", "description": "Завдати {0} шкоди за допомогою Шпильки"}
+      }
+    },
+    "535895416": {
+      "title": "Променевий резонанс",
+      "description": "Вирівнювач показує себе найкраще, коли промінь б’є туди, куди цілі найменше хотілося б. Можливо, ми зможемо це використати.",
+      "goals": {
+        "600327202": {"title": "Завдати {0} шкоди Випарникам за допомогою Вирівнювача за один раунд", "description": "Завдати {0} шкоди Випарникам за допомогою Вирівнювача за один раунд"},
+        "514323988": {"title": "Завдати {0} шкоди Випарникам за допомогою Вирівнювача за один раунд", "description": "Завдати {0} шкоди Випарникам за допомогою Вирівнювача за один раунд"}
+      }
+    },
+    "800313646": {
+      "title": "Відновлення вузла стрільби чергами",
+      "description": "Роздиральники випускають швидкі залпи майже без пауз. Якщо акуратно розібрати один із них інструментом рейдера, можна зберегти стрілецький вузол і з’ясувати принцип його роботи.",
+      "goals": {
+        "756651479": {"title": "Відновлення вузла стрільби чергами", "description": "Відновлення вузла стрільби чергами"},
+        "678214281": {"title": "Знищити Роздиральників за допомогою рейдерського інструмента: {0}", "description": "Знищити Роздиральників за допомогою рейдерського інструмента: {0}"}
+      }
+    },
+    "436091514": {
+      "title": "Компактні запальні заряди",
+      "description": "Зазвичай дія вибухівки завершується детонацією. Вогневі гранати ж продовжують завдавати клопоту й після вибуху. Цю ідею точно варто перейняти.",
+      "goals": {
+        "132724150": {"title": "Завдати {0} шкоди за допомогою вогневих гранат"},
+        "354062823": {"title": "Завдати {0} шкоди за допомогою вогневих гранат", "description": "Завдати {0} шкоди за допомогою вогневих гранат"}
+      }
+    },
+    "689514526": {
+      "title": "Інженерія вбудованого підриву",
+      "description": "Броня непогано захищає від куль, а от дрібні вибухи пробивають її на раз. Варто поекспериментувати з комбінацією вибухівки й снарядів.",
+      "goals": {
+        "783888272": {"title": "Розбити броню ARC {0} раз. за допомогою легких ударних гранат", "description": "Розбити броню ARC {0} раз. за допомогою легких ударних гранат"},
+        "542516208": {"title": "Завдати {0} шкоди Світлякам за допомогою легких ударних гранат", "description": "Завдати {0} шкоди Світлякам за допомогою легких ударних гранат"},
+        "550036869": {"title": "Завдати {0} шкоди Шершням за допомогою легких ударних гранат", "description": "Завдати {0} шкоди Шершням за допомогою легких ударних гранат"},
+        "184554227": {"title": "Завдати {0} шкоди Вогнекулям за допомогою легких ударних гранат", "description": "Завдати {0} шкоди Вогнекулям за допомогою легких ударних гранат"},
+        "296415957": {"title": "Завдати {0} шкоди Споглядачам за допомогою легких ударних гранат", "description": "Завдати {0} шкоди Споглядачам за допомогою легких ударних гранат"}
+      }
+    },
+    "438994396": {
+      "title": "Подовжені цикли черг",
+      "description": "У черги є початок, середина й кінець. І в середині явно не завадить більше куль. Це питання варто дослідити.",
+      "goals": {
+        "662550687": {"title": "Завдати {0} шкоди за допомогою черги з Бурлетти чи зарядженої черги з Афелія", "description": "Завдати {0} шкоди за допомогою черги з Бурлетти чи зарядженої черги з Афелія"},
+        "527327788": {"title": "Завдати {0} шкоди за допомогою черги з Бурлетти чи зарядженої черги з Афелія", "description": "Завдати {0} шкоди за допомогою черги з Бурлетти чи зарядженої черги з Афелія"}
+      }
+    },
+    "156503065": {
+      "title": "Вплив високої напруги",
+      "description": "Схоже, деякі машини ARC здатні поглинати енергію, а потім знову її використовувати. Варто випробувати цей принцип на чомусь менш ізольованому.",
+      "goals": {
+        "748779371": {"title": "Вплив високої напруги", "description": "Вплив високої напруги"},
+        "302356188": {"title": "Знищити Турбін ARC: {0}", "description": "Знищити Турбін ARC: {0}"}
+      }
+    },
+    "915133299": {
+      "title": "Основи геометрії магазина",
+      "description": "Стандартний магазин робить свою справу, але його місткість невелика. Ознайомившись із конструкцією барабана, можна з’ясувати, як використати додаткове місце й де ще застосувати цю ідею.",
+      "goals": {
+        "528725554": {"title": "Основи геометрії магазина", "description": "Основи геометрії магазина"},
+        "926344026": {"title": "Знищити Бастіонів за допомогою Торохтуна: {0}", "description": "Знищити Бастіонів за допомогою Торохтуна: {0}"},
+        "225054651": {"title": "Завдати {0} шкоди Бастіону за допомогою Торохтуна", "description": "Завдати {0} шкоди Бастіону за допомогою Торохтуна"}
+      }
+    },
+    "178594494": {
+      "title": "Стрес-тестування щита",
+      "description": "Тривала шкода може показати, від чого саме виходить із ладу щит і як прискорити цей процес. Виключно в наукових цілях.",
+      "goals": {
+        "234958277": {"title": "Стрес-тестування щита", "description": "Стрес-тестування щита"},
+        "180674205": {"title": "Завдати {0} шкоди рейдерам, що трапляться на шляху", "description": "Завдати {0} шкоди рейдерам, що трапляться на шляху"}
+      }
+    },
+    "994952001": {
+      "title": "Технологія суцільнолитих куль",
+      "description": "Стрільба з дробовика по дронах — гарна перевірка гальмівної сили. Концентрація всього заряду в одному снаряді дасть значно переконливіші результати.",
+      "goals": {
+        "691123321": {"title": "Знищити повітряну машину ARC за допомогою дробовика: {0}", "description": "Знищити повітряну машину ARC за допомогою дробовика: {0}"},
+        "562087690": {"title": "Знищити повітряну машину ARC за допомогою дробовика: {0}", "description": "Знищити повітряну машину ARC за допомогою дробовика: {0}"}
+      }
+    },
+    "121882227": {
+      "title": "Стрільба під час прискореного бігу",
+      "description": "Швидко рухатися корисно, аж доки не треба пустити в хід зброю. Тож зброя, що не сповільнює темп, стала б у пригоді.",
+      "goals": {
+        "462802640": {"title": "Відвідати місць на маршруті Пендола: {0}", "description": "Відвідати місць на маршруті Пендола: {0}"},
+        "420819656": {"title": "Відвідати електропідстанцію", "description": "Відвідати електропідстанцію"},
+        "883078418": {"title": "Відвідати стоянку вантажівок", "description": "Відвідати стоянку вантажівок"},
+        "106429215": {"title": "Відвідати Старе місто", "description": "Відвідати Старе місто"},
+        "879782326": {"title": "Відвідати станцію «Альматера»", "description": "Відвідати станцію «Альматера»"},
+        "700378022": {"title": "Відвідати помешкання дослідників", "description": "Відвідати помешкання дослідників"},
+        "849724867": {"title": "Відвідати космічний телескоп", "description": "Відвідати космічний телескоп"},
+        "116698100": {"title": "Відвідати супермаркет Комісаріату", "description": "Відвідати супермаркет Комісаріату"}
+      }
+    },
+    "690671917": {
+      "title": "Випробування окремих компонентів",
+      "description": "Навіть найміцніші машини мають слабкі місця. Послідовні удари по вразливих компонентах допоможуть створити набої, що б’ють по найболючішому. У переносному сенсі.",
+      "goals": {
+        "609877973": {"title": "Випробування окремих компонентів", "description": "Випробування окремих компонентів"},
+        "511895883": {"title": "Знищити прискорювачів на повітряних ворожих ARC: {0}", "description": "Знищити прискорювачів на повітряних ворожих ARC: {0}"}
+      }
+    },
+    "229271627": {
+      "title": "Набої з термітним наконечником",
+      "description": "Шкода від удару корисна, але підпалити ціль після влучання — цілком доречне покращення.",
+      "goals": {
+        "241514841": {"title": "Знищити Вогнекуль за допомогою фугасних мін: {0}", "description": "Знищити Вогнекуль за допомогою фугасних мін: {0}"},
+        "287283287": {"title": "Знищити Вогнекуль за допомогою фугасних мін: {0}"}
+      }
+    },
+    "186625142": {
+      "title": "Модифікація верхнього оптичного прицілу",
+      "description": "Високі вогневі позиції забезпечують чудову оглядовість. Польові дані Оспрея за таких умов допоможуть створити оптику з більшою кратністю.",
+      "goals": {
+        "932740928": {"title": "Біля Синьої Брами вирушайте до Піку Пілігрима", "description": "Біля Синьої Брами вирушайте до Піку Пілігрима"},
+        "270291433": {"title": "Завдати {0} шкоди ворожим ARC за допомогою Оспрея", "description": "Завдати {0} шкоди ворожим ARC за допомогою Оспрея"},
+        "677680021": {"title": "Біля Синьої Брами вирушайте до Піку Пілігрима", "description": "Біля Синьої Брами вирушайте до Піку Пілігрима"}
+      }
+    },
+    "512319151": {
+      "title": "Системи скидання спускового механізму",
+      "description": "Стрімкі загрози не залишають часу на вагання. Ближні бої з Нишпорками допоможуть підвищити ефективність у динамічному протистоянні.",
+      "goals": {
+        "266952707": {"title": "Знищити Нишпорок за допомогою рейдерського інструмента: {0}", "description": "Знищити Нишпорок за допомогою рейдерського інструмента: {0}"},
+        "434778155": {"title": "Знищити Нишпорок за допомогою рейдерського інструмента: {0}", "description": "Знищити Нишпорок за допомогою рейдерського інструмента: {0}"}
+      }
+    },
+    "134475051": {
+      "title": "Шкода, завдана зброєю з набоями малої потужності"
+    },
+    "214045323": {
+      "title": "Шкода, завдана летючим машинам ARC"
+    },
+    "404803322": {
+      "title": "Успішне повернення до Сперанци"
+    },
+    "423314253": {
+      "title": "Шкода, завдана зброєю з набоями великої потужності"
+    },
+    "514414616": {
+      "title": "Завдано шкоди Осам"
+    },
+    "548741951": {
+      "title": "Знищено летючу машину ARC"
+    },
+    "585481988": {
+      "title": "Шкода, завдана зброєю з набоями середньої потужності"
+    },
+    "673595622": {
+      "title": "Завдано шкоди ворогам ARC"
+    },
+    "687282873": {
+      "title": "Знищено ARC"
+    },
+    "706126182": {
+      "title": "Невідкритих контейнерів обібрано"
+    },
+    "836005866": {
+      "title": "Знищено наземну машину ARC"
+    },
+    "889789000": {
+      "title": "Шкода, завдана наземним машинам ARC"
+    },
+    "910650791": {
+      "title": "Знищено Ос"
+    },
+    "130311121": {
+      "title": "Шкода, завдана летючим машинам ARC"
+    },
+    "228013753": {
+      "title": "Невідкритих контейнерів обібрано"
+    },
+    "263343661": {
+      "title": "Шкода, завдана наземним машинам ARC"
+    },
+    "275303650": {
+      "title": "Успішне повернення до Сперанци"
+    },
+    "454563226": {
+      "title": "Знищено наземну машину ARC"
+    },
+    "507211838": {
+      "title": "Шкода, завдана зброєю з набоями малої потужності"
+    },
+    "624910346": {
+      "title": "Знищено ARC"
+    },
+    "781629168": {
+      "title": "Шкода, завдана зброєю з набоями середньої потужності"
+    },
+    "787146537": {
+      "title": "Обшукано шафок у роздягальні"
+    },
+    "869465499": {
+      "title": "Знищено летючу машину ARC"
+    },
+    "883343469": {
+      "title": "Завдано шкоди ворогам ARC"
+    },
+    "944118504": {
+      "title": "Завдано шкоди Шершням"
+    },
+    "998102360": {
+      "title": "Шкода, завдана зброєю з набоями великої потужності"
+    },
+    "121317373": {
+      "title": "Завдано шкоди Ракетникам"
+    },
+    "215191236": {
+      "title": "Ракетників знищено"
+    },
+    "354096271": {
+      "title": "Стрибунів знищено"
+    },
+    "405396006": {
+      "title": "Завдано шкоди Роздиральникам"
+    },
+    "527011308": {
+      "title": "Кілька машин ARC, знищені однією гранатою «Вовча зграя»"
+    },
+    "621141089": {
+      "title": "Знищено Випарників"
+    },
+    "845565317": {
+      "title": "Завдано шкоди машинам ARC за допомогою Бронелама"
+    },
+    "849510744": {
+      "title": "Знищено Бастіонів"
+    },
+    "894441269": {
+      "title": "Завдано шкоди машинам ARC зблизька"
+    },
+    "945884303": {
+      "title": "Бомбардирів знищено"
     }
   },
   "zh-Hans": {
@@ -16200,6 +19171,245 @@
         "413380862": {"title": "在阿尔玛特拉站搜寻游民录音", "description": "在阿尔玛特拉站搜寻游民录音"},
         "440629432": {"title": "在调度塔处搜寻游民录音", "description": "在调度塔处搜寻游民录音"}
       }
+    },
+    "719538477": {
+      "title": "操作效率",
+      "description": "“发夹”的射击间隙动作极小，这种高效率要是配上瞄准镜，潜力会更大。",
+      "goals": {
+        "979711813": {"title": "使用“发夹”造成{0}点伤害", "description": "使用“发夹”造成{0}点伤害"},
+        "721816809": {"title": "使用“发夹”造成{0}点伤害", "description": "使用“发夹”造成{0}点伤害"}
+      }
+    },
+    "535895416": {
+      "title": "光束共振技术",
+      "description": "“制裁者”的激光只要死死黏在目标的要害上，就能发挥最大威力。或许我们可以从这点入手作进一步优化。",
+      "goals": {
+        "600327202": {"title": "单局内使用“制裁者”对“汽化者”造成{0}点伤害", "description": "单局内使用“制裁者”对“汽化者”造成{0}点伤害"},
+        "514323988": {"title": "单局内使用“制裁者”对“汽化者”造成{0}点伤害", "description": "单局内使用“制裁者”对“汽化者”造成{0}点伤害"}
+      }
+    },
+    "800313646": {
+      "title": "连发组件复原",
+      "description": "“粉碎者”能实现高速连射，间隔极短。用奇袭工具小心拆解，或许能完整保留发射组件，摸清其原理。",
+      "goals": {
+        "756651479": {"title": "连发组件复原", "description": "连发组件复原"},
+        "678214281": {"title": "使用奇袭工具摧毁{0}个“粉碎者”", "description": "使用奇袭工具摧毁{0}个“粉碎者”"}
+      }
+    },
+    "436091514": {
+      "title": "紧凑型燃烧装药",
+      "description": "多数爆炸物炸完就没了，但火焰手雷效率更高，炸完还能持续制造麻烦。这思路说不定值得借鉴。",
+      "goals": {
+        "132724150": {"title": "使用火焰手雷造成{0}点伤害"},
+        "354062823": {"title": "使用火焰手雷造成{0}点伤害", "description": "使用火焰手雷造成{0}点伤害"}
+      }
+    },
+    "689514526": {
+      "title": "内嵌爆炸工程学",
+      "description": "护甲能有效抵挡子弹，但小型爆炸就没那么好防了。如何把两者结合起来，或许值得研究。",
+      "goals": {
+        "783888272": {"title": "使用轻型冲击手雷击破ARC装甲板{0}次", "description": "使用轻型冲击手雷击破ARC装甲板{0}次"},
+        "542516208": {"title": "使用轻型冲击手雷对“萤火虫”造成{0}点伤害", "description": "使用轻型冲击手雷对“萤火虫”造成{0}点伤害"},
+        "550036869": {"title": "使用轻型冲击手雷对“马蜂”造成{0}点伤害", "description": "使用轻型冲击手雷对“马蜂”造成{0}点伤害"},
+        "184554227": {"title": "使用轻型冲击手雷对“火球”造成{0}点伤害", "description": "使用轻型冲击手雷对“火球”造成{0}点伤害"},
+        "296415957": {"title": "使用轻型冲击手雷对“勘测师”造成{0}点伤害", "description": "使用轻型冲击手雷对“勘测师”造成{0}点伤害"}
+      }
+    },
+    "438994396": {
+      "title": "延长连发周期",
+      "description": "连发有起势、中段和收尾。中段的子弹可以再加多点，咱们研究一下。",
+      "goals": {
+        "662550687": {"title": "使用连发型“喜歌剧”或蓄力连发型“远日点”造成{0}点伤害", "description": "使用连发型“喜歌剧”或蓄力连发型“远日点”造成{0}点伤害"},
+        "527327788": {"title": "使用连发型“喜歌剧”或蓄力连发型“远日点”造成{0}点伤害", "description": "使用连发型“喜歌剧”或蓄力连发型“远日点”造成{0}点伤害"}
+      }
+    },
+    "156503065": {
+      "title": "高压暴露试验",
+      "description": "部分ARC机器似乎能吸收能量再加以利用。同样的原理，或许可以在绝缘性没那么好的东西上试试。",
+      "goals": {
+        "748779371": {"title": "高压暴露试验", "description": "高压暴露试验"},
+        "302356188": {"title": "摧毁{0}个ARC“涡轮”", "description": "摧毁{0}个ARC“涡轮”"}
+      }
+    },
+    "915133299": {
+      "title": "弹匣结构入门",
+      "description": "标准弹匣够用，但容量毕竟有限。研究弹鼓供弹设计，既能弄清扩容的原理，也能看看这套思路还能用在什么地方。",
+      "goals": {
+        "528725554": {"title": "弹匣结构入门", "description": "弹匣结构入门"},
+        "926344026": {"title": "使用“响尾蛇”摧毁{0}个“堡垒”", "description": "使用“响尾蛇”摧毁{0}个“堡垒”"},
+        "225054651": {"title": "使用“响尾蛇”对“堡垒”造成{0}点伤害", "description": "使用“响尾蛇”对“堡垒”造成{0}点伤害"}
+      }
+    },
+    "178594494": {
+      "title": "护盾应力测试",
+      "description": "持续伤害能帮我们摸清护盾失效的原理，以及如何加速这一过程。当然，都是为了科学。",
+      "goals": {
+        "234958277": {"title": "护盾应力测试", "description": "护盾应力测试"},
+        "180674205": {"title": "对遭遇的奇袭者造成{0}点伤害", "description": "对遭遇的奇袭者造成{0}点伤害"}
+      }
+    },
+    "994952001": {
+      "title": "实心铸造技术",
+      "description": "用霰弹枪打无人机是测试阻滞力的好方法。将全部弹药汇聚成单发弹丸，效果应该会更具颠覆性。",
+      "goals": {
+        "691123321": {"title": "使用霰弹枪摧毁{0}个空中ARC", "description": "使用霰弹枪摧毁{0}个空中ARC"},
+        "562087690": {"title": "使用霰弹枪摧毁{0}个空中ARC", "description": "使用霰弹枪摧毁{0}个空中ARC"}
+      }
+    },
+    "121882227": {
+      "title": "冲刺射击",
+      "description": "高速移动很实用，但拔枪射击时就麻烦了。要是有一把能跟上快节奏移动的武器就好了。",
+      "goals": {
+        "462802640": {"title": "前往彭多拉山口的{0}处地点", "description": "前往彭多拉山口的{0}处地点"},
+        "420819656": {"title": "前往变电站", "description": "前往变电站"},
+        "883078418": {"title": "前往卡车停靠站", "description": "前往卡车停靠站"},
+        "106429215": {"title": "前往老城区", "description": "前往老城区"},
+        "879782326": {"title": "前往阿尔玛特拉站", "description": "前往阿尔玛特拉站"},
+        "700378022": {"title": "前往研究员住所区", "description": "前往研究员住所区"},
+        "849724867": {"title": "前往深空望远镜", "description": "前往深空望远镜"},
+        "116698100": {"title": "前往军需超市", "description": "前往军需超市"}
+      }
+    },
+    "690671917": {
+      "title": "靶向部件试验",
+      "description": "再坚固的机械也有弱点。持续打击脆弱部件，或许能研发出专攻要害的弹药。这只是打个比方而已。",
+      "goals": {
+        "609877973": {"title": "靶向部件试验", "description": "靶向部件试验"},
+        "511895883": {"title": "摧毁{0}个空中ARC敌人的推进器", "description": "摧毁{0}个空中ARC敌人的推进器"}
+      }
+    },
+    "229271627": {
+      "title": "铝热剂弹头",
+      "description": "冲击伤害很实用。要是炸完再放把火，效果应该会更好。",
+      "goals": {
+        "241514841": {"title": "使用爆炸地雷摧毁{0}个“火球”", "description": "使用爆炸地雷摧毁{0}个“火球”"},
+        "287283287": {"title": "使用爆炸地雷摧毁{0}个“火球”"}
+      }
+    },
+    "186625142": {
+      "title": "顶置光学瞄具改装",
+      "description": "高位射击点视野开阔。“鱼鹰”在这类场景下的实战数据，能用来研发更高倍率的瞄准镜。",
+      "goals": {
+        "932740928": {"title": "在蓝门区域，前往朝圣峰", "description": "在蓝门区域，前往朝圣峰"},
+        "270291433": {"title": "使用“鱼鹰”对ARC敌人造成{0}点伤害", "description": "使用“鱼鹰”对ARC敌人造成{0}点伤害"},
+        "677680021": {"title": "在蓝门区域，前往朝圣峰", "description": "在蓝门区域，前往朝圣峰"}
+      }
+    },
+    "512319151": {
+      "title": "扳机复位系统",
+      "description": "对付快速移动的敌人容不得半点犹豫。与“潜伏者”近距离交手，或许能找到提升节奏性作战效率的方法。",
+      "goals": {
+        "266952707": {"title": "使用奇袭工具摧毁{0}个“潜伏者”", "description": "使用奇袭工具摧毁{0}个“潜伏者”"},
+        "434778155": {"title": "使用奇袭工具摧毁{0}个“潜伏者”", "description": "使用奇袭工具摧毁{0}个“潜伏者”"}
+      }
+    },
+    "134475051": {
+      "title": "使用轻型弹药武器造成的伤害"
+    },
+    "214045323": {
+      "title": "对空中ARC造成的伤害"
+    },
+    "404803322": {
+      "title": "安全返回斯佩兰扎"
+    },
+    "423314253": {
+      "title": "使用重型弹药武器造成的伤害"
+    },
+    "514414616": {
+      "title": "对“黄蜂”造成的伤害"
+    },
+    "548741951": {
+      "title": "已摧毁空中ARC"
+    },
+    "585481988": {
+      "title": "使用中型弹药武器造成的伤害"
+    },
+    "673595622": {
+      "title": "对ARC敌人造成的伤害"
+    },
+    "687282873": {
+      "title": "已摧毁的ARC机器"
+    },
+    "706126182": {
+      "title": "搜索未开启容器"
+    },
+    "836005866": {
+      "title": "已摧毁地面ARC"
+    },
+    "889789000": {
+      "title": "对地面ARC造成的伤害"
+    },
+    "910650791": {
+      "title": "已摧毁的“黄蜂”"
+    },
+    "130311121": {
+      "title": "对空中ARC造成的伤害"
+    },
+    "228013753": {
+      "title": "搜索未开启容器"
+    },
+    "263343661": {
+      "title": "对地面ARC造成的伤害"
+    },
+    "275303650": {
+      "title": "安全返回斯佩兰扎"
+    },
+    "454563226": {
+      "title": "已摧毁地面ARC"
+    },
+    "507211838": {
+      "title": "使用轻型弹药武器造成的伤害"
+    },
+    "624910346": {
+      "title": "已摧毁的ARC机器"
+    },
+    "781629168": {
+      "title": "使用中型弹药武器造成的伤害"
+    },
+    "787146537": {
+      "title": "搜索更衣室柜子"
+    },
+    "869465499": {
+      "title": "已摧毁空中ARC"
+    },
+    "883343469": {
+      "title": "对ARC敌人造成的伤害"
+    },
+    "944118504": {
+      "title": "对“马蜂”造成的伤害"
+    },
+    "998102360": {
+      "title": "使用重型弹药武器造成的伤害"
+    },
+    "121317373": {
+      "title": "对“火箭手”造成的伤害"
+    },
+    "215191236": {
+      "title": "摧毁“火箭手”"
+    },
+    "354096271": {
+      "title": "摧毁“跳跃者”"
+    },
+    "405396006": {
+      "title": "对“粉碎者”造成的伤害"
+    },
+    "527011308": {
+      "title": "用单个“狼群”手雷摧毁多个ARC单位"
+    },
+    "621141089": {
+      "title": "摧毁“汽化者”"
+    },
+    "845565317": {
+      "title": "使用“裂甲者”对ARC造成伤害"
+    },
+    "849510744": {
+      "title": "摧毁“堡垒”"
+    },
+    "894441269": {
+      "title": "对ARC造成近战伤害"
+    },
+    "945884303": {
+      "title": "摧毁“投弹手”"
     }
   },
   "zh-Hant": {
@@ -17446,6 +20656,245 @@
         "413380862": {"title": "在阿爾馬特拉車站搜尋遊牧者錄音", "description": "在阿爾馬特拉車站搜尋遊牧者錄音"},
         "440629432": {"title": "在調度塔搜尋遊牧者錄音", "description": "在調度塔搜尋遊牧者錄音"}
       }
+    },
+    "719538477": {
+      "title": "槍機經濟",
+      "description": "髮夾在發射後幾乎沒有多餘的動作。一旦加上瞄準鏡，這種效率就會變得更加有趣。",
+      "goals": {
+        "979711813": {"title": "使用髮夾造成{0}點傷害", "description": "使用髮夾造成{0}點傷害"},
+        "721816809": {"title": "使用髮夾造成{0}點傷害", "description": "使用髮夾造成{0}點傷害"}
+      }
+    },
+    "535895416": {
+      "title": "光束共震技術",
+      "description": "平衡者最能發揮作用的時候，就是光束精準地停留在目標最不樂意的地方時。或許我們能想辦法實現這一點。",
+      "goals": {
+        "600327202": {"title": "在一回合內使用平衡者對雷射汽化兵造成{0}點傷害", "description": "在一回合內使用平衡者對雷射汽化兵造成{0}點傷害"},
+        "514323988": {"title": "在一回合內使用平衡者對雷射汽化兵造成{0}點傷害", "description": "在一回合內使用平衡者對雷射汽化兵造成{0}點傷害"}
+      }
+    },
+    "800313646": {
+      "title": "點放組裝復原",
+      "description": "切碎機能快速齊射而不需多少停歇。用掠手工具仔細拆解它，也許能將發射組件保留夠長的時間，以便搞清楚原理。",
+      "goals": {
+        "756651479": {"title": "點放組裝復原", "description": "點放組裝復原"},
+        "678214281": {"title": "用掠手工具摧毀{0}台切碎機", "description": "用掠手工具摧毀{0}台切碎機"}
+      }
+    },
+    "436091514": {
+      "title": "小巧燃燒炸藥",
+      "description": "大多數炸藥以爆炸結束，但烈焰手榴彈擅長在爆炸後繼續造成麻煩。這一點或許有地方值得借鏡。",
+      "goals": {
+        "132724150": {"title": "使用烈焰手榴彈造成{0}點傷害"},
+        "354062823": {"title": "使用烈焰手榴彈造成{0}點傷害", "description": "使用烈焰手榴彈造成{0}點傷害"}
+      }
+    },
+    "689514526": {
+      "title": "嵌入式爆炸設計",
+      "description": "護甲有很好的防彈效果。小型爆炸則比較不在乎這種效果。結合兩者或許值得深入探索。",
+      "goals": {
+        "783888272": {"title": "使用輕型衝擊手榴彈破壞ARC裝甲板{0}次", "description": "使用輕型衝擊手榴彈破壞ARC裝甲板{0}次"},
+        "542516208": {"title": "使用輕型衝擊手榴彈對螢火蟲造成{0}點傷害", "description": "使用輕型衝擊手榴彈對螢火蟲造成{0}點傷害"},
+        "550036869": {"title": "使用輕型衝擊手榴彈對虎頭蜂造成{0}點傷害", "description": "使用輕型衝擊手榴彈對虎頭蜂造成{0}點傷害"},
+        "184554227": {"title": "使用輕型衝擊手榴彈對火球造成{0}點傷害", "description": "使用輕型衝擊手榴彈對火球造成{0}點傷害"},
+        "296415957": {"title": "使用輕型衝擊手榴彈對勘查員造成{0}點傷害", "description": "使用輕型衝擊手榴彈對勘查員造成{0}點傷害"}
+      }
+    },
+    "438994396": {
+      "title": "加長點放循環",
+      "description": "點放分為前中後三段。中間那段或許可以多一點子彈。我們來調查看看吧。",
+      "goals": {
+        "662550687": {"title": "使用點放伯萊塔或蓄力點放阿菲利昂造成{0}點傷害", "description": "使用點放伯萊塔或蓄力點放阿菲利昂造成{0}點傷害"},
+        "527327788": {"title": "使用點放伯萊塔或蓄力點放阿菲利昂造成{0}點傷害", "description": "使用點放伯萊塔或蓄力點放阿菲利昂造成{0}點傷害"}
+      }
+    },
+    "156503065": {
+      "title": "高壓暴露",
+      "description": "某些ARC機器似乎能吸收能量再重複利用。同樣原理或許值得在較不絕緣的東西上試試。",
+      "goals": {
+        "748779371": {"title": "高壓暴露", "description": "高壓暴露"},
+        "302356188": {"title": "摧毀{0}台ARC渦輪機", "description": "摧毀{0}台ARC渦輪機"}
+      }
+    },
+    "915133299": {
+      "title": "彈匣幾何學入門",
+      "description": "一般彈匣也堪用，但容量有限。熟悉彈鼓式設計，也許能揭露利用額外空間的方式，以及相同概念可能適合哪些其他地方。",
+      "goals": {
+        "528725554": {"title": "彈匣幾何學入門", "description": "彈匣幾何學入門"},
+        "926344026": {"title": "用響尾蛇摧毀{0}台堡壘", "description": "用響尾蛇摧毀{0}台堡壘"},
+        "225054651": {"title": "使用響尾蛇對一台堡壘造成{0}點傷害", "description": "使用響尾蛇對一台堡壘造成{0}點傷害"}
+      }
+    },
+    "178594494": {
+      "title": "護盾壓力測試",
+      "description": "持續傷害可以準確揭露什麼會使護盾失效，以及如何使其更快失效。當然，這是為了科學。",
+      "goals": {
+        "234958277": {"title": "護盾壓力測試", "description": "護盾壓力測試"},
+        "180674205": {"title": "對遭遇的掠手造成{0}點傷害", "description": "對遭遇的掠手造成{0}點傷害"}
+      }
+    },
+    "994952001": {
+      "title": "實心鑄造技術",
+      "description": "用霰彈槍與無人機交戰能提供擊退力的實用測試。將所有能量集中在單一子彈，能產生更明確的結果。",
+      "goals": {
+        "691123321": {"title": "用霰彈槍摧毀{0}台飛行ARC", "description": "用霰彈槍摧毀{0}台飛行ARC"},
+        "562087690": {"title": "用霰彈槍摧毀{0}台飛行ARC", "description": "用霰彈槍摧毀{0}台飛行ARC"}
+      }
+    },
+    "121882227": {
+      "title": "衝刺射擊",
+      "description": "快速移動相當有用，但要是得使用武器就不方便了。要是有武器能跟上節奏，一定很有用。",
+      "goals": {
+        "462802640": {"title": "前往彭多拉隘口的{0}個地點", "description": "前往彭多拉隘口的{0}個地點"},
+        "420819656": {"title": "前往變電所", "description": "前往變電所"},
+        "883078418": {"title": "前往卡車休息站", "description": "前往卡車休息站"},
+        "106429215": {"title": "前往舊城區", "description": "前往舊城區"},
+        "879782326": {"title": "前往阿爾馬特拉車站", "description": "前往阿爾馬特拉車站"},
+        "700378022": {"title": "前往研究員宿舍", "description": "前往研究員宿舍"},
+        "849724867": {"title": "前往深空望遠鏡", "description": "前往深空望遠鏡"},
+        "116698100": {"title": "前往福利超市", "description": "前往福利超市"}
+      }
+    },
+    "690671917": {
+      "title": "針對性元件測試",
+      "description": "再強韌的機器都有弱點。持續打擊弱點元件，也許就能找到方法開發出一種最能打中痛處的子彈。所謂痛處只是個比喻啦。",
+      "goals": {
+        "609877973": {"title": "針對性元件測試", "description": "針對性元件測試"},
+        "511895883": {"title": "摧毀{0}個飛行ARC敵人的推進器", "description": "摧毀{0}個飛行ARC敵人的推進器"}
+      }
+    },
+    "229271627": {
+      "title": "鋁熱彈頭",
+      "description": "衝擊傷害很實用。衝擊完再往麻煩貨身上放火，感覺是個很合理的改良。",
+      "goals": {
+        "241514841": {"title": "用爆破地雷摧毀{0}台火球", "description": "用爆破地雷摧毀{0}台火球"},
+        "287283287": {"title": "用爆破地雷摧毀{0}台火球"}
+      }
+    },
+    "186625142": {
+      "title": "頂部固定式光學改裝",
+      "description": "升高發射位置能提供清楚的視線。魚鷹在這種條件下的實地資料能支援改良放大倍率的開發。",
+      "goals": {
+        "932740928": {"title": "在藍色大門，前往朝聖者之峰", "description": "在藍色大門，前往朝聖者之峰"},
+        "270291433": {"title": "使用魚鷹對ARC敵人造成{0}點傷害", "description": "使用魚鷹對ARC敵人造成{0}點傷害"},
+        "677680021": {"title": "在藍色大門，前往朝聖者之峰", "description": "在藍色大門，前往朝聖者之峰"}
+      }
+    },
+    "512319151": {
+      "title": "扳機重設系統",
+      "description": "快速移動的威脅，讓人沒有多少猶豫的餘地。與潛行者近距離交戰，也許能揭露改善快節奏戰鬥效率的方式。",
+      "goals": {
+        "266952707": {"title": "用掠手工具摧毀{0}台潛行者", "description": "用掠手工具摧毀{0}台潛行者"},
+        "434778155": {"title": "用掠手工具摧毀{0}台潛行者", "description": "用掠手工具摧毀{0}台潛行者"}
+      }
+    },
+    "134475051": {
+      "title": "使用輕型彈藥武器造成的傷害"
+    },
+    "214045323": {
+      "title": "對飛行ARC造成的傷害"
+    },
+    "404803322": {
+      "title": "安全返回斯佩蘭薩"
+    },
+    "423314253": {
+      "title": "使用重型彈藥武器造成的傷害"
+    },
+    "514414616": {
+      "title": "對黃蜂造成傷害"
+    },
+    "548741951": {
+      "title": "已摧毀飛行ARC"
+    },
+    "585481988": {
+      "title": "使用中型彈藥武器造成的傷害"
+    },
+    "673595622": {
+      "title": "對ARC敵人造成傷害"
+    },
+    "687282873": {
+      "title": "摧毀ARC機器"
+    },
+    "706126182": {
+      "title": "搜索未開啟的容器"
+    },
+    "836005866": {
+      "title": "已摧毀地面ARC"
+    },
+    "889789000": {
+      "title": "對地面ARC造成的傷害"
+    },
+    "910650791": {
+      "title": "摧毀黃蜂"
+    },
+    "130311121": {
+      "title": "對飛行ARC造成的傷害"
+    },
+    "228013753": {
+      "title": "搜索未開啟的容器"
+    },
+    "263343661": {
+      "title": "對地面ARC造成的傷害"
+    },
+    "275303650": {
+      "title": "安全返回斯佩蘭薩"
+    },
+    "454563226": {
+      "title": "已摧毀地面ARC"
+    },
+    "507211838": {
+      "title": "使用輕型彈藥武器造成的傷害"
+    },
+    "624910346": {
+      "title": "摧毀ARC機器"
+    },
+    "781629168": {
+      "title": "使用中型彈藥武器造成的傷害"
+    },
+    "787146537": {
+      "title": "搜索的置物櫃"
+    },
+    "869465499": {
+      "title": "已摧毀飛行ARC"
+    },
+    "883343469": {
+      "title": "對ARC敵人造成傷害"
+    },
+    "944118504": {
+      "title": "對虎頭蜂造成傷害"
+    },
+    "998102360": {
+      "title": "使用重型彈藥武器造成的傷害"
+    },
+    "121317373": {
+      "title": "對火箭兵造成的傷害"
+    },
+    "215191236": {
+      "title": "摧毀的火箭兵"
+    },
+    "354096271": {
+      "title": "摧毀的跳躍者"
+    },
+    "405396006": {
+      "title": "對切碎機造成的傷害"
+    },
+    "527011308": {
+      "title": "用一發狼群摧毀多台ARC"
+    },
+    "621141089": {
+      "title": "摧毀的雷射汽化兵"
+    },
+    "845565317": {
+      "title": "使用碎甲者對ARC造成的傷害"
+    },
+    "849510744": {
+      "title": "摧毀的堡壘"
+    },
+    "894441269": {
+      "title": "對ARC造成的近戰傷害"
+    },
+    "945884303": {
+      "title": "摧毀的投彈手"
     }
   }
 }

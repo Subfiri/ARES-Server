@@ -124,6 +124,7 @@ internal sealed class PlayerHarvesterBoxes : ITimedFamily, IHeldDevices<(int Box
         if (device.Use == HarvesterBoxUse.Hatch)
         {
             Opened++;
+            player.Raid.Interacted(player.Member, player.Raid.CoreCatalogs!.Boxes.Interaction(device.Box, device.Use), [], first: true);
             return true;
         }
 

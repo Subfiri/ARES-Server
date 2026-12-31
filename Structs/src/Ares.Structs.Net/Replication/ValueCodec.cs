@@ -11,8 +11,8 @@ namespace Ares.Structs.Net.Replication;
 /// property kind: <see cref="bool"/>; <see cref="float"/>, <see cref="double"/>, <see cref="int"/>,
 /// <see cref="uint"/>, <see cref="long"/>, <see cref="ulong"/>, <see cref="sbyte"/>, <see cref="short"/>, <see cref="ushort"/>
 /// for numbers; <see cref="ulong"/> for bytes, enums, objects and classes (object and class ids must be
-/// mapped); <see cref="string"/>; <see cref="NetworkName"/>; <see cref="LocalizedText"/> for texts; <see cref="Vector3D"/>; <see cref="Rotator"/>;
-/// <see cref="Quaternion"/>; <see cref="GameplayTag"/>; <see cref="PredictionKey"/>; <see cref="UniqueNetId"/>; <see cref="LevelVisibility"/>;
+/// mapped); <see cref="string"/>, also for the object path of a soft reference; <see cref="NetworkName"/>; <see cref="LocalizedText"/> for texts; <see cref="Vector3D"/>; <see cref="Rotator"/>;
+/// <see cref="Quaternion"/>; <see cref="GameplayTag"/>; <see cref="GameplayTagContainer"/>; <see cref="PredictionKey"/>; <see cref="UniqueNetId"/>; <see cref="LevelVisibility"/>;
 /// <see cref="VisibilityTransaction"/>; <see cref="PackedMovementBits"/>; <see cref="TenancyUserId"/>;
 /// <see cref="CompactPlayerProfile"/>; <see cref="RepMovement"/>; <see cref="ReplicatedTransform"/>; <see cref="ComponentOrStyle"/>; <see cref="DateTime"/>; and lists of level visibilities, tenancy ids, profiles, 64-bit integers or objects.
 /// </summary>
@@ -35,6 +35,9 @@ public sealed partial class ValueCodec
 
     /// <summary>Gameplay tag struct.</summary>
     public const string GameplayTagStruct = "/Script/GameplayTags.GameplayTag";
+
+    /// <summary>Gameplay tag container struct.</summary>
+    public const string GameplayTagContainerStruct = "/Script/GameplayTags.GameplayTagContainer";
 
     /// <summary>Player unique id struct.</summary>
     public const string UniqueNetIdStruct = "/Script/Engine.UniqueNetIdRepl";
@@ -215,6 +218,11 @@ public sealed partial class ValueCodec
             case PropertyKind.StrProperty:
                 writer.WriteString(value as string ?? throw Invalid());
                 return;
+            case PropertyKind.SoftObjectProperty:
+                // The clear bit would be for an object without a lasting name, sent by its id.
+                writer.WriteBit(true);
+                writer.WriteString(value as string ?? throw Invalid());
+                return;
             case PropertyKind.NameProperty:
                 (value as NetworkName ?? throw Invalid()).Write(writer);
                 return;
@@ -272,6 +280,8 @@ public sealed partial class ValueCodec
                 return number <= maximum ? number : throw new InvalidPacketException("Enum value out of range");
             case PropertyKind.StrProperty:
                 return reader.ReadString();
+            case PropertyKind.SoftObjectProperty:
+                return reader.ReadBit() ? reader.ReadString() : throw new InvalidPacketException("Unsupported form of a soft reference");
             case PropertyKind.NameProperty:
                 return NetworkName.Read(reader);
             case PropertyKind.TextProperty:
@@ -314,10 +324,10 @@ public sealed partial class ValueCodec
                 QuantizedVector.Write(writer, value as Vector3D? ?? throw Invalid(), QuantizedVector.Hundredths);
                 return;
             case GameplayTagStruct:
-                string tag = (value as GameplayTag ?? throw Invalid()).Name;
-                CheckTag(tag.Equals("none", StringComparison.OrdinalIgnoreCase) ? "!" : tag);
-                writer.WriteBits(0, 2);
-                new NetworkName(tag.Length == 0 ? "None" : tag, 0).Write(writer);
+                WriteTag(writer, value as GameplayTag ?? throw Invalid());
+                return;
+            case GameplayTagContainerStruct:
+                WriteTags(writer, value as GameplayTagContainer ?? throw Invalid());
                 return;
             case TenancyUserIdStruct:
                 (value as TenancyUserId ?? throw Invalid()).Write(writer);
@@ -372,20 +382,9 @@ public sealed partial class ValueCodec
             case QuantizedVector100Struct:
                 return QuantizedVector.Read(reader, QuantizedVector.Hundredths);
             case GameplayTagStruct:
-                if (reader.ReadBits(2) != 0)
-                {
-                    throw new InvalidPacketException("Compressed or dynamic gameplay tags are not supported");
-                }
-
-                NetworkName name = NetworkName.Read(reader);
-                if (name.Number != 0)
-                {
-                    throw new InvalidPacketException("Numbered gameplay tag names are not supported");
-                }
-
-                string tag = name.Text.Equals("none", StringComparison.OrdinalIgnoreCase) ? "" : name.Text;
-                CheckTag(tag);
-                return new GameplayTag(tag);
+                return ReadTag(reader);
+            case GameplayTagContainerStruct:
+                return ReadTags(reader);
             case TenancyUserIdStruct:
                 return TenancyUserId.Read(reader);
             case CompactPlayerProfileStruct:
@@ -544,6 +543,60 @@ public sealed partial class ValueCodec
         {
             throw new InvalidPacketException("Unmapped class, or one of the wrong kind");
         }
+    }
+
+    private static void WriteTag(BitWriter writer, GameplayTag value)
+    {
+        string tag = value.Name;
+        CheckTag(tag.Equals("none", StringComparison.OrdinalIgnoreCase) ? "!" : tag);
+        writer.WriteBits(0, 2);
+        new NetworkName(tag.Length == 0 ? "None" : tag, 0).Write(writer);
+    }
+
+    private static GameplayTag ReadTag(BitReader reader)
+    {
+        if (reader.ReadBits(2) != 0)
+        {
+            throw new InvalidPacketException("Compressed or dynamic gameplay tags are not supported");
+        }
+
+        NetworkName name = NetworkName.Read(reader);
+        if (name.Number != 0)
+        {
+            throw new InvalidPacketException("Numbered gameplay tag names are not supported");
+        }
+
+        string tag = name.Text.Equals("none", StringComparison.OrdinalIgnoreCase) ? "" : name.Text;
+        CheckTag(tag);
+        return new GameplayTag(tag);
+    }
+
+    // A bit says that the container is empty; the number of its tags and the tags follow otherwise.
+    private static void WriteTags(BitWriter writer, GameplayTagContainer value)
+    {
+        int count = value.Tags.Count <= GameplayTagContainer.MaxTags ? value.Tags.Count : throw Invalid();
+        writer.WriteBit(count == 0);
+        if (count == 0)
+        {
+            return;
+        }
+
+        writer.WriteBits((ulong)count, GameplayTagContainer.CountBits);
+        foreach (GameplayTag tag in value.Tags)
+        {
+            WriteTag(writer, tag);
+        }
+    }
+
+    private static GameplayTagContainer ReadTags(BitReader reader)
+    {
+        GameplayTag[] tags = reader.ReadBit() ? [] : new GameplayTag[(int)reader.ReadBits(GameplayTagContainer.CountBits)];
+        for (int index = 0; index < tags.Length; index++)
+        {
+            tags[index] = ReadTag(reader);
+        }
+
+        return new GameplayTagContainer(tags);
     }
 
     private static void CheckTag(string tag)

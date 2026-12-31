@@ -172,7 +172,7 @@ public sealed partial class WorldState
     /// <param name="duration">Seconds the cloud effect lasts.</param>
     /// <returns>The pawn's content block.</returns>
     public ActorContentBlock HealingCloudEffectCall(double duration) => Replication.Calls(Objects([])).Call(
-        ClassPaths.PioneerPlayerCharacter,
+        PawnClass,
         FunctionNames.MulticastPlayHealingCloudEffect,
         new Dictionary<string, object?> { [PropertyNames.Duration] = duration },
         RpcDirection.Multicast);

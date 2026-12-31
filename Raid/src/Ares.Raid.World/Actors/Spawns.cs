@@ -21,7 +21,7 @@ public sealed record SpawnPlacement(string Start, int? Slot, Vector3D Location, 
 /// <summary>The player starts of a map a round may use, and where their spawn points are in the world.</summary>
 public static class Spawns
 {
-    /// <summary>Group starts the Salvage game mode may use in a round.</summary>
+    /// <summary>Group starts the Salvage game mode may use in a round, or the onboarding map's own start.</summary>
     /// <param name="map">The map's data.</param>
     /// <param name="round">The round.</param>
     /// <param name="activeDataLayers">Names of the raid's active data layers.</param>
@@ -32,6 +32,11 @@ public static class Spawns
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(round);
         ArgumentNullException.ThrowIfNull(activeDataLayers);
+        if (map.Onboarding is not null)
+        {
+            return map.PlayerStarts;
+        }
+
         GameplayTagQuery query = pve ? round.ContentQueryPvE : round.ContentQuery;
         return
         [
@@ -42,19 +47,36 @@ public static class Spawns
         ];
     }
 
-    /// <summary>A spawn point of a group start: its offset turned by the start's rotation, lifted by the capsule's half height.</summary>
-    /// <param name="start">A group start.</param>
-    /// <param name="slot">Spawn point index.</param>
+    /// <summary>How many players a start is for: one per spawn point of a group start, and one at any other start.</summary>
+    /// <param name="start">The start.</param>
+    /// <returns>The number of players.</returns>
+    public static int Slots(PlayerStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return start.ClassName == PlayerStartClassNames.Group ? start.SpawnPoints.Count : 1;
+    }
+
+    /// <summary>
+    /// A spawn point of a group start: its offset turned by the start's rotation, lifted by the capsule's half height. A single start is a
+    /// capsule itself, so the player spawns at its very place.
+    /// </summary>
+    /// <param name="start">A start.</param>
+    /// <param name="slot">Spawn point index; 0 for a single start.</param>
     /// <returns>The placement.</returns>
     public static SpawnPlacement Place(PlayerStart start, int slot)
     {
         ArgumentNullException.ThrowIfNull(start);
-        if (start.ClassName != PlayerStartClassNames.Group || slot < 0 || slot >= start.SpawnPoints.Count)
+        if (slot < 0 || slot >= Slots(start))
         {
-            throw new ArgumentOutOfRangeException(nameof(slot), "Not a spawn point of a group start.");
+            throw new ArgumentOutOfRangeException(nameof(slot), "Not a spawn point of the start.");
         }
 
         Quaternion root = ArcHoverMath.FromRotator(start.RootRotation);
+        if (start.ClassName != PlayerStartClassNames.Group)
+        {
+            return new SpawnPlacement(start.Actor, null, start.RootLocation, root);
+        }
+
         Transform point = start.SpawnPoints[slot];
         Quaternion rotation = Normalize(Multiply(root, Normalize(point.Rotation)));
         Vector3D offset = Rotate(root, point.Translation);

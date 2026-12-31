@@ -20,7 +20,7 @@ namespace Ares.Host;
 /// <param name="AdvertiseHost">Host name or address players connect to.</param>
 /// <param name="GamePort">UDP game port of slot 0; slot n uses the port plus n.</param>
 /// <param name="ControlPort">Loopback allocation API port of slot 0; slot n uses the port plus n.</param>
-/// <param name="Players">Most players in one raid, across every party.</param>
+/// <param name="Players">Most players in one raid, across every party; a private raid (<see cref="RaidQueue.IsPrivate"/>) has one.</param>
 /// <param name="FillSeconds">Seconds after a raid's first party during which other parties may join.</param>
 /// <param name="Lighting">Lighting of the raids on maps that have it; null, and the other maps, pick theirs by weight.</param>
 /// <param name="Settings">The plain raid values every raid gets.</param>
@@ -125,7 +125,8 @@ internal sealed class RaidProcesses(RaidLaunch launch, RaidScenarios scenarios, 
     internal static IReadOnlyList<string> Arguments(RaidLaunch launch, RaidScenario scenario, string? mapCondition, int gamePort, int controlPort) =>
     [
         "--map", scenario.Map, "--scenario", scenario.Name, "--port", Text(gamePort), "--bind", launch.Bind.ToString(), "--advertise-host", launch.AdvertiseHost,
-        "--control-port", Text(controlPort), "--control-token-file", launch.TokenFile, "--max-players", Text(launch.Players),
+        "--control-port", Text(controlPort), "--control-token-file", launch.TokenFile,
+        "--max-players", Text(new RaidQueue(scenario.Name, mapCondition).IsPrivate ? 1 : launch.Players),
         .. launch.FillSeconds is { } fillSeconds ? ["--fill-seconds", Text(fillSeconds)] : Array.Empty<string>(),
         "--loot-cull-distance", Text(launch.Settings.LootCullDistance), "--extraction-seconds", Text(launch.Settings.ExtractionSeconds),
         "--extraction-ready-seconds", Text(launch.Settings.ExtractionReadySeconds),

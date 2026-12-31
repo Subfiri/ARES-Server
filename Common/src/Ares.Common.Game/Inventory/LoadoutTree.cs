@@ -24,6 +24,9 @@ public sealed record LoadoutContents(InventoryItem? Augment, IReadOnlyDictionary
     public IReadOnlyDictionary<string, IReadOnlyList<InventoryItem?>> Mods { get; init; } =
         new Dictionary<string, IReadOnlyList<InventoryItem?>>(StringComparer.Ordinal);
 
+    /// <summary>The skin each item wears, by the item's instance id; an item without one shows its own look.</summary>
+    public IReadOnlyDictionary<string, InventoryItem> Skins { get; init; } = new Dictionary<string, InventoryItem>(StringComparer.Ordinal);
+
     /// <summary>The inventory frame selected by the equipped augment.</summary>
     /// <param name="definitions">The shared item definitions.</param>
     public long FrameAssetId(LoadoutDefinitions definitions)
@@ -37,7 +40,8 @@ public sealed record LoadoutContents(InventoryItem? Augment, IReadOnlyDictionary
 /// The item tree of a player's loadout, as Host builds it for the menu and a raid and Raid reads it back. Two roots: the
 /// frame slot, holding the frame selected by the augment, and the augment slot. A frame holds its equipment branches in
 /// definition order; a branch, like the augment slot, holds one container with its content slots; a content slot holds at
-/// most one item allowed by its definition, and an item holds one node per mod slot, each with at most one installed mod.
+/// most one item allowed by its definition, and an item holds one node per mod slot, each with at most one installed mod, then
+/// one for its skin slot when it has one.
 /// </summary>
 public sealed class LoadoutTree
 {
@@ -127,25 +131,31 @@ public sealed class LoadoutTree
 
                 // The menu shows a weapon's mod slots only from these child nodes; an installed mod rides in its slot.
                 IReadOnlyList<InventoryItem?> installed = contents.Mods.GetValueOrDefault(item.InstanceId) ?? [];
-                IReadOnlyList<string> modSlots = descriptions[item.GameAssetId].SlotConfig is StructuralItemSlots weaponSlots
-                    ? [.. weaponSlots.SlotAssetIds.Select((modSlot, index) =>
-                    {
-                        InventoryItem? mod = installed.ElementAtOrDefault(index);
-                        if (mod is not null)
-                        {
-                            items.Add(mod with { Slots = [] });
-                        }
+                IReadOnlyList<long> modSlots = definitions.ModSlots(item.GameAssetId);
+                List<string> itemSlots = [.. modSlots.Select((modSlot, index) => ItemSlot(item, modSlot, index, installed.ElementAtOrDefault(index)))];
+                if (definitions.SkinSlot(item.GameAssetId) is { } skinSlot)
+                {
+                    itemSlots.Add(ItemSlot(item, skinSlot, modSlots.Count, contents.Skins.GetValueOrDefault(item.InstanceId)));
+                }
 
-                        return Node(modSlot, "items/" + item.InstanceId + "/" + Text(index), mod is null ? [] : [mod.InstanceId]);
-                    })]
-                    : [];
-                items.Add(item with { Slots = modSlots });
+                items.Add(item with { Slots = itemSlots });
                 children.Add(item.InstanceId);
             }
 
             string id = Node(asset, path, children);
             slots.Add(id, slot);
             return id;
+        }
+
+        // A mod slot of an item, or its skin slot, with what sits in it.
+        string ItemSlot(InventoryItem item, long asset, int index, InventoryItem? held)
+        {
+            if (held is not null)
+            {
+                items.Add(held with { Slots = [] });
+            }
+
+            return Node(asset, "items/" + item.InstanceId + "/" + Text(index), held is null ? [] : [held.InstanceId]);
         }
 
         string Node(long asset, string path, IReadOnlyList<string> children)
@@ -169,6 +179,7 @@ public sealed class LoadoutTree
         long augmentSlot = definitions.AugmentSlotAssetId;
         Dictionary<long, IReadOnlyList<InventoryItem?>> branches = [];
         Dictionary<string, IReadOnlyList<InventoryItem?>> mods = new(StringComparer.Ordinal);
+        Dictionary<string, InventoryItem> skins = new(StringComparer.Ordinal);
         if (items.Count == 0)
         {
             return new LoadoutContents(null, branches.AsReadOnly());
@@ -209,7 +220,7 @@ public sealed class LoadoutTree
         }
 
         return visited.Count == items.Count
-            ? new LoadoutContents(augment, branches.AsReadOnly()) { Mods = mods }
+            ? new LoadoutContents(augment, branches.AsReadOnly()) { Mods = mods, Skins = skins }
             : throw new InvalidDataException("Player loadout contains unsupported items");
 
         // A branch, or the augment slot, holding one container of content slots.
@@ -266,16 +277,17 @@ public sealed class LoadoutTree
             return item with { Slots = [] };
         }
 
-        // Records the mods installed in an item, which carries one node per mod slot, each holding at most one mod the slot
-        // allows. Returns false when it does not.
+        // Records the mods installed in an item and the skin it wears. The item carries one node per mod slot, then one for its
+        // skin slot if it has one, each holding at most one item the slot allows. Returns false when it does not.
         bool ReadMods(InventoryItem item)
         {
-            IReadOnlyList<long> expected = descriptions[item.GameAssetId].SlotConfig is StructuralItemSlots modSlots ? modSlots.SlotAssetIds : [];
+            IReadOnlyList<long> expected = descriptions[item.GameAssetId].SlotConfig is StructuralItemSlots layout ? layout.SlotAssetIds : [];
             if (item.Slots.Count != expected.Count)
             {
                 return false;
             }
 
+            long? skinSlot = definitions.SkinSlot(item.GameAssetId);
             List<InventoryItem?> installed = [];
             foreach ((string id, long asset) in item.Slots.Zip(expected))
             {
@@ -289,7 +301,7 @@ public sealed class LoadoutTree
                 if (modSlot.Slots is [{ } modId])
                 {
                     if (items[modId] is not { Amount: 1, Slots.Count: 0 } modItem
-                        || !definitions.SupportsCarriedItem(modItem.GameAssetId)
+                        || asset != skinSlot && !definitions.SupportsCarriedItem(modItem.GameAssetId)
                         || descriptions[asset].SlotConfig is not SingleItemSlot allowed
                         || !allowed.AllowedSlotAssetIds.Contains(modItem.GameAssetId))
                     {
@@ -300,7 +312,14 @@ public sealed class LoadoutTree
                     mod = modItem;
                 }
 
-                installed.Add(mod);
+                if (asset != skinSlot)
+                {
+                    installed.Add(mod);
+                }
+                else if (mod is not null)
+                {
+                    skins[item.InstanceId] = mod;
+                }
             }
 
             if (installed.Any(mod => mod is not null))

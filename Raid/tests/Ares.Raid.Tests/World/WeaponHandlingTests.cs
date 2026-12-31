@@ -1,3 +1,4 @@
+using Ares.Common.Game.Inventory;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Inventory.Handling;
 using Ares.Raid.World.Movement;
@@ -106,6 +107,64 @@ public sealed class WeaponHandlingTests
         Assert.True(kicked > 0.1, $"{kicked} degrees");
         holder.Run(Press + 46, Press + 200, 0);
         Assert.Equal(0, Pitch(weapons, Press + 200), 2);
+    }
+
+    [Theory]
+    [InlineData("01")]
+    [InlineData("02")]
+    [InlineData("03")]
+    public void A_stable_stock_shortens_the_recovery_from_recoil_and_spread_as_the_game_data_says(string level)
+    {
+        IReadOnlyDictionary<WeaponStat, WeaponStatModifier> stock =
+            TestGameData.Data.Items.WeaponMods.Single(mod => mod.ItemClass.EndsWith($"BP_Item_WeaponMod_Stock_Stable_{level}_C", StringComparison.Ordinal)).Modifiers.Stats;
+        double recoilShare = stock[WeaponStat.RecoilRecoveryTime].AddMultiply;
+        double spreadShare = stock[WeaponStat.DispersionRecoverySpeed].AddMultiply;
+        Assert.InRange(recoilShare, 0.1, 0.9);
+        Assert.InRange(spreadShare, 0.1, 0.9);
+
+        (FirearmStats rifle, double plainRecoil, double plainSpread) = Recovery();
+        Assert.Equal(rifle.Firearm.Recoil.RecoverySeconds, plainRecoil, 0.001);
+        Assert.Equal(rifle.Firearm.Spread.RecoverySeconds, plainSpread, 0.02 * plainSpread);
+
+        (_, double recoil, double spread) = Recovery($"DA_Item_WeaponMod_Stock_Stable_{level}");
+        Assert.Equal(plainRecoil * recoilShare, recoil, 0.001);
+        Assert.Equal(plainSpread * spreadShare, spread, 0.02 * plainSpread);
+        return;
+
+        // How long the recoil and the spread of a burst take to go away, in seconds, as the frames sent to the client show it.
+        static (FirearmStats Rifle, double Recoil, double Spread) Recovery(params string[] mods)
+        {
+            (RaidInventory inventory, RaidWeapons weapons, ContainerItem gun) = Armed(Rifle, 60, 0, mods);
+            FirearmStats stats = Stats(inventory, gun);
+            Assert.True(stats.Firearm.Spread.LinearRecovery);
+            FirearmHolder holder = new(weapons);
+            holder.Run(Press, Press + 30, 0);
+            holder.Step(Press + 31, Fire | Pressed);
+            holder.Run(Press + 32, Press + 70, Fire);
+            uint frame = Press + 71;
+            holder.Step(frame, 0);
+            while ((Stored(weapons, InventoryStateFields.FlagsField, frame) & WeaponHandlingFields.FirePendingFlag) != 0)
+            {
+                holder.Step(++frame, 0);
+            }
+
+            // Each tick takes away the share of the spread that the time since the burst is of the whole recovery.
+            uint rested = Stamp(weapons, WeaponHandlingFields.FireTimestampField, frame);
+            List<double> spreads = [];
+            for (uint last = frame + 15; frame < last;)
+            {
+                double before = FireSpread(weapons, frame);
+                holder.Step(++frame, 0);
+                long stamps = (SnapHookUse.Time(frame) >> SpreadParameters.TimestampShift) + WeaponHandlingFields.TimestampBias - rested;
+                double since = ((stamps << SpreadParameters.TimestampShift) * PawnBlackboard.TickSeconds / PawnBlackboard.TimePerTick) + PawnBlackboard.TickSeconds;
+                spreads.Add(since / (1 - (FireSpread(weapons, frame) / before)));
+            }
+
+            // The recoil's clock stops at the end of its recovery.
+            holder.Run(frame + 1, frame + 60, 0);
+            Assert.Equal(0, Pitch(weapons, frame + 60), 2);
+            return (stats, Value(weapons, WeaponHandlingFields.RecoilTimerField, frame + 60, 0, WeaponHandlingFields.MostRecoilTimer), spreads.TakeLast(8).Average());
+        }
     }
 
     [Fact]
@@ -223,6 +282,9 @@ public sealed class WeaponHandlingTests
     private static double Zoomed(RaidWeapons weapons, uint frame) => Value(weapons, WeaponHandlingFields.ZoomBlendField + 2, frame, 0, 1);
 
     private static double Spread(RaidWeapons weapons, uint frame) => Value(weapons, WeaponHandlingFields.SpreadField, frame, 0, WeaponHandlingFields.MostSpread);
+
+    /// <summary>The part of the spread that shots added.</summary>
+    private static double FireSpread(RaidWeapons weapons, uint frame) => Value(weapons, WeaponHandlingFields.FireSpreadField, frame, 0, WeaponHandlingFields.MostSpread);
 
     private static double Pitch(RaidWeapons weapons, uint frame) =>
         Value(weapons, WeaponHandlingFields.RecoilPitchField, frame, -WeaponHandlingFields.MostRecoil, WeaponHandlingFields.MostRecoil);

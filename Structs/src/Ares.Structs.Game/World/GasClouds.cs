@@ -8,12 +8,12 @@ namespace Ares.Structs.Game.World;
 /// <param name="Radius">How far from its middle it has its effect, in centimetres.</param>
 /// <param name="DoseInterval">Time between two moments it applies its effect to whoever is in it, in seconds.</param>
 /// <param name="Seconds">How long it stays.</param>
-/// <param name="Effect">What it does to a raider, or null for a cloud that only blocks sight.</param>
+/// <param name="Effect">What it does to a raider; null for smoke, which hides what is in it or behind it from ARCs instead.</param>
 public sealed record GasCloudDefinition(string CloudClass, double Radius, double DoseInterval, double Seconds, GameplayEffectDefinition? Effect);
 
 /// <summary>
-/// The clouds of gas (<c>AGasEffectGrenadeWorldItem</c>). The client shows the gas once it is told that it spread, for as long
-/// as the actor lives.
+/// The clouds of gas and smoke (<c>AGasEffectGrenadeWorldItem</c>). The client shows the cloud once it is told that it spread, for as
+/// long as the actor lives. The cloud of a grenade is the grenade itself.
 /// </summary>
 public static class GasClouds
 {
@@ -26,14 +26,20 @@ public static class GasClouds
     /// <summary>The small smoke cloud Emergency Smoke drops when a shield breaks (<c>MaxEffectDuration</c> = 6 s).</summary>
     public static GasCloudDefinition EmergencySmoke { get; } = new(GameNames.GasClouds.EmergencySmoke, 0, 6, 6, null);
 
-    /// <summary>The full smoke cloud a Smoke Grenade leaves (<c>VisionObstructingRadius</c> = 350 cm, <c>MaxEffectDuration</c> = 20 s).</summary>
-    public static GasCloudDefinition SmokeGrenade { get; } = new(GameNames.GasClouds.SmokeGrenade, 350, 20, 20, null);
+    /// <summary>The cloud of a Gas Grenade.</summary>
+    public static GasCloudDefinition GasGrenade { get; } = new(GameNames.GasClouds.GasGrenade, 1000, 1, 10, GassedEffects.StaminaDrain);
+
+    /// <summary>The cloud of a Smoke Grenade.</summary>
+    public static GasCloudDefinition SmokeGrenade { get; } = new(GameNames.GasClouds.SmokeGrenade, 350, 1, 20, null);
+
+    /// <summary>The cloud of a Li'l Smoke Grenade.</summary>
+    public static GasCloudDefinition SmallSmokeGrenade { get; } = new(GameNames.GasClouds.SmallSmokeGrenade, 250, 1, 6, null);
 
     /// <summary>The burning zone left by an Incendiary Grenade (<c>GE_Burning</c>, 1.125 thermal damage, 0.5 s dose interval, 750 cm radius, 10 s duration).</summary>
     public static GasCloudDefinition IncendiaryGrenade { get; } = new(GameNames.GasClouds.IncendiaryGrenade, 750, 0.5, 10, BurningEffects.Fire.Definition);
 
     /// <summary>All kinds.</summary>
-    public static IReadOnlyList<GasCloudDefinition> All { get; } = [GasMine, EmergencySmoke, SmokeGrenade, IncendiaryGrenade];
+    public static IReadOnlyList<GasCloudDefinition> All { get; } = [GasMine, GasGrenade, SmokeGrenade, SmallSmokeGrenade, IncendiaryGrenade];
 
     /// <summary>The kind of a class.</summary>
     /// <param name="cloudClass">Class path, or null.</param>

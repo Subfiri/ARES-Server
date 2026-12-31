@@ -26,6 +26,26 @@ public sealed record QuestObjectiveState(
 /// <param name="InstanceId">The player's own id of the quest.</param>
 public sealed record QuestRequest([property: JsonPropertyName("instanceId")] string? InstanceId);
 
+/// <summary>Request to swap a feat for another one.</summary>
+/// <param name="QuestInstanceId">The player's own id of the feat.</param>
+public sealed record RerollQuestRequest([property: JsonPropertyName("questInstanceId")] string? QuestInstanceId);
+
+/// <summary>What swapping a feat costs, and how often the player still may today.</summary>
+/// <param name="RerollsRemainingToday">How many swaps are left. The menu offers none at zero.</param>
+/// <param name="CostGameAssetId">The item a swap costs; zero for none.</param>
+/// <param name="CostAmount">How much of it.</param>
+public sealed record QuestRerollCost(
+    [property: JsonPropertyName("rerollsRemainingToday")] long RerollsRemainingToday,
+    [property: JsonPropertyName("costGameAssetId")] long CostGameAssetId,
+    [property: JsonPropertyName("costAmount")] long CostAmount);
+
+/// <summary>Reply to <see cref="RerollQuestRequest"/>.</summary>
+/// <param name="Changeset">The feat that came instead.</param>
+/// <param name="NextCost">What the next swap costs.</param>
+public sealed record RerollQuestResponse(
+    [property: JsonPropertyName("changeset")] Changeset Changeset,
+    [property: JsonPropertyName("nextCost")] QuestRerollCost NextCost);
+
 /// <summary>A quest a change opened.</summary>
 /// <param name="QuestInstanceId">The player's own id of the quest.</param>
 /// <param name="QuestGameAssetId">The quest's definition.</param>

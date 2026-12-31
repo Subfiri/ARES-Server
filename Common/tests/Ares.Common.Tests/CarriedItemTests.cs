@@ -63,7 +63,12 @@ public sealed class CarriedItemTests
             Assert.True(Definitions.SupportsCarriedItem(row.Description.GameAssetId));
             Assert.Equal(row.Description.GameAssetId, Definitions.AssetIds[row.TechnicalName]);
             Assert.Equal((item.UsableIndex, item.Weight), (Definitions.UsableIndex(row.Description.GameAssetId), Definitions.ItemWeight(row.Description.GameAssetId)));
-            Assert.Equal(row.Description, Definitions.ByAsset[row.Description.GameAssetId] with { Scrap = null, Recycle = null });
+            ItemDescription served = Definitions.ByAsset[row.Description.GameAssetId];
+            Assert.Equal(row.Description, served with { Scrap = null, Recycle = null, SlotConfig = row.Description.SlotConfig });
+            // A weapon that can wear skins gets the slot for one after its mod slots.
+            IEnumerable<long> modSlots = (row.Description.SlotConfig as StructuralItemSlots)?.SlotAssetIds ?? [];
+            Assert.Equal(Definitions.SkinSlot(row.Description.GameAssetId) is { } skinSlot ? modSlots.Append(skinSlot) : modSlots,
+                (served.SlotConfig as StructuralItemSlots)?.SlotAssetIds ?? []);
         });
         Assert.IsType<StructuralItemSlots>(Definitions.ByAsset[names.FerroI.AssetId].SlotConfig);
         Assert.Equal(Definitions.CarriedItems.Count, Definitions.CarriedItems.Select(item => item.UsableIndex).Distinct().Count());

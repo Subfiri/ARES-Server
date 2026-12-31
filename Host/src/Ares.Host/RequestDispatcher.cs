@@ -158,7 +158,7 @@ public sealed class RequestDispatcher(HostSettings settings, BackendRoutes route
         JsonObject bodyTypes = [];
         JsonObject stringLengths = [];
         JsonObject? nestedKeys = null;
-        if (json is { } value)
+        if (json is { ValueKind: JsonValueKind.Object } value)
         {
             nestedKeys = [];
             foreach (JsonProperty property in value.EnumerateObject().OrderBy(property => property.Name, StringComparer.Ordinal))

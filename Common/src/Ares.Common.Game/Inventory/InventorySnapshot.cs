@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Ares.Common.Game.Codex;
 using Ares.Common.Game.Quests;
 using Ares.Common.Game.Skills;
 using Ares.Structs.Backend.Progression;
@@ -30,6 +31,9 @@ public sealed record PlayerLoadout(long UserId, long Revision, IReadOnlyList<Inv
 
     /// <summary>Equipped weapon/item skin asset id per <c>ItemSkinSlot</c> asset id for raid weapon visual replication.</summary>
     public IReadOnlyDictionary<long, long> EquippedItemSkins { get; init; } = new Dictionary<long, long>();
+
+    /// <summary>The ids of the texts of the Codex the player has yet to unlock and can unlock in a raid.</summary>
+    public IReadOnlyList<int> LockedCodexTexts { get; init; } = [];
 }
 
 /// <summary>Acknowledges the exact player revision and item tree accepted by Raid.</summary>
@@ -40,15 +44,16 @@ public static class InventorySnapshots
 {
     /// <summary>
     /// Largest selected item tree accepted for a Raid handoff. The largest augment frame (Looting Mk. 2, 22 backpack
-    /// slots) fills 273 nodes with a fully modded weapon in every slot that takes one, so the bound leaves room for it.
+    /// slots) fills about 320 nodes with a fully modded weapon with a skin in every slot that takes one, so the bound
+    /// leaves room for it.
     /// </summary>
     public const int MaximumItems = 512;
 
     /// <summary>
-    /// Menu inventory also includes the empty frames needed for local augment changes and the customization branches, up
-    /// to every cosmetic of the game data.
+    /// Menu inventory also includes the empty frames needed for local augment changes, the customization branches, up
+    /// to every cosmetic of the game data, and the largest stash, full of modded weapons with skins.
     /// </summary>
-    public const int MaximumSnapshotItems = 8192;
+    public const int MaximumSnapshotItems = 16384;
 
     private const int MaximumRecipeUnlocks = 4096;
     private const int MaximumDepth = 32;
@@ -197,15 +202,17 @@ public static class InventorySnapshots
             Quests = QuestProgressLists.Copy(loadout.Quests),
             QuestItemsInStash = stashed,
             EquippedItemSkins = equippedItemSkins.AsReadOnly(),
+            LockedCodexTexts = CodexTextLists.Valid(loadout.LockedCodexTexts) ? Freeze(loadout.LockedCodexTexts) : throw new InvalidDataException("Invalid Codex texts"),
         };
     }
 
-    /// <summary>Compares a retry with the original snapshot, including ordered slot references, skills, recipe unlocks, quests and equipped item skins.</summary>
+    /// <summary>Compares a retry with the original snapshot, including ordered slot references, skills, recipe unlocks, quests, equipped item skins and Codex texts.</summary>
     public static bool Same(PlayerLoadout left, PlayerLoadout right)
     {
         if (left.UserId != right.UserId || left.Revision != right.Revision || left.Items.Count != right.Items.Count || !left.Skills.SequenceEqual(right.Skills)
             || !left.RecipeUnlocks.SequenceEqual(right.RecipeUnlocks) || !QuestProgressLists.Same(left.Quests, right.Quests)
             || !left.QuestItemsInStash.SequenceEqual(right.QuestItemsInStash)
+            || !left.LockedCodexTexts.SequenceEqual(right.LockedCodexTexts)
             || left.EquippedItemSkins.Count != right.EquippedItemSkins.Count
             || !left.EquippedItemSkins.All(entry => right.EquippedItemSkins.TryGetValue(entry.Key, out long skin) && skin == entry.Value))
         {

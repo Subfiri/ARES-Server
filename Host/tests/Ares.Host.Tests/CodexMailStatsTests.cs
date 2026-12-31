@@ -23,7 +23,8 @@ public sealed class CodexMailStatsTests : IAsyncLifetime
 
         JsonElement codex = await _host.GetJson(ProgressionPaths.CodexEntries);
         Assert.Equal(JsonValueKind.Object, codex.ValueKind);
-        Assert.Empty(codex.GetProperty("entries").EnumerateArray());
+        Assert.NotEmpty(codex.GetProperty("entries").EnumerateArray());
+        Assert.All(codex.GetProperty("entries").EnumerateArray(), text => Assert.False(text.GetProperty("unlocked").GetBoolean()));
 
         using HttpResponseMessage inbox = await _host.Post(SocialPaths.InboxMessages, new { });
         Assert.Equal(HttpStatusCode.OK, inbox.StatusCode);
@@ -31,6 +32,10 @@ public sealed class CodexMailStatsTests : IAsyncLifetime
 
         using HttpResponseMessage stats = await _host.Post(ProgressionPaths.PlayerStats, new { });
         Assert.Equal(HttpStatusCode.OK, stats.StatusCode);
-        Assert.Equal("{}", await stats.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        JsonElement[] scopes = [.. JsonElement.Parse(await stats.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).GetProperty("scopedPlayerStats").EnumerateArray()];
+        Assert.Equal([PlayerStatScopeKinds.Global, PlayerStatScopeKinds.Raider], scopes.Select(scope => scope.GetProperty("scope").GetProperty("discriminant").GetString()));
+
+        JsonElement rounds = await _host.GetJson(ProgressionPaths.RoundStats);
+        Assert.Empty(rounds.GetProperty("rounds").EnumerateArray());
     }
 }

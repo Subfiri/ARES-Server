@@ -119,26 +119,33 @@ public sealed class PartyRaidTests : IAsyncLifetime
         Assert.Equal(Ids(party[1..]), Members(party[2]));
     }
 
-    [Fact]
-    public async Task A_member_who_restarts_the_game_at_once_is_still_in_the_party_and_later_can_be_invited_again()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task A_player_who_restarts_the_game_leaves_the_party_but_not_the_raid_and_can_be_invited_again(int restarting)
     {
         Game[] party = await Party(3);
         string partyId = PartyOf(party[0])!.PartyId;
         await StartRaid(party);
         await Pass(s_heartbeatInterval, polling: party);
+        Game restarted = party[restarting];
+        Game[] others = [.. party.Except([restarted])];
+        string raid = await RaidOf(restarted);
 
-        await Pass(s_heartbeatInterval, polling: party[..2]);
-        JsonElement restored = await HostHarness.Json(await Post(party[2], "/v1/shared/social/party/v2/create", new { }));
-        Assert.Equal(partyId, restored.GetProperty("party").GetProperty("party_id").GetString());
+        await Pass(s_heartbeatInterval, polling: others);
+        JsonElement created = await HostHarness.Json(await Post(restarted, "/v1/shared/social/party/v2/create", new { }));
 
-        await Pass(s_longLoad, polling: party[..2]);
-        await Waiting.Until(() => Members(party[0]).Length == 2);
-        await Pass(s_heartbeatInterval, polling: party);
-        Assert.Equal([party[2].UserId], Members(party[2]));
+        Assert.NotEqual(partyId, created.GetProperty("party").GetProperty("party_id").GetString());
+        Assert.Equal([restarted.UserId], Members(restarted));
+        Assert.Equal(Ids(others), Members(others[0]));
+        foreach (Game game in party)
+        {
+            Assert.Equal(raid, await RaidOf(game));
+        }
 
-        await Join(party[0], party[2], partyId);
-        await Pass(s_longLoad, polling: party[..2], loading: party[2..]);
-        Assert.Equal(Ids(party), Members(party[2]));
+        await Join(others[0], restarted, partyId);
+        await Pass(s_longLoad, polling: others, loading: [restarted]);
+        Assert.Equal([.. Ids(others), restarted.UserId], Members(restarted));
     }
 
     // A party of that many players, the tester leading it, everyone ready.
@@ -178,6 +185,18 @@ public sealed class PartyRaidTests : IAsyncLifetime
             JsonElement status = await HostHarness.Json(await Post(member, "/v1/shared/match/status", new { ticketId = ticket }));
             Assert.Equal("COMPLETED", status.GetProperty("matchState").GetString());
         }
+    }
+
+    // The raid a game that starts now is offered to go back to.
+    private async Task<string> RaidOf(Game game)
+    {
+        JsonElement activity = await HostHarness.Json(await Post(game, "/v1/shared/player/activity", new { }));
+        Assert.Equal("IN_MATCH", activity.GetProperty("currentState").GetString());
+        Assert.True(activity.GetProperty("scenarioMetadata").GetProperty("allowReconnects").GetBoolean());
+        string matchId = activity.GetProperty("match_id").GetString()!;
+        JsonElement server = await HostHarness.Json(await Post(game, "/v1/shared/gameserver/status", new { matchId }));
+        Assert.Equal("AVAILABLE", server.GetProperty("state").GetString());
+        return matchId;
     }
 
     // Lets time pass: every game named sends its heartbeats, and those that are not loading a map poll too. The others are gone.

@@ -73,7 +73,7 @@ dotnet run --project GameDataExtract/src/Ares.GameDataExtract -- extract \
 | `--game <dir>` | Game folder, the one holding `PioneerGame/`. |
 | `--keys <list>` | Archive keys sources (keys files, URLs or `ipfs://<cid>`, comma-separated), like Host's `archive-keys-file`. |
 | `--toc-key <file>` | Optional TOC key file; takes precedence over the keys' `toc-key` line. |
-| `--maps <list>` | Optional: the maps to extract, comma-separated, for example `TheDam_02_P,Spaceport_01_P`. The game data then holds only these. Default: every raid map. |
+| `--maps <list>` | Optional: the maps to extract, comma-separated, for example `TheDam_02_P,Spaceport_01_P`. The game data then holds only these. Default: every raid map and the map of the onboarding raid, `OnboardingArray`. |
 | `--out <dir>` | Folder for the game data; created when missing; must not be inside the game folder. |
 | `--help`, `--version` | Show the usage, or the ARES version and supported game build. |
 
@@ -92,7 +92,8 @@ extraction capsules, ARC Probes and the Frigate), each raid map's files under `m
 `TheBlueGate_01_P`, `RivenTides_01_P`, `FrozenTrail_01_P` for Pendola Pass and `MountainCompound_P` for Stella Montis: the
 collision `<map>.collision`, 30 to 115 MB, the navigation of flying ARCs `<map>.airnav` and of rolling ones
 `<map>.groundnav`, the places where bushes and tree canopies block AI sight `<map>.blockers`, and JSON world tables, 3 to
-12 MB), then
+12 MB), the same of the map of a new player's first raid (`OnboardingArray`, 21 MB, with what only that raid has in
+`onboarding.json`), then
 `manifest.json`, which records the game build, the ARES version and the SHA-256 of every file. The files replace
 an earlier extraction only once everything is read, so a failed run leaves it as it was; until then the folder holds both. It prints what it wrote. Exit code 0 means success, 1 that the game's files
 could not be read, 2 invalid options or inputs: a missing folder or file, no key source holding the supported
@@ -106,7 +107,7 @@ the folder or its `manifest.json` is missing, it was extracted from another game
 malformed or changed after extraction, or a game name ARES needs (an item, a map, a gameplay tag…) is missing.
 Extract again after updating ARES too, with the ARES-GameDataExtract of the same version. Host passes the folder
 to every Raid it starts, and each Raid loads the global tables and its own map when it starts, so raids started after a
-new extraction use the new data. Players can choose every map in the game data, unless `raid-maps` in `ares-host.conf`
+new extraction use the new data. Players can choose every raid map in the game data, unless `raid-maps` in `ares-host.conf`
 lists fewer. Host loads only those: when it refuses to start because of one map's files (`maps/<map>/…`), list the other
 maps there to go on without it.
 

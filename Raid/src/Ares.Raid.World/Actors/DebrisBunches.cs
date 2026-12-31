@@ -90,13 +90,20 @@ internal sealed class DebrisBunches(ReplicationContext replication, EmperorBeaco
     }
 
     /// <inheritdoc />
+    /// <remarks>The client shows the impact when it is told of it apart from where the piece lies.</remarks>
     public ChannelBunch? UpdateBunch(int actor, int channel, DebrisShown shown, DebrisShown state)
     {
-        ActorContentBlock? piece = shown.Piece.Landed == state.Piece.Landed ? null : replication.Encode(ClassPaths.TransmitterDebris, Landed(debris[actor]));
+        bool lands = shown.Piece.Landed != state.Piece.Landed;
+        ActorContentBlock? piece = lands ? replication.Encode(ClassPaths.TransmitterDebris, Landed(debris[actor])) : null;
+        ActorContentBlock? impact = lands
+            ? replication.Calls().Call(ClassPaths.TransmitterDebris, FunctionNames.MulticastSpawnImpactEffect,
+                new Dictionary<string, object?> { [PropertyNames.Location] = debris[actor].Location }, RpcDirection.Multicast)
+            : null;
         List<StableSubobjectContent> components = debris[actor].Debris.Container is null ? [] : Components(actor, shown.Search, state);
         return piece is null && components.Count == 0 ? null : Bunches.Actor(channel, writer =>
         {
             piece?.Write(writer);
+            impact?.Write(writer);
             components.ForEach(component => component.Write(writer));
         });
     }

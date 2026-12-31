@@ -6,6 +6,7 @@ using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Actors;
 
@@ -38,6 +39,11 @@ public enum MinePhase
 /// <param name="ExplosiveRockets">How many rockets in the volley are explosive (remainder are visual).</param>
 public sealed record TrapVolley(int RocketsToFire, double FirstRocketDelay, double DelayBetweenRockets, int ExplosiveRockets = 0);
 
+/// <summary>A raider who is disarming a mine.</summary>
+/// <param name="Player">User id of the raider.</param>
+/// <param name="PressedAt">Raid world time of the press.</param>
+public readonly record struct MineHold(long Player, double PressedAt);
+
 /// <summary>A mine in the raid.</summary>
 /// <param name="Index">Its index among the raid's mines.</param>
 /// <param name="Mine">What it is.</param>
@@ -59,6 +65,14 @@ public sealed record RaidMine(int Index, JumpMineDefinition Mine, RoundShooter O
 
     /// <summary>How long it has flown, in seconds.</summary>
     public double Flown { get; init; }
+
+    /// <summary>The raider who is disarming it now, or null.</summary>
+    public MineHold? Hold { get; init; }
+
+    /// <summary>State of the interaction that disarms it.</summary>
+    public CurrentInteractionState Interaction => Phase != MinePhase.Standing ? CurrentInteractionState.Disabled
+        : Hold is not null ? CurrentInteractionState.Ongoing
+        : CurrentInteractionState.Idle;
 
     /// <summary>Whether it is gone.</summary>
     public bool Gone => Phase is MinePhase.Disarmed or MinePhase.Burst or MinePhase.Removed;
@@ -304,6 +318,35 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
         return true;
     }
 
+    /// <summary>How a mine is disarmed.</summary>
+    internal static BunkerInteraction Disarming { get; } = new(StandardInteractionType.Hold, JumpMineTrigger.DisarmDuration, 0, null);
+
+    /// <summary>A raider starts to disarm a mine. One at a time can.</summary>
+    /// <param name="index">Index of the mine.</param>
+    /// <param name="player">User id of the raider.</param>
+    /// <param name="world">Raid world time of the press.</param>
+    /// <returns>Whether they are at it now.</returns>
+    public bool Hold(int index, long player, double world)
+    {
+        if (_mines[index] is not { Interaction: CurrentInteractionState.Idle } mine)
+        {
+            return false;
+        }
+
+        _mines[index] = mine with { Hold = new MineHold(player, world) };
+        return true;
+    }
+
+    /// <summary>A raider lets go of the mine they were disarming: it stands as before, and anybody can start again.</summary>
+    /// <param name="player">User id of the raider.</param>
+    public void Release(long player)
+    {
+        foreach (int index in _live.Where(index => _mines[index].Hold?.Player == player))
+        {
+            _mines[index] = _mines[index] with { Hold = null };
+        }
+    }
+
     /// <summary>Somebody disarms a mine, which is then gone.</summary>
     /// <param name="index">Index of the mine.</param>
     /// <param name="world">Raid world time.</param>
@@ -350,7 +393,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
         && (visitor.Player is not { } player || !friends(mine.Owner.Id, player))
         && sees(Off(mine.Location, Up(mine)), visitor.Centre);
 
-    private void Trigger(RaidMine mine, double world) => _mines[mine.Index] = mine with { Phase = MinePhase.Triggered, Since = world };
+    private void Trigger(RaidMine mine, double world) => _mines[mine.Index] = mine with { Phase = MinePhase.Triggered, Since = world, Hold = null };
 
     // Launches rockets of a triggered stationary trap one after the other until the volley completes.
     private void FireVolley(RaidMine mine, double world)
@@ -473,7 +516,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
 
     private void End(RaidMine mine, MinePhase phase, double world)
     {
-        _mines[mine.Index] = mine with { Phase = phase, Since = world };
+        _mines[mine.Index] = mine with { Phase = phase, Since = world, Hold = null };
         _live.Remove(mine.Index);
     }
 

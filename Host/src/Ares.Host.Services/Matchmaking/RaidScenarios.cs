@@ -1,6 +1,7 @@
 using Ares.Common.CommandLine;
 using Ares.Common.GameData;
 using Ares.Structs.Backend.Matchmaking;
+using Ares.Structs.Game;
 using Ares.Structs.Game.World;
 
 namespace Ares.Host.Services.Matchmaking;
@@ -26,9 +27,19 @@ public sealed record RaidScenario(MatchmakingScenario Menu, string Map, IReadOnl
         : Menu with { GameSettings = Menu.GameSettings with { MapConditions = Menu.GameSettings.MapConditions with { ConditionSettings = Conditions.Announced(now) } } };
 }
 
-/// <summary>The scenarios Host offers.</summary>
+/// <summary>The scenarios Host offers, and the onboarding raid, which it offers to nobody but starts for an account in its first start.</summary>
 public sealed class RaidScenarios
 {
+    /// <summary>The onboarding raid (<see cref="RaidQueue.IsPrivate"/>). It has no lighting to choose and no map conditions.</summary>
+    public static RaidScenario Onboarding { get; } = new(
+        new MatchmakingScenario(
+            ScenarioNames.Onboarding,
+            new ScenarioParameters(ScenarioNames.RaidGameMode, ScenarioNames.Onboarding, 0, 0, MaxSquadSize: 1, new UnknownFeatureFlags()),
+            new ScenarioUiSettings(Visible: false, Disabled: false, Active: true, [], []),
+            new ScenarioGameSettings(0, new MapConditions(IsOptIn: false, []))),
+        GameNames.Maps.Onboarding,
+        []);
+
     /// <summary>Most players a regular raid takes as one squad.</summary>
     public const int RegularSquad = 3;
 
@@ -50,10 +61,11 @@ public sealed class RaidScenarios
         }
 
         All = scenarios;
+        byName[Onboarding.Name] = Onboarding;
         _byName = byName;
     }
 
-    /// <summary>The scenarios, in the order the client gets them.</summary>
+    /// <summary>The scenarios players choose from, in the order the client gets them; without the onboarding raid.</summary>
     public IReadOnlyList<RaidScenario> All { get; }
 
     /// <summary>Most players any of the scenarios takes as one squad: a larger party could start none.</summary>
@@ -100,7 +112,7 @@ public sealed class RaidScenarios
 
     /// <summary>A scenario by its name.</summary>
     /// <param name="name">The name.</param>
-    /// <returns>The scenario, or null when Host does not offer it.</returns>
+    /// <returns>The scenario, also <see cref="Onboarding"/>, or null when Host has none of that name.</returns>
     public RaidScenario? Find(string? name) => string.IsNullOrWhiteSpace(name) ? null : _byName.GetValueOrDefault(name);
 
     /// <summary>Refuses a lighting for the raids that none of the scenarios could have.</summary>

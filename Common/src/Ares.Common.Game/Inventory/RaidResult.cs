@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Ares.Common.Game.Codex;
+using Ares.Common.Game.Players;
 using Ares.Common.Game.Plugins;
 using Ares.Common.Game.Quests;
 using Ares.Structs.Backend.Progression;
@@ -14,6 +16,10 @@ public sealed record CarriedItem(string Place, int Slot, InventoryItem Item)
 {
     /// <summary>The mods installed in the item's mod slots; empty for an item without installed mods.</summary>
     public IReadOnlyList<CarriedMod> Mods { get; init; } = [];
+
+    /// <summary>The skin the item wears, without nested slot references; null for an item with its own look.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public InventoryItem? Skin { get; init; }
 }
 
 /// <summary>One mod installed in a carried item's mod slot.</summary>
@@ -86,6 +92,12 @@ public sealed record RaidResult(string TicketId, long UserId, long Revision, str
     /// </summary>
     public IReadOnlyList<QuestProgress> Quests { get; init; } = [];
 
+    /// <summary>The ids of the texts of the Codex the player unlocked in the raid. They stay unlocked whatever the outcome.</summary>
+    public IReadOnlyList<int> CodexTexts { get; init; } = [];
+
+    /// <summary>What the raid counted about the player, for their statistics.</summary>
+    public IReadOnlyList<PlayerStat> Stats { get; init; } = [];
+
     /// <summary>
     /// What the plugins of the raid tell their halves in Host about the player, by plugin id (<see cref="PluginResults"/>); null when none has
     /// anything to tell. Nothing else in the result depends on it.
@@ -125,9 +137,10 @@ public static class RaidResults
 
         if (result.UserId <= 0 || result.Revision < 0 || result.Experience < 0 || !double.IsFinite(result.Seconds) || result.Seconds < 0
             || result.Outcome is not (RaidOutcomes.Extracted or RaidOutcomes.Lost or RaidOutcomes.Returned)
-            || result.Items is not { Count: <= InventorySnapshots.MaximumItems } || !QuestProgressLists.Valid(result.Quests))
+            || result.Items is not { Count: <= InventorySnapshots.MaximumItems } || !QuestProgressLists.Valid(result.Quests)
+            || !CodexTextLists.Valid(result.CodexTexts) || !PlayerStatLists.Valid(result.Stats))
         {
-            throw new InvalidDataException("Invalid raid result identity, experience, time, outcome, size or quest progress");
+            throw new InvalidDataException("Invalid raid result identity, experience, time, outcome, size, quest progress, Codex texts or statistics");
         }
 
         HashSet<(string, int)> positions = [];
@@ -175,6 +188,11 @@ public static class RaidResults
                 {
                     throw new InvalidDataException("Invalid or duplicate carried mod");
                 }
+            }
+
+            if (carried.Skin is { } skin && (skin.Amount != 1 || !ValidItem(skin) || !ids.Add(skin.InstanceId)))
+            {
+                throw new InvalidDataException("Invalid or duplicate carried skin");
             }
         }
     }

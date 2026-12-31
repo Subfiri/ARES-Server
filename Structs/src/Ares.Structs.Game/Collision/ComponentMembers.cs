@@ -120,6 +120,12 @@ public static class PrimitiveComponentMembers
 {
     /// <summary><c>BodyInstance</c> (an <c>FBodyInstance</c> struct) is this many members before the scene part.</summary>
     public const int BodyInstanceBeforeScenePart = 16;
+
+    /// <summary><c>OnComponentBeginOverlap</c>, who listens for something entering it, is this many members before the scene part.</summary>
+    public const int BeginOverlapBeforeScenePart = 14;
+
+    /// <summary><c>OnComponentEndOverlap</c>, who listens for something leaving it, is this many members before the scene part.</summary>
+    public const int EndOverlapBeforeScenePart = 13;
 }
 
 /// <summary>Members of a <c>UStaticMeshComponent</c>'s own chain (its own, mesh and primitive members, then the scene part).</summary>

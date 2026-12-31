@@ -26,6 +26,12 @@ internal sealed partial class InventoryRules
             return null;
         }
 
+        // The Outpost has a place for every station; the client says which.
+        if (inventory.Outpost is not null)
+        {
+            return inventory with { Workshop = new PlayerWorkshop([.. workshop.Stations, new PlayerStation(reward.GameAssetId, workshop.Stations.Select(station => station.Slot).DefaultIfEmpty(-1).Max() + 1)]) };
+        }
+
         // With a fixed order the saved slot only has to be free: the order decides where the station stands, if it does.
         rejection = "workshop_full";
         bool ordered = catalog.Workshop.StationOrder.Count > 0;
@@ -149,11 +155,12 @@ internal sealed partial class InventoryRules
 
     /// <summary>
     /// Turns an owned item into another one. Its installed mods stay in the slots that still accept them, or move to a free
-    /// slot that does; the others go to the stash. Returns null when the stash has no room for them.
+    /// slot that does; the others go to the stash. Its skin stays when the new item can wear it, and is gone otherwise. Returns
+    /// null when the stash has no room for the mods.
     /// </summary>
     private PlayerInventory? Become(PlayerInventory inventory, InventoryArea area, OwnedItem item, long assetId, string etag, long updatedAt)
     {
-        IReadOnlyList<long> slots = catalog.ByAsset[assetId].SlotConfig is StructuralItemSlots layout ? layout.SlotAssetIds : [];
+        IReadOnlyList<long> slots = catalog.Items.ModSlots(assetId);
         List<OwnedItem> installed = [];
         List<OwnedItem> removed = [];
         foreach (OwnedItem mod in item.Mods ?? [])
@@ -170,7 +177,13 @@ internal sealed partial class InventoryRules
             }
         }
 
-        OwnedItem next = (item with { Type = catalog.TechnicalName(assetId), ETag = etag, UpdatedAt = updatedAt }).WithMods(installed);
+        OwnedItem next = (item with
+        {
+            Type = catalog.TechnicalName(assetId),
+            Skin = item.Skin is { } skin && catalog.Items.Skins.Allows(assetId, skin.AssetId) ? skin : null,
+            ETag = etag,
+            UpdatedAt = updatedAt,
+        }).WithMods(installed);
         return StoreMods(Replace(inventory, area, item.InstanceId, next), removed, etag, updatedAt);
     }
 

@@ -76,9 +76,11 @@ internal sealed class PlayerFamilies
             new PlayerLightning(),
             new PlayerFrigate(),
             new PlayerFrigateCores(raid.Channels.FrigateDevices),
+            new PlayerFrigateWeakPoints(raid.Channels.FrigateWeakPoints),
             new PlayerCloudHole(raid.Channels.CloudHole),
             new PlayerQuestObjects(raid.Channels.QuestObjects),
             new PlayerQuestLog(),
+            new PlayerCodexLog(),
         ])
     {
     }

@@ -85,14 +85,22 @@ public sealed class IdentityService(HostSettings settings, AccountDirectory acco
     }
 
     /// <summary>Reply of <c>POST /v1/shared/manifest</c>.</summary>
-    public ManifestResponse Manifest(ManifestRequest request, string contentHash)
+    /// <param name="request">The request.</param>
+    /// <param name="contentHash">Hash of the definitions the player is served.</param>
+    /// <param name="firstStart">Whether the player takes the first start of a new player (<see cref="AccountStore.HasFirstStart"/>).</param>
+    public ManifestResponse Manifest(ManifestRequest request, string contentHash, bool firstStart = false)
     {
         long now = time.GetUtcNow().ToUnixTimeSeconds();
         long id = request.ManifestId is { } manifestId and not 0 ? manifestId : BackendContent.Manifest.DefaultId;
         string buildId = request.BuildId ?? GameBuild.BuildIdentifier;
-        // Host serves skill resets and the raids repair items, so both show unless the operator turns them off. The raids number the skills as the
-        // revamped tree does, so that flag is not the operator's to change.
-        Dictionary<string, bool> flags = new(StringComparer.Ordinal) { [ClientFeatureFlagNames.SkillTreeResets] = true, [ClientFeatureFlagNames.FieldRepair] = true };
+        // Host serves skill resets and weapon skins and the raids repair items, so they show unless the operator turns them off. The raids number
+        // the skills as the revamped tree does, so that flag is not the operator's to change.
+        Dictionary<string, bool> flags = new(StringComparer.Ordinal)
+        {
+            [ClientFeatureFlagNames.SkillTreeResets] = true,
+            [ClientFeatureFlagNames.FieldRepair] = true,
+            [ClientFeatureFlagNames.WeaponSkins] = true,
+        };
         foreach ((string flag, bool enabled) in settings.ClientFeatureFlags)
         {
             flags[flag] = enabled;
@@ -103,6 +111,11 @@ public sealed class IdentityService(HostSettings settings, AccountDirectory acco
         flags[ClientFeatureFlagNames.SkillTreeRevamp] = true;
         flags[ClientFeatureFlagNames.VariableWind] = true;
         flags[ClientFeatureFlagNames.ExtractorHatchTurns] = true;
+        if (firstStart)
+        {
+            flags[ClientFeatureFlagNames.Onboarding] = true;
+        }
+
         Dictionary<string, string> body = flags.ToDictionary(flag => ManifestKeys.GameFlagPrefix + flag.Key, flag => flag.Value ? "true" : "false", StringComparer.Ordinal);
         return new ManifestResponse(id, buildId, request.PlaytestId ?? 0, contentHash, contentHash, body, body, now, now - 3600, now + 86400);
     }

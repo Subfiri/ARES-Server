@@ -33,6 +33,9 @@ internal sealed class SnapHookPower(GameDataSet data)
     /// <summary>Whether a thrown hook is out at a frame.</summary>
     internal bool HookOut(uint frame) => _hookOut is { } hook && frame >= hook.Thrown && (hook.Released is not { } released || frame < released);
 
+    /// <summary>The input frame that threw the hook that is still out, or null when none is.</summary>
+    internal uint? ThrownAt => _hookOut is { Released: null } hook ? hook.Thrown : null;
+
     /// <summary>The inventory state's gadget power at a frame.</summary>
     internal ulong FieldValue(uint frame) =>
         (ulong)Math.Round(_powerByFrame.GetValueOrDefault(frame, Power) / SnapHookParameters.PowerMaximum * QuickItemProtocol.GadgetPowerMaximum, MidpointRounding.AwayFromZero);
@@ -120,6 +123,31 @@ internal sealed class SnapHookPower(GameDataSet data)
         return true;
 
         double Refunded(double power) => Math.Min(SnapHookParameters.PowerMaximum, power + data.Movement.SnapHookItem.ActivationCost);
+    }
+
+    /// <summary>
+    /// The character's movement was done with the hook that is out: it is out no more, and the power recharged again from then
+    /// on, which the frames since lack.
+    /// </summary>
+    /// <param name="frame">The input frame from which it was done with it.</param>
+    /// <returns>Whether a hook was out.</returns>
+    internal bool Finish(uint frame)
+    {
+        if (!CallBack(frame))
+        {
+            return false;
+        }
+
+        double power = _powerByFrame.GetValueOrDefault(frame, Power);
+        foreach (uint known in _powerByFrame.Keys.Where(known => known > frame).Order().ToList())
+        {
+            power = Math.Min(SnapHookParameters.PowerMaximum, SnapHookThrow.RechargePower(power, PawnBlackboard.TickSeconds));
+            _powerByFrame[known] = power;
+        }
+
+        Power = Math.Max(Power, power);
+        _unpausedPower = Power;
+        return true;
     }
 
     /// <summary>Gadget power another gadget takes a second while it is on, in place of the recharge; 0 for none.</summary>

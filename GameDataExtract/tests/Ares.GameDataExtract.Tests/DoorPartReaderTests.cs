@@ -102,6 +102,20 @@ public sealed class DoorPartReaderTests
         Assert.Equal((new Vector3D(1000, 100, 0), new Vector3D(1050, 100, 0)), (core.Placed.Translation, core.Moved.Translation));
     }
 
+    /// <summary>All of the door new players are robbed at goes, and all of what blocks the way behind it.</summary>
+    [Fact]
+    public void The_door_of_the_ambush_and_its_blocker_go_as_a_whole()
+    {
+        CookedPackage door = Level(Track(M.ByPicker, Adds, mirrored: 0), blueprint: OnboardingClasses.AmbushDoor);
+        CookedPackage blocker = Level(Track(M.ByPicker, Adds, mirrored: 0), blueprint: OnboardingClasses.BlockerBlueprint);
+
+        Assert.Equal(DoorPartKind.ClosedLeaf, Assert.NotNull(Read(door, Leaf)).Kind);
+        foreach (PlacedDoorPart part in (PlacedDoorPart[])[Assert.NotNull(Read(door, Frame)), Assert.NotNull(Read(blocker, Leaf)), Assert.NotNull(Read(blocker, Frame))])
+        {
+            Assert.Equal(("Door_1", DoorPartKind.Breakable, part.Placed), (part.Door, part.Kind, part.Moved));
+        }
+    }
+
     /// <summary>The boxes of an ice wall stay where they are; which of them is in the way changes.</summary>
     [Fact]
     public void An_ice_wall_has_boxes_for_when_it_is_whole_and_for_when_it_is_damaged()
@@ -141,6 +155,31 @@ public sealed class DoorPartReaderTests
         }
     }
 
+    /// <summary>Its curves replace the place the level has it at, so a panel is shut where they start.</summary>
+    [Fact]
+    public void A_panel_of_the_Frigate_opens_from_where_its_animation_starts()
+    {
+        CookedPackage level = Level(Track(M.ByPicker, M.Replaces, mirrored: 0), FrigateDeviceMembers.PanelAnimation, FrigateDeviceMembers.PanelBlueprints[0]);
+
+        PlacedDoorPart panel = Assert.NotNull(Read(level, Leaf));
+        Assert.Equal(("Door_1", DoorPartKind.ClosedLeaf), (panel.Door, panel.Kind));
+        Assert.Equal(new Vector3D(1000, 0, 0), panel.Placed.Translation);
+        Assert.Equal(1050, panel.Moved.Translation.X, 6);
+        Assert.Null(Read(level, Frame));
+    }
+
+    /// <summary>A map places a few as well, which nothing destroys.</summary>
+    [Fact]
+    public void Only_what_one_sees_of_a_weak_point_goes_and_only_aboard_the_Frigate()
+    {
+        CookedPackage level = Level(Track(M.ByPicker, Adds, mirrored: 0), blueprint: FrigateDeviceMembers.WeakPointBlueprints[0]);
+
+        PlacedDoorPart mesh = Assert.NotNull(Read(level, FrigateDeviceMembers.WeakPointMesh, aboard: true));
+        Assert.Equal(("Door_1", DoorPartKind.Breakable, mesh.Placed), (mesh.Door, mesh.Kind, mesh.Moved));
+        Assert.Null(Read(level, Frame, aboard: true));
+        Assert.Null(Read(level, FrigateDeviceMembers.WeakPointMesh));
+    }
+
     /// <summary>The scale curves end at 2, 1 and 0.5.</summary>
     [Fact]
     public void A_leaf_that_changes_its_size_takes_what_hangs_on_it_along()
@@ -170,12 +209,12 @@ public sealed class DoorPartReaderTests
         static double? Seconds(CookedPackage level) => DoorPartReader.MoveSeconds(new MapRuleSources(Packages(level), ScriptLayouts.Current), level, level.Exports[Array.IndexOf(s_exports, "Door_1")]);
     }
 
-    private static PlacedDoorPart? Read(CookedPackage level, string component)
+    private static PlacedDoorPart? Read(CookedPackage level, string component, bool aboard = false)
     {
         PackageCache packages = Packages(level);
         SceneResolver scenes = new ComponentReader(packages).Scenes;
         ZenExport export = level.Exports[Array.IndexOf(s_exports, component)];
-        return new DoorPartReader(new MapRuleSources(packages, ScriptLayouts.Current), scenes).Read(level, export, scenes.WorldTransform(level, export));
+        return new DoorPartReader(new MapRuleSources(packages, ScriptLayouts.Current), scenes, aboard).Read(level, export, scenes.WorldTransform(level, export));
     }
 
     private static PackageCache Packages(CookedPackage level) =>

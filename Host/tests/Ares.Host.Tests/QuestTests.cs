@@ -160,6 +160,54 @@ public sealed class QuestTests : IDisposable
         Assert.Equal([(First, QuestStatuses.Accepted), (Second, QuestStatuses.Accepted)], States(store));
     }
 
+    [Theory]
+    [InlineData(RaidOutcomes.Extracted)]
+    [InlineData(RaidOutcomes.Lost)]
+    public void A_quest_that_completes_itself_gives_its_reward_after_the_raid(string outcome)
+    {
+        InventoryStore store = CreateSelfCompleting();
+        Assert.Equal(200, store.AcceptQuest(Quest(store, First).InstanceId, s_now).StatusCode);
+
+        Settle(store, outcome, new QuestProgress(First, PingGoal, 2));
+        Assert.Equal((QuestStatuses.Accepted, 0), (Quest(store, First).State, Ducks(store)));
+        Settle(store, outcome, new QuestProgress(First, PingGoal, 3));
+        Assert.Equal((QuestStatuses.Completed, 1), (Quest(store, First).State, Ducks(store)));
+
+        // Once.
+        Settle(store, outcome);
+        Assert.Equal(1, Ducks(Reload(store.Catalog)));
+    }
+
+    [Fact]
+    public void A_quest_that_completes_itself_waits_for_room_in_the_stash()
+    {
+        InventoryStore store = CreateSelfCompleting();
+        Assert.Equal(200, store.AcceptQuest(Quest(store, First).InstanceId, s_now).StatusCode);
+        OwnedItem[] full = [.. Enumerable.Range(0, store.Catalog.StashCapacity(store.Inventory.Stash))
+            .Select(_ => new OwnedItem(Guid.NewGuid().ToString("D"), ItemTechnicalNames.MetalParts, 1, OwnedItem.FullDurability, OwnedItem.FullDurability, "tag", 0))];
+        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = full } }, store.Inventory.Revision);
+
+        Settle(store, RaidOutcomes.Lost, new QuestProgress(First, PingGoal, 3));
+        Assert.Equal((QuestStatuses.Accepted, 0), (Quest(store, First).State, Ducks(store)));
+
+        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = full[1..] } }, store.Inventory.Revision);
+        Settle(store, RaidOutcomes.Lost);
+        Assert.Equal((QuestStatuses.Completed, 1), (Quest(store, First).State, Ducks(store)));
+    }
+
+    [Fact]
+    public void A_quest_that_completes_itself_and_that_no_raid_can_count_is_done_when_accepted()
+    {
+        InventoryStore store = CreateSelfCompleting(counted: false);
+
+        Assert.Equal(200, store.AcceptQuest(Quest(store, First).InstanceId, s_now).StatusCode);
+
+        Assert.Equal((QuestStatuses.Completed, 1), (Quest(store, First).State, Ducks(store)));
+        Assert.Equal([new QuestObjectiveState(3, PingGoal)], Quest(store, First).Objectives);
+    }
+
+    private static long Ducks(InventoryStore store) => store.Inventory.Stash.Items.Where(item => item.Type == ItemTechnicalNames.RubberDuck).Sum(item => item.Quantity);
+
     private static IEnumerable<(int, string)> States(InventoryStore store) => store.QuestsResponse().Quests.Select(quest => (quest.GameAssetId, quest.State));
 
     private static PlayerQuestState Accepted(int quest, int pings) => new(quest, QuestStatuses.Accepted, [new QuestGoalAmount(PingGoal, pings)], "tag", 1);
@@ -184,6 +232,21 @@ public sealed class QuestTests : IDisposable
             TestQuests.HiddenQuest(First, [], TestQuests.Goal(PingGoal, QuestActionTypes.VisitPoi, visits, (QuestParameters.Area, "5"))),
             TestQuests.Quest(Second, [First], TestQuests.Goal(21, QuestActionTypes.Photo)));
         return Reload(SyntheticHost.CatalogOf(AresContent.Load(directory)));
+    }
+
+    // A quest for pings that gives a duck as soon as they are done, and an empty stash.
+    private InventoryStore CreateSelfCompleting(bool counted = true)
+    {
+        string directory = Path.Combine(_database.Directory, "content");
+        _ = SyntheticHost.Content(directory);
+        TestQuests.Write(directory, TestQuests.Quest(First, [], TestQuests.Goal(PingGoal, QuestActionTypes.Ping, 3) with { NotCounted = !counted }) with
+        {
+            AutoComplete = true,
+            CompleteRewardPackage = TestQuests.Reward((SyntheticHost.Asset(ItemTechnicalNames.RubberDuck), 1)),
+        });
+        InventoryStore store = Reload(SyntheticHost.CatalogOf(AresContent.Load(directory)));
+        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [] } }, store.Inventory.Revision);
+        return store;
     }
 
     // Three quests, one after the other; the first asks for pings and metal parts.

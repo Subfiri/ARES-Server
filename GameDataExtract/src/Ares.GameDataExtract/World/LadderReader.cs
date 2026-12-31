@@ -185,8 +185,9 @@ internal sealed class LadderReader
     }
 
     /// <summary>
-    /// The relative location and rotation of a ladder's root spline, which must have no attach parent and no scale. A
-    /// location is always stored; a rotation that is not is the template's.
+    /// The world location and rotation of a ladder's root spline, which must have no attach parent and no scale: as the
+    /// level stores them, or moved with the level where the map places it. A location is always stored; a rotation that is
+    /// not is the template's.
     /// </summary>
     private (Vector3D Location, Rotator Rotation) SplineTransform(ExportRef spline)
     {
@@ -197,6 +198,11 @@ internal sealed class LadderReader
         }
 
         Rotator turn = chain.Select(scene => scene.Rotation).FirstOrDefault(rotation => rotation is not null) ?? default;
+        if (_scenes.IsPlaced(spline.Package))
+        {
+            (at, turn) = PlacedRoot.Composed(_scenes.WorldTransform(spline.Package, spline.Export));
+        }
+
         return Math.Abs(at.X) < MaxCoordinate && Math.Abs(at.Y) < MaxCoordinate && Math.Abs(at.Z) < MaxCoordinate && double.IsFinite(turn.Pitch + turn.Yaw + turn.Roll)
             ? (new Vector3D(at.X + 0.0, at.Y + 0.0, at.Z + 0.0), new Rotator(Tilt(turn.Pitch), turn.Yaw + 0.0, Tilt(turn.Roll)))
             : throw new InvalidDataException($"implausible spline transform {at} {turn}");

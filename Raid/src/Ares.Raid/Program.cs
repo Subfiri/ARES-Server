@@ -16,6 +16,7 @@ using Ares.Raid.Transport;
 using Ares.Raid.World;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Onboarding;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Plugins;
 using Ares.Structs.Core;
@@ -151,9 +152,13 @@ LoopProfile profile = new();
 RaidWorlds worlds = new(raidData, Clock, configuration.Lighting, collision: collision, profile: profile, condition: condition, arrivals: arrivals,
     plugins: plugins);
 double lateJoinSeconds = condition?.LateJoinSeconds ?? RoundSessionDefaults.LateJoinSeconds;
-double fillSeconds = Math.Min(configuration.FillSeconds ?? lateJoinSeconds, lateJoinSeconds);
+
+// A new player's first raid is theirs alone, whatever the options say.
+bool isOnboarding = raidData.Map.Onboarding is not null;
+int maxPlayers = isOnboarding ? OnboardingMap.Players : configuration.MaxPlayers;
+double fillSeconds = isOnboarding ? 0 : Math.Min(configuration.FillSeconds ?? lateJoinSeconds, lateJoinSeconds);
 RaidAllocations allocations = new(new GameServerEndpoint("", configuration.AdvertiseHost, port, "", false, "LOCAL"), configuration.Scenario, worlds, Clock,
-    configuration.MaxPlayers, fillWindow: fillSeconds, log: log, mapCondition: condition?.Key);
+    maxPlayers, fillWindow: fillSeconds, log: log, mapCondition: condition?.Key);
 HandshakeServer handshake = new(GameBuild.NetworkChecksum, 0, clock: Clock);
 RaidConnections connections = new(handshake, new RoutingAuthenticator(allocations), worlds, packet => UdpPadding.Remove(packet), Clock, profile: profile);
 
@@ -183,8 +188,8 @@ log.Write(new JsonObject
     ["map"] = configuration.Map,
     ["scenario"] = configuration.Scenario,
     ["map_condition"] = condition?.Key,
-    ["lighting"] = configuration.Lighting ?? "weighted",
-    ["max_players"] = configuration.MaxPlayers,
+    ["lighting"] = configuration.Lighting ?? (raidData.Map.SelectableLightings.Length == 0 ? null : "weighted"),
+    ["max_players"] = maxPlayers,
     ["fill_seconds"] = fillSeconds,
     ["content"] = content.Directory,
 });
@@ -292,6 +297,15 @@ if (raidData.LacksFrigateDevices(condition))
     log.Write(new JsonObject
     {
         ["warning"] = "nothing reacts aboard the Frigate: the game data does not hold its power cores; extract the game data again",
+        ["file"] = GameTables.MapConditions,
+    });
+}
+
+if (raidData.LacksFrigateWeakPoints(condition))
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "the panels and sealed doors aboard the Frigate stay shut: the game data does not hold their weak points; extract the game data again",
         ["file"] = GameTables.MapConditions,
     });
 }

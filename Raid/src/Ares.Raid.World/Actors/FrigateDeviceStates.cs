@@ -195,6 +195,11 @@ public sealed class FrigateDeviceStates : IArrivalParts
         }
     }
 
+    /// <summary>Shows clients the state of a panel aboard.</summary>
+    /// <param name="actor">Its actor's name; one without a state aboard is ignored.</param>
+    /// <param name="state">Where it is or goes.</param>
+    public void ShowPanel(string actor, MovablePlatformState state) => Show(actor, FrigateDeviceState.Panel(state));
+
     /// <summary>Whether a raider can breach a shield now.</summary>
     /// <param name="shield">Shield index.</param>
     /// <returns>True when its shell can be pried aside and nobody has done so or does it now.</returns>

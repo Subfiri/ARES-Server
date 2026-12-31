@@ -35,6 +35,7 @@ internal sealed record ItemTables(
     ImmutableArray<DeployableTrapDefinition> DeployableTraps,
     ImmutableArray<DoorBlockerDefinition> DoorBlockers,
     ImmutableArray<ThrowableDefinition> Throwables,
+    ImmutableArray<GroundFireDefinition> GroundFires,
     ImmutableArray<HealthSprayDefinition> HealthSprays,
     ImmutableArray<FlameSprayDefinition> FlameSprays,
     ImmutableArray<EmperorBeaconDefinition> EmperorBeacons,
@@ -44,6 +45,7 @@ internal sealed record ItemTables(
     ImmutableArray<ItemPingInfo> PingInfos,
     ImmutableArray<QuestItemGroups> QuestGroups,
     MenuItemTables Menu,
+    ItemSkinTable Skins,
     ImmutableArray<string> ItemsDestroyedWithOwner);
 
 /// <summary>
@@ -87,6 +89,7 @@ internal static class ItemExtractor
             GlobalExtraction.Table(GameTables.DeployableTraps, () => new DeployableTrapReader(sources, classes).Read(items)),
             GlobalExtraction.Table(GameTables.DoorBlockers, () => new DoorBlockerReader(sources, classes).Read(items)),
             GlobalExtraction.Table(GameTables.Throwables, () => new ThrowableReader(sources, classes).Read(items)),
+            GlobalExtraction.Table(GameTables.GroundFires, () => new GroundFireReader(sources).Read()),
             GlobalExtraction.Table(GameTables.HealthSprays, () => new HealthSprayReader(sources, classes).Read(items)),
             GlobalExtraction.Table(GameTables.FlameSprays, () => new FlameSprayReader(sources, classes).Read(items)),
             GlobalExtraction.Table(GameTables.EmperorBeacons, () => new EmperorBeaconReader(sources, classes, new MapRuleSources(packages, layouts)).Read(items)),
@@ -96,6 +99,7 @@ internal static class ItemExtractor
             GlobalExtraction.Table(GameTables.ItemPingInfos, () => ItemPingInfoReader.Read(sources, items)),
             QuestTargetReader.ItemGroups(items),
             MenuItems.Build(items, structures, type => ItemDefinitionReaders.ModSlots(sources, structures, type)),
+            GlobalExtraction.Table(GameTables.ItemSkins, () => ItemSkinReader.Read(sources, items)),
             PlayerDownedReader.ItemsDestroyedWithOwner(sources, items));
     }
 }

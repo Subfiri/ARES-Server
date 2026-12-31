@@ -56,6 +56,12 @@ public static class ClientFeatureFlagNames
     public const string FieldRepair = "field_repair";
 
     /// <summary>
+    /// Weapon skins: learning stencils, putting skins on weapons and showing them, in the menu and in a raid. With it off, the
+    /// client shows every weapon in its own look.
+    /// </summary>
+    public const string WeaponSkins = "enable_weapon_skins";
+
+    /// <summary>
     /// The calm phases of a wind storm. With it off, the client takes the wind for strong all the time and moves its character
     /// that way, which the raid server must do the same way.
     /// </summary>
@@ -66,6 +72,12 @@ public static class ClientFeatureFlagNames
     /// the raid server lets raiders breach only one.
     /// </summary>
     public const string ExtractorHatchTurns = "extractor_cycle_exposure";
+
+    /// <summary>
+    /// The onboarding of new players: the steps of the first start that their keys (<see cref="Accounts.PersistentPlayerKeyNames"/>)
+    /// don't say are done, with the onboarding raid, and the menu's introductions after it.
+    /// </summary>
+    public const string Onboarding = "enable_onboarding";
 }
 
 /// <summary>Request of <c>POST /v1/shared/build/v2/latest</c>.</summary>

@@ -14,8 +14,8 @@ namespace Ares.Raid.World.Actors;
 /// and clients have it with the map; on the others they are told to load it. They see it from its arrival on. Once
 /// it has come down it is solid (<see cref="Arrival"/>). From then on its cannon (<see cref="Cannon"/>) shells the ground
 /// below, wind blows behind its exhausts (<see cref="WindOn"/>), its inner doors open for raiders
-/// (<see cref="RaidWorld.FrigateDoors"/>), and those can put out its power cores (<see cref="Devices"/>) and search its
-/// containers (<see cref="RaidWorld.FrigateContainers"/>).
+/// (<see cref="RaidWorld.FrigateDoors"/>), and those can put out its power cores (<see cref="Devices"/>), destroy its weak
+/// points (<see cref="WeakPoints"/>) and search its containers (<see cref="RaidWorld.FrigateContainers"/>).
 /// </summary>
 public sealed class RoundFrigate
 {
@@ -34,6 +34,7 @@ public sealed class RoundFrigate
         _wind = arrival.Winds is { } winds ? new ShipWind(winds, pose) : null;
         CloudHole = arrival.CloudHole is { } hole ? CloudHole.Of(hole, pose, cloudBottom) : null;
         Devices = arrival.Devices is { } devices ? new FrigateDeviceStates(devices, [.. (arrival.Winds ?? []).Select(wind => wind.Actor)], InWorld) : null;
+        WeakPoints = Devices is { Design.WeakPoints: not null } ? new FrigateWeakPoints(Devices.Design, InWorld, Devices.ShowPanel) : null;
     }
 
     /// <summary>The place the ship stays over.</summary>
@@ -75,10 +76,13 @@ public sealed class RoundFrigate
     /// <summary>Its power cores with their shields, and what they power; null with game data that does not hold them.</summary>
     public FrigateDeviceStates? Devices { get; }
 
+    /// <summary>Its weak points and the panels they open; null with game data that does not hold them.</summary>
+    public FrigateWeakPoints? WeakPoints { get; }
+
     /// <summary>The ship at its place, in the way once it has come down, not while it does.</summary>
     public Arrival Arrival => new(LevelFile, Pose.Location, new Rotator(0, Pose.Yaw, 0), () => Down)
     {
-        Parts = Devices is null ? [] : [Devices],
+        Parts = [.. ((IArrivalParts?[])[Devices, WeakPoints]).OfType<IArrivalParts>()],
     };
 
     /// <summary>Where the ship's cannon hangs once it has come down, in world centimetres, and how it is turned; null for a ship without one.</summary>
@@ -175,10 +179,13 @@ public sealed class RoundFrigate
     {
         EntersAt ??= world - elapsed + _arrival.ArrivesAfterSeconds;
         Down = Landed(world);
-        if (Down)
+        if (!Down)
         {
-            Devices?.Advance(world);
+            return;
         }
+
+        Devices?.Advance(world);
+        WeakPoints?.Advance(world);
     }
 
     /// <summary>Whether the ship has come down.</summary>

@@ -42,4 +42,10 @@ public static class PersistentPlayerKeyNames
     public const string FirstStartupExtracted = "UI.PersistentPlayerKey.FTUE.FirstStartup.Extracted";
     public const string HasSeenUpdateEmailModal = "UI.PersistentPlayerKey.Account.HasSeenUpdateEmailModal";
     public const string Graduated = "UI.PersistentPlayerKey.FTUE.Graduated";
+
+    /// <summary>What the names of the keys of the first start's steps begin with, from the created account to the last video.</summary>
+    public const string FirstStartupPrefix = "UI.PersistentPlayerKey.FTUE.FirstStartup.";
+
+    /// <summary>What the names of the keys of the menu's introductions begin with, which a new player sees after the first start.</summary>
+    public const string MenuIntroductionPrefix = "UI.PersistentPlayerKey.FTUE.FE.";
 }
