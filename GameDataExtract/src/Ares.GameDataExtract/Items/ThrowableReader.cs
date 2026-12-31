@@ -164,19 +164,24 @@ internal sealed class ThrowableReader(ItemSources sources, ItemClasses classes)
                 Class(component, OwnDamage) is { } given ? Damage(given) : null);
         }
 
-        // AShrapnelGrenadeWorldItem stores its detonation target area and damage directly on the actor CDO.
+        // AShrapnelGrenadeWorldItem stores its detonation target area and fuse directly on the actor CDO
+        // (DamageToActors may remain at the C++ default when not overridden by the blueprint).
         ExportRef cdoRef = ArcBlueprints.ClassDefault(actor);
         PropertyBag cdo = _blueprints.ScriptMembers(cdoRef);
         if (Class(cdoRef, "TargetType") is { } shrapnelArea
-            && cdo.Contains("DamageToActors")
-            && cdo.Get<object?>("DamageToActors") is { } rawDamage
-            && Convert.ToDouble(rawDamage, null) is > 0 and var shrapnelDamage)
+            && (cdo.Contains("DamageToActors") || cdo.Contains("TotalTimeUntilDetonation")))
         {
-            return new JumpMineBlast(
-                _explosions.Area(shrapnelArea),
-                true,
-                [],
-                new ArcAttackDamage(ArcDamageType.Explosive, shrapnelDamage));
+            double shrapnelDamage = cdo.Contains("DamageToActors") && cdo.Get<object?>("DamageToActors") is { } rawDamage
+                ? Convert.ToDouble(rawDamage, null)
+                : 60;
+            if (shrapnelDamage > 0)
+            {
+                return new JumpMineBlast(
+                    _explosions.Area(shrapnelArea),
+                    true,
+                    [],
+                    new ArcAttackDamage(ArcDamageType.Explosive, shrapnelDamage));
+            }
         }
 
         return null;

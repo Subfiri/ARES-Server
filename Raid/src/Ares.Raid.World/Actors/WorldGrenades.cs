@@ -219,11 +219,27 @@ public sealed class WorldGrenades(
             && s_rubberDucks.Contains(definition.TechnicalName);
     }
 
+    /// <summary>Whether a throwable definition is a supported utility/effect grenade (smoke, incendiary, gas, tagging, tether).</summary>
+    /// <param name="definition">Extracted definition.</param>
+    /// <returns>True for supported non-remote utility/effect throwables with positive launch speed.</returns>
+    public static bool IsEffectGrenade(ThrowableDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        return !definition.RemoteTrigger
+            && definition.MaxLaunchVelocity > 0
+            && definition.TechnicalName is "DA_Item_SmokeGrenade"
+                or "DA_Item_Throwable_SmokeGrenade_Small"
+                or "DA_Item_DoTGrenade"
+                or "DA_Item_Throwable_StaminaDoTGrenade"
+                or "DA_Item_Throwable_TaggingGrenade"
+                or "DA_Item_Throwable_TetherGrenade";
+    }
+
     /// <summary>Whether a throwable definition can be thrown and detonated by <see cref="WorldGrenades"/>.</summary>
     /// <param name="definition">Extracted definition.</param>
-    /// <returns>True for standard timed blast, sticky timed blast, impact throwables, homing cluster throwables, glowsticks, the <see cref="Showstopper"/>, and throwable rubber ducks.</returns>
+    /// <returns>True for standard timed blast, sticky timed blast, impact throwables, homing cluster throwables, effect grenades, glowsticks, the <see cref="Showstopper"/>, and throwable rubber ducks.</returns>
     public static bool IsSupported(ThrowableDefinition definition) =>
-        IsStandardTimed(definition) || IsStickyTimed(definition) || IsImpact(definition) || IsHomingCluster(definition) || IsShowstopper(definition) || IsGlowstick(definition) || IsRubberDuck(definition);
+        IsStandardTimed(definition) || IsStickyTimed(definition) || IsImpact(definition) || IsHomingCluster(definition) || IsEffectGrenade(definition) || IsShowstopper(definition) || IsGlowstick(definition) || IsRubberDuck(definition);
 
     /// <summary>
     /// How far from the raider's hand a throwable starts (<c>UThrowableItem.GetThrowableOffset_Shared</c>): ahead along the
@@ -296,7 +312,7 @@ public sealed class WorldGrenades(
 
         bool rubberDuck = IsRubberDuck(definition);
         bool impact = IsImpact(definition)
-            || (IsHomingCluster(definition) && string.Equals(definition.TriggerType, "Impact", StringComparison.Ordinal));
+            || ((IsHomingCluster(definition) || IsEffectGrenade(definition)) && string.Equals(definition.TriggerType, "Impact", StringComparison.Ordinal));
         bool glowstick = IsGlowstick(definition);
         bool sticky = IsStickyTimed(definition);
         double fuseSeconds = impact || glowstick || rubberDuck ? double.PositiveInfinity : definition.FuseSeconds is > 0 ? definition.FuseSeconds.Value : DefaultFuseSeconds;
