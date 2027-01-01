@@ -50,6 +50,7 @@ public static class BackendContent
     public static IReadOnlyList<string> PresetKeys { get; } =
     [
         PersistentPlayerKeyNames.HasSeenUpdateEmailModal,
+        PersistentPlayerKeyNames.AccountCreatedSeen,
         PersistentPlayerKeyNames.Graduated,
     ];
 
@@ -59,7 +60,6 @@ public static class BackendContent
     /// </summary>
     public static IReadOnlyList<string> FirstStartKeys { get; } =
     [
-        PersistentPlayerKeyNames.AccountCreatedSeen,
         PersistentPlayerKeyNames.FirstStartupDone,
         PersistentPlayerKeyNames.CharacterCreatorSeen,
         PersistentPlayerKeyNames.SettingsSeen,

@@ -67,7 +67,7 @@ public sealed class FirstStartTests : IAsyncLifetime
 
         account.BeginFirstStart();
 
-        Assert.Equal(["UI.Other", PersistentPlayerKeyNames.HasSeenUpdateEmailModal, PersistentPlayerKeyNames.Graduated, GraduatedAb], account.GetKeys().Select(key => key.Key));
+        Assert.Equal(["UI.Other", PersistentPlayerKeyNames.HasSeenUpdateEmailModal, PersistentPlayerKeyNames.AccountCreatedSeen, PersistentPlayerKeyNames.Graduated, GraduatedAb], account.GetKeys().Select(key => key.Key));
         Assert.Equal("true", await OnboardingFlag());
         Assert.False(await Extracted());
 
