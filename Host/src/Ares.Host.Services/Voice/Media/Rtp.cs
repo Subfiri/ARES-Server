@@ -11,7 +11,7 @@ internal static class Rtp
     internal static bool IsRtpOrRtcp(ReadOnlySpan<byte> packet) => packet.Length >= FixedHeaderLength && packet[0] is >= 128 and <= 191;
 
     /// <summary>Whether the RTP/RTCP packet is RTCP (multiplexed on the same port: packet types 192-223).</summary>
-    internal static bool IsRtcp(ReadOnlySpan<byte> packet) => packet[1] is >= 192 and <= 223;
+    internal static bool IsRtcp(ReadOnlySpan<byte> packet) => packet.Length >= FixedHeaderLength && packet[1] is >= 192 and <= 223;
 
     /// <summary>Length of the RTP header with its CSRC list and header extension; -1 when the packet is too short.</summary>
     internal static int HeaderLength(ReadOnlySpan<byte> packet)
@@ -42,6 +42,11 @@ internal static class Rtp
     /// </summary>
     internal static int? AudioLevel(ReadOnlySpan<byte> packet)
     {
+        if (packet.Length < FixedHeaderLength)
+        {
+            return null;
+        }
+
         int start = FixedHeaderLength + (4 * (packet[0] & 0x0F));
         if ((packet[0] & 0x10) == 0 || packet.Length < start + 4 || BinaryPrimitives.ReadUInt16BigEndian(packet[start..]) != 0xBEDE)
         {
@@ -102,7 +107,9 @@ internal static class Rtp
     /// </summary>
     internal static byte[] Rewrite(ReadOnlySpan<byte> packet, uint ssrc, ushort sequence, uint timestamp, uint contributor)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(packet.Length, FixedHeaderLength);
         int csrcLength = 4 * (packet[0] & 0x0F);
+        ArgumentOutOfRangeException.ThrowIfLessThan(packet.Length, FixedHeaderLength + csrcLength);
         ReadOnlySpan<byte> rest = packet[(FixedHeaderLength + csrcLength)..];
         byte[] output = new byte[FixedHeaderLength + 4 + rest.Length];
         output[0] = (byte)((packet[0] & 0xF0) | 1);

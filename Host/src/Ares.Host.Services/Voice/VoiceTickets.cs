@@ -15,6 +15,7 @@ public sealed class VoiceTickets(TimeProvider time)
     /// <summary>How long a token opens its room.</summary>
     private static readonly TimeSpan s_lifetime = TimeSpan.FromHours(6);
 
+    private readonly TimeProvider _time = time ?? throw new ArgumentNullException(nameof(time));
     private readonly ConcurrentDictionary<string, VoiceTicket> _tickets = new(StringComparer.Ordinal);
 
     /// <summary>Issues a fresh random token for <paramref name="userId"/> in <paramref name="roomId"/>.</summary>
@@ -22,7 +23,7 @@ public sealed class VoiceTickets(TimeProvider time)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(roomId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId);
-        DateTimeOffset now = time.GetUtcNow();
+        DateTimeOffset now = _time.GetUtcNow();
         foreach (KeyValuePair<string, VoiceTicket> old in _tickets.Where(entry => now - entry.Value.Issued > s_lifetime))
         {
             _ = _tickets.TryRemove(old);
@@ -41,7 +42,13 @@ public sealed class VoiceTickets(TimeProvider time)
             return null;
         }
 
-        TimeSpan age = time.GetUtcNow() - ticket.Issued;
-        return age >= TimeSpan.Zero && age <= s_lifetime ? ticket : null;
+        TimeSpan age = _time.GetUtcNow() - ticket.Issued;
+        if (age > s_lifetime)
+        {
+            _ = _tickets.TryRemove(new KeyValuePair<string, VoiceTicket>(token, ticket));
+            return null;
+        }
+
+        return age >= TimeSpan.Zero ? ticket : null;
     }
 }
