@@ -4,6 +4,7 @@ using Ares.Raid.World.Healing;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
+using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
@@ -261,6 +262,79 @@ public sealed class PlayerHealingTests
         Dictionary<string, object?> ended = HealthDeliveries(session).Last(values => values.ContainsKey(RepairActiveKey));
         Assert.Equal(capacity, (double)ended[$"{PropertyNames.Armor}.{PropertyNames.Health}"]!);
         Assert.StartsWith($"player 42 shield repair of {item.TechnicalName} ended (full): applied {capacity - 10} in ", session.Raid.HealingLog.Events[^1]);
+    }
+
+    [Theory]
+    [InlineData(40.0)]
+    [InlineData(70.0)]
+    [InlineData(90.0)]
+    public void Equipping_a_partially_charged_shield_charges_it_up_and_replicates_the_rising_health(double maxArmor)
+    {
+        ushort index = TestGameData.Items.Shields.First(entry => entry.Value.MaxArmorHealth.Equals(maxArmor)).Key;
+        long shieldAsset = TestGameData.Data.Items.ByAssetId.Values.Single(item => item.UsableIndex == index).AssetId;
+        long light = TestGameData.Data.Names.LightShield.AssetId;
+        PlayerLoadout loadout = TestGameData.Data.Items.Augments
+            .Where(augment => TestGameData.Items.Definitions.SupportsAugment(augment.AssetId))
+            .Select(augment =>
+            {
+                PlayerLoadout candidate = ShieldTests.WithShield(augment.AssetId);
+                string id = candidate.Items.Single(item => item.GameAssetId == light).InstanceId;
+                InventoryItem slot = candidate.Items.Single(item => item.Slots.Contains(id));
+                if (TestGameData.Items.Definitions.ByAsset[slot.GameAssetId].SlotConfig is not SingleItemSlot allowed
+                    || !allowed.AllowedSlotAssetIds.Contains(shieldAsset))
+                {
+                    return null;
+                }
+
+                return candidate with
+                {
+                    Items = [.. candidate.Items.Select(item => item.InstanceId == id ? item with { GameAssetId = shieldAsset } : item)],
+                };
+            })
+            .First(candidate => candidate is not null)!;
+
+        ScriptedPlayer session = new(loadout: loadout);
+        session.Possess();
+        (uint frame, double at) = session.Settle(30, 100);
+        PlayerVitals vitals = session.Member.Vitals;
+        PlayerHealing healing = session.Member.Healing;
+        Assert.Equal(maxArmor, vitals.Shield.MaxHealth);
+
+        // Drain the shield, unequip it to the backpack, then re-equip it to trigger equip charge-up.
+        Assert.True(vitals.SetShieldHealth(maxArmor - 4));
+        RaidInventory inventory = session.Member.Inventory;
+        session.Input(frame, frame + 1, position: session.Member.Spawn.Location,
+            inventory: ShieldTests.Swap(inventory.Loadout, InventoryBlackboard.ArmorSlot, inventory.Backpack, 5));
+        session.Input(frame + 1, frame + 2, position: session.Member.Spawn.Location);
+        session.Service(at += 0.05);
+        frame += 2;
+        Assert.Null(vitals.ShieldItem);
+
+        session.Input(frame, frame + 1, position: session.Member.Spawn.Location,
+            inventory: ShieldTests.Swap(inventory.Backpack, 5, inventory.Loadout, InventoryBlackboard.ArmorSlot));
+        session.Input(frame + 1, frame + 2, position: session.Member.Spawn.Location);
+        session.Service(at += 0.05);
+        frame += 2;
+        Assert.NotNull(vitals.ShieldItem);
+        ShieldChargeUp config = vitals.ShieldType!.EquipChargeUp!;
+        Assert.True(config is { ArmorPerSecond: > 0, ReceivePeriod: > 0 });
+
+        // Re-equipping restores full capacity on the server; simulate a partially charged shield entering the slot
+        // and verify AdvanceEquipChargeUp charges it to max and replicates Armor.Health.
+        Assert.True(vitals.SetShieldHealth(maxArmor - 4));
+        Assert.True(inventory.Apply(ShieldTests.Swap(inventory.Loadout, InventoryBlackboard.ArmorSlot, inventory.Backpack, 5)));
+        healing.Advance(frame++);
+        Assert.True(inventory.Apply(ShieldTests.Swap(inventory.Backpack, 5, inventory.Loadout, InventoryBlackboard.ArmorSlot)));
+        Assert.True(vitals.SetShieldHealth(maxArmor - 4));
+        healing.Advance(frame);
+        Assert.NotNull(healing.EquipChargeUp);
+
+        healing.Advance(frame + Frames(config.InitialExtraDelay + (4.0 / config.ArmorPerSecond) + 0.5));
+        session.Service(at + 0.1);
+        Assert.Null(healing.EquipChargeUp);
+        Assert.Equal(maxArmor, vitals.Shield.Health);
+        Assert.Contains(HealthDeliveries(session), values => values.TryGetValue($"{PropertyNames.Armor}.{PropertyNames.Health}", out object? health) && (double)health! == maxArmor);
+        Assert.Contains(session.Raid.HealingLog.Events, entry => entry.Contains("shield equip charge-up ended", StringComparison.Ordinal));
     }
 
     [Fact]
