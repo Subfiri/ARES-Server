@@ -250,9 +250,13 @@ internal sealed class PlayerDoors : ITimedFamily
             return;
         }
 
-        // A breached door cannot be breached again.
-        player.Raid.Interacted(player.Member, player.Raid.Doors.Doors[door].Breach, [GameNames.Interactions.BreachDoor], first: true);
-        PlayerBreaches.GiveItems(player, player.Raid.GameData.Data.Names.DoorBreachItems, now);
+        // A breached door can only be breached again with a Door Blocker on it, which must not make it give things over and over.
+        bool first = player.Raid.DoorStates.FirstBreach(door);
+        player.Raid.Interacted(player.Member, player.Raid.Doors.Doors[door].Breach, [GameNames.Interactions.BreachDoor], first);
+        if (first)
+        {
+            PlayerBreaches.GiveItems(player, player.Raid.GameData.Data.Names.DoorBreachItems, now);
+        }
     }
 
     // Whether the breach or hold of this player is still under way. Somebody else may hold the same door by now, once it has

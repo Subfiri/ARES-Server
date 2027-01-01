@@ -273,7 +273,7 @@ public sealed class LootProfileRollsTests
         // Real data: the game spells some medical socket tags Socket.LootCOntainer.Medical.
         LootContentSettings shipped = ShippedContent.Value.LootContents(TestGameData.Data);
         LootProfile medical = Profile("Medical", "Socket.LootContainer.Medical", only: [Match("DA_Item_AdrenalinShot", item: true)], add: [Add("DA_Item_AdrenalinShot", 1, item: true)]);
-        LootContentRolls rolls = new(TestGameData.Items.Definitions, TestGameData.Loot, shipped with { Profiles = [medical] });
+        LootContentRolls rolls = new(TestGameData.Items.Definitions, TestGameData.Loot, shipped with { Profiles = [medical] }, _ => null);
         Random random = new(6);
 
         for (int roll = 0; roll < 50; roll++)

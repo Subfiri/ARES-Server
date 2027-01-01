@@ -20,8 +20,8 @@ namespace Ares.Raid.World.Pings;
 /// <summary>Something of the raid a ping can be on. At most one of its members is set; with none it is something that does not move.</summary>
 /// <param name="Class">Path of its class, or null when it has none that pings know.</param>
 /// <param name="Place">Where it was when it was pinged.</param>
-/// <param name="Rotation">Its rotation then.</param>
-public sealed record PingTarget(string? Class, Vector3D Place, Rotator Rotation)
+/// <param name="Rotation">Its rotation then, or null when the raid does not know it.</param>
+public sealed record PingTarget(string? Class, Vector3D Place, Rotator? Rotation)
 {
     /// <summary>The ARC.</summary>
     public WorldArc? Arc { get; init; }
@@ -74,7 +74,7 @@ internal sealed class PingTargets(RaidWorld raid)
 
         if (guid != 0 && raid.Doors.Doors.FirstOrDefault(door => door.Guid == guid) is { } found)
         {
-            return raid.Doors.PlaceOf(found.Buttons[0]) is { } place ? new PingTarget(GameNames.DoorClass, place, default) : null;
+            return raid.Doors.PlaceOf(found.Buttons[0]) is { } place ? new PingTarget(GameNames.DoorClass, place, default(Rotator)) : null;
         }
 
         if (raid.Hatches.Hatches.FirstOrDefault(candidate => NamesHatch(anchor.Object, candidate)) is { } hatch)
@@ -82,8 +82,19 @@ internal sealed class PingTargets(RaidWorld raid)
             return new PingTarget(null, hatch.Placement.Location, hatch.Placement.Rotation);
         }
 
-        return raid.Extraction.Points.FirstOrDefault(point => Names(anchor.Object, point)) is { } extraction
-            ? new PingTarget(null, extraction.Placement.Location, extraction.Placement.Rotation)
+        if (raid.Extraction.Points.FirstOrDefault(point => Names(anchor.Object, point.Name, point.Guid)) is { } extraction)
+        {
+            return new PingTarget(null, extraction.Placement.Location, extraction.Placement.Rotation);
+        }
+
+        // Where extraction capsules land, the point is the console that calls one. Its interaction is the only part of it with an id.
+        if (raid.MultiProbes.Consoles.FirstOrDefault(console => guid == console.Summon || Names(anchor.Object, console.Placement.Actor, console.Guid)) is { } called)
+        {
+            return new PingTarget(null, called.Placement.Location, null);
+        }
+
+        return MultiProbeCatalog.CapsuleOf(guid, raid.MultiProbeStates) is { } capsule && asker.HasCapsule(capsule)
+            ? new PingTarget(null, capsule.Spot.Location, capsule.Spot.Rotation)
             : null;
     }
 
@@ -118,8 +129,8 @@ internal sealed class PingTargets(RaidWorld raid)
     public Vector3D? Now(PingLook look, PingTarget target) => target switch
     {
         { Arc: { } arc } when !Gone(target, look.Part) => look.FollowsPlace
-            ? Above(raid.Arcs.Pose(arc).Location, look.VerticalOffset)
-            : (Double3.From(look.Position) + Double3.From(raid.Arcs.Pose(arc).Location) - Double3.From(target.Place)).ToVector3D(),
+            ? Above(raid.Arcs.ShownPose(arc).Location, look.VerticalOffset)
+            : (Double3.From(look.Position) + Double3.From(raid.Arcs.ShownPose(arc).Location) - Double3.From(target.Place)).ToVector3D(),
         { Player: { } id } => PlaceOn(id),
         { Pickup: { } pickup } => raid.Pickups.All[pickup].Location,
         _ => null,
@@ -158,11 +169,12 @@ internal sealed class PingTargets(RaidWorld raid)
     private static Vector3D Above(Vector3D place, double height) => place with { Z = place.Z + height };
 
     // The map's own objects reach the raid by name when the client was given no id for them.
-    private static bool Names(NetObjectReference reference, ExtractionPoint point)
+    // Either the object is named, or a part of it with the object as its outer.
+    private static bool Names(NetObjectReference reference, string actor, ulong guid)
     {
         for (NetObjectReference? named = reference; named is not null; named = named.Outer)
         {
-            if (named.ByPath ? named.Path == point.Name : named.Guid == point.Guid)
+            if (named.ByPath ? named.Path == actor : named.Guid == guid)
             {
                 return true;
             }
@@ -191,7 +203,7 @@ internal sealed class PingTargets(RaidWorld raid)
     {
         if (raid.Arcs.All.FirstOrDefault(candidate => candidate.Guid == guid && !candidate.Destroyed) is { } arc && asker.HasArc(arc.Index))
         {
-            ArcPose pose = raid.Arcs.Pose(arc);
+            ArcPose pose = raid.Arcs.ShownPose(arc);
             return new PingTarget(arc.Class.Class.Class, pose.Location, new Rotator(double.RadiansToDegrees(pose.Pitch), double.RadiansToDegrees(pose.Yaw), double.RadiansToDegrees(pose.Roll)))
             {
                 Arc = arc,
@@ -221,7 +233,13 @@ internal sealed class PingTargets(RaidWorld raid)
             return from;
         }
 
-        Double3 near = Double3.From(from) + Double3.From(target.Rotation.Rotate(request.Location));
+        if (target.Rotation is not { } rotation)
+        {
+            // The place on the object cannot be told from the component's: it is where the client looks, when that is on the object.
+            return request.Intent != PingIntent.Pin && Seen(view) is { } hit && (Double3.From(hit) - Double3.From(from)).Length() <= ObjectReach ? hit : from;
+        }
+
+        Double3 near = Double3.From(from) + Double3.From(rotation.Rotate(request.Location));
         if (request.Intent == PingIntent.Pin || view is not { } looks)
         {
             return near.ToVector3D();

@@ -28,6 +28,10 @@ public static class TestOutpost
     /// <summary>The offer that moves a player in. The hall has a table in its first slot, and a chair on it.</summary>
     public const long MoveIn = 4_100_010;
 
+    /// <summary>A shelf with two slots for items, which goes where a table goes.</summary>
+    public const long Shelf = 4_100_009;
+
+    private const long Display = 4_100_011;
     private const long Place = 4_100_007;
     private const long Door = 4_100_008;
 
@@ -55,8 +59,9 @@ public static class TestOutpost
     /// <param name="levels">Its levels; one without rewards when there are none.</param>
     /// <param name="offers">What it sells.</param>
     /// <param name="moveIn">The offer that moves a player in.</param>
+    /// <param name="displayed">The items a shelf takes.</param>
     public static void Write(string directory, IReadOnlyList<long>? fittings = null, int project = 0, IReadOnlyList<OutpostLevel>? levels = null,
-        IReadOnlyList<object>? offers = null, OfferDescription? moveIn = null)
+        IReadOnlyList<object>? offers = null, OfferDescription? moveIn = null, IReadOnlyList<long>? displayed = null)
     {
         File.WriteAllText(Path.Combine(directory, AresContent.OutpostFile), JsonSerializer.Serialize(new
         {
@@ -70,7 +75,8 @@ public static class TestOutpost
                 new ItemDescription(Seller, "OnlineItem", 1, Stackable: false, Unique: false, [], []),
                 Piece(Hall, OutpostItemTypes.Room, Place, Place, Door), Piece(Attic, OutpostItemTypes.Room, Place),
                 Piece(Chair, OutpostItemTypes.Furniture), Piece(Table, OutpostItemTypes.Furniture, Place),
-                Slot(Place, [Chair, Table, .. fittings ?? []]), Slot(Door, [Attic]),
+                Piece(Shelf, OutpostItemTypes.Furniture, Display, Display),
+                Slot(Place, [Chair, Table, Shelf, .. fittings ?? []]), Slot(Door, [Attic]), Slot(Display, displayed ?? []),
             },
         }));
         File.WriteAllText(Path.Combine(directory, AresContent.OutpostOffersFile), JsonSerializer.Serialize(new[] { new { owner = Seller, name = "Outpost", offerType = "Chamber", offers = offers ?? [] } }));

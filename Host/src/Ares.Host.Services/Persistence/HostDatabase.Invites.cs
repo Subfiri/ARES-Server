@@ -51,9 +51,9 @@ public sealed partial class HostDatabase
     /// Atomically consumes the unused invite matching <paramref name="inviteHash"/> and inserts <paramref name="account"/>
     /// in one transaction so a database failure or name collision never loses the invite.
     /// </summary>
-    internal Accounts.AccountCreateResult InsertAccountWithInvite(long userId, Accounts.AccountRecord account, string inviteHash)
+    internal Accounts.AccountCreateResult InsertAccountWithInvite(long userId, Accounts.AccountRecord account, string inviteHash, bool firstStart = false)
     {
-        BsonDocument document = NewAccountDocument(userId, account);
+        BsonDocument document = NewAccountDocument(userId, account, firstStart);
         return Execute(() =>
         {
             using IClientSessionHandle session = _client.StartSession();

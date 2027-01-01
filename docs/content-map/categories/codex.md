@@ -13,9 +13,9 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | Content | Status | Details |
 | --- | --- | --- |
 | <a id="content-root-12-0-0"></a>Overview | Present | Adds up what raids count from now on; earlier raids are not in it. Not yet shown in a live run. |
-| <a id="content-root-12-0-1"></a>Player stats | Present | Damage, kills, heals, revives, consumables, containers and items crafted at stations and in raids. Guesses: damage to raiders is health and shield together, a container counts once a raid when it is opened, and research points don't count as crafted items. Only the crafted items were checked in a live run. |
-| <a id="content-root-12-0-2"></a>Round history | Present | The raids of the last 14 days, at most 200. Guess: a raid that a server error ended is not in it. Not yet shown in a live run. |
-| <a id="content-root-12-0-3"></a>Rank | Not implemented | The server ranks nobody yet. |
+| <a id="content-root-12-0-1"></a>Player stats | Present | Damage, kills, heals, revives, consumables, containers and items crafted at stations and in raids. Guesses: damage to raiders is health and shield together, a container counts once a raid when it is opened, crafting counts the items made and not the crafts, and research points don't count as crafted items. Only the crafted items were checked in a live run. |
+| <a id="content-root-12-0-2"></a>Round history | Present | The raids of the last 14 days, at most 50. Guess: a raid that a server error ended is not in it. Not yet shown in a live run. |
+| <a id="content-root-12-0-3"></a>Rank | Present | The player's rank in Trials and their points of the week, from player level 15 on. Not yet shown in a live run. |
 | <a id="content-root-12-0-4"></a>Rounds played | Present | The server counts a player's raids and tells the game; not yet checked in the game. |
 | <a id="content-root-12-0-5"></a>Rounds extracted | Present | The server counts the raids a player extracts from and tells the game; not yet checked in the game. |
 
@@ -41,7 +41,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-12-1-0-9"></a>Harvester | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
 | <a id="content-root-12-1-0-10"></a>Hornet | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
 | <a id="content-root-12-1-0-11"></a>Hydra | Not implemented | Its texts unlock from meeting it, and raids don't have it yet. Unlock it with the codex command. |
-| <a id="content-root-12-1-0-12"></a>Laser Rocketeer | Not implemented | The codex has no entry of this name. The Vaporizer, which may be it, unlocks from meeting it, and raids don't have it yet. |
+| <a id="content-root-12-1-0-12"></a>Vaporizer | Not implemented | Its texts unlock from meeting it, and raids don't have it yet. Unlock it with the codex command. |
 | <a id="content-root-12-1-0-13"></a>Leaper | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
 | <a id="content-root-12-1-0-14"></a>Matriarch | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
 | <a id="content-root-12-1-0-15"></a>Skulker | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
@@ -96,7 +96,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-12-1-2-6"></a>Food Cultivation | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
 | <a id="content-root-12-1-2-7"></a>Murteta | Not implemented | What unlocks it is not known. Unlock it with the codex command. |
 | <a id="content-root-12-1-2-8"></a>OTTM | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
-| <a id="content-root-12-1-2-9"></a>Outpost | Not implemented | Unlocks from items of the Outpost, which is not counted yet. Unlock it with the codex command. |
+| <a id="content-root-12-1-2-9"></a>Outpost | Present | Moving in unlocks one text, and the Research Station the other. Not yet shown in a live run. |
 | <a id="content-root-12-1-2-10"></a>Raider Hatches | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
 | <a id="content-root-12-1-2-11"></a>Speranza | Not implemented | What unlocks it is not known. Unlock it with the codex command. |
 | <a id="content-root-12-1-2-12"></a>Supply Drops | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
@@ -157,4 +157,4 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-12-1-6-0"></a>Winter Event | Not implemented | The codex has no entry of this name. The Candleberry Banquet, which may be it, stays locked: what unlocks it is not known. |
+| <a id="content-root-12-1-6-0"></a>Candleberry Banquet | Not implemented | What unlocks it is not known. Unlock it with the codex command. |

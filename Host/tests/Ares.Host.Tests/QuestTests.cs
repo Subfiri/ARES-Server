@@ -179,7 +179,7 @@ public sealed class QuestTests : IDisposable
     }
 
     [Fact]
-    public void A_quest_that_completes_itself_waits_for_room_in_the_stash()
+    public void A_quest_that_completes_itself_gives_its_reward_over_the_slots_of_a_full_stash()
     {
         InventoryStore store = CreateSelfCompleting();
         Assert.Equal(200, store.AcceptQuest(Quest(store, First).InstanceId, s_now).StatusCode);
@@ -188,11 +188,10 @@ public sealed class QuestTests : IDisposable
         store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = full } }, store.Inventory.Revision);
 
         Settle(store, RaidOutcomes.Lost, new QuestProgress(First, PingGoal, 3));
-        Assert.Equal((QuestStatuses.Accepted, 0), (Quest(store, First).State, Ducks(store)));
-
-        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = full[1..] } }, store.Inventory.Revision);
         Settle(store, RaidOutcomes.Lost);
+
         Assert.Equal((QuestStatuses.Completed, 1), (Quest(store, First).State, Ducks(store)));
+        Assert.Equal(full.Length + 1, Reload(store.Catalog).Inventory.Stash.Items.Count);
     }
 
     [Fact]

@@ -26,9 +26,6 @@ internal sealed partial class PlayerPawnFrames
     // Least seconds between two frames that only show the character's temperature moving.
     private const double ColdFrameInterval = 2;
 
-    // Ticks a zipline takes to catch a character and get it going; it may hang still on the line until then.
-    private const int RideStartTicks = 30;
-
     private ReliableKey[] _blackboardKeys = [];
     private IReadOnlyDictionary<int, PendulumSlot> _blackboardState = new Dictionary<int, PendulumSlot>();
     private ulong _blackboardFocus;
@@ -43,6 +40,9 @@ internal sealed partial class PlayerPawnFrames
     // that frame arrives.
     private uint _knockbackShown;
     private bool _knockbackUnanswered;
+
+    // How many of the shots that took power from the descender (RaidWeapons.DescenderHits) the client was sent a frame after.
+    private int _descenderHitsShown;
 
     // Whether the newest frame showed the character exhausted.
     private bool _exhaustedShown;
@@ -183,6 +183,9 @@ internal sealed partial class PlayerPawnFrames
     /// <param name="interaction">The interaction, times in raid world seconds.</param>
     public void RunInteraction(PawnInteraction interaction) => _interaction = interaction;
 
+    /// <summary>Whether the frames show an interaction the server runs for the character.</summary>
+    public bool Interacting => _interaction is { Event: not (LastInteractionEvent.Succeeded or LastInteractionEvent.Failed) };
+
     /// <summary>The server-run interaction, if any, ended successfully: the frames show it succeeded.</summary>
     public void SucceedInteraction() =>
         _interaction = _interaction is { } ended ? ended with { Event = LastInteractionEvent.Succeeded } : null;
@@ -190,6 +193,18 @@ internal sealed partial class PlayerPawnFrames
     /// <summary>The server-run interaction, if any, was cut short: the frames show it failed.</summary>
     public void FailInteraction() =>
         _interaction = _interaction is { } ended ? ended with { Event = LastInteractionEvent.Failed } : null;
+
+    /// <summary>
+    /// The client starts another interaction: the frames no longer show a server-run one that is over. The client would take it
+    /// for the newest one and play its end again, its character reaching for what it used before.
+    /// </summary>
+    public void ForgetEndedInteraction()
+    {
+        if (_interaction is { Event: LastInteractionEvent.Succeeded or LastInteractionEvent.Failed })
+        {
+            _interaction = null;
+        }
+    }
 
     /// <summary>Numbers a new server-run interaction.</summary>
     /// <returns>Its sequence number.</returns>
@@ -408,6 +423,11 @@ internal sealed partial class PlayerPawnFrames
                 return false;
             }
 
+            // The client knows nothing of shots at its descender: it would glide on without power, or use it again with too much.
+            // So once the use is over, one frame goes out in the air. It carries the fall's speed but not its fall node, so
+            // the client is expected to start falling anew from there.
+            bool shotDown = member.Weapons is { DescenderInUse: false } && member.Weapons.DescenderHits != _descenderHitsShown;
+
             // A frame lacks the client's ladder and zipline nodes too, so the exhausted state, the ARCs that hold on and the
             // cold wait until the character is off them. While the client has ARCs on its character it uses nothing else.
             bool stateChanged = Movement?.State(frame) is { OnLadder: false, Zipline: null } free && (free.Exhausted != _exhaustedShown || grabbed != _grabbedShown || sheltered != _shelteredShown || ColdDue(cold, now));
@@ -415,13 +435,13 @@ internal sealed partial class PlayerPawnFrames
                 || frame < _inventoryFrame || input.Position(latest) is not { } position || input.Position(frame) is not { } before || input.Yaw(frame) is not { } yaw
                 || Movement?.State(frame) is not { } character || character.Stance == CharacterStance.Slide || character.SlideExitTicks > 0
                 || character.Roll is not null || character.Ram is not null || character.Vaulting || character is { Downed: null, Knockback: not { Running: true }, Nodes: not { VaultJump: null, WallRun: null } }
-                || character is { Unsettled: true, Landing: not { Fatal: true }, Knockback: not { Running: true } } || character.SnapHook.Busy
-                || (character.GrapplingHook.Busy && !fatalLanding) || (OnZipline(character, before, position) && !fatalLanding))
+                || (character is { Unsettled: true, Landing: not { Fatal: true }, Knockback: not { Running: true } } && !(shotDown && character is { Landing: null, Body.Airborne: true })) || character.SnapHook.Busy
+                || (character.GrapplingHook.Busy && !fatalLanding) || (OnZipline(character, before, position) && !fatalLanding) || character.OnLadder)
             {
-                // A frame lacks the state of the client's own slide, roll, ram, vault, wall run, landing, zipline, Snap Hook and Grappling
-                // Hook nodes: it would end a slide, a roll, a ram, a vault, a wall run, a landing recovery, a ride, a hook's flight and
-                // pull, an aim or a swing, and drop a jumping or falling character to the ground. Wait until the character is back in
-                // ordinary ground movement. The item in hand does not wait: a use that ends on a zipline would go on until its end.
+                // A frame lacks the state of the client's own slide, roll, ram, vault, wall run, landing, zipline, ladder, Snap Hook and
+                // Grappling Hook nodes: it would end a slide, a roll, a ram, a vault, a wall run, a landing recovery, a ride, a climb, a
+                // hook's flight and pull, an aim or a swing, and drop a jumping or falling character to the ground. Wait until the character
+                // is back in ordinary ground movement. The item in hand does not wait: a use that ends on a zipline would go on until its end.
                 QueueItemUse(raid, actors, member.Weapons, sender, null);
                 return false;
             }
@@ -462,6 +482,7 @@ internal sealed partial class PlayerPawnFrames
         (_knockbackShown, _knockbackUnanswered) = (knockbackShown, knockbackShown != _knockbackShown);
         _coldShown = (cold ?? ColdLevels.Warm, now);
         _shelteredShown = sheltered;
+        _descenderHitsShown = member.Weapons.DescenderHits;
         (Frame, _blackboardState, _blackboardFocus, _blackboardKnockout) = (frame, sent, focus, knockout);
         if (!initializingContainers && _inventoryVersion != member.Inventory.Version)
         {
@@ -686,7 +707,7 @@ internal sealed partial class PlayerPawnFrames
     /// they rode, or whose client did not take the line, is off it.
     /// </summary>
     private static bool OnZipline(CharacterState character, Vector3D before, Vector3D after) =>
-        character.Zipline is { } ride && (ride.Ticks < RideStartTicks || after != before);
+        character.Zipline is { } ride && (ride.Ticks < ZiplineRide.StartTicks || !ride.LetGo || after != before);
 
     /// <summary>
     /// Queues the used item's use state when it differs from what the client has, with a frame or on its own while frames
@@ -753,7 +774,7 @@ internal sealed partial class PlayerPawnFrames
     }
 
     /// <summary>
-    /// Pawn frames carry no interaction state, so the client's own one (requested, holding, succeeded) is reset by each
+    /// Pawn frames carry no interaction the client runs itself, so its own one (requested, holding, succeeded) is reset by each
     /// frame; none are sent while this player breaches and just after it succeeds.
     /// </summary>
     /// <param name="player">The player's channels.</param>

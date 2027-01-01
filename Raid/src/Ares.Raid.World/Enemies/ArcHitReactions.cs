@@ -109,7 +109,7 @@ public sealed class ArcHitReactions(WorldArcs arcs, BulletImpacts impacts, Func<
 
     // Where the hit is now: on an ARC, moved along with it since the shooter saw it.
     private Vector3D Place(BulletHit hit) => hit is { Arc: { } arc, ActorLocation: { } seen }
-        ? (Double3.From(hit.ImpactPoint) + Double3.From(_arcs.Pose(arc).Location) - Double3.From(seen)).ToVector3D()
+        ? (Double3.From(hit.ImpactPoint) + Double3.From(_arcs.ShownPose(arc).Location) - Double3.From(seen)).ToVector3D()
         : hit.ImpactPoint;
 
     private void React(BulletHit hit, WorldArc arc, ArcShooter? who)

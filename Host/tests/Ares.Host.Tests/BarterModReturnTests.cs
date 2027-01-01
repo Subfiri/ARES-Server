@@ -56,7 +56,7 @@ public sealed class BarterModReturnTests : IDisposable
             new Dictionary<string, InventoryItem>(), ETag, NowMs, NowSec, out string rejection);
 
         Assert.Null(result);
-        Assert.Equal("stash_full", rejection);
+        Assert.Equal("offer_cost_not_met", rejection);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class BarterModReturnTests : IDisposable
             new Dictionary<string, InventoryItem>(), ETag, NowMs, NowSec, out string rejection);
 
         Assert.Null(result);
-        Assert.Equal("stash_full", rejection);
+        Assert.Equal("offer_cost_not_met", rejection);
     }
 
     [Fact]
@@ -108,22 +108,20 @@ public sealed class BarterModReturnTests : IDisposable
         PlayerInventory inventory = Inventory(FullStash(), [moddedDuck]);
         QuestGoal goal = DeliverGoal(SyntheticHost.Asset(ItemTechnicalNames.RubberDuck), 1);
 
-        PlayerInventory? result = _rules.HandIn(inventory, [goal], ETag, NowMs, out bool stashFull);
+        PlayerInventory? result = _rules.HandIn(inventory, [goal], ETag, NowMs);
 
         Assert.Null(result);
-        Assert.True(stashFull);
     }
 
     [Fact]
-    public void Quest_hand_in_with_missing_item_leaves_stash_full_false()
+    public void Quest_hand_in_with_missing_item_returns_null()
     {
         PlayerInventory inventory = Inventory(FullStash(), []);
         QuestGoal goal = DeliverGoal(SyntheticHost.Asset(ItemTechnicalNames.RubberDuck), 1);
 
-        PlayerInventory? result = _rules.HandIn(inventory, [goal], ETag, NowMs, out bool stashFull);
+        PlayerInventory? result = _rules.HandIn(inventory, [goal], ETag, NowMs);
 
         Assert.Null(result);
-        Assert.False(stashFull);
     }
 
     [Fact]
@@ -133,10 +131,9 @@ public sealed class BarterModReturnTests : IDisposable
         PlayerInventory inventory = Inventory([], [moddedDuck]);
         QuestGoal goal = DeliverGoal(SyntheticHost.Asset(ItemTechnicalNames.RubberDuck), 1);
 
-        PlayerInventory? result = _rules.HandIn(inventory, [goal], ETag, NowMs, out bool stashFull);
+        PlayerInventory? result = _rules.HandIn(inventory, [goal], ETag, NowMs);
 
         Assert.NotNull(result);
-        Assert.False(stashFull);
         Assert.Contains(result.Stash.Items, item => item.InstanceId == "mod-1");
         Assert.Empty(result.Loadout.Backpack.Items);
     }

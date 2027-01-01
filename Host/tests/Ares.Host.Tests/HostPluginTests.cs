@@ -146,6 +146,18 @@ public sealed class HostPluginTests : IDisposable
     }
 
     [Fact]
+    public void A_rank_in_the_Trials_stays_when_a_plugin_throws()
+    {
+        TrialRankChange change = new(TestDatabase.UserId, Rank: 2, Highest: 5, Points: 40, WeekIsOver: true);
+        TrialRankState rank = new(3, 10);
+
+        Assert.Equal(new TrialRankState(4, 0), Started(new Tested { Rank = given => new TrialRankState(given.Rank + 1, 0) }).ChangeTrialRank(rank, change));
+        Assert.Empty(_output.ToString());
+        Assert.Equal(rank, Started(new Tested { Rank = _ => throw new InvalidOperationException("on purpose") }).ChangeTrialRank(rank, change));
+        Assert.Contains("\"hook\":\"ChangeTrialRank\"", _output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_console_runs_the_commands_of_plugins()
     {
         using HostConsole console = new("plain", _output);
@@ -226,11 +238,15 @@ public sealed class HostPluginTests : IDisposable
 
         public Func<PlayerLoadoutState, PlayerLoadoutState> Loadout { get; init; } = loadout => loadout;
 
+        public Func<TrialRankState, TrialRankState> Rank { get; init; } = rank => rank;
+
         public override IReadOnlyList<ConsoleCommand> Commands => MakeCommands();
 
         public override void OnStarted(IServiceProvider services) => OnStart();
 
         public override PlayerLoadoutState ChangeFreeLoadout(PlayerLoadoutState loadout, DateTimeOffset now) => Loadout(loadout);
+
+        public override TrialRankState ChangeTrialRank(TrialRankState rank, TrialRankChange change) => Rank(rank);
     }
 
     private sealed class TestedContext : IPluginContext

@@ -180,7 +180,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | Content | Status | Details |
 | --- | --- | --- |
 | <a id="content-root-1-4-1-0"></a>Buried Day | Present | Regular raids draw it; not yet checked in a live run. |
-| <a id="content-root-1-4-1-1"></a>Riventides Frigate Overcast | Not implemented | No raid draws it: the ARC Frigate condition doesn't come to this map. |
+| <a id="content-root-1-4-1-1"></a>Riventides Frigate Overcast | Present | No raid draws it by default, because the ARC Frigate condition doesn't come to this map, but --lighting and raid-lighting serve it; not yet checked in a live run. |
 | <a id="content-root-1-4-1-2"></a>Golden Overcast | Present | Regular raids draw it; not yet checked in a live run. |
 | <a id="content-root-1-4-1-3"></a>Misty Morning | Present | Regular raids draw it; not yet checked in a live run. |
 | <a id="content-root-1-4-1-4"></a>Night | Present | Raids under the Night Raid condition draw it; not yet checked in a live run. |
@@ -274,7 +274,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-1-7-0"></a>Onboarding | Working | New accounts still start with it finished, unless the operator sends one through it. A live run went from the start to the character creator. The intro video, waking up in the rags with the pistol, ammunition and bandages of the start, the stormy night, the hints and the ground all work in it. So do the barricaded door with its breach of five seconds, the film of the ambush behind it, which hurts the player, robs them and puts them on the other side, the elevator with its fade to black, and the video in the menu afterwards. What the player carries goes to their stash; whoever dies or quits starts over with nothing saved. The containers and the raider to search do nothing yet, the raider on the roof doesn't shoot and can't be hit, no ARCs come, and nobody comes back at a checkpoint. Guesses: the elevator never shuts down, the name of the option by which the game itself remembers a finished raid, and that the client's word on the robbery already counts during the last moments of the breach. |
+| <a id="content-root-1-7-0"></a>Onboarding | Working | Every new account starts with it, unless the operator turns that off (`onboarding` in `ares-host.conf`); accounts from before never get it, and `account onboarding` on the console still sends a single one through it. It does not wait for the other raids: `onboarding-raids` sets how many run at once. That new accounts get it was not yet seen in the game. A live run went from the start to the character creator. The intro video, waking up in the rags with the pistol, ammunition and bandages of the start, the stormy night, the hints and the ground all work in it. So do the barricaded door with its breach of five seconds, the film of the ambush behind it, which hurts the player, robs them and puts them on the other side, the elevator with its fade to black, and the video in the menu afterwards. What the player carries goes to their stash; whoever dies or quits starts over with nothing saved. New and not yet seen in the game: the backpacks, the medical bag, the container to breach, the downed raider and the torch ginger can be searched, the rubber duck and the Vita Shot that lie there can be picked up, and the message about a created Embark ID no longer comes before the raid. Not yet seen in the game either: whoever goes down gets up again 3.5 seconds later at the last checkpoint they reached, with full health; giving up still ends the raid; the raider on the roof shoots at the player 3.2 seconds after the player comes near or shoots them, hits at most three times, and can be shot; a Wasp is sent once when the player walks into the mire, a Snitch 12 seconds after the elevator was called, each 4 to 6 seconds before it is there, and one more Wasp if the Snitch calls for help. Guesses: how fast the raider shoots and how the ARCs arrive (`onboarding.json`), that the raider stops once the Wasp of the film comes for them, what the containers hold (`typePools` in `loot-contents.json`), the elevator never shuts down, the name of the option by which the game itself remembers a finished raid, and that the client's word on the robbery already counts during the last moments of the breach. |
 
 <a id="content-root-1-8"></a>
 
@@ -290,6 +290,5 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-1-9-0"></a>Generic | Not implemented |  |
-| <a id="content-root-1-9-1"></a>Onboarding Level | Working | The elevator at the end of the onboarding raid, with the sound of its own when it is called. |
-| <a id="content-root-1-9-2"></a>Practice Range | Not implemented |  |
+| <a id="content-root-1-9-0"></a>Onboarding Level | Working | The elevator at the end of the onboarding raid, with the sound of its own when it is called. |
+| <a id="content-root-1-9-1"></a>Practice Range | Not implemented | The way out of the Practice Range, which can't be entered yet. |

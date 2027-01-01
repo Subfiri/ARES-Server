@@ -11,9 +11,9 @@ public static class OnboardingMap
     public const int Players = 1;
 
     /// <summary>
-    /// The map with only what raids do something with. The first raid's containers follow its story, not the rules of other raids, so
-    /// they stay as the map places them until ARES plays that part of it. Its door is the one of the ambush
-    /// (<see cref="OnboardingAmbush"/>), and its elevator is one like any other.
+    /// The map with only what raids do something with. The first raid's items lie where the map places them, in its containers and as
+    /// pickups, and nothing is rolled on sockets. Its door is the one of the ambush (<see cref="OnboardingAmbush"/>), and its elevator
+    /// is one like any other.
     /// </summary>
     /// <param name="map">The map.</param>
     /// <returns>The same map when it is not the onboarding's.</returns>
@@ -26,7 +26,6 @@ public static class OnboardingMap
             ExploitPreventionAreas = [],
             LootSockets = [],
             LooseItemSockets = [],
-            PlacedLoot = [],
             QuestObjects = [],
         });
     }

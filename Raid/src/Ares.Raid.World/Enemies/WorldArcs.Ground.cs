@@ -4,6 +4,7 @@ using Ares.Common.Maps;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
+using Ares.Raid.World.Enemies.Movement.Trained;
 using Ares.Raid.World.Navigation;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Collision;
@@ -21,6 +22,9 @@ public sealed partial class WorldArcs
     /// <summary>What finds ways over the map's ground, by body size (<see cref="ArcClass.GroundAgent"/>); without, ARCs go straight.</summary>
     public IReadOnlyDictionary<string, IGroundPaths>? GroundPaths { get; init; }
 
+    // Room for the networks of ARCs that learned to walk.
+    private readonly ArcWalkScratch _walkScratch = new();
+
     // How deep under a place the next surface below it may lie, so that the same one isn't found again.
     private const double SurfaceDepth = 50;
 
@@ -34,20 +38,20 @@ public sealed partial class WorldArcs
     private IGroundPaths? PathsOf(ArcClass arc) =>
         arc.GroundAgent is { } agent ? GroundPaths?.GetValueOrDefault(agent) ?? GroundPaths?.GetValueOrDefault(GroundAgents.ExtraSmall) : null;
 
-    /// <summary>Where the middle of an ARC spawned at a place comes to: one that wanders starts on ground nearby that it can get away from.</summary>
+    /// <summary>Where the middle of an ARC spawned at a place comes to: a giant starts on ground nearby that it can get away from.</summary>
     /// <param name="arc">The ARC.</param>
     /// <param name="place">Where it is to be spawned, without a route.</param>
     /// <returns>The place.</returns>
     public Vector3D StartOf(ArcClass arc, Vector3D place)
     {
         ArgumentNullException.ThrowIfNull(arc);
-        if (MovementOf(arc) is not ArcWalkingProfile { Wandering: { } wandering } walking)
+        if (MovementOf(arc) is not ArcWalkingProfile walking || _builds[arc].Walker?.Moves is not { } moves)
         {
             return place;
         }
 
         Double3 middle = ArcHoverMath.Up * walking.Height;
-        return (ArcWanderer.HomeOf(wandering, PathsOf(arc), Double3.From(place) - middle) + middle).ToVector3D();
+        return (ArcHomeGround.Near(moves.Calm.Places.Reach, PathsOf(arc), Double3.From(place) - middle) + middle).ToVector3D();
     }
 
     /// <summary>
@@ -155,9 +159,10 @@ public sealed partial class WorldArcs
             ArcStandingProfile standing => new ArcStanding(standing, arc.Class.WreckBody, arc.Location, arc.Rotation, post, collision),
             ArcCrawlingProfile crawling => new ArcCrawling(crawling, arc.Class.WreckBody, arc.Location, yaw, collision, PathsOf(arc.Class), seed),
             ArcWalkingProfile walking when _builds[arc.Class].Walker is { } walker =>
-                new ArcWalking(walking, walker, arc.Location, yaw, collision, PathsOf(arc.Class), route, seed)
+                new ArcWalking(walking, walker, arc.Location, yaw, collision, PathsOf(arc.Class), route, seed, _builds[arc.Class].Gaits is { } gaits ? (gaits, _walkScratch) : null)
                 {
                     LowerLegs = arc.Class.Feet?.LowerLegs,
+                    WorldStart = _worldStart,
                     CorePartId = arc.Class.SearchedPart is { Kind: LeaperArc.CorePartKind } core ? core.PartId : null,
                 },
             _ => throw new ArgumentException("Not a way to move on the ground", nameof(movement)),
@@ -177,6 +182,7 @@ public sealed partial class WorldArcs
 
         // Stunned or staggering it stands still and faces no one; what is mounted somewhere does not turn at all.
         ground.Slump(motion.Staggered && !IsWreck(arc));
+        ground.Limp(motion.Helpless && !IsWreck(arc));
         if (!motion.Helpless)
         {
             ground.Advance(now, perception, AbilityHoldsStill(motion));
@@ -227,7 +233,7 @@ public sealed partial class WorldArcs
 
             if (arc.Class.Animations is { CoreCover: not null })
             {
-                animator.CoverCore(now, motion.Abilities.Any(static ability => ability is { Kind: ArcAbilityKind.ShockwavesAndJumps or ArcAbilityKind.Laser, Idle: false }), motion.Stunned, motion.Shield is { View.Up: true });
+                animator.CoverCore(now, CoreOpens(motion), motion.Stunned, motion.Shield is { View.Up: true });
             }
         }
 
@@ -251,6 +257,9 @@ public sealed partial class WorldArcs
         }
     }
 
+    // Whether what a giant does opens the cover of its core.
+    private static bool CoreOpens(ArcMotion motion) => motion.Abilities.Any(static ability => ability is { Kind: ArcAbilityKind.ShockwavesAndJumps or ArcAbilityKind.Laser, Idle: false });
+
     // Whether an ARC fires, on the move or not, or stands still for something it does.
     private static bool Acts(ArcMotion motion) => motion.Gun is { Fires: true } || AbilityHoldsStill(motion);
 
@@ -264,7 +273,7 @@ public sealed partial class WorldArcs
         }
 
         Dictionary<int, IReadOnlyList<PendulumValue>> own = [];
-        if (ground.Transform(Pose(arc), arc.Index) is { } transform)
+        if (ground.Transform(ShownPose(arc), arc.Index) is { } transform)
         {
             own[arc.Class.Blackboard.TransformSlot] = transform;
         }

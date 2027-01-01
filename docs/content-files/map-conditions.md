@@ -215,7 +215,7 @@ Strong wind dulls the senses of ARCs. `stormArcSight` and `stormArcHearing` are 
 they keep in it, from 0 to 1. How much the game takes is not known, so half is a guess.
 
 A lightning strike stuns the ARCs near it. How near is in the game files; how long is not, so ARES takes the time of a
-[Jolt Mine](players.md#mines).
+[Jolt Mine](players.md#mines-and-traps).
 
 ## Prospecting Probes
 

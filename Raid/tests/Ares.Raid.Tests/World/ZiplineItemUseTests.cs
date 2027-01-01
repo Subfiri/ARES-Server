@@ -73,7 +73,7 @@ public sealed class ZiplineItemUseTests
     }
 
     // A line whose rider hangs at the spawn when the ride starts.
-    private static ZiplineLine Line(Vector3D feet, double pitch)
+    internal static ZiplineLine Line(Vector3D feet, double pitch)
     {
         const double Length = 20000;
         Vector3D hang = ZiplineMovement.HangOffset(TestGameData.Data);

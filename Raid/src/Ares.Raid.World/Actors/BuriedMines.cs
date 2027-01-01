@@ -14,7 +14,7 @@ namespace Ares.Raid.World.Actors;
 public sealed record BuriedMine(int Index, Vector3D Location, Rotator Rotation, StepOnMineState State, double Since, double Health)
 {
     /// <summary>The raider who is disarming it now, or null.</summary>
-    public MineHold? Hold { get; init; }
+    public TakeBackHold? Hold { get; init; }
 
     /// <summary>Whether somebody can still disarm it or shoot it.</summary>
     public bool Live => State is StepOnMineState.Armed or StepOnMineState.Triggered;
@@ -96,7 +96,7 @@ public sealed class BuriedMines(StepOnMine? mine)
             return false;
         }
 
-        _mines[index] = laid with { Hold = new MineHold(player, world) };
+        _mines[index] = laid with { Hold = new TakeBackHold(player, world) };
         return true;
     }
 

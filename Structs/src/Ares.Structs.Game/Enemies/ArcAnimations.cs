@@ -17,7 +17,7 @@ public enum ArcAnimationPlayMode : byte
 
 /// <summary>One of an ARC's animations.</summary>
 /// <param name="PlayMode">How it plays.</param>
-/// <param name="RestartCounter">Rises when it is played again in the same mode.</param>
+/// <param name="RestartCounter">For one that plays from its start each time: 1 once it has played, and one more each time it plays again in the same mode. 0 for any other.</param>
 /// <param name="StartTime">When it started, in seconds, for an animation that keeps time with the server; <see cref="NotTimed"/> for any other.</param>
 public sealed record ArcAnimation(ArcAnimationPlayMode PlayMode, byte RestartCounter = 0, double StartTime = ArcAnimation.NotTimed)
 {

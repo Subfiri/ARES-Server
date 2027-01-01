@@ -34,6 +34,10 @@ internal sealed class ArcCrawling : ArcGround
     private const ulong HoverForces = 0b01001100;
     private const ulong RisingForces = 0b11111111;
 
+    // One that stays upright pushes up each time it hovered in place for this long, for as long as the second of these, in seconds.
+    private const double PushEvery = 7;
+    private const double PushSeconds = 1;
+
     // A goal this far from the one before needs a new way, in centimetres.
     private const double MovedDistance = 100;
 
@@ -55,6 +59,10 @@ internal sealed class ArcCrawling : ArcGround
     private double? _perchBy;
     private double? _clock;
     private ArcFallingPiece? _fall;
+
+    // Since when it has been standing still with its strength; null on its way, and while it is stunned or staggers.
+    private double? _stillSince;
+    private bool _limp;
 
     // The bits of its broken thrusters in the force levels.
     private ulong _brokenForces;
@@ -107,7 +115,7 @@ internal sealed class ArcCrawling : ArcGround
             // It counts as flying, which clients get as moving, with its thrusters' forces; the wreck of one that hovers does not.
             return new ArcPose(_fall?.Location ?? Crawler.At.ToVector3D(), _fall is null ? Crawler.Velocity.ToVector3D() : default, turn.Yaw * Math.PI / 180,
                 turn.Pitch * Math.PI / 180, !(_profile.Hovers && Dead), turn.Roll * Math.PI / 180, _fall is null ? Crawler.Spin.ToVector3D() : default,
-                _profile.Hovers ? (Crawler.Sinks || Crawler.Stance != ArcCrawlerStance.Walking ? RisingForces : HoverForces) & ~_brokenForces : null);
+                _profile.Hovers ? (Crawler.Sinks || Crawler.Stance != ArcCrawlerStance.Walking || PushesUp ? RisingForces : HoverForces) & ~_brokenForces : null);
         }
     }
 
@@ -123,9 +131,13 @@ internal sealed class ArcCrawling : ArcGround
     /// <inheritdoc/>
     public override bool Lost => Crawler.Lost;
 
-    /// <summary>It sleeps only on its perch, or standing still on the ground when it has none.</summary>
-    public override bool Settled => Dead || Crawler.Stance == ArcCrawlerStance.Perched
-        || (_perch is null && Crawler.Stands && Crawler.Velocity.LengthSquared() < StillSpeed * StillSpeed && Crawler.Spin.LengthSquared() < StillSpin * StillSpin);
+    /// <summary>It sleeps only on its perch, or standing still on the ground when it has none, but not while its thrusters push it up.</summary>
+    public override bool Settled => Dead || Crawler.Stance == ArcCrawlerStance.Perched || (_perch is null && Still && !PushesUp);
+
+    private bool Still => Crawler.Stands && Crawler.Velocity.LengthSquared() < StillSpeed * StillSpeed && Crawler.Spin.LengthSquared() < StillSpin * StillSpin;
+
+    // Whether it pushes itself up where it hovers in place.
+    private bool PushesUp => _profile.Lean is not null && _clock - _stillSince is { } still && still % PushEvery >= PushEvery - PushSeconds;
 
     /// <inheritdoc/>
     public override (Vector3D Eye, Vector3D Gaze)? Sight
@@ -155,7 +167,11 @@ internal sealed class ArcCrawling : ArcGround
         }
 
         _clock = clock;
+        _stillSince = Still && !_limp ? _stillSince ?? clock : null;
     }
+
+    /// <inheritdoc/>
+    public override void Limp(bool limp) => _limp = limp;
 
     /// <inheritdoc/>
     public override void Wake(double now) => _clock = now;

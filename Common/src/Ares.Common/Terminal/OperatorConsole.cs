@@ -466,7 +466,7 @@ public abstract class OperatorConsole : IDisposable
 
     private void ShowStatus(Action<string> reply)
     {
-        reply($@"{_product} {AresVersion.Current} | Steam build {_build} | uptime {DateTimeOffset.Now - _started:hh\:mm\:ss}");
+        reply($@"{_product} {AresVersion.Current} | commit {AresVersion.Commit} | Steam build {_build} | uptime {DateTimeOffset.Now - _started:hh\:mm\:ss}");
         foreach ((string key, string value) in _status)
         {
             reply($"{key}: {value}");

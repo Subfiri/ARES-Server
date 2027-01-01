@@ -54,7 +54,7 @@ internal sealed partial class SharedLogText(SharedLogPseudonyms pseudonyms, Shar
         return places.Success ? Words(text[..places.Index]) + places.Value : Words(text);
     }
 
-    /// <summary>A version of ARES or of the game's voice client; anything else is hidden.</summary>
+    /// <summary>A version of ARES or of the game's voice client, or the commit ARES was built from; anything else is hidden.</summary>
     internal static string Version(string text) => VersionPattern().IsMatch(text) ? text : Hidden;
 
     /// <summary>A player: the made-up name for an account's name or id, unless it is the handle or number of one in a raid.</summary>
@@ -146,8 +146,9 @@ internal sealed partial class SharedLogText(SharedLogPseudonyms pseudonyms, Shar
     [GeneratedRegex(@" \(at [A-Za-z_][\w`<>]*\.[\w.`<>]+(?: < [A-Za-z_][\w`<>]*\.[\w.`<>]+)*\)\z")]
     private static partial Regex PlacesPattern();
 
-    // 2026010203 and 1.2.3.4-12345678: four numbers on their own would be an address.
-    [GeneratedRegex(@"^(?:\d{10}|\d{1,3}(?:\.\d{1,3}){1,2}|\d{1,3}(?:\.\d{1,3}){3}-\d{6,10})\z")]
+    // 2026010203 and 1.2.3.4-12345678: four numbers on their own would be an address. And the commit 9e6c9f4f5 of 2026-01-02, or none.
+    // A build that is no release has the version dev.
+    [GeneratedRegex(@"^(?:dev|\d{10}|\d{1,3}(?:\.\d{1,3}){1,2}|\d{1,3}(?:\.\d{1,3}){3}-\d{6,10}|[0-9a-f]{7,40} of \d{4}-\d{2}-\d{2}|unknown)\z")]
     private static partial Regex VersionPattern();
 
     // Only code of ARES and of what it is built on: a message may hold anything.

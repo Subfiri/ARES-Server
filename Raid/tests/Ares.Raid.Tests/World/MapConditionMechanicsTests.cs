@@ -88,7 +88,7 @@ public sealed class MapConditionMechanicsTests
         WorldArcs arcs = new ArcYard().Build();
         WorldArc near = arcs.Spawn(Arcs.Wasp, new Vector3D(200, 0, 100), default)!;
         WorldArc far = arcs.Spawn(Arcs.Wasp, new Vector3D(1000, 0, 100), default)!;
-        ArcStunRules stun = new(7, 0.3);
+        ArcStunRules stun = new(7, 1, 0.3);
 
         RoundLightning.StunArcs(arcs, stun, new Vector3D(0, 0, 100), 400, true, 5.0);
 

@@ -1,4 +1,6 @@
+using Ares.Raid.World.Actors;
 using Ares.Raid.World.Onboarding;
+using Ares.Structs.Game.Inventory;
 
 namespace Ares.Raid.World;
 
@@ -16,4 +18,15 @@ public sealed partial class RaidWorld
 
     /// <summary>Whether this is a new player's first raid.</summary>
     internal bool IsOnboarding => GameData.Map.Onboarding is not null;
+
+    private void PlaceMapPickups()
+    {
+        foreach (MapPickup pickup in MapPickups.All)
+        {
+            ItemDefinition definition = GameData.Items.Carried.Values.FirstOrDefault(item => item.DataAsset == pickup.Placement.DataAsset)
+                ?? throw new WorldPreparationException($"The map places {pickup.Placement.DataAsset}, which is no item players can carry");
+            ContainerItem item = new(checked((ushort)definition.UsableIndex), Guid.NewGuid(), pickup.Placement.Amount, 1);
+            _ = Pickups.Place(pickup, item);
+        }
+    }
 }

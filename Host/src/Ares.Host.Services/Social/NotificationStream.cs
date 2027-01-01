@@ -21,7 +21,10 @@ public sealed class NotificationStream(JsonEventLog log, TimeProvider time, Time
 
     private readonly Lock _lock = new();
     private readonly List<Notification> _notifications = [];
-    private long _sequence;
+
+    // The time in milliseconds the stream began at, then one more per notification. A game that keeps running while Host restarts goes
+    // on polling from the id it saw last, so the ids of the new stream must be higher than all of the one before.
+    private long _sequence = time.GetUtcNow().ToUnixTimeMilliseconds();
     private long _gameStart;
     private TaskCompletionSource _published = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _polls;
@@ -173,7 +176,7 @@ public sealed class NotificationStream(JsonEventLog log, TimeProvider time, Time
             lock (_lock)
             {
                 TimeSpan remaining = deadline - time.GetUtcNow();
-                if (_sequence > cursor || remaining <= TimeSpan.Zero)
+                if ((_notifications.Count > 0 && _sequence > cursor) || remaining <= TimeSpan.Zero)
                 {
                     long after = cursor > 0 ? cursor : _gameStart;
                     Notification[] pending = [.. _notifications.Where(item => long.Parse(item.Id, CultureInfo.InvariantCulture) > after)];

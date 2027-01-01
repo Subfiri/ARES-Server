@@ -28,16 +28,5 @@ internal sealed partial class ArcStride
 
         // Whether its leg is gone.
         public bool Lost { get; init; }
-
-        // Whether it stomps, and where it stood before: the body stays as if it still did.
-        public bool Stomps { get; init; }
-
-        public Double3 Bore { get; init; }
-
-        // The place it carries the body on.
-        public Double3 Bears => Stomps ? Bore : To;
-
-        // How many seconds its step takes at least: after a stomp it is far from where it belongs.
-        public double Takes { get; init; }
     }
 }

@@ -97,7 +97,7 @@ public sealed class BuriedMinesTests
         Assert.False(_mines.Hold(mine.Index, Raider + 1, 1));
         _visitors.Add(At(0));
         Advance(2);
-        Assert.Equal((StepOnMineState.Triggered, new MineHold(Raider, 1)), (State(mine), _mines.All[mine.Index].Hold));
+        Assert.Equal((StepOnMineState.Triggered, new TakeBackHold(Raider, 1)), (State(mine), _mines.All[mine.Index].Hold));
 
         _mines.Release(Raider + 1);
         Assert.False(_mines.Hold(mine.Index, Raider + 1, 2));

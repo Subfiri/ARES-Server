@@ -15,6 +15,7 @@ using Ares.Host.Services.Accounts;
 using Ares.Host.Services.Inventory;
 using Ares.Host.Services.Players;
 using Ares.Host.Services.Social;
+using Ares.Structs.Backend;
 using Ares.Structs.Backend.Progression;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -83,6 +84,12 @@ internal sealed class HostHarness : IAsyncLifetime
     /// <summary>The Host's <see cref="HostSettings.PartyMaxSize"/> from its next start on, or null for the default.</summary>
     public int? PartyMaxSize { get; set; }
 
+    /// <summary>The Host's <see cref="HostSettings.Onboarding"/> from its next start on.</summary>
+    public bool Onboarding { get; set; } = true;
+
+    /// <summary>The Host's <see cref="HostConfiguration.GameDataDirectory"/> from its next start on; it only looks there for the onboarding raid's map.</summary>
+    public string? GameDataDirectory { get; set; }
+
     /// <summary>The Host's JSON event log so far.</summary>
     public string Log => _log.ToString();
 
@@ -94,6 +101,8 @@ internal sealed class HostHarness : IAsyncLifetime
     public PlayerRegistry Players => App.Services.GetRequiredService<PlayerRegistry>();
 
     public SocialService Social => App.Services.GetRequiredService<SocialService>();
+
+    public AccountDirectory Accounts => App.Services.GetRequiredService<AccountDirectory>();
 
     public InviteDirectory Invites => App.Services.GetRequiredService<InviteDirectory>();
 
@@ -132,7 +141,9 @@ internal sealed class HostHarness : IAsyncLifetime
                 RouteDelayScale = 0,
                 MapConditions = MapConditions,
                 Registration = Registration,
+                Onboarding = Onboarding,
             },
+            GameDataDirectory = GameDataDirectory,
             Content = ShippedContent.Value,
             Bind = IPAddress.Loopback,
             Port = 18080,
@@ -220,11 +231,19 @@ internal sealed class HostHarness : IAsyncLifetime
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    /// <summary>Posts <paramref name="body"/> as JSON on <see cref="Client"/>, as another player when <paramref name="authorization"/> is given.</summary>
-    public async Task<HttpResponseMessage> Post(string path, object body, string? authorization = null)
+    /// <summary>
+    /// Posts <paramref name="body"/> as JSON on <see cref="Client"/>, as another player when <paramref name="authorization"/> is given, and with the id
+    /// <paramref name="requestId"/>, which a request keeps when the game sends it again.
+    /// </summary>
+    public async Task<HttpResponseMessage> Post(string path, object body, string? authorization = null, string? requestId = null)
     {
         using HttpRequestMessage request = new(HttpMethod.Post, path);
         request.Content = JsonContent.Create(body);
+        if (requestId is not null)
+        {
+            request.Headers.Add(RequestHeaders.RequestId, requestId);
+        }
+
         if (authorization is not null)
         {
             request.Headers.Authorization = AuthenticationHeaderValue.Parse(authorization);

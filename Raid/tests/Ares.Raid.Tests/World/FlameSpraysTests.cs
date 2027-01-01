@@ -171,6 +171,15 @@ public sealed class FlameSpraysTests
         Assert.False(other.Member.Burning.IsBurning);
         Assert.InRange(other.Member.Hits.End - hits, 0, 3);
         Assert.Equal(0.5 - real.WearPerSecond, inventory.Containers[inventory.Belt].Items[0]!.Durability, 1e-6);
+
+        // One who goes down with it in use burns nobody any more.
+        Play(30, step => step == 0 ? Pressed : Held);
+        Assert.True(other.Member.Burning.IsBurning);
+        Assert.True(by.Member.Vitals.Down());
+        Play(1, _ => Held);
+        hits = other.Member.Hits.End;
+        Play(10, _ => Held);
+        Assert.Equal(hits, other.Member.Hits.End);
         return;
 
         void Play(int frames, Func<int, ulong> flags)

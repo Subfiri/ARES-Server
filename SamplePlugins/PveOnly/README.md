@@ -17,7 +17,7 @@ grenades hurt as always. Other raiders can still push you, blind you with smoke,
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and an installed ARES. In this folder, with the paths of your own servers:
 
 ```bash
-dotnet build -c Release -p:AresRaid=/path/to/out/raid -o /path/to/out/host/plugins/pve-only
+dotnet build -c Release -p:AresRaid=/path/to/ARES-Raid -o /path/to/ARES-Host/plugins/pve-only
 ```
 
 It builds against ARES-Raid, but its place is Host's `plugins` folder: Host passes it on to every raid. Restart Host. `plugins` in its

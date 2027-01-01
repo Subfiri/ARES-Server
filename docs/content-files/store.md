@@ -6,11 +6,13 @@
 
 A player pays and gets everything in one step. What is owned once, such as an outfit, an emote or a stencil, can't be bought twice; what
 goes to the stash can. A bundle costs less by the price of the products in it that the player owns already. Buying the Premium Pass gives the
-premium rewards of every level reached so far, and from then on those of each new level.
+premium rewards of every level reached so far, and from then on those of each new level. Once the pass has ended, while its
+[event](events.md) is off, or while there are no Reward Passes, Host refuses to sell it. The store only has the premium of Frozen Trail:
+Flickering Flames shows its premium rewards while its event is on, but nobody can buy them.
 
-Players get Raider Tokens from quests and [Reward Passes](reward-passes.md). ARES has no payments: what the official store sells for real
-money, the packs of Raider Tokens and the sets that come with some, costs coins here. `packsForCoins` takes those products away. An operator
-can give tokens in the console:
+Players get Raider Tokens from quests and [Reward Passes](reward-passes.md). ARES has no payments, so it leaves out what the official store
+sells for real money: the packs of Raider Tokens and the sets that come with some. `packsForCoins` sells those for coins instead. An
+operator can give tokens in the console:
 
 ```text
 inventory <account> add DA_Item_Currency_Hard 1000
@@ -21,7 +23,7 @@ inventory <account> add DA_Item_Currency_Hard 1000
 | Field | Meaning |
 | --- | --- |
 | `enabled` | `false` closes the store. Players keep what they bought. |
-| `packsForCoins` | `false` takes away every product with a `currency` of its own: the packs of Raider Tokens and the sets sold with them. |
+| `packsForCoins` | `true` sells every product with a `currency` of its own too: the packs of Raider Tokens and the sets that come with some. |
 | `currency` | The currency everything else costs, by its technical name. |
 | `products` | What it sells. |
 | `views` | Its pages. |
@@ -57,10 +59,10 @@ This `my-changes/store.json` sells the Volare outfit for 500 Raider Tokens:
 { "products": [ { "productId": 100370605, "cost": 500 } ] }
 ```
 
-And this sells no packs for coins:
+And this sells packs of Raider Tokens for coins:
 
 ```json
-{ "packsForCoins": false }
+{ "packsForCoins": true }
 ```
 
 ## Titles
@@ -75,7 +77,6 @@ The file has the official titles in English and Brazilian Portuguese. Other lang
 
 ## Not like the official game
 
-- The packs of Raider Tokens and the sets that come with some cost coins instead of real money: 10,000 for each dollar of the official
-  price, which is a choice of ARES.
-- Raids play only the eight emotes every raider has. Emotes from the store are owned, but can't be played yet.
+- The packs of Raider Tokens and the sets that come with some aren't sold. With `packsForCoins` they cost coins: 10,000 for each dollar of
+  the official price, which is a choice of ARES.
 - How the official server answers a purchase isn't known. ARES answers with what changed, like the other calls of the store.

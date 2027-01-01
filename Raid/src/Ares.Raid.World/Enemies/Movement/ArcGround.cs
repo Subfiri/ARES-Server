@@ -53,6 +53,9 @@ internal abstract class ArcGround
     /// <summary>Whether it may sleep where it is while no player is near: clients that still have it see it as it fell asleep, so it lies or stands still.</summary>
     public abstract bool Settled { get; }
 
+    /// <summary>Whether it goes on while it lives wherever the players are, as one that is seen across the map does.</summary>
+    public virtual bool NeverSettles => false;
+
     /// <summary>Whether it is to settle, since no player is near and it has nothing else to do.</summary>
     public bool Settles { get; set; }
 
@@ -115,6 +118,12 @@ internal abstract class ArcGround
     /// <summary>Lets its head hang, or hold itself up again. An ARC whose head does not hang does nothing.</summary>
     /// <param name="hangs">Whether it hangs.</param>
     public virtual void Slump(bool hangs)
+    {
+    }
+
+    /// <summary>Takes the strength from its joints, such as while it is stunned, or gives it back. Only an ARC that stands by that strength falls.</summary>
+    /// <param name="limp">Whether it has none.</param>
+    public virtual void Limp(bool limp)
     {
     }
 

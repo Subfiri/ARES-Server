@@ -27,11 +27,17 @@ public sealed record ArcFoot(PendulumQuaternion Rotation, Vector3D Location, Vec
     /// <summary>When the step it is on began, in seconds of the server's world time, if that is one out of its turn; <see cref="NoTime"/> for any other.</summary>
     public double ForcedStart { get; init; } = NoTime;
 
-    /// <summary>How long its last step out of its turn took, in units of about 0.035 s; 0 before the first one.</summary>
+    /// <summary>How long its last step out of its turn took, in units of <see cref="ForcedUnit"/>; 0 before the first one.</summary>
     public int ForcedLength { get; init; }
 
-    // Which joint of the foot the entry is for, from -1 (none): the first one of every foot.
-    private const ulong FirstJoint = 128;
+    /// <summary>Which end of its leg it is: the foot (0), or the next one up that is left.</summary>
+    public int Sole { get; init; }
+
+    /// <summary>The unit of <see cref="ForcedLength"/>, in seconds.</summary>
+    public const double ForcedUnit = 34.1 / 1023;
+
+    // The value for the foot itself; the ones below are for none.
+    private const ulong FirstSole = 128;
 
     // Bits of the flags field.
     private const ulong StandingFlag = 1;
@@ -44,7 +50,7 @@ public sealed record ArcFoot(PendulumQuaternion Rotation, Vector3D Location, Vec
     private const int ForcedStartField = 7;
     private const int FootholdX = 8;
     private const int ForcedLengthField = 11;
-    private const int JointField = 12;
+    private const int SoleField = 12;
     private const int FlagsField = 13;
     private const int SurfaceField = 14;
 
@@ -57,9 +63,10 @@ public sealed record ArcFoot(PendulumQuaternion Rotation, Vector3D Location, Vec
     {
         IReadOnlyList<PendulumField> fields = ArcFeet.ElementFields;
         if (ForcedLength < 0 || (ulong)ForcedLength >= ((PendulumScalarField)fields[ForcedLengthField]).Maximum
+            || Sole < 0 || FirstSole + (ulong)Sole >= ((PendulumScalarField)fields[SoleField]).Maximum
             || (ulong)Surface >= ((PendulumScalarField)fields[SurfaceField]).Maximum)
         {
-            throw new ArgumentException($"A foot on {Surface} with a step of {ForcedLength} can't be sent");
+            throw new ArgumentException($"A foot on {Surface} with a step of {ForcedLength} and sole {Sole} can't be sent");
         }
 
         List<PendulumValue> values = [];
@@ -73,7 +80,7 @@ public sealed record ArcFoot(PendulumQuaternion Rotation, Vector3D Location, Vec
         ArcMotionFields.Add(fields, values, ForcedStartField, s_timeRange.Quantize(ForcedStart));
         AddPoint(FootholdX, Foothold);
         ArcMotionFields.Add(fields, values, ForcedLengthField, (ulong)ForcedLength);
-        ArcMotionFields.Add(fields, values, JointField, FirstJoint);
+        ArcMotionFields.Add(fields, values, SoleField, FirstSole + (ulong)Sole);
         ulong flags = (Standing ? StandingFlag : 0) | (Destroyed ? DestroyedFlag : 0);
         if (flags != 0)
         {
@@ -103,6 +110,7 @@ public sealed record ArcFoot(PendulumQuaternion Rotation, Vector3D Location, Vec
             Destroyed = (Get(FlagsField) & DestroyedFlag) != 0,
             ForcedStart = s_timeRange.Value(Get(ForcedStartField)),
             ForcedLength = (int)Get(ForcedLengthField),
+            Sole = (int)Get(SoleField) - (int)FirstSole,
         };
 
         Vector3D Point(int xField) => new(ArcFeet.PointRange.Value(Get(xField)), ArcFeet.PointRange.Value(Get(xField + 1)), ArcFeet.PointRange.Value(Get(xField + 2)));

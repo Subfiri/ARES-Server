@@ -24,6 +24,9 @@ public sealed class GrenadeBunches
     private const ulong FirstGuid = 0x3B800000;
     private const ulong GuidStride = 2;
 
+    // The components of lures that ARCs target: between the hole in the clouds (0x39000000) and the traps (0x3A000000).
+    private const ulong FirstTargetGuid = 0x39800000;
+
     // What the body of one that stuck to something replicates (MyRepCollisionEnabled): it touches nothing any more.
     private const ulong NoCollision = 0;
 
@@ -75,6 +78,11 @@ public sealed class GrenadeBunches
     /// <returns>Its dynamic id.</returns>
     public static ulong Guid(int index) => FirstGuid + (GuidStride * (ulong)index);
 
+    /// <summary>The dynamic id of the component that ARCs target (<see cref="ArcAiState.TargetComponentName"/>), which only lures have.</summary>
+    /// <param name="index">Index of the lure.</param>
+    /// <returns>Its dynamic id.</returns>
+    public static ulong AiTarget(int index) => FirstTargetGuid + (GuidStride * (ulong)index);
+
     /// <summary>The class default of a grenade, which a client needs before the actor spawns.</summary>
     /// <param name="grenade">The grenade.</param>
     /// <returns>Its static id.</returns>
@@ -104,7 +112,7 @@ public sealed class GrenadeBunches
             [PropertyNames.RemoteRole] = (ulong)NetRole.SimulatedProxy,
             [PropertyNames.ReplicatedMovement] = Movement(grenade),
             [PropertyNames.Role] = (ulong)NetRole.Authority,
-            [PropertyNames.MyRepCollisionEnabled] = grenade.StuckAt is null ? ArcGrenades.CollisionEnabled : NoCollision,
+            [PropertyNames.MyRepCollisionEnabled] = Collision(grenade),
             [PropertyNames.MyRepCollisionProfile] = new NetworkName(ArcGrenades.CollisionProfile, 0),
             [PropertyNames.MyRepSimulatePhysics] = grenade.StuckAt is null,
         };
@@ -144,7 +152,7 @@ public sealed class GrenadeBunches
         return Bunches.Actor(channel, _replication.Encode(Layout(grenade), new Dictionary<string, object?>
         {
             [PropertyNames.ReplicatedMovement] = Movement(grenade),
-            [PropertyNames.MyRepCollisionEnabled] = NoCollision,
+            [PropertyNames.MyRepCollisionEnabled] = Collision(grenade),
             [PropertyNames.MyRepSimulatePhysics] = false,
         }));
     }
@@ -194,6 +202,9 @@ public sealed class GrenadeBunches
     // A call without parameters.
     private ChannelBunch CallBunch(int channel, string actorClass, string call) =>
         Bunches.Actor(channel, _replication.Calls().Call(actorClass, call, new Dictionary<string, object?>(), RpcDirection.Multicast));
+
+    // A lure stays solid where it sticks, so that shots hit it.
+    private static ulong Collision(RaidGrenade grenade) => grenade.StuckAt is null || grenade.IsLure ? ArcGrenades.CollisionEnabled : NoCollision;
 
     private static string Layout(RaidGrenade grenade) => ThrownItems.Of(grenade.Definition.TechnicalName)?.ActorClass ?? ActorClass;
 

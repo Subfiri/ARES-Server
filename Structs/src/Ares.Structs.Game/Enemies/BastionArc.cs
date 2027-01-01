@@ -49,7 +49,7 @@ public static class BastionArc
             new PendulumVariable(AnimationsSlot, 36, 1, ArcAnimations.DescriptorId, ArcAnimations.Unplayed(1).Values()),
             new PendulumVariable(8, 37, 1, 33, []),
         ]),
-        ArcAttributeSets.OnePartSet,
+        ArcAttributeSets.TwoPartSets,
         60000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal) { [BastionGun.StateMachineClass] = BastionGun.States })
     {

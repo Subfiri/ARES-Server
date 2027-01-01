@@ -166,6 +166,25 @@ internal static class CurveKeyReader
         return keys;
     }
 
+    /// <summary>
+    /// The keys of curve <paramref name="curve"/> of a curve asset laid out as for <see cref="LatestKeyTime"/>, or none when
+    /// the asset does not store it. Segments with weighted tangents are split (<see cref="WeightedCurveSplitter"/>).
+    /// </summary>
+    /// <exception cref="InvalidDataException">The export is not laid out as described.</exception>
+    public static IReadOnlyList<FloatCurveKey> ReadSplit(CookedPackage package, ZenExport export, int trailer, int curve)
+    {
+        foreach ((_, int first, int count) in Curves(package, export, trailer).Where(stored => stored.Curve == curve))
+        {
+            int[] places = [.. Enumerable.Range(0, count).Select(key => first + (key * AnimationFormats.RichCurveKeySize))];
+            return WeightedCurveSplitter.Split(
+                [.. places.Select(at => Key(package.Data, at))],
+                [.. places.Select(at => (CurveInterpolation)package.Data[at])],
+                [.. places.Select(at => package.Data[at + 2])]);
+        }
+
+        return [];
+    }
+
     /// <summary>The curves of a curve asset that store keys: their member index, where their first key is and how many they have.</summary>
     private static List<(int Curve, int At, int Count)> Curves(CookedPackage package, ZenExport export, int trailer)
     {

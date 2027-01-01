@@ -1,3 +1,4 @@
+using Ares.Common.Game.Identity;
 using Ares.Common.GameData;
 using Ares.Common.Testing;
 using Ares.Raid.World;
@@ -154,14 +155,81 @@ public sealed class EmoteTests
 
         PlayerEmote emote = first.Member.Emote!;
         Assert.Equal((first.Raid.GameData.Emotes.List[3], EmoteQuickReplyState.Global), (emote.Emote, emote.QuickReply));
-        StableSubobjectContent confirmed = first.Raid.State.AbilityActivationConfirmed(first.Player, RaidEmotes.AbilityHandle, new PredictionKey(96));
-        StableSubobjectContent update = first.Raid.State.EmoteContent(first.Player, emote);
-        Assert.Equal(1, Count(first, writer =>
-        {
-            confirmed.Write(writer);
-            update.Write(writer);
-        }));
+        Assert.Equal(1, Count(first, Confirmation(first, emote, 96)));
         Assert.Equal(1, Shown(second, first, emote));
+    }
+
+    [Fact]
+    public void A_selfie_emote_reaches_the_players_who_see_the_character_and_ends_with_its_ability()
+    {
+        (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair();
+        EmoteDefinition selfie = TestGameData.Raid.Data.Emotes.DefaultSelfieEmotes[1];
+        Assert.Equal("DA_Emote_Camera_Peace", selfie.TechnicalName);
+
+        Pick(first, 1, FunctionNames.ServerSetSelfieEmoteData);
+        Activate(first, RaidEmotes.AbilityHandle, 96);
+        at = Run(first, second, at);
+
+        PlayerEmote played = first.Member.Emote!;
+        Assert.Equal((selfie, true), (played.Emote, played.Active));
+        Assert.Equal(1, Shown(second, first, played));
+        Dictionary<string, object?> values = Decode(first, first.Raid.State.EmoteContent(first.Player, played));
+        ulong enter = first.Raid.Imports.Animations[selfie.Animation.Enter!];
+        Assert.Equal(enter, (ulong)values[$"{Animation}.{PropertyNames.Enter}"]!);
+        Assert.Contains(second.Sent, bunch => bunch.PackageExports && Exports(bunch).Contains(enter));
+
+        AbilityCall(first, FunctionNames.ServerEndAbility, RaidEmotes.AbilityHandle, PredictionKey.None);
+        _ = Run(first, second, at);
+
+        Assert.False(first.Member.Emote!.Active);
+        Assert.Equal(1, Count(second, first.Raid.State.EmoteTagChange(first.Player, TestGameData.Raid.Data.Names.AbilityEmoteTag, playing: false).Write));
+    }
+
+    [Fact]
+    public void A_pick_outside_the_selfie_emotes_plays_no_emote()
+    {
+        (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair();
+        Pick(first, TestGameData.Raid.Data.Emotes.DefaultSelfieEmotes.Length, FunctionNames.ServerSetSelfieEmoteData);
+        Activate(first, RaidEmotes.AbilityHandle, 3);
+        _ = Run(first, second, at);
+
+        Assert.Null(first.Member.Emote);
+        Assert.Equal(2, first.Channels.RejectedEmoteCalls);
+    }
+
+    [Fact]
+    public void Emotes_by_the_hundreds_leave_the_player_in_the_raid_and_the_next_one_plays()
+    {
+        (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair();
+        Pick(first, 1);
+
+        // What the raid answers waits for a client that acknowledges nothing for three seconds.
+        first.HoldAcknowledgements = true;
+        for (int step = 0; step < 90; step++)
+        {
+            for (short key = 1; key <= 300; key++)
+            {
+                Activate(first, RaidEmotes.AbilityHandle, key);
+            }
+
+            first.Service(at += 1.0 / 30);
+            second.Service(at);
+        }
+
+        first.HoldAcknowledgements = false;
+        first.AcknowledgeSent();
+        Assert.InRange(first.Channels.EmoteActivations, 1, 40);
+        long flood = first.Channels.EmoteActivations;
+        AbilityCall(first, FunctionNames.ServerEndAbility, RaidEmotes.AbilityHandle, PredictionKey.None);
+        at = Run(first, second, at);
+
+        Pick(first, 2);
+        Activate(first, RaidEmotes.AbilityHandle, 400);
+        _ = Run(first, second, at);
+
+        PlayerEmote played = first.Member.Emote!;
+        Assert.Equal((first.Raid.GameData.Emotes.List[2], flood + 1, true), (played.Emote, played.Activation, played.Active));
+        Assert.Equal(1, Shown(second, first, played));
     }
 
     [Fact]
@@ -220,17 +288,177 @@ public sealed class EmoteTests
     [Fact]
     public void Raid_emotes_stay_on_the_default_wheel_instead_of_adding_every_emote()
     {
-        EmoteCatalog catalog = new SyntheticGameData().With(content =>
+        RaidEmotes raidEmotes = new(new SyntheticGameData().WithEmote(8_000_003, "DA_Emote_Synthetic_Extra").Build().Emotes);
+
+        Assert.Equal(["DA_Emote_Synthetic_Bow", "DA_Emote_Synthetic_Wave"], raidEmotes.List.Select(emote => emote.TechnicalName));
+    }
+
+    [Fact]
+    public void Every_emote_plays_from_the_wheel_of_a_player_for_all_who_see_them()
+    {
+        RaidEmotes emotes = TestGameData.Raid.Emotes;
+        EmoteDefinition[] others = [.. TestGameData.Raid.Data.Emotes.All.Except(emotes.List).Except(emotes.Selfies)];
+        Assert.Equal(62, others.Length);
+
+        Assert.All(others.Chunk(emotes.List.Length), wheel =>
         {
-            EmoteTable table = content.Emotes;
-            EmoteDefinition first = table.Emotes[0];
-            EmoteDefinition extra = first with { AssetId = 8_000_003, TechnicalName = "DA_Emote_Synthetic_Extra", ObjectPath = "/Game/Synthetic/DA_Emote_Synthetic_Extra.DA_Emote_Synthetic_Extra" };
-            return content with { Emotes = table with { Emotes = [.. table.Emotes.Append(extra).OrderBy(e => e.TechnicalName, StringComparer.Ordinal)], DefaultWheel = [table.Emotes[0].AssetId] } };
-        }).Build().Emotes;
+            (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair(Look(42, wheel));
+            Assert.Equal(wheel, first.Member.Emotes);
+            Assert.Equal(1, Count(first, first.Raid.State.EmoteActions(first.Player, wheel).Write));
+            Assert.Equal(0, Count(first, first.Raid.State.EmoteActions(first.Player, emotes.List).Write));
+            Assert.Equal(emotes.List, second.Member.Emotes);
 
-        RaidEmotes raidEmotes = new(catalog);
+            for (int index = 0; index < wheel.Length; index++)
+            {
+                Pick(first, index);
+                Activate(first, RaidEmotes.AbilityHandle, (short)(index + 1));
+                at = Run(first, second, at);
 
-        Assert.Equal(["DA_Emote_Synthetic_Bow"], raidEmotes.List.Select(emote => emote.TechnicalName));
+                PlayerEmote played = first.Member.Emote!;
+                Assert.Equal((wheel[index], true), (played.Emote, played.Active));
+                AssertNamedBefore(first, played, Confirmation(first, played, (short)(index + 1)));
+                AssertNamedBefore(second, played, Showing(first, played));
+                AbilityCall(first, FunctionNames.ServerEndAbility, RaidEmotes.AbilityHandle, PredictionKey.None);
+                at = Run(first, second, at);
+            }
+
+            // Each sequence is named once to a client, whoever plays it.
+            ScriptedPlayer[] clients = [first, second];
+            Assert.All(clients, client =>
+            {
+                ulong[] named = [.. client.Sent.Where(bunch => bunch.PackageExports).SelectMany(Exports).Where(first.Raid.Imports.Animations.Values.Contains)];
+                Assert.Equal(named.Distinct(), named);
+            });
+        });
+    }
+
+    [Fact]
+    public void A_player_who_joins_later_sees_the_emote_that_plays()
+    {
+        EmoteDefinition dance = TestGameData.Raid.Data.Emotes.ByName["DA_Emote_SlowDance"];
+        (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair(Look(42, [dance]));
+        Pick(first, 0);
+        Activate(first, RaidEmotes.AbilityHandle, 1);
+        at = Run(first, second, at);
+
+        ScriptedPlayer late = new(first, 44);
+        late.Possess();
+        (_, at) = late.Settle(30, at + 1);
+        _ = Run(first, late, at);
+
+        PlayerEmote played = first.Member.Emote!;
+        Assert.Equal((dance, true), (played.Emote, played.Active));
+        AssertNamedBefore(late, played, Showing(first, played));
+    }
+
+    [Fact]
+    public void A_wheel_changed_in_the_raid_replaces_the_list_and_keeps_the_look()
+    {
+        EmoteDefinition salute = TestGameData.Raid.Data.Emotes.ByName["DA_Emote_Salute"];
+        EmoteDefinition howdy = TestGameData.Raid.Data.Emotes.ByName["DA_Emote_Howdy"];
+        PlayerAppearance look = Look(42, [salute]);
+        (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair(look);
+        PlayerAppearance changed = Look(42, [howdy, salute]);
+        int sent = first.Sent.Count;
+
+        Assert.True(first.Worlds.UpdateAppearance(first.Principal.MatchId, changed));
+        at = Run(first, second, at);
+        Assert.True(first.Worlds.UpdateAppearance(first.Principal.MatchId, changed with { Emotes = [howdy.AssetId, salute.AssetId] }));
+        at = Run(first, second, at);
+
+        Assert.Equal(1, Count(first, first.Raid.State.EmoteActions(first.Player, [howdy, salute]).Write));
+        Assert.True(first.Sent.Count > sent);
+        Assert.Equal(0, Count(first, first.Raid.State.SkinSelectionContent(first.Player, changed).Write));
+        Assert.Equal(0, Count(second, first.Raid.State.SkinSelectionContent(first.Player, changed).Write));
+        Pick(first, 1);
+        Activate(first, RaidEmotes.AbilityHandle, 1);
+        _ = Run(first, second, at);
+        Assert.Equal(salute, first.Member.Emote!.Emote);
+        Assert.Equal(1, Shown(second, first, first.Member.Emote!));
+    }
+
+    [Fact]
+    public void An_emote_waits_until_the_client_that_sees_it_has_its_animation_sequences()
+    {
+        EmoteDefinition dance = TestGameData.Raid.Data.Emotes.ByName["DA_Emote_SlowDance"];
+        (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair();
+        second.HoldAcknowledgements = true;
+        Assert.True(first.Worlds.UpdateAppearance(first.Principal.MatchId, Look(42, [dance])));
+        at = Run(first, second, at);
+        Pick(first, 0);
+        Activate(first, RaidEmotes.AbilityHandle, 1);
+        at = Run(first, second, at);
+
+        PlayerEmote played = first.Member.Emote!;
+        Assert.Equal((dance, true), (played.Emote, played.Active));
+        ulong sequence = first.Raid.Imports.Animations[RaidEmotes.Sequences(dance).First()];
+        Assert.Contains(second.Sent, bunch => bunch.PackageExports && Exports(bunch).Contains(sequence));
+        Assert.Equal(0, Shown(second, first, played));
+
+        second.HoldAcknowledgements = false;
+        second.AcknowledgeSent();
+        _ = Run(first, second, at);
+        Assert.Equal(1, Shown(second, first, played));
+    }
+
+    [Fact]
+    public void A_pick_points_into_the_newest_list_the_client_has()
+    {
+        EmoteDefinition salute = TestGameData.Raid.Data.Emotes.ByName["DA_Emote_Salute"];
+        EmoteDefinition howdy = TestGameData.Raid.Data.Emotes.ByName["DA_Emote_Howdy"];
+        EmoteDefinition dance = TestGameData.Raid.Data.Emotes.ByName["DA_Emote_SlowDance"];
+        (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair(Look(42, [salute]));
+
+        // The wheel changes twice before the client says that it has the first change.
+        first.HoldAcknowledgements = true;
+        Assert.True(first.Worlds.UpdateAppearance(first.Principal.MatchId, Look(42, [howdy])));
+        first.Service(at += 0.1);
+        Assert.True(first.Worlds.UpdateAppearance(first.Principal.MatchId, Look(42, [dance])));
+        first.Service(at += 0.1);
+        Assert.NotEqual(0, Count(first, first.Raid.State.EmoteActions(first.Player, [howdy]).Write));
+        Assert.Equal(0, Count(first, first.Raid.State.EmoteActions(first.Player, [dance]).Write));
+
+        first.HoldAcknowledgements = false;
+        first.AcknowledgeSent();
+        Pick(first, 0);
+        Activate(first, RaidEmotes.AbilityHandle, 1);
+        first.Channels.Commit();
+        Assert.Equal(howdy, first.Member.Emote!.Emote);
+
+        _ = Run(first, second, at);
+        Assert.Equal(1, Count(first, first.Raid.State.EmoteActions(first.Player, [dance]).Write));
+        Pick(first, 0);
+        Activate(first, RaidEmotes.AbilityHandle, 2);
+        first.Channels.Commit();
+        Assert.Equal(dance, first.Member.Emote!.Emote);
+    }
+
+    [Fact]
+    public void A_pick_outside_the_list_the_client_was_sent_plays_no_emote()
+    {
+        EmoteDefinition salute = TestGameData.Raid.Data.Emotes.ByName["DA_Emote_Salute"];
+        // An id the game data does not know is left out, by the client too.
+        PlayerAppearance look = Look(42, [salute]) with { Emotes = [123456789, salute.AssetId] };
+        ScriptedPlayer early = new(appearance: look);
+        early.Possess();
+        Pick(early, 0);
+        Activate(early, RaidEmotes.AbilityHandle, 1);
+        early.Channels.Commit();
+        Assert.Null(early.Member.Emote);
+        Assert.Equal(2, early.Channels.RejectedEmoteCalls);
+
+        (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair(look);
+        Assert.Equal([salute], first.Member.Emotes);
+        Pick(first, 1);
+        Activate(first, RaidEmotes.AbilityHandle, 1);
+        at = Run(first, second, at);
+        Assert.Null(first.Member.Emote);
+        Assert.Equal(2, first.Channels.RejectedEmoteCalls);
+
+        Pick(first, 0);
+        Activate(first, RaidEmotes.AbilityHandle, 2);
+        _ = Run(first, second, at);
+        Assert.Equal(salute, first.Member.Emote!.Emote);
     }
 
     [Fact]
@@ -254,10 +482,22 @@ public sealed class EmoteTests
         Assert.Equal(2, none.Length);
     }
 
-    // Two players who see each other's characters.
-    private static (ScriptedPlayer First, ScriptedPlayer Second, double At) Pair()
+    // The default look, with a wheel of emotes.
+    private static PlayerAppearance Look(long userId, IEnumerable<EmoteDefinition> wheel) =>
+        new(userId, CharacterDefaults.Appearance.RegistryHash, [.. CharacterDefaults.Appearance.SlotSelections]) { Emotes = [.. wheel.Select(emote => emote.AssetId)] };
+
+    // The viewer was shown the emote once, after the bunches that named its sequences.
+    private static void AssertNamedBefore(ScriptedPlayer viewer, PlayerEmote emote, Action<BitWriter> shown)
     {
-        ScriptedPlayer first = new();
+        Assert.Equal(1, Count(viewer, shown));
+        ulong[] named = [.. viewer.Sent.TakeWhile(bunch => !Holds(bunch, shown)).Where(bunch => bunch.PackageExports).SelectMany(Exports)];
+        Assert.All(RaidEmotes.Sequences(emote.Emote), path => Assert.Contains(viewer.Raid.Imports.Animations[path], named));
+    }
+
+    // Two players who see each other's characters.
+    private static (ScriptedPlayer First, ScriptedPlayer Second, double At) Pair(PlayerAppearance? look = null)
+    {
+        ScriptedPlayer first = new(appearance: look);
         ScriptedPlayer second = new(first, 43);
         first.Possess();
         second.Possess();
@@ -278,9 +518,9 @@ public sealed class EmoteTests
     }
 
     // The client picks an emote on its emote component, named by path.
-    private static void Pick(ScriptedPlayer player, int index) =>
+    private static void Pick(ScriptedPlayer player, int index, string function = FunctionNames.ServerSetEmoteData) =>
         player.ComponentCall(ChannelLayout.Pawn, player.Player.Pawn, EmoteProtocol.ComponentName,
-            EmoteCall(player, FunctionNames.ServerSetEmoteData, new Dictionary<string, object?> { [PropertyNames.Index] = index, [PropertyNames.Unknown2] = 0 }));
+            EmoteCall(player, function, new Dictionary<string, object?> { [PropertyNames.Index] = index, [PropertyNames.Unknown2] = 0 }));
 
     private static ActorContentBlock EmoteCall(ScriptedPlayer player, string function, Dictionary<string, object?> parameters) =>
         player.Raid.State.Replication.Calls().Call(EmoteProtocol.ComponentClass, function, parameters, RpcDirection.Server);
@@ -304,28 +544,44 @@ public sealed class EmoteTests
         player.SubobjectCall(ChannelLayout.Pawn, player.Player.AbilitySystem, new ActorContentBlock(writer.ToArray(), writer.Length, false));
     }
 
-    // How many times the viewer was shown the character's emote activation: the emote component's update, with the tag
-    // added while the emote plays.
-    private static int Shown(ScriptedPlayer viewer, ScriptedPlayer shown, PlayerEmote emote)
+    // How many times the viewer was shown the character's emote activation.
+    private static int Shown(ScriptedPlayer viewer, ScriptedPlayer shown, PlayerEmote emote) => Count(viewer, Showing(shown, emote));
+
+    // What shows a character's emote activation to the other players: the emote component's update, with the tag added while
+    // the emote plays.
+    private static Action<BitWriter> Showing(ScriptedPlayer shown, PlayerEmote emote)
     {
         StableSubobjectContent content = shown.Raid.State.EmoteContent(shown.Player, emote);
         StableSubobjectContent tag = shown.Raid.State.EmoteTagChange(shown.Player, TestGameData.Raid.Data.Names.AbilityEmoteTag, playing: true);
-        return Count(viewer, writer =>
+        return writer =>
         {
             content.Write(writer);
             if (emote.Active)
             {
                 tag.Write(writer);
             }
-        });
+        };
     }
 
-    private static int Count(ScriptedPlayer viewer, Action<BitWriter> write)
+    // What the character's own client gets for its activation: the confirmation, with the emote component's update.
+    private static Action<BitWriter> Confirmation(ScriptedPlayer player, PlayerEmote emote, short key)
+    {
+        StableSubobjectContent confirmed = player.Raid.State.AbilityActivationConfirmed(player.Player, RaidEmotes.AbilityHandle, new PredictionKey(key));
+        StableSubobjectContent update = player.Raid.State.EmoteContent(player.Player, emote);
+        return writer =>
+        {
+            confirmed.Write(writer);
+            update.Write(writer);
+        };
+    }
+
+    private static int Count(ScriptedPlayer viewer, Action<BitWriter> write) => viewer.Sent.Count(bunch => Holds(bunch, write));
+
+    private static bool Holds(ChannelBunch bunch, Action<BitWriter> write)
     {
         BitWriter writer = new();
         write(writer);
-        byte[] expected = writer.ToArray();
-        return viewer.Sent.Count(bunch => !bunch.PackageExports && bunch.PayloadBits == writer.Length && bunch.Payload.AsSpan(0, expected.Length).SequenceEqual(expected));
+        return !bunch.PackageExports && bunch.PayloadBits == writer.Length && bunch.Payload.AsSpan(0, writer.ToArray().Length).SequenceEqual(writer.ToArray());
     }
 
     private static IReadOnlyList<ulong> Exports(ChannelBunch bunch) => ObjectExports.Read(new BitReader(bunch.Payload, bunch.PayloadBits)).Roots;

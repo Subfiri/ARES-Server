@@ -12,7 +12,7 @@ namespace Ares.Raid.World.Actors;
 /// What clients are sent about the barricades raiders put up (<see cref="WorldBarricades"/>). A client knows the health of one
 /// from an attribute set and the ability system that holds it. A barricade nothing hurt yet does without them.
 /// </summary>
-public sealed class BarricadeBunches
+public sealed class BarricadeBunches : IPutDownBunches<RaidBarricade>
 {
     // Static ids of the classes' defaults: clear of those of the throwables.
     private const ulong FirstExportGuid = 0x3E2001;
@@ -125,13 +125,14 @@ public sealed class BarricadeBunches
     }
 
     /// <summary>Names the interaction that dismantles a barricade, which the client made with it.</summary>
-    /// <param name="index">Index of the barricade.</param>
+    /// <param name="barricade">The barricade.</param>
     /// <returns>The bunch.</returns>
-    public static ChannelBunch ComponentExportBunch(int index)
+    public ChannelBunch ComponentBunch(RaidBarricade barricade)
     {
-        ulong actor = Guid(index);
-        ObjectExports exports = new([new DynamicActorExport(actor), new StableSubobjectExport(FoldInteraction(index), actor, Barricades.FoldInteraction, 0)]);
-        return Bunches.Exports(exports, [FoldInteraction(index)]);
+        ArgumentNullException.ThrowIfNull(barricade);
+        ulong actor = Guid(barricade.Index);
+        ObjectExports exports = new([new DynamicActorExport(actor), new StableSubobjectExport(FoldInteraction(barricade.Index), actor, Barricades.FoldInteraction, 0)]);
+        return Bunches.Exports(exports, [FoldInteraction(barricade.Index)]);
     }
 
     /// <summary>

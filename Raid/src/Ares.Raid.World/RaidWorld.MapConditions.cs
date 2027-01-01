@@ -174,14 +174,18 @@ public sealed partial class RaidWorld
         return LootSlots.Of(contents.Stacks, slotCount, GameData.Items);
     }
 
-    // Sends the ARCs something of a map condition brings, alert to the player who used it.
-    private void SendArcs(string sender, ArcWaveRules rules, string enemyTable, int count, double delaySeconds, Vector3D place, long player, double now, int seed)
+    // Sends the ARCs something of a map condition brings, alert to the player who used it. They roam around the place, or patrol a path.
+    private void SendArcs(string sender, ArcWaveRules rules, string enemyTable, int count, double delaySeconds, Vector3D place, long player, double now, int seed,
+        SplinePathPlacement? path = null)
     {
-        if (rules.Enabled && GameData.Data.EnemyTables.GetValueOrDefault(enemyTable) is { } table)
+        if (!rules.Enabled || GameData.Data.EnemyTables.GetValueOrDefault(enemyTable) is not { } table)
         {
-            Arcs.Send(new ArcWaves(sender, table, count, delaySeconds,
-                new ArcArrivalProfile(rules.MinDelaySeconds, rules.MaxDelaySeconds, rules.Spacing, rules.Height, rules.Awareness, []), rules.RoamRadius, place,
-                State.FindPlayer(player)?.AiTarget ?? 0, Player(player)?.Motion?.Motion.Position ?? place), now, seed);
+            return;
         }
+
+        ArcArrivalProfile arrival = new(rules.MinDelaySeconds, rules.MaxDelaySeconds, rules.Spacing, rules.Height, rules.Awareness, []);
+        ulong target = State.FindPlayer(player)?.AiTarget ?? 0;
+        Vector3D targetPlace = Player(player)?.Motion?.Motion.Position ?? place;
+        Arcs.Send(new ArcWaves(sender, table, count, delaySeconds, arrival, rules.RoamRadius, place, target, targetPlace) { Path = path }, now, seed);
     }
 }

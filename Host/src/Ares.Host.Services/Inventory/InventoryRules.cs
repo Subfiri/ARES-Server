@@ -32,7 +32,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
         out string rejection)
     {
         rejection = "invalid_inventory_operations";
-        if ((!string.IsNullOrEmpty(request.RequestId) && !ValidRequestId(request.RequestId))
+        if ((!string.IsNullOrEmpty(request.RequestId) && !RequestKey.IsValidId(request.RequestId))
             || request.Operations is not { Count: <= MaximumOperations } requested
             || requested.Any(operation => operation is not (SetItemParents { ItemInstanceId.Length: > 0, ParentInstanceIds: [] or [{ Length: > 0 }] }
                 or MoveItemAmount { FromInstanceId.Length: > 0, ToInstanceId.Length: > 0, Amount: > 0 }
@@ -138,10 +138,6 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
         return new AppliedOperations(inventory, changed, created, consumed);
     }
 
-    /// <summary>Whether <paramref name="id"/> is usable as a request id or a new split stack id.</summary>
-    private static bool ValidRequestId(string? id) => id is { Length: > 0 and <= 128 }
-        && !id.Any(character => char.IsControl(character) || char.IsWhiteSpace(character));
-
     /// <summary>
     /// Moves part of a stackable stack into an existing stack of the same item or into a new stack named
     /// by the target id. A source moved in full is removed. New stacks wait in the source's area for
@@ -152,7 +148,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
     {
         (InventoryArea area, OwnedItem source) = Find(inventory, transfer.FromInstanceId) ?? throw new InvalidDataException("Unknown amount source");
         ItemDescription definition = catalog.ByAsset[catalog.AssetId(source.Type)];
-        if (!definition.Stackable || transfer.Amount <= 0 || transfer.Amount > source.Quantity || transfer.FromInstanceId == transfer.ToInstanceId)
+        if (!definition.Stackable || transfer.Amount > source.Quantity || transfer.FromInstanceId == transfer.ToInstanceId)
         {
             throw new InvalidDataException("Invalid amount move");
         }
@@ -162,7 +158,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
             emptied ? null : source with { Quantity = source.Quantity - transfer.Amount, ETag = etag, UpdatedAt = updatedAt });
         if (Find(result, transfer.ToInstanceId) is var (targetArea, target))
         {
-            if (target.Type != source.Type || transfer.Amount > definition.MaxAmount - target.Quantity)
+            if (target.Type != source.Type || target.Quantity + transfer.Amount > definition.MaxAmount)
             {
                 throw new InvalidDataException("Invalid amount move");
             }
@@ -171,7 +167,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
         }
         else
         {
-            if (transfer.Amount > definition.MaxAmount || !ValidRequestId(transfer.ToInstanceId) || before.ContainsKey(transfer.ToInstanceId) || consumed.Contains(transfer.ToInstanceId))
+            if (!RequestKey.IsValidId(transfer.ToInstanceId) || before.ContainsKey(transfer.ToInstanceId) || consumed.Contains(transfer.ToInstanceId))
             {
                 throw new InvalidDataException("Invalid split stack id");
             }
@@ -233,9 +229,9 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
             return Furnish(inventory with { OfferTransactions = transactions }, offer, purchase, before, consumed, etag, updatedAt, out rejection);
         }
 
-        if (PayCost(inventory, offer.Cost, purchase.Times, NamedStacks(purchase), consumed, etag, updatedAt, out bool modReturnStashFull) is not { } paid)
+        rejection = "offer_cost_not_met";
+        if (PayCost(inventory, offer.Cost, purchase.Times, NamedStacks(purchase), consumed, etag, updatedAt) is not { } paid)
         {
-            rejection = modReturnStashFull ? "stash_full" : "offer_cost_not_met";
             return null;
         }
 
@@ -293,30 +289,26 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
     /// </summary>
     private long Owned(PlayerInventory inventory, long assetId) =>
         Enum.GetValues<InventoryArea>().SelectMany(area => InventoryAreas.Items(inventory, area)).Where(item => catalog.AssetId(item.Type) == assetId)
-            .Sum(item => item.Quantity) + (inventory.Unlocks.Contains(assetId) || inventory.ItemSkinUnlocks.Contains(assetId) || inventory.ItemSkins.Contains(assetId) ? 1 : 0)
+            .Sum(item => item.Quantity) + (inventory.Unlocks.Contains(assetId) ? 1 : 0)
         + (inventory.Workshop is { } workshop && workshop.Stations.Any(station => station.AssetId == assetId) ? 1 : 0)
         + (inventory.Scrappy?.Level == assetId ? 1 : 0);
 
     /// <summary>
-    /// Takes <paramref name="cost"/> <paramref name="times"/> over: item amounts with <see cref="Pay(PlayerInventory, IReadOnlyList{ItemAssetAmount}, long, IReadOnlyList{ItemAmountToConsume}?, HashSet{string}, string, long, out bool)"/>, a scrap value with
+    /// Takes <paramref name="cost"/> <paramref name="times"/> over: item amounts with <see cref="Pay"/>, a scrap value with
     /// <see cref="PayValue"/>. The mods installed in a weapon paid with go to the stash. Returns null when the player cannot
     /// pay or the stash has no room for those mods.
     /// </summary>
     private PlayerInventory? PayCost(PlayerInventory inventory, OfferCost cost, long times, IReadOnlyList<ItemAmountToConsume>? chosen,
-        HashSet<string> consumed, string etag, long updatedAt, out bool stashFull)
-    {
-        stashFull = false;
-        return cost switch
+        HashSet<string> consumed, string etag, long updatedAt) => cost switch
         {
-            ItemAmountsOfferCost amounts => Pay(inventory, amounts.ItemAmounts, times, chosen, consumed, etag, updatedAt, out stashFull),
-            ItemScrapValueOfferCost scrap => PayValue(inventory, scrap, times, chosen, consumed, etag, updatedAt, out stashFull),
+            ItemAmountsOfferCost amounts => Pay(inventory, amounts.ItemAmounts, times, chosen, consumed, etag, updatedAt),
+            ItemScrapValueOfferCost scrap => PayValue(inventory, scrap, times, chosen, consumed, etag, updatedAt),
             _ => null,
         };
-    }
 
-    /// <summary>Takes <paramref name="coins"/> coins from the wallet. Returns null when <paramref name="coins"/> is negative or the player has fewer.</summary>
+    /// <summary>Takes <paramref name="coins"/> coins from the wallet. Returns null when the player has fewer.</summary>
     internal PlayerInventory? PayCoins(PlayerInventory inventory, long coins, string etag, long updatedAt) =>
-        coins < 0 ? null : coins == 0 ? inventory : Pay(inventory, [new ItemAssetAmount(catalog.CoinsAssetId, coins)], 1, null, [], etag, updatedAt, out _);
+        coins == 0 ? inventory : Pay(inventory, [new ItemAssetAmount(catalog.CoinsAssetId, coins)], 1, null, [], etag, updatedAt);
 
     /// <summary>
     /// Takes the stacks named by <paramref name="chosen"/> as a scrap value payment of <paramref name="cost"/>
@@ -326,9 +318,8 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
     /// null when the payment does not fit.
     /// </summary>
     private PlayerInventory? PayValue(PlayerInventory inventory, ItemScrapValueOfferCost cost, long times, IReadOnlyList<ItemAmountToConsume>? chosen,
-        HashSet<string> consumed, string etag, long updatedAt, out bool stashFull)
+        HashSet<string> consumed, string etag, long updatedAt)
     {
-        stashFull = false;
         Dictionary<string, (InventoryArea Area, OwnedItem Item)> owned = Enum.GetValues<InventoryArea>().Where(area => area != InventoryArea.Wallet)
             .SelectMany(area => InventoryAreas.Items(inventory, area).Select(item => (Area: area, Item: item)))
             .ToDictionary(entry => entry.Item.InstanceId, StringComparer.Ordinal);
@@ -345,7 +336,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
             value = checked(value + catalog.ScrapValue(catalog.AssetId(entry.Item.Type), entry.Item.Durability, payment.Amount));
         }
 
-        return taken.Count > 0 && value >= checked(cost.Value * times) ? TakeStacks(inventory, owned, taken, consumed, etag, updatedAt, out stashFull) : null;
+        return taken.Count > 0 && value >= checked(cost.Value * times) ? TakeStacks(inventory, owned, taken, consumed, etag, updatedAt) : null;
     }
 
     /// <summary>
@@ -354,13 +345,8 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
     /// null when the named stacks do not match the price or the player cannot pay.
     /// </summary>
     private PlayerInventory? Pay(PlayerInventory inventory, IReadOnlyList<ItemAssetAmount> price, long times,
-        IReadOnlyList<ItemAmountToConsume>? chosen, HashSet<string> consumed, string etag, long updatedAt) =>
-        Pay(inventory, price, times, chosen, consumed, etag, updatedAt, out _);
-
-    private PlayerInventory? Pay(PlayerInventory inventory, IReadOnlyList<ItemAssetAmount> price, long times,
-        IReadOnlyList<ItemAmountToConsume>? chosen, HashSet<string> consumed, string etag, long updatedAt, out bool stashFull)
+        IReadOnlyList<ItemAmountToConsume>? chosen, HashSet<string> consumed, string etag, long updatedAt)
     {
-        stashFull = false;
         Dictionary<long, long> due = price.GroupBy(cost => cost.GameAssetId)
             .ToDictionary(group => group.Key, group => checked(group.Sum(cost => cost.Amount) * times));
         Dictionary<string, (InventoryArea Area, OwnedItem Item)> owned = Enum.GetValues<InventoryArea>()
@@ -396,13 +382,13 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
             return null;
         }
 
-        return TakeStacks(inventory, owned, taken, consumed, etag, updatedAt, out stashFull);
+        return TakeStacks(inventory, owned, taken, consumed, etag, updatedAt);
     }
 
     // Removes the amount taken of each owned stack named in taken; a stack taken in full is consumed and its installed mods
     // go to the stash. Returns null when the stash has no room for them.
     private PlayerInventory? TakeStacks(PlayerInventory inventory, Dictionary<string, (InventoryArea Area, OwnedItem Item)> owned,
-        Dictionary<string, long> taken, HashSet<string> consumed, string etag, long updatedAt, out bool stashFull)
+        Dictionary<string, long> taken, HashSet<string> consumed, string etag, long updatedAt)
     {
         List<OwnedItem> mods = [];
         foreach ((string instanceId, long amount) in taken)
@@ -419,22 +405,16 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
             mods.AddRange(stack.Mods ?? []);
         }
 
-        PlayerInventory? stored = StoreMods(inventory, mods, etag, updatedAt);
-        stashFull = stored is null;
-        return stored;
+        return StoreMods(inventory, mods, etag, updatedAt);
     }
 
     /// <summary>
     /// Adds a reward package <paramref name="times"/> over to the stash, filling stacks of the same item before
-    /// starting new ones; currencies join the wallet. Returns null when the stash or the wallet's stack has no room.
+    /// starting new ones; currencies join the wallet. Returns null when the wallet's stack has no room, or the stash unless
+    /// <paramref name="overflow"/> lets it hold more items than it has slots.
     /// </summary>
-    private PlayerInventory? Give(PlayerInventory inventory, OfferRewardPackage package, long times, string etag, long updatedAt)
+    private PlayerInventory? Give(PlayerInventory inventory, OfferRewardPackage package, long times, string etag, long updatedAt, bool overflow = false)
     {
-        if (times <= 0)
-        {
-            return null;
-        }
-
         foreach (IGrouping<long, OfferRewardedItem> reward in package.RewardedItems.GroupBy(item => item.GameAssetId))
         {
             string type = catalog.TechnicalName(reward.Key);
@@ -468,7 +448,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
 
             while (remaining > 0)
             {
-                if (stash.Count >= catalog.StashCapacity(inventory.Stash))
+                if (!overflow && stash.Count >= catalog.StashCapacity(inventory.Stash))
                 {
                     return null;
                 }
@@ -502,7 +482,7 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
         }
 
         long amount = sale.Amount ?? item.Quantity;
-        if (amount <= 0 || amount > item.Quantity)
+        if (amount > item.Quantity)
         {
             rejection = "invalid_scrap_amount";
             return null;
@@ -541,31 +521,19 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
         return inventory;
     }
 
-    /// <summary>Adds an amount of a currency to its wallet stack. Returns null when the amount is negative or the stack would exceed its maximum.</summary>
+    /// <summary>Adds an amount of a currency to its wallet stack. Returns null when the stack would exceed its maximum.</summary>
     private PlayerInventory? GiveCurrency(PlayerInventory inventory, long assetId, long amount, string etag, long updatedAt)
     {
-        if (amount < 0)
-        {
-            return null;
-        }
-
-        if (amount == 0)
-        {
-            return inventory;
-        }
-
         string currency = catalog.TechnicalName(assetId);
         OwnedItem? stack = inventory.Wallet.SingleOrDefault(owned => owned.Type == currency);
-        long current = stack?.Quantity ?? 0;
-        long max = catalog.ByAsset[assetId].MaxAmount;
-        if (current >= max || amount > max - current)
+        if (amount > catalog.ByAsset[assetId].MaxAmount - (stack?.Quantity ?? 0))
         {
             return null;
         }
 
         OwnedItem credited = stack is null
             ? new OwnedItem(Guid.NewGuid().ToString("D"), currency, amount, OwnedItem.FullDurability, OwnedItem.FullDurability, etag, updatedAt)
-            : stack with { Quantity = current + amount, ETag = etag, UpdatedAt = updatedAt };
+            : stack with { Quantity = stack.Quantity + amount, ETag = etag, UpdatedAt = updatedAt };
         return inventory with { Wallet = [.. inventory.Wallet.Where(owned => owned.Type != currency), credited] };
     }
 
@@ -584,35 +552,10 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
         }
 
         rejection = "item_not_recyclable";
-        if (Find(inventory, recycling.InstanceId) is not var (area, item) || area == InventoryArea.Wallet)
+        if (Find(inventory, recycling.InstanceId) is not var (area, item) || area == InventoryArea.Wallet
+            || catalog.ByAsset[catalog.AssetId(item.Type)].Recycle is not { } package)
         {
             return null;
-        }
-
-        long itemAssetId = catalog.AssetId(item.Type);
-        if (catalog.ByAsset[itemAssetId].Recycle is not { } package)
-        {
-            // Learn weapon/item skin recipe blueprint (DA_Item_Recipe_ItemSkin_* -> ItemSkin + Unlock.ItemSkin).
-            Ares.Structs.Game.Cosmetics.ItemSkinItem? skinForRecipe = catalog.ItemSkins.Skins.FirstOrDefault(s => s.RecipeAssetId == itemAssetId);
-            if (skinForRecipe is null)
-            {
-                return null;
-            }
-
-            PlayerInventory? consumedRecipe = Take(inventory, area, item, 1, created, consumed, etag, updatedAt);
-            if (consumedRecipe is null)
-            {
-                rejection = "stash_full";
-                return null;
-            }
-
-            IReadOnlyList<long> nextSkins = consumedRecipe.ItemSkins.Contains(skinForRecipe.AssetId)
-                ? consumedRecipe.ItemSkins
-                : [.. consumedRecipe.ItemSkins, skinForRecipe.AssetId];
-            IReadOnlyList<long> nextUnlocks = skinForRecipe.UnlockAssetId is { } unlockId && !consumedRecipe.ItemSkinUnlocks.Contains(unlockId)
-                ? [.. consumedRecipe.ItemSkinUnlocks, unlockId]
-                : consumedRecipe.ItemSkinUnlocks;
-            return consumedRecipe with { ItemSkins = nextSkins, ItemSkinUnlocks = nextUnlocks };
         }
 
         long amount = recycling.Amount ?? item.Quantity;

@@ -5,6 +5,7 @@ using Ares.Common.Maps;
 using Ares.Raid.Tests.World.Collision;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
@@ -108,17 +109,46 @@ public sealed class MeleeHitsTests
             ScriptedPlayer session = Raid(skill);
             ArcHealth health = session.Raid.Arcs.Health(session.Raid.Arcs.Spawn(arc, High(session), default)!)!;
             // Some rise as they appear, so the attacker stands where the ARC is.
-            Vector3D body = Assert.Single(session.Raid.Arcs.Bodies).Centre;
+            ArcBlastBody arcBody = Assert.Single(session.Raid.Arcs.Bodies);
+            Vector3D body = arcBody.Centre;
             Vector3D feet = new(body.X - 100, body.Y, body.Z - Height);
             int frame = health.Model.FramePartId;
-            double full = health.Health[frame];
+            double[] before = [.. health.Health];
             hit(session, feet);
-            double dealt = SkilledCharacter.MeleeDamage(session.Member.Skills, damage, health.Model.CanFly)
-                * (1 - TestGameData.Raid.ArcDamage.Resistance(health.Model.Parts[frame].ResistanceGroup, ArcDamageType.Melee));
-            Assert.Equal(Math.Min(full, dealt), full - health.Health[frame], 1e-3);
+            double lost = before.Zip(health.Health, (was, now) => was - now).Sum();
+            if (arcBody.Hull is null)
+            {
+                double full = before[frame];
+                double dealt = SkilledCharacter.MeleeDamage(session.Member.Skills, damage, health.Model.CanFly)
+                    * (1 - TestGameData.Raid.ArcDamage.Resistance(health.Model.Parts[frame].ResistanceGroup, ArcDamageType.Melee));
+                Assert.Equal(Math.Min(full, dealt), full - health.Health[frame], 1e-3);
+            }
+            else
+            {
+                Assert.True(lost > 0);
+            }
+
             Assert.Equal(checked((uint)session.Player.Pawn), health.LastInstigator);
-            return (full - health.Health[frame], health.Model.CanFly);
+            return (lost, health.Model.CanFly);
         }
+    }
+
+    [Fact]
+    public void An_attack_on_a_hull_arc_damages_the_struck_part()
+    {
+        ScriptedPlayer session = Raid();
+        WorldArc arc = session.Raid.Arcs.Spawn(Arcs.Bastion, High(session), default)!;
+        ArcHealth health = session.Raid.Arcs.Health(arc)!;
+        ArcBlastBody arcBody = Assert.Single(session.Raid.Arcs.Bodies);
+        Assert.NotNull(arcBody.Hull);
+        Vector3D feet = new(arcBody.Centre.X - 100, arcBody.Centre.Y, arcBody.Centre.Z - Height);
+        double[] before = [.. health.Health];
+
+        Strike(session, feet, startedAt: 1000);
+
+        int[] hurtParts = [.. Enumerable.Range(0, health.Health.Count).Where(part => health.Health[part] < before[part])];
+        Assert.NotEmpty(hurtParts);
+        Assert.Contains(hurtParts, part => part != health.Model.FramePartId);
     }
 
     [Fact]

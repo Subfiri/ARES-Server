@@ -206,7 +206,7 @@ internal sealed partial class PlayerArcs : ILootingFamily
     }
 
     // Whether this client can resolve an ARC's target: the target's component is named to it and it has the names. The first
-    // time, the names are queued and the frames wait for them. A target that is no player's goes as it is.
+    // time, the names are queued and the frames wait for them. A target that is neither a player's nor a lure's goes as it is.
     private bool TargetNamed(IPlayerChannelsContext player, ReliableSender sender, ulong target)
     {
         if (target == 0)
@@ -219,12 +219,12 @@ internal sealed partial class PlayerArcs : ILootingFamily
             return !sender.Pending(key);
         }
 
-        if (player.Raid.State.FindAiTarget(target) is not { } targeted)
+        if ((player.Raid.State.FindAiTarget(target)?.Pawn ?? player.Raid.LureTargeted(target)) is not { } targeted)
         {
             return true;
         }
 
-        _exports[target] = sender.Queue(Bunches.Exports(WorldState.AiTargetExports(targeted), [target]));
+        _exports[target] = sender.Queue(Bunches.Exports(WorldState.AiTargetExports(targeted, target), [target]));
         return false;
     }
 
@@ -285,7 +285,10 @@ internal sealed partial class PlayerArcs : ILootingFamily
 
         public ActiveEffectKeys FlameKeys { get; init; } = ActiveEffectKeys.Initial;
 
-        public bool TagShown { get; init; }
+        // What the client knows the ARC is or does, and whom it knows it is attached to.
+        public ArcStatuses StatusesShown { get; init; }
+
+        public ArcHold? HoldShown { get; init; }
     }
 
     // A blackboard frame sent to this client: unreliable, or riding in a reliable bunch (the death, or parts that broke off).
@@ -338,8 +341,13 @@ internal sealed partial class PlayerArcs : ILootingFamily
         public ArcLink Name(ReliableSender sender, int index, ArcLink link) =>
             link with { Stage = ActorChannelStage.Naming, Key = sender.Queue(WorldArcs.ComponentExportBunch(World.All[index])) };
 
-        public ArcLink Fill(ReliableSender sender, int index, ArcLink link) =>
-            link with { Stage = ActorChannelStage.Open, Shield = World.Shield(World.All[index]), Key = sender.Queue(World.AbilitySystemBunch(World.All[index], link.Channel)) };
+        // Its tags follow at once: the client poses it by them from the start.
+        public ArcLink Fill(ReliableSender sender, int index, ArcLink link)
+        {
+            WorldArc arc = World.All[index];
+            link = link with { Stage = ActorChannelStage.Open, Shield = World.Shield(arc), Key = sender.Queue(World.AbilitySystemBunch(arc, link.Channel)) };
+            return SendTags(player, sender, arc, link, now);
+        }
 
         // The channel stays open while the ARC is relevant, sending its frames; a channel waiting for the client is left as it is.
         public ArcLink Update(ReliableSender sender, int index, ArcLink link, bool waiting)
@@ -360,7 +368,8 @@ internal sealed partial class PlayerArcs : ILootingFamily
                 return link;
             }
 
-            link = SendTag(player, sender, World, arc, SendFlame(sender, World, arc, arcs.SendFire(player, sender, arc, SendShield(sender, arc, link), now)), now);
+            link = SendFlame(sender, World, arc, arcs.SendFire(player, sender, arc, SendShield(sender, arc, link), now));
+            link = SendHold(player, sender, arc, SendTags(player, sender, arc, link, now), now);
             if (World.IsWreck(arc) && !link.DeathSent)
             {
                 return Die(sender, arc, link);

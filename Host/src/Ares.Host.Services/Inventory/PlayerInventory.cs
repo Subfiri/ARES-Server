@@ -128,10 +128,17 @@ public sealed record PlayerInventory(long Revision, PlayerStash Stash, PlayerLoa
     public PlayerScrappy? Scrappy { get; init; }
 
     /// <summary>
-    /// Asset ids of the owned unlock items (<see cref="InventoryCatalog.UnlockItems"/>) and recipe unlocks
-    /// (<see cref="InventoryCatalog.RecipeUnlocks"/>), in the order they were granted.
+    /// Asset ids of the owned unlock items (<see cref="InventoryCatalog.UnlockItems"/>), recipe unlocks
+    /// (<see cref="InventoryCatalog.RecipeUnlocks"/>) and emotes, in the order they were granted.
     /// </summary>
     public IReadOnlyList<long> Unlocks { get; init; } = [];
+
+    /// <summary>
+    /// Asset id of the emote in each slot of the emote wheel, in slot order, null for an empty slot; null until the player
+    /// changes the default wheel. It may name emotes the content no longer has, which then are not shown.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<long?>? EmoteWheel { get; init; }
 
     /// <summary>The player's total experience. The player level follows from it (<see cref="InventoryCatalog.Levels"/>) and is not stored.</summary>
     public long Experience { get; init; }
@@ -189,11 +196,18 @@ public sealed record PlayerInventory(long Revision, PlayerStash Stash, PlayerLoa
     /// </summary>
     public IReadOnlyList<int> CodexTexts { get; init; } = [];
 
-    /// <summary>What raids counted about the player since ARES counts it, added up.</summary>
+    /// <summary>What raids and the stations counted about the player since ARES counts it, added up.</summary>
     public IReadOnlyList<PlayerStat> Stats { get; init; } = [];
 
     /// <summary>The raids the player finished lately, the oldest first.</summary>
     public IReadOnlyList<PlayerRound> Rounds { get; init; } = [];
+
+    /// <summary>The messages in the player's inbox, the oldest first. They are kept here so that claiming their items is one change.</summary>
+    public IReadOnlyList<PlayerMessage> Messages { get; init; } = [];
+
+    /// <summary>What the player has that the content does not know, which nothing shows or spends; null for nothing.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlayerSetAside? SetAside { get; init; }
 
     [JsonIgnore]
     public int ItemCount => Enum.GetValues<InventoryArea>().Sum(area => InventoryAreas.Items(this, area).Count);
@@ -217,6 +231,9 @@ internal enum InventoryArea
     SafePockets,
     Auxiliary,
     Wallet,
+
+    /// <summary>What stands on the furniture of the Outpost. The last area, so that nothing is paid from there while the player has it elsewhere.</summary>
+    Outpost,
 }
 
 /// <summary>Where a slot of the client's inventory tree keeps its item.</summary>
@@ -224,4 +241,5 @@ internal enum InventoryArea
 /// <param name="Index">Index of the slot in the area, or of the mod slot in its weapon.</param>
 /// <param name="FrameAssetId">The loadout frame holding the slot; null for a slot that belongs to no frame.</param>
 /// <param name="WeaponId">Instance id of the weapon whose mod slot this is; null for any other slot.</param>
-internal sealed record InventoryPosition(InventoryArea Area, int Index, long? FrameAssetId = null, string? WeaponId = null);
+/// <param name="HolderId">Instance id of the piece of the Outpost whose slot this is; null for any other slot.</param>
+internal sealed record InventoryPosition(InventoryArea Area, int Index, long? FrameAssetId = null, string? WeaponId = null, string? HolderId = null);

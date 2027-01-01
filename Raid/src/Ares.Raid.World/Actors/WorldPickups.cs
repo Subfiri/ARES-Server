@@ -16,7 +16,10 @@ namespace Ares.Raid.World.Actors;
 
 /// <summary>An item stack lying in the raid: a pickup actor.</summary>
 /// <param name="Index">Index in <see cref="WorldPickups.All"/>.</param>
-/// <param name="Guid">The pickup actor (dynamic id); its interaction and collider components take the next two ids.</param>
+/// <param name="Guid">
+/// The pickup actor (dynamic id); its interaction and collider components take the next two ids. Those of a pickup that is part of a level
+/// (<see cref="InLevel"/>) have the static ids of their map paths.
+/// </param>
 /// <param name="DataAsset">Static id of the item's data asset.</param>
 /// <param name="Item">The stack lying there; its amount is 0 once the whole stack was picked up.</param>
 /// <param name="Location">Where the actor stands.</param>
@@ -27,10 +30,10 @@ namespace Ares.Raid.World.Actors;
 public sealed record WorldPickup(int Index, ulong Guid, ulong DataAsset, ContainerItem Item, Vector3D Location, Rotator Rotation, long DroppedBy, int DroppingPlayerId, double DroppedAt)
 {
     /// <summary>The pickup's interaction component (the "Pickup" prompt).</summary>
-    public ulong Interaction => Guid + 2;
+    public ulong Interaction => InLevel?.Interaction ?? Guid + 2;
 
     /// <summary>The pickup's collision mesh component.</summary>
-    public ulong RootCollider => Guid + 4;
+    public ulong RootCollider => InLevel?.RootCollider ?? Guid + 4;
 
     /// <summary>The pickup's optional dynamic component (such as Fossilized Lightning's glow component).</summary>
     public ulong ExtraComponent => Guid + 6;
@@ -65,6 +68,9 @@ public sealed record WorldPickup(int Index, ulong Guid, ulong DataAsset, Contain
     /// <summary>The map placed the item at the start of the raid (a loose item); no player dropped it.</summary>
     public bool FromMap { get; init; }
 
+    /// <summary>The pickup as part of a level, whose actor clients have from the level; null for one the raid spawns on clients.</summary>
+    public MapPickup? InLevel { get; init; }
+
     /// <summary>The raid spawned the item: an operator's stack, or what a breach gave. No player dropped it.</summary>
     public bool FromRaid { get; init; }
 
@@ -82,8 +88,8 @@ public sealed record WorldPickup(int Index, ulong Guid, ulong DataAsset, Contain
 }
 
 /// <summary>
-/// The item stacks lying in a raid: the loose items the map places at the start, player drops, the stacks the raid
-/// spawns for an operator or a breach and the mines that were disarmed. A drop joins the
+/// The item stacks lying in a raid: the loose items the map places at the start, the pickups that are part of its levels,
+/// player drops, the stacks the raid spawns for an operator or a breach and the mines that were disarmed. A drop joins the
 /// same player's nearby pickup of the item when it can, or spawns a pickup actor; a pickup is taken whole or in part,
 /// first come first served; a pickup taken whole floats to its picker on the clients and is destroyed shortly after.
 /// Drops and spawned stacks fall to the ground below them and rest there; a resting pickup is not simulated.
@@ -120,6 +126,9 @@ public sealed class WorldPickups
 
     // The pickups that fall now, by index; empty while every pickup rests.
     private readonly Dictionary<int, PickupFall> _falls = [];
+
+    // The pickups that are part of a level, by the ids of their actors and interactions.
+    private readonly Dictionary<ulong, int> _inLevels = [];
 
     // The pickups that do not lie there for ever, by index, with the world time they vanish.
     private readonly List<(int Index, double At)> _vanishing = [];
@@ -171,6 +180,11 @@ public sealed class WorldPickups
     /// <returns>The pickup, or null.</returns>
     public WorldPickup? ByTarget(ulong target)
     {
+        if (_inLevels.TryGetValue(target, out int inLevel))
+        {
+            return _pickups[inLevel];
+        }
+
         if (target < _firstGuid || NetGuid.IsStatic(target))
         {
             return null;
@@ -246,6 +260,20 @@ public sealed class WorldPickups
             _vanishing.Add((placed.Index, at));
         }
 
+        return placed;
+    }
+
+    /// <summary>Gives the raid a pickup that is part of a level: one no player dropped, which never takes merges.</summary>
+    /// <param name="pickup">The pickup in its level.</param>
+    /// <param name="item">The stack it holds.</param>
+    /// <returns>The pickup.</returns>
+    public WorldPickup Place(MapPickup pickup, ContainerItem item)
+    {
+        ArgumentNullException.ThrowIfNull(pickup);
+        WorldPickup placed = Place(item, pickup.Placement.Location, pickup.Placement.Rotation) with { Guid = pickup.Guid, InLevel = pickup };
+        _pickups[placed.Index] = placed;
+        _inLevels[placed.Guid] = placed.Index;
+        _inLevels[placed.Interaction] = placed.Index;
         return placed;
     }
 
@@ -451,7 +479,7 @@ public sealed class WorldPickups
 
     /// <summary>
     /// Opens a pickup's channel: spawns the actor where it lies with all its properties, or, for a client that keeps
-    /// it dormant, names the actor it already has and brings it up to date. A map pickup sends no rounds in the clip,
+    /// it dormant or has it from a level, names the actor it already has and brings it up to date. A map pickup sends no rounds in the clip,
     /// drop time or dropping player; an operator's pickup sends no dropping player, and one left in the place of something
     /// else no drop time either.
     /// </summary>
@@ -467,14 +495,20 @@ public sealed class WorldPickups
             ReplicateMovement = pickup.PickedUpBy is null ? null : false,
             Role = NetRole.Authority,
             RemoteRole = NetRole.SimulatedProxy,
-            Movement = Movement(pickup),
+            Movement = pickup is { InLevel: not null, Simulated: false } ? null : Movement(pickup),
             DataAsset = pickup.DataAsset,
             Item = Item(pickup.Item, clip: !pickup.FromMap),
+            ModVisualIndices = ModVisualIndices(pickup.Item),
             DropServerWorldTime = pickup.FromMap || pickup.Left ? null : pickup.DroppedAt,
             DroppingPlayerId = pickup.FromMap || pickup.FromRaid ? null : pickup.DroppingPlayerId,
             PickedUpBy = pickup.PickedUpBy,
         };
         ActorContentBlock actor = _replication.Encode(Pickups.ActorClass, properties.ToValues(), Objects(pickup));
+        if (pickup.InLevel is not null)
+        {
+            return new StaticActorInitialization(new StaticActorReference(pickup.Guid), [actor]).ToBunch(channel, sequence);
+        }
+
         ActorSpawn spawn = new(pickup.Guid, Archetype, 0, pickup.Location, pickup.Rotation);
         return new ActorInitialization(spawn, null, [actor]).ToBunch(channel, sequence, [pickup.DataAsset]);
     }
@@ -495,7 +529,7 @@ public sealed class WorldPickups
 
     /// <summary>
     /// Sends the pickup's interaction: attached to the collider that also carries its prompt, idle while the pickup lies
-    /// there, succeeded and disabled once taken whole.
+    /// there, succeeded and disabled once taken whole. That of a pickup in a level is attached already.
     /// </summary>
     /// <param name="pickup">The pickup.</param>
     /// <param name="channel">Channel index.</param>
@@ -503,6 +537,11 @@ public sealed class WorldPickups
     public ChannelBunch InteractionBunch(WorldPickup pickup, int channel)
     {
         ArgumentNullException.ThrowIfNull(pickup);
+        if (pickup.InLevel is not null)
+        {
+            return Bunches.Actor(channel, writer => WriteInteraction(writer, pickup, InteractionStateContent(pickup)));
+        }
+
         ActorContentBlock interaction = _replication.Encode(Pickups.InteractionClass, new Dictionary<string, object?>
         {
             [PropertyNames.AttachParent] = pickup.RootCollider,
@@ -538,16 +577,13 @@ public sealed class WorldPickups
             PickedUpBy = pickup.PickedUpBy,
         };
         ActorContentBlock actor = _replication.Encode(Pickups.ActorClass, properties.ToValues(), Objects(pickup));
-        ActorContentBlock? interaction = pickup.PickedUpBy is null ? null : _replication.Encode(Pickups.InteractionClass, new Dictionary<string, object?>
-        {
-            [PropertyNames.CurrentInteractionState] = (ulong)InteractionState(pickup),
-        });
+        ActorContentBlock? interaction = pickup.PickedUpBy is null ? null : InteractionStateContent(pickup);
         return Bunches.Actor(channel, writer =>
         {
             actor.Write(writer);
             if (interaction is not null)
             {
-                new StableSubobjectContent(pickup.Interaction, interaction).Write(writer);
+                WriteInteraction(writer, pickup, interaction);
             }
         });
     }
@@ -623,8 +659,36 @@ public sealed class WorldPickups
         };
     }
 
+    // Installed weapon mod visual indices per mod slot, or null when the item has no installed mods.
+    private byte[]? ModVisualIndices(ContainerItem item)
+    {
+        if (item.Mods is not { Count: > 0 } mods || !mods.Any(static mod => mod is not null)
+            || !_items.Firearms.TryGetValue(item.AssetIndex, out FirearmDefinition? firearm) || firearm.ModSlots.Count == 0)
+        {
+            return null;
+        }
+
+        return [.. Enumerable.Range(0, firearm.ModSlots.Count).Select(slot => slot < mods.Count && mods[slot] is { } mod
+            ? _items.ModPositions.GetValueOrDefault(mod.AssetIndex, (byte)WeaponProtocol.EmptyModSlot)
+            : (byte)WeaponProtocol.EmptyModSlot)];
+    }
+
     private static CurrentInteractionState InteractionState(WorldPickup pickup) =>
         pickup.PickedUpBy is null ? CurrentInteractionState.Idle : CurrentInteractionState.SuccessDisabled;
+
+    private ActorContentBlock InteractionStateContent(WorldPickup pickup) =>
+        _replication.Encode(Pickups.InteractionClass, new Dictionary<string, object?> { [PropertyNames.CurrentInteractionState] = (ulong)InteractionState(pickup) });
+
+    private static void WriteInteraction(BitWriter writer, WorldPickup pickup, ActorContentBlock content)
+    {
+        if (pickup.InLevel is null)
+        {
+            new StableSubobjectContent(pickup.Interaction, content).Write(writer);
+            return;
+        }
+
+        new StaticSubobjectContent(pickup.Interaction, content).Write(writer);
+    }
 
     // The objects a pickup's properties name: its item's data asset and, once taken, the picker's character.
     private Dictionary<ulong, string> Objects(WorldPickup pickup)

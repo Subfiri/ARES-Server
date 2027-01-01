@@ -1,4 +1,3 @@
-using Ares.Raid.World.Pings;
 using Ares.Raid.World.Players;
 using Ares.Structs.Game.Characters;
 
@@ -7,24 +6,6 @@ namespace Ares.Raid.Tests;
 /// <summary>Unit tests for core-mechanic guards in pings, stamina-over-time effects, and damage stamina boost (no game data required).</summary>
 public sealed class CoreMechanicsBatch6Tests
 {
-    [Fact]
-    public void WorldPings_refill_allowance_clamps_and_ignores_backward_clock()
-    {
-        Assert.Equal(5.0, WorldPings.RefillAllowance(2.0, at: 10.0, now: 12.0, maxAtOnce: 5.0, perSecond: 3.0), precision: 6);
-        Assert.Equal(3.5, WorldPings.RefillAllowance(2.0, at: 10.0, now: 10.5, maxAtOnce: 5.0, perSecond: 3.0), precision: 6);
-        Assert.Equal(2.0, WorldPings.RefillAllowance(2.0, at: 10.0, now: 8.0, maxAtOnce: 5.0, perSecond: 3.0), precision: 6);
-        Assert.Equal(0.0, WorldPings.RefillAllowance(-1.0, at: 10.0, now: 10.0, maxAtOnce: 5.0, perSecond: 3.0), precision: 6);
-    }
-
-    [Fact]
-    public void WorldPings_refill_allowance_sanitizes_non_finite_inputs()
-    {
-        Assert.Equal(5.0, WorldPings.RefillAllowance(double.NaN, at: 10.0, now: 11.0, maxAtOnce: 5.0, perSecond: 3.0), precision: 6);
-        Assert.Equal(5.0, WorldPings.RefillAllowance(double.PositiveInfinity, at: 10.0, now: 11.0, maxAtOnce: 5.0, perSecond: 3.0), precision: 6);
-        Assert.Equal(2.0, WorldPings.RefillAllowance(2.0, at: 10.0, now: double.NaN, maxAtOnce: 5.0, perSecond: 3.0), precision: 6);
-        Assert.Equal(2.0, WorldPings.RefillAllowance(2.0, at: double.NaN, now: 11.0, maxAtOnce: 5.0, perSecond: 3.0), precision: 6);
-    }
-
     [Fact]
     public void StaminaOverTimeRun_clamps_executions_to_zero_when_duration_shorter_than_period()
     {

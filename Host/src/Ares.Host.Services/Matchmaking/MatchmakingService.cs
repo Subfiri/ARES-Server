@@ -86,20 +86,10 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
     /// </summary>
     public async Task<QuestsResponse> QuestsAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        _ = await RefreshFeatsAsync(now, cancellationToken).ConfigureAwait(false);
+        await TryReconcileInventoryAsync(cancellationToken).ConfigureAwait(false);
+        _ = inventory.RefreshFeats(now);
         return inventory.QuestsResponse(now);
     }
-
-    /// <summary><c>POST /v1/pioneer/quests/reconcile</c>, which the menu also sends once its feats are over: the feats of a new day (<see cref="InventoryStore.RefreshFeats"/>).</summary>
-    public async Task<ReconcileResponse> RefreshFeatsAsync(DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        await TryReconcileInventoryAsync(cancellationToken).ConfigureAwait(false);
-        return new ReconcileResponse(inventory.RefreshFeats(now));
-    }
-
-    /// <summary>Swaps a feat (<see cref="InventoryStore.RerollFeat"/>) before the next allocation freezes the feats.</summary>
-    public Task<ServiceReply> RerollFeatAsync(string? instanceId, DateTimeOffset now, CancellationToken cancellationToken) =>
-        ChangeInventoryAsync(() => inventory.RerollFeat(instanceId, now), cancellationToken);
 
     /// <summary>What the player owns and did, first reconciled like the inventory: a raid's result adds to their Codex and statistics.</summary>
     public async Task<InventoryStore> SettledInventoryAsync(CancellationToken cancellationToken)
@@ -224,7 +214,7 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
         _match = null;
         _assignment = null;
         _revision++;
-        log.Write("local_matchmaking", "started");
+        log.Write(new JsonObject { ["local_matchmaking"] = "started", ["player"] = userId, ["party"] = roster.PartyId });
         return ServiceReply.Ok(_ticket);
     }
 
@@ -279,43 +269,15 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
     }
 
     /// <summary>
-    /// Commits menu edits before the next allocation freezes the selected loadout. A new look saved while a raid is
-    /// reserved reaches that raid before the reply (<see cref="PushLook"/>).
+    /// Changes what the player owns, before the next allocation freezes it and once a raid result still held is settled and a lost raid's
+    /// reservation released. A new look saved while a raid is reserved reaches that raid before the reply (<see cref="PushLook"/>).
     /// </summary>
-    public Task<ServiceReply> CommitInventoryAsync(InventoryOperationsRequest request, DateTimeOffset now, CancellationToken cancellationToken) =>
-        ChangeInventoryAsync(() => inventory.Commit(request, now), cancellationToken);
-
-    /// <summary>Collects what Scrappy gathered, like a menu edit.</summary>
-    public Task<ServiceReply> CollectScrappyAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
-        ChangeInventoryAsync(() => inventory.CollectScrappy(now), cancellationToken);
-
-    /// <summary>Spends a skill point (<see cref="InventoryStore.UpgradeSkill"/>) before the next allocation freezes the skills.</summary>
-    public Task<ServiceReply> UpgradeSkillAsync(UpgradeSkillRequest request, CancellationToken cancellationToken) =>
-        ChangeInventoryAsync(() => inventory.UpgradeSkill(request.NodeId), cancellationToken);
-
-    /// <summary>Takes back the player's skill points (<see cref="InventoryStore.RefundSkills"/>) before the next allocation freezes the skills.</summary>
-    public Task<ServiceReply> RefundSkillsAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
-        ChangeInventoryAsync(() => inventory.RefundSkills(now), cancellationToken);
-
-    /// <summary>Accepts a quest (<see cref="InventoryStore.AcceptQuest(string?, DateTimeOffset)"/>) before the next allocation freezes the quests.</summary>
-    public Task<ServiceReply> AcceptQuestAsync(string? instanceId, DateTimeOffset now, CancellationToken cancellationToken) =>
-        ChangeInventoryAsync(() => inventory.AcceptQuest(instanceId, now), cancellationToken);
-
-    /// <summary>Completes a quest (<see cref="InventoryStore.CompleteQuest(string?, DateTimeOffset)"/>) before the next allocation freezes the quests.</summary>
-    public Task<ServiceReply> CompleteQuestAsync(string? instanceId, DateTimeOffset now, CancellationToken cancellationToken) =>
-        ChangeInventoryAsync(() => inventory.CompleteQuest(instanceId, now), cancellationToken);
-
-    /// <summary>Changes a project (<see cref="InventoryStore.StartProject"/> and the like) before the next allocation freezes its quests.</summary>
-    public Task<ServiceReply> ChangeProjectAsync(Func<InventoryStore, ServiceReply> change, CancellationToken cancellationToken) =>
-        ChangeInventoryAsync(() => change(inventory), cancellationToken);
-
-    /// <summary>Buys products of the store (<see cref="InventoryStore.BuyProducts"/>).</summary>
-    public Task<ServiceReply> BuyProductsAsync(PurchaseProductsRequest request, DateTimeOffset now, CancellationToken cancellationToken) =>
-        ChangeInventoryAsync(() => inventory.BuyProducts(request, now), cancellationToken);
-
-    // Makes one inventory change under the gate, once a raid result still held is settled and a lost raid's reservation released.
-    private async Task<ServiceReply> ChangeInventoryAsync(Func<ServiceReply> change, CancellationToken cancellationToken)
+    /// <param name="request">The request that asks for it, carried out once (<see cref="InventoryStore.Once"/>).</param>
+    /// <param name="change">The change.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    public async Task<ServiceReply> ChangeInventoryAsync(RequestKey? request, Func<InventoryStore, ServiceReply> change, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(change);
         using BackendGate.Releaser held = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -328,7 +290,7 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
             return ServiceReply.Error(503, "session_allocation_unavailable");
         }
 
-        ServiceReply reply = change();
+        ServiceReply reply = inventory.Once(request, () => change(inventory));
         Task pushes;
         lock (_looks)
         {
@@ -574,7 +536,7 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
                 if (_rejectedTicketId != result.TicketId)
                 {
                     _rejectedTicketId = result.TicketId;
-                    log.Write(new JsonObject { ["inventory_reservation"] = "rejected_raid_result", ["player"] = userId, ["outcome"] = result.Outcome, ["reason"] = error.Message });
+                    log.Write(new JsonObject { ["inventory_reservation"] = "rejected_raid_result", ["player"] = userId, ["outcome"] = result.Outcome, ["problem"] = error.Message });
                 }
 
                 continue;

@@ -202,23 +202,14 @@ internal sealed class PlayerPickups : IUsableFamily
                 break;
             }
 
+            // A level on its way to the client brings its pickups with it, and only then does the client find them.
             if (_known.ContainsKey(pickup.Index) || _links.Contains(pickup.Index) || _failed.Contains(pickup.Index)
-                || _links.FreeChannel() is not { } channel)
+                || (pickup.InLevel is { } inLevel && !player.LevelVisible(inLevel.Placement.Cell)) || _links.FreeChannel() is not { } channel)
             {
                 continue;
             }
 
-            // The class default and each item's data asset go once per client.
-            ulong[] missing = [.. Roots(raid, pickup).Where(root => !_exports.ContainsKey(root))];
-            if (missing.Length > 0)
-            {
-                ReliableKey key = sender.Queue(raid.Pickups.ExportBunch(missing));
-                foreach (ulong root in missing)
-                {
-                    _exports[root] = key;
-                }
-            }
-
+            Export(player, sender, pickup);
             _links.Set(pickup.Index, new PickupLink(ActorChannelStage.Exporting, channel, null, pickup.Revision));
             started++;
         }
@@ -236,11 +227,37 @@ internal sealed class PlayerPickups : IUsableFamily
         return player.Raid.Release(member, feet, player.InputYaw is { } radians ? radians * 180 / Math.PI : member.Spawn.Yaw);
     }
 
-    // The static objects a pickup's spawn needs: the class default, the item's data asset and any extra dynamic component class.
-    private static ulong[] Roots(RaidWorld raid, WorldPickup pickup) =>
-        pickup.ComponentClass is { } component
-            ? [raid.Pickups.Archetype, pickup.DataAsset, component]
-            : [raid.Pickups.Archetype, pickup.DataAsset];
+    // Names what the client has to know before the pickup's channel opens, each object once per client.
+    private void Export(IPlayerChannelsContext player, ReliableSender sender, WorldPickup pickup)
+    {
+        RaidWorld raid = player.Raid;
+        ulong[] missing = [.. Roots(raid, pickup).Where(root => !_exports.ContainsKey(root))];
+        if (missing.Length > 0)
+        {
+            ReliableKey key = sender.Queue(raid.Pickups.ExportBunch(missing));
+            foreach (ulong root in missing)
+            {
+                _exports[root] = key;
+            }
+        }
+
+        foreach (ulong component in LevelComponents(pickup).Where(component => !_exports.ContainsKey(component)))
+        {
+            _exports[component] = sender.Queue(raid.MapPickups.ExportBunch(component, player.PlacedLevelNames));
+        }
+    }
+
+    // The static objects the client loads for a pickup: the class default, the item's data asset and any extra dynamic component class.
+    // It has loaded the class of a pickup in a level with the level.
+    private static ulong[] Roots(RaidWorld raid, WorldPickup pickup) => pickup switch
+    {
+        { InLevel: not null } => [pickup.DataAsset],
+        { ComponentClass: { } component } => [raid.Pickups.Archetype, pickup.DataAsset, component],
+        _ => [raid.Pickups.Archetype, pickup.DataAsset],
+    };
+
+    // The components of a pickup in a level, which the client finds by their map paths; none for a pickup the raid spawns.
+    private static ulong[] LevelComponents(WorldPickup pickup) => pickup.InLevel is null ? [] : [pickup.Interaction, pickup.RootCollider];
 
     // The pickup an interaction target names, when this client has it.
     private WorldPickup? PickableUp(RaidWorld raid, ulong target) =>
@@ -266,7 +283,8 @@ internal sealed class PlayerPickups : IUsableFamily
             }
 
             Dictionary<ulong, ReliableKey> exports = pickups._exports;
-            return Roots(raid, raid.Pickups.All[index]).Any(root => sender.Pending(exports[root]));
+            WorldPickup pickup = raid.Pickups.All[index];
+            return Roots(raid, pickup).Concat(LevelComponents(pickup)).Any(root => sender.Pending(exports[root]));
         }
 
         // Taken before its channel opened: this client never gets it.
@@ -284,8 +302,10 @@ internal sealed class PlayerPickups : IUsableFamily
             };
         }
 
-        public PickupLink Name(ReliableSender sender, int index, PickupLink link) =>
-            link with { Stage = ActorChannelStage.Naming, Key = sender.Queue(WorldPickups.ComponentExportBunch(raid.Pickups.All[index])) };
+        // The components of a pickup in a level were named with it.
+        public PickupLink Name(ReliableSender sender, int index, PickupLink link) => raid.Pickups.All[index].InLevel is not null
+            ? Fill(sender, index, link)
+            : link with { Stage = ActorChannelStage.Naming, Key = sender.Queue(WorldPickups.ComponentExportBunch(raid.Pickups.All[index])) };
 
         public PickupLink Fill(ReliableSender sender, int index, PickupLink link)
         {

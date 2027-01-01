@@ -1,6 +1,7 @@
 using Ares.Common.Game.Inventory;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.World;
@@ -8,8 +9,8 @@ using Ares.Structs.Game.World;
 namespace Ares.Raid.World.Inventory;
 
 /// <summary>
-/// How the use of an item in hand runs, whatever it does at its end: it heals, puts down a mine, a barricade or an Emperor Beacon, or
-/// puts up a zipline. A metal detector's and a Powered Descender's never completes: it works for as long as it runs.
+/// How the use of an item in hand runs, whatever it does at its end: it heals, puts down a mine, a trap, a barricade or an Emperor Beacon,
+/// or puts up a zipline. A metal detector's and a Powered Descender's never completes: it works for as long as it runs.
 /// </summary>
 /// <param name="HoldDuration">Seconds the control is held before the use completes; infinite for one that never does.</param>
 /// <param name="Consumes">Whether a completed use takes one from the stack.</param>
@@ -23,7 +24,7 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     /// <summary>The mine it puts down; null for an item that puts down none.</summary>
     public JumpMineDefinition? Mine { get; private init; }
 
-    /// <summary>The stationary deployable trap it puts down; null for an item that puts down none.</summary>
+    /// <summary>The trap, flag or box it puts down; null for an item that puts down none.</summary>
     public DeployableTrapDefinition? Trap { get; private init; }
 
     /// <summary>The barricade it puts down; null for an item that puts down none.</summary>
@@ -34,6 +35,9 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     /// it at once, and its object has no members for it.
     /// </summary>
     public DeployableZiplineDefinition? Zipline { get; private init; }
+
+    /// <summary>The Door Blocker it is; null for other items. It does not count as putting something down either: its object has members of its own.</summary>
+    public DoorBlockerDefinition? DoorBlocker { get; private init; }
 
     /// <summary>The standard timed grenade it throws; null for items that throw none.</summary>
     public ThrowableDefinition? Throwable { get; private init; }
@@ -71,13 +75,22 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     public bool OnOthers => Healing is { Kind: HealingEffectKind.Health or HealingEffectKind.Stamina };
 
     /// <summary>Whether it has a secondary use, which runs for as long as the secondary control is held or until it completes.</summary>
-    public bool HasSecondary => Spray is not null || OnOthers;
+    public bool HasSecondary => Spray is not null || OnOthers || Remote;
+
+    /// <summary>
+    /// Whether its secondary use is a remote, which sets off everything of its kind the raider put down the moment it starts. Its stack
+    /// stays in the belt, empty, while something waits for the remote.
+    /// </summary>
+    public bool Remote => Trap is { RemoteTrigger: true, UsableWhenPutDown: true };
 
     /// <summary>Whether the raider can only walk during its secondary use.</summary>
     public bool WalkOnSecondaryUse => Spray is { WalkOnSecondaryUse: true };
 
     /// <summary>Whether it puts something down.</summary>
     public bool PutsDown => Mine is not null || Trap is not null || Beacon is not null || Barricade is not null;
+
+    /// <summary>Whether its use begins with finding the place it goes to, and ends at once without one.</summary>
+    public bool NeedsPlace => PutsDown || DoorBlocker is not null;
 
     /// <summary>Whether the control was held long enough for the use to complete.</summary>
     /// <param name="frames">How many input frames ago it started.</param>
@@ -88,7 +101,7 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     public double Cooldown => Mine?.Cooldown ?? Trap?.Cooldown ?? Beacon?.Cooldown ?? Barricade?.Cooldown ?? Throwable?.ThrowingDuration ?? 0;
 
     /// <summary>Why the use ends when the control is released too early: the data of all that is put down says it is cancelled then.</summary>
-    public ItemEndUseReason ReleaseReason => PutsDown ? ItemEndUseReason.Cancelled : ItemUseProtocol.InputReleasedEndUseReason;
+    public ItemEndUseReason ReleaseReason => NeedsPlace ? ItemEndUseReason.Cancelled : ItemUseProtocol.InputReleasedEndUseReason;
 
     /// <summary>The use of an item.</summary>
     /// <param name="traits">The item.</param>
@@ -104,8 +117,9 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
         {
             Mine = mine,
         },
-        { Trap: { } trap } when (ItemTraitsTable.IsHealthTriggeredTrap(trap) || ItemTraitsTable.IsEmitterTrap(trap))
-            && (trap.Blast is not null || trap.Push is not null || GasClouds.Of(trap.Leaves) is not null) =>
+        { Trap: { } trap } when WorldTraps.IsSupported(trap, traits.TrapGrenade)
+            || ((ItemTraitsTable.IsHealthTriggeredTrap(trap) || ItemTraitsTable.IsEmitterTrap(trap))
+                && (trap.Blast is not null || trap.Push is not null || GasClouds.Of(trap.Leaves) is not null)) =>
             new HandItemUse(trap.HoldDuration, trap.ConsumedOnUse, trap.WalkOnPrimaryUse, trap.BlockSprintDuringPrimaryUse)
             {
                 Trap = trap,
@@ -122,6 +136,10 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
         { Barricade: { } barricade } => new HandItemUse(barricade.HoldDuration, barricade.ConsumedOnUse, barricade.WalkOnPrimaryUse, barricade.BlockSprintDuringPrimaryUse)
         {
             Barricade = barricade,
+        },
+        { DoorBlocker: { } blocker } => new HandItemUse(blocker.HoldDuration, blocker.ConsumedOnUse, blocker.WalkOnPrimaryUse, blocker.BlockSprintDuringPrimaryUse)
+        {
+            DoorBlocker = blocker,
         },
         { Zipline: { } zipline } => new HandItemUse(0, zipline.ConsumedOnUse, false, false)
         {
@@ -155,6 +173,12 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
 /// <param name="beacons">Where Emperor Beacons stand; null in a raid where none can be set down.</param>
 public sealed class MinePlacing(CollisionWorld collision, CameraView view, Func<IEnumerable<Vector3D>> characters, double world, IEnumerable<Vector3D>? beacons = null)
 {
+    // A raider can aim at any spot of a door, while the places a Door Blocker hangs at are in its middle.
+    private const double DoorLeeway = 150;
+
+    /// <summary>Where a Door Blocker can hang now on a door by its network id; null for a door that takes none.</summary>
+    public Func<ulong, DoorBlockerPlaces?> Doors { get; init; } = _ => null;
+
     /// <summary>The barricades that stand: another lines up with one it touches.</summary>
     public IReadOnlyList<RaidBarricade> Barricades { get; init; } = [];
 
@@ -206,26 +230,20 @@ public sealed class MinePlacing(CollisionWorld collision, CameraView view, Func<
 
     private bool Clear(EmperorBeaconDefinition beacon, DeployPlacement place) => beacons is not null && BeaconSite.Allows(collision, place.Location, beacon.Clearance, beacons);
 
-    /// <summary>Begins to put a mine down at the place the raider aims at.</summary>
-    /// <param name="mine">The mine.</param>
+    /// <summary>Begins to put a mine or a trap down at the place the raider aims at.</summary>
+    /// <param name="rules">Where it can go.</param>
     /// <param name="height">Its height, in centimetres.</param>
-    /// <returns>The place and the time, or null when the mine cannot go there.</returns>
-    public MineBeingPlaced? Begin(JumpMineDefinition mine, double height)
-    {
-        ArgumentNullException.ThrowIfNull(mine);
-        return DeployPlacement.Find(collision, view.From, view.Aim, mine.Placement, height, characters()) is { } place ? new MineBeingPlaced(world, place) : null;
-    }
+    /// <returns>The place and the time, or null when it cannot go there.</returns>
+    public MineBeingPlaced? Begin(DeployPlacementRules rules, double height) =>
+        DeployPlacement.Find(collision, view.From, view.Aim, rules, height, characters()) is { } place ? new MineBeingPlaced(world, place) : null;
 
-    /// <summary>Whether the mine can still go where the raider began to put it down.</summary>
-    /// <param name="mine">The mine.</param>
+    /// <summary>Whether a mine or a trap can still go where the raider began to put it down.</summary>
+    /// <param name="rules">Where it can go.</param>
     /// <param name="height">Its height, in centimetres.</param>
     /// <param name="place">The place found when they began.</param>
     /// <returns>Whether it can.</returns>
-    public bool StillAllowed(JumpMineDefinition mine, double height, DeployPlacement place)
-    {
-        ArgumentNullException.ThrowIfNull(mine);
-        return place.StillAllowed(collision, view.From, mine.Placement, height, characters());
-    }
+    public bool StillAllowed(DeployPlacementRules rules, double height, DeployPlacement place) =>
+        place.StillAllowed(collision, view.From, rules, height, characters());
 
     /// <summary>Begins to put a deployable trap down at the place the raider aims at.</summary>
     /// <param name="trap">The trap.</param>
@@ -267,6 +285,29 @@ public sealed class MinePlacing(CollisionWorld collision, CameraView view, Func<
         return Site(barricade).StillAllowed(place, view.From);
     }
 
+    /// <summary>Begins to hang a Door Blocker on the door the raider's client says they aim at.</summary>
+    /// <param name="blocker">The Door Blocker.</param>
+    /// <param name="door">Network id of the door.</param>
+    /// <returns>The nearer of the door's two places and the time, or null when it is no door near them that takes one.</returns>
+    public MineBeingPlaced? Begin(DoorBlockerDefinition blocker, ulong door)
+    {
+        ArgumentNullException.ThrowIfNull(blocker);
+        if (Doors(door) is not { } places)
+        {
+            return null;
+        }
+
+        Vector3D raider = Feet ?? view.From;
+        DoorBlockerPlace nearer = ArcRoutes.Distance(places.Second.Location, raider) < ArcRoutes.Distance(places.First.Location, raider) ? places.Second : places.First;
+        return ArcRoutes.Distance(nearer.Location, view.From) <= blocker.Range + DoorLeeway ? new MineBeingPlaced(world, new DeployPlacement(nearer.Location, nearer.Rotation)) : null;
+    }
+
+    /// <summary>Whether a Door Blocker can still go where the raider began to hang it up.</summary>
+    /// <param name="blocker">The Door Blocker.</param>
+    /// <param name="door">Network id of the door.</param>
+    /// <returns>Whether the door still takes one and the raider is still near it.</returns>
+    public bool StillAllowed(DoorBlockerDefinition blocker, ulong door) => Begin(blocker, door) is not null;
+
     private BarricadeSite Site(BarricadeDefinition barricade) => new(collision, barricade, Barricades, characters(), Arcs);
 }
 
@@ -276,11 +317,19 @@ public sealed class MinePlacing(CollisionWorld collision, CameraView view, Func<
 /// <param name="Frame">Input frame the hold ended on.</param>
 public sealed record PlacedMine(JumpMineDefinition Mine, DeployPlacement Place, uint Frame);
 
-/// <summary>A stationary deployable trap a raider put down, which the raid has yet to set up.</summary>
-/// <param name="Trap">The trap.</param>
+/// <summary>A trap, a flag or a box a raider put down, which the raid has yet to set up.</summary>
+/// <param name="Trap">What it is.</param>
+/// <param name="Kind">What it does.</param>
 /// <param name="Place">Where it stands.</param>
 /// <param name="Frame">Input frame the hold ended on.</param>
-public sealed record PlacedTrap(DeployableTrapDefinition Trap, DeployPlacement Place, uint Frame);
+public sealed record PlacedTrap(DeployableTrapDefinition Trap, TrapKind Kind, DeployPlacement Place, uint Frame);
+
+/// <summary>A Door Blocker a raider put up, which the raid has yet to hang on its door.</summary>
+/// <param name="Blocker">The Door Blocker.</param>
+/// <param name="Door">Network id of the door.</param>
+/// <param name="Place">Where it hangs.</param>
+/// <param name="Frame">Input frame the hold ended on.</param>
+public sealed record PlacedDoorBlocker(DoorBlockerDefinition Blocker, ulong Door, DeployPlacement Place, uint Frame);
 
 /// <summary>An Emperor Beacon a raider set down, which the raid has yet to set up.</summary>
 /// <param name="Beacon">The beacon.</param>

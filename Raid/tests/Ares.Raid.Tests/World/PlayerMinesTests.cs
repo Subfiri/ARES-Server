@@ -49,7 +49,7 @@ public sealed class PlayerMinesTests
         MineBunches bunches = session.Raid.MineBunches;
         Assert.Equal((0, 1), (Count(session, bunches.InteractionBunch(far, 0)), Count(session, bunches.InteractionBunch(near, 0))));
         Assert.Equal(opened.Channel, session.Sent.Last(bunch => Alike(bunch, bunches.InteractionBunch(near, 0))).Channel);
-        Assert.Equal(1, Count(session, MineBunches.ComponentExportBunch(near.Index)));
+        Assert.Equal(1, Count(session, bunches.ComponentBunch(near)));
     }
 
     [Theory]

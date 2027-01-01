@@ -65,6 +65,9 @@ internal sealed class RewardPassBook
             Bought(pass, inventory) ? BattlePassTiers.Premium : BattlePassTiers.Free)),
     ];
 
+    /// <summary>Whether an item is the premium of a pass players can't go on with at <paramref name="now"/>, in Unix seconds.</summary>
+    internal bool IsClosedPremium(long item, long now) => _content.Passes.Any(pass => pass.PremiumItem == item) && Open(now).All(pass => pass.PremiumItem != item);
+
     private static bool Bought(RewardPass pass, PlayerInventory inventory) => pass.PremiumItem is { } premium && inventory.Unlocks.Contains(premium);
 
     /// <summary>What an entry gives, each part of an item as an item of its own that the other names in its slots.</summary>

@@ -34,14 +34,20 @@ public sealed record ItemTraits(int UsableIndex)
     /// <summary>The mine a use of the item puts down; null for items that put down none.</summary>
     public JumpMineDefinition? Mine { get; init; }
 
-    /// <summary>The stationary deployable trap a use of the item puts down; null for items that put down none.</summary>
-    public DeployableTrapDefinition? Trap { get; init; }
-
     /// <summary>The barricade a use of the item puts down; null for items that put down none.</summary>
     public BarricadeDefinition? Barricade { get; init; }
 
     /// <summary>The zipline a use of the item puts up; null for items that put up none.</summary>
     public DeployableZiplineDefinition? Zipline { get; init; }
+
+    /// <summary>What else a use of the item puts down (a trap, a flag, a box of fireworks); null for items that put down none of these.</summary>
+    public DeployableTrapDefinition? Trap { get; init; }
+
+    /// <summary>The throwable that <see cref="Trap"/> lets out when it goes off; null for one that lets out none.</summary>
+    public ThrowableDefinition? TrapGrenade { get; init; }
+
+    /// <summary>What a use of the item bars a door with; null for items that bar none.</summary>
+    public DoorBlockerDefinition? DoorBlocker { get; init; }
 
     /// <summary>The throwable a use of the item throws; null for items that throw none.</summary>
     public ThrowableDefinition? Throwable { get; init; }
@@ -98,11 +104,10 @@ public sealed class ItemTraitsTable
         // Healing items, mines, barricades, ziplines, beacons, metal detectors, cameras, descenders and the Grappling Hook are held and drawn from the belt like the Snap Hook, with their own class and times.
         Dictionary<int, HealingItemDefinition> healing = sources.HealingItems.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         Dictionary<int, JumpMineDefinition> mines = sources.JumpMines.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
-        Dictionary<int, DeployableTrapDefinition> traps = sources.DeployableTraps
-            .Where(item => (IsHealthTriggeredTrap(item) || IsEmitterTrap(item)) && sources.CatalogueByTechnicalName.ContainsKey(item.TechnicalName))
-            .ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         Dictionary<int, BarricadeDefinition> barricades = sources.Barricades.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         Dictionary<int, DeployableZiplineDefinition> ziplines = sources.DeployableZiplines.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
+        Dictionary<int, DeployableTrapDefinition> traps = sources.DeployableTraps.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
+        Dictionary<int, DoorBlockerDefinition> doorBlockers = sources.DoorBlockers.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         Dictionary<int, ThrowableDefinition> throwables = sources.Throwables
             .Where(item => sources.CatalogueByTechnicalName.ContainsKey(item.TechnicalName))
             .ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
@@ -113,8 +118,8 @@ public sealed class ItemTraitsTable
         Dictionary<int, HealthSprayDefinition> sprays = sources.HealthSprays.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         Dictionary<int, FlameSprayDefinition> flames = sources.FlameSprays.ToDictionary(item => sources.CatalogueByTechnicalName[item.TechnicalName].UsableIndex);
         foreach (string technicalName in sources.HealingItems.Select(item => item.TechnicalName).Concat(sources.JumpMines.Select(item => item.TechnicalName))
-            .Concat(traps.Values.Select(item => item.TechnicalName))
             .Concat(sources.Barricades.Select(item => item.TechnicalName)).Concat(sources.DeployableZiplines.Select(item => item.TechnicalName)).Concat(throwables.Values.Select(item => item.TechnicalName))
+            .Concat(sources.DeployableTraps.Select(item => item.TechnicalName)).Concat(sources.DoorBlockers.Select(item => item.TechnicalName))
             .Concat(sources.EmperorBeacons.Select(item => item.TechnicalName)).Append(sources.GrapplingHook.TechnicalName)
             .Concat(sources.MetalDetectors.Select(item => item.TechnicalName)).Concat(sources.Cameras.Select(item => item.TechnicalName))
             .Concat(sources.Descenders.Select(item => item.TechnicalName))
@@ -157,9 +162,13 @@ public sealed class ItemTraitsTable
                     QuickUse = quickUse.GetValueOrDefault(index),
                     Healing = healing.GetValueOrDefault(index),
                     Mine = mines.GetValueOrDefault(index),
-                    Trap = traps.GetValueOrDefault(index),
                     Barricade = barricades.GetValueOrDefault(index),
                     Zipline = ziplines.GetValueOrDefault(index),
+                    Trap = traps.GetValueOrDefault(index),
+                    TrapGrenade = traps.GetValueOrDefault(index) is { Leaves: { } grenade }
+                        ? throwables.Values.FirstOrDefault(item => item.ThrowActorClass.Equals(grenade, StringComparison.Ordinal))
+                        : null,
+                    DoorBlocker = doorBlockers.GetValueOrDefault(index),
                     Throwable = throwables.GetValueOrDefault(index),
                     Beacon = beacons.GetValueOrDefault(index),
                     Detector = detectors.GetValueOrDefault(index),

@@ -1,9 +1,12 @@
-ARES-Host third-party notices
+ARES-Host and ARES-GameDataExtract third-party notices
 
 ARES is licensed under GPL-3.0-or-later; see LICENSE. ARES-Host bundles the
 following libraries under their respective licenses. MongoDB Server is an
 independent operator-installed service and is not bundled with ARES. The
 libp2p libraries fetch the game archive keys over IPFS (Ares.Common.Ipfs).
+ARES-GameDataExtract fetches the keys the same way. It bundles DnsClient and
+the libraries from Nethermind.Libp2p.Core to System.Composition, not the others.
+Programs that bring .NET along have its license and notices in dotnet-licenses.
 
 MongoDB.Driver / MongoDB.Bson 3.13.0 -- Apache-2.0
 DnsClient 1.8.0 -- Apache-2.0
@@ -24,6 +27,9 @@ SimpleBase 4.0.2 -- Apache-2.0
 murmurhash 1.0.2 -- Apache-2.0
 Microsoft.Extensions.DependencyInjection / .DependencyInjection.Abstractions /
   Microsoft.Extensions.Logging.Abstractions 11.0.1 -- MIT
+System.Diagnostics.DiagnosticSource 11.0.1 -- MIT
+System.Composition 1.2.0 (.AttributedModel, .Convention, .Hosting, .Runtime,
+  .TypedParts) -- MIT
 Microsoft.CodeAnalysis / Microsoft.CodeAnalysis.CSharp 5.13.0 -- MIT
 
 The following license and notice texts are reproduced from the corresponding
@@ -1262,7 +1268,8 @@ If the Work includes a "NOTICE" text file as part of its distribution, then any 
 
 
 ==============================================================================
-Microsoft.Extensions (dotnet/runtime) / LICENSE.TXT
+Microsoft.Extensions, System.Diagnostics.DiagnosticSource and System.Composition
+  (dotnet/runtime) / LICENSE.TXT
 Microsoft.CodeAnalysis (dotnet/roslyn) / License.txt (the same text)
 ==============================================================================
 

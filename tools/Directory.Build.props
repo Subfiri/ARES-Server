@@ -1,0 +1,9 @@
+<Project>
+  <!-- Helpers for building ARES, not a component: no component may reference them, and they reference none. -->
+  <PropertyGroup>
+    <AresComponent>tools</AresComponent>
+    <AresAllowedComponents></AresAllowedComponents>
+    <AresAllowPackages>false</AresAllowPackages>
+  </PropertyGroup>
+  <Import Project="../Directory.Build.props" />
+</Project>

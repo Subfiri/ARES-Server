@@ -231,16 +231,17 @@ public sealed class ArcAnimator(ArcAnimationSet set)
         }
     }
 
+    // One that restarts counts its first time and each time it plays again in the same mode.
     private void Play(int index, ArcAnimationPlayMode mode, bool restart, double started = ArcAnimation.NotTimed)
     {
         ArcAnimation played = _animations[index];
-        if (played.PlayMode != mode)
+        if (restart && (played.PlayMode == mode || played.PlayMode == ArcAnimationPlayMode.Stopped))
+        {
+            _animations[index] = new ArcAnimation(mode, unchecked((byte)(played.RestartCounter + 1)), started);
+        }
+        else if (played.PlayMode != mode)
         {
             _animations[index] = played with { PlayMode = mode, StartTime = started };
-        }
-        else if (restart)
-        {
-            _animations[index] = played with { StartTime = started, RestartCounter = unchecked((byte)(played.RestartCounter + 1)) };
         }
     }
 }

@@ -168,7 +168,7 @@ public sealed class ScrappyTests : IDisposable
         OfferChanges changes = Assert.IsType<InventoryOperationsResponse>(Buy(store, food.OfferId, 2).Body).Changeset.Offers;
 
         Assert.Equal([(food.OfferId, 0L), (food.OfferId, 0L)], changes.TransactionsCreated.Select(transaction => (transaction.OfferId, transaction.Amount)));
-        Assert.Equal(2, changes.TransactionsCreated.Select(transaction => transaction.TransactionId).Distinct().Count());
+        Assert.Equal(2, changes.TransactionsCreated.Select(transaction => transaction.Id).Distinct().Count());
         Assert.Empty(changes.TransactionsUpdated);
     }
 

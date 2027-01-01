@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using System.Text.Json.Nodes;
 using Ares.Common;
 using Ares.Common.CommandLine;
@@ -42,7 +43,7 @@ catch (HelpRequestedException)
 }
 catch (VersionRequestedException)
 {
-    Console.WriteLine($"ARES-Host {AresVersion.Current} (Steam build {GameBuild.SteamBuildId})");
+    Console.WriteLine($"ARES-Host {AresVersion.Current} (commit {AresVersion.Commit}, Steam build {GameBuild.SteamBuildId})");
     return 0;
 }
 catch (CommandLineException error)
@@ -75,18 +76,19 @@ try
 }
 catch (CommandLineException error)
 {
-    Console.Error.WriteLine($"ARES-Host: error: {error.Message}");
-    return 2;
+    return Refuse(console, $"error: {error.Message}");
 }
 catch (Exception error) when (error is AresContentException or PluginException or PersistenceException)
 {
-    Console.Error.WriteLine($"ARES-Host: cannot start: {error.Message}");
-    return 2;
+    return Refuse(console, $"cannot start: {error.Message}");
 }
 catch (Exception error) when (error is InvalidDataException or System.Text.Json.JsonException)
 {
-    Console.Error.WriteLine($"ARES-Host: cannot load player data: {error.Message}. Check MongoDB and the player document structure.");
-    return 2;
+    return Refuse(console, $"cannot load player data: {error.Message}. Check MongoDB and the player document structure.");
+}
+catch (SocketException error)
+{
+    return Refuse(console, $"cannot open UDP port {configuration.Settings.VoicePort} for voice chat: {error.Message}");
 }
 
 await using WebApplication app = application;
@@ -103,23 +105,30 @@ try
 }
 catch (PluginException error)
 {
-    Console.Error.WriteLine($"ARES-Host: cannot start: {error.Message}");
-    return 2;
+    return Refuse(console, $"cannot start: {error.Message}");
 }
 
-await app.StartAsync().ConfigureAwait(false);
 await using WebApplication? adminApi = configuration is { AdminPort: > 0, Raids: { } launch }
     ? HostAdminApi.Build(new HostAdminApi(console, app.Lifetime.StopApplication, log), launch.OperatorToken, configuration.AdminPort)
     : null;
-if (adminApi is not null)
+try
 {
-    await adminApi.StartAsync().ConfigureAwait(false);
+    await app.StartAsync().ConfigureAwait(false);
+    if (adminApi is not null)
+    {
+        await adminApi.StartAsync().ConfigureAwait(false);
+    }
+}
+catch (Exception error) when (error is IOException or SocketException)
+{
+    return Refuse(console, $"cannot open its port: {error.Message}");
 }
 
 log.Write(new JsonObject
 {
     ["service"] = "ARES-Host",
     ["version"] = AresVersion.Current,
+    ["commit"] = AresVersion.Commit,
     ["configuration_file"] = configuration.ConfigurationFile,
     ["listening"] = $"{configuration.Bind}:{configuration.Port}",
     ["admin_api"] = adminApi is null ? null : $"127.0.0.1:{configuration.AdminPort}",
@@ -127,6 +136,9 @@ log.Write(new JsonObject
     ["network_clients"] = configuration.AllowNetworkClients,
     ["matchmaking"] = configuration.Raids is not null,
     ["raid_capacity"] = configuration.Settings.RaidCapacity,
+    ["onboarding"] = configuration.Settings.Onboarding,
+    ["onboarding_raids"] = configuration.Settings.OnboardingRaids,
+    ["onboarding_raid_port"] = configuration.Raids?.GamePort + configuration.Settings.RaidCapacity,
     ["raid_players"] = configuration.Raids?.Players,
     ["mongodb_database"] = configuration.Settings.MongoDbDatabase,
     ["content"] = configuration.Content.Directory,
@@ -153,3 +165,11 @@ finally
     await consoleTask.ConfigureAwait(false);
 }
 return 0;
+
+// Closes the console first: in a terminal it has a screen of its own, and the message would vanish with it.
+static int Refuse(HostConsole console, string message)
+{
+    console.Dispose();
+    Console.Error.WriteLine($"ARES-Host: {message}");
+    return 2;
+}

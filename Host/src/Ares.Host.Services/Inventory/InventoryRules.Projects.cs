@@ -17,7 +17,7 @@ internal sealed partial class InventoryRules
     /// <summary>
     /// Gives items away for a goal of the step the player is at, never more than it still needs, and gives the goal's reward once it is
     /// reached. Whoever gives for the next step has finished the one before. Returns null with the reason when the goal is not open, the
-    /// items are not the ones it takes or not the player's, or the reward has no room.
+    /// items are not the ones it takes or not the player's, or the wallet has no room for the reward.
     /// </summary>
     internal PlayerInventory? GiveToProject(PlayerInventory inventory, ProjectDefinition project, ProjectRequest request, string etag, long updatedAt, out string rejection)
     {
@@ -57,13 +57,13 @@ internal sealed partial class InventoryRules
             inventory = paid with { Projects = paid.Projects!.With(state) };
         }
 
-        rejection = "stash_full";
-        return IsReached(state, wanted) ? GiveQuestReward(inventory, wanted.RewardPackage, etag, updatedAt) : inventory;
+        rejection = "wallet_full";
+        return IsReached(state, wanted) ? GiveQuestReward(inventory, wanted.RewardPackage, etag, updatedAt, overflow: true) : inventory;
     }
 
     /// <summary>
     /// Finishes the step the player is at: gives its reward and accepts the quests of the next one. The last step gives the project's reward
-    /// too. Returns null with the reason when a goal is not reached or a reward has no room.
+    /// too. Returns null with the reason when a goal is not reached or the wallet has no room for a reward.
     /// </summary>
     internal PlayerInventory? FinishProjectStep(PlayerInventory inventory, ProjectDefinition project, string etag, long updatedAt, out string rejection)
     {
@@ -73,15 +73,15 @@ internal sealed partial class InventoryRules
             return null;
         }
 
-        rejection = "stash_full";
+        rejection = "wallet_full";
         PlayerProjectState next = state with { Steps = [.. state.Steps, step.Id] };
         bool last = ProjectBook.Step(project, next) is null;
-        return GiveQuestReward(inventory, step.RewardPackage, etag, updatedAt) is not { } given
-            || GiveQuestReward(given, last ? project.Description.Rewards : null, etag, updatedAt) is not { } rewarded ? null
+        return GiveQuestReward(inventory, step.RewardPackage, etag, updatedAt, overflow: true) is not { } given
+            || GiveQuestReward(given, last ? project.Description.Rewards : null, etag, updatedAt, overflow: true) is not { } rewarded ? null
             : MoveProjectOn(rewarded with { Projects = rewarded.Projects!.With(next with { Completed = last }) }, project, etag, updatedAt);
     }
 
-    /// <summary>Finishes a project whatever is left of it: gives every reward the player did not get yet, and takes no items. Returns null when one has no room.</summary>
+    /// <summary>Finishes a project whatever is left of it: gives every reward the player did not get yet, and takes no items. Returns null when the wallet has no room for one.</summary>
     internal PlayerInventory? FinishProject(PlayerInventory inventory, ProjectDefinition project, string etag, long updatedAt)
     {
         PlayerInventory current = StartProject(inventory, project, etag, updatedAt);
@@ -89,7 +89,7 @@ internal sealed partial class InventoryRules
         {
             foreach (ProjectGoal goal in ProjectBook.Step(project, state)!.Goals.Where(goal => !IsReached(state, goal)))
             {
-                if (GiveQuestReward(current, goal.RewardPackage, etag, updatedAt) is not { } given)
+                if (GiveQuestReward(current, goal.RewardPackage, etag, updatedAt, overflow: true) is not { } given)
                 {
                     return null;
                 }
@@ -128,7 +128,7 @@ internal sealed partial class InventoryRules
     }
 
     // Accepts the quests of the step the player is at, completes those that are done, and moves the goals on that ask for them. A quest or
-    // goal whose reward has no room stays as it is until the next time.
+    // goal whose reward has no room in the wallet stays as it is until the next time.
     private PlayerInventory MoveProjectOn(PlayerInventory inventory, ProjectDefinition project, string etag, long updatedAt)
     {
         PlayerProjectState state = inventory.Projects!.Of(project.Id)!;
@@ -141,13 +141,13 @@ internal sealed partial class InventoryRules
 
             inventory = goal.TargetIds.Aggregate(inventory, (current, quest) => CompleteProjectQuest(current, (int)quest, etag, updatedAt));
             long done = Math.Min(goal.Amount, inventory.Projects!.Quests.Count(quest => quest.State == QuestStatuses.Completed && goal.TargetIds.Contains(quest.QuestId)));
-            if (done == state.Amount(goal.Id) || done == goal.Amount && GiveQuestReward(inventory, goal.RewardPackage, etag, updatedAt) is null)
+            if (done == state.Amount(goal.Id)
+                || (done == goal.Amount ? GiveQuestReward(inventory, goal.RewardPackage, etag, updatedAt, overflow: true) : inventory) is not { } rewarded)
             {
                 continue;
             }
 
             state = state.With(goal.Id, done);
-            PlayerInventory rewarded = done == goal.Amount ? GiveQuestReward(inventory, goal.RewardPackage, etag, updatedAt)! : inventory;
             inventory = rewarded with { Projects = rewarded.Projects!.With(state) };
         }
 
@@ -163,7 +163,7 @@ internal sealed partial class InventoryRules
         PlayerInventory current = saved is not null ? inventory : inventory with { Projects = projects with { Quests = [.. projects.Quests, accepted] } };
         PlayerQuestState shown = catalog.ProjectBook.WithPassed(accepted);
         if (accepted.State == QuestStatuses.Completed || !quest.Root.IsDone(goal => shown.Goals.FirstOrDefault(amount => amount.GoalId == goal)?.Amount ?? 0)
-            || GiveQuestReward(current, quest.Description.CompleteRewardPackage, etag, updatedAt) is not { } given)
+            || GiveQuestReward(current, quest.Description.CompleteRewardPackage, etag, updatedAt, overflow: true) is not { } given)
         {
             return current;
         }

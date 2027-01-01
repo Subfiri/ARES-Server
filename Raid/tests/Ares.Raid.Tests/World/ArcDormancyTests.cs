@@ -170,15 +170,17 @@ public sealed class ArcDormancyTests
     }
 
     [Theory]
-    [InlineData(nameof(Arcs.Queen))]
-    [InlineData(nameof(Arcs.Matriarch))]
-    public void A_giant_walks_on_beside_a_vanished_player_and_sinks_on_fewer_legs(string name)
+    [InlineData(nameof(Arcs.Queen), true)]
+    [InlineData(nameof(Arcs.Queen), false)]
+    [InlineData(nameof(Arcs.Matriarch), true)]
+    [InlineData(nameof(Arcs.Matriarch), false)]
+    public void A_giant_walks_on_wherever_the_players_are_and_sinks_on_fewer_legs(string name, bool near)
     {
         ArcClass type = Arcs.All.Single(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         Assert.SkipUnless(TestGameData.Raid.ArcBuilds[type].Walker is not null, "The game data was extracted before it had walkers");
         WorldArcs arcs = new ArcYard { Collision = Floor(), Dormancy = true, Players = () => [], PlayerLocations = () => [_player] }.Build();
         WorldArc giant = arcs.Spawn(type, s_arc with { Z = TestGameData.Raid.ArcBuilds[type].Profile.Movement!.GroundHeight!.Value }, default)!;
-        _player = s_arc with { X = 3000 };
+        _player = near ? s_arc with { X = 3000 } : s_far;
         double time = Until(arcs, 0, 60, () => Speed(arcs.Pose(giant)) > 100);
         double high = arcs.Pose(giant).Location.Z;
 
@@ -189,12 +191,9 @@ public sealed class ArcDormancyTests
 
         time = Run(arcs, time, 20);
         Assert.InRange(arcs.Pose(giant).Location.Z, 0, 0.93 * high);
-        time = Until(arcs, time, 60, () => Speed(arcs.Pose(giant)) > 50);
+        Until(arcs, time, 60, () => Speed(arcs.Pose(giant)) > 50);
         Assert.False(arcs.Sleeps(giant));
         Assert.Equal((ArcAiState.Idle, 0UL), (arcs.AiState(giant).Alertness, arcs.AiState(giant).Target));
-
-        _player = s_far;
-        Until(arcs, time, 60, () => arcs.Sleeps(giant));
     }
 
     [Theory]
@@ -218,7 +217,15 @@ public sealed class ArcDormancyTests
 
         _player = s_arc with { X = (metres * 100) + 20000 };
         Assert.False(arcs.Relevant(arc, _player));
-        Until(arcs, time, 60, () => arcs.Sleeps(arc));
+        if (build.Walker.Moves is null)
+        {
+            Until(arcs, time, 60, () => arcs.Sleeps(arc));
+            return;
+        }
+
+        // A giant never does.
+        Run(arcs, time, 60);
+        Assert.False(arcs.Sleeps(arc));
     }
 
     [Theory]
@@ -247,27 +254,38 @@ public sealed class ArcDormancyTests
     [InlineData(nameof(Arcs.Queen), true)]
     [InlineData(nameof(Arcs.Matriarch), false)]
     [InlineData(nameof(Arcs.Matriarch), true)]
-    public void A_giant_without_legs_lies_on_its_body_whether_it_slept_or_not(string name, bool slept)
+    public void A_giant_without_legs_lies_on_its_body_whoever_is_near(string name, bool alone)
     {
         ArcClass type = Arcs.All.Single(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         ArcBuild build = TestGameData.Raid.ArcBuilds[type];
         Assert.SkipUnless(build.Walker is not null, "The game data was extracted before it had walkers");
         double belly = ((ArcWalkingProfile)build.Profile.Movement!).Belly;
         WorldArcs arcs = Raid(collision: Floor());
-        _player = slept ? s_far : s_arc with { X = 50000 };
+        _player = alone ? s_far : s_arc with { X = 50000 };
         WorldArc giant = arcs.Spawn(type, s_arc with { Z = build.Profile.Movement!.GroundHeight!.Value }, default)!;
-        double time = slept ? Until(arcs, 0, 30, () => arcs.Sleeps(giant)) : Run(arcs, 0, 1);
+        double time = Run(arcs, 0, alone ? 30 : 1);
 
         foreach (int leg in type.Feet!.LowerLegs)
         {
             Assert.NotNull(arcs.Break(giant, leg.ToString(CultureInfo.InvariantCulture)));
         }
 
+        if (build.Walker.Gait is { } gait)
+        {
+            // What is left of them may still hold it up, until that is gone too.
+            time = Run(arcs, time, 10);
+            Assert.InRange(arcs.Pose(giant).Location.Z, belly - 5, build.Profile.Movement!.GroundHeight!.Value + 100);
+            foreach (int part in gait.Legs.Limbs.Select(static limb => limb.UpperPartId))
+            {
+                Assert.NotNull(arcs.Break(giant, part.ToString(CultureInfo.InvariantCulture)));
+            }
+        }
+
         time = Run(arcs, time, 10);
         Assert.InRange(arcs.Pose(giant).Location.Z, belly - 5, belly + 5);
         Assert.InRange(Speed(arcs.Pose(giant)), 0, 1);
 
-        // Awake again, it stays down.
+        // It stays down.
         _player = s_arc with { X = 50000 };
         Run(arcs, time, 10);
         Assert.False(arcs.Sleeps(giant));

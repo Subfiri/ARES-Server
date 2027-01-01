@@ -84,11 +84,12 @@ public sealed partial class RaidWorld
         HurtShipWeakPoint(weapon, impact);
     }
 
-    // Deals the damage of an explosion to the walls of ice, the barricades, and the Frigate's shields and weak points it reaches.
+    // Deals the damage of an explosion to the walls of ice, the barricades, the lures, and the Frigate's shields and weak points it reaches.
     private void BlastObjects(ArcExplosion explosion, Vector3D origin)
     {
         BlastWalls(explosion, origin);
         BlastBarricades(explosion, origin);
+        BlastLures(explosion, origin);
         BlastShields(explosion, origin);
         BlastShipWeakPoints(explosion, origin);
     }

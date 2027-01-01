@@ -48,7 +48,7 @@ public sealed class ItemContainerStateTests
     }
 
     [Theory]
-    [InlineData(0, 1.0)]
+    [InlineData(-1, 1.0)]
     [InlineData(1000, 1.0)]
     [InlineData(1, -0.1)]
     [InlineData(1, 1.1)]

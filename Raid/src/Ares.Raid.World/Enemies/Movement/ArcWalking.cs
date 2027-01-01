@@ -2,6 +2,8 @@ using Ares.Common.Game.Enemies;
 using Ares.Common.GameData;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Abilities;
+using Ares.Raid.World.Enemies.Gait;
+using Ares.Raid.World.Enemies.Movement.Trained;
 using Ares.Raid.World.Navigation;
 using Ares.Raid.World.Sight;
 using Ares.Structs.Core.Geometry;
@@ -12,9 +14,10 @@ using Ares.Structs.Game.Physics;
 namespace Ares.Raid.World.Enemies.Movement;
 
 /// <summary>
-/// One ARC that walks on its legs: where its body (<see cref="ArcStride"/>) goes by what it perceives. Idle it walks along
-/// its spawner's route, to and fro or round and round; without one it wanders about (<see cref="ArcWanderer"/>) or stands. Alert it turns to what it noticed, or
-/// goes there when that is near enough; in combat it goes after its target and faces it once it is near. A head that turns on
+/// One ARC that walks on its legs: where its body (<see cref="IArcRig"/>) goes by what it perceives. Idle it walks along
+/// its spawner's route, to and fro or round and round, or stands without one. Alert it turns to what it noticed, or
+/// goes there when that is near enough; in combat it goes after its target and faces it once it is near. A giant chooses all of
+/// that by its own rules instead (<see cref="ArcMoveChoice"/>). A head that turns on
 /// its body (<see cref="ArcHead"/>) looks at what it noticed all the while, and lets it walk on while it fires. A leg that breaks
 /// falls off and it limps on; dead, it falls down.
 /// </summary>
@@ -28,6 +31,12 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
 
     // It walks toward the place this far ahead on its way, in centimetres: near enough to keep to its way, and far enough not to cut to and fro.
     private const double LookAhead = 200;
+
+    // One moved by forces looks at least this many seconds ahead, as it takes longer to turn.
+    private const double AheadSeconds = 0.5;
+
+    // It slows down for how its way turns as far ahead as it goes in a second, but at most this far, in centimetres.
+    private const double BendAhead = 400;
 
     // The next stretch of its route is added when less than this is left of its way, and leads this far along the route (centimetres).
     private const double RouteAhead = 1000;
@@ -77,6 +86,11 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     // When it finds no way, it looks again after this many seconds.
     private const double RetrySeconds = 5;
 
+    // One that chooses by the game's own rules gives up on where it goes once it stayed this near to one place for this long, as
+    // seen from above (centimetres and seconds). The game has no such rule for a giant, but one would lean on a rock for over a minute.
+    private const double StuckDistance = 100;
+    private const double StuckSeconds = 7;
+
     private readonly ArcWalkingProfile _profile;
     private readonly CollisionWorld? _collision;
     private readonly IGroundPaths? _paths;
@@ -105,15 +119,17 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     private readonly IReadOnlyList<ArcWalkerPart> _carried;
     private readonly int _body;
 
-    // Where it wanders without a route, or null, and whether its way leads to such a place.
-    private readonly ArcWanderer? _wanderer;
-    private bool _wanders;
-
     // Where each part that sits on a leg is in the space of the part of the leg it sits on and how it is turned there, by its number.
     private readonly Dictionary<int, (Double3 Place, Quaternion Turn)> _legParts;
 
     // How it moves about near its target, or null where it only stops there.
     private readonly ArcManeuvers? _maneuvers;
+
+    // Where one that chooses by the game's own rules belongs, and how many of its lower legs are left.
+    private readonly Double3 _home;
+
+    private readonly ArcStuck _stuck = new(StuckDistance, StuckSeconds);
+    private int _lowerLegs;
 
     // What its head turns to, or null while that is nothing.
     private Vector3D? _noticed;
@@ -121,8 +137,14 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     // The parts that fell off it, by their number.
     private readonly Dictionary<int, ArcFallingLimb> _fallen = [];
 
+    // Whether its legs have no strength.
+    private bool _limp;
+
     // Whether its core came loose inside its head.
     private bool _coreLoose;
+
+    // Whether it staggers, without strength in its legs.
+    private bool _weak;
 
     /// <summary>A walking ARC at a place.</summary>
     /// <param name="profile">How it walks.</param>
@@ -133,36 +155,47 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     /// <param name="paths">Finds ways over the map's ground for its size, or null to go straight.</param>
     /// <param name="route">The route it walks when idle, or null.</param>
     /// <param name="seed">Seed of its choices.</param>
-    public ArcWalking(ArcWalkingProfile profile, ArcWalker walker, Vector3D location, double yaw, CollisionWorld? collision, IGroundPaths? paths, ArcHomePoints? route, int seed)
+    /// <param name="learned">The ways it learned to walk, with room for its networks to work in; null for one that walks by its profile.</param>
+    public ArcWalking(ArcWalkingProfile profile, ArcWalker walker, Vector3D location, double yaw, CollisionWorld? collision, IGroundPaths? paths, ArcHomePoints? route, int seed,
+        (ArcTrainedGaits Gaits, ArcWalkScratch Scratch)? learned = null)
     {
         (_profile, _collision, _paths, _route) = (profile, collision, paths, route is { Length: >= ShortestRoute } ? route : null);
         _stretch = Math.Min(RouteStretch, (_route?.Length ?? 0) / LeastStops);
         _direction = new Random(seed).Next(2) == 0 ? 1 : -1;
-        Stride = new ArcStride(profile, walker, collision, paths);
+        Stride = learned is { } trained
+            ? new ArcTrainedRig(profile, trained.Gaits, trained.Scratch, collision, paths, seed)
+            : RigOf(profile, walker, collision, paths);
         _carried = walker.Carried;
-        _head = profile.Head is { } head ? new ArcHead(head, walker, yaw * 180 / Math.PI) : null;
+        _head = profile.Head is { } head ? new ArcHead(head, walker, yaw * 180 / Math.PI, (Stride as ArcTrainedRig)?.Neck) : null;
         _maneuvers = profile.Maneuvers is { } maneuvers
             ? new ArcManeuvers(maneuvers, profile.StopDistance, new ArcStandingPlaces(new SightLines(collision, null), paths, new Random(seed)))
             : null;
         Double3 ground = Double3.From(location) - (ArcHoverMath.Up * profile.Height);
-        if (_route is not null && _paths?.Start(ground.ToVector3D(), _route.Points, RouteReach) is { } start)
+        if (walker.Moves is { } moves && Stride is IArcTreader treader)
+        {
+            Choice = new ArcMoveChoice(moves, new ArcTripPlaces(new SightLines(collision, null), paths, new Random(seed)), treader);
+            _home = ground = ArcHomeGround.Near(moves.Calm.Places.Reach, paths, ground);
+        }
+        else if (_route is not null && _paths?.Start(ground.ToVector3D(), _route.Points, RouteReach) is { } start)
         {
             // Where most of its route can be reached.
             ground = Double3.From(start);
-        }
-        else if (_route is null && profile.Wandering is { } wandering)
-        {
-            _wanderer = new ArcWanderer(wandering, paths, ground, seed);
-            ground = _wanderer.Home;
         }
 
         _body = walker.Bodies[0].PartId;
         _legParts = _carried.Where(part => part.BodyPartId != _body && part.BodyPartId != _head?.PartId).ToDictionary(part => part.PartId, OnLeg);
         Stride.Place(ground, yaw * 180 / Math.PI);
+        _lowerLegs = Stride.Legs.Count;
     }
+
+    /// <summary>Chooses what it does by the game's own rules; null for one that goes by its profile.</summary>
+    public ArcMoveChoice? Choice { get; }
 
     /// <summary>The lower parts of its legs in the order its feet are sent in (<see cref="ArcFeetSlots"/>), or null for an ARC whose legs are sent part by part.</summary>
     public IReadOnlyList<int>? LowerLegs { get; init; }
+
+    /// <summary>The raid clock when the server's world time began, in seconds.</summary>
+    public double WorldStart { get; init; }
 
     /// <summary>
     /// The core inside it that its wreck is searched at, or null for an ARC without one. One in a head comes loose in there
@@ -184,7 +217,17 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     public double ChaseSpeed => _profile.ChaseSpeed;
 
     /// <summary>Its body.</summary>
-    public ArcStride Stride { get; }
+    public IArcRig Stride { get; }
+
+    /// <summary>The body of a walking ARC: moved by forces where the game data says how it walks, and otherwise by its profile.</summary>
+    /// <param name="profile">How it walks.</param>
+    /// <param name="walker">Its bodies and joints.</param>
+    /// <param name="collision">The map's collision, or null.</param>
+    /// <param name="paths">The ground its size can walk on, or null when it may walk anywhere.</param>
+    /// <returns>The body.</returns>
+    /// <exception cref="GameDataException">The walk is not for its legs.</exception>
+    public static IArcRig RigOf(ArcWalkingProfile profile, ArcWalker walker, CollisionWorld? collision, IGroundPaths? paths) =>
+        walker.Gait is { } gait ? new ArcGaitBody(profile, walker, gait, collision, paths) : new ArcStride(profile, walker, collision, paths);
 
     /// <summary>How high its middle is above the ground it stands on, in centimetres.</summary>
     public double Height => _profile.Height;
@@ -265,6 +308,9 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     public override bool Lost => Stride.Lost;
 
     /// <inheritdoc/>
+    public override bool NeverSettles => Choice is not null && !Dead;
+
+    /// <inheritdoc/>
     public override bool Settled => Lie() && (Dead ? Stride.AtRest : Stride.Still && _head is not { Still: false });
 
     /// <inheritdoc/>
@@ -292,14 +338,15 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
                 continue;
             }
 
-            if (Stride.Airborne)
+            if (Stride is IArcJumper { Airborne: true } jumper)
             {
-                Stride.Fly(StepSeconds);
+                jumper.Fly(StepSeconds);
                 _ = Stand(null);
                 continue;
             }
 
-            Stride.Step(StepSeconds, Next(clock + StepSeconds, perception, holdsStill));
+            // A giant only sinks down while it staggers, one that learned to walk whenever it can do nothing.
+            Stride.Step(StepSeconds, Next(clock + StepSeconds, perception, holdsStill) with { Weak = _weak || (_limp && Stride is ArcTrainedRig), Rests = Settles });
             Look(perception);
         }
 
@@ -351,6 +398,7 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     /// <inheritdoc/>
     public override void Broke(Func<int, bool> attached, Func<int, bool> broken)
     {
+        Stride.Break(attached);
         for (int leg = 0; leg < Stride.Legs.Count; leg++)
         {
             (ArcLeg shape, ArcLegPose pose) = (Stride.Legs[leg], Stride.Poses[leg]);
@@ -365,13 +413,15 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
                 continue;
             }
 
-            Stride.Lose(leg);
             Drop(shape.LowerPartId, pose.Knee, pose.Foot, pose.Lower);
             if (!attached(shape.UpperPartId))
             {
                 Drop(shape.UpperPartId, pose.Hip, pose.Knee, pose.Upper);
             }
         }
+
+        Stride.Break(attached);
+        _lowerLegs = Stride.Legs.Count(leg => !_fallen.ContainsKey(leg.LowerPartId));
 
         bool dead = broken(_body);
         if (CorePartId is { } core && (dead || !attached(core)))
@@ -406,7 +456,14 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     public override void ShakeHead(double degrees, double seconds) => _head?.Shake(degrees, seconds);
 
     /// <inheritdoc/>
-    public override void Slump(bool hangs) => _head?.Slump(hangs);
+    public override void Slump(bool hangs)
+    {
+        _weak = hangs;
+        _head?.Slump(hangs);
+    }
+
+    /// <inheritdoc/>
+    public override void Limp(bool limp) => _limp = limp;
 
     /// <inheritdoc/>
     public override PendulumQuaternion Rotation(PendulumQuaternionField field) => Wire(Stride.Turn, field);
@@ -429,8 +486,8 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     }
 
     /// <inheritdoc/>
-    public override (ArcFeet Feet, ArcStepCycle Cycle)? Steps => LowerLegs is not null
-        ? (new ArcFeet([.. LowerLegs.Select(part => Foot(Enumerable.Range(0, Stride.Legs.Count).First(leg => Stride.Legs[leg].LowerPartId == part)))]), new ArcStepCycle(Stride.Cycle.Phase, Stride.Cycle.Seconds))
+    public override (ArcFeet Feet, ArcStepCycle Cycle)? Steps => LowerLegs is not null && Stride is IArcTreader treader
+        ? (new ArcFeet([.. LowerLegs.Select(part => Foot(treader, Enumerable.Range(0, Stride.Legs.Count).First(leg => Stride.Legs[leg].LowerPartId == part)))]), new ArcStepCycle(Stride.Cycle.Phase, Stride.Cycle.Seconds))
         : null;
 
     /// <inheritdoc/>
@@ -574,17 +631,21 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     }
 
     // What clients work out a leg from: its foot flat on the ground and pointing away from the hip, and the side the knee is on.
-    private ArcFoot Foot(int leg)
+    private ArcFoot Foot(IArcTreader treader, int leg)
     {
-        (ArcLeg shape, ArcLegPose pose, ArcFooting footing) = (Stride.Legs[leg], Stride.Poses[leg], Stride.Footing(leg));
-        Double3 way = pose.Foot - pose.Hip;
+        (ArcLegPose pose, ArcFooting footing, Double3 end) = (Stride.Poses[leg], Stride.Footing(leg), treader.EndAt(leg));
+        Double3 way = end - pose.Hip;
         Double3 line = ArcHoverMath.SafeNormal(way);
         Double3 knee = pose.Knee - pose.Hip;
         Double3 bend = pose.Hip + (way * 0.5) + (ArcHoverMath.SafeNormal(knee - (line * Double3.Dot(knee, line))) * ArcFeet.BendDistance);
-        return new ArcFoot(Wire(ArcHoverMath.FromZx(footing.Normal, way with { Z = 0 }), ArcFeet.RotationField), pose.Foot.ToVector3D(),
+        (double Ago, double Seconds)? forced = treader.OutOfTurn(leg);
+        return new ArcFoot(Wire(ArcHoverMath.FromZx(footing.Normal, way with { Z = 0 }), ArcFeet.RotationField), end.ToVector3D(),
             ArcHoverMath.RotateInverse(Stride.Turn, bend - Stride.Location).ToVector3D(), footing.Place.ToVector3D(), Stride.Stands(leg), footing.Surface)
         {
-            Destroyed = _fallen.ContainsKey(shape.LowerPartId),
+            Destroyed = treader.Sole(leg) is null,
+            Sole = treader.Sole(leg) ?? 0,
+            ForcedStart = forced is { } step ? (_clock ?? WorldStart) - WorldStart - step.Ago : ArcFoot.NoTime,
+            ForcedLength = forced is { } length ? (int)Math.Round(length.Seconds / ArcFoot.ForcedUnit) : 0,
         };
     }
 
@@ -642,7 +703,19 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
 
         if (holdsStill)
         {
+            if (_weak)
+            {
+                Choice?.Drop(clock);
+            }
+
+            Choice?.Watch();
+
             return Stand(target);
+        }
+
+        if (Choice is not null && !(Settles && perception.Alertness == ArcAiState.Idle))
+        {
+            return Choose(clock, perception, target ?? (perception.Stimulus is { } heard ? Double3.From(heard) : null), Choice);
         }
 
         if (_chases && target is not null && _maneuvers is not null)
@@ -661,6 +734,30 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
                 Double3? noticed = target ?? (perception.Stimulus is { } stimulus ? Double3.From(stimulus) : null);
                 return noticed is { } spot && (target is not null || perception.Investigate) ? Go(clock, spot, _profile.AlertSpeed, _profile.StopDistance) : Stand(noticed);
         }
+    }
+
+    // What it chose to do, turned to what it noticed all the while.
+    private ArcStrideOrder Choose(double clock, ArcPerception perception, Double3? noticed, ArcMoveChoice choice)
+    {
+        Double3? face = perception.Alertness == ArcAiState.Idle ? null : noticed;
+        Double3? before = choice.Goal;
+        bool stuck = _stuck.Update(clock, Stride.Location with { Z = 0 }, Wants);
+        ArcMoveState state = new(_lowerLegs, stuck || (_goal is not null && !Wants))
+        {
+            Stays = !Moves,
+            Seeker = new ArcPlaceSeeker(Stride.Ground, Stride.Start, ArcHoverMath.SafeNormal2D(Stride.Ahead), _home, noticed, perception.LastSeenVelocity is { } velocity ? Double3.From(velocity) : default),
+        };
+        if (!choice.Next(clock, perception, state) || choice is not { Goal: { } goal, Trip: { } trip })
+        {
+            return Stand(face);
+        }
+
+        if (goal != before)
+        {
+            LookAgain(clock);
+        }
+
+        return Go(clock, goal, trip.Speed, trip.Arrives) with { Face = face };
     }
 
     // Near its target it goes where it sees it from, and may draw back.
@@ -701,7 +798,7 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     private ArcStrideOrder Stand(Double3? face)
     {
         _way.Clear();
-        (_goal, _along, _wanders, Wants) = (null, null, false, false);
+        (_goal, _along, Wants) = (null, null, false);
         return ArcStrideOrder.Stand(face);
     }
 
@@ -715,7 +812,7 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
 
         if (clock >= _planAt && (_goal is not { } last || Level(place - last) > MovedDistance || !_way.Exists || Strayed() || Stride.Blocked))
         {
-            (_goal, _along, _wanders) = (place, null, false);
+            (_goal, _along) = (place, null);
             _way.Begin(Stride.Ground, Find(Stride.Start, place, ChaseReach));
             _astray = !_way.Exists && Stride.Astray;
             _planAt = clock + (_way.Exists ? _profile.ReplanSeconds : RetrySeconds);
@@ -741,7 +838,7 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     {
         if (_route is null)
         {
-            return _wanderer is null ? Stand(null) : Wander(clock, _wanderer);
+            return Stand(null);
         }
 
         bool blocked = Stride.Blocked && clock >= _planAt;
@@ -760,40 +857,6 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
         // Somewhere it cannot get to its route from, such as a roof it jumped onto, it is as stuck as in a hollow.
         Wants = true;
         return Follow(_profile.IdleSpeed, 0) ?? ArcStrideOrder.Stand();
-    }
-
-    // From one place around to the next, with a rest at each. Where something holds it up it looks for another.
-    private ArcStrideOrder Wander(double clock, ArcWanderer wanderer)
-    {
-        if (_wanders && !Strayed() && !(Stride.Blocked && clock >= _planAt) && Level(_way.End - Stride.Ground) > Arrived)
-        {
-            return Follow(_profile.IdleSpeed, 0) ?? Stand(null);
-        }
-
-        if (_wanders)
-        {
-            _ = Stand(null);
-            _planAt = Math.Max(_planAt, clock + _profile.Wandering!.RestSeconds);
-        }
-
-        if (clock < _planAt)
-        {
-            return Stand(null);
-        }
-
-        _way.Clear();
-        if (wanderer.Next(Stride.Start) is { Count: > 0 } corners)
-        {
-            _way.Begin(Stride.Ground, corners);
-            (_goal, _along, _wanders, Wants) = (null, null, true, true);
-            _planAt = clock + _profile.ReplanSeconds;
-            return Follow(_profile.IdleSpeed, 0) ?? Stand(null);
-        }
-
-        // Off its ground it is stuck; on it, there is only nowhere to go this time.
-        ArcStrideOrder stands = Stand(null);
-        (_planAt, Wants) = (clock + RetrySeconds, Stride.Astray);
-        return stands;
     }
 
     // Adds the next stretch of its route to its way. It leaves out what it cannot reach, such as a part of the route it is
@@ -880,10 +943,18 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
             return null;
         }
 
-        // Beside its way it still has to go at least the straight line.
-        (Double3 place, double left, _) = _way.Follow(Stride.Ground, LookAhead);
+        // Beside its way it still has to go at least the straight line. One moved by forces is told its speed and how the way
+        // turns, and slows down by itself: for the end of its way, although it is told to stop before that. One that learned to
+        // walk sees farther ahead, and slows down in a bend by itself too.
+        bool heavy = Stride is ArcGaitBody;
+        ArcTrainedRig? trained = Stride as ArcTrainedRig;
+        double pace = Level(Stride.Velocity);
+        (Double3 place, double left, _) = _way.Follow(Stride.Ground, heavy ? Math.Max(LookAhead, pace * AheadSeconds) : trained?.LookAhead(speed) ?? LookAhead);
         left = Math.Max(left, Level(_way.End - Stride.Ground));
-        return new ArcStrideOrder(place, _way.Pace(Stride.Ground, _profile.TurnRate, _profile.Acceleration, speed), left - stop, null);
+        return heavy
+            ? new ArcStrideOrder(place, speed, left, null) { Bend = _way.Bend(Stride.Ground, Math.Clamp(pace, LookAhead, BendAhead)) }
+            : new ArcStrideOrder(place, trained is null ? _way.Pace(Stride.Ground, _profile.TurnRate, _profile.Acceleration, speed) : speed, left - stop,
+                trained is { Sidesteps: true } && _noticed is { } noticed ? Double3.From(noticed) : null);
     }
 
     private bool Strayed() => _way.Exists && _way.Follow(Stride.Ground, 0).Off > OffDistance;

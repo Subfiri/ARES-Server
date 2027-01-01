@@ -1,4 +1,5 @@
 using Ares.Common.Game.Identity;
+using Ares.Common.GameData;
 using Ares.Raid.Transport;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Replication;
@@ -157,7 +158,7 @@ internal sealed class PlayerObserved : IPlayerFamily
             {
                 observed = ShowShield(player, sender, other, member.Vitals, pawnChannel, observed);
                 observed = ShowHits(player, sender, other, member.Hits, pawnChannel, observed);
-                observed = ShowEmote(raid, sender, other, member.Emote, pawnChannel, observed);
+                observed = ShowEmote(player, sender, other, member, pawnChannel, observed);
                 observed = ShowFieldWork(raid, sender, other, member.FieldWork, pawnChannel, observed);
                 observed = ShowHealingCloud(raid, sender, member.RevivalCloud, pawnChannel, observed);
                 observed = ShowGadgetAbility(raid, sender, other, member.Weapons.ActiveGadget?.GrantedAbility, pawnChannel, observed);
@@ -173,7 +174,7 @@ internal sealed class PlayerObserved : IPlayerFamily
                 ObservedStage.StateOpening or ObservedStage.Vanished => OpenObservedPawn(player, sender, other, member, pawnChannel, motion, now) with { Opening = ++_openings },
                 ObservedStage.PawnOpening => LinkObservedPawn(player, sender, other, stateChannel, observed),
                 ObservedStage.Linking => ShowObservedPawn(raid, sender, other, member, pawnChannel, observed, motion, look),
-                ObservedStage.Visible when look != observed.Look => SendLook(raid, sender, other, pawnChannel, observed, look),
+                ObservedStage.Visible when !PlayerAppearance.SameLook(look, observed.Look) => SendLook(raid, sender, other, pawnChannel, observed, look),
                 _ when motion.Tick > observed.SentTick && now - observed.SentAt >= ObservedFrameInterval =>
                     SendObservedFrame(player, sender, member, pawnChannel, observed, motion, now),
                 _ => observed,
@@ -362,14 +363,23 @@ internal sealed class PlayerObserved : IPlayerFamily
 
     // The observed player's emote once it changed: a new activation sends the emote component's update (animation and
     // dialogue data), and the emote ability's tag is added to the character's tag counts when an emote starts playing and
-    // removed when none plays any more. The character's channel delivers them in order with its other content.
-    private static ObservedPlayer ShowEmote(RaidWorld raid, ReliableSender sender, WorldPlayer other, PlayerEmote? emote, int channel, ObservedPlayer observed)
+    // removed when none plays any more. The character's channel delivers them in order with its other content. The
+    // animation sequences of the emotes in the player's list are named ahead, so that an emote rarely waits for its own.
+    private static ObservedPlayer ShowEmote(IPlayerChannelsContext player, ReliableSender sender, WorldPlayer other, RaidPlayer member, int channel, ObservedPlayer observed)
     {
-        if (emote is null || emote == observed.Emote)
+        IReadOnlyList<EmoteDefinition> emotes = member.Emotes;
+        if (!ReferenceEquals(emotes, observed.NamedEmotes) && player.NameEmotes(sender, emotes))
+        {
+            observed = observed with { NamedEmotes = emotes };
+        }
+
+        PlayerEmote? emote = member.Emote;
+        if (emote is null || emote == observed.Emote || !player.NameEmotes(sender, [emote.Emote]))
         {
             return observed;
         }
 
+        RaidWorld raid = player.Raid;
         List<StableSubobjectContent> blocks = [];
         if (emote.Activation != observed.Emote?.Activation)
         {
@@ -571,9 +581,10 @@ internal sealed class PlayerObserved : IPlayerFamily
     // What this client has of another player: how far its actors' delivery got, the reliable bunches it waits
     // for, the newest movement frame it confirmed (tick, state, aim pitch), when and which tick was last sent, the
     // unreliable frames whose delivery is not known yet, the look its character was last sent, the position in the
-    // player's hit log up to which it was shown their hits, the bunch naming their character's health component and the
-    // emote and the crafting it was last shown, the life state, the stamina and the hands it was shown, whether it was shown lying on
-    // the crouched capsule, which of the player's clients moves the character it has and the number of the character's opening.
+    // player's hit log up to which it was shown their hits, the bunch naming their character's health component, the
+    // emote and the crafting it was last shown, the emotes whose animation sequences it was named, the life state, the
+    // stamina and the hands it was shown, whether it was shown lying on the crouched capsule, which of the player's clients
+    // moves the character it has and the number of the character's opening.
     private readonly record struct ObservedPlayer(ObservedStage Stage, uint Tick = 0,
         IReadOnlyDictionary<int, PendulumSlot>? State = null, double SentAt = 0, ushort Pitch = 0, uint SentTick = 0)
     {
@@ -604,6 +615,8 @@ internal sealed class PlayerObserved : IPlayerFamily
         public ReliableKey? HealthNaming { get; init; }
 
         public PlayerEmote? Emote { get; init; }
+
+        public IReadOnlyList<EmoteDefinition>? NamedEmotes { get; init; }
 
         public FieldWorkState FieldWork { get; init; } = FieldWorkState.None;
 

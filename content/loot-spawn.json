@@ -6,8 +6,13 @@
     "Socket.LootContainer.Nature.Lemon": 0.25,
     "Socket.LootContainer.Nature.Olive": 0.25,
     "Loot.Container.CodePrinter": 1,
+    "Loot.Container.OnboardingBackpack": 1,
+    "Loot.Container.OnboardingDownedRaider": 1,
+    "Loot.Container.OnboardingMedicalBag": 1,
+    "Loot.Container.OnboardingTutorialContainer": 1,
     "Loot.Container.SnowPile": 1,
-    "Loot.Container.SnowPileBlizzard": 1
+    "Loot.Container.SnowPileBlizzard": 1,
+    "Loot.Container.TorchGinger": 1
   },
   "conditionChances": {
     "BirdCity": {

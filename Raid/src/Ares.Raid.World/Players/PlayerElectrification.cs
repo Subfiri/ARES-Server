@@ -26,8 +26,6 @@ public enum ElectrifiedPhase : byte
 /// </summary>
 public sealed class PlayerElectrification
 {
-    private static readonly double s_slowSeconds = Seconds(ElectrifiedEffects.Slow);
-    private static readonly double s_immunitySeconds = Seconds(ElectrifiedEffects.Immunity);
     private static readonly Shock s_none = new(ElectrifiedEffects.Stun, double.NegativeInfinity);
 
     private readonly PlayerVitals _vitals;
@@ -81,9 +79,9 @@ public sealed class PlayerElectrification
         double elapsed = now - shock.At;
         return elapsed switch
         {
-            _ when elapsed < Math.Min(shock.Lasts, s_slowSeconds) => ElectrifiedPhase.Stunned,
+            _ when elapsed < Math.Min(shock.Lasts, shock.Slows) => ElectrifiedPhase.Stunned,
             _ when elapsed < shock.Lasts => ElectrifiedPhase.StunnedOnly,
-            _ when elapsed < shock.Lasts + s_immunitySeconds => ElectrifiedPhase.Immune,
+            _ when elapsed < shock.Lasts + shock.Protects => ElectrifiedPhase.Immune,
             _ => ElectrifiedPhase.None,
         };
     }
@@ -122,6 +120,10 @@ public sealed class PlayerElectrification
     private sealed record Shock(GameplayEffectDefinition Stun, double At)
     {
         public double Lasts { get; } = Seconds(Stun);
+
+        public double Slows { get; } = Seconds(ElectrifiedEffects.SlowOf(Stun));
+
+        public double Protects { get; } = Seconds(ElectrifiedEffects.ImmunityOf(Stun));
 
         public double Ends => At + Lasts;
     }

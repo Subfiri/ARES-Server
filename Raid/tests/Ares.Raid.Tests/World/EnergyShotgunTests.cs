@@ -106,6 +106,17 @@ public sealed class EnergyShotgunTests
     }
 
     [Fact]
+    public void The_pellets_on_the_item_in_a_players_hands_do_not_hurt_them()
+    {
+        (ScriptedPlayer shooter, ScriptedPlayer victim) = Pair();
+        Fired(shooter, new PelletTarget(victim.Player.Pawn, PelletHits.ItemPart, 9, 0.03));
+
+        Assert.Single(shooter.Raid.BulletHits.Events);
+        Assert.Empty(victim.Member.Hits.Since(0));
+        Assert.True(victim.Member.Vitals.IsFullHealth);
+    }
+
+    [Fact]
     public void The_hits_of_a_shot_count_when_the_gun_leaves_the_hand_right_after_it()
     {
         (RaidInventory inventory, RaidWeapons weapons, ContainerItem gun) = Armed(Shotgun, Rounds);

@@ -139,7 +139,25 @@ public sealed class MultiProbeCatalog
             }
         }
 
-        if (interaction is < FirstGuid or >= EndGuid)
+        if (CapsuleOf(interaction, states) is not { } capsule || interaction == CapsuleGuid(capsule.Number))
+        {
+            return null;
+        }
+
+        int component = (int)((interaction - CapsuleGuid(capsule.Number)) / 2) - 1;
+        return component < s_podRoles.Length * MultiProbeClasses.Pods && interaction % 2 == 0
+            ? new MultiProbeTarget(s_podRoles[component / MultiProbeClasses.Pods], capsule.Number, component % MultiProbeClasses.Pods)
+            : null;
+    }
+
+    /// <summary>The capsule an id belongs to: its own or that of one of its components.</summary>
+    /// <param name="guid">The id.</param>
+    /// <param name="states">The raid's capsules.</param>
+    /// <returns>The capsule, or null when it is none of one that is there.</returns>
+    public static MultiProbeCapsule? CapsuleOf(ulong guid, MultiProbeStates states)
+    {
+        ArgumentNullException.ThrowIfNull(states);
+        if (guid is < FirstGuid or >= EndGuid)
         {
             return null;
         }
@@ -148,15 +166,10 @@ public sealed class MultiProbeCatalog
         {
             for (int place = 0; place < MultiProbeStates.CapsulesPerPoint; place++)
             {
-                if (states.Capsule(point, place) is not { } capsule || interaction <= CapsuleGuid(capsule.Number) || interaction - CapsuleGuid(capsule.Number) >= GuidStride)
+                if (states.Capsule(point, place) is { } capsule && guid >= CapsuleGuid(capsule.Number) && guid - CapsuleGuid(capsule.Number) < GuidStride)
                 {
-                    continue;
+                    return capsule;
                 }
-
-                int component = (int)((interaction - CapsuleGuid(capsule.Number)) / 2) - 1;
-                return component < s_podRoles.Length * MultiProbeClasses.Pods && interaction % 2 == 0
-                    ? new MultiProbeTarget(s_podRoles[component / MultiProbeClasses.Pods], capsule.Number, component % MultiProbeClasses.Pods)
-                    : null;
             }
         }
 

@@ -14,8 +14,8 @@ internal sealed partial class PlayerArcs
     // The calls on the ARC's components the client lacks, as reliable bunches, one per moment of fire with its calls in order.
     // A call that names a target waits until the client can resolve it; the service itself was named while the channel
     // opened. What follows a start waits for the client's next step: a start resets the weapon at the step after the one it
-    // came in, which would undo a wind-up that came along with it, and with it the laser. The attacks that ran when the
-    // channel opened go first. Shots go as bullet effects (ServiceShots) and are passed over here.
+    // came in, which would undo a wind-up that came along with it, and with it the laser. The attacks and the stun that ran
+    // when the channel opened go first. Shots go as bullet effects (ServiceShots) and are passed over here.
     private ArcLink SendFire(IPlayerChannelsContext player, ReliableSender sender, WorldArc arc, ArcLink link, double now)
     {
         if (now - link.StartSentAt < WeaponStepSeconds)

@@ -11,6 +11,37 @@
   </ItemGroup>
 
   <!--
+    Applications know the commit they were built from (AresVersion.Commit). Only they do, so that a new commit does not compile every
+    library again. Without Git, or without its folder as in downloaded sources, the build goes on and the commit is unknown.
+  -->
+  <Target Name="AresNameCommit" BeforeTargets="GetAssemblyAttributes"
+          Condition="'$(AresIsTest)' != 'true' and ('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe') and Exists('$(AresRepositoryRoot).git')">
+    <PropertyGroup>
+      <!-- A percent sign for the shell, which takes two for one on Windows. -->
+      <_AresPercent>%25</_AresPercent>
+      <_AresPercent Condition="'$(OS)' == 'Windows_NT'">%25%25</_AresPercent>
+    </PropertyGroup>
+    <Exec Command="git --no-optional-locks log -1 --abbrev=9 &quot;--format=$(_AresPercent)h of $(_AresPercent)cs&quot;" WorkingDirectory="$(AresRepositoryRoot)"
+          ConsoleToMSBuild="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_AresCommit" />
+      <Output TaskParameter="ExitCode" PropertyName="_AresGitExitCode" />
+    </Exec>
+    <ItemGroup Condition="'$(_AresGitExitCode)' == '0'">
+      <AssemblyMetadata Include="AresCommit" Value="$(_AresCommit)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Applications published with their own .NET also carry its license and notices. -->
+  <Target Name="AresAddDotNetLicenses" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_AresDotNetLicense Include="%(ResolvedRuntimePack.PackageDirectory)/LICENSE.*;%(ResolvedRuntimePack.PackageDirectory)/THIRD-PARTY-NOTICES.*"
+          FrameworkName="%(ResolvedRuntimePack.FrameworkName)" />
+      <ResolvedFileToPublish Include="@(_AresDotNetLicense)" CopyToPublishDirectory="PreserveNewest"
+          RelativePath="dotnet-licenses/%(_AresDotNetLicense.FrameworkName)/%(_AresDotNetLicense.Filename)%(_AresDotNetLicense.Extension)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
     Plugins whose DLL has one of these names can use what is internal in the servers and in Common (docs/plugins.md). Two
     names, because the halves of a plugin for both servers lie in the same folder.
   -->

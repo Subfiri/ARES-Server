@@ -70,7 +70,7 @@ public sealed class GraphStateFlags
         Tumbling = Lower(tags.StatusTumbling);
         Simulated |= DownedNodeTags | DownedKnockbackBlock | DeathNodeTags | DeathClipTags | Scrambling | Tumbling | MeleeAttacking
             | Lower(tags.AbilityBlockInputSprintFirearmBash, tags.AnimationPendulumStateDeathToDbno, tags.AnimationPendulumStateDbnoToBaseMove,
-                tags.AttributeMovementHeavy, tags.AttributeMovementSuperHeavy);
+                tags.AttributeMovementHeavy, tags.AttributeMovementSuperHeavy, tags.GameplayEffectAttachedTraversalZipline);
     }
 
     /// <summary>Tags the death node holds on every tick it runs after its first.</summary>

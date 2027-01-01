@@ -27,6 +27,8 @@ public sealed class PlayerChannelsCopyTests
         "_shieldEffects",
         "_animationKeys",
         "_emoteKeys",
+        "_sentEmotes",
+        "_clientEmotes",
         "_groundLines",
         "_placedLevelNames",
     ];

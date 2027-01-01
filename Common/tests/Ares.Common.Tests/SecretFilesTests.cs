@@ -79,12 +79,27 @@ public sealed class SecretFilesTests : IDisposable
     }
 
     [Fact]
+    public void ReadOrMakeOperatorToken_MakesAPrivateFileOnceAndKeepsAnExistingOne()
+    {
+        string path = Path.Combine(_directory, "operator-token");
+        string token = SecretFiles.ReadOrMakeOperatorToken(path);
+
+        Assert.True(token.Length >= OperatorToken.MinimumLength);
+        Assert.Equal(token, SecretFiles.ReadOrMakeOperatorToken(path));
+        Assert.NotEqual(token, SecretFiles.ReadOrMakeOperatorToken(Path.Combine(_directory, "another-token")));
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+        }
+    }
+
+    [Fact]
     public void ReadOperatorToken_RejectsTooShortOrNonAsciiToken()
     {
         string tooShort = WriteTempText("short.token", $"  {new string('x', OperatorToken.MinimumLength - 1)}\n");
         string nonAscii = WriteTempText("unicode.token", new string('é', OperatorToken.MinimumLength));
 
-        Assert.Throws<ArgumentException>(() => SecretFiles.ReadOperatorToken(tooShort));
+        Assert.Contains(tooShort, Assert.Throws<ArgumentException>(() => SecretFiles.ReadOperatorToken(tooShort)).Message, StringComparison.Ordinal);
         Assert.Throws<ArgumentException>(() => SecretFiles.ReadOperatorToken(nonAscii));
     }
 }

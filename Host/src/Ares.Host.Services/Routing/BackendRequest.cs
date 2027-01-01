@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using Ares.Host.Services.Inventory;
 using Ares.Host.Services.Players;
 using Ares.Structs.Backend;
 
@@ -9,8 +12,9 @@ public sealed class BackendRequest
 {
     /// <summary>Creates a request from its raw parts.</summary>
     public BackendRequest(string method, string path, string? authorization, byte[] body, IReadOnlyDictionary<string, string>? form,
-        string? clientAddress = null)
+        string? clientAddress = null, string? requestId = null)
     {
+        RequestId = requestId;
         Method = method;
         Path = path;
         Authorization = authorization;
@@ -42,6 +46,24 @@ public sealed class BackendRequest
 
     /// <summary>The remote client IP address, if known.</summary>
     public string? ClientAddress { get; }
+
+    // The id the game gave the request (RequestHeaders.RequestId), if any.
+    private string? RequestId { get; }
+
+    /// <summary>How the request is known again when the game sends it once more (<see cref="InventoryStore.Once"/>); null without a usable id.</summary>
+    public RequestKey? Key
+    {
+        get
+        {
+            if (!RequestKey.IsValidId(RequestId))
+            {
+                return null;
+            }
+
+            byte[] asked = [.. Encoding.UTF8.GetBytes($"{Method} {Path}\n"), .. Body.Span];
+            return new RequestKey(RequestId, Convert.ToHexStringLower(SHA256.HashData(asked)));
+        }
+    }
 
     /// <summary>The signed-in player, set by the dispatcher for routes that require identity, where it is never null.</summary>
     public PlayerServices? Player { get; set; }

@@ -120,6 +120,22 @@ public sealed class PartyTests : IAsyncLifetime
         Assert.Equal(1, memberView.GetProperty("party").GetProperty("party_members").GetArrayLength());
         Assert.Equal(TestDatabase.UserId, leave.GetProperty("leavingTenancyUserId").GetInt64());
         Assert.Equal(member.UserId, leave.GetProperty("partyLeaderTenancyUserId").GetInt64());
+        Assert.Contains($"\"left\":{TestDatabase.UserId},\"reason\":\"asked\"", _host.Log, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_log_tells_that_a_member_left_for_another_party()
+    {
+        (Account member, string memberBearer, string partyId) = await InvitedMember();
+        await _host.Post("/v1/shared/social/party/v2/join", new { party_id = partyId }, memberBearer);
+        (_, string otherBearer) = await _host.CreateAccount("other");
+        string otherParty = await CreateParty(otherBearer);
+        await _host.Post("/v1/shared/social/party/invite", new { target_tenancy_user_id = member.UserId }, otherBearer);
+
+        HttpResponseMessage joined = await _host.Post("/v1/shared/social/party/v2/join", new { party_id = otherParty }, memberBearer);
+
+        Assert.Equal(HttpStatusCode.OK, joined.StatusCode);
+        Assert.Contains($"\"local_party\":\"{partyId}\",\"left\":{member.UserId},\"reason\":\"joined_another\"", _host.Log, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -148,6 +164,7 @@ public sealed class PartyTests : IAsyncLifetime
         Assert.Equal((partyId, staying.UserId), (left.PartyId, left.Leader));
         Assert.Equal([staying.UserId], left.Members.Select(item => item.UserId));
         Assert.Equal(returning.UserId, leave.GetProperty("leavingTenancyUserId").GetInt64());
+        Assert.Contains($"\"left\":{returning.UserId},\"reason\":\"signed_in_again\"", _host.Log, StringComparison.Ordinal);
         Assert.Equal(joinedParty, invitations[^1].GetProperty("partyId").GetString());
         Assert.Equal(HttpStatusCode.OK, joined.StatusCode);
         Assert.Equal([inviter.UserId, invitee.UserId], _host.Players.Find(inviter.UserId)!.Party.Roster!.Members.Select(item => item.UserId));
@@ -170,6 +187,28 @@ public sealed class PartyTests : IAsyncLifetime
         Assert.NotEqual(partyId, current.GetProperty("party").GetProperty("party_id").GetString());
         Assert.Equal(TestDatabase.UserId, current.GetProperty("party").GetProperty("leader_tenancy_user_id").GetInt64());
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_game_that_keeps_running_while_Host_restarts_gets_the_next_invitation()
+    {
+        (Account member, string memberBearer, string partyId) = await InvitedMember();
+        await _host.Post("/v1/shared/social/party/v2/join", new { party_id = partyId }, memberBearer);
+        string cursor = (await Poll("0")).GetProperty("nextFromNotificationId").GetString()!;
+        await _host.RestartAsync();
+
+        string newParty = (await _host.GetJson("/v1/shared/social/party/get")).GetProperty("party").GetProperty("party_id").GetString()!;
+        _ = await _host.Connect(memberBearer, member.UserId);
+        HttpResponseMessage invited = await _host.Post("/v1/shared/social/party/invite", new { target_tenancy_user_id = member.UserId });
+        JsonElement polled = await Poll(cursor);
+
+        Assert.Equal(HttpStatusCode.OK, invited.StatusCode);
+        JsonElement invitation = Assert.Single(SocialHarness.Named(polled.GetRawText(), "socialPartyInvitationNotification"));
+        Assert.Equal(newParty, invitation.GetProperty("partyId").GetString());
+        return;
+
+        async Task<JsonElement> Poll(string from) =>
+            await HostHarness.Json(await _host.Post("/v1/shared/notifications", new { fromNotificationId = from }, memberBearer));
     }
 
     [Fact]

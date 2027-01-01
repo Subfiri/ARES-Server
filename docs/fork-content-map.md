@@ -2,15 +2,40 @@
 
 ![Subfiri/ARES-Server fork content map](fork-content-map.svg)
 
-_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (2,369 entries, **147 tiles updated/annotated** relative to upstream base). Status breakdown: `done`: 91, `almost`: 861, `working`: 356, `present`: 765, `missing`: 296._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
+_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (2,373 entries). Status breakdown: `done`: 133, `almost`: 969, `working`: 330, `present`: 858, `missing`: 83 (`Weapons & gear`: 39 `done` + 140 `almost`, 0 `working`/`present`/`missing`)._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
 
 This file is the fork-owned overlay tracking `Subfiri/ARES-Server` gameplay work, merged upstream PRs, active Wave #1–#4 / Wave #5 fork PRs and branches, merge-order stacks, verified `null`/absent game-data notes, paused cosmetic/UI extraction batches, and remaining upstream `Not implemented` gaps.
 
 It lives outside `docs/content-map/` so future upstream syncs never conflict with upstream's generated content-map files.
 
-- **Upstream sync base (`fork/main`):** `6c543ec4` (merged upstream `348ccdd5`)
-- **Snapshot date:** `2026-12-29`
+- **Upstream sync base (`fork/main`):** `7f90d427` (merged upstream `1aa3f659` + 216 PRs merged on GitHub incl. `#246`–`#248` + 7 fork PRs & 6 upstream unmerged PRs merged locally)
+- **Snapshot date:** `2027-01-01`
 - **Upstream map:** [`docs/content-map/README.md`](content-map/README.md)
+
+## Weapons & Gear Completion Sweep (`#246`–`#248`, 2027-01-01)
+
+- **`#246` (`24679557`)** — Replicated weapon mod visuals (`ContainedModVisualIndices`, handle 34) on dropped weapon pickups (`PickupTests` 13/13, `WeaponModHandoffTests` 10/10). Promotes `weapon-mods` core mechanic and all 38 weapon mods to `done`.
+- **`#247` (`71e186c5`)** — Applied Raider Tool swings and weapon bashes to the struck ARC hull part from `ArcHull.Meet` (with `StandingPart` broken-part redirection and `FramePartId` fallback for non-hull ARCs; all `*Melee*` tests passed). Promotes `melee` core mechanic and Raider Tool to `done`.
+- **`#248` (`7f90d427`)** — Added end-to-end `ScriptedPlayer` equip charge-up tests across Light (40 HP), Medium (70 HP), and Heavy (90 HP) shields (`PlayerHealingTests` 13/13, `ShieldTests` 27/27). Promotes all 3 shields to `almost` (waiting only on `durability`).
+- **Weapons & gear factual breakdown (179 items):** 39 `done` (38 Weapon mods + 1 Melee Raider Tool), 140 `almost` (115 Firearms, 6 Ammunition, 3 Shields, 16 Augments — own behaviour implemented & tested, waiting only on shared core mechanics), 0 `working`, 0 `present`, 0 `missing`.
+
+## Upstream Sync, Audit Bug Fixes & Unmerged PRs Merged (`#211`–`#233` + Upstream `#945`/`#947`–`#950`/`#956`, 2026-12-31)
+
+- **Fork main base:** `a7bf2c54` (upstream `1aa3f659` + **213 PRs merged on GitHub**, **7 fork PRs merged locally** [`#52`, `#221`, `#228`–`#232`], and **6 upstream unmerged PRs merged locally** [`#945`, `#947`–`#950`, `#956`]; **12 PRs open**: `#234`–`#245`)
+- **Merged on GitHub (`#211`–`#220`, `#222`–`#227`, `#233`):**
+  - `#211`–`#220`, `#222`–`#227` — hardening guards and synthetic test coverage across Common, Content, Host, and Raid.
+  - `#233` (`56717406`) — synced 75 upstream `origin/main` commits (`c565a688`: Outpost, Projects, Reward Passes, Amplified Research, Onboarding raid, Codex, Weapon Skins, Frigate weak points, healing others) + resolved 20 audited throwable, deployable, raid, and host bugs (`bfc2608b`, `06dd894a`).
+- **Merged locally from fork PRs (`#221`, `#228`–`#232`):**
+  - `#221` (`a6e338a3`), `#228` (`e5b4a61c`), `#229` (`09d18fae`), `#230` (`2786b74e`), `#231` (`c38043d0`), `#232` (`86f9dfba`) — cloud holes/smoke guards, ARC spawner tests, death/grappling/vault guards, beam/windup guards, content null guards, and voice ticket/RTP guards.
+- **Merged locally from upstream unmerged PRs (6 PRs) + alignment (`a7bf2c54`):**
+  - [`NobodyByName/ARES-Server#945`](https://github.com/NobodyByName/ARES-Server/pull/945) (`b72b7a50`) — Store: Raider Tokens, bundles, and Premium Pass.
+  - [`NobodyByName/ARES-Server#947`](https://github.com/NobodyByName/ARES-Server/pull/947) (`eb7cb217`, `59e0075b`) — Count items crafted at stations in player statistics & swap station/raid craft IDs.
+  - [`NobodyByName/ARES-Server#948`](https://github.com/NobodyByName/ARES-Server/pull/948) (`8b91accb`) — Raiders eat apricots, lemons, olives, and prickly pears.
+  - [`NobodyByName/ARES-Server#949`](https://github.com/NobodyByName/ARES-Server/pull/949) (`201d93f0`) — Trials: weeks, stars, ranks, and seasons.
+  - [`NobodyByName/ARES-Server#950`](https://github.com/NobodyByName/ARES-Server/pull/950) (`9152c3f1`) — Live events: Flickering Flames on and off, by hand or by date.
+  - [`NobodyByName/ARES-Server#956`](https://github.com/NobodyByName/ARES-Server/pull/956) (`3ea89754`) — Raiders use Agave Juice and Fruit Mix.
+- **Open standalone upstream issue-fix PRs on `Subfiri/ARES-Server` (12 PRs):**
+  - `#234` (`#920` project completion), `#235` (`#927` ARC grenade detonation alerts), `#236` (`#796` bird flocks scared by drops/debris), `#237` (`#925` emote rate-limiting), `#238` (`#923` selfie emote replication), `#239` (`#931` extraction/MultiProbe ping targets), `#240` (`#910` onboarding loose item sockets), `#241` (`#858` ARC Probe/extractor touchdown damage & knockback), `#242` (`#921` refuse forbidden free loadouts), `#243` (`#937` ControlFailure on graceful stop), `#244` (`#924` prune dropped/consumed held items), `#245` (`#912` preset `AccountCreatedSeen`).
 
 ## Hardening & Synthetic Tests Sweep Merged (`#139`, `#143`–`#210`, 2026-12-30)
 

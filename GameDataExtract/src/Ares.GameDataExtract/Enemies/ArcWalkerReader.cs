@@ -27,6 +27,7 @@ internal sealed class ArcWalkerReader
     private const string JointClass = "/Script/Engine.PhysicsConstraintTemplate";
     private const string FootTag = "ML.Observed.Foot";
     private const string SearchedTag = "Part.Decorator.Group.Scavenge";
+    private const string OtherMirrorTag = "ML.MirrorX";
 
     // Engine values: a body that physics does not move, and the ways a joint's axis can move.
     private const byte Kinematic = 1;
@@ -36,6 +37,14 @@ internal sealed class ArcWalkerReader
     private const double DefaultLimit = 45;
     private const double FreeLimit = 180;
 
+    // Engine values of a joint's drives: the way that turns it as a whole, and how hard one pulls and brakes that stores neither.
+    private const byte WholeDrive = 0;
+    private const double DefaultStiffness = 50;
+    private const double DefaultDamping = 1;
+
+    // What a body weighs whose own weight is not stored, in kilograms.
+    private const double DefaultMass = 100;
+
     // How many joints the lower part of a leg hangs from. The next one is the ankle.
     private const int LowerLegJoints = 2;
 
@@ -43,11 +52,20 @@ internal sealed class ArcWalkerReader
     private static readonly Vector3D s_primary = new(1, 0, 0);
     private static readonly Vector3D s_secondary = new(0, 1, 0);
 
+    // The tags of a mirrored joint, which only go together.
+    private static readonly string[] s_mirrorTags = ["ML.MirrorY", "ML.MirrorZ"];
+
+    // The members of a body's shapes that are no balls.
+    private static readonly string[] s_otherShapes = ["BoxElems", "SphylElems", "ConvexElems"];
+
     private readonly ItemSources _sources;
     private readonly ArcBlueprints _blueprints;
     private readonly ArcTrampleReader _trample;
     private readonly ArcBodyHitReader _bodyHits;
     private readonly ArcDebrisReader _debris;
+    private readonly ArcGaitReader _gaits;
+    private readonly ArcMoveReader _moves;
+    private readonly ArcCapabilityReader _capabilities;
 
     /// <summary>A reader over <paramref name="sources"/>.</summary>
     public ArcWalkerReader(ItemSources sources)
@@ -57,6 +75,9 @@ internal sealed class ArcWalkerReader
         _trample = new ArcTrampleReader(sources);
         _bodyHits = new ArcBodyHitReader(sources);
         _debris = new ArcDebrisReader(sources);
+        _gaits = new ArcGaitReader(sources);
+        _moves = new ArcMoveReader(sources);
+        _capabilities = new ArcCapabilityReader(sources);
     }
 
     /// <summary>The walkers among <paramref name="arcs"/>, ordered by class path (ordinal), with parts from the damage models <paramref name="models"/> (by class path).</summary>
@@ -76,8 +97,9 @@ internal sealed class ArcWalkerReader
         ExportRef styleClass = _blueprints.StyleClass(classExport);
         (ExportRef tagConfig, ExportRef mesh) = _blueprints.StyleAssets(styleClass) ?? throw new InvalidDataException($"{arc} walks but has no skeletal mesh");
         IReadOnlyList<SkeletonBone> skeleton = ReferenceSkeletonReader.Read(mesh.Package, mesh.Export);
-        ILookup<string, string> tags = StyleTagConfigReader.Read(tagConfig.Package, tagConfig.Export).PartTags.SelectMany(part => part.Value, (part, tag) => (part.Key, tag))
-            .ToLookup(entry => entry.Key, entry => entry.tag, StringComparer.Ordinal);
+        StyleTagConfig config = StyleTagConfigReader.Read(tagConfig.Package, tagConfig.Export);
+        ILookup<string, string> tags = Tags(config.PartTags);
+        ILookup<string, string> jointTags = Tags(config.JointTags);
         CookedPackage asset = PhysicsAsset(mesh);
         PropertyBag[] setups = [.. Exports(asset, BodyClass).Select(export => PropertyReader.ReadPrefix(asset, CookedPackage.StartOf(export), PhysicsAssetStructs.SkeletalBodySetup, out _))];
         HashSet<string> simulated = [.. setups.Where(body => controlled || body.Get<byte>("PhysicsType", 0) != Kinematic).Select(body => body.Get<string>("BoneName"))];
@@ -103,10 +125,16 @@ internal sealed class ArcWalkerReader
         List<ArcWalkerBody> bodies = [];
         for (int bone = 0; bone < skeleton.Count; bone++)
         {
-            if (simulated.Contains(skeleton[bone].Name))
+            string name = skeleton[bone].Name;
+            if (!simulated.Contains(name))
             {
-                bodies.Add(Body(asset, skeleton, feet, bone, joints.GetValueOrDefault(skeleton[bone].Name), simulated));
+                continue;
             }
+
+            PropertyBag? setup = Array.Find(setups, body => body.Get<string>("BoneName") == name);
+            PropertyBag? hold = joints.GetValueOrDefault(name);
+            ArcWalkerBody body = Body(asset, skeleton, feet, bone, hold, simulated) with { Mass = Mass(setup), BallRadius = BallRadius(setup) };
+            bodies.Add(hold is null ? body : body with { Joint = body.Joint! with { Mirrored = Mirrored([.. jointTags[hold.Get<string>("JointName")]]) } });
         }
 
         if (bodies.Count != simulated.Count || bodies.Count(body => body.Joint is null) != 1)
@@ -114,6 +142,7 @@ internal sealed class ArcWalkerReader
             throw new InvalidDataException($"{asset.Name}: the bodies do not hang together");
         }
 
+        ArcGait? gait = _gaits.Read(classExport);
         ArcDebris debris = _debris.Read(styleClass);
         HashSet<string> large = [.. setups.Select(body => (Bone: body.Get<string>("BoneName"), Shapes: ArcBodyHitReader.Shapes(body, every: true)))
             .Where(body => debris.IsMoved([.. tags[body.Bone]], body.Shapes)).Select(body => body.Bone)];
@@ -132,8 +161,31 @@ internal sealed class ArcWalkerReader
             Trample = _trample.Read(classExport),
             BodyHit = _bodyHits.Read(classExport, model, [.. setups.SelectMany(body => Shapes(skeleton, simulated, body))]),
             Shapes = [.. setups.SelectMany(body => Shapes(skeleton, simulated, body, traced: true))],
+            Gait = gait,
+            Moves = gait is null ? null : _moves.Read(classExport, gait.Speeds, _capabilities.Read(model)),
         };
     }
+
+    private static ILookup<string, string> Tags(IReadOnlyList<KeyValuePair<string, IReadOnlyList<string>>> named) =>
+        named.SelectMany(entry => entry.Value, (entry, tag) => (entry.Key, tag)).ToLookup(entry => entry.Key, entry => entry.tag, StringComparer.Ordinal);
+
+    // Whether the tags of a joint turn what a network wants of it the other way round: about its first and its third axis, or not at all.
+    private static bool Mirrored(string[] tags)
+    {
+        int count = s_mirrorTags.Count(tags.Contains);
+        return !tags.Contains(OtherMirrorTag) && (count == 0 || count == s_mirrorTags.Length)
+            ? count > 0
+            : throw new InvalidDataException($"A joint is mirrored in an unknown way: {string.Join(", ", tags)}");
+    }
+
+    // What a physics body weighs, or null for one whose weight comes from its shapes.
+    private static double? Mass(PropertyBag? setup) =>
+        setup?.Get<PropertyBag?>("DefaultInstance", null) is { } instance && instance.Get("bOverrideMass", false) ? ArcDamageModelReader.Number(instance, "MassInKgOverride", DefaultMass) : null;
+
+    // The radius of a body that is a single ball which nothing touches, or null for any other.
+    private static double? BallRadius(PropertyBag? setup) =>
+        setup?.Get<PropertyBag?>("AggGeom", null) is { } all && !s_otherShapes.Any(all.Contains) && all.Get<object[]>("SphereElems", []) is [PropertyBag ball] && !ArcBodyHitReader.Shapes(setup).Any()
+            ? ArcDamageModelReader.Number(ball, "Radius", 1) : null;
 
     // How many joints a bone hangs from, one below the other.
     private static int Joints(Dictionary<string, PropertyBag> joints, string bone)
@@ -200,7 +252,11 @@ internal sealed class ArcWalkerReader
         PropertyBag? cone = profile?.Get<PropertyBag?>("ConeLimit", null);
         PropertyBag? twist = profile?.Get<PropertyBag?>("TwistLimit", null);
 
-        return new ArcWalkerJoint(parent, Frame(1), Frame(2), Limit(cone, "Swing1"), Limit(cone, "Swing2"), Limit(twist, "Twist"));
+        double round = Limit(twist, "Twist");
+        return new ArcWalkerJoint(parent, Frame(1), Frame(2), Limit(cone, "Swing1"), Limit(cone, "Swing2"), round)
+        {
+            Spring = round < FreeLimit ? null : Spring(profile?.Get<PropertyBag?>("AngularDrive", null)),
+        };
 
         // A joint that stores no limits moves freely.
         double Limit(PropertyBag? limits, string axis)
@@ -216,6 +272,19 @@ internal sealed class ArcWalkerReader
         }
 
         ArcJointFrame Frame(int end) => new(joint.Get($"Pos{end}", default(Vector3D)), joint.Get($"PriAxis{end}", s_primary), joint.Get($"SecAxis{end}", s_secondary));
+    }
+
+    // The drive a joint is turned by: the one for the whole turn, or the one of its twist where it has one for each way.
+    private static ArcJointSpring? Spring(PropertyBag? drives)
+    {
+        PropertyBag? drive = drives?.Get<PropertyBag?>(drives.Get("AngularDriveMode", WholeDrive) == WholeDrive ? "SlerpDrive" : "TwistDrive", null);
+        if (drive is null || !drive.Get("bEnablePositionDrive", false))
+        {
+            return null;
+        }
+
+        double most = ArcDamageModelReader.Number(drive, "MaxForce", 0);
+        return new ArcJointSpring(ArcDamageModelReader.Number(drive, "Stiffness", DefaultStiffness), ArcDamageModelReader.Number(drive, "Damping", DefaultDamping), most > 0 ? most : null);
     }
 
     // The nearest moving body above a bone, or null for the first one.

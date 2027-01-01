@@ -14,10 +14,15 @@ public sealed class StoreTexts
 
     private readonly Dictionary<string, IReadOnlyDictionary<long, string>> _languages;
 
-    internal StoreTexts(IReadOnlyDictionary<string, IReadOnlyDictionary<long, string>> languages, StoreContent store, Func<string, AresContentException> invalid)
+    internal StoreTexts(IReadOnlyDictionary<string, IReadOnlyDictionary<long, string>?> languages, StoreContent store, Func<string, AresContentException> invalid)
     {
         _languages = new Dictionary<string, IReadOnlyDictionary<long, string>>(StringComparer.OrdinalIgnoreCase);
-        if (languages.Keys.FirstOrDefault(language => !_languages.TryAdd(language, languages[language])) is { } repeated)
+        if (languages.FirstOrDefault(language => language.Value is null).Key is { } empty)
+        {
+            throw invalid($"has no titles for the language {empty}");
+        }
+
+        if (languages.Keys.FirstOrDefault(language => !_languages.TryAdd(language, languages[language]!)) is { } repeated)
         {
             throw invalid($"has the language {repeated} twice");
         }

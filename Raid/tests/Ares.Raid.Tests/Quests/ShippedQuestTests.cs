@@ -21,7 +21,7 @@ public sealed class ShippedQuestTests
         246833053, // The Trifecta: destroy a Firefly's fuel tank
         287050823, // What Goes Around: destroy an ARC with a Fireball Burner
         302356188, // High-Voltage Exposure: destroy ARC Turbines
-        354062823, // Compact Combustion Charges: deal damage with Blaze Grenades
+        302501732, // To The Skies: scan a crashed ARC Probe
         429335775, // Disrupting the Frigate: loot its cargo
         514323988, // Beam Resonance Tech: damage Vaporizers
         514589778, // Boarding the Frigate: damage a Hydra
@@ -31,7 +31,6 @@ public sealed class ShippedQuestTests
         706797699, // Disrupting the Frigate: destroy its Power Cores
         726475207, // Boarding the Frigate: damage a Vaporizer
         734565768, // Disrupting the Frigate: destroy Hydras
-        826225862, // Sparks Fly: destroy an ARC with a sticky grenade
         864787274, // Disrupting the Frigate: open its cargo
         912001812, // A Better Use: loot a Supply Drop
         991756828, // A Better Use: call a Supply Drop
@@ -42,17 +41,13 @@ public sealed class ShippedQuestTests
     [
         119910510, // Loot ARC enemies
         141256458, // Damage ARC Turbines
-        146257697, // Damage ARC using a Blaze Grenade
         162092216, // Search Raider Caches
-        245961485, // Damage flying ARC using Fireworks
         280984905, // Loot ARC enemies
         316800189, // Damage ARC using Wolfpack
         319235079, // Search Raider Caches
         334497027, // Disarm mines during Locked Gate
         350916637, // Loot ARC enemies
-        378899813, // Damage ARC using a Blaze Grenade
         417947867, // Search Raider Caches
-        427273022, // Damage ARC enemies using the Deadline
         466323163, // Damage ARC using a single Trailblazer
         489945682, // Deal damage using a Bully Fragmenter
         496462694, // Damage Vaporizers
@@ -61,10 +56,8 @@ public sealed class ShippedQuestTests
         524287842, // Search Supply Drops
         550430102, // Damage Vaporizers
         572760761, // Destroy multiple ARC enemies with a Wolfpack
-        603373793, // Deal as much damage as possible using a Blaze Grenade
         637091121, // Damage ARC enemies using Pop Triggers
         648405770, // Search Supply Drops
-        648445136, // Damage ARC using a single Deadline
         667934268, // Damage ARC enemies using Fireball Burners
         669586301, // Search Supply Drops
         684422020, // Deal Damage using Skulker Targeter
@@ -75,11 +68,9 @@ public sealed class ShippedQuestTests
         782488689, // Search destroyed ARC
         850262204, // Deal damage using single Bully Fragmenter
         865965529, // Search Raider Caches
-        886543531, // Damage Flying ARC using Snap Blast
         891222774, // Search Supply Drops
         904929439, // Search frozen Raider Caches
         920653186, // Damage ARC Turbines
-        996505250, // Damage ARC enemies using a Deadline
     ];
 
     private static IReadOnlyList<QuestDefinition> Quests => ShippedContent.Value.Quests;
@@ -237,11 +228,12 @@ public sealed class ShippedQuestTests
 
         private IEnumerable<ArcClass> Enemies(long id) => Arcs.All.Where(arc => data.QuestTargets.IsArc(id, arc.Class.Class));
 
-        // Weapons, with what they fire, the Raider Tool, mines and the grenades raids have.
+        // Weapons, with what they fire, the Raider Tool, mines, traps with a blast and the grenades raids have.
         private bool Damages(ItemDefinition item) =>
             data.Items.FirearmsByClass.ContainsKey(item.ItemClass) || data.Items.JumpMinesByTechnicalName.ContainsKey(item.TechnicalName) || item.TechnicalName == GameNames.Items.RaiderTool
-            || (data.Items.ThrowablesByTechnicalName.TryGetValue(item.TechnicalName, out ThrowableDefinition? thrown) && thrown.Blast?.Damage is not null
-                && (WorldGrenades.IsStandardTimed(thrown) || WorldGrenades.IsImpact(thrown)));
+            || (data.Items.DeployableTrapsByTechnicalName.TryGetValue(item.TechnicalName, out DeployableTrapDefinition? trap) && trap.Blast?.Damage is not null)
+            || (data.Items.ThrowablesByTechnicalName.TryGetValue(item.TechnicalName, out ThrowableDefinition? thrown) && WorldGrenades.IsSupported(thrown)
+                && (thrown.Blast?.Damage is not null || (thrown.Leaves is { } left && data.Items.GroundFiresByClass.ContainsKey(left))));
 
         private bool Has(long item) => data.Items.All.Any(known => data.QuestTargets.IsItem(item, known));
     }

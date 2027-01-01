@@ -66,7 +66,7 @@ public sealed class WorkshopRouteTests : IAsyncLifetime
         await Post(ProgressionPaths.UpgradeInventoryItem, new { instanceId = id, etag = "", itemsToConsume = Array.Empty<object>(), requestId = "", targetItemGameAssetId = 0 }, HttpStatusCode.BadRequest);
 
         Assert.Contains($$"""{"refused_upgrade":{{duck}},"target":0,"error":"item_not_upgradable"}""", _host.Log, StringComparison.Ordinal);
-        Assert.Contains($$"""{"response":"POST {{ProgressionPaths.UpgradeInventoryItem}}","status":400,"error":"item_not_upgradable"}""", _host.Log, StringComparison.Ordinal);
+        Assert.Contains($$"""{"response":"POST {{ProgressionPaths.UpgradeInventoryItem}}","player":{{TestDatabase.UserId}},"status":400,"error":"item_not_upgradable"}""", _host.Log, StringComparison.Ordinal);
     }
 
     [Fact]

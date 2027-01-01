@@ -26,7 +26,7 @@ public sealed partial class PlayerChannels
     private void ServiceAppearance(ReliableSender sender)
     {
         PlayerAppearance? look = _member.Appearance;
-        if (!_appearanceSent || _departure.Departed || look == _sentAppearance || _raid.IsOnboarding)
+        if (!_appearanceSent || _departure.Departed || PlayerAppearance.SameLook(look, _sentAppearance) || _raid.IsOnboarding)
         {
             return;
         }

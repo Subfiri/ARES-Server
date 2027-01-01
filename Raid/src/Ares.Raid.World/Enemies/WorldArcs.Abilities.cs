@@ -105,16 +105,16 @@ public sealed partial class WorldArcs : IArcSurroundings
                join wave in _builds[arc].Explosions on ability.CapabilityId equals wave.CapabilityId
                select new ArcShockwave(wave, ability, _builds[arc].Profile.Shockwaves.FirstOrDefault(tuned => tuned.CapabilityId == wave.CapabilityId), sequence, log),
         ];
-        ArcJumping? jumping = ground is ArcWalking walking && arc.Jumps.Count > 0 && _builds[arc] is { Jumps: { Count: > 0 } jumps, Profile.Jump: { } profile }
-            ? new ArcJumping(jumps, arc.Jumps, profile, walking, collision, sequence, log, seed)
+        ArcJumping? jumping = ground is ArcWalking { Stride: IArcJumper stride } walking && arc.Jumps.Count > 0 && _builds[arc] is { Jumps: { Count: > 0 } jumps, Profile.Jump: { } profile }
+            ? new ArcJumping(jumps, arc.Jumps, profile, walking, stride, collision, sequence, log, seed)
             : null;
         return waves.Length == 0 && jumping is null ? null : new ArcShockwavesAndJumps(waves, jumping);
     }
 
     // The stomp of a new ARC; none for one that does not stomp.
     private ArcStomping? StompingOf(ArcClass arc, ArcGround? ground, ArcCapabilitySequence sequence, ArcFireLog log) =>
-        ground is ArcWalking walking && arc.Stomp is { } ability && _builds[arc] is { Stomp: { Stomp: { } stomp } blow, Profile.Stomp: { } profile }
-            ? new ArcStomping(blow, stomp, ability, profile, walking.Stride, sequence, log)
+        ground is ArcWalking { Stride: IArcStomper stride } && arc.Stomp is { } ability && _builds[arc] is { Stomp: { Stomp: { } stomp } blow, Profile.Stomp: { } profile }
+            ? new ArcStomping(blow, stomp, ability, profile, stride, sequence, log)
             : null;
 
     // The lasers of a new ARC it has a capability, game data and a profile for; none for one without any.
@@ -142,7 +142,7 @@ public sealed partial class WorldArcs : IArcSurroundings
 
     // The feet of a new ARC that hurt; none for one whose feet do not.
     private ArcTrampling? TramplingOf(ArcClass arc, ArcGround? ground) =>
-        ground is ArcWalking walking && _builds[arc] is { Walker.Trample: { } trample, Profile.Trample: { } profile } ? new ArcTrampling(trample, profile, walking.Stride) : null;
+        ground is ArcWalking { Stride: IArcTreader stride } && _builds[arc] is { Walker.Trample: { } trample, Profile.Trample: { } profile } ? new ArcTrampling(trample, profile, stride) : null;
 
     // What throws players off a new ARC they stand on; none for one that does not.
     private ArcThrowingOff? ThrowingOffOf(ArcClass arc, ArcGround? ground, ArcGun? gun, ArcCapabilitySequence sequence, ArcFireLog log) =>
@@ -191,7 +191,7 @@ public sealed partial class WorldArcs : IArcSurroundings
                     }
                     else if (!(motion.Dormant && ability.Idle))
                     {
-                        ArcSituation situation = SituationOf(arc) with { Held = AnotherHolds(arc.Class, motion, ability) };
+                        ArcSituation situation = SituationOf(arc) with { Held = AnotherHolds(arc.Class, motion, ability), Choice = ChoiceOf(motion) };
                         ability.Update(now, arc, motion.Helpless ? HelplessIn(motion, situation) : situation, this);
                     }
                 }
@@ -212,9 +212,9 @@ public sealed partial class WorldArcs : IArcSurroundings
     }
 
     // Whether another ability of an ARC is in the way of one: for an ARC with one attack at a time, any attack that has not
-    // wound down yet.
+    // wound down yet. One that chooses its attacks among its moves sees one through before it chooses the next.
     private static bool AnotherHolds(ArcClass arc, ArcMotion motion, IArcAbility ability) =>
-        motion.Abilities.Any(other => other != ability && (other.HoldsOthers || (arc.OneAttackAtATime && other is { Kind: ArcAbilityKind.Gun or ArcAbilityKind.Stomp or ArcAbilityKind.ShockwavesAndJumps or ArcAbilityKind.Laser, Idle: false })));
+        motion.Abilities.Any(other => other != ability && (other.HoldsOthers || (arc.OneAttackAtATime && ChoiceOf(motion) is null && other is { Kind: ArcAbilityKind.Gun or ArcAbilityKind.Stomp or ArcAbilityKind.ShockwavesAndJumps or ArcAbilityKind.Laser, Idle: false })));
 
     // Whether an ability keeps an ARC where it is.
     private static bool AbilityHoldsStill(ArcMotion motion) => motion.Abilities.Any(ability => ability.HoldsStill);

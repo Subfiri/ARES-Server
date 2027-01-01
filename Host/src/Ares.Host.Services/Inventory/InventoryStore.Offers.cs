@@ -81,12 +81,15 @@ public sealed partial class InventoryStore
         Dictionary<string, OfferTransaction> known = Transactions(before).ToDictionary(transaction => transaction.TransactionId, StringComparer.Ordinal);
         ILookup<bool, OfferTransaction> changed = Transactions(after).Where(transaction => known.GetValueOrDefault(transaction.TransactionId) != transaction)
             .ToLookup(transaction => known.ContainsKey(transaction.TransactionId));
-        return new OfferChanges([.. changed[false]], [.. changed[true]], []);
+        return new OfferChanges([.. changed[false].Select(Changed)], [.. changed[true].Select(Changed)], []);
     }
 
     // The current transactions of the offers a batch buys, which a retried batch reasserts.
-    private IReadOnlyList<OfferTransaction> OfferTransactionsOf(PlayerInventory current, IReadOnlyList<InventoryOperation> operations) =>
-        [.. Transactions(current).Where(transaction => operations.OfType<AcceptOffer>().Any(purchase => purchase.OfferId == transaction.OfferId))];
+    private IReadOnlyList<ChangedOfferTransaction> OfferTransactionsOf(PlayerInventory current, IReadOnlyList<InventoryOperation> operations) =>
+        [.. Transactions(current).Where(transaction => operations.OfType<AcceptOffer>().Any(purchase => purchase.OfferId == transaction.OfferId)).Select(Changed)];
+
+    private static ChangedOfferTransaction Changed(OfferTransaction transaction) =>
+        new(transaction.TransactionId, transaction.OfferId, transaction.Amount, transaction.StartTime);
 
     // The wire transaction. Its id derives from the player and the offer, and its owner id from the player and the offer's
     // owner, so every offer of one trader shares it.

@@ -22,16 +22,10 @@ internal sealed record ArcWalkingDocument(
     [property: JsonPropertyName("head")] ArcTurningHeadDocument? Head = null,
     [property: JsonPropertyName("belly")] double Belly = 60,
     [property: JsonPropertyName("ankleHeight")] double AnkleHeight = 0,
-    [property: JsonPropertyName("wandering")] ArcWanderingDocument? Wandering = null,
     [property: JsonPropertyName("rise")] double Rise = 0,
     [property: JsonPropertyName("lean")] double Lean = 0,
-    [property: JsonPropertyName("maneuvers")] ArcManeuverDocument? Maneuvers = null);
-
-/// <summary>How a walking ARC wanders about without a route (see <see cref="ArcWandering"/>).</summary>
-internal sealed record ArcWanderingDocument(
-    [property: JsonPropertyName("radius")] double Radius,
-    [property: JsonPropertyName("least")] double Least,
-    [property: JsonPropertyName("restSeconds")] double RestSeconds);
+    [property: JsonPropertyName("maneuvers")] ArcManeuverDocument? Maneuvers = null,
+    [property: JsonPropertyName("trained")] bool Trained = false);
 
 /// <summary>The head of a walking ARC that turns on its body (see <see cref="ArcTurningHead"/>).</summary>
 internal sealed record ArcTurningHeadDocument(
@@ -117,11 +111,6 @@ internal static class ArcWalkingContent
             throw invalid($"{name} walking: belly must be positive, ankleHeight zero or more, and both below height");
         }
 
-        if (row.Wandering is { } about && !(about is { Least: > 0, RestSeconds: >= 0 and < double.PositiveInfinity } && about.Radius > about.Least && double.IsFinite(about.Radius)))
-        {
-            throw invalid($"{name} walking.wandering: needs a radius above a positive least, and a restSeconds of zero or more");
-        }
-
         return new ArcWalkingProfile(row.BodyRadius, row.Mass, row.Height, row.IdleSpeed, row.AlertSpeed, row.ChaseSpeed, row.Acceleration, row.TurnRate, row.StopDistance, row.ReplanSeconds,
             [.. stance.Select(foot => new ArcFootStance(foot.Bone, foot.Forward, foot.Right, foot.Phase))],
             [.. strides.Select(step => new ArcStrideStep(step.Speed, step.Seconds, step.Standing, step.Lift, step.Bob, step.Sway))],
@@ -132,7 +121,7 @@ internal static class ArcWalkingContent
             AnkleHeight = row.AnkleHeight,
             Rise = row.Rise,
             Lean = row.Lean,
-            Wandering = row.Wandering is { } wandering ? new ArcWandering(wandering.Radius, wandering.Least, wandering.RestSeconds) : null,
+            Trained = row.Trained,
             Head = row.Head is { } head ? new ArcTurningHead(head.Bone, head.TurnRate, head.GunTilt) { SlumpDegrees = head.SlumpDegrees } : null,
             Maneuvers = row.Maneuvers is { } maneuvers ? ArcManeuverContent.Profile(name, maneuvers, row.StopDistance, invalid) : null,
         };

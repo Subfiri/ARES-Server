@@ -230,6 +230,9 @@ public sealed partial class PlayerMovement
     /// <summary>Largest distance the simulation was off when the body continued from a reported position.</summary>
     public double WorstReseed { get; private set; }
 
+    /// <summary>Whether only the client's reports have the character stand on the latest simulated frame: the level's collision holds no ground there.</summary>
+    public bool StandsByReportsOnly { get; private set; }
+
     /// <summary>State after the latest simulated frame.</summary>
     public CharacterState Latest => _simulation.State;
 
@@ -241,7 +244,7 @@ public sealed partial class PlayerMovement
         & (_data.Names.GraphTags.AbilityBlockEquipItemPendulumMove.Mask | _data.Names.GraphTags.AbilityBlockEquipItemPendulumMelee.Mask)) != 0;
 
     /// <summary>
-    /// Whether the latest simulated frame holds the movement's reload block (heavy landing, roll, vault, ladder), which the
+    /// Whether the latest simulated frame holds the movement's reload block (heavy landing, roll, vault, ladder, zipline), which the
     /// next frame's weapon update reads: it interrupts a running reload and ignores a reload press.
     /// </summary>
     public bool ReloadBlocked => (Latest.GraphFlags(_data) & _data.Names.GraphTags.AbilityBlockReloadPendulumMove.Mask) != 0;
@@ -612,6 +615,7 @@ public sealed partial class PlayerMovement
         ArgumentNullException.ThrowIfNull(input);
         uint frame = Frame + 1;
         bool guessed = false;
+        StandsByReportsOnly = false;
         if (input.Movement(frame) is { } movement && input.Claims(frame) is { } claims)
         {
             (_movement, _claims) = (movement, claims);
@@ -805,6 +809,7 @@ public sealed partial class PlayerMovement
                 && !BodyMotion.Supported(unsupported) && heldItem?.Descender?.Works(frame) != true && StandsByReports(input, frame))
             {
                 state = _simulation.Reseat(BodyMotion.StandAt(unsupported, reported));
+                StandsByReportsOnly = true;
             }
         }
 
@@ -822,7 +827,7 @@ public sealed partial class PlayerMovement
 
         if (state.Zipline is not null && input.Position(frame + 1) is { } riding)
         {
-            _simulation.FollowZipline(riding);
+            _simulation.FollowZipline(input.Position(frame), riding, _movement.JumpPressed);
         }
 
         // A dead character's stamina is assumed to stay as it was.

@@ -266,7 +266,8 @@ public static class LootTags
     /// those of the panels with an Emperor Beacon and of the drops it calls, that of the boxes on the launch towers, those of
     /// the wrecks of ARCs, crashed Couriers and Probes among them, those of the Probes that land, those of the containers aboard the Frigate, and that of the supply depots. A map with the
     /// towers' generators knows theirs even when its data is older than the boxes, and those of the wrecks, the Probes, the Frigate and
-    /// the depots are always known, also with data older than them.
+    /// the depots are always known, also with data older than them. So are those of a new player's first raid, whose map only the
+    /// servers of that raid load.
     /// </summary>
     /// <param name="data">The game data.</param>
     /// <returns>The tags, each once.</returns>
@@ -286,6 +287,7 @@ public static class LootTags
                 .Concat(LandedProbeClasses.LootTypes)
                 .Concat(FrigateContainerClasses.LootTypes)
                 .Append(SupplyDepotClasses.LootType)
+                .Concat(OnboardingClasses.LootTypes)
                 .Concat(data.Maps.Where(map => !map.PowerGenerators.IsDefaultOrEmpty).Select(_ => LaunchTowerBoxClasses.LootType))
                 .Concat(data.Items.EmperorBeacons.SelectMany(beacon => beacon.Drop.Debris.Large.Select(piece => piece.Container?.LootType).Prepend(beacon.Drop.Container?.LootType).OfType<string>()))
                 .Distinct(StringComparer.OrdinalIgnoreCase),

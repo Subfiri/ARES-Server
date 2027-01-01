@@ -79,6 +79,7 @@ internal sealed class WalkerYard
             Collision = floor,
             Ways = shutIn ? new Dictionary<string, IGroundPaths> { [type.GroundAgent!] = new NoWay() } : ways,
             Players = () => Players,
+            Lures = () => Lures,
             PlayerLocations = () => [.. Players.Select(static player => player.Location), .. Vanished],
             BulletLanded = Bullets.Add,
             BlastLanded = Blasts.Add,
@@ -100,11 +101,22 @@ internal sealed class WalkerYard
 
     /// <summary>An ARC that never charges and only stops near its target, for its weapons at one distance.</summary>
     /// <param name="build">The ARC, one that walks.</param>
-    /// <returns>It without its charge and its maneuvers.</returns>
+    /// <returns>It without its charge and its maneuvers; a giant without the moves that take it anywhere in a fight.</returns>
     public static ArcBuild StaysThere(ArcBuild build) => build with
     {
         Profile = build.Profile with { Ram = null, Movement = build.Profile.Movement is ArcWalkingProfile walking ? walking with { Maneuvers = null } : build.Profile.Movement },
+        Walker = build.Walker is { Moves: { } moves } walker
+            ? walker with { Moves = moves with { Combat = [.. moves.Combat.Where(static move => move.Trip is null || move.Attack is not null).Select(static move => move with { Trip = null })] } }
+            : build.Walker,
     };
+
+    /// <summary>A giant with one attack, which it uses whenever it can.</summary>
+    /// <param name="build">The giant.</param>
+    /// <param name="capability">The attack.</param>
+    /// <returns>It without its other moves and attacks; it does not go anywhere in a fight.</returns>
+    public static ArcBuild OnlyUses(ArcBuild build, int capability) => build.Walker is { Moves: { } moves } walker
+        ? build with { Walker = walker with { Moves = moves with { Combat = [.. moves.Combat.Where(move => move.Trip is null && move.Attack?.CapabilityId == capability)] } } }
+        : build;
 
     /// <summary>An ARC that calls no others to its side, for its attacks.</summary>
     /// <param name="build">The ARC.</param>
@@ -118,6 +130,8 @@ internal sealed class WalkerYard
     public CollisionWorld Collision { get; }
 
     public List<ArcSensedPlayer> Players { get; } = [];
+
+    public List<ArcLure> Lures { get; } = [];
 
     /// <summary>Where players are that no ARC notices.</summary>
     public List<Vector3D> Vanished { get; } = [];

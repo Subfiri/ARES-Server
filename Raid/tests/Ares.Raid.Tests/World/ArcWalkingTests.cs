@@ -101,7 +101,7 @@ public sealed class ArcWalkingTests
         Assert.InRange(stuck.Pose.Location.X, 4500, 4700);
         Assert.True(stuck.Wants);
 
-        ArcStride free = new ArcWalking(Profile, WalkerShape.Walker, new Vector3D(3000, 0, 145), 0, null, ground, null, 1).Stride;
+        IArcRig free = new ArcWalking(Profile, WalkerShape.Walker, new Vector3D(3000, 0, 145), 0, null, ground, null, 1).Stride;
         Assert.Equal(new Double3(3500, 100, 0), free.Standable(new Double3(3500, 100, 0), 450));
         Assert.Equal(new Double3(4000, 0, 0), free.Standable(new Double3(4300, 0, 0), 450));
         Assert.Equal(new Double3(4000, 0, 0), free.Standable(new Double3(4620, 0, 0), 650));

@@ -73,6 +73,7 @@ internal sealed record ArcDocument(
         { Barrage: not null } and ({ Standing: null } or { Shooting: not null }) => "has barrage, which needs standing and goes with no shooting",
         { Shooting: null, Flame: null, SelfDestruct: null, Reinforcement: null, Pounce: null, Ram: null, Shrapnel: null, Shockwaves: null, Jump: null, Stomp: null, Trample: null, Barrage: null } =>
             "needs shooting, flame, ram, selfDestruct, reinforcement, pounce, shrapnel, shockwaves, jump, stomp, trample or barrage",
+        { Walking.Trained: true } and ({ Stomp: not null } or { Trample: not null }) => "has walking with trained, which goes with neither stomp nor trample",
         { Jump: not null, Walking: null } => "has jump, which needs walking",
         { Stomp: not null, Walking: null } => "has stomp, which needs walking",
         { Lasers: not null } and ({ Walking: null } or { Walking.Head: null } or { Shooting: null }) => "has lasers, which need walking with a head, and shooting",
