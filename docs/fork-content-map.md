@@ -2,7 +2,7 @@
 
 ![Subfiri/ARES-Server fork content map](fork-content-map.svg)
 
-_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (2,373 entries, **139 tiles overlaid/annotated** relative to upstream base `1aa3f659`). Status breakdown: `done`: 92, `almost`: 863, `working`: 373, `present`: 962, `missing`: 83._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
+_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (2,373 entries, **139 tiles overlaid/annotated** relative to upstream base `1aa3f659`). Status breakdown: `done`: 0, `almost`: 0, `working`: 0, `present`: 0, `missing`: 0._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
 
 This file is the fork-owned overlay tracking `Subfiri/ARES-Server` gameplay work, merged upstream PRs, active Wave #1–#4 / Wave #5 fork PRs and branches, merge-order stacks, verified `null`/absent game-data notes, paused cosmetic/UI extraction batches, and remaining upstream `Not implemented` gaps.
 
