@@ -2,15 +2,22 @@
 
 ![Subfiri/ARES-Server fork content map](fork-content-map.svg)
 
-_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (2,373 entries, **139 tiles overlaid/annotated** relative to upstream base `1aa3f659`). Status breakdown: `done`: 0, `almost`: 0, `working`: 0, `present`: 0, `missing`: 0._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
+_Visual treemap generated with upstream's `docs/content-map/map.js` layout and palette (2,373 entries). Status breakdown: `done`: 133, `almost`: 969, `working`: 330, `present`: 858, `missing`: 83 (`Weapons & gear`: 39 `done` + 140 `almost`, 0 `working`/`present`/`missing`)._ **[Open interactive map](https://subfiri.github.io/ARES-Server/fork-content-map/)**
 
 This file is the fork-owned overlay tracking `Subfiri/ARES-Server` gameplay work, merged upstream PRs, active Wave #1–#4 / Wave #5 fork PRs and branches, merge-order stacks, verified `null`/absent game-data notes, paused cosmetic/UI extraction batches, and remaining upstream `Not implemented` gaps.
 
 It lives outside `docs/content-map/` so future upstream syncs never conflict with upstream's generated content-map files.
 
-- **Upstream sync base (`fork/main`):** `a7bf2c54` (merged upstream `1aa3f659` + 6 upstream unmerged PRs `#945`, `#947`–`#950`, `#956`)
-- **Snapshot date:** `2026-12-31`
+- **Upstream sync base (`fork/main`):** `7f90d427` (merged upstream `1aa3f659` + 216 PRs merged on GitHub incl. `#246`–`#248` + 7 fork PRs & 6 upstream unmerged PRs merged locally)
+- **Snapshot date:** `2027-01-01`
 - **Upstream map:** [`docs/content-map/README.md`](content-map/README.md)
+
+## Weapons & Gear Completion Sweep (`#246`–`#248`, 2027-01-01)
+
+- **`#246` (`24679557`)** — Replicated weapon mod visuals (`ContainedModVisualIndices`, handle 34) on dropped weapon pickups (`PickupTests` 13/13, `WeaponModHandoffTests` 10/10). Promotes `weapon-mods` core mechanic and all 38 weapon mods to `done`.
+- **`#247` (`71e186c5`)** — Applied Raider Tool swings and weapon bashes to the struck ARC hull part from `ArcHull.Meet` (with `StandingPart` broken-part redirection and `FramePartId` fallback for non-hull ARCs; all `*Melee*` tests passed). Promotes `melee` core mechanic and Raider Tool to `done`.
+- **`#248` (`7f90d427`)** — Added end-to-end `ScriptedPlayer` equip charge-up tests across Light (40 HP), Medium (70 HP), and Heavy (90 HP) shields (`PlayerHealingTests` 13/13, `ShieldTests` 27/27). Promotes all 3 shields to `almost` (waiting only on `durability`).
+- **Weapons & gear factual breakdown (179 items):** 39 `done` (38 Weapon mods + 1 Melee Raider Tool), 140 `almost` (115 Firearms, 6 Ammunition, 3 Shields, 16 Augments — own behaviour implemented & tested, waiting only on shared core mechanics), 0 `working`, 0 `present`, 0 `missing`.
 
 ## Upstream Sync, Audit Bug Fixes & Unmerged PRs Merged (`#211`–`#233` + Upstream `#945`/`#947`–`#950`/`#956`, 2026-12-31)
 
