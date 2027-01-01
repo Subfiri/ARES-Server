@@ -30,7 +30,7 @@ public sealed partial class RaidWorld
     /// <summary>What clients are sent about the mines.</summary>
     public MineBunches MineBunches { get; }
 
-    // Where a raider who looks somewhere can put a mine, a barricade, a zipline or a beacon down; null while the client says no view, or in
+    // Where a raider who looks somewhere can put a mine, a barricade, a zipline, a Door Blocker or a beacon; null while the client says no view, or in
     // a raid without collision. A beacon goes nowhere in a raid that opens none of its panels, or that has as many as clients can be shown,
     // a zipline nowhere while the client does not say where the raider stands. No anchor of one stands on the Frigate.
     internal MinePlacing? PlacingFor(CameraView? view, double now, Vector3D? feet = null) => view is { } looks && Collision is not null
@@ -40,6 +40,7 @@ public sealed partial class RaidWorld
             Barricades = [.. Barricades.Live],
             Arcs = ArcIn,
             Feet = feet,
+            Doors = BlockerPlacesOn,
             ArcBetween = ArcBetween,
             NoAnchorOn = Frigate?.Arrival.Package,
         }
@@ -51,12 +52,6 @@ public sealed partial class RaidWorld
         Mines.Place(PlacedBy(player.Id, placed.Place.Location), placed, WorldSeconds(now));
     }
 
-    // Sets up a stationary health-triggered deployable trap a raider put down.
-    internal void PutDown(RaidPlayer player, PlacedTrap placed, double now)
-    {
-        Mines.PlaceTrap(PlacedBy(player.Id, placed.Place.Location), placed, WorldSeconds(now));
-    }
-
     // A raider disarms a mine: it is gone, and its item lies there for anybody to take. False for one that is not standing any more.
     internal bool Disarm(int index, long by, double world)
     {
@@ -66,8 +61,7 @@ public sealed partial class RaidWorld
         }
 
         RaidMine mine = Mines.All[index];
-        ushort item = checked((ushort)GameData.Data.Items.ByTechnicalName[mine.TechnicalName].UsableIndex);
-        Pickups.Leave(by, new ContainerItem(item, Guid.NewGuid(), 1, 1), mine.Location, mine.Rotation, world);
+        LeaveItem(by, mine.Mine.TechnicalName, mine.Location, mine.Rotation, world);
         return true;
     }
 
@@ -106,7 +100,7 @@ public sealed partial class RaidWorld
         double speed = ArcRoutes.Distance(default, arc.Velocity);
         return arc.Hull is not { } hull
             ? [new MineVisitor(null, arc.Centre, arc.Radius, arc.Radius, speed)]
-            : Mines.All.Where(mine => mine is { Gone: false, IsStationary: false }).SelectMany(mine => hull.Within(Double3.From(mine.Location), mine.Mine.Trigger.Radius))
+            : Mines.All.Where(mine => !mine.Gone).SelectMany(mine => hull.Within(Double3.From(mine.Location), mine.Mine.Trigger.Radius))
                 .Select(part => new MineVisitor(null, part.Point.ToVector3D(), 0, 0, speed));
     }
 
@@ -146,12 +140,15 @@ public sealed partial class RaidWorld
         Leave(mine.Mine.Burst.Leaves, mine.Location, mine.Owner, mine.Mine.TechnicalName, mine.Since);
     }
 
-    // Stuns the raiders and ARCs around a mine or a grenade that applies such effects. An ARC does not learn from it whose it was.
+    // Stuns the raiders and ARCs around a mine, a trap or a grenade that applies such effects. An ARC does not learn from it whose it was.
     private void Stun(long owner, Vector3D place, JumpMineBlast blast)
     {
         GameplayEffectDefinition? stun = ElectrifiedEffects.BlastStuns.FirstOrDefault(stun => blast.Effects.Contains(stun.EffectClass, StringComparer.Ordinal));
-        bool arcs = blast.Effects.Contains(GameNames.ElectrifiedEffects.StrongArcStun, StringComparer.Ordinal);
-        BlastReach? reach = stun is not null || arcs ? Arcs.Around(place, blast.Area.Radius, !blast.Area.Occluded) : null;
+        ArcStunRules rules = GameData.Mines.ArcStun;
+        double arcSeconds = blast.Effects.Contains(GameNames.ElectrifiedEffects.StrongArcStun, StringComparer.Ordinal) ? rules.Seconds
+            : blast.Effects.Contains(GameNames.ElectrifiedEffects.WeakArcStun, StringComparer.Ordinal) ? rules.CoilSeconds
+            : 0;
+        BlastReach? reach = stun is not null || arcSeconds > 0 ? Arcs.Around(place, blast.Area.Radius, !blast.Area.Occluded) : null;
         double now = Clock();
         foreach (ReachedPlayer reached in reach?.Players ?? [])
         {
@@ -161,10 +158,9 @@ public sealed partial class RaidWorld
             }
         }
 
-        ArcStunRules rules = GameData.Mines.ArcStun;
-        foreach (ReachedArc reached in arcs ? reach?.Arcs ?? [] : [])
+        foreach (ReachedArc reached in arcSeconds > 0 ? reach?.Arcs ?? [] : [])
         {
-            Arcs.Stun(Arcs.All[reached.Index], now + rules.Seconds, rules.Thrust);
+            Arcs.Stun(Arcs.All[reached.Index], now + arcSeconds, rules.Thrust);
         }
     }
 
@@ -172,12 +168,19 @@ public sealed partial class RaidWorld
     private void Shove(long owner, Vector3D place, JumpMinePush push, bool throughWalls)
     {
         double radius = ForceMagnitudes.Radius(push.Reach);
-        if (Arcs.Around(place, radius, throughWalls) is not { } reach)
+        Shove(owner, place, push.Weakens ? BlastPush.Even(radius, push.Force, ForceMagnitude.VerySmall) : Even(radius, push.Force), throughWalls);
+    }
+
+    // A push that is as strong everywhere within its reach.
+    private static BlastPush Even(double radius, ForceMagnitude force) => new(radius, [new BlastPushStep(double.PositiveInfinity, force)]);
+
+    private void Shove(long owner, Vector3D place, BlastPush strength, bool throughWalls, bool arcs = true)
+    {
+        if (Arcs.Around(place, strength.Radius, throughWalls) is not { } reach)
         {
             return;
         }
 
-        BlastPush strength = push.Weakens ? BlastPush.Even(radius, push.Force, ForceMagnitude.VerySmall) : new BlastPush(radius, [new BlastPushStep(double.PositiveInfinity, push.Force)]);
         foreach (ReachedPlayer reached in reach.Players)
         {
             if (Unsheltered(reached.Target) is { } player && CanHinder(owner, player))
@@ -186,7 +189,7 @@ public sealed partial class RaidWorld
             }
         }
 
-        foreach (ReachedArc reached in reach.Arcs)
+        foreach (ReachedArc reached in arcs ? reach.Arcs : [])
         {
             Double3 way = Double3.From(reached.Way);
             Arcs.ApplyBulletHit(Arcs.All[reached.Index], (Double3.From(place) + way).ToVector3D(), reached.Way, strength.At(way.Length()));

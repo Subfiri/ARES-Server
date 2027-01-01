@@ -80,7 +80,9 @@ internal sealed record LootTypeEntryDocument(
     [property: JsonPropertyName("dropTag")] string? DropTag = null,
     [property: JsonPropertyName("item")] string? Item = null,
     [property: JsonPropertyName("weight")] double Weight = 1,
-    [property: JsonPropertyName("excludedDropTags")] IReadOnlyList<string>? ExcludedDropTags = null);
+    [property: JsonPropertyName("excludedDropTags")] IReadOnlyList<string>? ExcludedDropTags = null,
+    [property: JsonPropertyName("durability")] LootCountDocument? Durability = null,
+    [property: JsonPropertyName("ammo")] LootCountDocument? Ammo = null);
 
 /// <summary>The extra stack of <c>loot-contents.json</c>.</summary>
 internal sealed record LootExtraStackDocument(
@@ -521,6 +523,12 @@ internal static class LootSettingsContent
             }
 
             names.Weight(pool.TableWeight, $"{where}: tableWeight");
+            names.NoNulls(pool.Entries, where);
+            if (pool.Entries.Any(entry => entry.Durability is not null || entry.Ammo is not null))
+            {
+                throw invalid($"{where}: a loose item pool cannot set durability or ammo");
+            }
+
             pools.Add(new LooseItemPool(pool.Name, pool.Tags, pool.TableWeight, names.Entries(pool.Entries, where)));
         }
 
@@ -652,6 +660,9 @@ internal static class LootSettingsContent
         public LootRange Count(LootCountDocument range, string what) =>
             range.Min >= 1 && range.Max >= range.Min ? new LootRange(range.Min, range.Max) : throw invalid($"{what} must have 1 <= min <= max");
 
+        private LootRange Percent(LootCountDocument range, string what) =>
+            range.Max <= 100 ? Count(range, what) : throw invalid($"{what} must be at most 100 percent");
+
         public FrozenDictionary<PointOfInterestLootValue, double> AreaFactors(IReadOnlyDictionary<string, double> factors, string where)
         {
             Dictionary<PointOfInterestLootValue, double> result = [];
@@ -684,7 +695,11 @@ internal static class LootSettingsContent
                 }
 
                 Weight(entry.Weight, $"{where}: the weight of {match}");
-                result.Add(new LootTypeEntry(match, excluded, Count(entry.Amount, $"{where}: the amount of {match}"), entry.Weight));
+                LootTypeEntry added = new(match, excluded, Count(entry.Amount, $"{where}: the amount of {match}"), entry.Weight)
+                {
+                    Ammo = entry.Ammo is { } ammo ? Count(ammo, $"{where}: the ammo of {match}") : null,
+                };
+                result.Add(entry.Durability is { } durability ? added with { Durability = Percent(durability, $"{where}: the durability of {match}") } : added);
             }
 
             return result;

@@ -90,7 +90,24 @@ public readonly record struct DoorPlacement(string Cell, string Actor)
     /// <summary>Blueprint class path of the door actor; <see langword="null"/> (left out of the table) in game data older than it.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Class { get; init; }
+
+    /// <summary>
+    /// Where a Door Blocker hangs on the door; <see langword="null"/> (left out of the table) for a door none can bar
+    /// (<c>bIsSealableWithDoorBlocker</c>), and in game data older than this.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DoorBlockerPlaces? BlockerPlaces { get; init; }
 }
+
+/// <summary>The two places a Door Blocker can hang on a door: the one nearer to who puts it up is taken.</summary>
+/// <param name="First">On one side (<c>DoorBlockerSpot1Transform</c>).</param>
+/// <param name="Second">On the other side (<c>DoorBlockerSpot2Transform</c>).</param>
+public sealed record DoorBlockerPlaces(DoorBlockerPlace First, DoorBlockerPlace Second);
+
+/// <summary>A place a Door Blocker can hang, in the world.</summary>
+/// <param name="Location">Where.</param>
+/// <param name="Rotation">How it is turned.</param>
+public sealed record DoorBlockerPlace(Vector3D Location, Rotator Rotation);
 
 /// <summary>The box in a doorway that makes a closing door open again when someone touches it.</summary>
 /// <param name="Box">The box.</param>

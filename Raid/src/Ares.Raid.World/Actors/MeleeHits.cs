@@ -171,7 +171,7 @@ public sealed class MeleeHits(RaidWorld raid)
 
             Double3 impact = part.Point - (part.Normal * radius);
             return eye is null || Sees(eye.Value, impact, [])
-                ? new Touch(impact.ToVector3D(), part.Normal.ToVector3D(), (part.Point - Double3.From(from)).Length())
+                ? new Touch(impact.ToVector3D(), part.Normal.ToVector3D(), (part.Point - Double3.From(from)).Length()) { ArcPart = part.PartId }
                 : null;
         }
 
@@ -210,7 +210,7 @@ public sealed class MeleeHits(RaidWorld raid)
         string? item = attack.ItemClass == tool.ItemClass ? tool.TechnicalName : null;
         if (touch.Arc is { } arc)
         {
-            raid.Arcs.Strike(arc, attack.Damage, player.Skills, touch.Impact, attacker, raid.Clock(), item);
+            raid.Arcs.Strike(arc, attack.Damage, player.Skills, touch.Impact, attacker, raid.Clock(), item, touch.ArcPart);
             return;
         }
 
@@ -249,6 +249,8 @@ public sealed class MeleeHits(RaidWorld raid)
     private sealed record Touch(Vector3D Impact, Vector3D Normal, double Distance)
     {
         public int? Arc { get; init; }
+
+        public int? ArcPart { get; init; }
 
         public ulong Player { get; init; }
 

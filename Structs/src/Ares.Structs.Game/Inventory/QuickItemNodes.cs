@@ -18,6 +18,9 @@ public sealed record QuickItemNodeLayout(int Descriptor, int Pages, int NodeData
     /// <summary>Field holding the simulation time the latest use started (<c>UseStartTimestamp</c>, biased like the other times).</summary>
     public int? UseStartTimeField { get; init; }
 
+    /// <summary>Field holding the simulation time the item's remote was last used (<c>LastUseTimeStamp</c>, biased like the other times).</summary>
+    public int? RemoteUseTimeField { get; init; }
+
     /// <summary>Field holding the use bits (<see cref="QuickItemNodes.ItemBeingUsedBit"/>).</summary>
     public int? UseBitsField { get; init; }
 
@@ -52,8 +55,8 @@ public static class QuickItemNodes
     public const int PlainItemNodeCountField = 3;
 
     /// <summary>
-    /// Plain item node field holding the simulation time the latest use ended (<c>LastUseTimeStamp</c>); the server leaves
-    /// it at its default.
+    /// Plain item node field holding the simulation time the latest use ended (<c>LastUseTimeStamp</c>), or a remote was used; the
+    /// server leaves it at its default for everything but a remote.
     /// </summary>
     public const int PlainItemNodeLastUseTimeField = 4;
 
@@ -86,6 +89,9 @@ public static class QuickItemNodes
 
     /// <summary>Use bit set once the item in hand is no longer in the belt, used up or moved out of it (<c>bInvalidNode</c>).</summary>
     public const int InvalidBit = 2;
+
+    /// <summary>Use bit that is always set for an item with a remote (<c>bIsRemoteTriggeredItem</c>).</summary>
+    public const int RemoteTriggeredBit = 3;
 
     /// <summary>Use bit set once a use whose switch-on cost waits for the activation delay has paid it, until it ends (<c>bHasAppliedInitialPowerCost</c>).</summary>
     public const int SwitchOnCostPaidBit = 4;
@@ -128,6 +134,7 @@ public static class QuickItemNodes
     {
         ItemCountField = PlainItemNodeCountField,
         UseStartTimeField = PlainItemNodeUseStartTimeField,
+        RemoteUseTimeField = PlainItemNodeLastUseTimeField,
         UseBitsField = PlainItemNodeUseBitsField,
         LastUseStateField = PlainItemNodeLastUseStateField,
         LastEndUseReasonField = PlainItemNodeLastEndUseReasonField,

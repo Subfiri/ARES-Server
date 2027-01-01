@@ -35,8 +35,8 @@ public sealed record ArcWalkingProfile(double BodyRadius, double Mass, double He
     /// <summary>How far it leans to the outside of a turn, in degrees for each degree per second it turns.</summary>
     public double Lean { get; init; }
 
-    /// <summary>How it wanders about when it has no route to walk, or null for an ARC that stands then.</summary>
-    public ArcWandering? Wandering { get; init; }
+    /// <summary>Whether it walks by the networks the game's own ARC learned to walk with, where the game data holds them, and not by the numbers here.</summary>
+    public bool Trained { get; init; }
 
     /// <summary>The head that turns on its body, or null for an ARC that looks where its body faces.</summary>
     public ArcTurningHead? Head { get; init; }
@@ -55,12 +55,6 @@ public sealed record ArcWalkingProfile(double BodyRadius, double Mass, double He
     /// <summary>Its body hangs above the ground on its legs, lower than its sphere is wide.</summary>
     double IArcMovement.PassRadius => Height / 2;
 }
-
-/// <summary>How a walking ARC wanders about without a route: from one place near where it came to to another, with a rest at each.</summary>
-/// <param name="Radius">How far from where it came to those places are at most, in centimetres.</param>
-/// <param name="Least">How far from each other they are at least, in centimetres.</param>
-/// <param name="RestSeconds">How long it stands at each.</param>
-public sealed record ArcWandering(double Radius, double Least, double RestSeconds);
 
 /// <summary>A head that turns to the sides on a walking ARC's body.</summary>
 /// <param name="Bone">Its bone.</param>

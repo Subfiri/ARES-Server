@@ -131,6 +131,23 @@ internal sealed class ArcWay
         return fastest;
     }
 
+    /// <summary>How sharply the way turns soon. Follows <see cref="Follow"/>, which tells where on its way the ARC is.</summary>
+    /// <param name="at">Where the ARC is.</param>
+    /// <param name="ahead">How far ahead the way is compared with here, in centimetres.</param>
+    /// <returns>0 when it leads the same way there, 1 when it leads aside or back.</returns>
+    public double Bend(Double3 at, double ahead)
+    {
+        int there = _next;
+        for (double far = Level(_corners[_next] - at); far < ahead && there < _corners.Count - 1; far += Level(_corners[there] - _corners[there - 1]))
+        {
+            there++;
+        }
+
+        (Double3 here, Double3 then) = (_corners[_next] - _corners[_next - 1], _corners[there] - _corners[there - 1]);
+        double lengths = Level(here) * Level(then);
+        return there == _next || lengths < 1 ? 0 : 1 - Math.Clamp(((here.X * then.X) + (here.Y * then.Y)) / lengths, 0, 1);
+    }
+
     // The cosine of the most a way turns at a corner and soon after it: several small corners in a row are one large one.
     private double Turn(int corner)
     {

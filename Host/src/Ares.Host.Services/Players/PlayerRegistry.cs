@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Ares.Common.Control;
 using Ares.Common.Logging;
 using Ares.Host.Services.Accounts;
 using Ares.Host.Services.Identity;
@@ -7,6 +8,7 @@ using Ares.Host.Services.Matchmaking;
 using Ares.Host.Services.Persistence;
 using Ares.Host.Services.Plugins;
 using Ares.Host.Services.Social;
+using Ares.Structs.Backend.Matchmaking;
 using Ares.Structs.Backend.Progression;
 
 namespace Ares.Host.Services.Players;
@@ -158,7 +160,7 @@ public sealed class PlayerRegistry(HostDatabase database, AccountDirectory accou
     public void ReportUnreadable(long? userId, InvalidDataException error)
     {
         ArgumentNullException.ThrowIfNull(error);
-        log.Write(new JsonObject { ["player_data"] = "unreadable", ["player"] = userId, ["reason"] = error.Message });
+        log.Write(new JsonObject { ["player_data"] = "unreadable", ["player"] = userId, ["problem"] = error.Message });
     }
 
     /// <summary>Applies an account change made on this Host to a loaded player.</summary>
@@ -214,21 +216,24 @@ public sealed class PlayerRegistry(HostDatabase database, AccountDirectory accou
         return new ListInventoriesResponse(inventories);
     }
 
-    /// <summary>Players in live raid assignments, and how many assignments are live.</summary>
+    /// <summary>
+    /// Players in live raid assignments, and how many assignments are live without those of onboarding raids, which
+    /// <see cref="HostSettings.RaidCapacity"/> does not count either.
+    /// </summary>
     public (int Raids, int Players) CurrentRaids
     {
         get
         {
-            Dictionary<string, int> assignments = new(StringComparer.Ordinal);
+            Dictionary<string, Allocation> assignments = new(StringComparer.Ordinal);
             foreach (PlayerServices player in Loaded)
             {
                 if (player.Matchmaking.CurrentRaid is { } assignment)
                 {
-                    assignments[assignment.TicketId] = assignment.PartyMemberIds.Count;
+                    assignments[assignment.TicketId] = assignment;
                 }
             }
 
-            return (assignments.Count, assignments.Values.Sum());
+            return (assignments.Values.Count(assignment => assignment.ScenarioName != ScenarioNames.Onboarding), assignments.Values.Sum(assignment => assignment.PartyMemberIds.Count));
         }
     }
 

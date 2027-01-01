@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
@@ -22,9 +23,9 @@ public sealed record InventoryReservation(string TicketId, PlayerLoadout Loadout
     public PlayerLoadoutState? SeparateLoadout { get; init; }
 }
 
-/// <summary>A new equipped look saved while the inventory is reserved for a raid.</summary>
+/// <summary>A new equipped look or emote wheel saved while the inventory is reserved for a raid.</summary>
 /// <param name="TicketId">The reserved ticket.</param>
-/// <param name="Appearance">The new look.</param>
+/// <param name="Appearance">The look and emotes from now on.</param>
 public sealed record ReservedLook(string TicketId, PlayerAppearance Appearance);
 
 /// <summary>A set of cosmetics an operator can grant at once.</summary>
@@ -42,6 +43,10 @@ public sealed record InventoryOperationReceipt(string RequestId, string Sha256)
 {
     /// <summary>Removed structural nodes to repeat when a client retries after losing the response.</summary>
     public IReadOnlyList<string> DeletedItemIds { get; init; } = [];
+
+    /// <summary>The JSON body the request was answered with, for <see cref="InventoryStore.Once"/>; null when it is not kept.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Reply { get; init; }
 }
 
 /// <summary>Owns compact persistent inventory and projects the game's protocol tree on demand.</summary>
@@ -56,12 +61,17 @@ public sealed partial class InventoryStore
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
+    // Room for the largest stash full of weapons with every mod and a skin, and for the replies kept with it. A raid's result must never be refused
+    // because of it; the database takes 16 MiB.
+    private const int MaximumSavedBytes = 6 * 1048576;
+
     private readonly Lock _lock = new();
     private readonly HostDatabase _database;
     private readonly long _userId;
     private readonly InventoryRules _rules;
     private readonly JsonEventLog? _log;
     private readonly HostPlugins? _plugins;
+    private readonly HashSet<string> _logged = new(StringComparer.Ordinal);
     private long _version;
     private PlayerInventory _state;
     private InventoryProjection _projection;
@@ -80,47 +90,134 @@ public sealed partial class InventoryStore
         Catalog = catalog;
         _rules = new InventoryRules(catalog, plugins);
         (_state, _version) = Read();
-        _projection = InventoryProjection.Create(Catalog, _userId, _state);
+        _projection = Project(_state);
     }
 
     /// <summary>The definitions the inventory is served with.</summary>
     public InventoryCatalog Catalog { get; }
 
     /// <summary>
-    /// Raised after a save changed the equipped look while a raid reservation is held (an equip or a cosmetic grant),
-    /// outside the inventory lock. The reservation does not freeze the look.
+    /// Raised after a save changed the equipped look or the emote wheel while a raid reservation is held (an equip or a
+    /// cosmetic grant), outside the inventory lock. The reservation freezes neither.
     /// </summary>
     public event Action<ReservedLook>? ReservedLookChanged;
 
     private (PlayerInventory State, long Version) Read()
     {
         (PlayerInventory state, long version) = _database.Read<PlayerInventory>(_userId, "inventory", SerializationOptions);
-        return (WithKnownScrappy(state), version);
+        return (Fitting(state), version);
+    }
+
+    // The saved inventory as it fits the content (InventoryFit). The save itself changes with the player's next inventory change.
+    private PlayerInventory Fitting(PlayerInventory saved)
+    {
+        FittedInventory fitted = InventoryFit.Of(Catalog, _userId, saved);
+        if (fitted.Inventory.Stash is var stash && (stash.ContainerAssetId, stash.BonusContainerAssetId) != (saved.Stash.ContainerAssetId, saved.Stash.BonusContainerAssetId))
+        {
+            LogOnce("unknown_stash_container", new JsonObject { ["containers"] = new JsonArray(saved.Stash.ContainerAssetId, saved.Stash.BonusContainerAssetId) });
+        }
+
+        if (fitted.Moved > 0)
+        {
+            LogOnce("carried_without_slot", new JsonObject { ["count"] = fitted.Moved });
+        }
+
+        if (fitted.Split.Count > 0)
+        {
+            LogOnce("stack_over_limit", new JsonObject { ["items"] = Array(fitted.Split) });
+        }
+
+        if (fitted.SetAside.Count > 0)
+        {
+            LogOnce("set_aside", new JsonObject
+            {
+                ["items"] = Array(fitted.SetAside.Items.Select(item => item.Type).Distinct()),
+                ["unlocks"] = Array(fitted.SetAside.Unlocks),
+                ["stations"] = Array(fitted.SetAside.Stations.Select(station => station.AssetId)),
+                ["offers"] = Array(fitted.SetAside.OfferTransactions.Select(transaction => transaction.OfferId)),
+                ["scrappy"] = Array(fitted.SetAside.ScrappyLevels.Select(level => level.Level).Concat(fitted.SetAside.ScrappyFinds.Select(find => find.OfferId))
+                    .Concat(fitted.SetAside.ScrappyFood.Select(food => food.OfferId)).Distinct()),
+            });
+        }
+
+        return fitted.Inventory;
+
+        static JsonArray Array<T>(IEnumerable<T> values) => new([.. values.Select(value => JsonValue.Create(value))]);
+    }
+
+    // Logs what was changed to load the player, once: the save is read again and again until it changes.
+    private void LogOnce(string what, JsonObject details)
+    {
+        if (!_logged.Add(what))
+        {
+            return;
+        }
+
+        JsonObject line = new() { ["player_data"] = what, ["player"] = _userId };
+        foreach ((string name, JsonNode? value) in details)
+        {
+            line[name] = value?.DeepClone();
+        }
+
+        _log?.Write(line);
     }
 
     private void Refresh()
     {
+        // A request that is carried out goes on from what it changed already.
+        if (_held is not null)
+        {
+            return;
+        }
+
         (_state, _version) = Read();
-        _projection = InventoryProjection.Create(Catalog, _userId, _state);
+        _projection = Project(_state);
     }
+
+    // The projection of what is stored or comes after it, which may fill the stash no further than it is when it has more items than slots.
+    private InventoryProjection Project(PlayerInventory inventory) => InventoryProjection.Create(Catalog, _userId, inventory, _state.Stash.Items.Count);
 
     /// <summary>
     /// Gives a missing stash its first container tier once, a missing Bonus stash its first Bonus container tier, missing
     /// cosmetics the seed's owned items and look, a missing workshop its starting stations, a missing Scrappy his first level,
-    /// every unlock item the player lacks and the Codex texts of the items they have, and takes back the points of skills the tree
-    /// no longer has. The tiers survive emptying the inventory.
+    /// every unlock item and starting emote the player lacks and the Codex texts of the items they have, and takes back the
+    /// points of skills the tree no longer has. The tiers survive emptying the inventory. What was set aside and is known by now comes back first.
     /// </summary>
     public void InitializeLayout(DateTimeOffset now)
     {
         lock (_lock)
         {
             Refresh();
-            PlayerInventory candidate = WithLayout(_state, now);
+            PlayerInventory candidate = WithLayout(WithReturned(_state, now), now);
             if (candidate != _state)
             {
                 Save(candidate with { Revision = checked(_state.Revision + 1) });
             }
+
+            int slots = Catalog.StashCapacity(_state.Stash);
+            if (_state.Stash.Items.Count > slots)
+            {
+                _log?.Write(new JsonObject { ["player_data"] = "fuller_than_stash", ["player"] = _userId, ["stash_items"] = _state.Stash.Items.Count, ["stash_slots"] = slots });
+            }
         }
+    }
+
+    // The inventory with what was set aside, is known by now and has room; the same one when there is nothing to give back.
+    private PlayerInventory WithReturned(PlayerInventory inventory, DateTimeOffset now)
+    {
+        (PlayerInventory given, int returned) = InventoryFit.GiveBack(Catalog, _userId, inventory);
+        if (returned == 0)
+        {
+            return given;
+        }
+
+        _log?.Write(new JsonObject { ["player_data"] = "set_aside_returned", ["player"] = _userId, ["count"] = returned });
+
+        // A stack of the wallet that grew is another version of it.
+        return given with
+        {
+            Wallet = [.. given.Wallet.Select(stack => inventory.Wallet.Contains(stack) ? stack : stack with { ETag = NextETag(), UpdatedAt = now.ToUnixTimeMilliseconds() })],
+        };
     }
 
     // The inventory with what every account has and this one lacks; the same one when it lacks nothing.
@@ -149,15 +246,15 @@ public sealed partial class InventoryStore
         candidate = candidate with
         {
             Workshop = candidate.Workshop ?? new PlayerWorkshop([.. Catalog.Workshop.StartingStations.Select((station, slot) => new PlayerStation(station, slot))]),
-            Scrappy = candidate.Scrappy ?? new PlayerScrappy(Catalog.Scrappy.Levels[0], [], []),
+            Scrappy = candidate.Scrappy is { } scrappy ? scrappy.At(Catalog.Scrappy, scrappy.Level) : new PlayerScrappy(Catalog.Scrappy.Levels[0], [], []),
             Skills = Catalog.Skills.Tree.Fit(candidate.Skills),
         };
         candidate = WithCodexOfItems(candidate);
         candidate = _rules.CompleteRemovedStepProjects(candidate, ItemETag(checked(candidate.Revision + 1)), now.ToUnixTimeMilliseconds());
 
-        // Every account owns every unlock item: officially they are rewards of player levels and quests, of which
-        // ARES grants only those of quests.
-        return Catalog.UnlockItems.Except(candidate.Unlocks).ToList() is [_, ..] missing
+        // Every account owns the emotes of the default wheel, and every unlock item: officially those are rewards of player
+        // levels and quests, of which ARES grants only those of quests.
+        return Catalog.UnlockItems.Concat(Catalog.EmoteRules.Starting).Except(candidate.Unlocks).ToList() is [_, ..] missing
             ? candidate with { Unlocks = [.. candidate.Unlocks, .. missing] }
             : candidate;
     }
@@ -212,15 +309,20 @@ public sealed partial class InventoryStore
         }
     }
 
-    /// <summary>The raider's appearance as the inventory equips it, for a raid allocation.</summary>
+    /// <summary>The raider's appearance and emotes as the inventory equips them, for a raid allocation.</summary>
     public PlayerAppearance Appearance()
     {
         lock (_lock)
         {
             Refresh();
-            return Catalog.CosmeticRules.Appearance(_userId, _state.Cosmetics);
+            return Appearance(_state);
         }
     }
+
+    private PlayerAppearance Appearance(PlayerInventory inventory) => Catalog.CosmeticRules.Appearance(_userId, inventory.Cosmetics) with
+    {
+        Emotes = [.. Catalog.EmoteRules.Wheel(inventory).OfType<long>()],
+    };
 
     public string? ReservedTicketId
     {
@@ -246,7 +348,7 @@ public sealed partial class InventoryStore
     public void ImportFile(string path, long expectedRevision)
     {
         using FileStream stream = File.OpenRead(path);
-        if (stream.Length > 1048576)
+        if (stream.Length > MaximumSavedBytes)
         {
             throw new InvalidDataException("Inventory import is too large");
         }
@@ -426,7 +528,7 @@ public sealed partial class InventoryStore
             PlayerInventory candidate = leveled.Any(station => station.AssetId == assetId) ? _state with { Workshop = new PlayerWorkshop(leveled) }
                 : _rules.GiveOnce(_state, new OfferRewardedItem(assetId, 1, OwnedItem.FullDurability, [], "", 0, false), 1, out _)
                     ?? throw new InvalidDataException("The workshop has no free slot");
-            Save(candidate with { Revision = checked(_state.Revision + 1) });
+            Save(WithCodexOfItems(candidate) with { Revision = checked(_state.Revision + 1) });
         }
     }
 
@@ -450,9 +552,9 @@ public sealed partial class InventoryStore
         lock (_lock)
         {
             Refresh();
-            PlayerCosmetics? before = _state.Cosmetics;
-            PlayerCosmetics result = Catalog.CosmeticRules.Grant(before ?? Catalog.CosmeticRules.Initial, items, out granted);
-            if (result != before)
+            PlayerInventory before = _state;
+            PlayerCosmetics result = Catalog.CosmeticRules.Grant(before.Cosmetics ?? Catalog.CosmeticRules.Initial, items, out granted);
+            if (result != before.Cosmetics)
             {
                 Save(_state with { Revision = checked(_state.Revision + 1), Cosmetics = result });
                 look = ReservedLookChange(before);
@@ -467,17 +569,18 @@ public sealed partial class InventoryStore
         return granted;
     }
 
-    // The new look after a save that replaced the cosmetics before it while a raid reservation is held; null when
-    // nothing is reserved or the look is the same.
-    private ReservedLook? ReservedLookChange(PlayerCosmetics? before)
+    // The new look and emotes after a save that replaced the inventory before it while a raid reservation is held; null when
+    // nothing is reserved or both are the same.
+    private ReservedLook? ReservedLookChange(PlayerInventory before)
     {
-        if (_state.RaidTicketId is not { } ticket || ReferenceEquals(before, _state.Cosmetics))
+        if (_state.RaidTicketId is not { } ticket
+            || ReferenceEquals(before.Cosmetics, _state.Cosmetics) && ReferenceEquals(before.EmoteWheel, _state.EmoteWheel))
         {
             return null;
         }
 
-        PlayerAppearance look = Catalog.CosmeticRules.Appearance(_userId, _state.Cosmetics);
-        return look == Catalog.CosmeticRules.Appearance(_userId, before) ? null : new ReservedLook(ticket, look);
+        PlayerAppearance look = Appearance(_state);
+        return look == Appearance(before) ? null : new ReservedLook(ticket, look);
     }
 
     public void Import(PlayerInventory inventory, long expectedRevision)
@@ -501,14 +604,15 @@ public sealed partial class InventoryStore
                 throw new InvalidDataException("Inventory import cannot create a raid reservation");
             }
 
-            Save(inventory with { Revision = checked(expectedRevision + 1), Skills = Catalog.Skills.Tree.Fit(SkillRanks.Copy(inventory.Skills)) });
+            PlayerInventory imported = inventory with { Revision = checked(expectedRevision + 1), Skills = Catalog.Skills.Tree.Fit(SkillRanks.Copy(inventory.Skills)) };
+            Save(imported, InventoryProjection.Create(Catalog, _userId, imported));
         }
     }
 
     /// <summary>Reserves the inventory for a raid, or finds that reservation again.</summary>
     /// <param name="ticketId">The ticket.</param>
     /// <param name="freeLoadout">The free loadout to go with; null for the player's own.</param>
-    /// <param name="now">The time, which says what Trials and events the player takes along; null for none.</param>
+    /// <param name="now">The time, which says what Trials and quests of projects the player takes along; null for no Trials, and the projects open at the moment.</param>
     /// <returns>What the player takes into the raid.</returns>
     public PlayerLoadout Reserve(string ticketId, PlayerLoadoutState? freeLoadout = null, DateTimeOffset? now = null)
     {
@@ -600,15 +704,34 @@ public sealed partial class InventoryStore
     }
 
     private void Save(PlayerInventory candidate, InventoryReservation? reservation = null) =>
-        Save(candidate, InventoryProjection.Create(Catalog, _userId, candidate), reservation);
+        Save(candidate, Project(candidate), reservation);
 
     private static byte[] Serialize(PlayerInventory inventory)
     {
         byte[] serialized = JsonSerializer.SerializeToUtf8Bytes(inventory, SerializationOptions);
-        return serialized.Length <= 1048576 ? serialized : throw new InvalidDataException("Inventory save is too large");
+        return serialized.Length <= MaximumSavedBytes ? serialized : throw new InvalidDataException("Inventory save is too large");
     }
 
     private void Save(PlayerInventory candidate, InventoryProjection projection, InventoryReservation? reservation = null)
+    {
+        if (_held is null)
+        {
+            Write(candidate, projection, reservation);
+            return;
+        }
+
+        if (reservation is not null || candidate.RaidTicketId != _state.RaidTicketId)
+        {
+            throw new InvalidOperationException("A request of the game cannot reserve or release a raid");
+        }
+
+        _ = Serialize(candidate);
+        _held.HasSaved = true;
+        _state = candidate;
+        _projection = projection;
+    }
+
+    private void Write(PlayerInventory candidate, InventoryProjection projection, InventoryReservation? reservation = null)
     {
         using JsonDocument document = JsonDocument.Parse(Serialize(candidate));
         _database.SaveInventory(Catalog, _userId, candidate, _version, reservation, _state.RaidTicketId, document.RootElement);

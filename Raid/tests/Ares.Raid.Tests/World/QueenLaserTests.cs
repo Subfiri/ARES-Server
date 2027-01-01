@@ -65,6 +65,18 @@ public sealed class QueenLaserTests
     }
 
     [Fact]
+    public void A_laser_aims_at_a_lure_itself_and_not_above_it()
+    {
+        (WalkerYard yard, ArcLaser laser) = Yard(QueenLasers.FocusedCapabilityId);
+        Vector3D place = yard.Players[0].Location with { Z = WalkerYard.FloorHeight + 10 };
+        yard.Players.Clear();
+        yard.Lures.Add(new ArcLure(WalkerYard.Target, place, 2 * Distance));
+        yard.Until(() => yard.Started().Contains((byte)laser.CapabilityId), 20);
+        yard.Run(0.2);
+        Assert.Equal(place, yard.Arcs.TurretAim(yard.Arc).Guns.Single(aim => aim.PartId == laser.PartIds[0]).AimPoint);
+    }
+
+    [Fact]
     public void The_swipe_goes_from_before_the_player_over_where_they_were_when_it_started()
     {
         (WalkerYard yard, ArcLaser laser) = Yard(QueenLasers.SwipeCapabilityId);
@@ -240,7 +252,7 @@ public sealed class QueenLaserTests
         Assert.InRange(ground.Flames.Count, 3, 6);
         Assert.All(ground.Flames, flame => Assert.InRange(flame.Z, WalkerYard.FloorHeight - 1, WalkerYard.FloorHeight + 1));
         Assert.All(ground.Flames.Zip(ground.Flames.Skip(1)).SkipLast(1), pair => Assert.True(ArcRoutes.Distance(pair.First, pair.Second) > laser.Scorch!.Radius));
-        yard.Until(() => yard.Arcs.Fires.Count == 0, 10);
+        yard.Until(() => !yard.Arcs.Fires.Contains(ground), 10);
         Assert.InRange(yard.Now - over, 2, laser.Scorch!.Seconds + 0.1);
     }
 
@@ -259,7 +271,7 @@ public sealed class QueenLaserTests
     {
         ArcBuild queen = TestGameData.Arc(Arcs.Queen);
         SkipWithout(queen);
-        WalkerYard yard = new(Arcs.Queen, shutIn: false, build => WithoutGrenades(Calm(build, capability, change)), walls);
+        WalkerYard yard = new(Arcs.Queen, shutIn: false, build => WalkerYard.OnlyUses(WithoutGrenades(Calm(build, capability, change)), capability), walls);
         yard.Run(1);
         yard.Player(Distance);
         yard.Fight();

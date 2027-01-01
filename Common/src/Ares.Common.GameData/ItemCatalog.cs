@@ -48,8 +48,7 @@ public sealed class ItemCatalog
         DeployableZiplines = content.DeployableZiplines;
         DeployableTraps = content.DeployableTraps;
         DeployableTrapsByTechnicalName = GameDataIndex.Unique(DeployableTraps.Select(trap => (trap.TechnicalName, trap)), "deployable trap", StringComparer.Ordinal);
-        Barricades = content.Barricades;
-        DeployableZiplines = content.DeployableZiplines;
+        DoorBlockers = content.DoorBlockers;
         Throwables = content.Throwables;
         ThrowablesByTechnicalName = GameDataIndex.Unique(Throwables.Select(item => (item.TechnicalName, item)), "throwable", StringComparer.Ordinal);
         GroundFiresByClass = GameDataIndex.Unique(content.GroundFires.Select(fire => (fire.FireClass, fire)), "fire on the ground", StringComparer.Ordinal);
@@ -154,6 +153,9 @@ public sealed class ItemCatalog
 
     /// <summary>The remaining deployable traps, by technical name (<see cref="ItemDefinition.TechnicalName"/>).</summary>
     public IReadOnlyDictionary<string, DeployableTrapDefinition> DeployableTrapsByTechnicalName { get; }
+
+    /// <summary>The items raiders bar doors with, ordered by technical name; empty for data extracted before they were read.</summary>
+    public ImmutableArray<DoorBlockerDefinition> DoorBlockers { get; }
 
     /// <summary>The throwable items, ordered by technical name; empty for data extracted before they were read.</summary>
     public ImmutableArray<ThrowableDefinition> Throwables { get; }

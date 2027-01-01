@@ -117,12 +117,7 @@ public sealed class WorldImports
             _itemEffects[effect] = Add(outer, effectName, AssetChecksum);
         }
 
-        foreach (string animation in gameData.Emotes.Animations)
-        {
-            (string animationPackage, string animationName) = Split(animation);
-            ulong outer = _records.FirstOrDefault(record => record.OuterGuid == 0 && record.Path == animationPackage)?.Guid ?? Add(0, animationPackage, package);
-            _animations[animation] = Add(outer, animationName, AssetChecksum);
-        }
+        AddAnimations(gameData.Emotes.Animations);
 
         foreach (string sound in map.Rounds.Select(round => round.ExtractionShutdownSound).Append(condition?.ExtractionShutdownSound).OfType<string>()
             .Distinct(StringComparer.Ordinal))
@@ -164,8 +159,19 @@ public sealed class WorldImports
             }
         }
 
+        AddAnimations(gameData.Emotes.OtherAnimations);
         Exports = new ObjectExports(_records);
         return;
+
+        void AddAnimations(IEnumerable<string> animations)
+        {
+            foreach (string animation in animations)
+            {
+                (string animationPackage, string animationName) = Split(animation);
+                ulong outer = _records.FirstOrDefault(record => record.OuterGuid == 0 && record.Path == animationPackage)?.Guid ?? Add(0, animationPackage, package);
+                _animations[animation] = Add(outer, animationName, AssetChecksum);
+            }
+        }
 
         ulong Level(string levelPackage, string? worldName = null)
         {
@@ -181,7 +187,7 @@ public sealed class WorldImports
     /// script class and, as no class between it and <see cref="ClassPaths.ItemBase"/> declares replicated members,
     /// exported with <see cref="ClassPaths.ItemBase"/>'s checksum. A shield item class is known as an item base (its armor value is written apart,
     /// <see cref="ArmorItemProperties"/>) and is exported with <see cref="ArmorItemProperties.ExportChecksum"/>. The class
-    /// of the effects healing items play on completion is known by its native ancestor. The item class of a mine
+    /// of the effects healing items play on completion is known by its native ancestor. The item class of a mine, a trap
     /// or an Emperor Beacon shares where that goes as well, and so is known as and exported with the checksum of <see cref="ClassPaths.DeployableItem"/>.
     /// The classes of the Grappling Hook, the metal detectors, the cameras and the throwables declare no replicated members either and are known as an item base.
     /// </summary>
@@ -203,10 +209,8 @@ public sealed class WorldImports
         IEnumerable<ReferenceClass> effects = Unknown([catalog.Property(ItemUseProtocol.ItemEffectParameter).TypePath
                 ?? throw new InvalidOperationException("The item effect parameter names no class")])
             .Select(path => new ReferenceClass(path, ItemUseProtocol.EffectDataAssetNativeClass));
-        IEnumerable<ReferenceClass> putDown = Unknown(gameData.Items.Mines.Values.Select(mine => mine.ItemClass)
-                .Concat(gameData.Items.Traits.All.Where(item => item.Trap is not null).Select(item => item.Trap!.ItemClass))
-                .Concat(gameData.Items.Barricades.Values.Select(barricade => barricade.ItemClass))
-                .Concat(gameData.Data.Items.EmperorBeacons.Select(beacon => beacon.ItemClass)))
+        IEnumerable<ReferenceClass> putDown = Unknown(gameData.Items.Mines.Values.Select(mine => mine.ItemClass).Concat(gameData.Items.Barricades.Values.Select(barricade => barricade.ItemClass)).Concat(gameData.Data.Items.EmperorBeacons.Select(beacon => beacon.ItemClass))
+                .Concat(gameData.Data.Items.DeployableTraps.Select(trap => trap.ItemClass)))
             .Select(path => new ReferenceClass(path, ClassPaths.DeployableItem, catalog.Class(ClassPaths.DeployableItem).Checksum));
         IEnumerable<ReferenceClass> gadgets = Unknown(gameData.Items.Traits.All.Where(item => item.Detector is not null || item.Camera is not null || item.Throwable is not null || item.Descender is not null
                     || item.Spray is not null || item.Flame is not null || item.Zipline is not null || item.UsableIndex == gameData.Items.GrapplingHookIndex)
@@ -215,7 +219,9 @@ public sealed class WorldImports
         IEnumerable<ReferenceClass> gadgetItems = Unknown(gameData.Items.HeldItemClasses.Where(held => gameData.Items.Gadgets.ContainsKey(held.Key))
                 .Select(held => held.Value))
             .Select(path => new ReferenceClass(path, ClassPaths.ItemBase, catalog.Class(ClassPaths.ItemBase).Checksum));
-        return catalog.WithReferenceClasses([.. healing, .. firearms, .. shields, .. effects, .. putDown, .. gadgets, .. gadgetItems]);
+        IEnumerable<ReferenceClass> doorBlockers = Unknown(gameData.Data.Items.DoorBlockers.Select(blocker => blocker.ItemClass))
+            .Select(path => new ReferenceClass(path, ClassPaths.DoorBlockerItem, catalog.Class(ClassPaths.DoorBlockerItem).Checksum));
+        return catalog.WithReferenceClasses([.. healing, .. firearms, .. shields, .. effects, .. putDown, .. gadgets, .. gadgetItems, .. doorBlockers]);
 
         IEnumerable<string> Unknown(IEnumerable<string> paths) => paths.Distinct(StringComparer.Ordinal)
             .Where(path => !catalog.Classes.ContainsKey(path) && !catalog.ReferenceClasses.ContainsKey(path));
@@ -350,7 +356,7 @@ public sealed class WorldImports
     /// <summary>Exports of the effect data assets healing items play when a use completes, by object path.</summary>
     public IReadOnlyDictionary<string, ulong> ItemEffects => _itemEffects;
 
-    /// <summary>Exports of the animation sequences of the raid's emotes (<see cref="RaidEmotes.Animations"/>), by object path.</summary>
+    /// <summary>Exports of the animation sequences of every emote (<see cref="RaidEmotes.Animations"/> and <see cref="RaidEmotes.OtherAnimations"/>), by object path.</summary>
     public IReadOnlyDictionary<string, ulong> Animations => _animations;
 
     /// <summary>Exports of the sounds of the rounds' shutdown warnings, by object path.</summary>

@@ -78,7 +78,7 @@ internal sealed class ArcFlamer(ArcFlameControl control, ArcFlameJet jet, ArcGro
     // The ARC and its target, in combat or not; a pattern the operator forced knows where its target really is.
     private ArcFireSituation Aimed(WorldArc arc, ArcSituation situation, IArcSurroundings world)
     {
-        ArcPerception perception = world.HeldIdle(arc) ? ArcPerception.None : world.Perception(arc);
+        ArcPerception perception = world.HeldIdle(arc) ? ArcPerception.None : world.Perception(arc).AimedAbove(control.Profile.AimHeight);
         Vector3D? feet = perception.KnownLocation;
         ulong target = perception.Target;
         if ((control.Forced || control.ForcePending) && target != 0 && world.Players.FirstOrDefault(sensed => sensed.Target == target) is { Target: not 0 } player)

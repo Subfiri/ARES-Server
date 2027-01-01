@@ -19,6 +19,9 @@ namespace Ares.Host;
 /// <summary>Everything Host needs to start, read from its configuration file and command-line overrides.</summary>
 public sealed record HostConfiguration
 {
+    // The token file Host makes next to the configuration file when session-control-token-file names none.
+    private const string OwnTokenFile = "operator-token";
+
     /// <summary>Command-line help.</summary>
     public static string Usage => HostOptions.Usage;
 
@@ -50,7 +53,7 @@ public sealed record HostConfiguration
     /// Absolute path of the game data folder (<c>game-data-dir</c>), or null when it is not set. Host loads it at
     /// startup and refuses to start without it; it also passes it to every Raid it starts.
     /// </summary>
-    public string? GameDataDirectory { get; private init; }
+    public string? GameDataDirectory { get; init; }
 
     /// <summary>The ARES content Host serves, from the content folder (<c>content-dir</c>) with the plugins' and the operator's changes (<c>my-changes-dir</c>) on top.</summary>
     public required AresContent Content { get; init; }
@@ -84,8 +87,13 @@ public sealed record HostConfiguration
     }
 
     /// <summary>Loads configuration and verifies archive keys against the supplied fingerprint.</summary>
-    internal static HostConfiguration Parse(IReadOnlyList<string> args, string archiveKeysSha256, string? workingDirectory = null)
+    /// <param name="args">The command line.</param>
+    /// <param name="archiveKeysSha256">The fingerprint of the keys.</param>
+    /// <param name="workingDirectory">The working directory; null for the one of this process.</param>
+    /// <param name="programDirectory">The folder ARES-Host is in; null for the one of this process.</param>
+    internal static HostConfiguration Parse(IReadOnlyList<string> args, string archiveKeysSha256, string? workingDirectory = null, string? programDirectory = null)
     {
+        programDirectory ??= AppContext.BaseDirectory;
         CommandLineArguments arguments = CommandLineArguments.Parse(args, HostOptions.Flags);
         if (arguments.HelpRequested)
         {
@@ -97,11 +105,11 @@ public sealed record HostConfiguration
             throw new VersionRequestedException();
         }
 
-        HostConfigurationFile file = HostConfigurationFile.Load(arguments, workingDirectory ?? Environment.CurrentDirectory);
+        HostConfigurationFile file = HostConfigurationFile.Load(arguments, workingDirectory ?? Environment.CurrentDirectory, programDirectory);
         RunFolder runFolder = new(file.Path);
         try
         {
-            return Read(file, runFolder, archiveKeysSha256);
+            return Read(file, runFolder, archiveKeysSha256, programDirectory);
         }
         catch
         {
@@ -110,7 +118,7 @@ public sealed record HostConfiguration
         }
     }
 
-    private static HostConfiguration Read(HostConfigurationFile file, RunFolder runFolder, string archiveKeysSha256)
+    private static HostConfiguration Read(HostConfigurationFile file, RunFolder runFolder, string archiveKeysSha256, string programDirectory)
     {
         int port = file.GetInt32(HostOptions.Port);
         string bindText = file.GetString(HostOptions.Bind)!;
@@ -120,7 +128,9 @@ public sealed record HostConfiguration
         string motd = file.GetString(HostOptions.Motd)!;
         string gameBuild = EmptyToNull(file.GetString(HostOptions.GameBuildId)) ?? HostOptions.GameBuildId.Default!;
         int raidCapacity = file.GetInt32(HostOptions.RaidCapacity);
-        string? raidExecutable = file.GetPath(HostOptions.RaidExecutable);
+        string onboardingText = file.GetString(HostOptions.Onboarding)!;
+        int onboardingRaids = file.GetInt32(HostOptions.OnboardingRaids);
+        string? raidExecutable = file.GetPath(HostOptions.RaidExecutable) ?? RaidOfDownload(programDirectory);
         string? controlTokenFile = file.GetPath(HostOptions.SessionControlTokenFile);
         int raidPlayers = file.GetInt32(HostOptions.RaidPlayers);
         int? raidFillSeconds = EmptyToNull(file.GetString(HostOptions.RaidFillSeconds)) is null ? null : file.GetInt32(HostOptions.RaidFillSeconds);
@@ -245,9 +255,9 @@ public sealed record HostConfiguration
             throw new CommandLineException("--port must be 1-65535");
         }
 
-        if (adminPort is < 0 or > 65535 || adminPort == port || adminPort >= raidControlPort && adminPort < (long)raidControlPort + Math.Max(raidCapacity, 1))
+        if (adminPort is < 0 or > 65535 || adminPort == port || adminPort >= raidControlPort && adminPort < (long)raidControlPort + raidCapacity + onboardingRaids)
         {
-            throw new CommandLineException("--admin-port must be 0-65535, not --port and not in the --raid-control-port range");
+            throw new CommandLineException("--admin-port must be 0-65535, not --port and not in the --raid-control-port range, which has one port for each raid of --raid-capacity and --onboarding-raids");
         }
 
         if (serverName.Length > 64 || motd.Length > 200 || gameBuild.Length == 0 || !gameBuild.All(char.IsAsciiDigit))
@@ -260,6 +270,17 @@ public sealed record HostConfiguration
             throw new CommandLineException("Invalid --raid-capacity");
         }
 
+        if (onboardingRaids is < 1 or > 1000)
+        {
+            throw new CommandLineException("--onboarding-raids must be 1-1000");
+        }
+
+        bool onboarding = onboardingText switch
+        {
+            "on" => true,
+            "off" => false,
+            _ => throw new CommandLineException("--onboarding must be on or off"),
+        };
         if (raidStartAttempts is < 1 or > 100)
         {
             throw new CommandLineException("--raid-start-attempts must be 1-100");
@@ -292,8 +313,13 @@ public sealed record HostConfiguration
         AresContent content = layers.Load();
         RaidSettings raidSettings = ReadRaidSettings(lootCullDistance, extractionSeconds, extractionReadySeconds, exploitTrapResetSeconds, hatchOpenSeconds,
             overweightSlowdownPercent, shieldSkillSlowdownPercent, gearWearRate, raidStartElapsedSeconds);
-        RaidLaunch? raids = ReadRaidLaunch(raidExecutable, controlTokenFile, raidCapacity, raidPlayers, raidFillSeconds, raidPort, raidControlPort, raidLighting,
+        RaidLaunch? raids = ReadRaidLaunch(raidExecutable, controlTokenFile, Path.Combine(Path.GetDirectoryName(file.Path)!, OwnTokenFile), raidCapacity + onboardingRaids, raidPlayers, raidFillSeconds, raidPort, raidControlPort, raidLighting,
             raidSettings, gameDataDirectory, content.Directory, bind, originUri.Host, port);
+        if (raids is not null && voicePort >= raidPort && voicePort < raidPort + raidCapacity + onboardingRaids)
+        {
+            throw new CommandLineException("--voice-port must not be in the --raid-port range, which has one port for each raid of --raid-capacity and --onboarding-raids");
+        }
+
         if (plugins.On.Any(plugin => plugin.Manifest.HasSource))
         {
             plugins = PluginCompiler.Compile(plugins, Path.GetDirectoryName(raids?.Executable));
@@ -319,6 +345,8 @@ public sealed record HostConfiguration
                 Motd = motd,
                 GameBuild = gameBuild,
                 RaidCapacity = raidCapacity,
+                Onboarding = onboarding,
+                OnboardingRaids = onboardingRaids,
                 RaidStartAttempts = raidStartAttempts,
                 PublicOrigin = origin.TrimEnd('/'),
                 IdentityKey = identityKey,
@@ -517,7 +545,14 @@ public sealed record HostConfiguration
             : throw new CommandLineException("--extraction-seconds and --extraction-ready-seconds must be 0 or more");
     }
 
-    private static RaidLaunch? ReadRaidLaunch(string? executable, string? tokenFile, int capacity, int players, int? fillSeconds, int gamePort,
+    // A download of ARES holds the programs in folders next to each other. Null when ARES-Raid is not there.
+    private static string? RaidOfDownload(string programDirectory)
+    {
+        string path = Path.GetFullPath(Path.Combine("..", "ARES-Raid", OperatingSystem.IsWindows() ? "ARES-Raid.exe" : "ARES-Raid"), programDirectory);
+        return File.Exists(path) ? path : null;
+    }
+
+    private static RaidLaunch? ReadRaidLaunch(string? executable, string? tokenFile, string ownTokenFile, int capacity, int players, int? fillSeconds, int gamePort,
         int controlPort, string? lighting, RaidSettings settings, string? gameDataDirectory, string contentDirectory, IPAddress bind, string advertiseHost, int hostPort)
     {
         if (players < 1)
@@ -530,25 +565,21 @@ public sealed record HostConfiguration
             throw new CommandLineException($"--raid-fill-seconds must be from 0 to {RaidSettings.MaxStartElapsedSeconds}");
         }
 
-        int last = Math.Max(capacity, 1) - 1;
+        int last = capacity - 1;
         if (gamePort < 1 || (long)gamePort + last > 65535 || controlPort < 1 || (long)controlPort + last > 65535)
         {
-            throw new CommandLineException("--raid-port and --raid-control-port must leave one port from 1 to 65535 for each raid of --raid-capacity");
+            throw new CommandLineException("--raid-port and --raid-control-port must leave one port from 1 to 65535 for each raid of --raid-capacity and --onboarding-raids");
         }
 
         if (hostPort >= controlPort && hostPort <= (long)controlPort + last)
         {
-            throw new CommandLineException("--raid-control-port range must not include the Host --port");
+            throw new CommandLineException("--raid-control-port range must not include the Host --port; it has one port for each raid of --raid-capacity and --onboarding-raids");
         }
 
-        if (executable is null && tokenFile is null)
+        if (executable is null)
         {
-            return null;
-        }
-
-        if (executable is null || tokenFile is null)
-        {
-            throw new CommandLineException("Starting raids requires both raid-executable and session-control-token-file");
+            return tokenFile is null ? null
+                : throw new CommandLineException("session-control-token-file is for raids, and raid-executable is not set");
         }
 
         string fullExecutable = Path.GetFullPath(executable);
@@ -559,8 +590,9 @@ public sealed record HostConfiguration
 
         try
         {
-            string fullTokenFile = Path.GetFullPath(tokenFile);
-            return new RaidLaunch(fullExecutable, fullTokenFile, SecretFiles.ReadOperatorToken(fullTokenFile), bind,
+            string fullTokenFile = Path.GetFullPath(tokenFile ?? ownTokenFile);
+            string token = tokenFile is null ? SecretFiles.ReadOrMakeOperatorToken(fullTokenFile) : SecretFiles.ReadOperatorToken(fullTokenFile);
+            return new RaidLaunch(fullExecutable, fullTokenFile, token, bind,
                 ConnectionHost.Validate(advertiseHost), gamePort, controlPort, players, fillSeconds, lighting, settings,
                 gameDataDirectory is null ? null : Path.GetFullPath(gameDataDirectory), contentDirectory);
         }
@@ -579,7 +611,7 @@ public sealed record HostConfiguration
         catch (ArchiveKeysException error)
         {
             throw new CommandLineException(
-                $"ARES-Host needs the game's archive keys for Steam build {GameBuild.SteamBuildId} (archive-keys-file): {error.Message}");
+                $"ARES-Host needs the game's archive keys for Steam build {GameBuild.SteamBuildId}. Set archive-keys-file to the ipfs:// address posted for this build: {error.Message}");
         }
     }
 

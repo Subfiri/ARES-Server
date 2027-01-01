@@ -71,6 +71,24 @@ public sealed class CometTests
     }
 
     [Fact]
+    public void Its_insides_stay_upright_while_it_stands_and_winds_up_but_not_while_it_charges_or_lies_broken()
+    {
+        Yard yard = new();
+        yard.Run(1);
+        Assert.Equal(ArcStatuses.Stabilized, yard.Arcs.Statuses(yard.Arc, yard.Now));
+        yard.Player(s_feet);
+        yard.Fight();
+        yard.Until(() => yard.States().Contains(CometAbilities.Ram.States.Ready), 5);
+        Assert.Equal(ArcStatuses.Stabilized, yard.Arcs.Statuses(yard.Arc, yard.Now));
+        yard.Until(() => yard.States().Contains(CometAbilities.Ram.States.Active), 1);
+        yard.Run(0.2);
+        Assert.Equal(ArcStatuses.None, yard.Arcs.Statuses(yard.Arc, yard.Now));
+        Assert.True(yard.Arcs.Kill(yard.Arc));
+        yard.Run(5);
+        Assert.Equal(ArcStatuses.None, yard.Arcs.Statuses(yard.Arc, yard.Now));
+    }
+
+    [Fact]
     public void A_player_who_steps_aside_is_missed_by_the_charge()
     {
         Yard yard = new();

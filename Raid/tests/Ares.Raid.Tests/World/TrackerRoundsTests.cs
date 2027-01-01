@@ -157,8 +157,10 @@ public sealed class TrackerRoundsTests
         Assert.DoesNotContain(victim.Sent, bunch => Calls(victim, bunch, victim.Player.Pawn).Count > 0);
     }
 
-    [Fact]
-    public void The_shooter_is_told_the_place_of_an_arc_its_client_does_not_have()
+    [Theory]
+    [InlineData(nameof(Arcs.Rocketeer))]
+    [InlineData(nameof(Arcs.Bombardier))]
+    public void The_shooter_is_told_the_place_of_an_arc_its_client_does_not_have(string kind)
     {
         ScriptedPlayer shooter = new(loadout: WeaponTests.WithWeapons());
         shooter.Possess();
@@ -168,23 +170,23 @@ public sealed class TrackerRoundsTests
         shooter.Sent.Clear();
 
         WorldArcs arcs = shooter.Raid.Arcs;
-        WorldArc arc = arcs.Spawn(Arcs.Rocketeer, new Vector3D(0, 0, 900000), default)!;
+        WorldArc arc = arcs.Spawn(Arcs.All.Single(type => type.Name.Equals(kind, StringComparison.OrdinalIgnoreCase)), new Vector3D(0, 0, 900000), default)!;
         ArcHealth health = arcs.Health(arc)!;
-        Vector3D place = arcs.Pose(arc).Location;
+        Vector3D place = arcs.ShownPose(arc).Location;
         shooter.Raid.BulletHits.Sink!.Hit(TrackerHit(shooter, BulletHitTarget.Arc, arc.Guid, place, health.Model.Parts[health.Model.FramePartId].Bone, at) with { Arc = arc });
 
-        // It flies on after the hit.
+        // One that flies goes on after the hit.
         ShowComponent(shooter, ref at);
-        Vector3D now = arcs.Pose(arc).Location;
-        Assert.NotEqual(place, now);
+        Vector3D now = arcs.ShownPose(arc).Location;
+        Assert.Equal(kind == nameof(Arcs.Rocketeer), place != now);
         Dictionary<string, object?> told = Assert.Single(Told(shooter, 0, ref at));
         Assert.Equal(arc.Guid, told[PropertyNames.NetGuid]);
         Assert.Equal(0UL, told[PropertyNames.Actor]);
         AssertNear(now, told[PropertyNames.InLocation]);
     }
 
-    // A hit with Tracker Rounds, from the rifle in the shooter's hands.
-    private static BulletHit TrackerHit(ScriptedPlayer shooter, BulletHitTarget target, ulong actor, Vector3D at, string bone, double now)
+    /// <summary>A hit with Tracker Rounds, from the rifle in the shooter's hands.</summary>
+    internal static BulletHit TrackerHit(ScriptedPlayer shooter, BulletHitTarget target, ulong actor, Vector3D at, string bone, double now)
     {
         HitResult result = new()
         {

@@ -51,9 +51,9 @@ public sealed class ChannelLayout
     // within their relevance range; past that the nearest get them (see PlayerArcs).
     private const int ArcChannels = 96;
 
-    // Channels the downed raiders' flare launchers and flares share; each holds one while the client has it. A flare lives
-    // about 40 seconds and a raider fires at most one per cooldown, so a few raiders going down together fit.
-    private const int FlareChannels = 8;
+    // Channels the flare launchers and flares share; each holds one while the client has it. A flare lives about 40 seconds. A
+    // downed raider fires at most one per cooldown, but one remote can fire all Remote Raider Flares a raider has put down.
+    private const int FlareChannels = 32;
 
     // Channels the ARCs' missiles share; each holds one while it flies near the client and a moment after. An ARC fires one
     // every few seconds and it lives a second or two, so many ARCs firing at once fit. A shell may burst into eight grenades
@@ -79,6 +79,12 @@ public sealed class ChannelLayout
 
     // Channels the barricades raiders put down share; a barricade holds one while the client has it, and the nearest get them.
     internal const int BarricadeChannels = 32;
+
+    // Channels the traps, flags and boxes raiders put down share, as mines do theirs.
+    private const int TrapChannels = 48;
+
+    // Channels the Door Blockers on doors share; few hang near each other.
+    private const int DoorBlockerChannels = 16;
 
     // Channels the mines from buried loot share; few come up near each other.
     private const int BuriedMineChannels = 16;
@@ -135,12 +141,13 @@ public sealed class ChannelLayout
     /// <param name="frigateDevices">Number of power cores and relays aboard the Frigate.</param>
     /// <param name="frigateContainers">Number of loot containers aboard the Frigate.</param>
     /// <param name="frigateWeakPoints">Number of weak points aboard the Frigate.</param>
+    /// <param name="roofRaiders">Number of raiders on roofs.</param>
     public ChannelLayout(int globals, int doors, int ladders, int extractionPoints, int maxPlayers, int exploitAreas, int ziplines, int hatches,
         int probeConsoles = 0, int probeCapsules = 0, int bunkerDevices = 0, int bunkerConsoles = 0, int powerDevices = 0, int extractors = 0, int generators = 0,
         int lockers = 0, int harvesterBoxes = 0, int harvesterWeakPoints = 0, int beaconPanels = 0, int towerBoxes = 0, int husks = 0,
         int flashFreezes = 0, int flashFreezeLamps = 0, int questObjects = 0, int ziplineLaunchers = 0, int bridges = 0, int bridgeLevers = 0, int supplyDepots = 0,
         int birdFlocks = 0, int crashedArcs = 0, int landedProbes = 0, int iceBlockers = 0, int powerStations = 0, int signalDevices = 0, int lifts = 0, int cloudHoles = 0,
-        int frigateDevices = 0, int frigateContainers = 0, int frigateWeakPoints = 0)
+        int frigateDevices = 0, int frigateContainers = 0, int frigateWeakPoints = 0, int roofRaiders = 0)
     {
         Globals = new ChannelRange(FirstGlobal, globals);
         Doors = new ChannelRange(FirstDoor, doors);
@@ -202,6 +209,9 @@ public sealed class ChannelLayout
         FrigateDevices = new ChannelRange(CloudHole.End, frigateDevices);
         FrigateContainers = new ChannelRange(FrigateDevices.End, frigateContainers);
         FrigateWeakPoints = new ChannelRange(FrigateContainers.End, frigateWeakPoints);
+        RoofRaider = new ChannelRange(FrigateWeakPoints.End, roofRaiders);
+        Traps = new ChannelRange(RoofRaider.End, TrapChannels);
+        DoorBlockers = new ChannelRange(Traps.End, DoorBlockerChannels);
     }
 
     private const int GrenadeChannels = 16;
@@ -397,6 +407,15 @@ public sealed class ChannelLayout
 
     /// <summary>The weak points aboard the Frigate that open something, one channel each; none in a raid without them.</summary>
     public ChannelRange FrigateWeakPoints { get; }
+
+    /// <summary>The raider on the roof in a new player's first raid; none in every other raid.</summary>
+    public ChannelRange RoofRaider { get; }
+
+    /// <summary>The traps, flags and boxes raiders put down that are near the player; they share these channels.</summary>
+    public ChannelRange Traps { get; }
+
+    /// <summary>The Door Blockers on doors near the player; they share these channels.</summary>
+    public ChannelRange DoorBlockers { get; }
 
     /// <summary>The place in the raid's player list of the player an observed-player channel belongs to.</summary>
     /// <param name="channel">Channel index.</param>

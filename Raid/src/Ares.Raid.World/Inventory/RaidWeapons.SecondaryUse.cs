@@ -13,12 +13,16 @@ namespace Ares.Raid.World.Inventory;
 /// A healing item's (<see cref="HandItemUse.OnOthers"/>) starts only on a raider the item can heal, whom the player's input names, and
 /// completes like the primary one after the item's hold time. The healing rules then have to allow it on that raider again.
 /// </para>
+/// <para>
+/// A remote's (<see cref="HandItemUse.Remote"/>) starts whether or not something waits for it, and has done its work then.
+/// </para>
 /// </summary>
 public sealed partial class RaidWeapons
 {
     // How long an ended use is kept for the frames that may still show it.
     private const uint EndedUseFrames = 64;
 
+    private readonly List<string> _usedRemotes = [];
     private ItemNode? _usingSecondary;
     private (Guid Item, NodeUse Use)? _latestSecondary;
 
@@ -38,9 +42,20 @@ public sealed partial class RaidWeapons
                 return PrimaryUseState;
             }
 
-            ItemUseState state = PrimaryUseState is { } primary && primary.Item == secondary.Item ? primary : new ItemUseState(secondary.Item, false, null);
+            ItemUseState state = PrimaryUseState is { } primary && primary.Item == secondary.Item
+                ? primary
+                : new ItemUseState(secondary.Item, false, null) { PutsDown = secondary.Use.Item.PutsDown };
             return state with { SecondaryBeingUsed = secondary.Use.End is null };
         }
+    }
+
+    /// <summary>The remotes used since the last call, by the technical names of their items, oldest first.</summary>
+    /// <returns>The names.</returns>
+    public IReadOnlyList<string> TakeUsedRemotes()
+    {
+        string[] used = [.. _usedRemotes];
+        _usedRemotes.Clear();
+        return used;
     }
 
     /// <summary>Ends, completes or starts the secondary use of the item in hand for one input frame.</summary>
@@ -56,7 +71,7 @@ public sealed partial class RaidWeapons
                 EndSecondary(node, frame);
                 released = false;
             }
-            else if (running.Item.Completes(frame - running.Start))
+            else if (running.Item.OnOthers && running.Item.Completes(frame - running.Start))
             {
                 CompleteSecondary(node, running, frame);
             }
@@ -69,6 +84,11 @@ public sealed partial class RaidWeapons
 
         if (released)
         {
+            if (item.Remote)
+            {
+                return;
+            }
+
             // The client ends a use with every release, also when the item let none start.
             AddSecondaryUse(held, item, frame).Finish(frame, ItemEndUseReason.Cancelled, timed: false);
             return;
@@ -82,6 +102,10 @@ public sealed partial class RaidWeapons
         _buffer = _buffer with { Secondary = false };
         _latestSecondary = (held.Item, AddSecondaryUse(held, item, frame, input.ItemUseTarget));
         _usingSecondary = held;
+        if (item is { Remote: true, Trap: { } trap })
+        {
+            _usedRemotes.Add(trap.TechnicalName);
+        }
     }
 
     private bool MayUseSecondary(HandItemUse item, Guid id, ulong target, uint frame) => item.OnOthers
@@ -118,7 +142,9 @@ public sealed partial class RaidWeapons
 
     private void EndSecondary(ItemNode node, uint frame)
     {
-        node.SecondaryUses[^1].Finish(frame, ItemEndUseReason.Cancelled, timed: false);
+        // A remote did its work at the start, and the client gives no other reason for its end.
+        NodeUse use = node.SecondaryUses[^1];
+        use.Finish(frame, use.Item.Remote ? ItemEndUseReason.Finished : ItemEndUseReason.Cancelled, timed: false);
         _usingSecondary = null;
         StopSpraying(node, frame);
         Version++;
@@ -146,6 +172,16 @@ public sealed partial class RaidWeapons
         if (Ended(node.SecondaryUses) is { } ended && !(Ended(node.Uses)?.NodeEnd > ended.NodeEnd))
         {
             Set(layout.LastEndUseReasonField, (ulong)ended.Reason);
+        }
+
+        if (latest.Item.Remote)
+        {
+            Set(layout.RemoteUseTimeField, NodeTime(latest.Start));
+        }
+
+        if (latest.Item.Remote && latest.Running(frame))
+        {
+            Set(layout.LastEndUseReasonField, (ulong)ItemEndUseReason.Finished);
         }
 
         return values;

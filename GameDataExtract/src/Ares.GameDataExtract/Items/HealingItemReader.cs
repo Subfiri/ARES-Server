@@ -12,8 +12,8 @@ namespace Ares.GameDataExtract.Items;
 /// <summary>
 /// Reads the healing items of the catalogue (<see cref="HealingItemDefinition"/>): every item whose class derives from
 /// <c>UHealingDualUseItem</c>, <c>UShieldRepairItem</c> or <c>UDefibItem</c>, or from <c>UDualUseItem</c> and affects the
-/// stamina, which its effects tell when it names no attribute, with the use values of its class default object (or <see cref="HealingItemDefaults"/> where its chain sets none)
-/// and the use flags of its data asset. An item that restores stamina is left out when its effect
+/// health or the stamina, which its effects tell for the stamina when it names no attribute, with the use values of its class default object (or <see cref="HealingItemDefaults"/> where its chain sets none)
+/// and the use flags of its data asset. Food, whose effect tells what it gives, is left out when that effect
 /// derives from a class that is not read (<see cref="GameplayEffectReader.Knows"/>).
 /// </summary>
 internal static class HealingItemReader
@@ -39,14 +39,19 @@ internal static class HealingItemReader
         DamageEffectReader damage = new(sources);
         return [.. items
             .Select(item => (Item: item, Kind: KindOf(sources, item.Class.ScriptClass, () => classes.Defaults(item.Class)) ?? KindByEffect(sources, effects, item.Class, classes.Defaults)))
-            .Where(entry => entry.Kind is not null && (entry.Kind != HealingEffectKind.Stamina || effects.Knows(Effect(sources, entry.Item.Class))))
+            .Where(entry => entry.Kind is not null && (!ByItsEffect(sources, entry.Item.Class, entry.Kind) || effects.Knows(Effect(sources, entry.Item.Class))))
             .OrderBy(entry => entry.Item.Row.TechnicalName, StringComparer.Ordinal)
             .Select(entry => (entry.Item, Read: Definition(sources, entry.Item.Row.TechnicalName, entry.Item.Class.Path, entry.Item.Class.ScriptClass,
                 classes.Defaults(entry.Item.Class), entry.Item.Values, EffectClass(sources, entry.Item.Class, entry.Kind!.Value),
                 FinishUseEffect(sources, entry.Item.Class),
-                entry.Kind == HealingEffectKind.Stamina ? StaminaEffects(sources, effects, entry.Item.Class) : null)))
+                entry.Kind == HealingEffectKind.Stamina ? StaminaEffects(sources, effects, entry.Item.Class) : null,
+                entry.Kind == HealingEffectKind.Health && ByItsEffect(sources, entry.Item.Class, entry.Kind) ? HealthGiven(sources, effects, damage, entry.Item.Class) : null)))
             .Select(entry => entry.Read.Kind == HealingEffectKind.Stamina ? OnHealth(sources, effects, damage, entry.Item.Class, entry.Read) : entry.Read)];
     }
+
+    // Whether only the effect of an item tells what it gives: food for the health or the stamina, unlike what heals by its class.
+    private static bool ByItsEffect(ItemSources sources, ItemClass type, HealingEffectKind? kind) =>
+        kind == HealingEffectKind.Stamina || (kind == HealingEffectKind.Health && !sources.Derives(type.ScriptClass, HealingScriptClass));
 
     // An item that names no attribute it affects still restores stamina when one of its effects gives some.
     private static HealingEffectKind? KindByEffect(ItemSources sources, GameplayEffectReader effects, ItemClass type, Func<ItemClass, PropertyBag> values) =>
@@ -72,22 +77,39 @@ internal static class HealingItemReader
         return sources.Derives(scriptClass, HealingScriptClass) ? HealingEffectKind.Health
             : sources.Derives(scriptClass, ShieldRepairScriptClass) ? HealingEffectKind.Shield
             : sources.Derives(scriptClass, DefibScriptClass) ? HealingEffectKind.Revive
-            : sources.Derives(scriptClass, DualUseScriptClass)
-                && sources.Struct(values(), scriptClass, AffectedAttributeMember)?.Get("AttributeName", string.Empty) == PropertyNames.Stamina ? HealingEffectKind.Stamina
+            : sources.Derives(scriptClass, DualUseScriptClass) ? Affected()
             : null;
+
+        HealingEffectKind? Affected() => sources.Struct(values(), scriptClass, AffectedAttributeMember)?.Get("AttributeName", string.Empty) switch
+        {
+            PropertyNames.Stamina => HealingEffectKind.Stamina,
+            PropertyNames.Health => HealingEffectKind.Health,
+            _ => null,
+        };
+    }
+
+    // What an effect that heals at once gives: the healing of an item whose class has no amount of its own.
+    private static double HealthGiven(ItemSources sources, GameplayEffectReader effects, DamageEffectReader damage, ItemClass type)
+    {
+        ExportRef effect = Effect(sources, type);
+        (double dealt, double given) = damage.OnHealth(effect);
+        return effects.Read(effect) is { DurationPolicy: GameplayEffectDurationPolicy.Instant, Modifiers.Count: 0 } && dealt == 0 && given > 0 && !effects.Applies(effect).Any()
+            ? given
+            : throw new InvalidDataException($"{type.Path}: its effect does not give health in a way that is read");
     }
 
     /// <summary>
     /// The healing item of data asset <paramref name="technicalName"/>, from the resolved class default object
     /// <paramref name="values"/> of its item class, the properties <paramref name="asset"/> of its data asset, the class
     /// path of the gameplay effect it applies, the object path of the effect it plays when a use completes and, for an
-    /// item that restores stamina, the gameplay effects a use applies.
+    /// item that restores stamina, the gameplay effects a use applies, or for food that heals, the health its effect gives.
     /// </summary>
     /// <exception cref="InvalidDataException">
     /// The script class heals nothing, a member holds a value of the wrong type, or no effect of a stamina item gives stamina.
     /// </exception>
     public static HealingItemDefinition Definition(ItemSources sources, string technicalName, string itemClass, string scriptClass,
-        PropertyBag values, PropertyBag asset, string? effectClass, string? finishUseEffect, IReadOnlyList<GameplayEffectDefinition>? staminaEffects = null)
+        PropertyBag values, PropertyBag asset, string? effectClass, string? finishUseEffect, IReadOnlyList<GameplayEffectDefinition>? staminaEffects = null,
+        double? healthGiven = null)
     {
         HealingEffectKind kind = KindOf(sources, scriptClass, () => values)
             ?? (staminaEffects is not null ? HealingEffectKind.Stamina : throw new InvalidDataException($"{itemClass}: {scriptClass} is not a healing item class"));
@@ -100,6 +122,24 @@ internal static class HealingItemReader
         ItemUseEffectPositionSource finishUseEffectSource = FinishUseEffectSource(sources, values, scriptClass);
         return kind switch
         {
+            HealingEffectKind.Health when healthGiven is { } given => new HealingItemDefinition(technicalName, itemClass, kind,
+                given,
+                false,
+                0,
+                null,
+                sources.Number(values, scriptClass, "HoldDuration", HealingItemDefaults.HoldDuration),
+                useDistance,
+                0,
+                infiniteUses,
+                consumedOnUse,
+                sources.Flag(values, scriptClass, "bStopWhenAtMax", HealingItemDefaults.StopWhenAtMax),
+                false,
+                enablesPrediction,
+                sources.Flag(values, scriptClass, "bWalkOnPrimaryUse", HealingItemDefaults.WalkOnPrimaryUse),
+                blockSprint,
+                effectClass,
+                finishUseEffect,
+                finishUseEffectSource),
             HealingEffectKind.Health => new HealingItemDefinition(technicalName, itemClass, kind,
                 sources.Number(values, scriptClass, "Healing", HealingItemDefaults.Healing),
                 sources.Flag(values, scriptClass, "bOverTime", HealingItemDefaults.OverTime),

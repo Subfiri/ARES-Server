@@ -132,7 +132,28 @@ public sealed class ProjectTests : IDisposable
     }
 
     [Fact]
-    public void What_is_not_open_not_owned_or_has_no_room_is_refused()
+    public void A_full_stash_takes_the_reward_of_a_step_over_its_slots_once()
+    {
+        InventoryStore store = Create(wires: 10);
+        string project = Done(store.StartProject(new ProjectRequest { ProjectAssetId = First }, s_now)).Project!.ProjectId;
+        _ = Done(store.GiveToProject(Give(project, 10), s_now));
+        _ = Done(store.FinishProjectStep(Of(project), s_now));
+        Raid(store, 2);
+        int slots = store.Catalog.StashCapacity(store.Inventory.Stash);
+        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [.. Enumerable.Range(0, slots).Select(_ => Item(ItemTechnicalNames.MetalParts, 1000))] } }, store.Inventory.Revision);
+
+        ProjectChangeResponse done = Done(store.FinishProjectStep(Of(project), s_now));
+
+        Assert.Equal(ProjectStates.Completed, done.Project!.State);
+        int held = store.Inventory.Stash.Items.Count;
+        Assert.True(held > slots);
+        Assert.Equal(3, Stash(store, ItemTechnicalNames.Oil));
+        Refused("project_goals_not_met", store.FinishProjectStep(Of(project), s_now));
+        Assert.Equal(held, Reload(store.Catalog).Inventory.Stash.Items.Count);
+    }
+
+    [Fact]
+    public void What_is_not_open_or_not_owned_is_refused()
     {
         InventoryStore store = Create(wires: 3);
         foreach (int id in new[] { Second, Over, 7 })
@@ -149,7 +170,8 @@ public sealed class ProjectTests : IDisposable
 
         IReadOnlyList<OwnedItem> full = [.. Enumerable.Range(0, store.Catalog.StashCapacity(store.Inventory.Stash)).Select(_ => Item(ItemTechnicalNames.MetalParts, 1000))];
         store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = full } }, store.Inventory.Revision);
-        Assert.Equal("the stash has no room for what it gives", store.FinishProject(store.Catalog.Projects.All[0], s_now));
+        Assert.Null(store.FinishProject(store.Catalog.Projects.All[0], s_now));
+        Assert.Equal(3, Stash(store, ItemTechnicalNames.Oil));
 
         _ = store.Reserve(Guid.NewGuid().ToString("D"));
         Refused("inventory_reserved_for_raid", store.FinishProjectStep(Of(project), s_now));

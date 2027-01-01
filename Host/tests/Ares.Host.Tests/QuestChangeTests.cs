@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Ares.Common.Game.Content;
+using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Quests;
 using Ares.Common.Logging;
 using Ares.Common.Testing;
@@ -139,16 +140,33 @@ public sealed class QuestChangeTests : IDisposable
     }
 
     [Fact]
-    public void A_reward_without_room_changes_nothing()
+    public void A_full_stash_takes_a_reward_over_its_slots_once()
     {
         InventoryStore store = Create(pings: 3, metal: 7);
-        IEnumerable<OwnedItem> padding = Enumerable.Range(1, store.Catalog.StashCapacity(store.Inventory.Stash) - 1).Select(_ => Metal(1000));
-        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [Metal(7), .. padding] } }, store.Inventory.Revision);
+        int slots = store.Catalog.StashCapacity(store.Inventory.Stash);
+        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [Metal(7), .. Enumerable.Range(1, slots - 1).Select(_ => Metal(1000))] } }, store.Inventory.Revision);
+        string instance = Instance(store, First);
 
-        Refused("stash_full", 400, store.CompleteQuest(Instance(store, First), s_now));
+        Changeset changes = Changes(store.CompleteQuest(instance, s_now));
 
-        Assert.Equal(QuestStatuses.Accepted, store.QuestsResponse().Quests[0].State);
-        Assert.Contains(store.Inventory.Stash.Items, item => item.Quantity == 7);
+        Assert.Equal(QuestStatuses.Completed, store.QuestsResponse().Quests[0].State);
+        string wires = Assert.Single(store.Inventory.Stash.Items, item => item.Type == ItemTechnicalNames.Wires).InstanceId;
+        Assert.Contains(changes.Items.Created, item => item.InstanceId == wires);
+        Assert.Equal((slots + 1, 1), (store.Inventory.Stash.Items.Count, WithoutSlot(store)));
+
+        Assert.Empty(Changes(store.CompleteQuest(instance, s_now)).Items.Created);
+        store = Reload(store.Catalog);
+        Assert.Equal((slots + 1, 4), (store.Inventory.Stash.Items.Count, Stored(store, ItemTechnicalNames.Wires)));
+
+        // It stays over a raid, and takes the first slot that gets free.
+        string ticket = Guid.NewGuid().ToString("D");
+        PlayerLoadout loadout = store.Reserve(ticket);
+        Assert.DoesNotContain(loadout.Items, item => item.InstanceId == wires);
+        Assert.Equal(RaidSettlement.Saved, store.Settle(new RaidResult(ticket, TestDatabase.UserId, loadout.Revision, RaidOutcomes.Lost, []), s_now));
+        Assert.Equal((slots + 1, 1), (store.Inventory.Stash.Items.Count, WithoutSlot(store)));
+        OwnedItem sold = store.Inventory.Stash.Items.First(item => item.Type == ItemTechnicalNames.MetalParts);
+        Assert.Equal(200, store.Commit(new InventoryOperationsRequest([new ScrapItem(sold.InstanceId, sold.Quantity)], ""), s_now).StatusCode);
+        Assert.Equal((slots, 0), (store.Inventory.Stash.Items.Count, WithoutSlot(store)));
     }
 
     [Fact]
@@ -411,6 +429,14 @@ public sealed class QuestChangeTests : IDisposable
     private static string Instance(InventoryStore store, int id) => store.QuestsResponse().Quests.Single(quest => quest.GameAssetId == id).InstanceId;
 
     private static long Stored(InventoryStore store, string type) => store.Inventory.Stash.Items.Where(item => item.Type == type).Sum(item => item.Quantity);
+
+    // How many stash items the game is shown in no slot.
+    private static int WithoutSlot(InventoryStore store)
+    {
+        HashSet<string> placed = [.. store.Snapshot.Items.SelectMany(item => item.Slots)];
+        HashSet<string> stash = [.. store.Inventory.Stash.Items.Select(item => item.InstanceId)];
+        return store.Snapshot.Items.Count(item => stash.Contains(item.InstanceId) && !placed.Contains(item.InstanceId));
+    }
 
     private static OwnedItem Metal(int quantity) =>
         new(Guid.NewGuid().ToString("D"), ItemTechnicalNames.MetalParts, quantity, OwnedItem.FullDurability, OwnedItem.FullDurability, "tag", 0);

@@ -426,6 +426,9 @@
         "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_MedicalBag.BP_BuriedDetectableItem_MedicalBag_C",
         "/Game/Pioneer/Interactables/LootActivity/BP_BuriedDetectableItem_MedicalBag_Frozen.BP_BuriedDetectableItem_MedicalBag_Frozen_C"
       ],
+      "tags": [
+        "Loot.Container.OnboardingMedicalBag"
+      ],
       "stacks": {
         "min": 1,
         "max": 3
@@ -494,18 +497,45 @@
             "max": 30
           },
           "weight": 1
+        },
+        {
+          "dropTag": "Item.Drop.Type.Salvage.GunParts",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 1
+        },
+        {
+          "dropTag": "Item.Drop.Type.Equipment.Weapon.Firearm",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 3,
+          "excludedDropTags": [
+            "Item.Drop.Tier.Low",
+            "Item.Drop.Rarity.04Epic",
+            "Item.Drop.Rarity.05Legendary"
+          ],
+          "durability": {
+            "min": 60,
+            "max": 100
+          },
+          "ammo": {
+            "min": 10,
+            "max": 30
+          }
         }
       ]
     },
     {
       "name": "RaiderWeapons",
       "classes": [
-        "/Game/Pioneer/Environment/Props/Raider/WeaponCase_01/BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_Dynamic.BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_Dynamic_C",
-        "/Game/Pioneer/Environment/Props/Research/WeaponsRack_01/BP_SocketContainer_Rsr_WeaponsRack_01_Dynamic.BP_SocketContainer_Rsr_WeaponsRack_01_Dynamic_C"
+        "/Game/Pioneer/Environment/Props/Raider/WeaponCase_01/BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_Dynamic.BP_SocketContainer_Raider_WeaponCase_01_Lid_A_01_Dynamic_C"
       ],
       "tags": [
-        "Socket.LootContainer.Raider.WeaponCase",
-        "Socket.LootContainer.Military.WeaponLocker"
+        "Socket.LootContainer.Raider.WeaponCase"
       ],
       "stacks": {
         "min": 1,
@@ -530,6 +560,118 @@
             "max": 30
           },
           "weight": 1
+        },
+        {
+          "dropTag": "Item.Drop.Type.Salvage.GunParts",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 1,
+          "excludedDropTags": [
+            "Item.Drop.Type.Salvage.Material.Epic"
+          ]
+        },
+        {
+          "dropTag": "Item.Drop.Type.Equipment.Weapon.Firearm",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 3,
+          "excludedDropTags": [
+            "Item.Drop.Tier.High",
+            "Item.Drop.Rarity.04Epic"
+          ],
+          "durability": {
+            "min": 20,
+            "max": 60
+          },
+          "ammo": {
+            "min": 10,
+            "max": 30
+          }
+        }
+      ]
+    },
+    {
+      "name": "SecurityLockers",
+      "classes": [
+        "/Game/Pioneer/Environment/Props/Research/WeaponsRack_01/BP_SocketContainer_Rsr_WeaponsRack_01_Dynamic.BP_SocketContainer_Rsr_WeaponsRack_01_Dynamic_C"
+      ],
+      "tags": [
+        "Socket.LootContainer.Military.WeaponLocker"
+      ],
+      "stacks": {
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "dropTag": "Item.Drop.Type.Equipment.Weapon.Firearm",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 3,
+          "excludedDropTags": [
+            "Item.Drop.Rarity.04Epic",
+            "Item.Drop.Rarity.05Legendary"
+          ],
+          "durability": {
+            "min": 60,
+            "max": 100
+          },
+          "ammo": {
+            "min": 10,
+            "max": 30
+          }
+        },
+        {
+          "dropTag": "Item.Drop.Type.Equipment.Weapon.Firearm",
+          "amount": {
+            "min": 1,
+            "max": 1
+          },
+          "weight": 0.15,
+          "excludedDropTags": [
+            "Item.Drop.Rarity.01Common",
+            "Item.Drop.Rarity.02Uncommon",
+            "Item.Drop.Rarity.03Rare",
+            "Item.Drop.Rarity.05Legendary"
+          ],
+          "durability": {
+            "min": 60,
+            "max": 100
+          },
+          "ammo": {
+            "min": 10,
+            "max": 30
+          }
+        },
+        {
+          "dropTag": "Item.Drop.Type.Salvage.GunParts",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 1
+        },
+        {
+          "dropTag": "Item.Drop.Type.Ammo",
+          "amount": {
+            "min": 10,
+            "max": 30
+          },
+          "weight": 1
+        },
+        {
+          "dropTag": "Item.Drop.Type.Consumable.Throwable.Grenade",
+          "amount": {
+            "min": 1,
+            "max": 2
+          },
+          "weight": 1
         }
       ]
     },
@@ -537,6 +679,11 @@
       "name": "RaiderBackpack",
       "classes": [
         "/Game/Pioneer/Environment/Props/_Generic/HikingBag/BP_SocketContainer_Raider_Backpack_Dynamic.BP_SocketContainer_Raider_Backpack_Dynamic_C"
+      ],
+      "tags": [
+        "Loot.Container.OnboardingBackpack",
+        "Loot.Container.OnboardingDownedRaider",
+        "Loot.Container.OnboardingTutorialContainer"
       ],
       "stacks": {
         "min": 1,
@@ -703,7 +850,8 @@
     {
       "name": "GreatMullein",
       "tags": [
-        "Socket.LootContainer.Nature.GreatMullein"
+        "Socket.LootContainer.Nature.GreatMullein",
+        "Loot.Container.TorchGinger"
       ],
       "stacks": {
         "min": 1,

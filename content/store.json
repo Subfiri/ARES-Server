@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "packsForCoins": true,
+  "packsForCoins": false,
   "currency": "DA_Item_Currency_Hard",
   "products": [
     {"productId": 100370605, "name": "Volare", "cost": 1300, "rewards": [{"item": -437418283, "parts": [{"item": -2063257818}, {"item": 2024452146}, {"item": 1161319161}, {"item": -2008314363}, {"item": -520904149}, {"item": -83789668}]}, {"item": -65713670}, {"item": -943316428}, {"item": 1020544860}, {"item": 1216776491}, {"item": -1510337049}, {"item": 1619176747}, {"item": -128713091}, {"item": 1339496447}, {"item": -648916213}, {"item": 2103035795}, {"item": -1979646599}]},

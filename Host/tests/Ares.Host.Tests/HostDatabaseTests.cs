@@ -25,6 +25,18 @@ public sealed class HostDatabaseTests
     }
 
     [Theory]
+    [InlineData("""{ "isWritablePrimary": true, "setName": "rs0" }""", null)]
+    [InlineData("""{ "isWritablePrimary": true, "msg": "isdbgrid" }""", null)]
+    [InlineData("""{ "isWritablePrimary": true }""", "replSetName")]
+    [InlineData("""{ "isWritablePrimary": false, "isreplicaset": true }""", "never started")]
+    public void MongoDB_without_a_running_replica_set_is_refused(string hello, string? message)
+    {
+        Exception? refused = Record.Exception(() => HostDatabase.RequireReplicaSet(BsonDocument.Parse(hello)));
+        Assert.Equal(message is null, refused is null);
+        Assert.Contains(message ?? "", refused?.Message ?? "", StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("not-a-uri", "ares_host")]
     [InlineData("mongodb://localhost", "admin")]
     [InlineData("mongodb://localhost", "with.dot")]

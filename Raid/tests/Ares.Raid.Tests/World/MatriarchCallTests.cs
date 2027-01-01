@@ -43,7 +43,7 @@ public sealed class MatriarchCallTests
     public void None_lands_near_a_player_who_stands_where_the_group_comes_down()
     {
         WalkerYard yard = Yard();
-        yard.Player(5650);
+        yard.Player(5000);
         yard.Fight();
         Vector3D[] places = Places(yard);
         Assert.Equal(6, places.Length);
@@ -237,7 +237,8 @@ public sealed class MatriarchCallTests
         Assert.Contains(Arcs.Matriarch.Stomp!.States.Active, yard.States());
     }
 
-    private static WalkerYard Yard() => new(Arcs.Matriarch, shutIn: false);
+    // She stays where she is, so a player stays as far from her.
+    private static WalkerYard Yard() => new(Arcs.Matriarch, shutIn: false, WalkerYard.StaysThere);
 
     private static ArcAbility Call(string name) => Arcs.Matriarch.Backup!.Value.Calls.Single(call => call.Name == name).Ability;
 

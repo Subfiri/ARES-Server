@@ -40,7 +40,9 @@ internal sealed class ArcGrabs(RaidWorld raid) : IArcGrabs
     private double Now => raid.WorldSeconds(raid.Clock());
 
     // The heading an ARC is in, seen from a player and relative to where their character faces.
-    private static double HeadingTo(WorldArc arc, RaidPlayer player) => player.Motion?.Motion is { Position: var stands, Yaw: { } faces }
-        ? Math.Atan2(arc.Location.Y - stands.Y, arc.Location.X - stands.X) - faces
-        : 0;
+    private double HeadingTo(WorldArc arc, RaidPlayer player)
+    {
+        Vector3D place = raid.Arcs.Pose(arc).Location;
+        return player.Motion?.Motion is { Position: var stands, Yaw: { } faces } ? Math.Atan2(place.Y - stands.Y, place.X - stands.X) - faces : 0;
+    }
 }

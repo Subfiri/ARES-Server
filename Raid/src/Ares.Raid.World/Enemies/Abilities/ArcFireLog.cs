@@ -57,6 +57,19 @@ public sealed record ArcWarningsOverMessage(double Time, byte CapabilityId) : Ar
 /// <param name="Place">Where, in world centimetres.</param>
 public sealed record ArcDeflectionMessage(double Time, Vector3D Place) : ArcFireMessage(Time);
 
+/// <summary>A stun started to show on parts of the ARC, or is over (<see cref="ArcHealthService.PartStunChanged"/>).</summary>
+/// <param name="Time">Raid clock, in seconds.</param>
+/// <param name="Parts">The parts' ids.</param>
+/// <param name="Stunned">Whether they are stunned.</param>
+public sealed record ArcPartStunMessage(double Time, IReadOnlyList<int> Parts, bool Stunned) : ArcFireMessage(Time);
+
+/// <summary>The ARC takes off for a jump, or lands from one (<see cref="ArcJumpEffects"/>).</summary>
+/// <param name="Time">Raid clock, in seconds.</param>
+/// <param name="Lands">Whether it lands.</param>
+/// <param name="Radius">How far around it the jump reaches where it lands, in centimetres.</param>
+/// <param name="Place">Where its body is, in world centimetres.</param>
+public sealed record ArcJumpEffectMessage(double Time, bool Lands, double Radius, Vector3D Place) : ArcFireMessage(Time);
+
 /// <summary>One bullet the ARC fires.</summary>
 /// <param name="Time">Raid clock, in seconds.</param>
 /// <param name="Start">Muzzle position, world centimetres.</param>
@@ -97,7 +110,7 @@ public readonly record struct ArcBulletImpact(Vector3D Point, Vector3 Normal, Ve
 
 /// <summary>
 /// An ARC's fire messages in order. Each client keeps a cursor (<see cref="End"/> when its channel opens) and takes what
-/// came after it, once it was told of the attacks that ran by then (<see cref="Running"/>); old messages are dropped, so a
+/// came after it, once it was told of the attacks and the stun that ran by then (<see cref="Running"/>); old messages are dropped, so a
 /// client that falls far behind skips them.
 /// </summary>
 public sealed class ArcFireLog
@@ -135,9 +148,16 @@ public sealed class ArcFireLog
     /// <returns>The messages, oldest first.</returns>
     public IEnumerable<ArcFireMessage> Since(long cursor) => _messages.Skip((int)Math.Clamp(cursor - Start, 0, _messages.Count));
 
-    /// <summary>What tells a client that comes now of the attacks that run: how each started against its target, and the state it is in.</summary>
-    /// <returns>The messages, with the numbers they had; none while no attack runs.</returns>
-    public IReadOnlyList<ArcFireMessage> Running() => [.. _attacks.SelectMany(attack => (ArcFireMessage?[])[attack.Start, attack.State]).OfType<ArcFireMessage>()];
+    /// <summary>The stun that shows on parts of the ARC, as it started; null while none does.</summary>
+    public ArcPartStunMessage? Stun { get; private set; }
+
+    /// <summary>
+    /// What tells a client that comes now of the attacks that run, how each started against its target and the state it is in,
+    /// and of the <see cref="Stun"/>.
+    /// </summary>
+    /// <returns>The messages, with the numbers they had; none while neither runs.</returns>
+    public IReadOnlyList<ArcFireMessage> Running() =>
+        [.. _attacks.SelectMany(attack => (ArcFireMessage?[])[attack.Start, attack.State]).Append(Stun).OfType<ArcFireMessage>()];
 
     private void Track(ArcFireMessage message)
     {
@@ -160,6 +180,9 @@ public sealed class ArcFireLog
                     }
                 }
 
+                break;
+            case ArcPartStunMessage stun:
+                Stun = stun.Stunned ? stun : null;
                 break;
         }
     }

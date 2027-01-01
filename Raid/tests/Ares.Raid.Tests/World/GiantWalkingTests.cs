@@ -85,7 +85,7 @@ public sealed class GiantWalkingTests
     public void Where_its_ways_lead_over_high_steps_it_climbs_over_a_rock()
     {
         CollisionWorld world = Rock();
-        ArcWalking walker = new(Profile with { Wandering = null }, GiantShape.Walker, new Vector3D(0, 0, Profile.Height), 0, world, new HighSteps(), null, 1);
+        ArcWalking walker = new(Profile, GiantShape.Walker, new Vector3D(0, 0, Profile.Height), 0, world, new HighSteps(), null, 1);
         ArcPerception heard = new(ArcAiState.Alert, 7, null, false, new Vector3D(14000, 0, 0), 0, null, false);
         (double highest, int onTop) = (0, 0);
         for (int step = 1; step < 30 * 90; step++)
@@ -165,8 +165,8 @@ public sealed class GiantWalkingTests
     [Fact]
     public void Without_a_route_it_wanders_about_and_rests_between()
     {
-        ArcWalking walker = Giant();
-        ArcWalking same = Giant();
+        ArcWalking walker = Giant(GiantShape.Choosing());
+        ArcWalking same = Giant(GiantShape.Choosing());
         (double farthest, double walked, int rested) = (0, 0, 0);
         Vector3D before = walker.Pose.Location;
         for (int step = 1; step < 30 * 60 * 10; step++)
@@ -179,9 +179,9 @@ public sealed class GiantWalkingTests
             rested += walker.Wants ? 0 : 1;
         }
 
-        Assert.InRange(farthest, Profile.Wandering!.Least, Profile.Wandering.Radius + 500);
+        Assert.InRange(farthest, GiantShape.Around / 2, GiantShape.Around + 500);
         Assert.InRange(walked, Profile.IdleSpeed * 60 * 5, Profile.IdleSpeed * 60 * 10 * 1.1);
-        Assert.InRange(rested * Step, Profile.Wandering.RestSeconds, 60 * 3);
+        Assert.InRange(rested * Step, GiantShape.Rest, 60 * 5);
         Assert.Equal(walker.Pose, same.Pose);
 
         // With no player near it is to stand, so that it can sleep.
@@ -229,10 +229,7 @@ public sealed class GiantWalkingTests
         Pass(1, 60);
         Assert.InRange(walker.Pose.Location.Z, Profile.Height - 30, Profile.Height + 30);
 
-        for (int leg = 0; leg < walker.Stride.Legs.Count; leg++)
-        {
-            walker.Stride.Lose(leg);
-        }
+        walker.Stride.Break(_ => false);
 
         Pass(60, 60 + (30 * 10));
         Assert.InRange(walker.Pose.Location.Z, Profile.Belly - HollowDepth - 5, Profile.Belly - HollowDepth + 5);
@@ -432,11 +429,12 @@ public sealed class GiantWalkingTests
             return part.Location;
         }
 
-        // Where the core is from the middle of her body.
+        // Where the core is from the middle of her body, in the directions of that, which sways while she lives.
         Vector3D Inside()
         {
-            (Vector3D core, Vector3D body) = (yard.Arcs.PartPlace(yard.Arc, QueenArc.CorePartId), yard.Pose.Location);
-            return new Vector3D(core.X - body.X, core.Y - body.Y, core.Z - body.Z);
+            ArcPose body = yard.Pose;
+            Rotator turned = new(body.Pitch * 180 / Math.PI, body.Yaw * 180 / Math.PI, body.Roll * 180 / Math.PI);
+            return ArcHoverMath.RotateInverse(ArcHoverMath.FromRotator(turned), Double3.From(yard.Arcs.PartPlace(yard.Arc, QueenArc.CorePartId)) - Double3.From(body.Location)).ToVector3D();
         }
     }
 

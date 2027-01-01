@@ -33,7 +33,7 @@ public sealed class ScrappyFeedingTests : IDisposable
         ServiceReply first = _store.Commit(feed, DateTimeOffset.UnixEpoch);
         ServiceReply repeated = _store.Commit(feed, DateTimeOffset.UnixEpoch);
 
-        OfferTransaction fed = Assert.Single(Assert.IsType<InventoryOperationsResponse>(first.Body).Changeset.Offers.TransactionsCreated);
+        ChangedOfferTransaction fed = Assert.Single(Assert.IsType<InventoryOperationsResponse>(first.Body).Changeset.Offers.TransactionsCreated);
         Assert.Equal((SyntheticHost.ScrappyFoodId, 0L), (fed.OfferId, fed.Amount));
         Assert.Equal(200, repeated.StatusCode);
         Assert.Equal(1, Quantity(ItemTechnicalNames.Wires));
@@ -57,7 +57,7 @@ public sealed class ScrappyFeedingTests : IDisposable
 
         ServiceReply reply = _store.Commit(FeedPieces(2), DateTimeOffset.UnixEpoch);
 
-        Assert.Equal(2, Assert.IsType<InventoryOperationsResponse>(reply.Body).Changeset.Offers.TransactionsCreated.DistinctBy(fed => fed.TransactionId).Count());
+        Assert.Equal(2, Assert.IsType<InventoryOperationsResponse>(reply.Body).Changeset.Offers.TransactionsCreated.DistinctBy(fed => fed.Id).Count());
         Assert.Equal(2, _store.Inventory.Scrappy!.Food.Count(food => !food.Eaten));
         Assert.Equal(1, Quantity(ItemTechnicalNames.Wires));
     }
@@ -76,7 +76,7 @@ public sealed class ScrappyFeedingTests : IDisposable
     }
 
     [Fact]
-    public void What_the_content_no_longer_has_is_left_out_and_logged_once()
+    public void What_the_content_no_longer_has_is_set_aside_and_logged_once()
     {
         ScrappyFind find = new(SyntheticHost.ScrappyFindId, 1, 0);
         ScrappyFood food = new(Guid.NewGuid().ToString("D"), SyntheticHost.ScrappyFoodId, 0, Eaten: false);
@@ -91,7 +91,7 @@ public sealed class ScrappyFeedingTests : IDisposable
 
         PlayerScrappy read = store.Inventory.Scrappy!;
         Assert.Equal((first.Level, find, food), (read.Level, Assert.Single(read.Finds), Assert.Single(read.Food)));
-        Assert.Equal($"{{\"scrappy\":\"left_out_unknown_content\",\"player\":{TestDatabase.UserId},\"level\":1,\"finds\":[2],\"food\":[3]}}", log.ToString().TrimEnd());
+        Assert.Equal($"{{\"player_data\":\"set_aside\",\"player\":{TestDatabase.UserId},\"items\":[],\"unlocks\":[],\"stations\":[],\"offers\":[],\"scrappy\":[1,2,3]}}", log.ToString().TrimEnd());
     }
 
     [Fact]

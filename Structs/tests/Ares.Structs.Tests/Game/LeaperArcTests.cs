@@ -22,7 +22,7 @@ public sealed class LeaperArcTests
         Assert.Equal(ArcDamageTable.VeryLargeDescriptorId, Descriptor(s_leaper.DamageSlot));
         Assert.Equal(ArcPartPoses.DescriptorId, Descriptor(Arcs.Leaper.PartPosesSlot!.Value));
         Assert.Equal(ArcAiState.DescriptorId, Descriptor(s_leaper.AiStateSlot));
-        Assert.Equal(ArcCombatRecord.DescriptorId, Descriptor(s_leaper.CombatRecordSlot));
+        Assert.Equal(ArcAnimations.DescriptorId, Descriptor(LeaperArc.AnimationsSlot));
         Assert.Equal(LeaperArc.TransformDescriptorId, Descriptor(s_leaper.TransformSlot));
         return;
 

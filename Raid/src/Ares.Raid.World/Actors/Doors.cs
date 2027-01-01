@@ -58,6 +58,7 @@ public sealed record DoorKey(IReadOnlySet<ushort> AssetIndexes, int Amount, bool
 public sealed class DoorCatalog
 {
     private readonly ReplicationContext _replication;
+    private readonly Dictionary<ulong, Door> _actors = [];
     private readonly Dictionary<ulong, Door> _buttons = [];
     private readonly Dictionary<ulong, Door> _breaches = [];
     private readonly Dictionary<ulong, Door> _unlocks = [];
@@ -79,6 +80,7 @@ public sealed class DoorCatalog
         foreach (Door door in map.Doors.Select((placement, index) => Create(index, placement)))
         {
             doors.Add(door);
+            _actors[door.Guid] = door;
             if (door.Breach != 0)
             {
                 _breaches[door.Breach] = door;
@@ -147,6 +149,11 @@ public sealed class DoorCatalog
 
     /// <summary>The exploit prevention areas of the locked rooms, each once, in the order of their first doors.</summary>
     public IReadOnlyList<ExploitArea> Areas { get; }
+
+    /// <summary>A door by its actor.</summary>
+    /// <param name="actor">Network id of the actor.</param>
+    /// <returns>The door, or null.</returns>
+    public Door? ByActor(ulong actor) => _actors.GetValueOrDefault(actor);
 
     /// <summary>The door a button belongs to.</summary>
     /// <param name="button">Button id.</param>
@@ -298,7 +305,7 @@ public readonly record struct DoorButtons(CurrentInteractionState OpenClose, Cur
 /// fires. A door that is held open (<see cref="HeldDoor"/>) opens at the end of the hold and closes by itself. Changes carry
 /// a revision so each connection sends them once.
 /// </summary>
-public sealed class DoorStates
+public sealed partial class DoorStates
 {
     // How long a door moves with game data that does not say.
     private const double UnknownOpeningSeconds = 2.0;
@@ -446,11 +453,11 @@ public sealed class DoorStates
     /// <summary>
     /// Whether a door's breach button works: the door is barricaded by the map and has power. The game files do not say that
     /// it takes power. Only the doors of the launch towers start barricaded without any. They open by themselves once a
-    /// generator powers them, and a breach would make the generators pointless.
+    /// generator powers them, and a breach would make the generators pointless. A Door Blocker comes off without power too.
     /// </summary>
     /// <param name="index">Door index.</param>
-    /// <returns>True while the barricade is up and the door has power.</returns>
-    public bool Breachable(int index) => Barricaded(index) && _states[index].State.Power != DoorPowerState.Unpowered;
+    /// <returns>True while the barricade is up and the door has power, or while a Door Blocker hangs on it.</returns>
+    public bool Breachable(int index) => Barred(index) || (Barricaded(index) && _states[index].State.Power != DoorPowerState.Unpowered);
 
     /// <summary>Whether a breach of the door is under way.</summary>
     /// <param name="index">Door index.</param>
@@ -474,14 +481,14 @@ public sealed class DoorStates
     public bool HeldBy(int index, long player) => _holds.TryGetValue(index, out (long Player, double EndsAt) hold) && hold.Player == player;
 
     /// <summary>
-    /// Whether a door's unlock button works: the door is locked, has unlock items and power, and its room's area does not fire.
+    /// Whether a door's unlock button works: the door is locked, has unlock items and power, no Door Blocker hangs on it, and its room's area does not fire.
     /// Nobody unlocks an entrance of the Hidden Bunker once that opens by itself. Otherwise a key would be taken for a door that
     /// stays shut, or that opens without one.
     /// </summary>
     /// <param name="index">Door index.</param>
     /// <returns>True while the door waits for its unlock items.</returns>
     public bool Unlockable(int index) => Present(index) && _states[index].State.Lock == DoorLockState.Locked && HasUnlock(index) && !_guarded.Contains(index)
-        && !_automatic.Contains(index) && _states[index].State.Power != DoorPowerState.Unpowered;
+        && !_automatic.Contains(index) && !Barred(index) && _states[index].State.Power != DoorPowerState.Unpowered;
 
     /// <summary>Marks whether a door's room fires its exploit prevention area, which keeps the door from being unlocked.</summary>
     /// <param name="index">Door index.</param>
@@ -573,7 +580,7 @@ public sealed class DoorStates
             : CurrentInteractionState.SuccessIdle;
         CurrentInteractionState breach = Breaching(index) ? CurrentInteractionState.Ongoing
             : Breachable(index) ? CurrentInteractionState.Idle
-            : _placements[index].StartAsSealed && _states[index].State.Seal != DoorSealState.Sealed ? CurrentInteractionState.SuccessDisabled
+            : _breached.Contains(index) || (_placements[index].StartAsSealed && _states[index].State.Seal != DoorSealState.Sealed) ? CurrentInteractionState.SuccessDisabled
             : CurrentInteractionState.Disabled;
         CurrentInteractionState unlock = Unlockable(index) ? CurrentInteractionState.Idle
             : HasUnlock(index) && _placements[index].StartAsLocked && _states[index].State.Lock == DoorLockState.Unlocked ? CurrentInteractionState.SuccessDisabled
@@ -597,12 +604,15 @@ public sealed class DoorStates
         return true;
     }
 
-    /// <summary>Starts opening a closed door, or closing an open one, by its own sensor, which works without power as well; ignored while it moves.</summary>
+    /// <summary>
+    /// Starts opening a closed door, or closing an open one, by its own sensor, which works without power as well; ignored while it
+    /// moves, and while a Door Blocker hangs on it.
+    /// </summary>
     /// <param name="index">Door index.</param>
     /// <param name="now">Current time in seconds.</param>
     public void Turn(int index, double now)
     {
-        if (Get(index).Until is null)
+        if (Get(index).Until is null && !Barred(index))
         {
             Move(index, now);
         }
@@ -837,11 +847,18 @@ public sealed class DoorStates
             }
 
             _breaches.Remove(index);
+            bool barricaded = Barricaded(index);
             (DoorState state, int revision, double? until) = Get(index);
             state = state with { Seal = DoorSealState.Unsealed };
             _states[index] = (state, revision + 1, until);
-            _gone.Add((index, DoorPartKind.Barricade));
-            if (_placements[index].BreachOpensDoor && state.Open == DoorOpenState.Closed)
+            _breached.Add(index);
+            if (barricaded)
+            {
+                _gone.Add((index, DoorPartKind.Barricade));
+            }
+
+            // A door that was locked or had no power behind a Door Blocker still is and has none.
+            if (_placements[index].BreachOpensDoor && state.Open == DoorOpenState.Closed && (barricaded || Usable(index)))
             {
                 Move(index, now);
             }
@@ -974,7 +991,10 @@ public sealed class DoorStates
         (DoorState state, int revision, _) = Get(index);
         DoorOpenState next = state.Open == DoorOpenState.Closed ? DoorOpenState.Opening : DoorOpenState.Closing;
         double end = now + (_placements[index].OpeningSeconds ?? (IsBarrier(index) ? BarrierAnimationSeconds : UnknownOpeningSeconds));
-        _states[index] = (state with { Open = next }, revision + 1, end);
+
+        // No door opens with a Door Blocker on it.
+        DoorSealState seal = state.Seal == DoorSealState.SealedWithDoorBlocker ? DoorSealState.Unsealed : state.Seal;
+        _states[index] = (state with { Open = next, Seal = seal }, revision + 1, end);
         if (IsBarrier(index))
         {
             _swings.Add((now + (BarrierMoveSeconds / 2), index, true));

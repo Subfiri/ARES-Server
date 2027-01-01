@@ -27,6 +27,14 @@ public sealed record ArcWalker(string ArcClass, IReadOnlyList<ArcWalkerBody> Bod
     /// <summary>What it does to players it runs into; null for one that does nothing, and in game data extracted before there was any.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArcBodyHit? BodyHit { get; init; }
+
+    /// <summary>How it walks by the forces on its body; null for one that a trained model moves, and in game data extracted before there was any.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArcGait? Gait { get; init; }
+
+    /// <summary>Where it goes by itself; null for one that does not choose that this way, and in game data extracted before there was any.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArcMoves? Moves { get; init; }
 }
 
 /// <summary>A part that sits on a moving body of a walking ARC.</summary>
@@ -50,7 +58,16 @@ public sealed record ArcWalkerPart(int PartId, int BodyPartId, Vector3D Location
 /// <param name="Joint">The joint it hangs from; null for the first body.</param>
 /// <param name="Rotation">How it is turned against its parent in the reference pose.</param>
 /// <param name="Foot">Where the foot at its end is; null for a body without a foot.</param>
-public sealed record ArcWalkerBody(int PartId, string Bone, ArcWalkerJoint? Joint, Quaternion Rotation, Vector3D? Foot);
+public sealed record ArcWalkerBody(int PartId, string Bone, ArcWalkerJoint? Joint, Quaternion Rotation, Vector3D? Foot)
+{
+    /// <summary>What it weighs, in kilograms; null for one whose weight comes from its shapes, and in game data extracted before there was any.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Mass { get; init; }
+
+    /// <summary>The radius of the ball its weight is spread over, in centimetres, for a body that nothing touches; null for one that has shapes, and in game data extracted before there was any.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? BallRadius { get; init; }
+}
 
 /// <summary>
 /// The joint between a body and its parent. Both ends have a frame, given by where it is and its first two axes: the joint
@@ -62,7 +79,25 @@ public sealed record ArcWalkerBody(int PartId, string Bone, ArcWalkerJoint? Join
 /// <param name="Swing1">Farthest swing 1, in degrees; 0 when it cannot, 180 when nothing limits it.</param>
 /// <param name="Swing2">Farthest swing 2, in degrees; 0 when it cannot, 180 when nothing limits it.</param>
 /// <param name="Twist">Farthest twist, in degrees; 0 when it cannot, 180 when nothing limits it.</param>
-public sealed record ArcWalkerJoint(int ParentPartId, ArcJointFrame Child, ArcJointFrame Parent, double Swing1, double Swing2, double Twist);
+public sealed record ArcWalkerJoint(int ParentPartId, ArcJointFrame Child, ArcJointFrame Parent, double Swing1, double Swing2, double Twist)
+{
+    /// <summary>What turns a joint to where it is wanted that can twist all the way round; null for any other joint, for one without a drive, and in game data extracted before there was any.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArcJointSpring? Spring { get; init; }
+
+    /// <summary>
+    /// Whether the other way round is what a network that was trained with mirrored legs means by its swing 1 and its twist.
+    /// Null in game data extracted before there was any.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Mirrored { get; init; }
+}
+
+/// <summary>What turns a joint to where it is wanted, measured by the turning it causes and not by force.</summary>
+/// <param name="Stiffness">How hard it pulls to where the joint should be.</param>
+/// <param name="Damping">How hard it brakes.</param>
+/// <param name="MostForce">The most it gives; null when nothing limits it.</param>
+public sealed record ArcJointSpring(double Stiffness, double Damping, double? MostForce);
 
 /// <summary>One end of a joint, in its body's space.</summary>
 /// <param name="Location">Where it is, in centimetres.</param>

@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.World;
 
 namespace Ares.Structs.Game.Inventory;
 
@@ -53,7 +55,28 @@ public sealed record DeployableTrapDefinition(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ShouldTargetOwner = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? SelfDamagePerZap = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ZapEffect = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SelfDamageTargetType = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SelfDamageTargetType = null)
+{
+    /// <summary>Whether the second use of the item sets off every one of the raider's that stands in the world (<c>bRemoteTrigger</c>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RemoteTrigger { get; init; }
+
+    /// <summary>
+    /// Whether the last one put down leaves the item in its slot, with nothing left of it, for its second use
+    /// (<c>bSecondaryUsableWhileConsumed</c>).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UsableWhenPutDown { get; init; }
+
+    /// <summary>How it is taken back; null for one that nobody can take back.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TrapDisarm? Disarm { get; init; }
+}
+
+/// <summary>How a trap that stands is taken back.</summary>
+/// <param name="Interaction">What the raider does.</param>
+/// <param name="Prompt">Where its prompt is, relative to the trap, in centimetres.</param>
+public sealed record TrapDisarm(BunkerInteraction Interaction, Vector3D Prompt);
 
 /// <summary>One entry in a trap actor's <c>ServerTriggers</c> array.</summary>
 /// <param name="OptionalName">The step's <c>OptionalName</c>, when set.</param>

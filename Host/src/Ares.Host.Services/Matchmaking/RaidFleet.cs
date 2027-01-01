@@ -69,15 +69,17 @@ public sealed record RaidPlacement(string MatchId, IReadOnlyList<long> Joined, I
 /// freed when its server exits, which it does once its raid is over. Every account shares one fleet,
 /// so calls take turns. A server that exits, fails to start or does not answer in time before its raid
 /// exists is a failed start of its ticket's raid; after <c>startAttempts</c> in a row the ticket gives up.
-/// A ticket of a private queue (<see cref="RaidQueue.IsPrivate"/>) always starts a server of its own, which takes a slot like every other.
+/// A ticket of a private queue (<see cref="RaidQueue.IsPrivate"/>) always starts a server of its own, in one of the <c>privateCapacity</c>
+/// slots after the others, so that new players and everyone else don't wait for each other.
 /// </summary>
 /// <param name="starter">Starts the servers.</param>
-/// <param name="capacity">Most raids running at once.</param>
+/// <param name="capacity">Most raids running at once, without the private ones.</param>
 /// <param name="players">Most players in one raid; above 1, a new ticket waits for a starting raid of its queue instead of starting another.</param>
 /// <param name="time">Clock for the startup timeout.</param>
 /// <param name="startAttempts">Failed starts in a row after which a ticket gives up.</param>
-public sealed class RaidFleet(IRaidStarter starter, int capacity, int players, TimeProvider time, int startAttempts = HostSettings.DefaultRaidStartAttempts)
-    : IDisposable
+/// <param name="privateCapacity">Most private raids running at once, on top of the others.</param>
+public sealed class RaidFleet(IRaidStarter starter, int capacity, int players, TimeProvider time, int startAttempts = HostSettings.DefaultRaidStartAttempts,
+    int privateCapacity = HostSettings.DefaultOnboardingRaids) : IDisposable
 {
     /// <summary>How long a new server may take to answer its allocation API.</summary>
     private static readonly TimeSpan s_startupTimeout = TimeSpan.FromSeconds(30);
@@ -327,12 +329,12 @@ public sealed class RaidFleet(IRaidStarter starter, int capacity, int players, T
             }
 
             RaidQueue queue = QueueOf(request);
-            if (_slots.Count >= capacity || (players > 1 && !queue.IsPrivate && _slots.Values.Any(item => item.MatchId is null && item.Queue == queue)))
+            index = FreeSlot(queue);
+            if (index < 0 || (players > 1 && !queue.IsPrivate && _slots.Values.Any(item => item.MatchId is null && item.Queue == queue)))
             {
                 return null;
             }
 
-            index = Enumerable.Range(0, capacity).First(free => !_slots.ContainsKey(free));
             IRaidServer server;
             try
             {
@@ -391,6 +393,13 @@ public sealed class RaidFleet(IRaidStarter starter, int capacity, int players, T
         }
 
         return allocation;
+    }
+
+    // The first slot a raid of a queue can start in; -1 when they are all busy.
+    private int FreeSlot(RaidQueue queue)
+    {
+        (int first, int count) = queue.IsPrivate ? (capacity, privateCapacity) : (0, capacity);
+        return Enumerable.Range(first, count).FirstOrDefault(slot => !_slots.ContainsKey(slot), -1);
     }
 
     private static RaidQueue QueueOf(AllocationRequest request) => new(request.ScenarioName, request.MapCondition);

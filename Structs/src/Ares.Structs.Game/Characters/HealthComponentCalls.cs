@@ -126,7 +126,15 @@ public sealed record DamageTakenCall(
 
     /// <summary>The call.</summary>
     /// <returns>Its field payload.</returns>
-    public ActorFieldPayload ToPayload()
+    public ActorFieldPayload ToPayload() => ToPayload(HealthComponentCalls.TakeDamageField);
+
+    /// <summary>Reads the call.</summary>
+    /// <param name="payload">Its field payload.</param>
+    /// <returns>The call.</returns>
+    public static DamageTakenCall Read(ActorFieldPayload payload) => Read(payload, HealthComponentCalls.TakeDamageField);
+
+    // The same struct is the parameter of other classes' calls, each with its own field.
+    internal ActorFieldPayload ToPayload(int field)
     {
         ArgumentNullException.ThrowIfNull(DamageInstigatorActor);
         ArgumentNullException.ThrowIfNull(DamageCauserActor);
@@ -148,15 +156,12 @@ public sealed record DamageTakenCall(
         QuantizedVector.Write(writer, AttackOrigin, QuantizedVector.Whole);
         QuantizedVector.Write(writer, ImpactLocation, QuantizedVector.Whole);
         QuantizedNormal.Write(writer, ImpactNormal);
-        return HealthComponentCalls.Payload(HealthComponentCalls.TakeDamageField, writer);
+        return HealthComponentCalls.Payload(field, writer);
     }
 
-    /// <summary>Reads the call.</summary>
-    /// <param name="payload">Its field payload.</param>
-    /// <returns>The call.</returns>
-    public static DamageTakenCall Read(ActorFieldPayload payload)
+    internal static DamageTakenCall Read(ActorFieldPayload payload, int field)
     {
-        BitReader reader = HealthComponentCalls.Reader(payload, HealthComponentCalls.TakeDamageField);
+        BitReader reader = HealthComponentCalls.Reader(payload, field);
         if (!reader.ReadBit())
         {
             throw new InvalidPacketException("Damage data not sent");

@@ -56,8 +56,9 @@ public sealed class MatriarchMissileTests
     [Fact]
     public void With_four_targets_it_fires_six()
     {
+        // All near enough to be noticed from where it stands.
         WalkerYard yard = Yard();
-        yard.Player(9000);
+        yard.Player(6500);
         foreach ((ulong target, double aside) in (ReadOnlySpan<(ulong, double)>)[(11, -2500), (12, 2500), (13, 4000)])
         {
             yard.Players.Add(yard.Players[0] with { Target = target, Location = yard.Players[0].Location with { Y = yard.Players[0].Location.Y + aside } });
@@ -86,10 +87,14 @@ public sealed class MatriarchMissileTests
     public void A_roof_over_its_target_keeps_the_missiles_off_them()
     {
         // A slab on the way down, with room for the explosion to end before the player.
-        WalkerYard yard = Yard((WalkerYard.Place with { X = WalkerYard.Place.X + 9000, Z = WalkerYard.FloorHeight + 700 }, new Vector3(1500, 3000, 20)),
-            (WalkerYard.Place with { X = WalkerYard.Place.X + 7500, Z = WalkerYard.FloorHeight + 360 }, new Vector3(20, 3000, 360)));
-        yard.Player(9000);
+        WalkerYard yard = Yard((WalkerYard.Place with { X = WalkerYard.Place.X + 7000, Z = WalkerYard.FloorHeight + 700 }, new Vector3(1500, 3000, 20)),
+            (WalkerYard.Place with { X = WalkerYard.Place.X + 5500, Z = WalkerYard.FloorHeight + 360 }, new Vector3(20, 3000, 360)));
+
+        // It aims at them while they stand in the open, and then they go under the roof.
+        yard.Player(5000);
         yard.Fight();
+        yard.Until(() => yard.States().Count > 0, 10);
+        yard.Players[0] = yard.Players[0] with { Location = yard.Players[0].Location with { X = WalkerYard.Place.X + 7000 } };
         _ = Shots(yard, 3, 15);
         yard.Until(() => yard.Arcs.Missiles.All(missile => missile.EndedAt is not null), 35);
         Assert.Contains(yard.Arcs.Missiles, missile => missile.Exploded);
@@ -192,10 +197,15 @@ public sealed class MatriarchMissileTests
         yard.Fight();
         yard.Run(60);
         CapabilityStatePath[] starts = [Arcs.Matriarch.Stomp!.States.WindUp, MatriarchMissiles.States.Windup];
-        CapabilityStatePath[] ends = [Arcs.Matriarch.Stomp.States.Idle, MatriarchMissiles.States.Idle];
-        IReadOnlyList<CapabilityStatePath> states = yard.States();
+
+        // The next may begin while the one before only cools down.
+        CapabilityStatePath[] ends = [Arcs.Matriarch.Stomp.States.Idle, Arcs.Matriarch.Stomp.States.WindDown, MatriarchMissiles.States.Idle, MatriarchMissiles.States.Cooldown];
+
+        // Her dome goes up meanwhile whatever else she does.
+        AbilityStates dome = Arcs.Matriarch.Shield!.States;
+        CapabilityStatePath[] states = [.. yard.States().Where(state => state.Levels[0] != dome.WindUp.Levels[0])];
         Assert.All(starts, start => Assert.Contains(start, states));
-        for (int index = 1; index < states.Count; index++)
+        for (int index = 1; index < states.Length; index++)
         {
             Assert.True(!starts.Contains(states[index]) || ends.Contains(states[index - 1]), $"{states[index]} came after {states[index - 1]}");
         }
@@ -219,7 +229,8 @@ public sealed class MatriarchMissileTests
 
     private static double Level(Vector3D from, Vector3D to) => double.Hypot(to.X - from.X, to.Y - from.Y);
 
-    private static WalkerYard Yard(params (Vector3D At, Vector3 Half)[] walls) => Yard(static build => build with { Profile = build.Profile with { Stomp = null } }, walls);
+    private static WalkerYard Yard(params (Vector3D At, Vector3 Half)[] walls) =>
+        Yard(static build => WalkerYard.OnlyUses(build with { Profile = build.Profile with { Stomp = null } }, MatriarchMissiles.CapabilityId), walls);
 
     // GiantStompTests has its stomp, MatriarchCallTests its calls.
     private static WalkerYard Yard(Func<ArcBuild, ArcBuild> change, params (Vector3D At, Vector3 Half)[] walls)

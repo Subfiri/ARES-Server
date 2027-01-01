@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Ares.Common.Game.Content;
+using Ares.Common.Game.Events;
 using Ares.Common.Game.RewardPasses;
 using Ares.Common.Game.Store;
 using Ares.Common.Testing;
@@ -22,7 +23,7 @@ public sealed class StoreTests : IDisposable
     private const long Pack = 5;
     private const long Pass = 1000;
     private const long PremiumItem = Pass + 5;
-    private const long EmoteId = 8_000_001;
+    private const long EmoteId = SyntheticHost.ExtraEmote;
 
     private static readonly DateTimeOffset s_now = new(2026, 12, 31, 12, 0, 0, TimeSpan.Zero);
     private const string Currency = ItemTechnicalNames.Coins;
@@ -58,6 +59,21 @@ public sealed class StoreTests : IDisposable
     }
 
     [Fact]
+    public void A_purchase_sent_again_is_paid_once_and_one_bought_again_twice()
+    {
+        InventoryStore store = Create(tokens: 1000);
+        RequestKey first = new("a", new string('0', 64));
+
+        ServiceReply bought = store.Once(first, () => Buy(store, Wires));
+        ServiceReply repeated = Reload(store.Catalog).Once(first, () => Buy(store, Wires));
+        Assert.Equal(JsonSerializer.Serialize(bought.Body, BackendJson.Options), JsonSerializer.Serialize(repeated.Body, BackendJson.Options));
+        Assert.Equal((900, 5), (Tokens(store), Stash(store, ItemTechnicalNames.Wires)));
+
+        Assert.Equal(200, store.Once(first with { Id = "b" }, () => Buy(store, Wires)).StatusCode);
+        Assert.Equal((800, 10), (Tokens(store), Stash(store, ItemTechnicalNames.Wires)));
+    }
+
+    [Fact]
     public void Nothing_is_bought_with_too_few_tokens_or_without_room()
     {
         InventoryStore store = Create(tokens: 399);
@@ -69,6 +85,29 @@ public sealed class StoreTests : IDisposable
         store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = full } }, store.Inventory.Revision);
         Refused("stash_full", store, Wires);
         Assert.Equal(399, Tokens(store));
+    }
+
+    [Fact]
+    public void A_stash_with_more_items_than_slots_takes_nothing_from_the_store_or_a_pass()
+    {
+        InventoryStore store = Create(tokens: 1000);
+        store.AddItem(SyntheticHost.PassCurrencies[2], s_now, 100);
+        OwnedItem[] over = [.. Enumerable.Range(0, store.Catalog.StashCapacity(store.Inventory.Stash) + 2).Select(_ => Item(ItemTechnicalNames.MetalParts, 1000))];
+        _database.ReplaceInventory(JsonSerializer.Serialize(store.Inventory with { Stash = store.Inventory.Stash with { Items = over } }, InventoryStore.SerializationOptions));
+        store = Reload(store.Catalog);
+
+        Refused("stash_full", store, Wires);
+        Assert.Equal(1000, Tokens(store));
+
+        // What needs no slot is sold, and the oil of the pass waits.
+        Assert.Equal(200, Buy(store, Emote).StatusCode);
+        Assert.Equal(200, Buy(store, Premium).StatusCode);
+        Assert.Equal(over.Select(item => item.InstanceId), Reload(store.Catalog).Inventory.Stash.Items.Select(item => item.InstanceId));
+
+        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [] } }, store.Inventory.Revision);
+        _ = store.ClaimRewardPass(s_now);
+        _ = store.ClaimRewardPass(s_now);
+        Assert.Equal(1, Stash(store, ItemTechnicalNames.Oil));
     }
 
     [Fact]
@@ -156,6 +195,43 @@ public sealed class StoreTests : IDisposable
         Assert.Equal((5, 1), (Stash(store, ItemTechnicalNames.Wires), Stash(store, ItemTechnicalNames.Oil)));
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(4_000_000_000, false)]
+    public void The_premium_of_a_pass_that_is_not_open_is_not_sold(long passEnds, bool passes)
+    {
+        InventoryStore store = Create(tokens: 800, passEnds, passes);
+
+        Refused("product_not_sold", store, Premium);
+
+        Assert.Equal(800, Tokens(store));
+    }
+
+    [Fact]
+    public void The_premium_of_a_pass_is_sold_and_gives_its_rewards_while_its_event_is_on()
+    {
+        // The pass's own dates are over: only the event opens it.
+        InventoryStore store = Create(tokens: 1000, passEnds: 1, live: true);
+        LiveEvent live = store.Catalog.Events.All[0];
+        Refused("product_not_sold", store, Premium);
+
+        store.Catalog.Events.Switch(live, LiveEventStates.On);
+        Assert.Equal(200, Buy(store, Premium).StatusCode);
+        Assert.Equal(500, Tokens(store));
+        store.AddItem(SyntheticHost.PassCurrencies[2], s_now, 100);
+
+        store.Catalog.Events.Switch(live, LiveEventStates.Off);
+        Assert.Empty(store.ClaimRewardPass(s_now).BattlePassStates);
+        Assert.Equal(0, Stash(store, ItemTechnicalNames.Oil));
+        Refused("product_not_sold", store, Premium);
+
+        store.Catalog.Events.Switch(live, LiveEventStates.On);
+        Assert.Equal((BattlePassTiers.Premium, 2), State(store.ClaimRewardPass(s_now)));
+        Assert.Equal((BattlePassTiers.Premium, 2), State(store.ClaimRewardPass(s_now)));
+        Assert.Equal(1, Stash(store, ItemTechnicalNames.Oil));
+        Refused("product_already_owned", store, Premium);
+    }
+
     [Fact]
     public void The_client_gets_the_products_and_a_titled_section_as_a_row_of_tiles()
     {
@@ -193,8 +269,7 @@ public sealed class StoreTests : IDisposable
     {
         InventoryStore store = Reload(TestCatalog.Real);
         StoreContent sold = store.Catalog.Store;
-        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [] }, Wallet = [Item(sold.Currency, 500_000), Item(ItemTechnicalNames.Coins, 10_000_000)] },
-            store.Inventory.Revision);
+        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [] }, Wallet = [Item(sold.Currency, 500_000)] }, store.Inventory.Revision);
 
         // What is in a bundle comes with it.
         HashSet<long> bundled = [.. sold.Products.SelectMany(product => product.Bundle ?? [])];
@@ -205,8 +280,8 @@ public sealed class StoreTests : IDisposable
         Assert.All(sold.Products.SelectMany(sold.Gives).SelectMany(item => item.All).Select(item => item.Item)
             .Where(asset => store.Catalog.IsUnlock(asset) || store.Catalog.CosmeticReward(asset) is not null), asset => Assert.Contains(asset, owned));
 
-        // Only a pack of nothing but tokens can be bought again.
-        Assert.Equal(5, sold.Products.Count(product => Buy(store, product.ProductId).StatusCode == 200));
+        // Everything is owned once.
+        Assert.All(sold.Products, product => Refused("product_already_owned", store, product.ProductId));
         _ = Reload(store.Catalog).Snapshot;
     }
 
@@ -248,7 +323,7 @@ public sealed class StoreTests : IDisposable
     private static OwnedItem Item(string type, long quantity) =>
         new(Guid.NewGuid().ToString("D"), type, quantity, OwnedItem.FullDurability, OwnedItem.FullDurability, "tag", 0);
 
-    private InventoryStore Create(long tokens)
+    private InventoryStore Create(long tokens, long passEnds = 4_000_000_000, bool passes = true, bool live = false)
     {
         string directory = Path.Combine(_database.Directory, "content");
         _ = SyntheticHost.Content(directory);
@@ -261,9 +336,17 @@ public sealed class StoreTests : IDisposable
         RewardPass pass = TestRewardPasses.Pass(Pass, SyntheticHost.PassCurrencies[0], tokensBack, tokensBack);
         TestRewardPasses.Write(directory, SyntheticHost.PassCurrencies[2], [pass.FreeItem, PremiumItem], [pass with
         {
+            EndAt = passEnds,
             PremiumItem = PremiumItem,
             Pages = [.. pass.Pages, new RewardPassPage(Pass + 3, [new RewardPassEntry(1, 1, 0, [oil], Premium: true), new RewardPassEntry(2, 2, 0, [wires], Premium: true)])],
         }]);
+        if (live)
+        {
+            TestEvents.Write(directory, new LiveEvent("Party", LiveEventStates.Dates, [Pass], []));
+        }
+
+        string file = Path.Combine(directory, AresContent.RewardPassesFile);
+        File.WriteAllText(file, File.ReadAllText(file).Replace("\"enabled\":true", passes ? "\"enabled\":true" : "\"enabled\":false", StringComparison.Ordinal));
         InventoryStore store = Reload(SyntheticHost.CatalogOf(AresContent.Load(directory)));
         store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [] }, Wallet = tokens == 0 ? [] : [Item(Currency, tokens)] }, store.Inventory.Revision);
         return store;

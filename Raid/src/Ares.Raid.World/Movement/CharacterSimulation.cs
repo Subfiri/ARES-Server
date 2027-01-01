@@ -891,12 +891,14 @@ public sealed partial class CharacterSimulation
     public void AttachZipline(ZiplineLine line) => State = State with { Zipline = new ZiplineRide(line) };
 
     /// <summary>A ride goes on by a tick while the client's reported position after it keeps its hands on the line, else it ends.</summary>
+    /// <param name="before">The reported position before the tick, if known.</param>
     /// <param name="reported">The reported position after the tick.</param>
-    public void FollowZipline(Vector3D reported)
+    /// <param name="jumped">Whether the player pressed jump in the tick.</param>
+    public void FollowZipline(Vector3D? before, Vector3D reported, bool jumped)
     {
         if (State.Zipline is { } ride)
         {
-            State = State with { Zipline = ride.After(_data, reported) };
+            State = State with { Zipline = ride.After(_data, before, reported, jumped) };
         }
     }
 

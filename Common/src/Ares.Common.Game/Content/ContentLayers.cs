@@ -180,15 +180,55 @@ public sealed class ContentLayers(string? contentDirectory, IReadOnlyList<Conten
     private JsonNode? Merged(string file, string source, IEnumerable<ChangedLayer> changing)
     {
         JsonNode? content = Read(source, problem => new AresContentException($"{source}: {problem}"));
+        Dictionary<string, JsonNode> slots = file is AresContent.StashFile or AresContent.LoadoutFile ? ContainerSlots(content) : [];
         foreach (ChangedLayer layer in changing)
         {
             ContentMerge merge = new(ContentLists.Of(file), (place, problem) => layer.Invalid(file, $"{place}: {problem}"));
             content = merge.Apply(content, Read(layer.PathOf(file), problem => layer.Invalid(file, problem)));
+            if (file is AresContent.StashFile or AresContent.LoadoutFile)
+            {
+                KeepContainerSlots(slots, ContainerSlots(content), problem => layer.Invalid(file, problem));
+            }
+
             _files.Add(new ContentLayerFile(layer.Layer.Name, file, merge.Changes));
             _added.UnionWith(merge.Added.Select(place => $"{file}: {place}"));
         }
 
         return content;
+    }
+
+    // The game has the number of slots of every container itself, and shows one that arrives with another number empty. A player may own each
+    // container, so none can go. Names everything that is wrong at once.
+    private static void KeepContainerSlots(Dictionary<string, JsonNode> shipped, Dictionary<string, JsonNode> merged, Func<string, AresContentException> invalid)
+    {
+        string[] problems =
+        [
+            .. shipped.Where(own => merged.TryGetValue(own.Key, out JsonNode? slots) && !JsonNode.DeepEquals(own.Value, slots))
+                .Select(own => $"{own.Key}.slotConfig.numberOfSlots: must stay {own.Value.ToJsonString()}, because the game shows the container empty with any other number"),
+            .. merged.Keys.Except(shipped.Keys)
+                .Select(place => $"{place}: remove this container and the upgrade that leads to it, because the game does not say how many slots it has"),
+            .. shipped.Keys.Except(merged.Keys)
+                .Select(place => $"{place}: must stay, because players may own this container. To make it unavailable, change the upgrade that leads to it"),
+        ];
+        if (problems.Length > 0)
+        {
+            throw invalid(string.Join("; ", problems));
+        }
+    }
+
+    // The number of slots of each container a file defines, by the place of its definition.
+    private static Dictionary<string, JsonNode> ContainerSlots(JsonNode? content)
+    {
+        Dictionary<string, JsonNode> slots = new(StringComparer.Ordinal);
+        foreach (JsonObject definition in ((content as JsonObject)?["definitions"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if ((definition["slotConfig"] as JsonObject)?["numberOfSlots"] is { } count)
+            {
+                slots[ContentMerge.Entry("definitions", "gameAssetId", definition["gameAssetId"])] = count.DeepClone();
+            }
+        }
+
+        return slots;
     }
 
     /// <summary>Reads a JSON file, as strictly as the content files.</summary>

@@ -52,21 +52,104 @@ public sealed class TrialTests : IDisposable
         Assert.Equal(80, Points(Reload(store.Catalog), Day(2)));
     }
 
-    [Fact]
-    public void A_star_without_room_waits_for_it()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void A_full_stash_takes_every_reward_of_a_round_once(int moreThanSlots)
     {
         InventoryStore store = Create();
-        store.Import(store.Inventory with
+        OwnedItem[] full = [.. Enumerable.Range(0, store.Catalog.StashCapacity(store.Inventory.Stash) + moreThanSlots).Select(_ => Item(ItemTechnicalNames.Wires, 1000))];
+        _database.ReplaceInventory(JsonSerializer.Serialize(store.Inventory with { Stash = store.Inventory.Stash with { Items = full } }, InventoryStore.SerializationOptions));
+        store = Reload(store.Catalog);
+
+        // Three stars every week, and seven parts for the highest rank at the end of both seasons.
+        foreach ((int day, int before, int after) in new[] { (1, 0, 3), (8, 3, 6), (15, 13, 16), (22, 16, 19) })
         {
-            Stash = store.Inventory.Stash with { Items = [.. Enumerable.Range(0, store.Catalog.StashCapacity(store.Inventory.Stash)).Select(_ => Item(ItemTechnicalNames.Wires, 1000))] },
-        }, store.Inventory.Revision);
+            AssertParts(before, day);
+            Raid(store, 15, Day(day));
+            AssertParts(after, day);
+        }
+
+        AssertParts(26, 29);
+        Assert.Equal(0, Points(store, Day(29)));
+        Assert.Equal(full.Select(item => item.InstanceId), store.Inventory.Stash.Items.Take(full.Length).Select(item => item.InstanceId));
+        Assert.Null(store.Inventory.SetAside);
+        return;
+
+        // However often the menu asks, and after Host was restarted.
+        void AssertParts(int parts, int day)
+        {
+            InventoryStore opened = store;
+            Parallel.For(0, 4, _ => opened.Trials(Day(day)));
+            Assert.Equal(parts, Parts(store));
+            store = Reload(store.Catalog);
+            _ = store.Trials(Day(day));
+            Assert.Equal(parts, Parts(store));
+        }
+    }
+
+    [Fact]
+    public void Coins_a_full_wallet_has_no_room_for_wait_past_the_end_of_a_round()
+    {
+        InventoryStore store = Create(reward: ItemTechnicalNames.Coins);
+        long limit = store.Catalog.StackLimit(ItemTechnicalNames.Coins);
+        SetCoins(limit);
         Raid(store, 5, Day(1));
-        Assert.Equal(TrialRewardStates.Unlocked, store.Trials(Day(1))!.Objectives[0].MilestoneRewardStates[0]);
-
-        store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [] } }, store.Inventory.Revision);
-
         Assert.Equal(TrialRewardStates.Claimed, store.Trials(Day(1))!.Objectives[0].MilestoneRewardStates[0]);
-        Assert.Equal(1, Parts(store));
+        Assert.Equal((limit, 1), Coins());
+
+        SetCoins(limit - 1);
+        _ = store.Trials(Day(1));
+        Assert.Equal((limit, 0), Coins());
+
+        // Two stars of the second week, and seven coins for the season.
+        Raid(store, 10, Day(8));
+        Assert.Equal([(TestTrials.Season, TrialRewardStates.Claimed), (TestTrials.Season + 1, TrialRewardStates.Locked)], Seasons(store, Day(15)));
+        for (int time = 0; time < 2; time++)
+        {
+            Assert.Equal(0, Points(store, Day(29)));
+            Assert.Equal((limit, 9), Coins());
+            store = Reload(store.Catalog);
+        }
+
+        SetCoins(limit - 4);
+        string version = Stack().ETag;
+        _ = store.Trials(Day(29));
+        Assert.Equal((limit, 5), Coins());
+        Assert.NotEqual(version, Stack().ETag);
+
+        // Nothing changes while a raid has the inventory.
+        SetCoins(0);
+        _ = store.Reserve(Guid.NewGuid().ToString("D"), now: Day(29));
+        _ = store.Trials(Day(29));
+        Assert.Equal((0, 5), Coins());
+        store.Release(store.ReservedTicketId!);
+
+        store = Reload(store.Catalog);
+        Assert.Equal((5, 0), Coins());
+        _ = store.Trials(Day(29));
+        Assert.Equal((5, 0), Coins());
+        return;
+
+        OwnedItem Stack() => Assert.Single(store.Inventory.Wallet, stack => stack.Type == ItemTechnicalNames.Coins);
+
+        (long Owned, long Aside) Coins() => (store.Inventory.Wallet.Where(stack => stack.Type == ItemTechnicalNames.Coins).Sum(stack => stack.Quantity),
+            (store.Inventory.SetAside?.Items ?? []).Sum(item => item.Quantity));
+
+        void SetCoins(long amount) => store.Import(store.Inventory with { Wallet = amount == 0 ? [] : [Item(ItemTechnicalNames.Coins, amount)] }, store.Inventory.Revision);
+    }
+
+    [Fact]
+    public void Coins_that_wait_stay_when_an_operator_ends_the_week()
+    {
+        InventoryStore store = Create(reward: ItemTechnicalNames.Coins);
+        store.Import(store.Inventory with { Wallet = [Item(ItemTechnicalNames.Coins, store.Catalog.StackLimit(ItemTechnicalNames.Coins))] }, store.Inventory.Revision);
+        Assert.Null(store.AddTrialPoints(store.Catalog.Trials.All[0], 10, Day(1)));
+
+        Assert.Null(store.EndTrialWeek(Day(1)));
+
+        Assert.Equal(0, Points(store, Day(1)));
+        Assert.Equal(1, Assert.Single(store.Inventory.SetAside!.Items).Quantity);
     }
 
     [Fact]
@@ -312,11 +395,11 @@ public sealed class TrialTests : IDisposable
     private static OwnedItem Item(string type, long quantity) =>
         new(Guid.NewGuid().ToString("D"), type, quantity, OwnedItem.FullDurability, OwnedItem.FullDurability, "tag", 0);
 
-    private InventoryStore Create(HostPlugins? plugins = null)
+    private InventoryStore Create(HostPlugins? plugins = null, string reward = Reward)
     {
         string directory = Path.Combine(_database.Directory, "content");
         _ = SyntheticHost.Content(directory);
-        TestTrials.Write(directory, SyntheticHost.Asset(Reward), Level);
+        TestTrials.Write(directory, SyntheticHost.Asset(reward), Level);
         InventoryStore store = Reload(SyntheticHost.CatalogOf(AresContent.Load(directory)), plugins);
         store.Import(store.Inventory with { Stash = store.Inventory.Stash with { Items = [] }, Experience = store.Catalog.Levels.ExperienceAt(Level) }, store.Inventory.Revision);
         return store;

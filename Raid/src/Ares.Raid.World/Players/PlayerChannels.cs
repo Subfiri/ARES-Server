@@ -155,8 +155,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
     /// <inheritdoc />
     bool IPlayerChannelsContext.InteractorExported => _frames.InteractorExported;
 
-    // Where the player is for relevance: an operator teleport's destination, else the latest reported position, else
-    // the spawn.
+    // Where the player is for relevance: a teleport's destination, else the latest reported position, else the spawn.
     private Vector3D RelevancePosition => _teleport is { } teleport ? teleport.Position
         : InputFrame is { } latest && _input.Position(latest) is { } position ? position : _member.Spawn.Location;
 
@@ -181,6 +180,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         copy._frames = _frames.Copy();
         copy._departure = _departure.Copy();
         copy._emotes = _emotes.Copy();
+        copy._namedAnimations = new Dictionary<string, ReliableKey>(_namedAnimations, StringComparer.Ordinal);
         copy._fieldWork = _fieldWork.Copy();
         copy._healingEffects = new Dictionary<int, int>(_healingEffects);
         copy._burnsShown = new Dictionary<string, (double StartedAt, int Id)>(_burnsShown, StringComparer.Ordinal);
@@ -194,6 +194,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         ArgumentNullException.ThrowIfNull(io);
         io.Sender.Acknowledge(header);
         _frames.Acknowledged(io.Sender);
+        AcknowledgeEmotes(io.Sender);
         while (Advance(io.Sender))
         {
         }
@@ -259,6 +260,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         }
 
         ServiceInputAcknowledgement(io.Sender);
+        ServiceCheckpoint(io.Sender);
         if (!ServiceTeleport(io.Sender, now))
         {
             using LoopProfile.Timer frames = _raid.FramesSection.Time();
@@ -343,7 +345,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
 
         double now = _raid.Clock();
         ReadDueInput(now);
-        _emotes.Commit(_member, _raid.GameData.Emotes, now, _raid.WorldSeconds(now));
+        _emotes.Commit(_member, _clientEmotes, _raid.GameData.Emotes.Selfies, now, _raid.WorldSeconds(now));
         _raid.Pickups.Expire(now);
         if (_departure.Departed)
         {
@@ -435,6 +437,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
                 movement.Advance(_input, _member.Weapons.Armed, _member.Weapons.TakeHeldItem());
                 FeedFalls();
                 FeedGrapplingHook();
+                WatchStuck(movement, stunned, held, now);
             }
 
             FeedCrawling();
@@ -479,6 +482,26 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
                 {
                     _raid.PutDown(_member, placed, now);
                 }
+            }
+
+            foreach (PlacedTrap placed in _member.Weapons.TakePlacedTraps())
+            {
+                _raid.PutDown(_member, placed, now);
+            }
+
+            foreach (string item in _member.Weapons.TakeUsedRemotes())
+            {
+                _ = _raid.Traps.Trigger(_member.Id, item, _raid.WorldSeconds(now));
+            }
+
+            if (_member.Inventory.HasEmptyStacks)
+            {
+                _member.Inventory.DropEmptyStacks(item => _raid.Traps.Waits(_member.Id, _raid.GameData.Data.Items.All[item].TechnicalName));
+            }
+
+            foreach (PlacedDoorBlocker placed in _member.Weapons.TakePlacedDoorBlockers())
+            {
+                _raid.PutDown(_member, placed);
             }
 
             foreach (PlacedBarricade placed in _member.Weapons.TakePlacedBarricades())
@@ -662,6 +685,12 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
             }
 
             return;
+        }
+
+        if ((request.Request & PendulumInput.PressRequest) != 0 && !repeated)
+        {
+            // The client starts the interaction itself at once, also one that is refused here.
+            _frames.ForgetEndedInteraction();
         }
 
         bool stunned = Stunned(now);
@@ -1034,7 +1063,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
         [
             .. DownedEffectClasses, .. ElectrifiedEffectClasses, .. CarriedLoadEffectClasses, .. ShieldSpeedEffectClasses, .. BurningEffectClasses,
             .. ConditionEffectClasses, .. SkillEffectClasses, .. GrabbedEffectClasses, .. BlastStunEffectClasses, .. GassedEffectClasses,
-            .. GiantStunEffectClasses, .. SeatedEffectClasses,
+            .. GiantStunEffectClasses, .. SeatedEffectClasses, .. SurgeCoilEffectClasses,
         ];
         foreach (AbilityGrant grant in DefaultAbilities.Raider.Append(SpawnInEffect.ClassDefault).Concat(healing.Concat(statuses).Select(WorldState.EffectClass)))
         {

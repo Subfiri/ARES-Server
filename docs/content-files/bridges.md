@@ -8,7 +8,8 @@ while it moves turns it back where it is. Anyone can pull any lever, and it cost
 whoever joins later does too.
 
 Only a bridge that lies flat carries anyone. While it moves, items on it fall, and so do ARCs that crawl or roll. ARCs only look
-for a way over a bridge while it lies flat.
+for a way over a bridge while it lies flat. They never cross those of the Dam, as the game's own map of the ground has no way
+over them and doesn't change during a raid.
 
 `bridges.json` sets how the levers work:
 
@@ -41,7 +42,6 @@ data extracted with this version of ARES too.
 
 ## What is missing
 
-- ARCs on foot never cross the bridges of the Dam. The game's own map of the ground has no way over them.
 - An ARC on legs that stands on a bridge or a lift when it moves doesn't fall.
 - ARCs don't use lifts.
 - The two damaged lifts of Riven Tides, which have to be repaired and then only move while their button is held, and the two lifts

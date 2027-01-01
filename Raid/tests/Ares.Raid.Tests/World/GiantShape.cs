@@ -1,6 +1,7 @@
 using Ares.Common.GameData;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
+using Ares.Structs.Core.Assets;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
 
@@ -43,6 +44,36 @@ internal static class GiantShape
             .. s_hips.SelectMany((hip, index) => Armour(UpperLeg + (11 * index), new Double3(hip.X, hip.Y, 200), hip.Yaw)),
         ],
     };
+
+    /// <summary>How far from where it came to it goes while it is calm, in centimetres, and how long it stands at each place, in seconds.</summary>
+    public const double Around = 5000;
+    public const double Rest = 5;
+
+    /// <summary>It chooses where it goes and what it does.</summary>
+    /// <param name="combat">What it chooses from in combat.</param>
+    /// <returns>The giant.</returns>
+    public static ArcWalker Choosing(params IReadOnlyList<ArcMove> combat)
+    {
+        ArcTrip calm = new(200, 500, Ring(ArcPlaceOf.Home, Around / 2, Around)) { Rest = Rest, RestSpeed = 100 };
+        return Walker with { Moves = new ArcMoves(calm, calm, combat) };
+    }
+
+    /// <summary>Places all around something, the farthest from the giant the best.</summary>
+    /// <param name="around">Their middle.</param>
+    /// <param name="least">The smallest ring, in centimetres.</param>
+    /// <param name="most">The largest ring, in centimetres.</param>
+    /// <returns>The places.</returns>
+    public static ArcPlaces Ring(ArcPlaceOf around, double least, double most) => new(
+        [new ArcPlaceRing(new ArcPlacePoint(around), new ArcPlacePoint(ArcPlaceOf.Self), 10000, Always(least), Always(most), Always(360), Always(1000))],
+        [new ArcPlaceTest(ArcPlaceMeasure.Distance, new ArcPlaceScoring(false, 1, null, null)) { To = new ArcPlacePoint(ArcPlaceOf.Self) }])
+    {
+        AnyOf = 0.25,
+    };
+
+    /// <summary>A curve that is the same everywhere.</summary>
+    /// <param name="value">What it is.</param>
+    /// <returns>The curve.</returns>
+    public static FloatCurveKey[] Always(double value) => [new(0, (float)value, CurveInterpolation.Linear, 0, 0)];
 
     /// <summary>A joint's end whose second axis lies across the leg: a knee bends about that one.</summary>
     private static ArcJointFrame Frame(Vector3D place) => new(place, new Vector3D(1, 0, 0), new Vector3D(0, 1, 0));

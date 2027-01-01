@@ -75,7 +75,7 @@ public readonly record struct ArcGroupAlert(ulong Target, Vector3D LastKnownLoca
 /// alertness or target is reported once, with its cause (<see cref="Changed"/>). It is driven from the thread that advances
 /// the ARCs.
 /// </summary>
-public sealed class ArcAwareness
+public sealed partial class ArcAwareness
 {
     // Looks closer together than their interval by less than this still count as due (clock rounding).
     private const double DueTolerance = 1e-6;
@@ -151,6 +151,7 @@ public sealed class ArcAwareness
         {
             LastSeenVelocity = known is { Seen: true } ? known.Velocity : null,
             LastSeenTime = known is { Seen: true } ? known.SeenAt : null,
+            IsPoint = known is { Lured: not Lure.None },
         };
     }
 
@@ -189,6 +190,11 @@ public sealed class ArcAwareness
             {
                 Sense(pose, player, lines, now, elapsed, sightScale, hearingScale);
             }
+        }
+
+        foreach (ArcLure lure in Lures)
+        {
+            Find(lure, pose, lines, now, sightScale);
         }
 
         ArcAlertnessProfile alertness = Profile.Alertness;
@@ -262,7 +268,7 @@ public sealed class ArcAwareness
         }
 
         Knowledge known = Entry(target);
-        known.LastStimulus = now;
+        (known.LastStimulus, known.HitAt) = (now, now);
         known.Cause = new ArcSensing(ArcSense.Hit, target, null, null, null);
         if (source is { } from)
         {
@@ -273,7 +279,7 @@ public sealed class ArcAwareness
 
         Identify(known);
         _emptySince = null;
-        if (known.Identified || Target == 0)
+        if ((known.Identified || Target == 0) && !(Known(Target) is { Lured: not Lure.None } lure && Rank(lure, now) > Rank(known, now)))
         {
             Target = target;
             _pickedAt = now;
@@ -324,10 +330,17 @@ public sealed class ArcAwareness
     /// <param name="pose">Where the ARC is and where it faces.</param>
     /// <param name="now">Raid clock, in seconds.</param>
     /// <param name="hearingScale">Share of its normal hearing range it keeps now (1 for calm weather).</param>
-    public void HearWorld(ArcWorldNoise noise, Vector3D source, ArcPose pose, double now, double hearingScale = 1)
+    /// <param name="reach">How far a throwable carries, against a gun of ordinary loudness (<see cref="GunshotLoudness"/>).</param>
+    public void HearWorld(ArcWorldNoise noise, Vector3D source, ArcPose pose, double now, double hearingScale = 1, double reach = 0)
     {
         double distance = DistanceBetween(pose.Location, source);
-        if (!(distance <= Profile.Hearing.WorldNoises.Of(noise) * hearingScale))
+        double range = noise switch
+        {
+            ArcWorldNoise.Noisemaker => Profile.Hearing.GunshotRange * GunshotLoudness.Noisemaker,
+            ArcWorldNoise.Throwable => Profile.Hearing.GunshotRange * reach,
+            _ => Profile.Hearing.WorldNoises.Of(noise),
+        };
+        if (!(distance <= range * hearingScale))
         {
             return;
         }
@@ -365,7 +378,7 @@ public sealed class ArcAwareness
     public ArcGroupAlert? Share(double now)
     {
         ArcGroupShareProfile share = Profile.GroupShare;
-        if (!(share.Range > 0) || now - _sharedAt < share.Interval - DueTolerance || Known(Target) is not { OutOfFight: false, LastKnown: { } location } known
+        if (!(share.Range > 0) || now - _sharedAt < share.Interval - DueTolerance || Known(Target) is not { Lured: Lure.None, OutOfFight: false, LastKnown: { } location } known
             || !(known.Identified || known.Awareness >= Profile.Alertness.AlertAwareness) || now - known.LastStimulus > share.MaxAge)
         {
             return null;
@@ -712,10 +725,11 @@ public sealed class ArcAwareness
 
         Knowledge? current = Known(Target);
         Knowledge? best = current is not null && Candidate(current) ? current : null;
+        _lured = Lures.Count > 0 && _known.Values.Any(static known => known.Lured == Lure.Elsewhere);
         Dictionary<ulong, Knowledge>.ValueCollection.Enumerator known = _known.Values.GetEnumerator();
         while (known.MoveNext())
         {
-            best = Preferred(known.Current, best, current);
+            best = Preferred(known.Current, best, current, now);
         }
 
         if (best is not null)
@@ -728,16 +742,21 @@ public sealed class ArcAwareness
     }
 
     // The better of a player and the best so far: the player only if it is a candidate other than the current target and beats it.
-    private Knowledge? Preferred(Knowledge known, Knowledge? best, Knowledge? current) =>
-        known != current && Candidate(known) && (best is null || Better(known, best, best == current)) ? known : best;
+    private Knowledge? Preferred(Knowledge known, Knowledge? best, Knowledge? current, double now) =>
+        known != current && Candidate(known) && (best is null || Better(known, best, best == current, now)) ? known : best;
 
     private static bool Candidate(Knowledge known) => known.Awareness > 0 || known.Identified;
 
-    // Identified first, those who are up before the downed ones, the nearest of them; else the most aware, then the nearest.
+    // With a lure about everybody goes by their rank, and one that sticks to the ARC always does. Then identified first, those who are up before the downed ones, the nearest of them; else the most aware, then the nearest.
     // The current target's awareness counts the stickiness times more and its distance that many times less, and the
     // awareness of a downed player counts little.
-    private bool Better(Knowledge challenger, Knowledge holder, bool current)
+    private bool Better(Knowledge challenger, Knowledge holder, bool current, double now)
     {
+        if ((_lured || challenger.Lured != Lure.None || holder.Lured != Lure.None) && Rank(challenger, now) != Rank(holder, now))
+        {
+            return Rank(challenger, now) > Rank(holder, now);
+        }
+
         double sticky = current ? Profile.Alertness.TargetStickiness : 1;
         if (challenger.Identified != holder.Identified)
         {
@@ -820,6 +839,12 @@ public sealed class ArcAwareness
 
         // When it last saw the player.
         public double SeenAt { get; set; } = double.NegativeInfinity;
+
+        // When the player last hit it.
+        public double HitAt { get; set; } = double.NegativeInfinity;
+
+        // Whether it is no player but a lure.
+        public Lure Lured { get; set; }
 
         // Where the player's feet were when it last saw them, and how they moved.
         public Vector3D? Location { get; set; }

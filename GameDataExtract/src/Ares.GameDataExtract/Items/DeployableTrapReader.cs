@@ -5,10 +5,13 @@ using Ares.GameDataExtract.Components;
 using Ares.GameDataExtract.Enemies;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Properties;
+using Ares.GameDataExtract.World;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Collision;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Physics;
+using Ares.Structs.Game.World;
 
 namespace Ares.GameDataExtract.Items;
 
@@ -20,7 +23,8 @@ namespace Ares.GameDataExtract.Items;
 /// </summary>
 /// <param name="sources">The game's assets.</param>
 /// <param name="classes">The item classes.</param>
-internal sealed class DeployableTrapReader(ItemSources sources, ItemClasses classes)
+/// <param name="rules">The game's assets, for the health of a trap that keeps it as a device does.</param>
+internal sealed class DeployableTrapReader(ItemSources sources, ItemClasses classes, MapRuleSources rules)
 {
     private const string TargetType = "Server_TargetType";
     private const string OwnDamage = "Server_AttributeInitEffect";
@@ -30,6 +34,8 @@ internal sealed class DeployableTrapReader(ItemSources sources, ItemClasses clas
     private const string ActivationMember = "Server_ActivationTriggerName";
     private const string TriggersMember = "ServerTriggers";
     private const string NoTrigger = "None";
+    private const string Interaction = "StandardInteractionComponent";
+    private const string FlagPlacementClass = "/Script/Angelscript.FlagDeployablePlacementStrategy";
 
     /// <summary>The 10 remaining deployable traps extracted by this reader.</summary>
     internal static FrozenSet<string> TargetTechnicalNames { get; } = FrozenSet.ToFrozenSet(
@@ -67,14 +73,14 @@ internal sealed class DeployableTrapReader(ItemSources sources, ItemClasses clas
     private DeployableTrapDefinition Definition(ItemAsset item, ExportRef actor)
     {
         DeployableUse use = _deployables.Use(item);
-        DeployPlacementRules placement = _deployables.Placement(_deployables.Values(_deployables.Strategy(item)), new DeployPlacementRules(use.Range));
+        DeployPlacementRules placement = _deployables.Placement(_deployables.Values(_deployables.Strategy(item)), new DeployPlacementRules(use.Range, AlignToSurface: PlacesFlags(item)));
         ExportRef? sphere = _blueprints.Template(actor, SphereComponentMembers.ClassPath);
         double? watchRadius = sphere is { } sphereRef ? _components.Shape(sphereRef.Package, sphereRef.Export, CollisionComponentKind.Sphere).Radius : null;
 
         PropertyBag? health = Component(actor, "HealthWorldItemComponent");
         const string HealthScript = "UHealthWorldItemComponent";
-        double? maxHealth = health is not null && health.Contains("MaxHealth") ? sources.Number(health, HealthScript, "MaxHealth") : null;
-        bool? friendlyFire = health is not null && health.Contains("bFriendlyFire") ? sources.Flag(health, HealthScript, "bFriendlyFire", false) : null;
+        double? maxHealth = health is not null ? sources.Number(health, HealthScript, "MaxHealth") : DeviceHealth(actor);
+        bool? friendlyFire = health is not null ? sources.Flag(health, HealthScript, "bFriendlyFire", false) : null;
 
         ExportRef cdo = ArcBlueprints.ClassDefault(actor);
         PropertyBag cdoValues = _blueprints.ScriptMembers(cdo);
@@ -102,7 +108,12 @@ internal sealed class DeployableTrapReader(ItemSources sources, ItemClasses clas
             OptionalBool(cdoValues, "bShouldTargetOwner"),
             OptionalDouble(cdoValues, "SelfDamagePerZap"),
             Class(cdo, "ZapEffect")?.Path,
-            Class(cdo, "SelfDamageTargetType")?.Path);
+            Class(cdo, "SelfDamageTargetType")?.Path)
+        {
+            RemoteTrigger = use.RemoteTrigger,
+            UsableWhenPutDown = use.UsableWhenPutDown,
+            Disarm = Disarm(actor),
+        };
     }
 
     private static double? OptionalDouble(PropertyBag values, string member) =>
@@ -110,6 +121,27 @@ internal sealed class DeployableTrapReader(ItemSources sources, ItemClasses clas
 
     private static bool? OptionalBool(PropertyBag values, string member) =>
         values.Contains(member) ? values.Get<bool>(member) : null;
+
+    // How it is taken back; null for one that nobody can.
+    private TrapDisarm? Disarm(ExportRef actor)
+    {
+        if ((Template(actor, Interaction) ?? _blueprints.Component(actor, Interaction)) is not { } interaction)
+        {
+            return null;
+        }
+
+        Vector3D prompt = _components.Scenes.WorldTransform(interaction.Package, interaction.Export).Translation;
+        return new TrapDisarm(BunkerInteractionReader.Read(rules, interaction), DecimalRounding.Round(prompt, 2));
+    }
+
+    // The script class of the placement of flags stands them up from any surface.
+    private bool PlacesFlags(ItemAsset item) => rules.NativeClassOf(_deployables.Strategy(item).Package, _deployables.Strategy(item).Export.Super, item.Class.Path) == FlagPlacementClass;
+
+    // The health of a trap whose actor takes damage as a device does; null for any other.
+    private double? DeviceHealth(ExportRef actor) => _blueprints.Component(actor, IceBlockerClasses.HealthComponent) is { } component
+        ? rules.Members(component, IceBlockerClasses.MaxHealth).Get(IceBlockerClasses.MaxHealth, IceBlockerClasses.DefaultMaxHealth)
+        : null;
+
     private ImmutableArray<DeployableTrapTriggerStep> Triggers(ExportRef actor)
     {
         PropertyBag[] steps = [.. _blueprints.ScriptMembers(ArcBlueprints.ClassDefault(actor)).Get<object[]>(TriggersMember, []).Cast<PropertyBag>()];

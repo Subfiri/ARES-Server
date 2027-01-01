@@ -24,11 +24,6 @@ public enum BarricadePhase
     Dismantled,
 }
 
-/// <summary>A raider at the interaction that dismantles a barricade.</summary>
-/// <param name="Player">User id of the raider.</param>
-/// <param name="PressedAt">Raid world time of their press.</param>
-public readonly record struct BarricadeHold(long Player, double PressedAt);
-
 /// <summary>A barricade that folds up, because a raider held its interaction to the end.</summary>
 /// <param name="By">User id of the raider.</param>
 /// <param name="Since">Raid world time the hold ended.</param>
@@ -49,7 +44,7 @@ public sealed record RaidBarricade(
     Vector3D Location,
     Rotator Rotation,
     double PlacedAt,
-    double Health)
+    double Health) : IPutDown
 {
     /// <summary>What it does now.</summary>
     public BarricadePhase Phase { get; init; }
@@ -63,13 +58,19 @@ public sealed record RaidBarricade(
     /// <summary>Whether it has unfolded since it was put up, so that raiders can dismantle it.</summary>
     public bool Unfolded { get; init; }
 
-    /// <summary>The raider who is dismantling it now, or null.</summary>
-    public BarricadeHold? Hold { get; init; }
+    /// <inheritdoc />
+    public TakeBackHold? Hold { get; init; }
+
+    /// <inheritdoc />
+    public BunkerInteraction? TakingBack => Barricade.Fold?.Interaction;
+
+    /// <inheritdoc />
+    public Vector3D Prompt => Barricade.Fold?.Prompt ?? default;
 
     /// <summary>Set once a raider dismantled it. It still stands, and can break, until it has folded up.</summary>
     public BarricadeFolding? Folding { get; init; }
 
-    /// <summary>State of the interaction that dismantles it.</summary>
+    /// <inheritdoc />
     public CurrentInteractionState Interaction => Folding is not null ? CurrentInteractionState.SuccessDisabled
         : !Stands || !Unfolded ? CurrentInteractionState.Disabled
         : Hold is not null ? CurrentInteractionState.Ongoing
@@ -78,7 +79,7 @@ public sealed record RaidBarricade(
     /// <summary>Whether it can be hurt.</summary>
     public bool Stands => Phase == BarricadePhase.Standing;
 
-    /// <summary>Whether it is gone.</summary>
+    /// <inheritdoc />
     public bool Gone => Phase is BarricadePhase.Broken or BarricadePhase.Removed or BarricadePhase.Dismantled;
 }
 
@@ -152,7 +153,7 @@ public sealed class WorldBarricades(CollisionWorld? collision, int most, Func<lo
             return false;
         }
 
-        _barricades[index] = barricade with { Hold = new BarricadeHold(player, world) };
+        _barricades[index] = barricade with { Hold = new TakeBackHold(player, world) };
         return true;
     }
 

@@ -40,11 +40,19 @@ public sealed partial class InventoryStore
     public RanksResponse? Ranks(RanksRequest request, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return WithTrials(now, players => Catalog.TrialBook.Week(now.ToUnixTimeSeconds()) is not { } week ? null : new RanksResponse(week.WindowId,
-        [
-            .. players.Value.Where(player => request.TenancyUserExternalIds?.Contains(player.UserId) == true).Select(player =>
-                new UserRank(player.UserId, Catalog.TrialBook.Rank(week.SeasonId, (player.UserId == _userId ? _state.Trials : player.Trials)?.Rank ?? 0).Id)),
-        ]));
+        if (WithTrials(now, _ => Catalog.TrialBook.Week(now.ToUnixTimeSeconds())) is not { } week)
+        {
+            return null;
+        }
+
+        lock (_lock)
+        {
+            return new RanksResponse(week.WindowId,
+            [
+                .. _database.TrialPlayers(request.TenancyUserExternalIds ?? []).Select(player =>
+                    new UserRank(player.UserId, Catalog.TrialBook.Rank(week.SeasonId, (player.UserId == _userId ? _state.Trials : player.Trials)?.Rank ?? 0).Id)),
+            ]);
+        }
     }
 
     /// <summary>What became of the reward of every season so far (<c>GET /v1/pioneer/seasonal-rewards</c>); null without Trials.</summary>
@@ -103,12 +111,13 @@ public sealed partial class InventoryStore
                 return "there are no Trials now";
             }
 
-            _ = SaveItems(change(week, TrialPlayers(), NextETag(), now.ToUnixTimeMilliseconds(), now.ToUnixTimeSeconds()));
+            _ = SaveItems(change(week, TrialPlayers(), NextETag(), now.ToUnixTimeMilliseconds(), now.ToUnixTimeSeconds()), overflow: true);
             return null;
         }
     }
 
-    // Answers from the Trials, once the weeks that are over are settled. While a raid is reserved nothing is, since rewards change the stash.
+    // Answers from the Trials, once the weeks that are over are settled and the player has what of their rewards was set aside and fits by now.
+    // While a raid is reserved nothing is, since rewards change the stash.
     private T? WithTrials<T>(DateTimeOffset now, Func<Lazy<IReadOnlyList<TrialPlayer>>, T?> answer)
         where T : class
     {
@@ -122,10 +131,10 @@ public sealed partial class InventoryStore
             Refresh();
             Lazy<IReadOnlyList<TrialPlayer>> players = TrialPlayers();
             PlayerInventory settled = _state.RaidTicketId is null
-                ? _rules.SettleTrials(_state, _userId, players, NextETag(), now.ToUnixTimeMilliseconds(), now.ToUnixTimeSeconds()) : _state;
-            if (settled.Trials != _state.Trials)
+                ? WithReturned(_rules.SettleTrials(_state, _userId, players, NextETag(), now.ToUnixTimeMilliseconds(), now.ToUnixTimeSeconds()), now) : _state;
+            if (settled != _state)
             {
-                _ = SaveItems(settled);
+                _ = SaveItems(settled, overflow: true);
             }
 
             return answer(players);

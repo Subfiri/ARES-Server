@@ -240,6 +240,7 @@ public sealed class PartyMatchmakingTests : IAsyncLifetime
         Assert.Equal("COMPLETED", assigned.GetProperty("matchState").GetString());
         Assert.Equal(1, layout.GetProperty("maxSquadSize").GetInt32());
         Assert.Equal((1, 1), _host.Players.CurrentRaids);
+        Assert.Contains($"\"local_matchmaking\":\"started\",\"player\":{TestDatabase.UserId},\"party\":\"", _host.Log, StringComparison.Ordinal);
         Assert.Equal(1, ReservationCount());
     }
 

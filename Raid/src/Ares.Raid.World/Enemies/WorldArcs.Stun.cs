@@ -1,4 +1,5 @@
 using Ares.Raid.World.Enemies.Abilities;
+using Ares.Structs.Game.Enemies;
 
 namespace Ares.Raid.World.Enemies;
 
@@ -21,6 +22,11 @@ public sealed partial class WorldArcs
         if (_arcs[arc.Index].Destroyed || motion.Health is not { Life: not ArcLife.Dead })
         {
             return false;
+        }
+
+        if (!motion.Stunned)
+        {
+            ShowStun(arc, motion, _now ?? 0);
         }
 
         motion.StunnedUntil = Math.Max(motion.StunnedUntil, until);
@@ -46,6 +52,26 @@ public sealed partial class WorldArcs
 
         motion.StunnedUntil = double.NegativeInfinity;
         motion.Hit?.Thrust = 1;
+        if (motion.FireLog.Stun is { } shown)
+        {
+            // Also the parts that broke meanwhile: clients show the shock on each until it is named free of it.
+            motion.FireLog.Add(shown with { Time = now, Stunned = false });
+        }
+    }
+
+    // Tells clients that the parts a stun shows on, as far as they are not broken, are stunned.
+    private static void ShowStun(WorldArc arc, ArcMotion motion, double now)
+    {
+        if (motion.Health is not { } health)
+        {
+            return;
+        }
+
+        int[] parts = [.. health.Model.Parts.Where(part => health.Health[part.PartId] > 0 && ArcHealthService.ShowsStun(arc.Class, part)).Select(static part => part.PartId)];
+        if (parts.Length > 0)
+        {
+            motion.FireLog.Add(new ArcPartStunMessage(now, parts, true));
+        }
     }
 
     // What the abilities of an ARC know that is stunned or staggers: it fights no one, and no part they need works.

@@ -9,8 +9,10 @@ gives an item at once. The points of the week put a player into a table with eve
 moves the rank when the week ends. A week without points takes it one down. The end of a season gives what the rank is worth, and the next
 season begins two ranks lower.
 
-The weeks have the official dates. The last one ends on 12 January 2027, and on the 14th they start over with the first. A
-star without room in the stash waits until the menu asks for the Trials again.
+The weeks have the official dates. The last one ends on 12 January 2027, and on the 14th they start over with the first.
+
+A full stash takes rewards over its slots. A currency that is too much for the wallet is kept with the player's data and comes once there is
+room and the menu asks for the Trials again, also after the weeks started over.
 
 An operator can try stars and ranks without a raid:
 
@@ -95,10 +97,9 @@ The file has the official texts in English and Brazilian Portuguese. Other langu
 ## Not like the official game
 
 - A table officially has 100 players. On ARES it has everybody with the same rank, however many or few.
-- What an idle week and a new season cost is worked out from what the official server showed of one player's ranks, and so is that nobody gets
-  a reward for a season they scored nothing in.
+- What an idle week and a new season cost is not certain, and neither is that nobody gets a reward for a season they scored nothing in.
 - What a single item does, for Trials such as "Damage ARC using a single Trailblazer", is what comes in blows no more than 1.5 seconds apart.
 - A raider rides an ARC when their game says that they stand on something that moves, and an ARC is right below them.
-- Some Trials can't be done yet, because raids don't have what they ask for: Wolfpacks, Blaze Grenades, Trailblazers, Deadlines, Snap Blasts,
-  firework boxes and the parts of ARCs that can be thrown; Vaporizers and ARC Turbines; searching destroyed ARCs, Supply Drops and Raider
-  Caches; and disarming the mines of a Locked Gate. They stay in their weeks and count nothing.
+- Some Trials can't be done yet, because raids don't have what they ask for: Wolfpacks, Trailblazers and the parts of ARCs that can be
+  thrown; Vaporizers and ARC Turbines; searching destroyed ARCs, Supply Drops and Raider Caches; and disarming the mines of a Locked Gate.
+  They stay in their weeks and count nothing.

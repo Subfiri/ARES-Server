@@ -36,6 +36,10 @@ public static class RealGameData
     public static GameDataSet Data => IsConfigured ? s_data.Value
         : throw new InvalidOperationException($"{DirectoryVariable} is not set; mark the test as a real-data test.");
 
+    /// <summary>Reads the weights of a way of walking ARCs learned, which the game data holds only when it was extracted with an older copy of the game.</summary>
+    /// <param name="walk">The way of walking.</param>
+    public static float[] Weights(ArcTrainedWalk walk) => ArcTrainedWalks.ReadWeights(GameDataDirectory.Open(Directory!), walk);
+
     /// <summary>The Dam's data, the map most real-data tests check values on; see <see cref="Data"/>.</summary>
     public static MapData Dam => Data.Map(GameNames.Maps.Dam);
 

@@ -75,6 +75,19 @@ public sealed class PlayerDamageTests
     }
 
     [Fact]
+    public void A_damage_record_goes_to_the_health_component_of_other_actors_too()
+    {
+        (string hex, long bits) = PlayerDamageVectors.DamageTaken[0];
+        DamageTakenCall hit = DamageTakenCall.Read(Payload(HealthComponentCalls.TakeDamageField, hex, bits));
+
+        ActorContentBlock block = ActorHealthComponentCalls.Block(hit);
+
+        Assert.Equal((3, 4), (ActorHealthComponentCalls.TakeDamageField, ActorHealthComponentCalls.FieldCount));
+        Assert.Equal(hit, ActorHealthComponentCalls.Read(block));
+        Assert.Throws<InvalidPacketException>(() => ActorHealthComponentCalls.Read(block with { HasRepLayout = true }));
+    }
+
+    [Fact]
     public void Every_hit_reaction_round_trips_bit_for_bit()
     {
         foreach ((string hex, long bits) in PlayerDamageVectors.HitReacts)

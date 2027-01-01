@@ -42,6 +42,7 @@ public sealed partial class PlayerChannels
     private bool _interactionsOff;
     private bool _crouchShown;
     private int[]? _heldShown;
+    private int[]? _gettingUpShown;
 
     // The exports naming the knockout, revive and loot interactions, and whether the client has them.
     private ReliableKey? _downedNaming;
@@ -54,13 +55,14 @@ public sealed partial class PlayerChannels
     public PlayerStateStatus LifeShown { get; private set; }
 
     // The classes of the effects of a raider going down and dying: the bleed, the movement bleed, the downed status,
-    // the dead effect and the one that holds a downed raider in place.
+    // the dead effect, the one that holds a downed raider in place and the one of a revived raider getting up.
     private string[] DownedEffectClasses
     {
         get
         {
             PlayerDownedDefinition downed = _raid.GameData.Data.PlayerDowned;
-            return [downed.BleedEffect.EffectClass, downed.MovementBleedEffect.EffectClass, downed.StatusEffect.EffectClass, GameNames.DownedEffects.Dead, ImmobilizedEffect.Definition.EffectClass];
+            return [downed.BleedEffect.EffectClass, downed.MovementBleedEffect.EffectClass, downed.StatusEffect.EffectClass, GameNames.DownedEffects.Dead,
+                ImmobilizedEffect.Definition.EffectClass, GettingUpEffect.Definition.EffectClass];
         }
     }
 
@@ -124,20 +126,21 @@ public sealed partial class PlayerChannels
 
         PlayerVitals vitals = _member.Vitals;
         PlayerStateStatus status = vitals.Status;
+        double world = _raid.WorldSeconds(now);
         if (status == PlayerStateStatus.Alive && LifeShown == PlayerStateStatus.Alive && !_interactionsOff && !_crouchShown && _downedEffects.All.Length == 0
-            && _downedInteractionsShown == DownedInteractionStates.Disabled && _heldShown is null)
+            && _downedInteractionsShown == DownedInteractionStates.Disabled && _heldShown is null && _gettingUpShown is null && !vitals.IsGettingUp(world))
         {
             return;
         }
 
-        double world = _raid.WorldSeconds(now);
         if (status != LifeShown)
         {
             EndInteractions(sender, status);
             ShowLifeState(sender, status, world);
         }
 
-        ShowHeldInPlace(sender, vitals.HeldInPlace, world);
+        ShowHold(sender, ref _heldShown, ImmobilizedEffect.Definition, vitals.HeldInPlace, world);
+        ShowHold(sender, ref _gettingUpShown, GettingUpEffect.Definition, vitals.IsGettingUp(world), vitals.GotUpAt);
         ShowMovementBleed(sender, status == PlayerStateStatus.Dbno && vitals.Crawling, world);
         ShowDownedInteractions(sender);
         ShowInteractor(sender, status);
@@ -151,22 +154,24 @@ public sealed partial class PlayerChannels
         _crouchShown = crouched;
     }
 
-    // Gives the downed client the effect that stops its crawling while a knockout or a defibrillator is used on it, and takes it off after.
-    private void ShowHeldInPlace(ReliableSender sender, bool held, double world)
+    // Gives the client an effect that holds its character, from the time it started, and takes it off after: the one that
+    // stops a downed character's crawling while a knockout or a defibrillator is used on it, and the one of a revived
+    // character until it is up.
+    private void ShowHold(ReliableSender sender, ref int[]? shown, GameplayEffectDefinition effect, bool held, double startedAt)
     {
-        if (held == (_heldShown is not null))
+        if (held == (shown is not null))
         {
             return;
         }
 
-        if (_heldShown is { } ended)
+        if (shown is { } ended)
         {
             _effects.Remove(sender, ended);
-            _heldShown = null;
+            shown = null;
             return;
         }
 
-        (_heldShown, _) = _effects.Add(sender, [Effect(ImmobilizedEffect.Definition)], world);
+        (shown, _) = _effects.Add(sender, [Effect(effect)], startedAt);
     }
 
     // Going down, and dying, end the interaction the character runs, first thing: what it was using ends (each family says

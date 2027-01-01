@@ -74,7 +74,8 @@ public sealed class HealingOthersTests
         Assert.Equal((Hurt, Hurt - ward.Item.Damage), (ward.Medic.Member.Vitals.Health, ward.Other.Member.Vitals.Health));
         Assert.NotEmpty(ward.Other.Member.Healing.StaminaOverTime);
         JourneyHit hit = Assert.Single(ward.Other.Member.Journey.Hits);
-        Assert.Equal((ward.Item.Damage, ward.Medic.Member.Id, ward.Other.Member.Id), (hit.HealthLost, hit.By, hit.Victim));
+        Assert.Equal((ward.Item.Damage, ward.Medic.Member.Id, ward.Other.Member.Id, TestGameData.Data.Items.ByTechnicalName[AgaveJuice].AssetId),
+            (hit.HealthLost, hit.By, hit.Victim, hit.ItemAssetId));
     }
 
     [RealDataTheory]

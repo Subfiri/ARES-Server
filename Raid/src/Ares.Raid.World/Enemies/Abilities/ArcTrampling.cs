@@ -18,7 +18,7 @@ namespace Ares.Raid.World.Enemies.Abilities;
 /// <param name="trample">What they do (game data).</param>
 /// <param name="profile">Where it comes from.</param>
 /// <param name="stride">The legs.</param>
-internal sealed class ArcTrampling(ArcTrample trample, ArcTrampleProfile profile, ArcStride stride) : IArcAbility
+internal sealed class ArcTrampling(ArcTrample trample, ArcTrampleProfile profile, IArcTreader stride) : IArcAbility
 {
     // A foot farther from every player than this many of its radii meets none, so no one asks for more.
     private const double Near = 3;
@@ -58,7 +58,7 @@ internal sealed class ArcTrampling(ArcTrample trample, ArcTrampleProfile profile
         for (int leg = 0; leg < _feet.Length; leg++)
         {
             Double3 foot = stride.FootAt(leg);
-            if (situation.Dead || seconds <= 0 || stride.Stomps(leg) || stride.Returns(leg) || !(stride.Stands(leg) || stride.Swings(leg)))
+            if (situation.Dead || seconds <= 0 || (stride is IArcStomper stomper && stomper.Stomps(leg)) || !(stride.Stands(leg) || stride.Swings(leg)))
             {
                 _feet[leg] = null;
                 continue;
