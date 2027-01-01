@@ -28,7 +28,9 @@ public static class DeathMovement
     /// <returns>The step, counted from one.</returns>
     public static int FinishStep(DeathAnimationClip? clip)
     {
-        int frames = clip is null ? DeathMovementParameters.FallbackClipFrames : (int)Math.Round(clip.Length * clip.SampleRate);
+        int frames = clip is null || !double.IsFinite(clip.Length) || !double.IsFinite(clip.SampleRate) || clip.Length <= 0 || clip.SampleRate <= 0
+            ? DeathMovementParameters.FallbackClipFrames
+            : (int)Math.Clamp(Math.Round(clip.Length * clip.SampleRate), 1, int.MaxValue);
         return Math.Max(1, frames - DeathMovementParameters.ClipFinishLeadFrames);
     }
 
@@ -47,7 +49,7 @@ public static class DeathMovement
         int tick = state.Ticks + 1;
         int finish = FinishStep(clip);
         DeathClipState next = state with { Ticks = Math.Min(tick, finish) };
-        if (clip is null || clip.Root.Count == 0 || tick > finish)
+        if (!double.IsFinite(state.Heading) || clip is null || clip.Root.Count == 0 || tick > finish)
         {
             return new DeathClipStep(next, default, tick == finish);
         }

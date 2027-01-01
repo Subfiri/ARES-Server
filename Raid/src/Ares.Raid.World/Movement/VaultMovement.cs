@@ -97,9 +97,10 @@ public static class VaultMovement
             throw new ArgumentException("The clip has no root path.", nameof(clip));
         }
 
+        double multiplier = double.IsFinite(speedMultiplier) && speedMultiplier > 0 ? speedMultiplier : 1;
         double facing = Math.Atan2(-trace.WallNormal.Y, -trace.WallNormal.X);
         double heading = clip.KeepDirection ? Math.Atan2(trace.Edge.Y - trace.SearchStart.Y, trace.Edge.X - trace.SearchStart.X) : facing;
-        VaultState state = new(clip, trace.Kind, trace.Edge, heading, clip.PlayRate * definitions.GlobalPlayRate * speedMultiplier, 0, default)
+        VaultState state = new(clip, trace.Kind, trace.Edge, heading, clip.PlayRate * definitions.GlobalPlayRate * multiplier, 0, default)
         {
             Height = trace.Height,
             ObstacleHeading = facing,
@@ -134,6 +135,13 @@ public static class VaultMovement
     /// <returns>Number of vault steps.</returns>
     public static int Duration(VaultState state)
     {
+        if (!double.IsFinite(state.Rate) || state.Rate <= 0
+            || !double.IsFinite(state.FlowMultiplier) || state.FlowMultiplier <= 0
+            || !double.IsFinite(state.Clip.Sequence.Length))
+        {
+            return 1;
+        }
+
         int ticks = 1;
         while (!EndsAt(state, ticks))
         {
@@ -175,7 +183,10 @@ public static class VaultMovement
     }
 
     // What is left of the offset the path started with.
-    private static double Fade(VaultState state, int tick) => Math.Max(0, 1 - (tick * PawnBlackboard.TickSeconds / state.EntryBlendSeconds));
+    private static double Fade(VaultState state, int tick) =>
+        !double.IsFinite(state.EntryBlendSeconds) || state.EntryBlendSeconds <= 0
+            ? 0
+            : Math.Max(0, 1 - (tick * PawnBlackboard.TickSeconds / state.EntryBlendSeconds));
 
     /// <summary>
     /// The animation time after a number of steps: it advances by the time units of the ticks, scaled by its play rate and
