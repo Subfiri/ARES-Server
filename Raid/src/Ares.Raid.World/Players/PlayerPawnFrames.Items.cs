@@ -82,18 +82,21 @@ internal sealed partial class PlayerPawnFrames
         return !ItemsLinked;
     }
 
-    // The objects to create: the held items without one and a newly equipped shield, or a removed shield's unlinking; null
-    // when nothing changed. Item classes the client lacks are exported first.
+    // The objects to create: the held items without one and a newly equipped shield, or removed held items / a removed
+    // shield's unlinking; null when nothing changed. Item classes the client lacks are exported first.
     private ItemObjectBatch? NewItemObjects(IPlayerChannelsContext player, ReliableSender sender)
     {
         RaidWorld raid = player.Raid;
         WorldPlayer actors = player.Player;
         RaidPlayer member = player.Member;
-        List<HeldItemObject> held = [.. Items(member).Where(item => raid.Imports.HeldItemClasses.ContainsKey(item.AssetIndex) && !_itemObjects.ContainsKey(item.Id))
+        ContainerItem[] carried = [.. Items(member)];
+        HashSet<Guid> carriedIds = [.. carried.Select(item => item.Id)];
+        List<HeldItemObject> held = [.. carried.Where(item => raid.Imports.HeldItemClasses.ContainsKey(item.AssetIndex) && !_itemObjects.ContainsKey(item.Id))
             .Select(item => new HeldItemObject(item, actors.HeldItems.TryGetValue(item.Id, out ulong joined) ? joined : raid.State.NewItemObject(), HeldClass(raid, item)))];
+        List<Guid> removed = [.. _itemObjects.Keys.Where(id => !carriedIds.Contains(id))];
         ContainerItem? shield = member.Vitals.ShieldItem;
         bool shieldChanged = shield?.Id != _armor?.Item;
-        if (ItemsLinked && held.Count == 0 && !shieldChanged)
+        if (ItemsLinked && held.Count == 0 && removed.Count == 0 && !shieldChanged)
         {
             return null;
         }
@@ -103,7 +106,7 @@ internal sealed partial class PlayerPawnFrames
             : null;
         ulong[] exports = [.. held.Select(item => item.Class).Concat(armor is null ? [] : (ulong[])[armor.Class]).Distinct().Where(itemClass => !_exportedItemClasses.Contains(itemClass))];
         _exportedItemClasses = [.. _exportedItemClasses, .. exports];
-        return new ItemObjectBatch(held, shieldChanged, shieldChanged ? shield : null, armor,
+        return new ItemObjectBatch(held, removed, shieldChanged, shieldChanged ? shield : null, armor,
             exports.Length == 0 ? [] : [sender.Queue(Bunches.Exports(raid.Imports.Exports, exports))], ItemObjectStage.Exporting);
     }
 
@@ -142,16 +145,21 @@ internal sealed partial class PlayerPawnFrames
         if (batch.Stage == ItemObjectStage.Created)
         {
             ulong? armor = batch.ShieldChanged ? batch.Armor?.Object : _armor?.Object;
-            StableSubobjectContent references = raid.State.ItemObjectReferences(actors, [.. _itemObjects.Values, .. batch.Held.Select(item => item.Object)], armor);
+            HashSet<Guid> removedSet = [.. batch.Removed];
+            IEnumerable<ulong> activeObjects = _itemObjects.Where(entry => !removedSet.Contains(entry.Key)).Select(entry => entry.Value)
+                .Concat(batch.Held.Select(item => item.Object));
+            StableSubobjectContent references = raid.State.ItemObjectReferences(actors, activeObjects, armor);
             return batch with { Pending = [sender.Queue(Bunches.Actor(ChannelLayout.Pawn, references.Write))], Stage = ItemObjectStage.Named };
         }
 
-        _itemObjects = new Dictionary<Guid, ulong>([.. _itemObjects, .. batch.Held.Select(item => KeyValuePair.Create(item.Item.Id, item.Object))]);
-        _itemObjectClasses = new Dictionary<ulong, ulong>([.. _itemObjectClasses, .. batch.Held.Select(item => KeyValuePair.Create(item.Object, item.Class))]);
+        HashSet<Guid> pruned = [.. batch.Removed];
+        HashSet<ulong> prunedGuids = [.. _itemObjects.Where(entry => pruned.Contains(entry.Key)).Select(entry => entry.Value)];
+        _itemObjects = new Dictionary<Guid, ulong>([.. _itemObjects.Where(entry => !pruned.Contains(entry.Key)), .. batch.Held.Select(item => KeyValuePair.Create(item.Item.Id, item.Object))]);
+        _itemObjectClasses = new Dictionary<ulong, ulong>([.. _itemObjectClasses.Where(entry => !prunedGuids.Contains(entry.Key)), .. batch.Held.Select(item => KeyValuePair.Create(item.Object, item.Class))]);
         _armor = batch.ShieldChanged ? batch.Armor : _armor;
-        if (batch.Held.Count > 0)
+        if (batch.Held.Count > 0 || batch.Removed.Count > 0)
         {
-            // The next frame names the new objects.
+            // The next frame names the updated objects.
             _weaponVersion = uint.MaxValue;
         }
 
@@ -192,9 +200,9 @@ internal sealed partial class PlayerPawnFrames
     // A held item whose object is being created: the item, the object's network id and class.
     private sealed record HeldItemObject(ContainerItem Item, ulong Object, ulong Class);
 
-    // Item objects being created: the held items', whether the equipped shield changed with the newly equipped shield's
-    // item and object (none when it was removed), the keys of the step it waits for and how far it got.
-    private sealed record ItemObjectBatch(IReadOnlyList<HeldItemObject> Held, bool ShieldChanged, ContainerItem? ShieldItem, ArmorItemShown? Armor,
+    // Item objects being created: the held items', removed held item ids, whether the equipped shield changed with the
+    // newly equipped shield's item and object (none when it was removed), the keys of the step it waits for and how far it got.
+    private sealed record ItemObjectBatch(IReadOnlyList<HeldItemObject> Held, IReadOnlyList<Guid> Removed, bool ShieldChanged, ContainerItem? ShieldItem, ArmorItemShown? Armor,
         IReadOnlyList<ReliableKey> Pending, ItemObjectStage Stage);
 
     // The client's object of a shield item: the item, the object's network id and class, and the values the client has.

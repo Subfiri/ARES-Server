@@ -244,6 +244,61 @@ public sealed class WeaponTests
     }
 
     [Fact]
+    public void Picking_up_and_dropping_hundreds_of_held_items_frees_old_item_objects()
+    {
+        ScriptedPlayer session = new(loadout: WithWeapons());
+        session.Possess();
+        (uint frame, double at) = session.Settle(30, 100);
+        int baseCount = session.Player.HeldItems.Count;
+
+        for (int i = 0; i < 200; i++)
+        {
+            ContainerItem hook = new(TestGameData.Items.SnapHookIndex, Guid.NewGuid(), 1, 1);
+            Assert.Equal(1, session.Member.Inventory.PickUp(hook));
+            for (int step = 0; step < 5; step++)
+            {
+                session.Input(frame, frame + 3, position: session.Member.Spawn.Location);
+                session.Service(at);
+                (frame, at) = (frame + 3, at + 0.1);
+            }
+
+            if (i < 199)
+            {
+                int beltIndex = Enumerable.Range(0, session.Member.Inventory.Containers[session.Member.Inventory.Belt].Items.Count)
+                    .First(slot => session.Member.Inventory.Containers[session.Member.Inventory.Belt].Items[slot]?.Id == hook.Id);
+                Assert.True(session.Member.Inventory.Apply(new InventoryCommand(InventoryCommandType.DropItem,
+                    new ItemContainerSlot(new ItemContainerHandle(session.Member.Inventory.Belt, 0), (ushort)beltIndex), default, 1, default)));
+                for (int step = 0; step < 4; step++)
+                {
+                    session.Input(frame, frame + 3, position: session.Member.Spawn.Location);
+                    session.Service(at);
+                    (frame, at) = (frame + 3, at + 0.1);
+                }
+            }
+        }
+
+        // The last KnownReplicatedItems update only carries the currently held items, never growing past the active inventory.
+        ChannelBunch named = session.Sent.Last(bunch => bunch.Channel == 6 && (bunch.Payload[0] & 2) == 0
+            && StableSubobjectContent.Read(new BitReader(bunch.Payload, bunch.PayloadBits)).Guid == session.Player.Inventory);
+        Dictionary<ulong, string> objects = session.Raid.State.Objects([]);
+        foreach ((_, DynamicSubobjectContent created) in session.ItemObjectBlocks())
+        {
+            objects[created.Guid] = ClassPaths.ItemBase;
+        }
+
+        foreach (ulong guid in session.Player.HeldItems.Values)
+        {
+            objects[guid] = ClassPaths.ItemBase;
+        }
+
+        PropertyCodec codec = new(new ValueCodec(GameReplication.Catalog, [KnownEnums.NetRole], objects));
+        IReadOnlyList<object?> known = Assert.IsType<IReadOnlyList<object?>>(codec.Decode(
+            new PropertyLayout(GameReplication.Catalog, ClassPaths.InventoryComponent), StableSubobjectContent.Read(new BitReader(named.Payload, named.PayloadBits)).Content)
+            [PropertyNames.KnownReplicatedItems], exactMatch: false);
+        Assert.Equal(baseCount + 1, known.Count);
+    }
+
+    [Fact]
     public void Weapon_replication_uses_simulation_time_units_and_the_items_default_model()
     {
         RaidInventory inventory = new(TestGameData.Items, WithWeapons());
