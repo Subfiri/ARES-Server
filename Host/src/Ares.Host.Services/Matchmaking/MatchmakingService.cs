@@ -186,7 +186,8 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
         await LeaveOnboardingLockedAsync(cancellationToken).ConfigureAwait(false);
 
         // The client only names the scenario; its map condition is the one in force now.
-        string? mapCondition = scenario.Conditions?.At(time.GetUtcNow())?.Key;
+        Ares.Structs.Game.World.RoundConfiguration? condition = scenario.Conditions?.At(time.GetUtcNow());
+        string? mapCondition = condition?.Key;
         if (_ticket is { } left && left.ScenarioName == scenario.Name && _assignment is null)
         {
             await DropOutdatedLockedAsync(left, mapCondition, cancellationToken).ConfigureAwait(false);
@@ -206,15 +207,22 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
 
         string region = !string.IsNullOrEmpty(request.PreferredRegion) ? request.PreferredRegion
             : !string.IsNullOrEmpty(request.Region) ? request.Region : "europe";
+        bool freeLoadoutForbidden = condition is { AllowsFreeLoadout: false };
         if (roster.Members.Count > 1)
         {
-            return StartPartyLocked(roster, scenario.Menu, mapCondition, region);
+            return StartPartyLocked(roster, scenario.Menu, mapCondition, region, freeLoadoutForbidden);
         }
 
         long user = party.LeaderLocked;
-        _mapCondition = mapCondition;
         bool onboarding = scenario.Name == ScenarioNames.Onboarding;
-        _freeLoadout = !onboarding && settings?.IsFreeLoadoutSelected() == true;
+        bool freeLoadout = !onboarding && settings?.IsFreeLoadoutSelected() == true;
+        if (freeLoadoutForbidden && freeLoadout)
+        {
+            return ServiceReply.Error(409, "free_loadout_not_allowed");
+        }
+
+        _mapCondition = mapCondition;
+        _freeLoadout = freeLoadout;
         _generatedLoadout = null;
         // A raid that still holds the player's loadout takes the ticket back, but never as an onboarding raid.
         string ticketId = (onboarding ? null : inventory.ReservedTicketId) ?? Guid.NewGuid().ToString("D");

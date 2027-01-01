@@ -6,7 +6,11 @@ namespace Ares.Common.Game.Raids;
 /// </summary>
 /// <param name="Clock">When each entry of a rotation is in force.</param>
 /// <param name="Maps">The rotations of each map, by scenario name.</param>
-public sealed record MapConditionSchedule(MapConditionClock Clock, IReadOnlyDictionary<string, MapConditionRotations> Maps);
+/// <param name="NoFreeLoadout">Condition keys that forbid queueing with a free loadout; null or empty for none.</param>
+public sealed record MapConditionSchedule(
+    MapConditionClock Clock,
+    IReadOnlyDictionary<string, MapConditionRotations> Maps,
+    IReadOnlyList<string>? NoFreeLoadout = null);
 
 /// <summary>
 /// The turns of the rotations, counted from the Unix epoch, so they are the same after a restart. Each day the rotations can

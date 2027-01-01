@@ -31,6 +31,7 @@ namespace Ares.Structs.Game.World;
 /// <param name="Lightning">The lightning storms that strike the players and ARCs; null for a round without them.</param>
 /// <param name="Frigate">The Frigate that comes down to the map; null for a round without it.</param>
 /// <param name="PvE">Whether one of its session modifiers makes the raid one of the players against the ARCs only.</param>
+/// <param name="AllowsFreeLoadout">Whether players may queue into this round with a free loadout.</param>
 public sealed record RoundConfiguration(
     string Name,
     string Package,
@@ -56,7 +57,8 @@ public sealed record RoundConfiguration(
     WindExposure? Wind = null,
     LightningStorm? Lightning = null,
     FrigateArrival? Frigate = null,
-    bool PvE = false)
+    bool PvE = false,
+    bool AllowsFreeLoadout = true)
 {
     private const string IdentifierPrefix = "Online.RoundConfiguration.";
 
