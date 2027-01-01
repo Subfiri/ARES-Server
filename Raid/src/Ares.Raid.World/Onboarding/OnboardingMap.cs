@@ -25,7 +25,6 @@ public static class OnboardingMap
             Doors = [.. content.Doors.Where(door => door.Cell == ambush.Cell && door.Actor == ambush.Actor)],
             ExploitPreventionAreas = [],
             LootSockets = [],
-            LooseItemSockets = [],
             PlacedLoot = [],
             QuestObjects = [],
         });

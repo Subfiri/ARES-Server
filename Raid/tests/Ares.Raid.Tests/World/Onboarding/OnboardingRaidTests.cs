@@ -511,7 +511,7 @@ public sealed class OnboardingRaidTests
         Assert.Equal(s_dynamic.Package, Assert.Single(raid.Doors.Doors).Cell);
         Assert.Single(raid.Extraction.Points);
         Assert.Empty(raid.Loot.Containers);
-        Assert.Empty(raid.Pickups.All);
+        Assert.NotEmpty(raid.Pickups.All);
         Assert.Null(raid.Lighting);
         Assert.Empty(raid.ActiveDataLayers);
         Assert.DoesNotContain(raid.StaticActors, actor => actor.Channel == ChannelLayout.DataLayers);
