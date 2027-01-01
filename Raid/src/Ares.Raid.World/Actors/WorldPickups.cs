@@ -470,6 +470,7 @@ public sealed class WorldPickups
             Movement = Movement(pickup),
             DataAsset = pickup.DataAsset,
             Item = Item(pickup.Item, clip: !pickup.FromMap),
+            ModVisualIndices = ModVisualIndices(pickup.Item),
             DropServerWorldTime = pickup.FromMap || pickup.Left ? null : pickup.DroppedAt,
             DroppingPlayerId = pickup.FromMap || pickup.FromRaid ? null : pickup.DroppingPlayerId,
             PickedUpBy = pickup.PickedUpBy,
@@ -621,6 +622,20 @@ public sealed class WorldPickups
             Guid = item.Id,
             SkinReplicationIndex = item.Skin?.Index,
         };
+    }
+
+    // Installed weapon mod visual indices per mod slot, or null when the item has no installed mods.
+    private byte[]? ModVisualIndices(ContainerItem item)
+    {
+        if (item.Mods is not { Count: > 0 } mods || !mods.Any(static mod => mod is not null)
+            || !_items.Firearms.TryGetValue(item.AssetIndex, out FirearmDefinition? firearm) || firearm.ModSlots.Count == 0)
+        {
+            return null;
+        }
+
+        return [.. Enumerable.Range(0, firearm.ModSlots.Count).Select(slot => slot < mods.Count && mods[slot] is { } mod
+            ? _items.ModPositions.GetValueOrDefault(mod.AssetIndex, (byte)WeaponProtocol.EmptyModSlot)
+            : (byte)WeaponProtocol.EmptyModSlot)];
     }
 
     private static CurrentInteractionState InteractionState(WorldPickup pickup) =>
