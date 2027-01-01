@@ -224,7 +224,8 @@ public sealed partial class PlayerHealing
 
     /// <summary>
     /// Applies a completed healing item use: an instant item restores its amount, an over-time item starts its heal (with
-    /// its first heal on the next frame) or its shield repair, and one that restores stamina gives it (<see cref="TakeStamina"/>).
+    /// its first heal on the next frame) or its shield repair, and one that restores stamina gives it (<see cref="TakeStamina"/>)
+    /// and its health. The damage an item deals is left to the caller.
     /// Revive items need a downed character and do nothing. An item
     /// with a completion effect plays it (<see cref="TakeFinishEffects"/>).
     /// </summary>
@@ -313,6 +314,7 @@ public sealed partial class PlayerHealing
             case HealingEffectKind.Stamina:
                 EnqueueFinished(item);
                 GiveStamina(item, frame, startedAt);
+                _ = Heal(item, by, item.Health);
                 LogUse(item, by, item.Amount, before);
                 break;
             case HealingEffectKind.Revive:

@@ -14,7 +14,10 @@ public enum HealingEffectKind
     /// <summary>Revives a downed raider with health (<c>UDefibItem</c>): <c>ReviveWithHealth</c>.</summary>
     Revive,
 
-    /// <summary>Restores stamina (a <c>UDualUseItem</c> whose <c>PrimaryAffectedAttribute</c> is the stamina), through the effects it applies.</summary>
+    /// <summary>
+    /// Restores stamina, through the effects it applies: a <c>UDualUseItem</c> whose <c>PrimaryAffectedAttribute</c> is the stamina, or
+    /// that names none and has an effect that gives stamina.
+    /// </summary>
     Stamina,
 }
 
@@ -106,6 +109,12 @@ public sealed record HealingItemDefinition(
     /// itself; null for other items.
     /// </summary>
     public IReadOnlyList<GameplayEffectDefinition>? StaminaEffects { get; init; }
+
+    /// <summary>Health the effects of an item that restores stamina give at once; 0 for other items.</summary>
+    public double Health { get; init; }
+
+    /// <summary>Damage the effects of an item that restores stamina deal to who it is used on, past their shield; 0 for other items.</summary>
+    public double Damage { get; init; }
 
     /// <summary>
     /// Whether the item cannot be used while a run on fumes keeps the raider's stamina from recharging

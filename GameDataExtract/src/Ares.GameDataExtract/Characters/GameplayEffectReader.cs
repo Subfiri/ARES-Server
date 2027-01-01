@@ -87,14 +87,17 @@ internal sealed class GameplayEffectReader
     /// The members <paramref name="names"/> the class default object of <paramref name="effectClass"/> stores, over those of
     /// the Blueprint classes it derives from.
     /// </summary>
+    /// <param name="effectClass">The effect.</param>
+    /// <param name="names">The members.</param>
+    /// <param name="classes">The effect classes as far as the members need them; those this reader knows when omitted.</param>
     /// <exception cref="InvalidDataException">The class has no such member, or one cannot be read.</exception>
-    public PropertyBag Stored(ExportRef effectClass, IReadOnlyList<string> names) =>
-        Chain(effectClass).Select(type => Own(type, names)).Aggregate((derived, parent) => derived.Over(parent));
+    public PropertyBag Stored(ExportRef effectClass, IReadOnlyList<string> names, ClassSchemas? classes = null) =>
+        Chain(effectClass).Select(type => Own(type, names, classes ?? _classes)).Aggregate((derived, parent) => derived.Over(parent));
 
-    private PropertyBag Own(ExportRef effectClass, IReadOnlyList<string> names)
+    private static PropertyBag Own(ExportRef effectClass, IReadOnlyList<string> names, ClassSchemas classes)
     {
         ExportRef defaults = ArcBlueprints.ClassDefault(effectClass);
-        return SchemaPrefix.Read(defaults.Package, defaults.Export, _classes.ForObject(defaults), names);
+        return SchemaPrefix.Read(defaults.Package, defaults.Export, classes.ForObject(defaults), names);
     }
 
     /// <summary>The effect class <paramref name="effectClass"/> (a Blueprint class export).</summary>

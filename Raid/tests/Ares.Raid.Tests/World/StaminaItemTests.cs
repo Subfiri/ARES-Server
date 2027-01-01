@@ -191,6 +191,51 @@ public sealed class StaminaItemTests
         Assert.Equal(3, Left(session));
     }
 
+    [Fact]
+    public void Fruit_mix_is_eaten_in_a_raid_and_heals_too()
+    {
+        HealingItemDefinition item = Fruit("DA_Item_Consumable_FruitMix");
+        ScriptedPlayer session = UsedAt(item, 50);
+
+        Assert.Equal(50 + item.Health, session.Member.Vitals.Health);
+        Assert.Equal(2, Left(session));
+        Assert.Empty(session.Raid.PlayerDamage.Events);
+        Assert.Contains("used DA_Item_Consumable_FruitMix (stamina): applied 50 health 50 -> 75 ", Assert.Single(session.Raid.HealingLog.Events), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Agave_juice_costs_health_past_the_shield_and_gives_stamina_for_a_while()
+    {
+        HealingItemDefinition item = Fruit("DA_Item_Consumable_AgaveJuice");
+        ScriptedPlayer session = UsedAt(item, 50);
+
+        Assert.Equal(50 - item.Damage, session.Member.Vitals.Health);
+        Assert.Equal(session.Member.Vitals.Shield.MaxHealth, session.Member.Vitals.Shield.Health);
+        Assert.Equal(2, Left(session));
+        Assert.Equal((item.Duration, 63), Assert.Single(session.Member.Healing.StaminaOverTime.Select(run => (run.Duration, run.Executions))));
+        Assert.Contains("hit by DA_Item_Consumable_AgaveJuice", Assert.Single(session.Raid.PlayerDamage.Events), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Agave_juice_downs_a_raider_with_too_little_health_left()
+    {
+        HealingItemDefinition item = Fruit("DA_Item_Consumable_AgaveJuice");
+        ScriptedPlayer session = UsedAt(item, item.Damage - 1);
+
+        Assert.Equal(PlayerStateStatus.Dbno, session.Member.Vitals.Status);
+        Assert.Empty(session.Member.Healing.StaminaOverTime);
+    }
+
+    // A raider with this much health who used the item, with full stamina.
+    private static ScriptedPlayer UsedAt(HealingItemDefinition item, double health)
+    {
+        (ScriptedPlayer session, _, ulong itemObject) = PlayerHealingTests.Session(item);
+        double now = PlayerHealingTests.Draw(session, itemObject);
+        session.Member.Vitals.SetHealth(health);
+        PlayerHealingTests.Run(session, Start, Start + PlayerHealingTests.Frames(item.HoldDuration) + 2, now, 1, latest => latest == Start ? Press : Hold);
+        return session;
+    }
+
     private static HealingItemDefinition Fruit(string name)
     {
         HealingItemDefinition? item = TestGameData.Data.Items.HealingItems.FirstOrDefault(candidate => candidate.TechnicalName == name);

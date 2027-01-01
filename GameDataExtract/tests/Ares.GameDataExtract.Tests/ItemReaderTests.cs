@@ -186,6 +186,10 @@ public sealed class ItemReaderTests
         Assert.Equal((150.0, false, 0.0), (Definition(atOnce).Amount, Definition(atOnce).OverTime, Definition(atOnce).Duration));
         Assert.Equal((0.0, true, 10.0), (Definition(overTime).Amount, Definition(overTime).OverTime, Definition(overTime).Duration));
 
+        // An item that names no attribute is known by its effects.
+        Assert.Equal(HealingEffectKind.Stamina,
+            HealingItemReader.Definition(sources, "DA_Juice", "BP_Juice_C", "UDualUseItem", UntypedBag.Of([]), asset, "Effect_C", null, [overTime]).Kind);
+
         Assert.Throws<InvalidDataException>(() => Definition());
         Assert.Throws<InvalidDataException>(() => Definition(Effect(GameplayEffectDurationPolicy.Instant, null, 0, -5)));
         Assert.Throws<InvalidDataException>(() => Definition(Effect(GameplayEffectDurationPolicy.Infinite, null, 0.1, 5)));

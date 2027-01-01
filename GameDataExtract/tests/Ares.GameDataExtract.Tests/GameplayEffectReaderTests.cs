@@ -1,4 +1,5 @@
 using Ares.GameDataExtract.Characters;
+using Ares.GameDataExtract.Enemies;
 using Ares.GameDataExtract.Items;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Registry;
@@ -52,8 +53,44 @@ public sealed class GameplayEffectReaderTests
         Assert.Throws<InvalidDataException>(() => reader.Read(fruit));
     }
 
+    /// <summary>Agave Juice and Fruit Mix change the health with the damage calculation: damage below zero heals.</summary>
+    [Theory]
+    [InlineData("ArmorBypass", 5, 5, 0)]
+    [InlineData("PhysicalDamage", -25, 0, 25)]
+    public void The_damage_calculation_of_an_effect_hurts_past_the_shield_or_heals(string attribute, float amount, double damage, double health)
+    {
+        (ItemSources sources, ExportRef fruit) = Sources([.. PropertyBlocks.Header(3), .. Scalable(1.25f)], [.. PropertyBlocks.Header(7), .. Calculated(attribute, amount)]);
+
+        Assert.Equal((damage, health), new DamageEffectReader(sources).OnHealth(fruit));
+    }
+
+    [Theory]
+    [InlineData("PhysicalDamage", 5)]
+    [InlineData("ArmorBypass", -5)]
+    [InlineData("FireDamage", -5)]
+    public void A_damage_calculation_that_does_anything_else_to_the_health_is_refused(string attribute, float amount)
+    {
+        (ItemSources sources, ExportRef fruit) = Sources(PropertyBlocks.Header(), [.. PropertyBlocks.Header(7), .. Calculated(attribute, amount)]);
+
+        Assert.Throws<InvalidDataException>(() => new DamageEffectReader(sources).OnHealth(fruit));
+    }
+
+    [Fact]
+    public void An_effect_without_a_damage_calculation_leaves_the_health_alone()
+    {
+        (ItemSources sources, ExportRef fruit) = Sources(PropertyBlocks.Header(), [.. PropertyBlocks.Header(6), .. Stamina(20)]);
+
+        Assert.Equal((0.0, 0.0), new DamageEffectReader(sources).OnHealth(fruit));
+    }
+
     // The effect of a fruit over that of all food, with the members their class default objects store.
     private static (GameplayEffectReader Reader, ExportRef Fruit) Reader(byte[] food, byte[] fruit, string script = GameplayEffectSchemas.GameplayEffectClass, bool component = false)
+    {
+        (ItemSources sources, ExportRef effect) = Sources(food, fruit, script, component);
+        return (new GameplayEffectReader(sources), effect);
+    }
+
+    private static (ItemSources Sources, ExportRef Fruit) Sources(byte[] food, byte[] fruit, string script = GameplayEffectSchemas.GameplayEffectClass, bool component = false)
     {
         PackageObjectIndex foodClass = new((ulong)PackageObjectKind.PackageImport << 62);
         Dictionary<string, CookedPackage> packages = new(StringComparer.Ordinal)
@@ -64,7 +101,7 @@ public sealed class GameplayEffectReaderTests
         string[] scripts = [script, GeneratedClass, GameplayEffectSchemas.AssetTagsComponentClass];
         PackageCache cache = new(packages.GetValueOrDefault, scripts.ToDictionary(Native).GetValueOrDefault);
         ItemSources sources = new(cache, AssetRegistry.Parse(SyntheticLootScripts.EmptyRegistry()), ScriptLayouts.Current);
-        return (new GameplayEffectReader(sources), new ExportRef(packages[Fruit], packages[Fruit].Exports[0]));
+        return (sources, new ExportRef(packages[Fruit], packages[Fruit].Exports[0]));
     }
 
     private static CookedPackage Effect(string path, string name, PackageObjectIndex super, byte[] defaults, string[] imported, bool component)
@@ -88,6 +125,13 @@ public sealed class GameplayEffectReaderTests
     [
         .. BitConverter.GetBytes(1), .. PropertyBlocks.Header(0, 2), .. PropertyBlocks.Header(0), .. PropertyBlocks.String(PropertyNames.Stamina),
         .. PropertyBlocks.Header(1), .. Scalable(amount),
+    ];
+
+    /// <summary>One damage calculation that is passed one attribute: the attribute's name, and the value of its magnitude.</summary>
+    private static byte[] Calculated(string attribute, float amount) =>
+    [
+        .. BitConverter.GetBytes(1), .. PropertyBlocks.Header(2), .. BitConverter.GetBytes(1), .. PropertyBlocks.Header(0, 4),
+        .. PropertyBlocks.Header(0), .. PropertyBlocks.Header(0), .. PropertyBlocks.String(attribute), .. PropertyBlocks.Header(1), .. Scalable(amount),
     ];
 
     private static byte[] Scalable(float value) => [.. PropertyBlocks.Header(0), .. BitConverter.GetBytes(value)];

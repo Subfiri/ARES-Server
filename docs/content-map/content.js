@@ -3100,8 +3100,8 @@ globalThis.AresContent = {
             {
               "name": "Agave Juice",
               "technical": "DA_Item_Consumable_AgaveJuice",
-              "status": "present",
-              "note": "Can be carried, but not used in a raid yet.",
+              "status": "almost",
+              "note": "Drinking it costs 5 health, past the shield, and gives stamina for 12.5 seconds.",
               "waitingOn": [
                 "healing"
               ]
@@ -3109,8 +3109,8 @@ globalThis.AresContent = {
             {
               "name": "Fruit Mix",
               "technical": "DA_Item_Consumable_FruitMix",
-              "status": "present",
-              "note": "Can be carried, but not used in a raid yet.",
+              "status": "almost",
+              "note": "Eating it gives health and stamina.",
               "waitingOn": [
                 "healing"
               ]

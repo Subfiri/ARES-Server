@@ -152,6 +152,24 @@ public sealed class GameDataRealTests
         Assert.Equal((true, true, true), (food.ConsumedOnUse, food.StopWhenAtMax, food.BlockUseWhileStaminaRechargeBlocked));
     }
 
+    [RealDataFact]
+    public void Agave_juice_and_fruit_mix_change_the_health_too()
+    {
+        if (!Data.Items.HealingItemsByTechnicalName.TryGetValue("DA_Item_Consumable_AgaveJuice", out HealingItemDefinition? juice)
+            || !Data.Items.HealingItemsByTechnicalName.TryGetValue("DA_Item_Consumable_FruitMix", out HealingItemDefinition? mix))
+        {
+            Assert.Skip("The game data was extracted before it held Agave Juice and Fruit Mix.");
+            return;
+        }
+
+        Assert.Equal((HealingEffectKind.Stamina, 0.0, true, 12.5, 2.0), Use(juice));
+        Assert.Equal((5.0, 0.0, false), (juice.Damage, juice.Health, juice.StopWhenAtMax));
+        GameplayEffectDefinition lasting = Assert.Single(juice.StaminaEffects!, effect => effect.Duration is not null);
+        Assert.Equal((0.2, 0.8), (Math.Round(lasting.Period, 6), Math.Round(Assert.Single(lasting.Modifiers).Coefficient, 6)));
+        Assert.Equal((HealingEffectKind.Stamina, 50.0, false, 0.0, 2.0), Use(mix));
+        Assert.Equal((0.0, 25.0, false), (mix.Damage, mix.Health, mix.StopWhenAtMax));
+    }
+
     private static (HealingEffectKind, double, bool, double, double) Use(HealingItemDefinition item) =>
         (item.Kind, item.Amount, item.OverTime, item.Duration, item.HoldDuration);
 

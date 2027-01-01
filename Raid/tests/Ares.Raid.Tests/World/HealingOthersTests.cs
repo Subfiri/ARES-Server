@@ -13,6 +13,7 @@ public sealed class HealingOthersTests
     private const string Bandage = "DA_Item_HealingHoT_Small";
     private const string VitaShot = "DA_Item_HealthPack_01";
     private const string Adrenaline = "DA_Item_AdrenalinShot";
+    private const string AgaveJuice = "DA_Item_Consumable_AgaveJuice";
     private const double Hurt = 40;
     private const ulong Released = (1UL << WeaponProtocol.AllowPrimaryBit) | (1UL << FirearmProtocol.AllowSecondaryBit);
     private const ulong Pressed = Released | (1UL << WeaponProtocol.SecondaryDownBit);
@@ -62,6 +63,18 @@ public sealed class HealingOthersTests
         Assert.NotEmpty(ward.Other.Member.Healing.StaminaOverTime);
         Assert.Empty(ward.Medic.Member.Healing.StaminaOverTime);
         Assert.Equal(2, ward.Left);
+    }
+
+    [RealDataFact]
+    public void Agave_juice_hurts_the_other_raider_and_names_who_gave_it()
+    {
+        Assert.SkipUnless(TestGameData.Data.Items.HealingItemsByTechnicalName.ContainsKey(AgaveJuice), "The game data was extracted before it held Agave Juice.");
+        Ward ward = new(AgaveJuice);
+        ward.Hold(ward.HoldFrames + 3);
+        Assert.Equal((Hurt, Hurt - ward.Item.Damage), (ward.Medic.Member.Vitals.Health, ward.Other.Member.Vitals.Health));
+        Assert.NotEmpty(ward.Other.Member.Healing.StaminaOverTime);
+        JourneyHit hit = Assert.Single(ward.Other.Member.Journey.Hits);
+        Assert.Equal((ward.Item.Damage, ward.Medic.Member.Id, ward.Other.Member.Id), (hit.HealthLost, hit.By, hit.Victim));
     }
 
     [RealDataTheory]

@@ -28,6 +28,8 @@ internal sealed class DamageEffectReader
     private const string Executions = "Executions";
     private const string CalculationModifiers = "CalculationModifiers";
     private const string CapturedAttribute = "CapturedAttribute";
+    private const string PhysicalDamage = "PhysicalDamage";
+    private const string ShieldBypass = "ArmorBypass";
 
     /// <summary><c>FGameplayEffectExecutionScopedModifierInfo</c>: a change to an attribute only its calculation sees.</summary>
     private static readonly StructSchema s_scopedModifier = new("GameplayEffectExecutionScopedModifierInfo",
@@ -74,7 +76,7 @@ internal sealed class DamageEffectReader
     /// <summary>The damage type each attacker attribute deals.</summary>
     private static readonly Dictionary<string, ArcDamageType> s_types = new(StringComparer.Ordinal)
     {
-        ["PhysicalDamage"] = ArcDamageType.Blunt,
+        [PhysicalDamage] = ArcDamageType.Blunt,
         ["ExplosiveDamage"] = ArcDamageType.Explosive,
         ["FireDamage"] = ArcDamageType.Thermal,
         ["ElectricDamage"] = ArcDamageType.Shock,
@@ -213,6 +215,34 @@ internal sealed class DamageEffectReader
             : throw new UnsupportedCapabilityException($"{effectClass.Path} does not give one damage attribute a fixed amount");
     }
 
+    /// <summary>
+    /// What the damage calculation of the effect class <paramref name="effectClass"/> does to the health of who an item applies it to:
+    /// the damage it deals past their shield, and the health they get, which the game stores as damage below zero.
+    /// </summary>
+    /// <exception cref="InvalidDataException">It does anything else, or its executions cannot be read.</exception>
+    public (double Damage, double Health) OnHealth(ExportRef effectClass)
+    {
+        (double dealt, double given) = (0, 0);
+        foreach (PropertyBag modifier in Modifiers(_attributes.Stored(effectClass, [Executions], _classes)))
+        {
+            PropertyBag? magnitude = modifier.Get<PropertyBag?>("ModifierMagnitude", null);
+            double? amount = Sets(modifier) && Kind(magnitude) == GameplayMagnitudeKind.ScalableFloat ? Fixed(magnitude?.Get<PropertyBag?>("ScalableFloatMagnitude", null), 0) : null;
+            switch (Attribute(modifier), amount)
+            {
+                case (ShieldBypass, >= 0):
+                    dealt += amount.Value;
+                    break;
+                case (PhysicalDamage, <= 0):
+                    given -= amount.Value;
+                    break;
+                default:
+                    throw new InvalidDataException($"{effectClass.Path} changes the health by {Attribute(modifier)} in a way that is not read");
+            }
+        }
+
+        return (dealt, given);
+    }
+
     // The damage of the effects an effect applies along with itself, such as that of a stun. The script effect that deals it
     // only has the amount of each damage tag, which is left to the effect that applies it.
     private IEnumerable<ArcAttackDamage> Tagged(ExportRef effectClass)
@@ -247,13 +277,14 @@ internal sealed class DamageEffectReader
         }
 
         ExportRef defaults = ArcBlueprints.ClassDefault(effectClass);
-        PropertyBag values = SchemaPrefix.Read(defaults.Package, defaults.Export, _classes.ForObject(defaults), [Executions]);
-        return
-        [
-            .. values.Get<object[]>(Executions, []).Cast<PropertyBag>()
-                .SelectMany(execution => execution.Get<object[]>(CalculationModifiers, []).Cast<PropertyBag>()),
-        ];
+        return Modifiers(SchemaPrefix.Read(defaults.Package, defaults.Export, _classes.ForObject(defaults), [Executions]));
     }
+
+    private static PropertyBag[] Modifiers(PropertyBag effect) =>
+    [
+        .. effect.Get<object[]>(Executions, []).Cast<PropertyBag>()
+            .SelectMany(execution => execution.Get<object[]>(CalculationModifiers, []).Cast<PropertyBag>()),
+    ];
 
     private static ArcDamageType Type(ExportRef effectClass, PropertyBag modifier)
     {
@@ -269,6 +300,9 @@ internal sealed class DamageEffectReader
     private static GameplayModifierOperation Operation(PropertyBag modifier) =>
         (GameplayModifierOperation)modifier.Get("ModifierOp", (byte)GameplayModifierOperation.AddBase);
 
+    // The attributes of who deals the damage hold none of their own, so replacing one and adding to it come to the same.
+    private static bool Sets(PropertyBag modifier) => Operation(modifier) is GameplayModifierOperation.AddBase or GameplayModifierOperation.Override;
+
     private static GameplayMagnitudeKind Kind(PropertyBag? magnitude) =>
         (GameplayMagnitudeKind)(magnitude?.Get("MagnitudeCalculationType", (byte)GameplayMagnitudeKind.ScalableFloat) ?? (byte)GameplayMagnitudeKind.ScalableFloat);
 
@@ -276,8 +310,6 @@ internal sealed class DamageEffectReader
     {
         ArcDamageType type = Type(effectClass, modifier);
 
-        // An ARC's attributes hold no damage of their own, so replacing one and adding to it come to the same.
-        bool sets = Operation(modifier) is GameplayModifierOperation.AddBase or GameplayModifierOperation.Override;
         PropertyBag? magnitude = modifier.Get<PropertyBag?>("ModifierMagnitude", null);
         GameplayMagnitudeKind kind = Kind(magnitude);
         double? amount = kind switch
@@ -286,7 +318,7 @@ internal sealed class DamageEffectReader
             GameplayMagnitudeKind.CustomCalculationClass => AtSpeed(package, magnitude?.Get<PropertyBag?>("CustomMagnitude", null)),
             _ => null,
         };
-        return sets && amount is { } dealt
+        return Sets(modifier) && amount is { } dealt
             ? (new ArcAttackDamage(type, dealt), kind == GameplayMagnitudeKind.CustomCalculationClass)
             : throw new UnsupportedCapabilityException($"{effectClass.Path} does not set {Attribute(modifier)} to a fixed amount");
     }

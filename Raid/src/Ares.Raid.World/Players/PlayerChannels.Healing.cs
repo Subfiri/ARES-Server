@@ -1,9 +1,11 @@
+using Ares.Common.Game.Players;
 using Ares.Raid.Transport;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Healing;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Game.Characters;
+using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 
 namespace Ares.Raid.World.Players;
@@ -39,10 +41,27 @@ public sealed partial class PlayerChannels
         if (use.Target is not { } character)
         {
             _member.Healing.Complete(use, _raid.WorldSeconds(now), DateTime.UtcNow);
+            HurtByItem(_member, use.Item);
             return;
         }
 
-        HealTarget(use.Item, character)?.Healing.Receive(use.Item, _member.Id, _raid.WorldSeconds(now), DateTime.UtcNow);
+        if (HealTarget(use.Item, character) is not { } target)
+        {
+            return;
+        }
+
+        target.Healing.Receive(use.Item, _member.Id, _raid.WorldSeconds(now), DateTime.UtcNow);
+        HurtByItem(target, use.Item);
+    }
+
+    // The damage an item deals to who it is used on. Which kind of damage the game shows for it is not known.
+    private void HurtByItem(RaidPlayer target, HealingItemDefinition item)
+    {
+        if (item.Damage > 0 && target.Motion?.Motion.Position is { } place)
+        {
+            _ = _raid.PlayerDamage.Apply(target, new PlayerHit(ArcDamageType.ArmorBypass, item.Damage, null), item.TechnicalName,
+                new PlayerHitSource(0, null, null, place, place, default, _raid.GameData.Data.Names.BluntDamageTag), attacker: target.Id == _member.Id ? null : _member.Id);
+        }
     }
 
     // The classes of the healing items' effects that last, each once: the heals over time, then those that give stamina.
