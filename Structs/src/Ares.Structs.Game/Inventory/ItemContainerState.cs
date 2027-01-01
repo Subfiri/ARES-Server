@@ -14,7 +14,7 @@ public sealed record ContainerItemSkin(Guid Id, long AssetId, byte Index);
 /// <summary>An occupied slot in the player's replicated containers.</summary>
 /// <param name="AssetIndex">Index in the usable item table.</param>
 /// <param name="Id">Item identity.</param>
-/// <param name="Amount">Stack amount.</param>
+/// <param name="Amount">Stack amount; 0 for an empty stack that is still at hand for the item's remote.</param>
 /// <param name="Durability">Durability as a fraction of maximum durability.</param>
 public sealed record ContainerItem(ushort AssetIndex, Guid Id, int Amount, double Durability)
 {
@@ -125,7 +125,7 @@ public sealed record ItemContainerState(int Id, IReadOnlyList<ContainerItem?> It
                 if (item is not null)
                 {
                     PendulumScalarField amount = (PendulumScalarField)itemArray.ElementFields[InventoryBlackboard.AmountField];
-                    if (item.Amount <= 0 || (ulong)item.Amount >= amount.Maximum || item.AssetIndex == ushort.MaxValue
+                    if (item.Amount < 0 || (ulong)item.Amount >= amount.Maximum || item.AssetIndex == ushort.MaxValue
                         || !double.IsFinite(item.Durability) || item.Durability is < 0 or > 1 || item.Id == Guid.Empty
                         || item.AmmoInClip is < 0 or > ushort.MaxValue
                         || item.Quality is < 0 or > sbyte.MaxValue

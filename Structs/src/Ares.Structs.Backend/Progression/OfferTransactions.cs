@@ -22,6 +22,20 @@ public sealed record OfferTransaction(
     [property: JsonPropertyName("transactionId")] string TransactionId);
 
 /// <summary>
+/// An <see cref="OfferTransaction"/> as a <see cref="Changeset"/> carries it: under a shorter name for its id, and without the
+/// members a change never touches. The game replaces the transaction it knows by this id.
+/// </summary>
+/// <param name="Id">The <see cref="OfferTransaction.TransactionId"/>.</param>
+/// <param name="OfferId">The offer bought.</param>
+/// <param name="Amount">Purchases since <paramref name="StartTime"/>.</param>
+/// <param name="StartTime">Unix seconds at which the period of <paramref name="Amount"/> started.</param>
+public sealed record ChangedOfferTransaction(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("offerId")] long OfferId,
+    [property: JsonPropertyName("amount")] long Amount,
+    [property: JsonPropertyName("startTime")] long StartTime);
+
+/// <summary>
 /// Reply of the call that collects Scrappy's finds. The member name is assumed from the other inventory calls; the client's
 /// reply has a second member whose name is not decoded. After a successful call the client reads the transactions again.
 /// </summary>

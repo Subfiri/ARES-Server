@@ -45,6 +45,10 @@ public sealed partial class PlayerChannels
     // Seconds a teleport waits for the client's reports to come from its destination; then frames resume anyway.
     private const double TeleportConfirmSeconds = 3;
 
+    // A destination this close to the character, in centimetres, is where it already stands. Kept small: a report from before such a
+    // move counts as one from after it.
+    private const double SamePlace = 5;
+
     private PendingTeleport? _teleport;
 
     /// <summary>The player's user id.</summary>
@@ -478,14 +482,16 @@ public sealed partial class PlayerChannels
         _teleport = null;
         return false;
 
+        // A character that already stood at the destination has no way to get nearer to it.
         bool Arrived(uint frame) => _input.Position(frame) is { } position
-            && DistanceSquared(position, teleport.Position) < DistanceSquared(position, teleport.From);
+            && (DistanceSquared(position, teleport.Position) < DistanceSquared(position, teleport.From)
+                || DistanceSquared(teleport.From, teleport.Position) < SamePlace * SamePlace);
     }
 
     private static double DistanceSquared(Vector3D a, Vector3D b) =>
         ((a.X - b.X) * (a.X - b.X)) + ((a.Y - b.Y) * (a.Y - b.Y)) + ((a.Z - b.Z) * (a.Z - b.Z));
 
-    // An operator teleport: destination, heading in radians and the place the character left; once its frame is sent,
+    // A teleport, by an operator or back to a checkpoint: destination, heading in radians and the place the character left; once its frame is sent,
     // the frame's input frame and when it was sent.
     private readonly record struct PendingTeleport(Vector3D Position, double Yaw, Vector3D From, uint Frame = 0, double SentAt = 0);
 }

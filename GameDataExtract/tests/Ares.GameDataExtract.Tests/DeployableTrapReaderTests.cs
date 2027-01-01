@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Ares.Common.GameData;
 using Ares.GameDataExtract.Items;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Physics;
@@ -67,7 +68,12 @@ public sealed class DeployableTrapReaderTests
                 ["/Game/Effects/GE_TimedMine.GE_TimedMine_C"],
                 new ArcAttackDamage(ArcDamageType.Explosive, 100)),
             Push: new JumpMinePush(ForceMagnitude.Medium, ForceMagnitude.Small, Weakens: true),
-            Leaves: "/Game/Items/BP_GasCloud.BP_GasCloud_C");
+            Leaves: "/Game/Items/BP_GasCloud.BP_GasCloud_C")
+        {
+            RemoteTrigger = true,
+            UsableWhenPutDown = true,
+            Disarm = new TrapDisarm(new BunkerInteraction(StandardInteractionType.Hold, 1.5, 0, null), new Vector3D(0, 0, 20)),
+        };
 
         string json = JsonSerializer.Serialize(original, GameDataJsonContext.Default.DeployableTrapDefinition);
         Assert.Contains("\"technicalName\":\"DA_Item_TimedMine_Explosive\"", json, StringComparison.Ordinal);
@@ -88,6 +94,18 @@ public sealed class DeployableTrapReaderTests
         Assert.Equal(original.FriendlyFire, roundTripped.FriendlyFire);
         Assert.Equal(original.Push, roundTripped.Push);
         Assert.Equal(original.Leaves, roundTripped.Leaves);
+        Assert.Equal((true, true, original.Disarm), (roundTripped.RemoteTrigger, roundTripped.UsableWhenPutDown, roundTripped.Disarm));
+    }
+
+    [Fact]
+    public void Door_blockers_and_the_places_they_hang_round_trip_through_game_data_json()
+    {
+        Assert.Contains(GameTables.DoorBlockers, GameTables.All);
+        DoorBlockerDefinition blocker = new("DA_Item_DoorBlocker", "/Game/Items/BP_Item.BP_Item_C", "/Game/Items/BP_WItem.BP_WItem_C", 300, 1, true, true, true);
+        Assert.Equal(blocker, JsonSerializer.Deserialize(JsonSerializer.Serialize(blocker, GameDataJsonContext.Default.DoorBlockerDefinition), GameDataJsonContext.Default.DoorBlockerDefinition));
+
+        DoorBlockerPlaces places = new(new DoorBlockerPlace(new Vector3D(1, 2, 3), default), new DoorBlockerPlace(new Vector3D(4, 5, 6), new Rotator(0, 180, 0)));
+        Assert.Equal(places, JsonSerializer.Deserialize<DoorBlockerPlaces>(JsonSerializer.Serialize(places)));
     }
 
     [Fact]
@@ -113,5 +131,7 @@ public sealed class DeployableTrapReaderTests
         Assert.DoesNotContain("blast", json, StringComparison.Ordinal);
         Assert.DoesNotContain("push", json, StringComparison.Ordinal);
         Assert.DoesNotContain("leaves", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("remoteTrigger", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("disarm", json, StringComparison.Ordinal);
     }
 }

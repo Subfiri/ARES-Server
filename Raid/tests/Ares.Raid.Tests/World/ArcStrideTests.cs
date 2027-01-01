@@ -216,11 +216,9 @@ public sealed class ArcStrideTests
     {
         ArcStride stride = Place(null, 0);
         Assert.Equal(0, ArcHoverMath.ToRotator(stride.Turn).Roll, 1);
-        for (int leg = 0; leg < lost; leg++)
-        {
-            stride.Lose(leg);
-            Assert.False(stride.Stands(leg));
-        }
+        int[] gone = [.. stride.Legs.Take(lost).Select(leg => leg.LowerPartId)];
+        stride.Break(part => !gone.Contains(part));
+        Assert.All(Enumerable.Range(0, stride.Legs.Count), leg => Assert.Equal(leg >= lost, stride.Stands(leg)));
 
         Run(stride, 4, Toward(new Double3(100000, 0, 0), 300));
         double from = stride.Location.X;
@@ -242,10 +240,7 @@ public sealed class ArcStrideTests
         ArcStride stride = Place(null, 0);
         Run(stride, 1, ArcStrideOrder.Stand());
         Assert.True(stride.Still);
-        for (int leg = 0; leg < stride.Legs.Count; leg++)
-        {
-            stride.Lose(leg);
-        }
+        stride.Break(_ => false);
 
         Run(stride, 3, ArcStrideOrder.Stand());
 

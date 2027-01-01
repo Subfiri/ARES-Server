@@ -3,12 +3,13 @@ using System.Text.Json;
 using Ares.Host.Services;
 using Ares.Host.Services.Accounts;
 using Ares.Host.Services.Social;
+using Ares.Structs.Backend.Progression;
 using Ares.Structs.Backend.Social;
 
 namespace Ares.Host.Tests;
 
 /// <summary>
-/// A party on its way through a raid. A game sends a heartbeat every 10 seconds for as long as it runs, but does not poll
+/// A party in the menu and on its way through a raid. A game sends a heartbeat every 10 seconds for as long as it runs, but does not poll
 /// its notifications while it loads a map.
 /// </summary>
 public sealed class PartyRaidTests : IAsyncLifetime
@@ -148,6 +149,66 @@ public sealed class PartyRaidTests : IAsyncLifetime
         Assert.Equal([.. Ids(others), restarted.UserId], Members(restarted));
     }
 
+    [Fact]
+    public async Task Members_who_trade_stay_in_the_party_and_can_invite_each_other_again_and_again()
+    {
+        Game[] party = await Party(2);
+        foreach (Game game in party)
+        {
+            _host.Players.Find(game.UserId)!.Inventory.AddItem(ItemTechnicalNames.Coins, _clock.GetUtcNow(), 30);
+        }
+
+        for (int round = 0; round < 3; round++)
+        {
+            foreach (Game game in party)
+            {
+                Assert.Equal(HttpStatusCode.OK, await Trade(game, times: 1));
+                Assert.Equal(HttpStatusCode.BadRequest, await Trade(game, times: 100));
+            }
+
+            await Pass(s_heartbeatInterval, polling: party);
+            Assert.Equal(Ids(party), Members(party[0]));
+
+            (Game inviting, Game invited) = (party[1], party[0]);
+            Assert.Equal(HttpStatusCode.OK, (await Post(invited, "/v1/shared/social/party/leave", new { })).StatusCode);
+            await Join(inviting, invited, PartyOf(inviting)!.PartyId);
+            party = [inviting, invited];
+            Assert.Equal(Ids(party), Members(invited));
+        }
+    }
+
+    [Fact]
+    public async Task A_member_who_is_ready_long_before_the_others_waits_for_them()
+    {
+        Game[] party = await Party(3);
+        Game early = party[1];
+        Game late = party[2];
+        await SetReady(late, ready: false);
+        await SetReady(party[0], ready: true);
+
+        await Pass(TimeSpan.FromMinutes(10), polling: party);
+        HttpResponseMessage byEarly = await Post(early, "/v1/shared/match/start", new { matchmakingScenario = "TheDam" });
+        HttpResponseMessage byLeader = await Post(party[0], "/v1/shared/match/start", new { matchmakingScenario = "TheDam" });
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Conflict), (byEarly.StatusCode, byLeader.StatusCode));
+        Assert.Equal(Ids(party), Members(early));
+        Assert.Null(_host.Raid.LastRequest);
+
+        await SetReady(late, ready: true);
+        await StartRaid(party);
+        Assert.Equal(Ids(party), _host.Raid.LastRequest!.PartyMemberIds);
+    }
+
+    private async Task<HttpStatusCode> Trade(Game game, int times) =>
+        (await Post(game, ProgressionPaths.BatchOperation, new
+        {
+            requestId = Guid.NewGuid().ToString(),
+            operations = new[] { new { discriminator = "acceptOffer", offerId = SyntheticHost.OfferId, times, payment = Array.Empty<object>() } },
+        })).StatusCode;
+
+    private async Task SetReady(Game game, bool ready) =>
+        Assert.Equal(HttpStatusCode.OK, (await Post(game, "/v1/shared/social/party/set-ready-for-matchmaking", new { is_ready = ready })).StatusCode);
+
     // A party of that many players, the tester leading it, everyone ready.
     private async Task<Game[]> Party(int size)
     {
@@ -159,7 +220,7 @@ public sealed class PartyRaidTests : IAsyncLifetime
             (Account account, string bearer) = await _host.CreateAccount($"member{party.Count}");
             Game member = new(account.UserId, bearer);
             await Join(party[0], member, partyId);
-            Assert.Equal(HttpStatusCode.OK, (await Post(member, "/v1/shared/social/party/set-ready-for-matchmaking", new { is_ready = true })).StatusCode);
+            await SetReady(member, ready: true);
             party.Add(member);
         }
 

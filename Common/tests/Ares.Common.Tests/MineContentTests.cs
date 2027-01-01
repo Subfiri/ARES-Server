@@ -21,7 +21,7 @@ public sealed class MineContentTests : IDisposable
     public void An_operator_changes_the_shipped_rules()
     {
         Assert.Contains(AresContent.MinesFile, AresContent.FileNames);
-        MineRules shipped = new(200, 20000, 1, false, new ArcStunRules(7, 0.3), true);
+        MineRules shipped = new(200, 20000, 1, false, new ArcStunRules(7, 1, 0.3), true);
         Assert.Equal(shipped, ShippedContent.Value.Mines);
         Assert.Equal(shipped with { PushesThroughWalls = true }, Changed("\"pushesThroughWalls\": false", "\"pushesThroughWalls\": true").Mines);
     }
@@ -31,6 +31,7 @@ public sealed class MineContentTests : IDisposable
     [InlineData("\"cullDistance\": 20000", "\"cullDistance\": 0", "cullDistance")]
     [InlineData("\"jumpSlowing\": 1", "\"jumpSlowing\": -1", "jumpSlowing")]
     [InlineData("\"arcStunSeconds\": 7", "\"arcStunSeconds\": -1", "arcStunSeconds")]
+    [InlineData("\"coilArcStunSeconds\": 1", "\"coilArcStunSeconds\": -1", "coilArcStunSeconds")]
     [InlineData("\"arcStunThrust\": 0.3", "\"arcStunThrust\": 1.5", "arcStunThrust")]
     [InlineData("\"jumpSlowing\": 1", "\"jumpSlowing\": 1, \"extra\": 1", "")]
     public void Rules_out_of_range_are_refused(string find, string replacement, string message)
@@ -44,7 +45,7 @@ public sealed class MineContentTests : IDisposable
     [Fact]
     public void Null_document_or_invalid_callback_is_refused()
     {
-        MineDocument valid = new(1, 100, 1, false, 1, 0.5, false);
+        MineDocument valid = new(1, 100, 1, false, 1, 0.5, 0.5, false);
         Assert.Throws<ArgumentNullException>(() => MineContent.Rules(null!, message => new AresContentException(message)));
         Assert.Throws<ArgumentNullException>(() => MineContent.Rules(valid, null!));
     }

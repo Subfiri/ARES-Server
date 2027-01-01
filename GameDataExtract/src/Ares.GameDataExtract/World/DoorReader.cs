@@ -86,6 +86,7 @@ internal sealed class DoorReader
             DoorStop? stopsClosing;
             HeldDoor? held;
             bool opensForGood;
+            DoorBlockerPlaces? blockers;
             try
             {
                 stopsClosing = package.Child(actor.Index, DoorClasses.StopClosingComponent) is { } trigger ? Stop(_components, package, trigger) : null;
@@ -97,6 +98,7 @@ internal sealed class DoorReader
                 flags = _sources.Flags(new ExportRef(package, actor), s_flags);
                 unlockItems = UnlockItems(package, actor);
                 area = ExploitPreventionArea(package, actor);
+                blockers = Flag(flags, DoorStartFlagMembers.SealableWithDoorBlocker) ? BlockerPlaces(package, actor) : null;
                 opensForGood = scriptClass == DoorClasses.ActorClass && Flag(flags, DoorStartFlagMembers.StartAsLocked) && _sources.Packages.Resolve(package, actor.Class) is { } type && _unlockEvents.OpensForGood(type);
             }
             catch (InvalidDataException error)
@@ -123,6 +125,7 @@ internal sealed class DoorReader
                 Held = held,
                 OpensForGood = opensForGood,
                 Class = _sources.Packages.Resolve(package, actor.Class)?.Path,
+                BlockerPlaces = blockers,
             });
         }
     }
@@ -162,6 +165,28 @@ internal sealed class DoorReader
         {
             ZenExport button = package.Child(actor.Index, name) ?? throw new InvalidDataException($"The door has no {name}");
             return DecimalRounding.Round(_components.Scenes.WorldTransform(package, button).Translation, PlaceDigits);
+        }
+    }
+
+    /// <summary>Where a Door Blocker hangs on either side of the door.</summary>
+    /// <exception cref="InvalidDataException">A place, or that of the door itself, does not decode.</exception>
+    private DoorBlockerPlaces BlockerPlaces(CookedPackage package, ZenExport actor)
+    {
+        ZenExport root = package.Child(actor.Index, DoorClasses.ExteriorInteractionComponent) ?? throw new InvalidDataException("The door has no open/close button");
+        while (_components.Scenes.AttachParent(package, root) is { Outer: { Kind: PackageObjectKind.Export } outer } parent && outer.ExportIndex == actor.Index)
+        {
+            root = parent;
+        }
+
+        Transform door = _components.Scenes.WorldTransform(package, root);
+        ExportRef target = new(package, actor);
+        return new DoorBlockerPlaces(Place(DoorStartFlagMembers.FirstBlockerPlace), Place(DoorStartFlagMembers.SecondBlockerPlace));
+
+        DoorBlockerPlace Place(string member)
+        {
+            Transform own = _sources.Nearest(target, member) is { } stored ? TransformMath.Read(stored.Values.Get<PropertyBag>(member)) : new Transform(Quaternion.Identity, default, Vector3D.One);
+            Transform world = TransformMath.Compose(own, door);
+            return new DoorBlockerPlace(DecimalRounding.Round(world.Translation, PlaceDigits), DecimalRounding.Round(TransformMath.ToRotator(world.Rotation), PlaceDigits));
         }
     }
 

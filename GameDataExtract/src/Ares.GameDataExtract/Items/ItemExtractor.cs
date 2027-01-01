@@ -86,7 +86,7 @@ internal static class ItemExtractor
             GlobalExtraction.Table(GameTables.JumpMines, () => new JumpMineReader(sources, classes).Read(items)),
             GlobalExtraction.Table(GameTables.Barricades, () => new BarricadeReader(sources, classes, new MapRuleSources(packages, layouts)).Read(items)),
             GlobalExtraction.Table(GameTables.DeployableZiplines, () => new DeployableZiplineReader(sources, classes).Read(items)),
-            GlobalExtraction.Table(GameTables.DeployableTraps, () => new DeployableTrapReader(sources, classes).Read(items)),
+            GlobalExtraction.Table(GameTables.DeployableTraps, () => new DeployableTrapReader(sources, classes, new MapRuleSources(packages, layouts)).Read(items)),
             GlobalExtraction.Table(GameTables.DoorBlockers, () => new DoorBlockerReader(sources, classes).Read(items)),
             GlobalExtraction.Table(GameTables.Throwables, () => new ThrowableReader(sources, classes).Read(items)),
             GlobalExtraction.Table(GameTables.GroundFires, () => new GroundFireReader(sources).Read()),

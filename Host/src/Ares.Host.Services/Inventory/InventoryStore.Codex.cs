@@ -60,7 +60,7 @@ public sealed partial class InventoryStore
 
     /// <summary>
     /// Locks texts of the Codex again from the local operator console. Those of quests the player accepted or completed stay, and
-    /// those of items they have come back at the next sign-in or raid.
+    /// those of items they have come back at the latest at sign-in.
     /// </summary>
     /// <param name="texts">The ids of the texts.</param>
     public void LockCodex(IReadOnlySet<int> texts)
@@ -73,7 +73,7 @@ public sealed partial class InventoryStore
         }
     }
 
-    /// <summary>What raids counted about the player (<c>POST /v1/pioneer/stats/player-v2</c>), for the account and for its raider, which it has one of.</summary>
+    /// <summary>What raids and the stations counted about the player (<c>POST /v1/pioneer/stats/player-v2</c>), for the account and for its raider, which it has one of.</summary>
     public PlayerStatsResponse PlayerStats()
     {
         IReadOnlyList<PlayerStat> stats = Inventory.Stats;
@@ -102,10 +102,16 @@ public sealed partial class InventoryStore
         });
     }
 
-    // Whoever has an item got it once, also before ARES kept the Codex. Unlock items don't count: every account is given those.
+    // Whoever has an item, a station or an unlock got it once, also before ARES kept the Codex. The unlocks every account is given don't count. Who has a
+    // station at a higher level had its first.
     private PlayerInventory WithCodexOfItems(PlayerInventory inventory)
     {
-        HashSet<long> owned = [.. Enum.GetValues<InventoryArea>().SelectMany(area => InventoryAreas.Items(inventory, area)).Select(item => Catalog.AssetId(item.Type))];
+        HashSet<long> owned =
+        [
+            .. Enum.GetValues<InventoryArea>().SelectMany(area => InventoryAreas.Items(inventory, area)).Select(item => Catalog.AssetId(item.Type)),
+            .. inventory.Unlocks.Except(Catalog.UnlockItems),
+            .. (inventory.Workshop?.Stations ?? []).Select(station => Catalog.Workshop.FirstLevel(station.AssetId)),
+        ];
         IReadOnlyList<int> texts = Catalog.CodexBook.With(inventory.CodexTexts, Catalog.CodexBook.FromItems(owned));
         return ReferenceEquals(texts, inventory.CodexTexts) ? inventory : inventory with { CodexTexts = texts };
     }

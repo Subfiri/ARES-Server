@@ -130,6 +130,15 @@ public static class DoorStartFlagMembers
     /// <summary>Opens once breached (<see cref="DoorPlacement.BreachOpensDoor"/>).</summary>
     public const string BreachOpensDoor = "bBreachOpensDoor";
 
+    /// <summary>A Door Blocker can bar it (<see cref="DoorPlacement.BlockerPlaces"/>).</summary>
+    public const string SealableWithDoorBlocker = "bIsSealableWithDoorBlocker";
+
+    /// <summary>Where a Door Blocker hangs on one side, relative to the door (<see cref="DoorBlockerPlaces.First"/>).</summary>
+    public const string FirstBlockerPlace = "DoorBlockerSpot1Transform";
+
+    /// <summary>Where a Door Blocker hangs on the other side, relative to the door (<see cref="DoorBlockerPlaces.Second"/>).</summary>
+    public const string SecondBlockerPlace = "DoorBlockerSpot2Transform";
+
     /// <summary>The start flags with the value a door whose header and Blueprint defaults list none of them takes.</summary>
     public static IReadOnlyList<(string Member, bool Default)> Defaults { get; } =
     [
@@ -138,6 +147,7 @@ public static class DoorStartFlagMembers
         (StartAsSealed, false),
         (StartAsPowered, true),
         (BreachOpensDoor, false),
+        (SealableWithDoorBlocker, false),
     ];
 }
 

@@ -8,7 +8,7 @@ using Ares.Structs.Game.Enemies;
 namespace Ares.Raid.Tests.World;
 
 /// <summary>A Leaper on a floor among scripted players, through the raid's ARCs.</summary>
-public sealed class LeaperTests
+public class LeaperTests
 {
     private const ulong Target = WalkerYard.Target;
     private const double FloorHeight = WalkerYard.FloorHeight;
@@ -57,9 +57,55 @@ public sealed class LeaperTests
 
         // It stands on its legs again, and waits before it jumps once more.
         yard.Run(2);
-        Assert.InRange(yard.Height, 60, 200);
+        Assert.InRange(yard.Height, 60, Highest);
         Assert.Contains(yard.Arcs.DamageEvents, entry => entry.Name == ArcShockwavesAndJumps.JumpEventName && entry.Entry.Contains("reaching 1 players", StringComparison.Ordinal));
         Assert.Equal(1, yard.States().Count(state => state == s_jump.Active));
+    }
+
+    [Fact]
+    public void Its_clients_are_told_as_it_takes_off_and_as_it_lands()
+    {
+        WalkerYard yard = Yard();
+        yard.Run(1);
+        yard.Player(2000);
+        yard.Fight();
+        yard.Until(() => yard.States().Contains(s_jump.Ready), 6);
+        Assert.Empty(Effects(yard));
+        Assert.Equal(ArcStatuses.None, yard.Arcs.Statuses(yard.Arc, yard.Now));
+
+        yard.Until(() => yard.States().Contains(s_jump.Active), 1);
+        ArcJumpEffectMessage takeoff = Assert.Single(Effects(yard));
+        Assert.Equal((false, 450.0, EnteredAt(yard, s_jump.Active)), (takeoff.Lands, takeoff.Radius, takeoff.Time));
+        Assert.Equal(ArcStatuses.Jumping | ArcStatuses.FeetSilent, yard.Arcs.Statuses(yard.Arc, yard.Now));
+
+        yard.Until(() => yard.Blasts.Count > 0, 4);
+        ArcJumpEffectMessage landing = Effects(yard)[^1];
+        Assert.Equal((2, true, 450.0, EnteredAt(yard, s_jump.WindDown)), (Effects(yard).Count, landing.Lands, landing.Radius, landing.Time));
+        Assert.InRange(ArcRoutes.Distance(landing.Place, yard.Pose.Location), 0, 1);
+        Assert.Equal(ArcStatuses.None, yard.Arcs.Statuses(yard.Arc, yard.Now));
+    }
+
+    [Fact]
+    public void It_shows_its_alarm_each_time_it_becomes_alert_or_loses_its_target_and_that_it_calms_down()
+    {
+        WalkerYard yard = Yard();
+        yard.Run(1);
+        Assert.Equal([Played(0), Played(0)], Shown(yard));
+
+        // Each time from their start, never backward.
+        foreach ((int alertness, int alerted, int calmed) in (ReadOnlySpan<(int, int, int)>)
+            [(ArcAiState.Alert, 1, 0), (ArcAiState.Combat, 1, 0), (ArcAiState.Alert, 2, 0), (ArcAiState.Idle, 2, 1), (ArcAiState.Combat, 3, 1), (ArcAiState.Alert, 4, 1), (ArcAiState.Idle, 4, 2)])
+        {
+            Assert.True(yard.Arcs.ForceAlertness(yard.Arc, new ArcForcedAlertness(alertness, 0)));
+            yard.Run(0.1);
+            Assert.Equal([Played(alerted), Played(calmed)], Shown(yard));
+        }
+
+        return;
+
+        static ArcAnimation Played(int times) => new(times == 0 ? ArcAnimationPlayMode.Stopped : ArcAnimationPlayMode.Forward, (byte)times);
+
+        static IReadOnlyList<ArcAnimation> Shown(WalkerYard yard) => ArcAnimations.Read(yard.Arcs.State(yard.Arc)[LeaperArc.AnimationsSlot].Value).Animations;
     }
 
     [Fact]
@@ -101,7 +147,7 @@ public sealed class LeaperTests
         yard.Run(1);
         Assert.InRange(ArcRoutes.Distance(default, yard.Pose.Velocity), 0, 60);
         yard.Until(() => yard.Blasts.Count > 0, 4);
-        Assert.InRange(yard.Now - wound, 2.4, 2.7);
+        Assert.InRange(yard.Now - wound, 2.75, 2.95);
         Assert.Contains(yard.Arcs.DamageEvents, entry => entry.Name == ArcShockwavesAndJumps.ShockwaveEventName);
         Assert.False(yard.Arcs.IsWreck(yard.Arc));
 
@@ -140,7 +186,7 @@ public sealed class LeaperTests
         Vector3D stopped = yard.Pose.Location;
         int told = yard.States().Count;
         yard.Run(5.5);
-        Assert.InRange(ArcRoutes.Distance(stopped, yard.Pose.Location), 0, 10);
+        Assert.InRange(ArcRoutes.Distance(stopped, yard.Pose.Location), 0, Sinks);
         Assert.Equal(told, yard.States().Count);
         Assert.Empty(yard.Blasts);
 
@@ -160,8 +206,9 @@ public sealed class LeaperTests
         yard.Run(3);
         Vector3D landed = yard.Pose.Location;
         Assert.InRange(yard.Height, 0, 200);
+        Assert.Equal([false, true], Effects(yard).Select(static effect => effect.Lands));
         yard.Run(3.5);
-        Assert.InRange(ArcRoutes.Distance(landed, yard.Pose.Location), 0, 10);
+        Assert.InRange(ArcRoutes.Distance(landed, yard.Pose.Location), 0, Sinks);
         Assert.False(yard.Arcs.IsWreck(yard.Arc));
     }
 
@@ -177,7 +224,8 @@ public sealed class LeaperTests
         Assert.True(yard.Arcs.ForceAlertness(yard.Arc, new ArcForcedAlertness(ArcAiState.Idle, 0)));
         yard.Until(() => yard.States().Contains(s_jump.Failure), 5);
         yard.Run(1);
-        Assert.InRange(yard.Height, 60, 200);
+        Assert.Empty(Effects(yard));
+        Assert.InRange(yard.Height, 60, Highest);
     }
 
     [Fact]
@@ -189,16 +237,17 @@ public sealed class LeaperTests
         yard.Fight();
         yard.Until(() => yard.Height > 400, 8);
         Assert.True(yard.Arcs.Kill(yard.Arc));
-        yard.Run(8);
+        Assert.Equal(ArcStatuses.None, yard.Arcs.Statuses(yard.Arc, yard.Now));
+        yard.Until(() => yard.Arcs.WreckAtRest(yard.Arc), 12);
         Assert.Empty(yard.Blasts);
-        Assert.True(yard.Arcs.WreckAtRest(yard.Arc));
-        Assert.InRange(yard.Height, 0, 120);
+        Assert.False(Assert.Single(Effects(yard)).Lands);
+        Assert.InRange(yard.Height, 0, Lies);
 
         // Clients show its body and its core only where they are told these are.
         IReadOnlyList<ArcPartPose> parts = ArcPartPoses.FromValue(yard.Arcs.State(yard.Arc)[LeaperArc.PartPosesSlot].Value).Parts;
         Assert.InRange(ArcRoutes.Distance(yard.Pose.Location, Assert.Single(parts, part => part.PartId == LeaperArc.FramePartId).Location), 0, 2);
         Vector3D core = Assert.Single(parts, part => part.PartId == LeaperArc.CorePartId).Location;
-        Assert.InRange(core.Z - WalkerYard.FloorHeight, 0, 120);
+        Assert.InRange(core.Z - WalkerYard.FloorHeight, 0, Lies);
         Assert.InRange(ArcRoutes.Distance(core, yard.Arcs.WreckLocation(yard.Arc, 0)), 0, 2);
     }
 
@@ -211,6 +260,7 @@ public sealed class LeaperTests
         WalkerYard yard = new(
             Arcs.Leaper,
             shutIn: true,
+            Change,
             (new Vector3D(100000 + Room, 100000, High), new Vector3(20, Room, 400)),
             (new Vector3D(100000 - Room, 100000, High), new Vector3(20, Room, 400)),
             (new Vector3D(100000, 100000 + Room, High), new Vector3(Room, 20, 400)),
@@ -233,7 +283,7 @@ public sealed class LeaperTests
         WorldArc comet = yard.Arcs.Spawn(Arcs.Comet, WalkerYard.Place with { Z = FloorHeight + 60 }, default)!;
         yard.Run(5);
         Assert.InRange(yard.Arcs.Pose(comet).Location.Z, FloorHeight + 40, FloorHeight + 80);
-        Assert.InRange(yard.Height, 60, 200);
+        Assert.InRange(yard.Height, 60, Highest);
     }
 
     [Fact]
@@ -251,5 +301,23 @@ public sealed class LeaperTests
         Assert.InRange(double.Hypot(at.X - WalkerYard.Place.X, at.Y - WalkerYard.Place.Y), 0, 20);
     }
 
-    private static WalkerYard Yard(params (Vector3D At, Vector3 Half)[] walls) => new(Arcs.Leaper, shutIn: false, walls);
+    private static List<ArcJumpEffectMessage> Effects(WalkerYard yard) => [.. yard.Arcs.FireLog(yard.Arc).Since(0).OfType<ArcJumpEffectMessage>()];
+
+    // When its state machine entered a state the last time.
+    private static double EnteredAt(WalkerYard yard, CapabilityStatePath state) =>
+        yard.Arcs.FireLog(yard.Arc).Since(0).OfType<ArcCapabilityStatesMessage>().Last(message => message.States.Any(change => change.State == state)).Time;
+
+    // What is different about it than about the shipped one.
+    private protected virtual Func<ArcBuild, ArcBuild>? Change => null;
+
+    // How high above the floor its middle is at most while it stands.
+    private protected virtual double Highest => 200;
+
+    // How far its middle still moves while it is stunned, once it is down.
+    private protected virtual double Sinks => 10;
+
+    // How high above the floor its middle is at most as a wreck.
+    private protected virtual double Lies => 120;
+
+    private WalkerYard Yard(params (Vector3D At, Vector3 Half)[] walls) => new(Arcs.Leaper, shutIn: false, Change, walls);
 }

@@ -88,6 +88,9 @@ public sealed partial class WorldArcs
     /// <summary>The clouds of smoke ARCs cannot see through, read at each look; without, there is none.</summary>
     public Func<IReadOnlyList<SmokeBall>>? Smoke { get; init; }
 
+    /// <summary>What ARCs take for targets besides players, read at each look; without, there is nothing.</summary>
+    public Func<IReadOnlyList<ArcLure>>? Lures { get; init; }
+
     /// <summary>Share of their normal sight range ARCs keep at a raid clock reading; without, 1.</summary>
     public Func<double, double>? SightScale { get; init; }
 
@@ -156,6 +159,7 @@ public sealed partial class WorldArcs
             Lifted = LiftOf(arc) is not null,
             Target = target is null ? 0 : perception.Target,
             TargetLocation = target,
+            TargetIsPoint = perception.IsPoint,
             TargetVisible = perception.TargetVisible,
             TargetVelocity = perception.LastSeenVelocity ?? default,
             SensedAt = perception.LastKnownTime,
@@ -257,7 +261,8 @@ public sealed partial class WorldArcs
     /// <param name="noise">What it is.</param>
     /// <param name="source">Where it is, in world centimetres.</param>
     /// <param name="now">Raid clock, in seconds.</param>
-    public void HearWorldNoise(ArcWorldNoise noise, Vector3D source, double now)
+    /// <param name="reach">How far a throwable carries, against a gun of ordinary loudness (<see cref="GunshotLoudness"/>).</param>
+    public void HearWorldNoise(ArcWorldNoise noise, Vector3D source, double now, double reach = 0)
     {
         ForgetStates();
         double hearingScale = HearingScale?.Invoke(now) ?? 1;
@@ -266,7 +271,7 @@ public sealed partial class WorldArcs
             WorldArc arc = _arcs[index];
             if (!arc.Destroyed && !IsWreck(arc) && _motions[index].Senses is { } senses)
             {
-                senses.HearWorld(noise, source, Pose(arc), now, hearingScale);
+                senses.HearWorld(noise, source, Pose(arc), now, hearingScale, reach);
             }
         }
     }
@@ -331,6 +336,7 @@ public sealed partial class WorldArcs
     private void Sense(double now)
     {
         IReadOnlyList<ArcSensedPlayer>? players = null;
+        IReadOnlyList<ArcLure> lures = [];
         double sightScale = 1;
         double hearingScale = 1;
         for (int index = 0; index < _arcs.Count; index++)
@@ -344,6 +350,7 @@ public sealed partial class WorldArcs
             if (players is null)
             {
                 players = PlayersNow();
+                lures = Lures?.Invoke() ?? [];
                 sightScale = SightScale?.Invoke(now) ?? 1;
                 hearingScale = HearingScale?.Invoke(now) ?? 1;
             }
@@ -355,6 +362,7 @@ public sealed partial class WorldArcs
                 pose = pose with { Location = sight.Eye };
             }
 
+            senses.Lures = lures;
             senses.Look(pose, players, Lines, now, sightScale, hearingScale);
         }
 
@@ -406,7 +414,7 @@ public sealed partial class WorldArcs
     }
 
     // The awareness of a new ARC, whose changes are logged while the operator does not hold it.
-    private ArcAwareness SensesOf(WorldArc arc) => new(_builds[arc.Class].Profile.Awareness) { Changed = change => Sensed(arc, change) };
+    private ArcAwareness SensesOf(WorldArc arc) => new(_builds[arc.Class].Profile.Awareness) { Index = arc.Index, Changed = change => Sensed(arc, change) };
 
     private void Sensed(WorldArc arc, ArcAlertnessChange change)
     {

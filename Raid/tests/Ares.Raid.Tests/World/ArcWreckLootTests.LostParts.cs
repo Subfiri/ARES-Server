@@ -66,7 +66,9 @@ public sealed partial class ArcWreckLootTests
         Assert.All(scene.Players, player => Assert.Equal(others, NamedSearches(arc, player)));
         Assert.All(scene.Players, player => Assert.Equal(others.Order(), Searches(scene, player).Order()));
         ScriptedPlayer third = scene.Join();
-        Assert.Equal(others, NamedSearches(arc, third));
+
+        // Each once; the names may go in several bunches, of which the smaller ones can go first.
+        Assert.Equal(others, NamedSearches(arc, third).Order());
         Assert.Equal(others.Order(), Searches(scene, third).Order());
     }
 

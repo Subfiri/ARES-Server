@@ -79,6 +79,53 @@ public sealed class TickTests
     }
 
     [Fact]
+    public void Its_clients_know_it_clings_crouches_jumps_and_holds_on_at_the_moments_it_does()
+    {
+        Yard yard = new(ceiling: true);
+        List<(ArcStatuses Statuses, double At)> shown = [(ArcStatuses.None, 0)];
+        AbilityStates jump = s_abilities.Jump.States;
+        yard.Until(() => Note() && yard.Sleeps, 15);
+        Assert.Equal([ArcStatuses.None, ArcStatuses.WallGrabbing], shown.Select(static each => each.Statuses));
+
+        yard.Player(s_feet);
+        yard.Until(() => Note() && yard.Log<ArcCapabilityEventMessage>().Any(told => told.Event.CapabilityId == s_abilities.Jump.CapabilityId), 15);
+        Assert.Equal((ArcStatuses.WallGrabbing | ArcStatuses.JumpBehavior, yard.Now), shown[^1]);
+        yard.Until(() => Note() && yard.States(s_abilities.Jump).Contains(jump.Active), 3);
+        Assert.Equal((ArcStatuses.JumpBehavior | ArcStatuses.Jumping, yard.Now), shown[^1]);
+        yard.Until(() => Note() && yard.Arcs.HeldBy(yard.Arc) == Target, 5);
+        Assert.Equal((true, yard.Now), (shown[^1].Statuses.HasFlag(ArcStatuses.Grabbing), shown[^1].At));
+        yard.Run(2);
+        Assert.Equal(ArcStatuses.Grabbing, yard.Arcs.Statuses(yard.Arc, yard.Now));
+
+        Assert.True(yard.Arcs.Kill(yard.Arc));
+        Assert.Equal(ArcStatuses.None, yard.Arcs.Statuses(yard.Arc, yard.Now));
+        return;
+
+        bool Note()
+        {
+            ArcStatuses now = yard.Arcs.Statuses(yard.Arc, yard.Now);
+            if (now != shown[^1].Statuses)
+            {
+                shown.Add((now, yard.Now));
+            }
+
+            return true;
+        }
+    }
+
+    [Fact]
+    public void A_jump_that_reaches_no_one_is_over_for_its_clients_once_it_winds_down()
+    {
+        Yard yard = new(ceiling: false) { Refuses = true };
+        yard.Player(s_feet);
+        yard.Fight();
+        yard.Until(() => yard.States(s_abilities.Jump).Contains(s_abilities.Jump.States.Active), 5);
+        Assert.Equal(ArcStatuses.JumpBehavior | ArcStatuses.Jumping, yard.Arcs.Statuses(yard.Arc, yard.Now));
+        yard.Until(() => yard.States(s_abilities.Jump).Intersect([s_abilities.Jump.States.WindDown, s_abilities.Jump.States.WindDownFailed]).Any(), 5);
+        Assert.Equal(ArcStatuses.None, yard.Arcs.Statuses(yard.Arc, yard.Now));
+    }
+
+    [Fact]
     public void It_goes_after_its_target_on_the_ground_and_jumps_again_only_once_it_wound_down()
     {
         Yard yard = new(ceiling: false) { Refuses = true };

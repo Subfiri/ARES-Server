@@ -20,7 +20,7 @@ are in `quest-texts.json`, with [those of all others](quests.md#texts).
 | `id` | The project's id. Accounts keep their progress under it, so don't change it. |
 | `dataAssetId` | The game's own data of the project, with its pictures. The game has it only for its own projects. |
 | `projectType` | `GENERAL`, or `SEASONAL` for one of an event. |
-| `startDate`, `endDate` | When it is open, in Unix seconds. |
+| `startDate`, `endDate` | When it is open, in Unix seconds, unless its [live event](events.md) says otherwise. |
 | `requirements.projecRequirements` | The projects that must be done first. The game spells it this way. |
 | `phases[].steps` | The steps, done one after the other. |
 | `rewards` | What the last step gives on top. |
@@ -40,13 +40,7 @@ are in `quest-texts.json`, with [those of all others](quests.md#texts).
 The quests of a step belong to the player once they get to it, count in raids and complete themselves. An item in a reward that names another
 one in its `slots` is a weapon that wears that skin. Without room in the stash for a reward, the goal or step waits.
 
-This `my-changes/projects.json` opens the first project of Flickering Flames again, until 2030:
-
-```json
-{ "projects": [ { "id": 847532373, "endDate": 1893456000 } ] }
-```
-
-And this makes the first goal of Trophy Display take one item instead of three:
+This `my-changes/projects.json` makes the first goal of Trophy Display take one item instead of three:
 
 ```json
 {
@@ -81,4 +75,4 @@ the quests of the projects.
 
 ## Not like the official game
 
-- The two projects of Flickering Flames ended with the event.
+- The two projects of Flickering Flames are open while [their event](events.md) is on.

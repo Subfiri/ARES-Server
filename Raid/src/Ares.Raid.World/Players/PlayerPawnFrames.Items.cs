@@ -11,12 +11,18 @@ namespace Ares.Raid.World.Players;
 /// on the player controller's channel, owned by the character. The objects of the items the character joins with are
 /// created together once the client has the populated containers, and frames wait until they are linked; an item that
 /// gains an object later (picked up, or a newly equipped shield) gets it once the client has the inventory that shows it.
-/// The inventory then names the objects (its known items and equipped armor) and the frames link them by network id.
+/// The inventory then names the objects (its known items and equipped armor) and the frames link them by network id. Once
+/// it names many, those of items the character no longer carries are forgotten; such an item gets a new one when it is
+/// picked up again.
 /// </summary>
 internal sealed partial class PlayerPawnFrames
 {
     // Most item objects created in one bunch, which keeps the bunch well inside a packet.
     private const int ItemObjectsPerBunch = 12;
+
+    // Objects the inventory names before those of items the character no longer carries are left out of it. The list holds
+    // PropertyCodec.MaxArrayElements; what a character can carry at once stays far below this.
+    private const int MostItemObjects = 96;
 
     // The held items' objects the client has, by item, and each object's class; the item classes exported to the client.
     private IReadOnlyDictionary<Guid, ulong> _itemObjects = new Dictionary<Guid, ulong>();
@@ -90,7 +96,7 @@ internal sealed partial class PlayerPawnFrames
         WorldPlayer actors = player.Player;
         RaidPlayer member = player.Member;
         List<HeldItemObject> held = [.. Items(member).Where(item => raid.Imports.HeldItemClasses.ContainsKey(item.AssetIndex) && !_itemObjects.ContainsKey(item.Id))
-            .Select(item => new HeldItemObject(item, actors.HeldItems.TryGetValue(item.Id, out ulong joined) ? joined : raid.State.NewItemObject(), HeldClass(raid, item)))];
+            .Select(item => new HeldItemObject(item, !ItemsLinked && actors.HeldItems.TryGetValue(item.Id, out ulong joined) ? joined : raid.State.NewItemObject(), HeldClass(raid, item)))];
         ContainerItem? shield = member.Vitals.ShieldItem;
         bool shieldChanged = shield?.Id != _armor?.Item;
         if (ItemsLinked && held.Count == 0 && !shieldChanged)
@@ -141,6 +147,7 @@ internal sealed partial class PlayerPawnFrames
 
         if (batch.Stage == ItemObjectStage.Created)
         {
+            ForgetItemObjects(player.Member, batch.Held.Count);
             ulong? armor = batch.ShieldChanged ? batch.Armor?.Object : _armor?.Object;
             StableSubobjectContent references = raid.State.ItemObjectReferences(actors, [.. _itemObjects.Values, .. batch.Held.Select(item => item.Object)], armor);
             return batch with { Pending = [sender.Queue(Bunches.Actor(ChannelLayout.Pawn, references.Write))], Stage = ItemObjectStage.Named };
@@ -157,6 +164,24 @@ internal sealed partial class PlayerPawnFrames
 
         ItemsLinked = true;
         return null;
+    }
+
+    // Makes room for new objects among those the inventory names: the ones of items the character neither carries nor uses go.
+    private void ForgetItemObjects(RaidPlayer member, int added)
+    {
+        if (_itemObjects.Count + added <= MostItemObjects)
+        {
+            return;
+        }
+
+        HashSet<Guid> kept = [.. Items(member).Select(item => item.Id)];
+        if (member.Weapons.UseState is { } use)
+        {
+            kept.Add(use.Item);
+        }
+
+        _itemObjects = _itemObjects.Where(entry => kept.Contains(entry.Key)).ToDictionary();
+        _itemObjectClasses = _itemObjects.Values.ToDictionary(item => item, item => _itemObjectClasses[item]);
     }
 
     /// <summary>

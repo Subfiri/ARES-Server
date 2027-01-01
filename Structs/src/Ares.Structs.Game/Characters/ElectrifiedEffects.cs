@@ -25,8 +25,12 @@ public static class ElectrifiedEffects
     public static GameplayEffectDefinition ShowstopperStun { get; } = Timed(GameNames.ElectrifiedEffects.ShowstopperStun, 2, 0.1, [], [],
         GameNames.ElectrifiedTags.StunGrantedTags);
 
-    /// <summary>The stuns that the bursts of raiders' own items apply.</summary>
-    public static IReadOnlyList<GameplayEffectDefinition> BlastStuns { get; } = [JoltMineStun, ShowstopperStun];
+    /// <summary>The stun of a Surge Coil's shock. It is short, grants the same tags, and has a slow and an immunity of its own.</summary>
+    public static GameplayEffectDefinition SurgeCoilStun { get; } = Timed(GameNames.ElectrifiedEffects.SurgeCoilStun, 0.5, 0.1, [], [],
+        GameNames.ElectrifiedTags.StunGrantedTags);
+
+    /// <summary>The stuns that the bursts and shocks of raiders' own items apply.</summary>
+    public static IReadOnlyList<GameplayEffectDefinition> BlastStuns { get; } = [JoltMineStun, ShowstopperStun, SurgeCoilStun];
 
     /// <summary>The stun of a giant's shockwave, which lasts as long as its slow and grants the same tags.</summary>
     public static GameplayEffectDefinition GiantStun { get; } = Timed(GameNames.ElectrifiedEffects.GiantStun, 3, 0.1, [], [],
@@ -43,6 +47,22 @@ public static class ElectrifiedEffects
     /// <summary>The immunity to electric shocks after the stun.</summary>
     public static GameplayEffectDefinition Immunity { get; } = Timed(GameNames.ElectrifiedEffects.Immunity, 3, 0, [],
         [GameNames.ElectrifiedTags.Immunity], [GameNames.ElectrifiedTags.Immunity]);
+
+    /// <summary>The slow a Surge Coil's stun applies with itself: the usual one, but shorter.</summary>
+    public static GameplayEffectDefinition SurgeCoilSlow { get; } = Slow with { EffectClass = GameNames.ElectrifiedEffects.SurgeCoilSlow, Duration = 1 };
+
+    /// <summary>The immunity after a Surge Coil's stun, as long as the usual one.</summary>
+    public static GameplayEffectDefinition SurgeCoilImmunity { get; } = Immunity with { EffectClass = GameNames.ElectrifiedEffects.SurgeCoilImmunity };
+
+    /// <summary>The slow a stun applies with itself.</summary>
+    /// <param name="stun">The stun.</param>
+    /// <returns>The slow.</returns>
+    public static GameplayEffectDefinition SlowOf(GameplayEffectDefinition stun) => stun == SurgeCoilStun ? SurgeCoilSlow : Slow;
+
+    /// <summary>The immunity a stun leaves.</summary>
+    /// <param name="stun">The stun.</param>
+    /// <returns>The immunity.</returns>
+    public static GameplayEffectDefinition ImmunityOf(GameplayEffectDefinition stun) => stun == SurgeCoilStun ? SurgeCoilImmunity : Immunity;
 
     private static GameplayEffectDefinition Timed(string effectClass, double seconds, double period, IReadOnlyList<GameplayEffectModifier> modifiers,
         IReadOnlyList<string> assetTags, IReadOnlyList<string> grantedTags) =>

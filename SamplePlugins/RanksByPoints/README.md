@@ -18,7 +18,7 @@ still lowers the rank.
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and an installed ARES. In this folder, with the path of your own Host:
 
 ```bash
-dotnet build -c Release -p:AresHost=/path/to/out/host -o /path/to/out/host/plugins/ranks-by-points
+dotnet build -c Release -p:AresHost=/path/to/ARES-Host -o /path/to/ARES-Host/plugins/ranks-by-points
 ```
 
 Restart Host. `trial <account> add 1 2000` in its console then gives the next rank at once.

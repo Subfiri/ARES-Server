@@ -41,9 +41,9 @@ public sealed class WalkerFightTests
     private static readonly ArcClass[] s_harmless = [Arcs.Queen, Arcs.Matriarch];
 
     // The ground is this much further below the middle of one that stands than its height at most, in centimetres. Below a giant
-    // it may be a hollow between the rocks its feet stand on.
+    // it may be a hollow between the rocks its feet stand on, and it is up to 2.5 m higher while it runs than where it stands.
     private const double StandingRoom = 100;
-    private const double GiantStandingRoom = 500;
+    private const double GiantStandingRoom = 750;
 
     [Theory]
     [MemberData(nameof(ArcMapTests.Maps), MemberType = typeof(ArcMapTests))]

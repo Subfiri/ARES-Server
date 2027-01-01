@@ -47,7 +47,7 @@ internal sealed partial class InventoryRules
         HashSet<string> consumed, string etag, long updatedAt, out string rejection)
     {
         rejection = "offer_requirements_not_met";
-        if (inventory.Outpost is not { } outpost)
+        if (inventory.Outpost is null)
         {
             return null;
         }
@@ -62,7 +62,8 @@ internal sealed partial class InventoryRules
         rejection = "invalid_inventory_move";
         long asset = offer.RewardPackage.RewardedItems.First(reward => catalog.Outpost.IsPiece(reward.GameAssetId)).GameAssetId;
         OutpostPiece[] made = [.. Enumerable.Range(0, checked((int)purchase.Times)).Select(_ => new OutpostPiece(NewId(), asset))];
-        outpost = outpost with { Pieces = [.. outpost.Pieces, .. made] };
+        // Items on furniture may have paid.
+        PlayerOutpost outpost = paid.Outpost! with { Pieces = [.. paid.Outpost.Pieces, .. made] };
         if (purchase.SlotInstanceId is { Length: > 0 } slot)
         {
             // The slot is one of a piece the client knew before the batch.
@@ -84,7 +85,7 @@ internal sealed partial class InventoryRules
         return catalog.Outpost.IsRoom(asset) ? WithRoom(bought) : bought;
     }
 
-    // Takes a piece of furniture apart. What stood on it is put away. Rooms stay.
+    // Takes a piece of furniture apart. What stood on it has no place then: furniture is stored, and the batch puts items in the stash. Rooms stay.
     private PlayerInventory? TakeApart(PlayerInventory inventory, OutpostPiece piece, string etag, long updatedAt, out string rejection)
     {
         rejection = "item_not_recyclable";

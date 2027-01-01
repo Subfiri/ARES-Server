@@ -153,6 +153,18 @@ public sealed class GameDataRealTests
     }
 
     [RealDataFact]
+    public void Expired_pasta_gives_health_at_once()
+    {
+        if (!Data.Items.HealingItemsByTechnicalName.TryGetValue("DA_Item_Salvage_Mat_Junk_2", out HealingItemDefinition? pasta))
+        {
+            Assert.Skip("The game data was extracted before it held Expired Pasta.");
+        }
+
+        Assert.Equal((HealingEffectKind.Health, 15.0, false, 0.0, 1.5), Use(pasta));
+        Assert.Equal((true, true), (pasta.ConsumedOnUse, pasta.StopWhenAtMax));
+    }
+
+    [RealDataFact]
     public void Agave_juice_and_fruit_mix_change_the_health_too()
     {
         if (!Data.Items.HealingItemsByTechnicalName.TryGetValue("DA_Item_Consumable_AgaveJuice", out HealingItemDefinition? juice)

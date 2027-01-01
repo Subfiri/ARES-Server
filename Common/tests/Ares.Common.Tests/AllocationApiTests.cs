@@ -69,6 +69,17 @@ public sealed class AllocationApiTests : IAsyncLifetime
         string json = JsonSerializer.Serialize(new AllocationRequest(s_ticket, "TheDam", [43]) { Appearances = [second] }, AllocationApi.JsonOptions);
         Assert.Contains("\"appearances\":[{\"userId\":43,\"registryHash\":57650,\"skinIndices\":[65535,0,1]}]", json, StringComparison.Ordinal);
         Assert.Equal(second, Assert.Single(JsonSerializer.Deserialize<AllocationRequest>(json, AllocationApi.JsonOptions)!.Appearances!));
+        // A wheel without emotes is another thing than none, which stands for the default one.
+        foreach (long[] emotes in (long[][])[[], [-208, 1961280641]])
+        {
+            PlayerAppearance chosen = second with { Emotes = emotes };
+            Assert.Equal(chosen, JsonSerializer.Deserialize<PlayerAppearance>(JsonSerializer.Serialize(chosen, AllocationApi.JsonOptions), AllocationApi.JsonOptions));
+            Assert.NotEqual(second, chosen);
+            Assert.True(PlayerAppearance.SameLook(second, chosen));
+        }
+
+        Assert.False(PlayerAppearance.SameLook(first, second));
+        Assert.False(PlayerAppearance.SameLook(null, second));
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<AllocationRequest>(
             json.Replace("[65535,0,1]", "null", StringComparison.Ordinal), AllocationApi.JsonOptions));
     }

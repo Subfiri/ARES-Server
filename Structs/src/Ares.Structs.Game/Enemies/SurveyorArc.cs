@@ -49,8 +49,8 @@ public static class SurveyorArc
     private const double Cos60 = 0.5;
 
     /// <summary>
-    /// The Surveyor. It has more parts than the damage table of a small ARC holds, so its table is the larger one and its
-    /// parts fill a second part set. It has no <see cref="ArcBlackboard.CombatRecordSlot"/> (-1), like the Pop.
+    /// The Surveyor. It has more parts than the damage table of a small ARC holds, so its table is the larger one; one part
+    /// set still holds them all. It has no <see cref="ArcBlackboard.CombatRecordSlot"/> (-1), like the Pop.
     /// </summary>
     public static ArcClass Class { get; } = new(
         "surveyor",
@@ -69,7 +69,7 @@ public static class SurveyorArc
             new PendulumVariable(AnimationsSlot, 28, 1, ArcAnimations.DescriptorId, ArcAnimations.Unplayed(AnimationCount).Values()),
             new PendulumVariable(TransformSlot, 29, 1, ArcGroundTransform.DescriptorId, []),
         ]),
-        ArcAttributeSets.TwoPartSets,
+        ArcAttributeSets.OnePartSet,
         50000,
         new Dictionary<string, TurretStates>(StringComparer.Ordinal))
     {

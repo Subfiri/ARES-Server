@@ -6,7 +6,6 @@ using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
-using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
 using Vector3 = System.Numerics.Vector3;
 
@@ -58,7 +57,10 @@ public sealed class GiantStompTests
         yard.Run(1.8);
         Assert.Equal(before + 2, yard.Blasts.Count);
         Assert.Equal(1, Raised(yard));
-        Assert.InRange(Level(stood, yard.Pose.Location), 0, 30);
+
+        // Its body went along as far as the leg needs.
+        Assert.InRange(Level(stood, yard.Pose.Location), 100, 600);
+        Assert.InRange(Level(blows[0].Origin, yard.Pose.Location), 1450, 1800);
         Assert.Contains(States(yard).Success, yard.States());
         yard.Until(() => yard.States()[^1] == States(yard).Idle, 1);
 
@@ -70,9 +72,9 @@ public sealed class GiantStompTests
     [Theory]
     [InlineData("queen")]
     [InlineData("matriarch")]
-    public void It_stomps_again_after_a_while_and_not_before(string name)
+    public void Without_a_choice_of_its_own_it_stomps_again_after_a_while_and_not_before(string name)
     {
-        WalkerYard yard = Yard(name);
+        WalkerYard yard = YardByProfile(name);
         yard.Player(NearAhead, NearAside);
         yard.Fight();
         yard.Until(() => Raised(yard) == 1, 8);
@@ -154,10 +156,31 @@ public sealed class GiantStompTests
     [Theory]
     [InlineData("queen")]
     [InlineData("matriarch")]
-    public void It_does_not_stomp_at_a_target_its_leg_does_not_reach(string name)
+    public void Its_foot_gets_to_a_target_farther_away_and_its_body_follows(string name)
+    {
+        // The game has no limit of its own: it only weighs how far away its target is. The leg stretches, and the stomp pulls the body along.
+        WalkerYard yard = Yard(name);
+        yard.Player(2300, 500);
+        yard.Fight();
+        yard.Run(0.5);
+        double far = Level(yard.Pose.Location, yard.Players[0].Location);
+        yard.Until(() => Stomps(yard).Count > 0, 10);
+
+        ArcBlastLanding blow = Stomps(yard)[0];
+        Assert.InRange(Level(blow.Origin, yard.Players[0].Location), 0, 5);
+        Assert.InRange(Damage(blow), 40, 50);
+        Assert.InRange(Level(blow.Origin, yard.Pose.Location), 1450, far);
+        yard.Run(1.8);
+        Assert.InRange(Level(blow.Origin, yard.Pose.Location), 1450, far - 250);
+    }
+
+    [Theory]
+    [InlineData("queen")]
+    [InlineData("matriarch")]
+    public void It_does_not_stomp_at_a_target_far_away(string name)
     {
         WalkerYard yard = Yard(name);
-        yard.Player(2800);
+        yard.Player(4000);
         yard.Fight();
         yard.Run(15);
         Assert.Empty(Stomps(yard));
@@ -189,8 +212,10 @@ public sealed class GiantStompTests
         yard.Run(1);
         Assert.True(yard.Arcs.Stun(yard.Arc, yard.Now + 5, 1));
         yard.Run(4.9);
-        Assert.Empty(Stomps(yard));
         Assert.Equal(States(yard).Idle, yard.States()[^1]);
+
+        // A foot that treads beside them may hurt them, but none came down on them.
+        Assert.All(Stomps(yard), blow => Assert.True(Level(blow.Origin, yard.Players[0].Location) > 50));
     }
 
     [Fact]
@@ -200,75 +225,87 @@ public sealed class GiantStompTests
         SkipWithout(yard);
         yard.Player(NearAhead, NearAside);
         yard.Fight();
-        yard.Until(() => yard.Blasts.Exists(blast => blast.Effect == ElectrifiedEffects.GiantStun.EffectClass), 30);
-        yard.Run(20);
 
-        Assert.True(Raised(yard) > 1);
-        CapabilityStatePath[] starts = [States(yard).WindUp, QueenGrenades.States.Windup, QueenGrenades.States.Crowded!.Windup];
-        CapabilityStatePath[] ends = [States(yard).Idle, QueenGrenades.States.Idle, QueenGrenades.States.Crowded!.Idle];
-        for (int index = 1; index < yard.States().Count; index++)
+        // It stomps and uses others. None starts from when its foot is to go up until that stood for two seconds.
+        (int stomps, int others, double stomped) = (0, 0, double.NegativeInfinity);
+        while (yard.Now < 100)
         {
-            if (starts.Contains(yard.States()[index]))
+            int before = yard.Started().Count;
+            yard.Run(Tick);
+            foreach (byte started in yard.Started().Skip(before))
             {
-                Assert.Contains(yard.States()[index - 1], ends);
+                Assert.True(yard.Now - stomped > 4, $"{started} started {yard.Now - stomped:0.0} s after a stomp");
+                (stomps, others, stomped) = started == QueenArc.StompCapabilityId ? (stomps + 1, others, yard.Now) : (stomps, others + 1, stomped);
             }
         }
+
+        Assert.True(stomps > 1);
+        Assert.True(others > 1);
     }
 
     [Fact]
     public void One_foot_goes_high_up_and_down_while_the_others_stand()
     {
-        ArcStride stride = Stride();
-        Double3[] feet = Feet(stride);
+        IArcStomper body = Body();
+        Double3[] feet = [.. Enumerable.Range(0, body.Legs.Count).Select(body.FootAt)];
         Double3 place = feet[FrontLeft] + new Double3(200, 150, 0);
-        ArcFooting ground = Assert.NotNull(stride.StompAt(FrontLeft, place));
-        stride.Stomp(FrontLeft, ground, 2);
+        ArcFooting ground = Assert.NotNull(body.StompAt(FrontLeft, place));
+        body.Stomp(FrontLeft, ground, 2);
         double highest = 0;
         for (int step = 0; step < 30 * 4; step++)
         {
             // Told to walk away, it stays all the same.
-            stride.Step(Tick, new ArcStrideOrder(new Double3(-9000, 3000, 0), 500, 9000, null));
-            highest = Math.Max(highest, stride.FootAt(FrontLeft).Z);
-            Assert.Equal(step >= 59, stride.Stands(FrontLeft));
-            Assert.InRange((stride.FootAt(1) - feet[1]).Length(), 0, 1);
+            body.Step(Tick, new ArcStrideOrder(new Double3(-9000, 3000, 0), 500, 9000, null));
+            highest = Math.Max(highest, body.FootAt(FrontLeft).Z);
+            Assert.Equal(step >= 59, body.Stands(FrontLeft));
         }
 
         Assert.InRange(highest, 600, 700);
-        Assert.InRange((stride.FootAt(FrontLeft) - place).Length(), 0, 1);
-        Assert.InRange((stride.Location with { Z = 0 }).Length(), 0, 1);
+        Assert.InRange((body.FootAt(FrontLeft) - place).Length(), 0, 1);
+
+        // Its body is where the leg needs it, and did not go where it was told to.
+        Assert.InRange(((body.Location - place) with { Z = 0 }).Length(), 1450, 1800);
+        Assert.InRange((body.Location with { Z = 0 }).Length(), 0, 600);
 
         // It takes the foot back at its ease and stands as before.
-        stride.EndStomp(FrontLeft);
+        body.EndStomp(FrontLeft);
         for (int step = 0; step < 30 * 8; step++)
         {
-            Double3 last = stride.FootAt(FrontLeft);
-            stride.Step(Tick, ArcStrideOrder.Stand());
-            Assert.InRange((stride.FootAt(FrontLeft) - last).Length() / Tick, 0, 1000);
+            body.Step(Tick, ArcStrideOrder.Stand());
         }
 
-        Assert.True(stride.Still);
-        Assert.InRange((stride.FootAt(FrontLeft) - feet[FrontLeft]).Length(), 0, 30);
+        Assert.True(body.Stands(FrontLeft));
+        Assert.False(body.Stomps(FrontLeft));
+        double reach = ((body.FootAt(FrontLeft) - body.Location) with { Z = 0 }).Length();
+        Assert.InRange(reach - (feet[FrontLeft] with { Z = 0 }).Length(), -300, 300);
     }
 
     [Fact]
-    public void Without_the_leg_or_too_far_away_there_is_no_place_to_stomp()
+    public void It_stomps_however_far_a_place_is_but_not_without_the_leg()
     {
-        ArcStride stride = Stride();
-        Double3 foot = stride.FootAt(FrontLeft);
-        Assert.Null(stride.StompAt(FrontLeft, foot + new Double3(1000, 0, 0)));
-        Assert.NotNull(stride.StompAt(FrontLeft, foot));
-        stride.Lose(FrontLeft);
-        Assert.Null(stride.StompAt(FrontLeft, foot));
+        // Its body comes nearer for it.
+        IArcStomper body = Body();
+        Double3 foot = body.FootAt(FrontLeft);
+        foreach (Double3 place in new[] { foot, foot + new Double3(1500, 0, 0) })
+        {
+            Assert.InRange((Assert.NotNull(body.StompAt(FrontLeft, place)).Place - place).Length(), 0, 1);
+        }
+
+        // All that is below its knee.
+        int[] gone = [.. TestGameData.Data.ArcWalkers.ByClass[Arcs.Queen.Class.Class].Gait!.Legs.Limbs[FrontLeft].Footings.SkipLast(1).SelectMany(static footing => footing.Needs)];
+        body.Break(part => !gone.Contains(part));
+        Assert.Null(body.StompAt(FrontLeft, foot));
     }
 
-    private static ArcStride Stride()
+    // The Queen's body on level ground.
+    private static IArcStomper Body()
     {
-        ArcStride stride = new((ArcWalkingProfile)ShippedContent.Value.ArcProfiles[Arcs.Queen].Movement!, GiantShape.Walker, null);
-        stride.Place(default, 0);
-        return stride;
+        ArcWalker walker = TestGameData.Data.ArcWalkers.ByClass[Arcs.Queen.Class.Class];
+        Assert.SkipWhen(walker.Gait?.Stomp is null, "The game data was extracted before it had how giants stomp");
+        IArcStomper body = Assert.IsType<IArcStomper>(ArcWalking.RigOf((ArcWalkingProfile)ShippedContent.Value.ArcProfiles[Arcs.Queen].Movement!, walker, null, null), exactMatch: false);
+        body.Place(default, 0);
+        return body;
     }
-
-    private static Double3[] Feet(ArcStride stride) => [.. Enumerable.Range(0, stride.Legs.Count).Select(stride.FootAt)];
 
     private static AbilityStates States(WalkerYard yard) => yard.Arc.Class.Stomp!.States;
 
@@ -286,14 +323,48 @@ public sealed class GiantStompTests
 
     private static double Level(Vector3D from, Vector3D to) => double.Hypot(to.X - from.X, to.Y - from.Y);
 
+    [Theory]
+    [InlineData("queen")]
+    [InlineData("matriarch")]
+    public void With_game_data_of_an_older_version_it_walks_and_never_stomps(string name)
+    {
+        WalkerYard yard = new(Arcs.Find(name)!, shutIn: false, Old);
+        yard.Player(7000);
+        yard.Fight();
+        double far = Level(yard.Pose.Location, yard.Players[0].Location);
+        yard.Run(30);
+        Assert.InRange(Level(yard.Pose.Location, yard.Players[0].Location), 0, far - 1000);
+
+        yard.Players[0] = yard.Players[0] with { Location = yard.Pose.Location with { X = yard.Pose.Location.X + Ahead, Z = yard.Players[0].Location.Z } };
+        yard.Run(20);
+        Assert.DoesNotContain(yard.Arc.Class.Stomp!.CapabilityId, yard.Started());
+        ArcBuild build = TestGameData.Arc(yard.Arc.Class);
+        Assert.True(Old(build).LacksAttacks);
+        Assert.True(Old(build).LacksGait(yard.Arc.Class));
+        return;
+
+        static ArcBuild Old(ArcBuild build) => Alone(build) with { Walker = build.Walker is { } walker ? walker with { Gait = null, Moves = null } : null };
+    }
+
     // A giant whose only attack is its stomp.
     private static WalkerYard Yard(string name, params (Vector3D At, Vector3 Half)[] walls)
     {
-        WalkerYard yard = new(Arcs.Find(name)!, shutIn: false, static build => build with { Profile = build.Profile with { Shooting = null, Shockwaves = [], Backup = null, Shield = null } }, walls);
+        WalkerYard yard = new(Arcs.Find(name)!, shutIn: false, static build => WalkerYard.OnlyUses(Alone(build), build.Stomp?.CapabilityId ?? -1), walls);
         SkipWithout(yard);
         yard.Run(1);
         return yard;
     }
+
+    // The same one where the game data does not say how it chooses, so its profile says when it stomps.
+    private static WalkerYard YardByProfile(string name)
+    {
+        WalkerYard yard = new(Arcs.Find(name)!, shutIn: false, static build => Alone(build) with { Walker = build.Walker is { } walker ? walker with { Moves = null } : null });
+        SkipWithout(yard);
+        yard.Run(1);
+        return yard;
+    }
+
+    private static ArcBuild Alone(ArcBuild build) => build with { Profile = build.Profile with { Shooting = null, Shockwaves = [], Backup = null, Shield = null } };
 
     private static void SkipWithout(WalkerYard yard)
     {
@@ -301,5 +372,6 @@ public sealed class GiantStompTests
         Assert.SkipUnless(TestGameData.Data.ArcExplosions.ByClass.TryGetValue(path, out ArcExplosionSet? set) && set.Explosions.Any(static explosion => explosion.Stomp is not null),
             "The game data was extracted before it had stomps");
         Assert.NotNull(TestGameData.Arc(yard.Arc.Class).Stomp);
+        Assert.SkipWhen(TestGameData.Data.ArcWalkers.ByClass[path].Gait?.Stomp is null, "The game data was extracted before it had how giants stomp");
     }
 }

@@ -4,8 +4,13 @@ using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Loot;
 using Ares.Raid.World.Players;
 using Ares.Structs.Backend.Progression;
+using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Loot;
+using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
+using Ares.Structs.Net.Replication;
+using Ares.Structs.Net.Session;
 
 namespace Ares.Raid.Tests.World;
 
@@ -209,6 +214,56 @@ public sealed class WeaponModHandoffTests
         Assert.True(inventory.Apply(ShieldTests.Swap(loot, 0, inventory.Loadout, InventoryBlackboard.Firearm1Slot)));
         Assert.Equal(carried, inventory.Weight, precision: 9);
         Assert.Single(Assert.Single(inventory.CarriedHome(RaidOutcomes.Extracted), item => item.Place == CarriedPlaces.MainWeapon).Mods);
+    }
+
+    [Fact]
+    public void A_dropped_modded_weapon_replicates_its_mod_visual_indices_and_a_bare_weapon_omits_them()
+    {
+        (PlayerLoadout loadout, _, _, _, _) = ModdedLoadout();
+        ScriptedPlayer moddedSession = new(loadout: loadout);
+        RaidInventory moddedInventory = moddedSession.Member.Inventory;
+        ContainerItem gun = moddedInventory.Containers[moddedInventory.Loadout].Items[InventoryBlackboard.Firearm1Slot]!;
+        IReadOnlyList<byte> expectedIndices = moddedInventory.ModStates(gun);
+
+        WorldPickup moddedPickup = Drop(moddedSession, moddedInventory);
+        PickupProperties moddedProps = DecodeOpen(moddedSession, moddedPickup);
+        Assert.Equal(expectedIndices, moddedProps.ModVisualIndices);
+
+        ScriptedPlayer bareSession = new(loadout: WeaponTests.WithWeapons());
+        WorldPickup barePickup = Drop(bareSession, bareSession.Member.Inventory);
+        PickupProperties bareProps = DecodeOpen(bareSession, barePickup);
+        Assert.Null(bareProps.ModVisualIndices);
+    }
+
+    private static PickupProperties DecodeOpen(ScriptedPlayer session, WorldPickup pickup)
+    {
+        ChannelBunch open = session.Raid.Pickups.OpenBunch(pickup, 20, 1);
+        BitReader reader = new(open.Payload, open.PayloadBits);
+        MustMapGuids.Read(reader);
+        NetGuid.Read(reader);
+        NetGuid.Read(reader);
+        NetGuid.Read(reader);
+        reader.ReadBit();
+        reader.ReadBit();
+        for (int axis = 0; axis < 3; axis++)
+        {
+            reader.ReadBits(64);
+        }
+
+        if (reader.ReadBit())
+        {
+            for (int axis = 0; axis < 3; axis++)
+            {
+                _ = reader.ReadBit() ? reader.ReadBits(16) : 0;
+            }
+        }
+
+        reader.ReadBit();
+        reader.ReadBit();
+        ActorContentBlock block = ActorContentBlock.Read(reader);
+        Dictionary<ulong, string> objects = new() { [pickup.DataAsset] = Pickups.DataAssetClass };
+        PropertyCodec codec = new(new ValueCodec(GameReplication.Catalog, [KnownEnums.NetRole, KnownEnums.ItemSources], objects));
+        return PickupProperties.FromValues(codec.Decode(new PropertyLayout(GameReplication.Catalog, Pickups.ActorClass), block, swapActorRoles: false));
     }
 
     [Fact]

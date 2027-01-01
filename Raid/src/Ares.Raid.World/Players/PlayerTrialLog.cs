@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using Ares.Common.Game.Trials;
 using Ares.Raid.Transport;
 using Ares.Raid.World.Quests;
 using Ares.Raid.World.Replication;
@@ -7,8 +6,8 @@ using Ares.Raid.World.Replication;
 namespace Ares.Raid.World.Players;
 
 /// <summary>
-/// How far the player's Trials are in this raid, for their own client, and each star as they reach it. The client knows the Trials and the
-/// player's best raid from their account.
+/// How far the player's Trials are in this raid, for their own client. It knows the Trials and the player's best raid from their account, and
+/// announces each star itself.
 /// </summary>
 internal sealed class PlayerTrialLog : IPlayerFamily
 {
@@ -37,7 +36,7 @@ internal sealed class PlayerTrialLog : IPlayerFamily
         WorldState state = player.Raid.State;
         if (_naming is not { } naming)
         {
-            _naming = sender.Queue(Bunches.Exports(state.TrialExports(player.Player), [player.Player.Trials, player.Player.Announcements]));
+            _naming = sender.Queue(Bunches.Exports(state.TrialExports(player.Player), [player.Player.Trials]));
             return;
         }
 
@@ -48,17 +47,6 @@ internal sealed class PlayerTrialLog : IPlayerFamily
 
         int[] totals = [.. trials.Select(trial => trial.Total)];
         sender.Queue(Bunches.Actor(ChannelLayout.Controller, state.TrialAmounts(player.Player, trials, first: _shown is null, over).Write));
-
-        // A client that connects again is told of no star it had already.
-        foreach ((int index, int before) in (_shown ?? []).Index())
-        {
-            Trial trial = player.Raid.GameData.Trials.Find(trials[index].Goal.Id)!;
-            if (trial.StarsFor(totals[index]) is var stars && stars > trial.StarsFor(before))
-            {
-                sender.Queue(Bunches.Actor(ChannelLayout.Controller, state.StarsAnnounced(player.Player, trial.Id, stars).Write));
-            }
-        }
-
         (_shown, _over) = (totals, over);
     }
 

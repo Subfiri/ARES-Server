@@ -5,8 +5,8 @@ namespace Ares.Raid.World.Players;
 
 /// <summary>
 /// The raid's players' life steps, one log line each: going down, revives, the give-up and surrender requests, the death,
-/// the client being shown it, each step of the death exit's end of round, a frame of the character that has to wait and
-/// the connection closing. Each line carries the raid's world time and the wall-clock time in UTC, and the steps after the
+/// the client being shown it, each step of the death exit's end of round, a frame of the character that has to wait, a
+/// roll out of a state they were stuck in and the connection closing. Each line carries the raid's world time and the wall-clock time in UTC, and the steps after the
 /// player's death the milliseconds since it. Written on the game loop only.
 /// </summary>
 public sealed class PlayerLifeLog
@@ -46,6 +46,9 @@ public sealed class PlayerLifeLog
 
     /// <summary>A frame of the player's character waits: its slots clash with ended ones their client still has.</summary>
     public const string CharacterFrameHeld = "character_frame_held";
+
+    /// <summary>A dodge roll ended a state the player's own game had kept their character in (<see cref="StuckWatch"/>).</summary>
+    public const string StuckUntilRoll = "stuck_until_roll";
 
     /// <summary>The player's connection was removed.</summary>
     public const string ConnectionClosed = "connection_closed";

@@ -10,8 +10,8 @@ public sealed record StoreResponse(
 public sealed record StoreProductTable([property: JsonPropertyName("products")] IReadOnlyList<StoreProductDescription> Products);
 
 /// <summary>
-/// Something the store sells for what a player owns. The official store has products for real money too, with the discriminator
-/// <c>steamProduct</c> and other members.
+/// Something the store sells for what a player owns. The official store has products for real money too, with another discriminator
+/// and other members.
 /// </summary>
 /// <param name="ProductId">Its id.</param>
 /// <param name="ChildProductIds">The products a bundle is made of. The client takes what the player owns of them off its price.</param>

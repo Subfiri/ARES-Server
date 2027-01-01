@@ -60,7 +60,8 @@ public sealed partial class PlayerChannels
         if (item.Damage > 0 && target.Motion?.Motion.Position is { } place)
         {
             _ = _raid.PlayerDamage.Apply(target, new PlayerHit(ArcDamageType.ArmorBypass, item.Damage, null), item.TechnicalName,
-                new PlayerHitSource(0, null, null, place, place, default, _raid.GameData.Data.Names.BluntDamageTag), attacker: target.Id == _member.Id ? null : _member.Id);
+                new PlayerHitSource(_player.Pawn, null, null, place, place, default, _raid.GameData.Data.Names.BluntDamageTag) { Item = item.TechnicalName },
+                attacker: target.Id == _member.Id ? null : _member.Id);
         }
     }
 

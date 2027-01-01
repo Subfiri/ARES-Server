@@ -115,11 +115,12 @@ internal sealed class TrialBook
                 .Where(other => other.Standing?.Rank == own.Rank).Select(other => (other.UserId, other.Standing!.Points))
                 .Append((player.UserId, own.Points)).OrderByDescending(other => other.Points).ThenBy(other => other.UserId),
         ];
+        int position = 1;
         return
         [
-            .. all.Select(member =>
+            .. all.Select((member, index) =>
             {
-                int position = 1 + all.Count(other => other.Points > member.Points);
+                position = index > 0 && all[index - 1].Points == member.Points ? position : index + 1;
                 return new LeagueMember(member.UserId, member.Points, position, Transition(week.SeasonId, own.Rank, position, all.Length));
             }),
         ];

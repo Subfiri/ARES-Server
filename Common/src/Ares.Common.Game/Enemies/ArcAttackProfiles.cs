@@ -5,7 +5,14 @@ namespace Ares.Common.Game.Enemies;
 /// <param name="MaxDistance">Farthest target it starts for, as seen from above, in centimetres.</param>
 /// <param name="SensedSeconds">It starts only for a target sensed at most this many seconds ago.</param>
 /// <param name="AgainSeconds">It starts at the earliest this many seconds after it last went off.</param>
-public sealed record ArcShockwaveProfile(int CapabilityId, double MaxDistance, double SensedSeconds, double AgainSeconds = 0);
+public sealed record ArcShockwaveProfile(int CapabilityId, double MaxDistance, double SensedSeconds, double AgainSeconds = 0)
+{
+    /// <summary>Seconds added to its wind-up before it is ready.</summary>
+    public double WindUpExtraSeconds { get; init; }
+
+    /// <summary>Seconds added to its wind-down before it stops.</summary>
+    public double WindDownExtraSeconds { get; init; }
+}
 
 /// <summary>When an ARC jumps; how it jumps comes from the game data (<see cref="Ares.Common.GameData.ArcJump"/>). Distances are as seen from above.</summary>
 /// <param name="Attack">When it jumps at a target it senses.</param>
@@ -15,7 +22,14 @@ public sealed record ArcShockwaveProfile(int CapabilityId, double MaxDistance, d
 /// <param name="AfterShockwaveSeconds">After a shockwave it does not jump at a target for this long, in seconds.</param>
 /// <param name="MaxTilt">It does not jump while its body is tilted more than this, in degrees.</param>
 /// <param name="Stuck">When it is stuck, and what it does about it.</param>
-public sealed record ArcJumpProfile(ArcJumpRange Attack, ArcJumpRange Gap, double GapDetour, double CombatSeconds, double AfterShockwaveSeconds, double MaxTilt, ArcStuckProfile Stuck);
+public sealed record ArcJumpProfile(ArcJumpRange Attack, ArcJumpRange Gap, double GapDetour, double CombatSeconds, double AfterShockwaveSeconds, double MaxTilt, ArcStuckProfile Stuck)
+{
+    /// <summary>Seconds added to the wind-up of each jump before it is ready.</summary>
+    public double WindUpExtraSeconds { get; init; }
+
+    /// <summary>Seconds added to the wind-down of each jump before it stops.</summary>
+    public double WindDownExtraSeconds { get; init; }
+}
 
 /// <summary>For which targets an ARC jumps.</summary>
 /// <param name="MinDistance">Nearest one, in centimetres.</param>

@@ -9,7 +9,7 @@ public sealed class GiantCoreTests
     [Fact]
     public void The_queens_core_stays_covered_until_she_lets_out_a_shockwave_and_is_covered_again_after_three_seconds()
     {
-        WalkerYard yard = new(Arcs.Queen, shutIn: false, static build => build with { Profile = build.Profile with { Stomp = null } });
+        WalkerYard yard = new(Arcs.Queen, shutIn: false, static build => WalkerYard.StaysThere(build with { Profile = build.Profile with { Stomp = null, Lasers = null } }));
         Assert.SkipWhen(TestGameData.Arc(Arcs.Queen).LacksAttacks, "The game data was extracted before it had what the Queen lets out");
         yard.Run(1);
         yard.Player(9000);

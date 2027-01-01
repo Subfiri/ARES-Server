@@ -642,20 +642,20 @@ public sealed class HealingItemUseTests
         }
     }
 
-    private static PendulumVariable Node(RaidWeapons weapons, uint frame, Dictionary<Guid, ulong> objects) =>
+    internal static PendulumVariable Node(RaidWeapons weapons, uint frame, Dictionary<Guid, ulong> objects) =>
         weapons.Variables(frame, objects).Single(variable => variable.DescriptorId == QuickItemNodes.PlainItemNodeDescriptor);
 
     private static ulong InventoryField(RaidWeapons weapons, uint frame, Dictionary<Guid, ulong> objects, int field) =>
         Field(weapons.Variables(frame, objects).Single(variable => variable.Slot == WeaponProtocol.InventorySlot), field);
 
-    private static ulong Field(PendulumVariable node, int field) =>
+    internal static ulong Field(PendulumVariable node, int field) =>
         PendulumCodec.Integer(PendulumRegistry.Descriptors[node.DescriptorId].Fields[field], PendulumCodec.Default.Value(node.DescriptorId, node.Values));
 
     private static ContainerItem? Belt(RaidInventory inventory, Guid id) => inventory.Containers[inventory.Belt].Items.FirstOrDefault(item => item?.Id == id);
 
     private static ulong Signed(int value) => (uint)value ^ 0x80000000U;
 
-    private static ulong Time(uint frame) => PawnSlideState.TimeBias + (ulong)SnapHookUse.Time(frame);
+    internal static ulong Time(uint frame) => PawnSlideState.TimeBias + (ulong)SnapHookUse.Time(frame);
 
     private static uint Frames(double seconds) => (uint)Math.Ceiling(Math.Round(seconds * PawnBlackboard.TimePerTick / PawnBlackboard.TickSeconds) / PawnBlackboard.TimePerTick);
 }

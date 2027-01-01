@@ -354,7 +354,7 @@ public sealed class LootTests
         session.Service(ready + container.Class.AlignmentSeconds + container.Class.HoldSeconds);
         Assert.Equal(1, session.Channels.LootOpens);
         Assert.NotNull(session.Member.Inventory.OpenLoot);
-        Assert.StartsWith("Raider", container.Contents.Pool, StringComparison.Ordinal);
+        Assert.Equal("SecurityLockers", container.Contents.Pool);
         Assert.NotEmpty(container.Contents.Stacks);
         Assert.Equal(container.Contents.Stacks.Select(stack => ((ushort)stack.Item.UsableIndex, stack.Amount)),
             session.Member.Inventory.LootItems.OfType<ContainerItem>().Select(item => (item.AssetIndex, item.Amount)));

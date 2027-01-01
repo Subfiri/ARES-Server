@@ -51,9 +51,9 @@ public sealed class EndpointAndCommandLineTests
     }
 
     [Fact]
-    public void Version_is_a_date_with_a_counter()
+    public void Version_is_a_date_with_a_counter_or_dev()
     {
-        Assert.Matches("^20[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])(0[1-9]|[1-9][0-9])$", AresVersion.Current);
+        Assert.Matches("^(dev|20[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])(0[1-9]|[1-9][0-9]))$", AresVersion.Current);
     }
 
     [Fact]

@@ -6,7 +6,8 @@
 
 A player gets there with the project [Sheltered Retreat](projects.md). Once it is done, the game moves them in by itself with the offer
 `moveIn`: the workshop goes, its stations stand in the first room from then on, and Scrappy has a place there too. Every room more opens the
-next level, whose reward pays for another room.
+next level, whose reward pays for another room. Six pieces of furniture and stations can be stored at a time, as the menu of the game shows no
+more.
 
 ## Fields
 
@@ -20,7 +21,7 @@ next level, whose reward pays for another room.
 | `definitions` | The rooms (`OutpostRoom`), slots (`OutpostSlot`) and furniture (`OutpostFurniture`). |
 
 A room or piece of furniture lists its slots in `slotConfig.slotAssetIDs`. A slot lists what it takes in `slotConfig.allowedSlotAssetIds`. The
-game has a 3D scene for each room, so its slots must stay as they are.
+game has a 3D scene for each room, so its slots must stay as they are. The slots of shelves, tables and the like take items from the stash.
 
 What taking furniture apart gives is in `item-recycling.json`, with [all other items](stash-and-traders.md#other-item-files).
 
@@ -46,4 +47,6 @@ This `my-changes/outpost-offers.json` makes the first bed cost a single wooden p
 - 24 of the 103 furniture designs can't be found yet: nothing in ARES drops or sells them.
 - Nobody can visit the Outpost of someone else.
 - What stood in a slot is stored when something else is put there. That is a guess.
+- The items on a piece of furniture go back to the stash when the piece is stored, and it can't be stored while they don't fit there. That is a
+  guess too.
 - Four upgrades of workshop stations are rewards of the rooms, as in the official game. Accounts that had them before the Outpost keep them.

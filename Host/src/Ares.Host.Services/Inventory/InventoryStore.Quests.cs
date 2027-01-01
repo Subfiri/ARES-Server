@@ -52,7 +52,8 @@ public sealed partial class InventoryStore
     /// <summary>
     /// Completes the accepted quest with <paramref name="instanceId"/>: takes the items it asks for, gives its reward, the one for
     /// its optional goals too when all of those are done, and opens the quests that only waited for it. Completing a completed
-    /// quest again changes nothing. Refused while a raid is reserved, before the goals are done, and without room for the reward.
+    /// quest again changes nothing. Refused while a raid is reserved, before the goals are done, and without room in the wallet. A full stash
+    /// takes the reward over its slots, until the player makes room.
     /// </summary>
     public ServiceReply CompleteQuest(string? instanceId, DateTimeOffset now) => ChangeQuest(instanceId, quest => QuestBook.State(_state.Quests, quest) switch
     {
@@ -96,12 +97,7 @@ public sealed partial class InventoryStore
         }
     }
 
-    private static string? Refusal(ServiceReply reply) => reply.Body switch
-    {
-        ErrorResponse { Error: "stash_full" } => "the stash has no room for what it gives",
-        ErrorResponse error => error.Error,
-        _ => null,
-    };
+    private static string? Refusal(ServiceReply reply) => reply.Body is ErrorResponse ? "the wallet has no room for what it gives" : null;
 
     private ServiceReply ChangeQuest(string? instanceId, Func<QuestDefinition, ServiceReply> change)
     {
@@ -117,9 +113,9 @@ public sealed partial class InventoryStore
     {
         string etag = ItemETag(checked(_state.Revision + 1));
         long updatedAt = now.ToUnixTimeMilliseconds();
-        if (_rules.GiveQuestReward(_state, quest.Description.AcceptRewardPackage, etag, updatedAt) is not { } given)
+        if (_rules.GiveQuestReward(_state, quest.Description.AcceptRewardPackage, etag, updatedAt, overflow: true) is not { } given)
         {
-            return ServiceReply.Error(400, "stash_full");
+            return ServiceReply.Error(400, "wallet_full");
         }
 
         // One that completes itself and has no goal raids can count is done at once: no raid would ever complete it.
@@ -135,16 +131,16 @@ public sealed partial class InventoryStore
         long updatedAt = now.ToUnixTimeMilliseconds();
         Func<int, int> amounts = Amounts(quest);
         QuestGoal[] owned = handIn ? [.. QuestBook.DoneBy(quest.Root, amounts).Where(goal => goal.Action is { CountsOwnedItems: true })] : [];
-        if (_rules.HandIn(_state, owned, etag, updatedAt, out bool modReturnStashFull) is not { } paid)
+        if (_rules.HandIn(_state, owned, etag, updatedAt) is not { } paid)
         {
-            return ServiceReply.Error(400, modReturnStashFull ? "stash_full" : "quest_goals_not_met");
+            return ServiceReply.Error(400, "quest_goals_not_met");
         }
 
         bool bonus = handIn && quest.Goals.Values.Where(goal => goal.Optional).All(goal => goal.IsDone(amounts));
-        if (_rules.GiveQuestReward(paid, quest.Description.CompleteRewardPackage, etag, updatedAt) is not { } given
-            || _rules.GiveQuestReward(given, bonus ? quest.Description.OptionalsCompleteRewardPackage : null, etag, updatedAt) is not { } rewarded)
+        if (_rules.GiveQuestReward(paid, quest.Description.CompleteRewardPackage, etag, updatedAt, overflow: true) is not { } given
+            || _rules.GiveQuestReward(given, bonus ? quest.Description.OptionalsCompleteRewardPackage : null, etag, updatedAt, overflow: true) is not { } rewarded)
         {
-            return ServiceReply.Error(400, "stash_full");
+            return ServiceReply.Error(400, "wallet_full");
         }
 
         // The client reads the amounts of a completed quest from the quest, not from what the player owns.
@@ -158,7 +154,7 @@ public sealed partial class InventoryStore
         IReadOnlyList<PlayerQuestState> before = ShownQuests();
         try
         {
-            Changeset items = SaveItems(candidate with { Quests = [.. _state.Quests.Where(state => state.QuestId != quest.Id), next] });
+            Changeset items = SaveItems(candidate with { Quests = [.. _state.Quests.Where(state => state.QuestId != quest.Id), next] }, overflow: true);
             return QuestReply(items, quest, before);
         }
         catch (InvalidDataException)

@@ -59,5 +59,4 @@ This `my-changes/reward-passes.json` gives five Raider Tokens at the first level
 
 ## Not like the official game
 
-- Raids play only the eight emotes every raider has. The ones a pass gives are owned, but can't be played yet.
 - Flickering Flames is open while [its event](events.md) is on. What becomes of the points in a pass that ends isn't known: ARES keeps them.

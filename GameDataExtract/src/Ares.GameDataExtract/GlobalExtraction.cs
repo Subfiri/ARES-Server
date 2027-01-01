@@ -46,6 +46,9 @@ internal sealed record GlobalExtraction
 
     public required TimeSpan ReadTime { get; init; }
 
+    /// <summary>The ARCs that walk on legs; none when the gameplay assets were not read.</summary>
+    public IReadOnlyList<ArcWalker> ArcWalkers => Assets?.ArcWalkers ?? [];
+
     /// <summary>Reads the tables.</summary>
     /// <param name="archive">The game's archives.</param>
     /// <param name="registry">The asset registry.</param>

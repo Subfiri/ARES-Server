@@ -59,6 +59,9 @@ internal sealed class ArcThrowingOff(ArcThrowOff ability, ArcThrowOffProfile pro
     /// <inheritdoc/>
     public bool HoldsOthers => false;
 
+    /// <summary>When a player was on it last, by the raid clock in seconds; negative infinity for never.</summary>
+    public double TouchedAt { get; private set; } = double.NegativeInfinity;
+
     /// <summary>A player hurt the ARC's frame, which counts while they are on it or got off it only a moment ago.</summary>
     /// <param name="pawn">Network id of the player's character.</param>
     /// <param name="damage">How much.</param>
@@ -182,7 +185,7 @@ internal sealed class ArcThrowingOff(ArcThrowOff ability, ArcThrowOffProfile pro
                 _riders[player.Target] = rider = new Rider(player.Pawn, now);
             }
 
-            (rider.SeenAt, rider.Location) = (now, player.Location);
+            (rider.SeenAt, rider.Location, TouchedAt) = (now, player.Location, now);
         }
     }
 

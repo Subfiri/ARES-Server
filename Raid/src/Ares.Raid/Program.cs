@@ -36,7 +36,7 @@ catch (HelpRequestedException)
 }
 catch (VersionRequestedException)
 {
-    Console.WriteLine($"ARES-Raid {AresVersion.Current} (Steam build {GameBuild.SteamBuildId})");
+    Console.WriteLine($"ARES-Raid {AresVersion.Current} (commit {AresVersion.Commit}, Steam build {GameBuild.SteamBuildId})");
     return 0;
 }
 catch (CommandLineException error)
@@ -54,7 +54,8 @@ try
 {
     gameData = GameDataStartup.Load(configuration.GameDataDirectory, MapSelection.Only(configuration.Map), out gameDataLoaded);
     content = AresContent.Load(configuration.ContentDirectory);
-    raidData = new RaidGameData(gameData, gameData.Map(configuration.Map), content, configuration.Settings);
+    raidData = new RaidGameData(gameData, gameData.Map(configuration.Map), content, configuration.Settings,
+        weights: walk => ArcTrainedWalks.ReadWeights(GameDataDirectory.Open(configuration.GameDataDirectory!), walk));
 }
 catch (Exception error) when (error is GameDataException or AresContentException)
 {
@@ -181,6 +182,7 @@ log.Write(new JsonObject
 {
     ["service"] = "ARES-Raid",
     ["version"] = AresVersion.Current,
+    ["commit"] = AresVersion.Commit,
     ["listening"] = $"{configuration.Bind}:{port}",
     ["advertised"] = $"{configuration.AdvertiseHost}:{port}",
     ["allocation_api"] = $"127.0.0.1:{configuration.ControlPort}",
@@ -205,6 +207,15 @@ foreach ((ArcClass arc, ArcBuild build) in raidData.ArcBuilds)
         });
     }
 
+    if (build.LacksGait(arc))
+    {
+        log.Write(new JsonObject
+        {
+            ["warning"] = "ARC walks in a simpler way and never stomps: the game data does not tell how it walks; extract the game data again",
+            ["arc"] = arc.Name,
+        });
+    }
+
     if (build.LacksAttacks)
     {
         log.Write(new JsonObject
@@ -213,6 +224,15 @@ foreach ((ArcClass arc, ArcBuild build) in raidData.ArcBuilds)
             ["arc"] = arc.Name,
         });
     }
+}
+
+foreach (ArcClass arc in raidData.UntrainedWalkers)
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "ARC walks by the numbers in its file: the game data does not hold how it learned to walk",
+        ["arc"] = arc.Name,
+    });
 }
 
 foreach (ArcClass arc in raidData.MissingWalkers)

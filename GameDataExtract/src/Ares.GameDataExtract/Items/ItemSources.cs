@@ -174,6 +174,17 @@ internal sealed class ItemSources
         return values.Contains(member) ? values.Get<PropertyBag>(member) : null;
     }
 
+    /// <summary>
+    /// The two numbers of an <c>FVector2D</c> member from <paramref name="values"/>, or <paramref name="fallback"/> (the class
+    /// default) when the block does not hold it.
+    /// </summary>
+    /// <exception cref="InvalidDataException">Script class <paramref name="scriptClass"/>'s chain has no such member.</exception>
+    public (double First, double Second) Pair(PropertyBag values, string scriptClass, string member, (double First, double Second) fallback)
+    {
+        ExpectMember(scriptClass, member);
+        return values.Contains(member) && values.Get<double[]>(member) is [var first, var second] ? (first, second) : fallback;
+    }
+
     /// <summary>A floating-point member's value from <paramref name="values"/>, which must hold it.</summary>
     /// <exception cref="InvalidDataException">The block does not hold a number for it, or script class <paramref name="scriptClass"/>'s chain has no such member.</exception>
     public double Number(PropertyBag values, string scriptClass, string member)

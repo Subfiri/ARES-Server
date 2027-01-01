@@ -102,7 +102,17 @@ internal sealed class ArcPounce : IArcAbility
     /// <inheritdoc/>
     public bool HoldsOthers => false;
 
+    /// <summary>What clients pose its body by: they let it crouch and fly with a jump, cling to what it climbs, and hang on a player.</summary>
+    public ArcStatuses Statuses =>
+        (Body.Stance is ArcCrawlerStance.Climbing or ArcCrawlerStance.Perched ? ArcStatuses.WallGrabbing : ArcStatuses.None)
+        | (_jump.Busy || _drop.Busy ? ArcStatuses.JumpBehavior : ArcStatuses.None)
+        | (Airborne(_jump) || Airborne(_drop) ? ArcStatuses.Jumping : ArcStatuses.None)
+        | (Held != 0 ? ArcStatuses.Grabbing : ArcStatuses.None);
+
     private ArcCrawlerBody Body => _ground.Crawler;
+
+    // Whether a run took the ARC off its feet and is not over.
+    private static bool Airborne(ArcAbilityRun run) => run is { Busy: true, Prepares: false, Works: true };
 
     /// <inheritdoc/>
     /// <remarks>A time not after the previous update changes nothing.</remarks>

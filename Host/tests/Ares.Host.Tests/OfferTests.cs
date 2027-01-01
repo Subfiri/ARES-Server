@@ -149,7 +149,7 @@ public sealed class OfferTests : IDisposable
 
         Assert.Equal(revision, store.Inventory.Revision);
         IReadOnlyList<long> unlocks = [.. TestCatalog.Content.UnlockItems.Select(item => item.GameAssetId)];
-        Assert.Equal(unlocks, store.Inventory.Unlocks);
+        Assert.Equal(unlocks.Concat(TestCatalog.Real.EmoteRules.Starting), store.Inventory.Unlocks);
         IReadOnlyList<InventoryItem> items = store.Snapshot.Items;
         Assert.All(unlocks, unlock =>
         {
@@ -171,7 +171,7 @@ public sealed class OfferTests : IDisposable
         InventoryStore loaded = new(_database.Store, TestDatabase.UserId, TestCatalog.Real);
         loaded.InitializeLayout(DateTimeOffset.UnixEpoch);
 
-        Assert.Equal(TestCatalog.Content.UnlockItems.Select(item => item.GameAssetId), loaded.Inventory.Unlocks);
+        Assert.Equal(TestCatalog.Content.UnlockItems.Select(item => item.GameAssetId).Concat(TestCatalog.Real.EmoteRules.Starting), loaded.Inventory.Unlocks);
         Assert.Equal(before.Stash.Items, loaded.Inventory.Stash.Items);
         Assert.Equal(before.Revision + 1, loaded.Inventory.Revision);
     }
@@ -204,17 +204,39 @@ public sealed class OfferTests : IDisposable
         ServiceReply rest = store.Commit(Buy(offer, stock - 2), s_day.AddHours(1));
         ServiceReply over = store.Commit(Buy(offer, 1), s_day.AddHours(2));
 
-        OfferTransaction created = Assert.Single(Offers(first).TransactionsCreated);
+        ChangedOfferTransaction created = Assert.Single(Offers(first).TransactionsCreated);
         Assert.Empty(Offers(first).TransactionsUpdated);
-        Assert.Equal((offer.OfferId, 2L, s_day.ToUnixTimeSeconds(), 0L), (created.OfferId, created.Amount, created.StartTime, created.DurationInSeconds));
-        Assert.True(Guid.TryParse(created.TransactionId, out _));
-        Assert.True(Guid.TryParse(created.OwnerInstanceId, out _));
+        Assert.Equal((offer.OfferId, 2L, s_day.ToUnixTimeSeconds()), (created.OfferId, created.Amount, created.StartTime));
+        Assert.True(Guid.TryParse(created.Id, out _));
         Assert.Equal(created with { Amount = stock }, Assert.Single(Offers(rest).TransactionsUpdated));
         Assert.Empty(Offers(rest).TransactionsCreated);
         Assert.Equal((400, "offer_limit_reached"), (over.StatusCode, Assert.IsType<ErrorResponse>(over.Body).Error));
         Assert.Equal(stock, Owned(store, ItemTechnicalNames.SimpleGunParts));
         Assert.Equal(Price(offer), Owned(store, ItemTechnicalNames.AssortedSeeds));
-        Assert.Equal(created with { Amount = stock }, Assert.Single(store.TimedOfferTransactions(DateTimeOffset.UnixEpoch).TimedOfferTransactions));
+        OfferTransaction listed = Assert.Single(store.TimedOfferTransactions(DateTimeOffset.UnixEpoch).TimedOfferTransactions);
+        Assert.Equal((created.Id, offer.OfferId, stock, created.StartTime, 0L), (listed.TransactionId, listed.OfferId, listed.Amount, listed.StartTime, listed.DurationInSeconds));
+        Assert.True(Guid.TryParse(listed.OwnerInstanceId, out _));
+    }
+
+    [Fact]
+    public void A_purchase_answers_with_the_short_transaction_and_the_sign_in_list_with_the_long_one()
+    {
+        InventoryStore store = Create();
+        OfferDescription offer = Limited("Simple Gun Parts");
+        Seeds(store, 2 * Price(offer));
+
+        JsonElement created = Assert.Single(Sent(store.Commit(Buy(offer, 1), s_day), "transactionsCreated"));
+        JsonElement updated = Assert.Single(Sent(store.Commit(Buy(offer, 1), s_day.AddHours(1)), "transactionsUpdated"));
+        JsonElement listed = JsonSerializer.SerializeToElement(Assert.Single(store.TimedOfferTransactions(s_day.AddHours(2)).TimedOfferTransactions), BackendJson.Options);
+
+        Assert.All((JsonElement[])[created, updated], sent => Assert.Equal(["id", "offerId", "amount", "startTime"], sent.EnumerateObject().Select(member => member.Name)));
+        Assert.Equal((1L, 2L), (created.GetProperty("amount").GetInt64(), updated.GetProperty("amount").GetInt64()));
+        // The game finds the transaction it knows from its list by this id.
+        Assert.All((JsonElement[])[created, updated], sent => Assert.Equal(listed.GetProperty("transactionId").GetString(), sent.GetProperty("id").GetString()));
+        return;
+
+        static IEnumerable<JsonElement> Sent(ServiceReply reply, string list) =>
+            JsonSerializer.SerializeToElement(reply.Body, BackendJson.Options).GetProperty("changeset").GetProperty("offers").GetProperty(list).EnumerateArray();
     }
 
     [Fact]
@@ -266,7 +288,7 @@ public sealed class OfferTests : IDisposable
         Assert.Equal("offer_limit_reached", Assert.IsType<ErrorResponse>(store.Commit(Buy(offer, 1), midnight.AddSeconds(-1)).Body).Error);
         ServiceReply next = store.Commit(Buy(offer, 1), midnight);
 
-        OfferTransaction restocked = Assert.Single(Offers(next).TransactionsUpdated);
+        ChangedOfferTransaction restocked = Assert.Single(Offers(next).TransactionsUpdated);
         Assert.Equal((1L, midnight.ToUnixTimeSeconds()), (restocked.Amount, restocked.StartTime));
         Assert.Equal("offer_limit_reached", Assert.IsType<ErrorResponse>(store.Commit(Buy(offer, 1), midnight.AddHours(12)).Body).Error);
         Assert.Equal(Price(offer), Owned(store, ItemTechnicalNames.AssortedSeeds));
@@ -295,7 +317,7 @@ public sealed class OfferTests : IDisposable
         DateTimeOffset nextDay = s_day.AddDays(1);
         ServiceReply afterReset = reloaded.Commit(Buy(offer, 1), nextDay);
         Assert.Equal(200, afterReset.StatusCode);
-        OfferTransaction reset = Assert.Single(Offers(afterReset).TransactionsUpdated);
+        ChangedOfferTransaction reset = Assert.Single(Offers(afterReset).TransactionsUpdated);
         Assert.Equal((offer.OfferId, 1L, nextDay.ToUnixTimeSeconds()), (reset.OfferId, reset.Amount, reset.StartTime));
     }
 

@@ -28,14 +28,15 @@ public sealed class LootSettingsContentTests : IDisposable
         }
     }
 
-    /// <summary>The shipped file names them, so a server whose data has no wrecks or depots yet would not start otherwise.</summary>
+    /// <summary>The shipped file names them, so a server whose data has no wrecks or depots yet, or that leaves out the first raid's map, would not start otherwise.</summary>
     [Fact]
-    public void The_loot_types_of_the_wrecks_and_the_supply_depots_are_known_without_a_map_that_places_any()
+    public void The_loot_types_of_wrecks_supply_depots_and_the_first_raid_are_known_without_a_map_that_places_any()
     {
         GameDataSet data = SyntheticGameData.Create();
         Assert.All(data.Maps, map => Assert.Equal((null, null), (map.Husks, map.SupplyDepots)));
         Assert.Subset(LootTags.OfContainers(data).ToHashSet(StringComparer.Ordinal),
-            HuskClasses.LootTypes.Concat(CrashedArcClasses.LootTypes).Concat(FrigateContainerClasses.LootTypes).Append(SupplyDepotClasses.LootType).ToHashSet(StringComparer.Ordinal));
+            HuskClasses.LootTypes.Concat(CrashedArcClasses.LootTypes).Concat(FrigateContainerClasses.LootTypes).Append(SupplyDepotClasses.LootType)
+                .Concat(OnboardingClasses.LootTypes).ToHashSet(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -178,6 +179,9 @@ public sealed class LootSettingsContentTests : IDisposable
     [InlineData(AresContent.LootContentsFile, "typePools[0]/entries[0]/weight", "-1", "type pool RaiderAmmo: the weight of Item.Drop.Type.Ammo must be 0 or more")]
     [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[0]/excludedDropTags[0]", "\"Item.Drop.Nope\"", "type pool RaiderWeaponsHigh: no item has the drop tag Item.Drop.Nope or a tag below it")]
     [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[0]/excludedDropTags[0]", "null", "type pool RaiderWeaponsHigh must not hold null")]
+    [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[3]/durability", """{ "min": 60, "max": 101 }""", "type pool RaiderWeaponsHigh: the durability of Item.Drop.Type.Equipment.Weapon.Firearm must be at most 100 percent")]
+    [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[3]/durability", """{ "min": 0, "max": 60 }""", "type pool RaiderWeaponsHigh: the durability of Item.Drop.Type.Equipment.Weapon.Firearm must have 1 <= min <= max")]
+    [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[3]/ammo", """{ "min": 0, "max": 5 }""", "type pool RaiderWeaponsHigh: the ammo of Item.Drop.Type.Equipment.Weapon.Firearm must have 1 <= min <= max")]
     [InlineData(AresContent.LootSpawnFile, "maxPerGroup", "-1", "maxPerGroup must be 0 or more")]
     [InlineData(AresContent.LootSpawnFile, "spawnerCount", "0", "spawnerCount must be 1 or more")]
     [InlineData(AresContent.LootSpawnFile, "limiterDefaults/shape", "\"Cone\"", "limiterDefaults: Cone is not a limiter shape")]

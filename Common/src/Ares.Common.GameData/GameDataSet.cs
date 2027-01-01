@@ -37,6 +37,7 @@ public sealed class GameDataSet
         ArcJumps = new ArcJumpSets(content.ArcJumps, ArcDamage);
         ArcShrapnel = new ArcShrapnelSets(content.ArcShrapnel, ArcDamage);
         ArcWalkers = new ArcWalkers(content.ArcWalkers, ArcDamage.ByClass);
+        ArcTrainedWalks = new ArcTrainedWalks(content.ArcTrainedWalks, ArcWalkers);
         EnemyTables = ArcSpawnTables.EnemyTables(content);
         ArcSpawnCosts = ArcSpawnTables.Costs(content);
         PlayerHealth = Checked(content.PlayerHealth);
@@ -137,6 +138,9 @@ public sealed class GameDataSet
 
     /// <summary>The bodies of the ARCs that walk on legs.</summary>
     public ArcWalkers ArcWalkers { get; }
+
+    /// <summary>The ways of walking the ARCs learned.</summary>
+    public ArcTrainedWalks ArcTrainedWalks { get; }
 
     /// <summary>What the ARC spawners can spawn, by the table's name.</summary>
     public IReadOnlyDictionary<string, EnemyTable> EnemyTables { get; }

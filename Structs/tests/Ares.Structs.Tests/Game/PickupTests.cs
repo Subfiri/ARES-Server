@@ -104,6 +104,20 @@ public sealed class PickupTests
     }
 
     [Fact]
+    public void Mod_visual_indices_round_trip_on_handle_thirty_four()
+    {
+        PropertyCodec codec = Codec();
+        PropertyLayout layout = new(Catalog, Pickups.ActorClass);
+        PickupProperties drop = PlayerDrop() with { ModVisualIndices = [2, 255, 0] };
+
+        ActorContentBlock block = codec.Encode(layout, drop.ToValues());
+        Dictionary<string, object?> decoded = codec.Decode(layout, block, swapActorRoles: false);
+
+        Assert.Contains(34, decoded.Keys.Select(path => layout.Command(path).Handle));
+        Assert.Equal(drop, PickupProperties.FromValues(decoded));
+    }
+
+    [Fact]
     public void Item_identity_words_follow_the_hexadecimal_groups()
     {
         Dictionary<string, object?> values = PlayerDrop().ToValues();

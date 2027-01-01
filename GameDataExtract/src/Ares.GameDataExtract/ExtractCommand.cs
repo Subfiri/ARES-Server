@@ -45,7 +45,8 @@ internal sealed class ExtractCommand
     /// <summary>Command-line help.</summary>
     public static readonly string Usage = $"""
         Usage:
-          ARES-GameDataExtract extract --game <dir> --keys <list> [--toc-key <file>] [--maps <list>] --out <dir>
+          ARES-GameDataExtract extract --game <dir> --keys <list> [--toc-key <file>] [--maps <list>]
+                                       [--older-game <dir> --older-keys <file>] --out <dir>
           ARES-GameDataExtract list --game <dir> --keys <list> [--toc-key <file>] [--contains <terms>] [--out <file>]
           ARES-GameDataExtract inspect --game <dir> --keys <list> [--toc-key <file>] --packages <paths> [--props] [--raw-names] [--out <file>]
 
@@ -66,6 +67,10 @@ internal sealed class ExtractCommand
                              The game data then holds only these. Maps:
                              {string.Join(", ", GameNames.Maps.Extracted.Take(4))},
                              {string.Join(", ", GameNames.Maps.Extracted.Skip(4))}
+          --older-game <dir> Folder of an older copy of the game that still holds how ARCs learned to walk,
+                             which game build {GameBuild.GameDataBuildId} no longer does (default: none, and those ARCs
+                             walk the way ARES computes)
+          --older-keys <file> Keys file of that older game build, with its toc-key line
           --out <dir>        Folder for the game data (created when missing; not inside the game folder)
           --help             Show this help
           --version          Show the ARES and game build versions
@@ -78,8 +83,9 @@ internal sealed class ExtractCommand
 
     private string? _keysSource;
 
-    private ExtractCommand(string gameDirectory, IReadOnlyList<string> keySources, string? tocKeyFile, IReadOnlyList<string> maps, string outputDirectory)
+    private ExtractCommand(string gameDirectory, IReadOnlyList<string> keySources, string? tocKeyFile, IReadOnlyList<string> maps, OlderGame? older, string outputDirectory)
     {
+        Older = older;
         GameDirectory = gameDirectory;
         KeySources = keySources;
         TocKeyFile = tocKeyFile;
@@ -94,6 +100,8 @@ internal sealed class ExtractCommand
     private string? TocKeyFile { get; }
 
     private IReadOnlyList<string> Maps { get; }
+
+    private OlderGame? Older { get; }
 
     private string OutputDirectory { get; }
 
@@ -112,10 +120,13 @@ internal sealed class ExtractCommand
         string keys = Required(arguments, "keys");
         string? tocKey = arguments.GetString("toc-key") is { Length: > 0 } value ? value : null;
         IReadOnlyList<string> maps = arguments.GetString("maps") is { Length: > 0 } list ? MapList(list) : GameNames.Maps.Extracted;
+        OlderGame? older = arguments.GetString("older-game") is { Length: > 0 } olderGame
+            ? new OlderGame(Path.GetFullPath(olderGame), Path.GetFullPath(Required(arguments, "older-keys")))
+            : null;
         string output = Required(arguments, "out");
         arguments.RejectUnknown();
         IReadOnlyList<string> keySources = [.. ArchiveKeysLoader.SplitSources(keys).Select(source => ArchiveKeysLoader.IsRemote(source) ? source : Path.GetFullPath(source))];
-        return new ExtractCommand(Path.GetFullPath(game), keySources, tocKey is null ? null : Path.GetFullPath(tocKey), maps, Path.GetFullPath(output));
+        return new ExtractCommand(Path.GetFullPath(game), keySources, tocKey is null ? null : Path.GetFullPath(tocKey), maps, older, Path.GetFullPath(output));
     }
 
     /// <summary>Runs the command and returns its exit code.</summary>
@@ -124,6 +135,12 @@ internal sealed class ExtractCommand
         if (!Directory.Exists(GameDirectory))
         {
             error.WriteLine($"ARES-GameDataExtract: error: game folder not found: {GameDirectory}");
+            return UsageError;
+        }
+
+        if (Older is not null && !Directory.Exists(Older.Directory))
+        {
+            error.WriteLine($"ARES-GameDataExtract: error: folder of the older game not found: {Older.Directory}");
             return UsageError;
         }
 
@@ -148,7 +165,7 @@ internal sealed class ExtractCommand
     internal int Run(ArchiveKeys keys, TocKey tocKey, TextWriter output, TextWriter error, bool gameAssetTables = true, ScriptLayouts? layouts = null)
     {
         layouts ??= ScriptLayouts.Current;
-        if (IsInside(OutputDirectory, GameDirectory))
+        if (IsInside(OutputDirectory, GameDirectory) || (Older is not null && IsInside(OutputDirectory, Older.Directory)))
         {
             error.WriteLine($"ARES-GameDataExtract: error: the output folder {OutputDirectory} is inside the game folder");
             return UsageError;
@@ -157,6 +174,7 @@ internal sealed class ExtractCommand
         Stopwatch watch = Stopwatch.StartNew();
         try
         {
+            Older?.Check();
             using GameArchive archive = GameArchive.Open(GameDirectory, keys, tocKey);
             CollisionProfiles profiles;
             IReadOnlyList<string> gameplayTags;
@@ -196,6 +214,15 @@ internal sealed class ExtractCommand
             global.Describe(output);
             UnresolvedReferencesReport unresolved = new();
             unresolved.WriteSummary(output);
+            if (Older is not null)
+            {
+                Older.WriteWalks(global.ArcWalkers, writer, output);
+            }
+            else if (gameAssetTables)
+            {
+                OlderGame.Write([], writer);
+            }
+
             string manifest = writer.WriteManifest(GameBuild.GameDataBuildId, AresVersion.Current);
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                 $"Wrote {maps.Count} of {Maps.Count} maps, the global tables and {manifest} ({writer.TotalBytes / (1024.0 * 1024.0):F1} MB) in {watch.Elapsed.TotalSeconds:F1} s"));
@@ -206,6 +233,11 @@ internal sealed class ExtractCommand
         {
             string source = TocKeyFile is null ? $"the toc-key of {_keysSource ?? "the archive keys"}" : $"TOC key file {TocKeyFile}";
             error.WriteLine($"ARES-GameDataExtract: error: {source}: the key does not decrypt the game's .utoc files (wrong key, or a key for another game build)");
+            return UsageError;
+        }
+        catch (OlderGameException failure)
+        {
+            error.WriteLine($"ARES-GameDataExtract: error: older game: {failure.Message}");
             return UsageError;
         }
         catch (DirectoryNotFoundException failure)

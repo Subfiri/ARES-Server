@@ -46,6 +46,9 @@ public sealed record PelletHits(double Spread, IReadOnlyList<PelletTarget> Targe
     /// <summary>Input array of the pellets: the distance between the nearest and the farthest hit, the thing hit (counted from 1), and the surface normal.</summary>
     public const int HitsField = 33;
 
+    /// <summary>The part index that stands for the item a raider uses (<see cref="PoweredDescender.ItemBone"/>).</summary>
+    public const int ItemPart = 254;
+
     /// <summary>The part index that names none.</summary>
     private const ulong NoPart = 255;
 

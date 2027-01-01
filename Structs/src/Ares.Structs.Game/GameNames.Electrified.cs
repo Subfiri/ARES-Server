@@ -15,6 +15,18 @@ public static partial class GameNames
         /// <summary>The stun of a Showstopper.</summary>
         public const string ShowstopperStun = "/Game/Pioneer/Items/_GENERATED_/ExplosionThrowable/StunGrenade/GE_StunGrenade_Stun_Players.GE_StunGrenade_Stun_Players_C";
 
+        /// <summary>The stun of a Surge Coil's shock.</summary>
+        public const string SurgeCoilStun = "/Game/Pioneer/Items/Deployables/EmitterTrap_TeslaCoil_01/GE_Stun_Initial_EmitterTrap_TeslaCoil.GE_Stun_Initial_EmitterTrap_TeslaCoil_C";
+
+        /// <summary>The slow a Surge Coil's stun applies with itself.</summary>
+        public const string SurgeCoilSlow = "/Game/Pioneer/Items/Deployables/EmitterTrap_TeslaCoil_01/GE_ElectrifiedSlow_EmitterTrap_TeslaCoil.GE_ElectrifiedSlow_EmitterTrap_TeslaCoil_C";
+
+        /// <summary>The immunity a Surge Coil's stun leaves.</summary>
+        public const string SurgeCoilImmunity = "/Game/Pioneer/Items/Deployables/EmitterTrap_TeslaCoil_01/GE_ElectrifiedImmunity_EmitterTrap_TeslaCoil.GE_ElectrifiedImmunity_EmitterTrap_TeslaCoil_C";
+
+        /// <summary>The weak stun of an ARC, which a Surge Coil applies.</summary>
+        public const string WeakArcStun = "/Game/Pioneer/Enemies/Shared/Effects/StunHitGameplayEffects/GE_ArcStunHit_Low.GE_ArcStunHit_Low_C";
+
         /// <summary>The stun of a Queen's shockwave.</summary>
         public const string GiantStun = "/Game/Pioneer/Enemies/MintType/Shared/Capabilities/GE_MintType_Stun.GE_MintType_Stun_C";
 

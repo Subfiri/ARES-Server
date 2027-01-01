@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 using Ares.Common.Logging;
 using Ares.Host.Services.Voice;
@@ -94,6 +95,21 @@ public sealed class VoiceServerTests
         await client.SendJoinAsync("not-issued", "1");
         await client.Closed.WaitAsync(Waiting.Limit, TestContext.Current.CancellationToken);
         Assert.Contains("voice_join_rejected", output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_empty_datagram_is_ignored()
+    {
+        await using LiveOutput output = new();
+        using VoiceServer server = new(IPAddress.Loopback, 0, IPAddress.Loopback, "ws://test/", new JsonEventLog(output), TimeProvider.System);
+        using UdpClient client = new(new IPEndPoint(IPAddress.Loopback, 0));
+        IPEndPoint media = new(IPAddress.Loopback, server.MediaPort);
+
+        await client.SendAsync(Array.Empty<byte>(), media, TestContext.Current.CancellationToken);
+        await client.SendAsync(new byte[] { 0xFF }, media, TestContext.Current.CancellationToken);
+        await Waiting.Until(() => output.ToString().Contains("voice_stray_datagram", StringComparison.Ordinal));
+
+        Assert.DoesNotContain("voice_media_error", output.ToString(), StringComparison.Ordinal);
     }
 
     // What the server logs, readable while its threads still write.

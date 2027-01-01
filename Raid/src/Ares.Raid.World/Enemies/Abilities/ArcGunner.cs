@@ -22,8 +22,9 @@ internal sealed class ArcGunner(ArcFireControl control, ArcGround? ground, World
     // Nearest a blind shot is aimed ahead of the muzzle, in centimetres, so the guns never fold onto the muzzle.
     private const double MinBlindAimDistance = 1000;
 
-    // What the ARC knows of its target, in combat or not.
-    private readonly ArcPerception _perception = world.HeldIdle(arc) ? ArcPerception.None : world.Perception(arc);
+    // What the ARC knows of its target, in combat or not. Only mortars aim at the feet of a target.
+    private readonly ArcPerception _perception = world.HeldIdle(arc) ? ArcPerception.None
+        : world.Perception(arc).AimedAbove(control.Weapon.Mortar is null ? control.Profile.AimHeight : 0);
 
     private ArcPose GunPose => ground?.GunPose ?? world.Pose(arc);
 
@@ -49,7 +50,12 @@ internal sealed class ArcGunner(ArcFireControl control, ArcGround? ground, World
             || (ground?.HoldsFire(Muzzle(), ground.Aim ?? aimed with { Z = aimed.Z + control.Profile.AimHeight }, control.Weapon.Ability.MaxMuzzleDeviationDegrees) != true
                 && FacesTarget(aimed));
         bool armed = !dead && ArcGun.IntactPart(control.Weapon, situation.Health) is not null;
-        return new ArcFireSituation(armed, dead, _perception.Alertness, target, _perception.TargetVisible, feet, steady) { Points = points, Held = situation.Held };
+        return new ArcFireSituation(armed, dead, _perception.Alertness, target, _perception.TargetVisible, feet, steady)
+        {
+            Points = points,
+            Held = situation.Held,
+            Chosen = situation.Choice is { } choice ? choice.CapabilityId == control.Weapon.CapabilityId : null,
+        };
     }
 
     /// <inheritdoc/>

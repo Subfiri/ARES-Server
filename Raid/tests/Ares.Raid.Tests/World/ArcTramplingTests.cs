@@ -108,12 +108,12 @@ public sealed class ArcTramplingTests
     }
 
     // A giant walks for a while with a player at a place that goes by its legs. Gives the hits, and how often the foot came down.
-    private static (List<(double At, ArcBlastPlayerHit Hit)> Hits, int Landings) Walk(ArcTrample trample, Func<ArcStride, Double3> place, bool dead = false)
+    private static (List<(double At, ArcBlastPlayerHit Hit)> Hits, int Landings) Walk(ArcTrample trample, Func<IArcTreader, Double3> place, bool dead = false)
     {
         ArcProfile profile = ShippedContent.Value.ArcProfiles[Arcs.Queen];
         ArcWalkingProfile walk = (ArcWalkingProfile)profile.Movement!;
         ArcWalking walker = new(walk, GiantShape.Walker, new Vector3D(0, 0, walk.Height), 0, null, null, null, 1) { LowerLegs = QueenArc.Class.Feet!.LowerLegs };
-        ArcTrampling feet = new(trample, profile.Trample!, walker.Stride);
+        ArcTrampling feet = new(trample, profile.Trample!, (IArcTreader)walker.Stride);
         WorldArc arc = new(0, Arcs.Queen, 2, default, default);
         ArcPerception heard = new(ArcAiState.Alert, 7, null, false, new Vector3D(20000, 0, 0), 0, null, false);
         // The class of the proxy is made while the test runs: it derives from Surroundings and implements what the feet ask.
@@ -126,7 +126,7 @@ public sealed class ArcTramplingTests
         {
             around.Now = step * Step;
             walker.Advance(around.Now, heard, false);
-            around.Players = [new ArcSensedPlayer(Player, place(walker.Stride).ToVector3D(), default, CharacterStance.Stand, false, LocoMode.Still, null) { Status = PlayerStateStatus.Alive }];
+            around.Players = [new ArcSensedPlayer(Player, place((IArcTreader)walker.Stride).ToVector3D(), default, CharacterStance.Stand, false, LocoMode.Still, null) { Status = PlayerStateStatus.Alive }];
             feet.Update(around.Now, arc, new ArcSituation(dead, [], false, walker.Pose.Location), world);
             bool stands = walker.Stride.Stands(Leg);
             landings += stands && !stood ? 1 : 0;

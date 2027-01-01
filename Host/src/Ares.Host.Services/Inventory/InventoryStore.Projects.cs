@@ -60,10 +60,10 @@ public sealed partial class InventoryStore
 
             if (_rules.FinishProject(_state, project, NextETag(), now.ToUnixTimeMilliseconds()) is not { } finished)
             {
-                return "the stash has no room for what it gives";
+                return "the wallet has no room for what it gives";
             }
 
-            _ = SaveItems(finished);
+            _ = SaveItems(finished, overflow: true);
             return null;
         }
     }
@@ -90,7 +90,7 @@ public sealed partial class InventoryStore
                 return ServiceReply.Error(400, rejection);
             }
 
-            Changeset items = ReferenceEquals(changed, _state) ? Changeset.Empty : SaveItems(changed);
+            Changeset items = ReferenceEquals(changed, _state) ? Changeset.Empty : SaveItems(changed, overflow: true);
             return ServiceReply.Ok(new ProjectChangeResponse(items with
             {
                 Projects = Catalog.ProjectBook.Changes(_userId, before, _state.Projects),

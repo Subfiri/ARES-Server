@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using Ares.Common.Game.Inventory;
 using Ares.Host.Services.Accounts;
+using Ares.Host.Services.Content;
 using Ares.Host.Services.Inventory;
 using Ares.Host.Services.Matchmaking;
 using Ares.Structs.Backend.Progression;
@@ -12,11 +13,9 @@ namespace Ares.Host.Tests;
 
 public sealed class RaidReservationTests : IAsyncLifetime
 {
-    // An unlock item as the content of an earlier Host could have had it.
-    private const long UnknownUnlock = 1;
+    private static readonly string s_problem = $"\"problem\":\"Experience must be 0 to {LevelTracks.MaximumAmount}\"";
 
-    private static readonly string s_unreadableTester =
-        $"{{\"player_data\":\"unreadable\",\"player\":{TestDatabase.UserId},\"reason\":\"Unknown unlock items: {UnknownUnlock}\"}}";
+    private static readonly string s_unreadableTester = $"{{\"player_data\":\"unreadable\",\"player\":{TestDatabase.UserId},{s_problem}}}";
 
     private readonly HostHarness _host = new();
 
@@ -78,6 +77,23 @@ public sealed class RaidReservationTests : IAsyncLifetime
             item => item.GameAssetId == TestCatalog.Asset(ItemTechnicalNames.LootingMk1)).InstanceId);
     }
 
+    [Fact]
+    public async Task A_start_waits_until_the_raid_that_holds_the_loadout_answers_again()
+    {
+        (string bearer, InventoryStore store, string ticket, _) = await _host.ReserveLootingAugment();
+
+        // Loaded anew, the player has no ticket, but their loadout is still reserved.
+        _host.Players.Forget(TestDatabase.UserId);
+        await _host.Post("/v1/shared/social/party/v2/create", new { }, bearer);
+        _host.Raid.StatusUnavailable = true;
+        HttpResponseMessage refused = await _host.Post("/v1/shared/match/start", new { matchmakingScenario = "TheDam" }, bearer);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+        Assert.Equal(ticket, store.ReservedTicketId);
+
+        _host.Raid.StatusUnavailable = false;
+        Assert.Equal(ticket, await _host.StartMatch(bearer));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -124,7 +140,7 @@ public sealed class RaidReservationTests : IAsyncLifetime
                 store.Reserve(ticket);
             }
 
-            ChangeTester(Builders<BsonDocument>.Update.Push("inventory.unlocks", UnknownUnlock));
+            ChangeTester(Builders<BsonDocument>.Update.Set("inventory.experience", -1L));
         });
 
         Assert.Null(_host.Players.Find(friend.UserId)!.Inventory.ReservedTicketId);
@@ -138,7 +154,7 @@ public sealed class RaidReservationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
         Assert.Equal(2, _host.Log.Split(s_unreadableTester).Length - 1);
 
-        ChangeTester(Builders<BsonDocument>.Update.Pull("inventory.unlocks", UnknownUnlock));
+        ChangeTester(Builders<BsonDocument>.Update.Set("inventory.experience", 0L));
         HttpResponseMessage served = await _host.Client.GetAsync("/v1/pioneer/inventory", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, served.StatusCode);
@@ -150,16 +166,16 @@ public sealed class RaidReservationTests : IAsyncLifetime
     {
         (_, InventoryStore store, string ticket, _) = await _host.ReserveLootingAugment();
         MatchmakingService matchmaking = _host.Players.Find(TestDatabase.UserId)!.Matchmaking;
-        ChangeTester(Builders<BsonDocument>.Update.Push("inventory.unlocks", UnknownUnlock));
+        ChangeTester(Builders<BsonDocument>.Update.Set("inventory.experience", -1L));
         _host.Raid.Results = [new RaidResult(ticket, TestDatabase.UserId, Assert.Single(_host.Raid.LastRequest!.Loadouts!).Revision, RaidOutcomes.Lost, []) { Experience = 50 }];
 
         await matchmaking.ReconcileInventoryAsync(TestContext.Current.CancellationToken);
 
         Assert.Empty(_host.Raid.Settled);
-        Assert.Contains($"\"rejected_raid_result\",\"player\":{TestDatabase.UserId},\"outcome\":\"{RaidOutcomes.Lost}\",\"reason\":\"Unknown unlock items: {UnknownUnlock}\"",
+        Assert.Contains($"\"rejected_raid_result\",\"player\":{TestDatabase.UserId},\"outcome\":\"{RaidOutcomes.Lost}\",{s_problem}",
             _host.Log, StringComparison.Ordinal);
 
-        ChangeTester(Builders<BsonDocument>.Update.Pull("inventory.unlocks", UnknownUnlock));
+        ChangeTester(Builders<BsonDocument>.Update.Set("inventory.experience", 0L));
         await matchmaking.ReconcileInventoryAsync(TestContext.Current.CancellationToken);
 
         Assert.Single(_host.Raid.Settled);
