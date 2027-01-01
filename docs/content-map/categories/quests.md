@@ -29,7 +29,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-10-0-14"></a>Test Case | Present |  |
 | <a id="content-root-10-0-15"></a>The Clean Dream | Present |  |
 | <a id="content-root-10-0-16"></a>The League | Present |  |
-| <a id="content-root-10-0-17"></a>To The Skies | Present |  |
+| <a id="content-root-10-0-17"></a>To The Skies | Present | Raids can't count all of its goals yet; those count as done. |
 | <a id="content-root-10-0-18"></a>What Goes Around | Present | Raids can't count all of its goals yet; those count as done. |
 
 <a id="content-root-10-1"></a>
