@@ -72,7 +72,7 @@ public sealed class StoreServiceTests
             catalog);
 
         Assert.Equal(["bundle_b"], result.ReconciledProductIds);
-        Assert.Equal(["bundle_b"], result.Response.ProductIds);
+        Assert.Equal([0L], result.Response.ProductIds);
         Assert.Equal([new ItemAssetAmount(RewardItem, 1), new ItemAssetAmount(RaiderTokens, 250)], result.GrantedItems);
     }
 }

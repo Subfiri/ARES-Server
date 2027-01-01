@@ -655,7 +655,7 @@ public sealed class InventoryCatalog
 
     /// <summary>Whether <paramref name="assetId"/> is an unlock item, a recipe unlock, one of a Reward Pass, an emote a project gives, or a skin unlock, owned once and in no container.</summary>
     internal bool IsUnlock(long assetId) =>
-        UnlockItems.Contains(assetId) || RecipeUnlocks.Contains(assetId) || RewardPassUnlocks.Contains(assetId) || RewardedEmotes.Contains(assetId) || _emotes.Contains(assetId) || ItemSkins.Unlocks.Any(u => u.AssetId == assetId);
+        UnlockItems.Contains(assetId) || RecipeUnlocks.Contains(assetId) || RewardPassUnlocks.Contains(assetId) || _emotes.Contains(assetId) || ItemSkins.Unlocks.Any(u => u.AssetId == assetId);
 
     /// <summary>Whether <paramref name="assetId"/> is the skin of a weapon, which only comes on one.</summary>
     internal bool IsSkin(long assetId) => Items.Skins.Find(assetId)?.AssetId == assetId;

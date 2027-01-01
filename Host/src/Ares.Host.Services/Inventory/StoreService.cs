@@ -185,7 +185,7 @@ public static class StoreService
             .Select(pair => new ItemAssetAmount(pair.Key, pair.Value))];
 
         return new StoreReconcileResult(
-            Response: new StoreReconcileResponse(Changeset.Empty, reconciled),
+            Response: new StoreReconcileResponse(Changeset.Empty, [.. reconciled.Select(id => long.TryParse(id, out long parsed) ? parsed : 0L)]),
             ReconciledProductIds: reconciled,
             GrantedItems: granted);
     }

@@ -5,7 +5,6 @@ using Ares.Common.Game.Content;
 using Ares.Common.Game.Events;
 using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Quests;
-using Ares.Common.Game.RewardPasses;
 using Ares.Common.Logging;
 using Ares.Common.Testing;
 using Ares.Host.Services;
@@ -280,7 +279,7 @@ public sealed class EventTests : IDisposable
     {
         string directory = Path.Combine(_database.Directory, "content");
         _ = SyntheticHost.Content(directory);
-        RewardPassItem oil = new(SyntheticHost.Asset(ItemTechnicalNames.Oil));
+        RewardItem oil = new(SyntheticHost.Asset(ItemTechnicalNames.Oil));
         TestRewardPasses.Write(directory, SyntheticHost.PassCurrencies[2], TestRewardPasses.Pass(EventPass, SyntheticHost.PassCurrencies[0], oil, oil),
             TestRewardPasses.Pass(OtherPass, SyntheticHost.PassCurrencies[1], oil, oil));
         TestProjects.Write(directory,
