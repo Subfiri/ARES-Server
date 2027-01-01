@@ -47,7 +47,7 @@ public sealed partial class PlayerChannels
         RpcCodec calls = _raid.State.Replication.Calls(_raid.State.Objects(_mapped));
         foreach ((NetField field, ActorFieldPayload payload) in calls.ReadFields(EmoteProtocol.ComponentClass, content, RpcDirection.Server))
         {
-            if (field.Name is not (FunctionNames.ServerSetEmoteData or FunctionNames.ServerSetQuickreplyData))
+            if (field.Name is not (FunctionNames.ServerSetEmoteData or FunctionNames.ServerSetSelfieEmoteData or FunctionNames.ServerSetQuickreplyData))
             {
                 Count($"emote:{field.Name}");
                 continue;
@@ -59,6 +59,12 @@ public sealed partial class PlayerChannels
                 {
                     // The call's second value is not understood; it is read and left.
                     _emotes.Select((int)calls.ReadParameters(field, payload)[PropertyNames.Index]!);
+                    continue;
+                }
+
+                if (field.Name == FunctionNames.ServerSetSelfieEmoteData)
+                {
+                    _emotes.SelectSelfie((int)calls.ReadParameters(field, payload)[PropertyNames.Index]!);
                     continue;
                 }
 

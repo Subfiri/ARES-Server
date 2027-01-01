@@ -24,6 +24,7 @@ internal sealed class PlayerEmotes
     private enum EmoteCallKind
     {
         Select,
+        SelectSelfie,
         QuickReply,
         Activate,
         End,
@@ -45,6 +46,10 @@ internal sealed class PlayerEmotes
     /// <summary>The client picked the emote at an index of the character's list (<c>Server_SetEmoteData</c>).</summary>
     /// <param name="index">The index.</param>
     public void Select(int index) => Enqueue(new EmoteCall(EmoteCallKind.Select, index, EmoteQuickReplyState.None, PredictionKey.None));
+
+    /// <summary>The client picked the selfie emote at an index of the character's selfie list (<c>Server_SetSelfieEmoteData</c>).</summary>
+    /// <param name="index">The index.</param>
+    public void SelectSelfie(int index) => Enqueue(new EmoteCall(EmoteCallKind.SelectSelfie, index, EmoteQuickReplyState.None, PredictionKey.None));
 
     /// <summary>
     /// The client named who the next emote's voice line answers (<c>Server_SetQuickreplyData</c>): an invalid reply
@@ -108,6 +113,10 @@ internal sealed class PlayerEmotes
             {
                 case EmoteCallKind.Select:
                     _selected = emotes.At(call.Index);
+                    Rejected += _selected is null ? 1 : 0;
+                    break;
+                case EmoteCallKind.SelectSelfie:
+                    _selected = emotes.SelfieAt(call.Index);
                     Rejected += _selected is null ? 1 : 0;
                     break;
                 case EmoteCallKind.QuickReply:

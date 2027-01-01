@@ -234,6 +234,38 @@ public sealed class EmoteTests
     }
 
     [Fact]
+    public void Raid_emotes_include_selfie_emotes_for_lookup_and_animation_exports()
+    {
+        EmoteCatalog catalog = new SyntheticGameData().With(content =>
+        {
+            EmoteTable table = content.Emotes;
+            EmoteDefinition first = table.Emotes[0];
+            EmoteDefinition selfie = first with
+            {
+                AssetId = 8_000_009,
+                TechnicalName = "DA_Emote_Synthetic_Selfie",
+                ObjectPath = "/Game/Synthetic/DA_Emote_Synthetic_Selfie.DA_Emote_Synthetic_Selfie",
+                Animation = first.Animation with { AnimSequence = "/Game/Synthetic/AS_Selfie.AS_Selfie" },
+            };
+            return content with
+            {
+                Emotes = table with
+                {
+                    Emotes = [.. table.Emotes.Append(selfie).OrderBy(e => e.TechnicalName, StringComparer.Ordinal)],
+                    DefaultWheel = [table.Emotes[0].AssetId],
+                    DefaultSelfieEmotes = [selfie.AssetId],
+                },
+            };
+        }).Build().Emotes;
+
+        RaidEmotes raidEmotes = new(catalog);
+
+        Assert.Equal("DA_Emote_Synthetic_Selfie", raidEmotes.SelfieAt(0)?.TechnicalName);
+        Assert.Null(raidEmotes.SelfieAt(1));
+        Assert.Contains("/Game/Synthetic/AS_Selfie.AS_Selfie", raidEmotes.Animations);
+    }
+
+    [Fact]
     public void Prediction_keys_and_spec_handles_read_as_the_client_sends_them()
     {
         BitWriter writer = new();

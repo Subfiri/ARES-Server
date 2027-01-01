@@ -19,7 +19,8 @@ public sealed class RaidEmotes
         ArgumentNullException.ThrowIfNull(emotes);
         EmoteDefinition[] wheel = [.. emotes.DefaultWheel.OfType<EmoteDefinition>()];
         List = wheel.Length != 0 ? [.. wheel] : [.. emotes.DefaultEmotes.Where(emote => emote.EmoteType != EmoteProtocol.SprayType)];
-        Animations = [.. List.SelectMany(Sequences).Distinct(StringComparer.Ordinal)];
+        SelfieList = [.. emotes.DefaultSelfieEmotes];
+        Animations = [.. List.Concat(SelfieList).SelectMany(Sequences).Distinct(StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -31,13 +32,21 @@ public sealed class RaidEmotes
     /// <summary>The emotes a client picks by index, in list order.</summary>
     public ImmutableArray<EmoteDefinition> List { get; }
 
-    /// <summary>Object paths of the animation sequences of <see cref="List"/>, each once.</summary>
+    /// <summary>The selfie emotes a client picks by index via <c>Server_SetSelfieEmoteData</c>, in list order.</summary>
+    public ImmutableArray<EmoteDefinition> SelfieList { get; }
+
+    /// <summary>Object paths of the animation sequences of <see cref="List"/> and <see cref="SelfieList"/>, each once.</summary>
     public ImmutableArray<string> Animations { get; }
 
     /// <summary>The emote at an index of the list.</summary>
     /// <param name="index">The index a client sent.</param>
     /// <returns>The emote, or null when the index is outside the list.</returns>
     public EmoteDefinition? At(int index) => index >= 0 && index < List.Length ? List[index] : null;
+
+    /// <summary>The selfie emote at an index of <see cref="SelfieList"/>.</summary>
+    /// <param name="index">The index a client sent.</param>
+    /// <returns>The emote, or null when the index is outside the list.</returns>
+    public EmoteDefinition? SelfieAt(int index) => index >= 0 && index < SelfieList.Length ? SelfieList[index] : null;
 
     /// <summary>The animation sequences an emote names, in member order (enter, loop, single sequence).</summary>
     /// <param name="emote">The emote.</param>
