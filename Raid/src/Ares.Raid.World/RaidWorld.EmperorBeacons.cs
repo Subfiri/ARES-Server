@@ -81,15 +81,19 @@ public sealed partial class RaidWorld
     }
 
     // What a beacon called hits a place.
-    private void Impact(RaidBeacon beacon, Vector3D place, BeaconImpact impact)
+    private void Impact(RaidBeacon beacon, Vector3D place, BeaconImpact impact) =>
+        Impact(beacon.Owner, beacon.Beacon.TechnicalName, place, impact);
+
+    // Something falling from the sky hits a place, hurting and pushing whoever stands below.
+    private void Impact(long owner, string name, Vector3D place, BeaconImpact impact)
     {
         // A little off the ground, so that the ground does not shield from it.
         const double Clearance = 5;
         Vector3D origin = place with { Z = place.Z + Clearance };
-        Hurt(PlacedBy(beacon.Owner, place), beacon.Beacon.TechnicalName, origin, impact.Area, impact.Damage, hurtsOwner: true);
+        Hurt(PlacedBy(owner, place), name, origin, impact.Area, impact.Damage, hurtsOwner: true);
         if (impact.Push is { } push)
         {
-            Shove(beacon.Owner, origin, push, throughWalls: !impact.Area.Occluded);
+            Shove(owner, origin, push, throughWalls: !impact.Area.Occluded);
         }
     }
 

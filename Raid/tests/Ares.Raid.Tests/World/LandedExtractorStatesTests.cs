@@ -212,6 +212,41 @@ public sealed class LandedExtractorStatesTests
         Assert.Equal(LandedExtractorState.Breaching, extractors.Get(0).State);
     }
 
+    [Fact]
+    public void Touchdown_is_reported_once_and_landing_impact_hurts_below_and_at_edge_but_not_outside()
+    {
+        LandedExtractorStates extractors = Raid();
+        RunTo(extractors, Lands - 0.5);
+        Assert.False(extractors.TryTakeLanding(out _));
+
+        RunTo(extractors, Lands + 12);
+        Assert.True(extractors.TryTakeLanding(out LandedExtractor? landed));
+        Assert.False(landed.Descending);
+        Assert.False(extractors.TryTakeLanding(out _));
+
+        BeaconImpact impact = extractors.Design.Landing ?? ExtractorClasses.DefaultLandingImpact;
+        double radius = impact.Area.Radius;
+        Assert.True(radius > 0);
+        Assert.True(impact.Damage.Amount > 0);
+        Assert.NotNull(impact.Push);
+
+        // Raider below (0 cm), at edge (radius - 10 cm), and outside (radius + 200 cm).
+        Ares.Raid.World.Enemies.Abilities.ArcBlast blast = new(collision: null, PlayerStartCapsule.Group);
+        Vector3D origin = landed.Location with { Z = landed.Location.Z + 5 };
+        Ares.Raid.World.Enemies.ArcSensedPlayer[] targets =
+        [
+            new(1, origin, default, default, false, Ares.Structs.Game.Movement.LocoMode.Walking, null),
+            new(2, origin with { X = origin.X + radius - 10 }, default, default, false, Ares.Structs.Game.Movement.LocoMode.Walking, null),
+            new(3, origin with { X = origin.X + radius + 200 }, default, default, false, Ares.Structs.Game.Movement.LocoMode.Walking, null),
+        ];
+        Ares.Common.GameData.ArcExplosion explosion = new(0, "landed extractor", [], 0, false, "", 0, 0, "", 0, "", [impact.Damage], impact.Area, []);
+        Ares.Raid.World.Enemies.Abilities.ArcBlastHits hits = blast.Resolve(explosion, origin, targets, []);
+
+        Assert.Contains(hits.Players, hit => hit.Target == 1 && hit.Hit.Damage.Any(part => part.Amount > 0));
+        Assert.Contains(hits.Players, hit => hit.Target == 2 && hit.Hit.Damage.Any(part => part.Amount > 0));
+        Assert.DoesNotContain(hits.Players, hit => hit.Target == 3);
+    }
+
     private static LandedExtractorStates Raid() => LandedExtractorStates.Of(s_landings, [Layer], Shutdown, 1, Fill)!;
 
     private static IReadOnlyList<ContainerItem?> Fill(ExtractorHatch hatch, Vector3D place, Random random) => new ContainerItem?[hatch.SlotCount];

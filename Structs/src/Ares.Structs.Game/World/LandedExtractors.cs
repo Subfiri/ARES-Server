@@ -1,6 +1,10 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Loot;
+using Ares.Structs.Game.Physics;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Net.Replication;
 
@@ -76,6 +80,7 @@ public sealed record ExtractorSpot(string Cell, string Actor, Vector3D Location)
 /// </param>
 /// <param name="Hatches">Its rockets' hatches, in the order of the rockets.</param>
 /// <param name="EnemyTables">Names of the enemy group tables of the ARCs it calls; each breach brings one group, from a table not used before.</param>
+/// <param name="Landing">What its touchdown does to those below, or null to use <see cref="ExtractorClasses.DefaultLandingImpact"/>.</param>
 public sealed record ExtractorDesign(
     double LandingSeconds,
     bool StartsOpen,
@@ -84,7 +89,8 @@ public sealed record ExtractorDesign(
     int Openings,
     ImmutableArray<double> LaunchFractions,
     ImmutableArray<ExtractorHatch> Hatches,
-    ImmutableArray<string> EnemyTables)
+    ImmutableArray<string> EnemyTables,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BeaconImpact? Landing = null)
 {
     /// <summary>Seconds it works for when nobody disturbs it.</summary>
     public double WorkingSeconds => Openings * (OpenSeconds + ClosedSeconds);
@@ -147,6 +153,12 @@ public static class ExtractorClasses
 
     /// <summary>Name of a place's root component.</summary>
     public const string SpotRoot = "Root";
+
+    /// <summary>Default damage and knockback when an extractor touches down.</summary>
+    public static BeaconImpact DefaultLandingImpact { get; } = new(
+        new BlastArea("", 500, [], Occluded: false),
+        new ArcAttackDamage(ArcDamageType.Explosive, 120),
+        new JumpMinePush(ForceMagnitude.VeryHeavy, ForceMagnitude.Medium, Weakens: true));
 
     /// <summary><c>AAIExtractorSmartObjectActor.ExtractorData</c>: the asset that names the extractor and the actor that lands it.</summary>
     public const string SpawnedAsset = "ExtractorData";

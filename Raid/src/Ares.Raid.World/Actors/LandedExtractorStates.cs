@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Ares.Raid.World.Collision;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Inventory;
@@ -23,6 +24,7 @@ public sealed class LandedExtractorStates
     private readonly List<ExtractorOperation> _extractors = [];
     private readonly List<int> _groupsCalled = [];
     private readonly Queue<ExtractorCall> _calls = [];
+    private readonly Queue<LandedExtractor> _landed = [];
     private double? _nextAt;
 
     private LandedExtractorStates(ExtractorLandings landings, double shutdownSeconds, int seed, Func<ExtractorHatch, Vector3D, Random, IReadOnlyList<ContainerItem?>> fill)
@@ -97,7 +99,12 @@ public sealed class LandedExtractorStates
 
         foreach (ExtractorOperation extractor in _extractors)
         {
+            bool wasDescending = extractor.Shown.Descending;
             extractor.Advance(world);
+            if (wasDescending && !extractor.Shown.Descending)
+            {
+                _landed.Enqueue(extractor.Shown);
+            }
         }
     }
 
@@ -195,6 +202,11 @@ public sealed class LandedExtractorStates
     /// <param name="call">The call.</param>
     /// <returns>False when there is none.</returns>
     public bool TryTakeCall(out ExtractorCall call) => _calls.TryDequeue(out call);
+
+    /// <summary>Takes the oldest extractor that just finished landing.</summary>
+    /// <param name="extractor">The landed extractor.</param>
+    /// <returns>False when none just landed.</returns>
+    public bool TryTakeLanding([NotNullWhen(true)] out LandedExtractor? extractor) => _landed.TryDequeue(out extractor);
 
     private static string[] Shuffled(ImmutableArray<string> names, Random random)
     {
