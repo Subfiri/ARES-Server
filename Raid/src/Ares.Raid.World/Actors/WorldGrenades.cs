@@ -86,9 +86,18 @@ public sealed class RaidGrenade(
     /// <summary>Raid world time (seconds) it stuck to what it touched first; null while it flies and for one that does not stick.</summary>
     public double? StuckAt { get; internal set; }
 
+    /// <summary>The raider or ARC whose touch set it off; null for one that hit something else, or goes off by itself.</summary>
+    public ThrownHit? Met { get; internal set; }
+
     /// <summary>The raider or ARC it sticks to and goes along with; null for none.</summary>
     internal StuckTo? Holder { get; set; }
 }
+
+/// <summary>A raider or an ARC that a throwable touched.</summary>
+/// <param name="Point">Where, in world centimetres.</param>
+/// <param name="Target">The raider, by the component ARCs target; 0 for an ARC.</param>
+/// <param name="Arc">The index of the ARC; null for a raider.</param>
+public sealed record ThrownHit(Vector3D Point, ulong Target, int? Arc);
 
 /// <summary>The raider or ARC that a throwable sticks to.</summary>
 /// <param name="Point">Where the throwable met it, in world centimetres.</param>
@@ -101,13 +110,13 @@ public sealed record StuckTo(Vector3D Point, Func<Vector3D?> Follow);
 /// </summary>
 /// <param name="collision">The raid's collision world; null in collision-free synthetic tests.</param>
 /// <param name="onDetonate">Invoked once when a grenade detonates.</param>
-/// <param name="bodyHit">Optional callback returning the earliest contact point with a raider or ARC along an impact throwable's step.</param>
+/// <param name="bodyHit">Optional callback returning the first raider or ARC it touches along an impact throwable's step.</param>
 /// <param name="foeNear">Optional callback telling whether an ARC or a raider of another squad was within a radius along a <see cref="Showstopper"/>'s step.</param>
 /// <param name="stick">Optional callback returning the first ARC, or raider of another squad, that a sticky throwable meets along its step.</param>
 public sealed class WorldGrenades(
     CollisionWorld? collision,
     Action<RaidGrenade> onDetonate,
-    Func<Vector3D, Vector3D, double, RoundShooter, Vector3D?>? bodyHit = null,
+    Func<Vector3D, Vector3D, double, RoundShooter, ThrownHit?>? bodyHit = null,
     Func<Vector3D, Vector3D, double, RoundShooter, bool>? foeNear = null,
     Func<Vector3D, Vector3D, double, RoundShooter, StuckTo?>? stick = null)
 {
@@ -511,9 +520,10 @@ public sealed class WorldGrenades(
                         bodyHitAt = grenade.Holder?.Point;
                         impacted |= bodyHitAt is not null;
                     }
-                    else if (grenade.DetonateOnImpact && bodyHit?.Invoke(from, ball.Location, grenade.Radius, grenade.Owner) is { } hitAt)
+                    else if (grenade.DetonateOnImpact && bodyHit?.Invoke(from, ball.Location, grenade.Radius, grenade.Owner) is { } met)
                     {
-                        bodyHitAt = hitAt;
+                        grenade.Met = met;
+                        bodyHitAt = met.Point;
                         impacted = true;
                         break;
                     }

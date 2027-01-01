@@ -6,6 +6,19 @@ using Ares.Host.Services.Inventory;
 
 namespace Ares.Host.Services.Plugins;
 
+/// <summary>A player's rank in the Trials.</summary>
+/// <param name="Rank">The rank, 0 for the lowest.</param>
+/// <param name="KeptPoints">Points kept for the next rank, saved with the player. Only plugins use them.</param>
+public sealed record TrialRankState(int Rank, long KeptPoints);
+
+/// <summary>Why a player's rank in the Trials may change.</summary>
+/// <param name="UserId">The player.</param>
+/// <param name="Rank">The rank they have.</param>
+/// <param name="Highest">The highest rank of the season.</param>
+/// <param name="Points">The points they earned since Host last asked; 0 at the end of a week.</param>
+/// <param name="WeekIsOver">The week is over, which is when ARES moves ranks. False for points that came in.</param>
+public sealed record TrialRankChange(long UserId, int Rank, int Highest, long Points, bool WeekIsOver);
+
 /// <summary>
 /// A plugin's code in Host. A plugin overrides the hooks it needs; the others cost nothing. There is one object of the class for as long as
 /// Host runs, and several requests can call its hooks at the same time, some of them while Host holds a player's lock: a hook must be quick
@@ -54,4 +67,14 @@ public abstract class HostPlugin : AresPlugin
     /// </param>
     /// <returns>The inventory to save.</returns>
     public virtual PlayerInventory ChangeSettledInventory(PlayerInventory inventory, RaidResult result, JsonNode? fromRaid) => inventory;
+
+    /// <summary>
+    /// Changes what becomes of a player's rank in the Trials (hook level 2). Host asks when the player earned points and at the end of each week,
+    /// and also to show what the end of the week will do, so answer from what you get and keep nothing elsewhere. The end of a season
+    /// lowers the rank afterwards. Host holds the player's lock here.
+    /// </summary>
+    /// <param name="rank">The rank ARES gives: the same one for points, the one the player's table leads to at the end of a week.</param>
+    /// <param name="change">What happened.</param>
+    /// <returns>The rank to give. One beyond the lowest or highest is taken for that one.</returns>
+    public virtual TrialRankState ChangeTrialRank(TrialRankState rank, TrialRankChange change) => rank;
 }

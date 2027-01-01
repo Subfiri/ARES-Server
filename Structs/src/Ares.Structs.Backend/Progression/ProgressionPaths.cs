@@ -123,16 +123,19 @@ public static class ProgressionPaths
     /// <summary><c>GET</c>; reply <see cref="TimedOfferTransactionsResponse"/>.</summary>
     public const string TimedOfferTransactions = "/v1/pioneer/timed-offers/transactions";
 
-    /// <summary><c>GET</c>; reply format not decoded yet.</summary>
+    /// <summary><c>GET</c>; reply <see cref="TrialsResponse"/>.</summary>
     public const string MasteryObjectives = "/v1/pioneer/mastery/objectives";
 
-    /// <summary><c>GET</c>; reply format not decoded yet.</summary>
+    /// <summary><c>GET</c>; reply <see cref="LeagueResponse"/>.</summary>
     public const string League = "/v1/pioneer/league";
 
-    /// <summary><c>POST</c>; reply format not decoded yet.</summary>
+    /// <summary><c>GET</c>; reply <see cref="LeagueProfilesResponse"/>.</summary>
+    public const string LeagueProfiles = "/v1/pioneer/league/profiles";
+
+    /// <summary><c>POST</c> <see cref="RanksRequest"/>; reply <see cref="RanksResponse"/>.</summary>
     public const string Ranks = "/v1/pioneer/rank/list";
 
-    /// <summary><c>GET</c>; reply format not decoded yet.</summary>
+    /// <summary><c>GET</c>; reply <see cref="SeasonalRewardsResponse"/>.</summary>
     public const string SeasonalRewards = "/v1/pioneer/seasonal-rewards";
 
     /// <summary><c>GET</c>; reply format not decoded yet.</summary>

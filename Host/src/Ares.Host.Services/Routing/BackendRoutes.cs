@@ -241,6 +241,13 @@ public sealed partial class BackendRoutes
         Player(Get, ProgressionPaths.RoundStats, async (_, player, token) =>
             ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).RoundStats(time.GetUtcNow())));
         AddProjects(log, time);
+
+        // The Trials. A raid's result gives points, so it is settled first.
+        Trials(Get, ProgressionPaths.MasteryObjectives, (inventory, _) => inventory.Trials(time.GetUtcNow()));
+        Trials(Get, ProgressionPaths.League, (inventory, _) => inventory.League(time.GetUtcNow()));
+        Trials(Get, ProgressionPaths.LeagueProfiles, (inventory, _) => inventory.LeagueProfiles(time.GetUtcNow()));
+        Trials(Get, ProgressionPaths.SeasonalRewards, (inventory, _) => inventory.SeasonalRewards(time.GetUtcNow()));
+        Trials(Post, ProgressionPaths.Ranks, (inventory, request) => inventory.Ranks(request.Read<RanksRequest>(), time.GetUtcNow()));
         Player(Get, ProgressionPaths.Levels, (_, player) => new LevelsResponse(player.Inventory.Levels));
         Add(Post, ProgressionPaths.ReconcileStore, new StoreReconcileResponse(Changeset.Empty, []), TimeSpan.FromSeconds(2));
         Player(Post, ProgressionPaths.GameDataStore, (_, player) => player.Inventory.Catalog.StoreBook.Response ?? (object)EmptyResponse.Instance);
@@ -306,10 +313,6 @@ public sealed partial class BackendRoutes
         (Get, ProgressionPaths.ExpeditionsCatchUp),
         (Get, ProgressionPaths.Compensations),
         (Post, SocialPaths.InboxMessages),
-        (Get, ProgressionPaths.MasteryObjectives),
-        (Get, ProgressionPaths.League),
-        (Post, ProgressionPaths.Ranks),
-        (Get, ProgressionPaths.SeasonalRewards),
         (Get, ProgressionPaths.Bonuses),
         (Get, ProgressionPaths.CommunityEvent),
         (Post, PlatformPaths.Announcements),
@@ -427,6 +430,10 @@ public sealed partial class BackendRoutes
             ? handler(request, account)
             : ServiceReply.Error(401, "launcher_sign_in_required")));
     }
+
+    // An answer about the player's Trials, or an empty object when there is none.
+    private void Trials(string method, string path, Func<InventoryStore, BackendRequest, object?> reply) => Player(method, path, async (request, player, token) =>
+        ServiceReply.Ok(reply(await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false), request) ?? EmptyResponse.Instance));
 
     private void Add(string method, string path, object reply, TimeSpan delay = default)
     {

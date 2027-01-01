@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
@@ -48,7 +49,7 @@ public sealed class RaidPlayer
     private readonly Func<RaidWeapons, RaidWeapons> _newWeapons;
 
     internal RaidPlayer(RaidGameData gameData, long id, PlayerLoadout loadout, IReadOnlyList<CompactPlayerProfile> profiles, SpawnPlacement spawn,
-        PlayerHealingLog healingLog, Func<double> worldTime, Func<double> clock)
+        PlayerHealingLog healingLog, Func<double> worldTime, Func<double> clock, long? mapCondition = null)
     {
         _clock = clock;
         Id = id;
@@ -112,7 +113,8 @@ public sealed class RaidPlayer
             Launched = last.Launched,
         };
         Experience = new PlayerExperience(gameData.Experience) { Earns = gameData.Map.Onboarding is null };
-        Quests = PlayerQuests.Of(gameData.Quests, loadout.Quests, item => Owned(item).Total, gameData.QuestMap);
+        Quests = PlayerQuests.Of(gameData.Quests, loadout.Quests, item => Owned(item).Total, gameData.QuestMap, mapCondition);
+        Trials = [.. Quests.Trees.Where(tree => gameData.Trials.Find(tree.Quest) is not null).SelectMany(tree => tree.Goals)];
         Codex = new PlayerCodex(gameData.Codex, loadout.LockedCodexTexts);
         _map = gameData.QuestMap;
         _worth = gameData.Data.Items.ScrapValues;
@@ -265,6 +267,9 @@ public sealed class RaidPlayer
 
     /// <summary>The quests the player is on, which the raid counts until the player's raid ends (<see cref="End"/>).</summary>
     public PlayerQuests Quests { get; }
+
+    /// <summary>The player's Trials, which the raid counts with their quests; in an order that stays.</summary>
+    public ImmutableArray<GoalProgress> Trials { get; }
 
     /// <summary>What the player can still unlock in the Codex, until their raid ends.</summary>
     public PlayerCodex Codex { get; }

@@ -17,12 +17,13 @@ public sealed class QuestTree
     /// <param name="root">Its goals.</param>
     /// <param name="amounts">What the player has of them, by the goals' ids; one that is missing starts at 0.</param>
     /// <param name="map">Asset id of the raid's map, see <see cref="RaidGoal.Of"/>.</param>
-    public QuestTree(int quest, QuestGoal root, IReadOnlyDictionary<int, int> amounts, long? map = null)
+    /// <param name="condition">Asset id of the raid's map condition, see <see cref="RaidGoal.Of"/>.</param>
+    public QuestTree(int quest, QuestGoal root, IReadOnlyDictionary<int, int> amounts, long? map = null, long? condition = null)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(amounts);
         Quest = quest;
-        _root = new Branch(root, amounts, map);
+        _root = new Branch(root, amounts, map, condition);
         Goals = [.. _root.Goals];
         foreach (GoalProgress goal in Unfinished(_root, extracted: true).Where(goal => goal.Goal.Kind != RaidGoalKind.Own))
         {
@@ -116,11 +117,11 @@ public sealed class QuestTree
     // A part of the tree: a goal, or a group with its parts.
     private sealed class Branch
     {
-        public Branch(QuestGoal node, IReadOnlyDictionary<int, int> amounts, long? map)
+        public Branch(QuestGoal node, IReadOnlyDictionary<int, int> amounts, long? map, long? condition)
         {
             Node = node;
-            Goal = node.Kind == QuestGoalKind.Atomic ? new GoalProgress(RaidGoal.Of(node, map), amounts.GetValueOrDefault(node.Id)) : null;
-            Children = [.. node.Children.Select(child => new Branch(child, amounts, map))];
+            Goal = node.Kind == QuestGoalKind.Atomic ? new GoalProgress(RaidGoal.Of(node, map, condition), amounts.GetValueOrDefault(node.Id)) : null;
+            Children = [.. node.Children.Select(child => new Branch(child, amounts, map, condition))];
         }
 
         public QuestGoal Node { get; }

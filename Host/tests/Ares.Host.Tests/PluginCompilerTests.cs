@@ -157,7 +157,8 @@ public sealed class PluginCompilerTests : IDisposable
 
         string manifest = Path.Combine(plugins, id, PluginManifest.FileName);
         File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("Permadeath.Host.dll", "Host", StringComparison.Ordinal)
-            .Replace("Permadeath.Raid.dll", "Raid", StringComparison.Ordinal).Replace("SofterFalls.dll", "SofterFallsPlugin.cs", StringComparison.Ordinal));
+            .Replace("Permadeath.Raid.dll", "Raid", StringComparison.Ordinal).Replace("SofterFalls.dll", "SofterFallsPlugin.cs", StringComparison.Ordinal)
+            .Replace("RanksByPoints.dll", "RanksByPointsPlugin.cs", StringComparison.Ordinal));
     }
 
     private void Install(string id, string members, params (string Name, string Text)[] files)

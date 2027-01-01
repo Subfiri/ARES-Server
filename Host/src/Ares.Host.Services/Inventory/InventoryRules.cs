@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Ares.Common.Game.Players;
+using Ares.Host.Services.Plugins;
 using Ares.Structs.Backend.Progression;
 
 namespace Ares.Host.Services.Inventory;
@@ -13,9 +14,9 @@ internal sealed record AppliedOperations(PlayerInventory Inventory, bool Changed
 /// <summary>
 /// Validates menu inventory operation batches and applies their quantity operations (amount moves, purchases, sales,
 /// recycling, upgrades and repairs) to an owned-item state, with the definitions, offers and stash upgrade prices of
-/// <paramref name="catalog"/>. Parent moves are left to <see cref="ParentMoveLayout"/>.
+/// <paramref name="catalog"/>. Parent moves are left to <see cref="ParentMoveLayout"/>. <paramref name="plugins"/> change the ranks of the Trials.
 /// </summary>
-internal sealed partial class InventoryRules(InventoryCatalog catalog)
+internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugins? plugins = null)
 {
     /// <summary>
     /// The most operations one batch may hold. The customization screen sends every equip made while browsing in one

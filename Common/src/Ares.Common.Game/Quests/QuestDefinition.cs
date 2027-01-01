@@ -85,6 +85,9 @@ public sealed record QuestGoal(
     /// <summary>Raids can't count the goal yet, so it counts as done once its turn comes (<see cref="Passed"/>).</summary>
     public bool NotCounted { get; init; }
 
+    /// <summary>Asset id of the map condition a raid has to be under to count it; null for every raid. Only Trials have one.</summary>
+    public long? MapCondition { get; init; }
+
     /// <summary>Whether the goal, or the group, is done. Optional nodes do not count for groups that need all their nodes.</summary>
     /// <param name="amountOf">How much of a goal is done, by its id.</param>
     public bool IsDone(Func<int, int> amountOf)

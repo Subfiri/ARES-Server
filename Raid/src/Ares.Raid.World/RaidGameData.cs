@@ -4,6 +4,7 @@ using Ares.Common.Game.Enemies;
 using Ares.Common.Game.Loot;
 using Ares.Common.Game.Players;
 using Ares.Common.Game.Quests;
+using Ares.Common.Game.Trials;
 using Ares.Common.Game.Raids;
 using Ares.Common.GameData;
 using Ares.Common.Maps;
@@ -53,7 +54,8 @@ public sealed class RaidGameData
         LootRules = content.LootRules(data, Items.Definitions);
         ArcLoot = content.ArcLoot(data, Items.Definitions);
         BreachItems = content.BreachItems;
-        Quests = content.Quests.Concat(content.Feats.All).Concat(content.Projects.Quests).ToDictionary(quest => quest.Id);
+        Quests = content.Quests.Concat(content.Feats.All).Concat(content.Projects.Quests).Concat(content.Trials.Goals).ToDictionary(quest => quest.Id);
+        Trials = content.Trials;
         Codex = content.Codex;
         QuestMap = data.RaidMaps.FirstOrDefault(known => known.World == map.WorldName)?.LocationAssetId;
         QuestTargets = questTargets ?? data.QuestTargets;
@@ -133,6 +135,9 @@ public sealed class RaidGameData
 
     /// <summary>The quests raiders may be on, by id.</summary>
     public IReadOnlyDictionary<int, QuestDefinition> Quests { get; }
+
+    /// <summary>The Trials.</summary>
+    public TrialContent Trials { get; }
 
     /// <summary>The Codex, whose texts raids unlock.</summary>
     public Common.Game.Codex.CodexDefinition Codex { get; }

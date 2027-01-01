@@ -11,7 +11,20 @@ public sealed record GameDataResponse(
     [property: JsonPropertyName("skill-trees")] SkillTreeTable SkillTrees,
     [property: JsonPropertyName("codex")] CodexTable Codex,
     [property: JsonPropertyName("battlepass-description")] BattlePassTable BattlePasses,
-    [property: JsonPropertyName("projects")] ProjectTable Projects);
+    [property: JsonPropertyName("projects")] ProjectTable Projects)
+{
+    /// <summary>The Trials; null for none.</summary>
+    [JsonPropertyName("mastery-objectives"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TrialTable? Trials { get; init; }
+
+    /// <summary>The ranks of the Trials; null for none.</summary>
+    [JsonPropertyName("ranks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RankTable? Ranks { get; init; }
+
+    /// <summary>The seasons of the Trials; null for none.</summary>
+    [JsonPropertyName("seasons"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SeasonTable? Seasons { get; init; }
+}
 
 public sealed record OfferDescriptionTable(
     [property: JsonPropertyName("offerDescriptions")] IReadOnlyList<OfferDescription> OfferDescriptions);

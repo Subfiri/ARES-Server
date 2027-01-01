@@ -213,13 +213,16 @@ public sealed record QuestObjectiveParameter(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("value")] string Value);
 
-/// <summary>The actions goals of the traders' quests, of feats and of projects ask for.</summary>
+/// <summary>The actions goals of the traders' quests, of feats, of projects and of Trials ask for.</summary>
 public static class QuestActionTypes
 {
     public const string Damage = "Damage";
 
-    /// <summary>Hitting enemies so many times, whatever the damage. Raids can't count it yet.</summary>
+    /// <summary>Hitting enemies so many times, whatever the damage.</summary>
     public const string DamageInstance = "DamageInstance";
+
+    /// <summary>Damaging enemies while standing on an ARC.</summary>
+    public const string DamageWhileStandingOnArc = "DamageWhileStandingOnArc";
 
     /// <summary>Handing over items, which completing the quest takes. The backend counts what the player owns.</summary>
     public const string Deliver = "Deliver";
@@ -235,6 +238,9 @@ public static class QuestActionTypes
 
     public const string KillEnemy = "KillEnemy";
 
+    /// <summary>The most damage done with a single one of a thrown item.</summary>
+    public const string MaxDamage = "MaxDamage";
+
     /// <summary>Destroying several enemies with one thrown item.</summary>
     public const string MultiKill = "MultiKill";
 
@@ -244,6 +250,9 @@ public static class QuestActionTypes
     public const string Photo = "Photo";
 
     public const string Ping = "Ping";
+
+    /// <summary>Taking damage from an ARC or the surroundings.</summary>
+    public const string ReceiveDamage = "ReceiveDamage";
 
     public const string VisitPoi = "VisitPOI";
 }
@@ -261,9 +270,25 @@ public sealed record QuestRewardPackage(
     public IReadOnlyList<OfferRewardedItem>? DisplayItems { get; init; }
 }
 
-/// <summary>The random part of a reward; no trader's quest has one.</summary>
+/// <summary>The random part of a reward: the stars of Trials have one, and no trader's quest.</summary>
 public sealed record QuestRandomRewards(
     [property: JsonPropertyName("maxAmount")] int MaxAmount,
-    [property: JsonPropertyName("pools")] IReadOnlyList<UnknownRewardPool>? Pools);
+    [property: JsonPropertyName("pools")] IReadOnlyList<RewardPool>? Pools);
 
-public sealed record UnknownRewardPool;
+/// <summary>Items of which a reward gives some at random.</summary>
+/// <param name="Amount">How many of them it draws.</param>
+/// <param name="Items">What it draws from.</param>
+public sealed record RewardPool(
+    [property: JsonPropertyName("amount")] int Amount,
+    [property: JsonPropertyName("items")] IReadOnlyList<RewardPoolItem> Items);
+
+/// <summary>An item a reward may give.</summary>
+/// <param name="GameAssetId">The item.</param>
+/// <param name="Amount">How many of it.</param>
+/// <param name="Durability">Its durability.</param>
+/// <param name="Weight">How often it is drawn, against the weights of the others.</param>
+public sealed record RewardPoolItem(
+    [property: JsonPropertyName("gameAssetId")] long GameAssetId,
+    [property: JsonPropertyName("amount")] long Amount,
+    [property: JsonPropertyName("durability")] double Durability,
+    [property: JsonPropertyName("weight")] double Weight);

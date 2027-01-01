@@ -165,6 +165,17 @@ internal sealed class ContentLists
             $.views[].sections                      sectionId
             $.views[].sections[].entries            entryId
             """),
+        [AresContent.TrialsFile] = new("""
+            $.rewards.*             whole
+            $.seasons               id
+            $.seasons[].windows     id
+            $.ranks                 id
+            $.ranks[].shares        whole
+            $.ranks[].rewards       whole
+            $.trials                id
+            $.trials[].mapIds       whole
+            $.trials[].stars        whole
+            """, ("$.unlockItem", Definition)),
         [AresContent.ProjectsFile] = new("""
             $.projects                                                      id
             $.projects[].requirements.itemRequirements                      whole

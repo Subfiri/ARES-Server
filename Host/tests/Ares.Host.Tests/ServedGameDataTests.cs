@@ -27,10 +27,15 @@ public sealed class ServedGameDataTests
                 .. ShippedContent.Value.FieldCrafting.Recipes, .. ShippedContent.Value.FieldCrafting.Salvages, .. ShippedContent.Value.OutpostOffers, ShippedContent.Value.Outpost.MoveIn, .. catalog.EnvoyOffers(DateTimeOffset.UnixEpoch)],
             ShippedContent.Value.ItemDefinitions(TestCatalog.Data).All.Select(definition =>
                 upgrades.TryGetValue(definition.GameAssetId, out ItemUpgradeDescription? upgrade) ? definition with { Upgrade = upgrade } : definition)
-            .Concat(CosmeticDescriptions.Of(TestCatalog.Data.Cosmetics)).Concat(EmoteDescriptions.Of(TestCatalog.Data.Emotes)).Concat(ShippedContent.Value.UnlockItems).Concat(ShippedContent.Value.RecipeUnlocks).Concat(ShippedContent.Value.RewardPasses.Items)
+            .Concat(CosmeticDescriptions.Of(TestCatalog.Data.Cosmetics)).Concat(EmoteDescriptions.Of(TestCatalog.Data.Emotes)).Concat(ShippedContent.Value.UnlockItems).Concat(ShippedContent.Value.RecipeUnlocks).Concat(ShippedContent.Value.RewardPasses.Items).Append(ShippedContent.Value.Trials.UnlockItem)
             .Concat(ShippedContent.Value.Workshop.Definitions).Concat(ShippedContent.Value.Scrappy.Definitions).Concat(ShippedContent.Value.Outpost.Definitions).Concat(catalog.Skills.Descriptions),
-            new LevelTracks(ShippedContent.Value.Experience.Levels, TestCatalog.Data.Experience.ItemAssetId, catalog.Skills.LevelReward, ShippedContent.Value.Outpost), catalog.Skills.Tree.Table, ShippedContent.Value.Codex.Table, catalog.RewardPassBook.Table,
-            new ProjectTable([.. ShippedContent.Value.Projects.All.Select(project => project.Description)]));
+            new LevelTracks(ShippedContent.Value.Experience.Levels, TestCatalog.Data.Experience.ItemAssetId, catalog.Skills.LevelReward, ShippedContent.Value.Outpost, ShippedContent.Value.Trials), catalog.Skills.Tree.Table, ShippedContent.Value.Codex.Table, catalog.RewardPassBook.Table,
+            new ProjectTable([.. ShippedContent.Value.Projects.All.Select(project => project.Description)])) with
+        {
+            Trials = catalog.TrialBook.Table,
+            Ranks = catalog.TrialBook.Ranks,
+            Seasons = catalog.TrialBook.Seasons(0),
+        };
         ItemDefinition zipline = TestCatalog.Data.Names.Zipline;
         GameDataResponse served = catalog.GameData(DateTimeOffset.UnixEpoch);
 

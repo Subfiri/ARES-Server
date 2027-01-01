@@ -18,11 +18,12 @@ public sealed class PlayerQuests
     /// <param name="amounts">What the player has of the goals, by their ids; one that is missing starts at 0.</param>
     /// <param name="map">Asset id of the raid's map, see <see cref="RaidGoal.Of"/>.</param>
     /// <param name="hidden">The ids of the quests the player does not see (<see cref="QuestDefinition.IsHidden"/>); null for none.</param>
-    public PlayerQuests(IEnumerable<(int Quest, QuestGoal Goals)> quests, IReadOnlyDictionary<int, int> amounts, long? map = null, IReadOnlySet<int>? hidden = null)
+    /// <param name="condition">Asset id of the raid's map condition, see <see cref="RaidGoal.Of"/>.</param>
+    public PlayerQuests(IEnumerable<(int Quest, QuestGoal Goals)> quests, IReadOnlyDictionary<int, int> amounts, long? map = null, IReadOnlySet<int>? hidden = null, long? condition = null)
     {
         ArgumentNullException.ThrowIfNull(quests);
         _brought = amounts ?? throw new ArgumentNullException(nameof(amounts));
-        Trees = [.. quests.Select(quest => new QuestTree(quest.Quest, quest.Goals, amounts, map))];
+        Trees = [.. quests.Select(quest => new QuestTree(quest.Quest, quest.Goals, amounts, map, condition))];
         Goals = [.. Trees.SelectMany(tree => tree.Goals)];
         Shown = [.. Trees.Where(tree => hidden?.Contains(tree.Quest) != true).SelectMany(tree => tree.Goals)];
         Items = [.. Goals.Where(goal => goal.Goal.Kind == RaidGoalKind.Own).Select(goal => goal.Goal.Item).Distinct()];
@@ -33,8 +34,9 @@ public sealed class PlayerQuests
     /// <param name="accepted">The quests the player accepted, with what they have of the goals.</param>
     /// <param name="owned">How many of an item the player owns, by its id.</param>
     /// <param name="map">Asset id of the raid's map, see <see cref="RaidGoal.Of"/>.</param>
+    /// <param name="condition">Asset id of the raid's map condition, see <see cref="RaidGoal.Of"/>.</param>
     /// <returns>The quests.</returns>
-    public static PlayerQuests Of(IReadOnlyDictionary<int, QuestDefinition> known, IReadOnlyList<AcceptedQuest> accepted, Func<long, long> owned, long? map)
+    public static PlayerQuests Of(IReadOnlyDictionary<int, QuestDefinition> known, IReadOnlyList<AcceptedQuest> accepted, Func<long, long> owned, long? map, long? condition = null)
     {
         ArgumentNullException.ThrowIfNull(known);
         ArgumentNullException.ThrowIfNull(accepted);
@@ -46,7 +48,7 @@ public sealed class PlayerQuests
             amounts[goal.Id] = (int)Math.Min(owned(goal.Action!.Number(QuestParameters.Item)), goal.Action.Amount);
         }
 
-        return new PlayerQuests(quests.Select(quest => (quest.Id, quest.Root)), amounts, map, quests.Where(quest => quest.IsHidden).Select(quest => quest.Id).ToHashSet());
+        return new PlayerQuests(quests.Select(quest => (quest.Id, quest.Root)), amounts, map, quests.Where(quest => quest.IsHidden).Select(quest => quest.Id).ToHashSet(), condition);
     }
 
     /// <summary>The quests.</summary>

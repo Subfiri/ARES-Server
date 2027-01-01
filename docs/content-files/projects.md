@@ -81,6 +81,4 @@ the quests of the projects.
 
 ## Not like the official game
 
-- Raids can't count hits with a snowball yet, so "Party Like Ferrovia" of The Guests Have Arrived is `notCounted` and done at once.
-- "Clear The Way" of Flickering Flames can only be done by healing raiders: raids don't know which ARCs wield fire.
 - The two projects of Flickering Flames ended with the event.

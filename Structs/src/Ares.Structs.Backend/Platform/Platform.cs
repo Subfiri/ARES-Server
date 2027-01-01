@@ -74,6 +74,9 @@ public static class LocalizationNamespaces
     /// <summary>The projects.</summary>
     public const string Projects = "RaiderProjects";
 
+    /// <summary>The Trials and their ranks.</summary>
+    public const string Trials = "Mastery";
+
     /// <summary>The store.</summary>
     public const string Store = "Store";
 }

@@ -44,6 +44,9 @@ public static class PlayerClasses
     /// <summary>Name of the player controller's spectator manager component (class <c>PioneerSpectatorManagerComponent</c>).</summary>
     public const string SpectatorManagerComponent = "SpectatorManagerComponent";
 
+    /// <summary>Name of the player controller's component for the Trials (class <c>PioneerPlayerMasteryComponent</c>).</summary>
+    public const string TrialComponent = "PlayerMasteryComponent";
+
     /// <summary>Name of the player controller's quest component (class <c>PioneerPlayerQuestComponent</c>).</summary>
     public const string QuestComponent = "PlayerQuestComponent";
 

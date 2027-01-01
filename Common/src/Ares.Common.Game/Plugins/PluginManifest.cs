@@ -49,7 +49,7 @@ public sealed partial record PluginManifest(
     public const string SourceExtension = ".cs";
 
     /// <summary>The level of this ARES's hooks. It goes up when hooks are added; released hooks do not change.</summary>
-    public const int HookLevel = 1;
+    public const int HookLevel = 2;
 
     private static readonly JsonSerializerOptions s_options = new()
     {

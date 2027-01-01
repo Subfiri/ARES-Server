@@ -101,6 +101,13 @@ internal sealed class InventoryProjection
                 OwnedItem.FullDurability, "", "ares-raids-extracted-" + extracted.ToString(CultureInfo.InvariantCulture), 0));
         }
 
+        // The reward of the player level that opens the Trials, without which the client keeps them shut.
+        if (catalog.OpensTrials(inventory))
+        {
+            long trials = catalog.Trials.UnlockItem.GameAssetId;
+            items.Add(new InventoryItem(UnlockInstanceId(userId, trials), trials, 1, [], OwnedItem.FullDurability, OwnedItem.FullDurability, "", UnlockETag, 0));
+        }
+
         items.AddRange(catalog.Skills.Items(userId, catalog.SkillPointsEarned(inventory.Experience), inventory.Skills));
         Cosmetics = new CosmeticBranches(catalog.CosmeticRules, inventory.Cosmetics, Structure);
         items.AddRange(Cosmetics.Items);

@@ -37,6 +37,51 @@ public sealed class ShippedQuestTests
         991756828, // A Better Use: call a Supply Drop
     ];
 
+    // The Trials that ask for something no raid has yet: gadgets that are not thrown or placed, ARCs without a turbine, and objects to search.
+    private static readonly int[] s_missingTrials =
+    [
+        119910510, // Loot ARC enemies
+        141256458, // Damage ARC Turbines
+        146257697, // Damage ARC using a Blaze Grenade
+        162092216, // Search Raider Caches
+        245961485, // Damage flying ARC using Fireworks
+        280984905, // Loot ARC enemies
+        316800189, // Damage ARC using Wolfpack
+        319235079, // Search Raider Caches
+        334497027, // Disarm mines during Locked Gate
+        350916637, // Loot ARC enemies
+        378899813, // Damage ARC using a Blaze Grenade
+        417947867, // Search Raider Caches
+        427273022, // Damage ARC enemies using the Deadline
+        466323163, // Damage ARC using a single Trailblazer
+        489945682, // Deal damage using a Bully Fragmenter
+        496462694, // Damage Vaporizers
+        503439121, // Search Supply Drops
+        504630503, // Search Supply Drops
+        524287842, // Search Supply Drops
+        550430102, // Damage Vaporizers
+        572760761, // Destroy multiple ARC enemies with a Wolfpack
+        603373793, // Deal as much damage as possible using a Blaze Grenade
+        637091121, // Damage ARC enemies using Pop Triggers
+        648405770, // Search Supply Drops
+        648445136, // Damage ARC using a single Deadline
+        667934268, // Damage ARC enemies using Fireball Burners
+        669586301, // Search Supply Drops
+        684422020, // Deal Damage using Skulker Targeter
+        694603068, // Search Supply Drops
+        737927377, // Search frozen Raider Caches
+        752501754, // Damage ARC Turbines
+        766623908, // Destroy Vaporizers
+        782488689, // Search destroyed ARC
+        850262204, // Deal damage using single Bully Fragmenter
+        865965529, // Search Raider Caches
+        886543531, // Damage Flying ARC using Snap Blast
+        891222774, // Search Supply Drops
+        904929439, // Search frozen Raider Caches
+        920653186, // Damage ARC Turbines
+        996505250, // Damage ARC enemies using a Deadline
+    ];
+
     private static IReadOnlyList<QuestDefinition> Quests => ShippedContent.Value.Quests;
 
     private static IEnumerable<QuestGoal> Goals => Quests.SelectMany(quest => quest.Goals.Values).Where(goal => goal.Kind == QuestGoalKind.Atomic);
@@ -84,14 +129,38 @@ public sealed class ShippedQuestTests
         Assert.SkipWhen(data.QuestTargets.ById.Count == 0 || data.LeftOutMaps.Length > 0, "The game data has no quest targets, or not every map.");
         Reach[] maps = [.. data.Maps.Select(map => new Reach(data, map))];
         IReadOnlyList<QuestDefinition> quests = ShippedContent.Value.Projects.Quests;
-        int[] missing =
-        [
-            493656975, // Party Like Ferrovia: hit others with snowballs
-            770458584, // Clear The Way: damage ARCs that wield fire, or heal raiders
-        ];
+        Assert.Equal([], quests.SelectMany(quest => quest.Goals.Values).Where(goal => goal.Action is not null && !maps.Any(map => map.Reaches(goal))).Select(goal => goal.Id).Order());
+        Assert.All(quests, quest => Assert.True(quest.Root.IsDone(goal => quest.Goals[goal].Action?.Amount ?? 0), quest.Description.Title));
+    }
 
-        Assert.Equal(missing, quests.SelectMany(quest => quest.Goals.Values).Where(goal => goal.Action is not null && !maps.Any(map => map.Reaches(goal))).Select(goal => goal.Id).Order());
-        Assert.All(quests, quest => Assert.True(quest.Root.IsDone(goal => quest.Goals[goal] is { NotCounted: false } && missing.Contains(goal) ? 0 : quest.Goals[goal].Action?.Amount ?? 0), quest.Description.Title));
+    /// <summary>When this fails for a Trial raids count now, take it off the list.</summary>
+    [RealDataFact]
+    public void Every_Trial_can_be_done_on_a_map_but_those_known_to_be_missing()
+    {
+        GameDataSet data = RealGameData.Require();
+        Assert.SkipWhen(data.QuestTargets.ById.Count == 0 || data.LeftOutMaps.Length > 0, "The game data has no quest targets, or not every map.");
+        Reach[] maps = [.. data.Maps.Select(map => new Reach(data, map))];
+
+        Assert.Equal(s_missingTrials, ShippedContent.Value.Trials.Goals.Where(goal => !maps.Any(map => map.Reaches(goal.Root))).Select(goal => goal.Id).Order());
+    }
+
+    [Fact]
+    public void Party_Like_Ferrovia_is_done_with_the_tenth_snowball()
+    {
+        const long Snowball = 1958396827;
+        QuestDefinition party = ShippedContent.Value.Projects.Quests.Single(quest => quest.Goals.ContainsKey(493656975));
+        PlayerQuests player = PlayerQuests.Of(new Dictionary<int, QuestDefinition> { [party.Id] = party }, [new AcceptedQuest(party.Id, [])], static _ => 0, map: null);
+        RaidQuests raid = new(new QuestPlaces([]));
+        raid.Join(new QuestMember(Player, [Player], player));
+        for (ulong hit = 1; hit <= 9; hit++)
+        {
+            raid.Hit(Player, new QuestArc(hit, static number => number == QuestTargets.Anything, default, static number => number == Snowball));
+        }
+
+        raid.Hit(Player, new QuestRaider(Player + 1, default, static number => number == QuestTargets.Anything));
+        Assert.True(player.Goals.Single().Open);
+        raid.Hit(Player, new QuestRaider(Player + 1, default, static number => number == Snowball));
+        Assert.False(player.Goals.Single().Open);
     }
 
     /// <summary>
@@ -141,12 +210,15 @@ public sealed class ShippedQuestTests
 
         public bool Reaches(QuestGoal asked)
         {
-            RaidGoal goal = RaidGoal.Of(asked, _map);
+            RaidGoal goal = RaidGoal.Of(asked, _map, asked.MapCondition);
             return (goal.Place == 0 || Areas(goal.Place).Any()) && goal.Kind switch
             {
                 RaidGoalKind.Visit => Areas(goal.Target).Any(area => area.CountsVisits),
                 RaidGoalKind.Use => data.QuestTargets.ById.TryGetValue(goal.Target, out QuestTarget? target) && _uses.Contains(target.Name),
-                RaidGoalKind.Kill or RaidGoalKind.Damage => (goal.RaiderDamageCounts || Enemies(goal).Any()) && data.Items.All.Any(item => data.QuestTargets.IsItem(goal.Item, item) && Damages(item)),
+                RaidGoalKind.Hit => (goal.RaiderDamageCounts || Enemies(goal).Any()) && data.Items.ThrowablesByTechnicalName.Values.Any(thrown => WorldGrenades.IsImpact(thrown) && data.QuestTargets.IsItem(goal.Item, data.Items.ByTechnicalName[thrown.TechnicalName])),
+                RaidGoalKind.TakeDamage => goal.Lightning || Enemies(goal).Any(),
+                RaidGoalKind.DamageRiding when !Enemies(goal.Mount).Any() => false,
+                RaidGoalKind.Kill or RaidGoalKind.Damage or RaidGoalKind.DamageAtOnce or RaidGoalKind.KillAtOnce or RaidGoalKind.DamageRiding => (goal.RaiderDamageCounts || Enemies(goal).Any()) && data.Items.All.Any(item => data.QuestTargets.IsItem(goal.Item, item) && Damages(item)),
                 RaidGoalKind.BreakPart => Enemies(goal).Any(arc => data.ArcDamage.ByClass.TryGetValue(arc.Class.Class, out ArcDamageModel? model)
                     && model.Parts.Any(part => QuestTargets.IsPart(goal.Part, part.Tags))),
                 RaidGoalKind.Ping => Enemies(goal).Any() || Areas(goal.Target).Any(),
@@ -161,7 +233,9 @@ public sealed class ShippedQuestTests
 
         private IEnumerable<MapQuestArea> Areas(long id) => data.QuestTargets.ById.TryGetValue(id, out QuestTarget? target) ? map.QuestAreas.Of(target.Name) : [];
 
-        private IEnumerable<ArcClass> Enemies(RaidGoal goal) => Arcs.All.Where(arc => data.QuestTargets.IsArc(goal.Target, arc.Class.Class));
+        private IEnumerable<ArcClass> Enemies(RaidGoal goal) => Enemies(goal.Target);
+
+        private IEnumerable<ArcClass> Enemies(long id) => Arcs.All.Where(arc => data.QuestTargets.IsArc(id, arc.Class.Class));
 
         // Weapons, with what they fire, the Raider Tool, mines and the grenades raids have.
         private bool Damages(ItemDefinition item) =>

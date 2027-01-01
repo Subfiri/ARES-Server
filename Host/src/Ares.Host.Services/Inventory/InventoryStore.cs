@@ -78,7 +78,7 @@ public sealed partial class InventoryStore
         _database = database;
         _userId = userId;
         Catalog = catalog;
-        _rules = new InventoryRules(catalog);
+        _rules = new InventoryRules(catalog, plugins);
         (_state, _version) = Read();
         _projection = InventoryProjection.Create(Catalog, _userId, _state);
     }
@@ -504,7 +504,12 @@ public sealed partial class InventoryStore
         }
     }
 
-    public PlayerLoadout Reserve(string ticketId, PlayerLoadoutState? freeLoadout = null)
+    /// <summary>Reserves the inventory for a raid, or finds that reservation again.</summary>
+    /// <param name="ticketId">The ticket.</param>
+    /// <param name="freeLoadout">The free loadout to go with; null for the player's own.</param>
+    /// <param name="now">The time, which says what Trials the player takes along; null for none.</param>
+    /// <returns>What the player takes into the raid.</returns>
+    public PlayerLoadout Reserve(string ticketId, PlayerLoadoutState? freeLoadout = null, DateTimeOffset? now = null)
     {
         if (!Guid.TryParseExact(ticketId, "D", out Guid ticket) || ticket.ToString("D") != ticketId)
         {
@@ -526,7 +531,7 @@ public sealed partial class InventoryStore
             if (freeLoadout is not null)
             {
                 PlayerInventory synthetic = new(_state.Revision, new PlayerStash(0, []), freeLoadout);
-                PlayerLoadout free = WithGoals(InventorySnapshots.Loadout(InventoryProjection.Create(Catalog, _userId, synthetic).Snapshot, _state.Skills, recipeUnlocks)) with
+                PlayerLoadout free = WithGoals(InventorySnapshots.Loadout(InventoryProjection.Create(Catalog, _userId, synthetic).Snapshot, _state.Skills, recipeUnlocks), now) with
                 {
                     EquippedItemSkins = _state.EquippedItemSkins,
                 };
@@ -534,7 +539,7 @@ public sealed partial class InventoryStore
                 return free;
             }
 
-            PlayerLoadout loadout = WithGoals(InventorySnapshots.Loadout(_projection.Snapshot, _state.Skills, recipeUnlocks)) with
+            PlayerLoadout loadout = WithGoals(InventorySnapshots.Loadout(_projection.Snapshot, _state.Skills, recipeUnlocks), now) with
             {
                 EquippedItemSkins = _state.EquippedItemSkins,
             };

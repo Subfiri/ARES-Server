@@ -1,4 +1,5 @@
 using Ares.Common.Game.Inventory;
+using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Inventory;
@@ -139,6 +140,15 @@ internal class ScriptedRaiders
         _places[player] = place;
         Run(0.5);
         Assert.False(player.Channels.TeleportPending);
+    }
+
+    /// <summary>From its next frame on, a player's client says for a while that its character stands on something that moves.</summary>
+    public void StandOnMovingObject(ScriptedPlayer player)
+    {
+        for (uint frame = _frames[player] + 1; frame < _frames[player] + 600; frame++)
+        {
+            player.MovingGround[frame] = new ReportedGround(1, 0, 0);
+        }
     }
 
     /// <summary>One tick in which nothing arrives from the player.</summary>

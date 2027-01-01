@@ -21,16 +21,19 @@ internal static class QuestContent
     {
         QuestActionTypes.Damage,
         QuestActionTypes.DamageInstance,
+        QuestActionTypes.DamageWhileStandingOnArc,
         QuestActionTypes.Deliver,
         QuestActionTypes.DestroyConstructablePart,
         QuestActionTypes.Extract,
         QuestActionTypes.HealInstance,
         QuestActionTypes.Interact,
         QuestActionTypes.KillEnemy,
+        QuestActionTypes.MaxDamage,
         QuestActionTypes.MultiKill,
         QuestActionTypes.Obtain,
         QuestActionTypes.Photo,
         QuestActionTypes.Ping,
+        QuestActionTypes.ReceiveDamage,
         QuestActionTypes.VisitPoi,
     };
 
@@ -180,7 +183,8 @@ internal static class QuestContent
         }
     }
 
-    private static QuestAction Action(int goal, QuestObjectiveAction action, Func<string, AresContentException> invalid)
+    /// <summary>What a goal asks for, checked.</summary>
+    internal static QuestAction Action(int goal, QuestObjectiveAction action, Func<string, AresContentException> invalid)
     {
         if (!s_actions.Contains(action.Type))
         {

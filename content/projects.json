@@ -220,7 +220,7 @@
       "completeRewardPackage": {"rewardedItems": []},
       "rootObjectiveGameAssetId": 493656975,
       "questObjectiveNodes": [
-        {"gameAssetId": 493656975, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "DamageInstance", "amount": 10, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "3"}, {"name": "Item", "value": "1958396827"}, {"name": "ExcludeSquadDamage", "value": "false"}]}, "notCounted": true}
+        {"gameAssetId": 493656975, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "DamageInstance", "amount": 10, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "3"}, {"name": "Item", "value": "1958396827"}, {"name": "ExcludeSquadDamage", "value": "false"}]}}
       ]
     },
     {

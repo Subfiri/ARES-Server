@@ -45,6 +45,9 @@ public sealed partial class RaidWorld
 
     private readonly Lock _lock = new();
     private readonly IReadOnlyList<PlayerStart> _starts;
+
+    // Asset id of the map condition the raid is under; null for a regular raid.
+    private readonly long? _mapCondition;
     private readonly List<RaidPlayer> _players = [];
 
     // Every packet looks its player up several times.
@@ -62,6 +65,7 @@ public sealed partial class RaidWorld
         GameData = worlds.GameData;
         Plugins = worlds.Plugins;
         MapData map = GameData.Map;
+        _mapCondition = worlds.Condition?.AssetId;
         RoundConfiguration round = worlds.Condition ?? map.Rounds[seed % map.Rounds.Length];
         (Ceasefire, PvE) = (round.ContentQuery.Matches([RoundConfigurationAssets.CeasefireContentTag]), round.PvE);
         Lighting = lighting;
@@ -642,7 +646,7 @@ public sealed partial class RaidWorld
             long[] members = [.. players];
             RaidPlayer[] added = [.. players.Select((id, slot) => new RaidPlayer(GameData, id, LoadoutOf(loadouts, id)
                 ?? throw new WorldPreparationException("A player of the party has no loadout"), profiles, Spawns.Place(start, slot), HealingLog,
-                () => WorldSeconds(Clock()), Clock)
+                () => WorldSeconds(Clock()), Clock, _mapCondition)
             {
                 Appearance = appearances?.FirstOrDefault(appearance => appearance.UserId == id),
                 Party = members,

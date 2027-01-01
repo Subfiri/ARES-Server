@@ -1,12 +1,13 @@
 using Ares.Common.Game.Content;
 using Ares.Common.Game.Experience;
+using Ares.Common.Game.Trials;
 using Ares.Structs.Backend.Progression;
 
 namespace Ares.Host.Services.Content;
 
 /// <summary>
 /// The level groups Host serves and where a player stands in them: the player level, which follows from the player's total
-/// experience, raids played, which ARES serves without rewards, and the rooms of the Outpost. A player level gives skill points. The
+/// experience, raids played, which ARES serves without rewards, and the rooms of the Outpost. A player level gives skill points, and one opens the Trials. The
 /// client only lists them as the level's reward: there is nothing to claim, since a player's points follow from the experience.
 /// </summary>
 public sealed class LevelTracks
@@ -27,12 +28,21 @@ public sealed class LevelTracks
     /// <param name="levels">The player level curve.</param>
     /// <param name="experienceItemAssetId">Asset id of the experience item, by which the client finds the player level group.</param>
     /// <param name="playerLevelReward">What each player level gives.</param>
+<<<<<<< HEAD
     /// <param name="outpost">The Outpost, whose rooms are counted; optional in synthetic tests.</param>
     public LevelTracks(ExperienceLevels levels, long experienceItemAssetId, OfferRewardPackage playerLevelReward, OutpostContent? outpost = null)
+=======
+    /// <param name="outpost">The Outpost, whose rooms are counted.</param>
+    /// <param name="trials">The Trials, which one level opens.</param>
+    public LevelTracks(ExperienceLevels levels, long experienceItemAssetId, OfferRewardPackage playerLevelReward, OutpostContent outpost, TrialContent trials)
+>>>>>>> origin/pr-949
     {
         ArgumentNullException.ThrowIfNull(levels);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(experienceItemAssetId);
         ArgumentNullException.ThrowIfNull(playerLevelReward);
+        OfferRewardPackage opening = trials is not null
+            ? new([.. playerLevelReward.RewardedItems, new OfferRewardedItem(trials.UnlockItem.GameAssetId, 1, 1.0, [], "", 0, HideInUi: false)])
+            : playerLevelReward;
         _levels = levels;
         _outpost = outpost;
         ExperienceItemAssetId = experienceItemAssetId;
@@ -42,7 +52,8 @@ public sealed class LevelTracks
             Group(PlayerLevelGroupId, "Player level", experienceItemAssetId,
             [
                 .. levels.Totals.Select((total, index) =>
-                    new LevelDefinition(index + 1, PlayerLevelGroupId, total, index == 0 ? total : total - levels.Totals[index - 1], playerLevelReward)),
+                    new LevelDefinition(index + 1, PlayerLevelGroupId, total, index == 0 ? total : total - levels.Totals[index - 1],
+                        trials is { Enabled: true } && index + 1 == trials.Level ? opening : playerLevelReward)),
             ]),
         ];
         if (outpost is not null)

@@ -188,6 +188,28 @@ public sealed partial class HostDatabase : IDisposable
         return [.. owners.Select(owner => long.Parse(owner, NumberStyles.None, CultureInfo.InvariantCulture))];
     }
 
+    /// <summary>Every player who is not banned, with what they have of the Trials.</summary>
+    internal IReadOnlyList<TrialPlayer> TrialPlayers()
+    {
+        List<BsonDocument> records = Execute(() => _accounts.Find(Builders<BsonDocument>.Filter.Ne("banned", true))
+            .Project(Builders<BsonDocument>.Projection.Include("name").Include("inventory.trials")).ToList());
+        return [.. records.Select(record => new TrialPlayer(long.Parse(record["_id"].AsString, NumberStyles.None, CultureInfo.InvariantCulture), record["name"].AsString,
+            record["inventory"].AsBsonDocument.TryGetValue("trials", out BsonValue? trials) ? Trials(trials) : null))];
+
+        // What one player has must not keep the others from their table: that player's own requests say what is wrong with it.
+        static PlayerTrials? Trials(BsonValue value)
+        {
+            try
+            {
+                return Decode<PlayerTrials>(value, InventoryStore.SerializationOptions);
+            }
+            catch (InvalidDataException)
+            {
+                return null;
+            }
+        }
+    }
+
     private (long UserId, AccountRecord Account)? FindAccount(BsonDocument filter)
     {
         BsonDocument? record = Execute(() => _accounts.Find(filter).Project(s_accountFields).FirstOrDefault());

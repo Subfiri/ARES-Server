@@ -28,6 +28,7 @@
     <Content Include="../../../SamplePlugins/Permadeath/**/*.cs;../../../SamplePlugins/Permadeath/*.json" Exclude="../../../SamplePlugins/Permadeath/*/obj/**;../../../SamplePlugins/Permadeath/*/bin/**"
              LinkBase="sources/permadeath" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../../SamplePlugins/SofterFalls/*.cs;../../../SamplePlugins/SofterFalls/*.json" LinkBase="sources/softer-falls" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../SamplePlugins/RanksByPoints/*.cs;../../../SamplePlugins/RanksByPoints/*.json" LinkBase="sources/ranks-by-points" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../../Raid/src/Ares.Raid/Ares.Raid.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="RaidServer" />
   </ItemGroup>
 

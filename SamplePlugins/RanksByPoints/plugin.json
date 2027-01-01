@@ -1,0 +1,7 @@
+{
+  "id": "ranks-by-points",
+  "name": "Trials ranks by points",
+  "version": "1.0.0",
+  "hooks": 2,
+  "host": "RanksByPoints.dll"
+}

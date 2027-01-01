@@ -211,7 +211,7 @@ public sealed class GrenadeTests
         WorldGrenades grenades = new(
             collision: null,
             detonated.Add,
-            bodyHit: (_, to, _, _) => to.X >= 50 ? contact : null);
+            bodyHit: (_, to, _, _) => to.X >= 50 ? new ThrownHit(contact, 0, 3) : null);
         RaidGrenade thrown = grenades.Throw(s_owner, impact, new Vector3D(0, 0, 100), new Vector3D(1, 0, 0), radius: 7, now: 0);
 
         grenades.Tick(0.1);
@@ -219,7 +219,7 @@ public sealed class GrenadeTests
         Assert.Same(thrown, fired);
         Assert.True(thrown.Detonated);
         Assert.True(thrown.DetonateOnImpact);
-        Assert.Equal(contact, thrown.Location);
+        Assert.Equal((contact, 3), (thrown.Location, thrown.Met?.Arc));
 
         grenades.Tick(1.0);
         Assert.Single(detonated);
@@ -642,7 +642,7 @@ public sealed class GrenadeTests
             collision: null,
             detonated.Add,
             (stepFrom, stepTo, radius, _) =>
-                ArcGunnery.CapsuleEntry(stepFrom, stepTo, centre, BodyRadius + radius, HalfHeight + radius)?.Point);
+                ArcGunnery.CapsuleEntry(stepFrom, stepTo, centre, BodyRadius + radius, HalfHeight + radius) is { } touch ? new ThrownHit(touch.Point, 1, null) : null);
 
         ThrowableDefinition impact = HeGrenade() with
         {

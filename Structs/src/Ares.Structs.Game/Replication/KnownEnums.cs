@@ -114,6 +114,12 @@ public static class KnownEnums
     public static EnumDefinition AnnouncementPriority { get; } = new(EnumPaths.EAnnouncementPriority, 3, ["Critical", "Normal", "Secondary"]);
 
     /// <summary>
+    /// What is announced of a Trial. The script enum's largest value is Highscore (1); the appended native maximum (2) sets the wire
+    /// width of two bits.
+    /// </summary>
+    public static EnumDefinition TrialAnnouncementType { get; } = new(EnumPaths.EMasteryObjectiveAnnouncementType, 2, ["Milestone", "Highscore"]);
+
+    /// <summary>
     /// Reasons an item's use ended (<see cref="Inventory.ItemEndUseReason"/>). The script enum's largest value is
     /// Cancelled (1); the appended native maximum (2) sets the wire width of two bits.
     /// </summary>

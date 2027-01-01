@@ -157,14 +157,13 @@ public sealed partial class RaidWorld
             : 0;
 
     // Returns the earliest entry point along [from, to] where a throwable first touches a raider (other than its thrower, or than their squad) or an ARC.
-    private Vector3D? HitBody(Vector3D from, Vector3D to, double radius, RoundShooter owner, bool foesOnly = false) =>
-        MeetBody(from, to, radius, owner, foesOnly)?.Point;
+    private ThrownHit? HitBody(Vector3D from, Vector3D to, double radius, RoundShooter owner, bool foesOnly = false) => MeetBody(from, to, radius, owner, foesOnly);
 
     // Has a sticky throwable stick to the first ARC or raider of another squad on its way: it goes along with them from there, and an ARC
     // learns who threw it.
     private StuckTo? StickTo(Vector3D from, Vector3D to, double radius, RoundShooter owner)
     {
-        if (MeetBody(from, to, radius, owner, foesOnly: true) is not var (point, target, arc) || Place() is not var (at, facing))
+        if (MeetBody(from, to, radius, owner, foesOnly: true) is not { Point: var point, Target: var target, Arc: var arc } || Place() is not var (at, facing))
         {
             return null;
         }
@@ -195,10 +194,10 @@ public sealed partial class RaidWorld
     private static Vector3D Sum(Vector3D a, Vector3D b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
 
     // The first raider (by their target) or ARC (by its index) a throwable touches on its way, and where.
-    private (Vector3D Point, ulong Target, int? Arc)? MeetBody(Vector3D from, Vector3D to, double radius, RoundShooter owner, bool foesOnly)
+    private ThrownHit? MeetBody(Vector3D from, Vector3D to, double radius, RoundShooter owner, bool foesOnly)
     {
         double nearest = double.PositiveInfinity;
-        (Vector3D Point, ulong Target, int? Arc)? met = null;
+        ThrownHit? met = null;
         foreach (ArcSensedPlayer player in SensedPlayers())
         {
             if (player.Target == owner.Target || player.Status is not (PlayerStateStatus.Alive or PlayerStateStatus.Dbno)
@@ -226,7 +225,7 @@ public sealed partial class RaidWorld
         {
             if (entry is { } point && ArcRoutes.Distance(from, point) is var distance && distance < nearest)
             {
-                (nearest, met) = (distance, (point, target, arc));
+                (nearest, met) = (distance, new ThrownHit(point, target, arc));
             }
         }
     }
@@ -234,6 +233,7 @@ public sealed partial class RaidWorld
     // Applies blast damage, stuns, radial pushback, gas/smoke clouds, tagging marks, tether links, and homing cluster rockets when a throwable detonates.
     private void Detonate(RaidGrenade grenade)
     {
+        CreditHit(grenade);
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
         {
             Hurt(grenade.Owner, grenade.Definition.TechnicalName, grenade.Location, blast.Area, damage, blast.HurtsOwner,

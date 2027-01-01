@@ -641,7 +641,7 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
 
             PlayerLoadout loadout = _ticket.ScenarioName == ScenarioNames.Onboarding
                 ? inventory.ReserveOnboarding(_ticket.TicketId)
-                : inventory.Reserve(_ticket.TicketId, _generatedLoadout);
+                : inventory.Reserve(_ticket.TicketId, _generatedLoadout, time.GetUtcNow());
             EmbarkProfile profile = profiles.Create();
             CompactPlayerProfile compact = new(new TenancyUserId((ulong)profile.TenancyUserId), profile.DisplayName.Name, profile.DisplayName.Discriminator,
                 profile.ThirdPartyUserId, profile.ThirdPartyLastSeenAccountName);

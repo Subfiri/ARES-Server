@@ -89,6 +89,7 @@ Don't take out a limited offer that players already bought:
 | Definitions, unlocks, Scrappy's levels | `stash.json`, `loadout.json`, `workshop.json`, `outpost.json`, `unlock-items.json`, `recipe-unlocks.json`, `scrappy.json` | `gameAssetId` |
 | Items, passes, pages and entries of the Reward Passes | `reward-passes.json` | `gameAssetId`, `battlePassId`, `pageId`, `entryId` |
 | Products, pages, sections and entries of the store | `store.json` | `productId`, `viewId`, `sectionId`, `entryId` |
+| Seasons, their weeks, ranks and Trials | `trials.json` | `id` |
 | Quests, feats, milestones and their goals | `quests.json`, `feats.json`, `quests` of `projects.json` | `gameAssetId` |
 | Projects, their phases, steps and goals | `projects.json` | `id` |
 | The parameters of a goal | `quests.json`, `feats.json`, `action.parameters` | `name` |

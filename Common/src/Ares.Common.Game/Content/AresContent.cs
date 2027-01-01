@@ -11,6 +11,7 @@ using Ares.Common.Game.Quests;
 using Ares.Common.Game.Raids;
 using Ares.Common.Game.RewardPasses;
 using Ares.Common.Game.Store;
+using Ares.Common.Game.Trials;
 using Ares.Common.Game.Skills;
 using Ares.Common.GameData;
 using Ares.Structs.Backend.Progression;
@@ -188,6 +189,12 @@ public sealed class AresContent
     /// <summary>The titles of the store's sections, by language.</summary>
     public const string StoreTextsFile = "store-texts.json";
 
+    /// <summary>The Trials of every week, the ranks and the seasons.</summary>
+    public const string TrialsFile = "trials.json";
+
+    /// <summary>The words of the Trials and ranks, by language.</summary>
+    public const string TrialTextsFile = "trial-texts.json";
+
     /// <summary>The Outpost: its rooms, their slots, the furniture and how a player moves in.</summary>
     public const string OutpostFile = "outpost.json";
 
@@ -251,6 +258,13 @@ public sealed class AresContent
         StoreTexts = new StoreTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<long, string>>>(StoreTextsFile), Store, problem => Invalid(StoreTextsFile, problem));
         ProjectTexts = new ProjectTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, ProjectText?>?>>(ProjectTextsFile), problem => Invalid(ProjectTextsFile, problem));
         Projects = new ProjectContent(Read<ProjectsDocument>(ProjectsFile), QuestTexts, [.. Quests, .. Feats.All], problem => Invalid(ProjectsFile, problem));
+        Trials = new TrialContent(Read<TrialsDocument>(TrialsFile), problem => Invalid(TrialsFile, problem));
+        TrialTexts = new TrialTexts(Read<IReadOnlyDictionary<string, TrialLanguage>>(TrialTextsFile), Trials, problem => Invalid(TrialTextsFile, problem));
+        if (Quests.Concat(Feats.All).Concat(Projects.Quests).SelectMany(quest => quest.Goals.Keys.Append(quest.Id)).FirstOrDefault(id => Trials.Find(id) is not null) is var taken and not 0)
+        {
+            throw Invalid(TrialsFile, $"defines Trial {taken}, which is a quest or goal already");
+        }
+
         ProjectTexts.Check(Projects.All, problem => Invalid(ProjectTextsFile, problem));
         QuestTexts.Check([.. Quests, .. Feats.All, .. Projects.Quests], problem => Invalid(QuestTextsFile, problem));
         Codex = CodexContent.Resolve(Read<CodexTable>(CodexFile), problem => Invalid(CodexFile, problem));
@@ -445,7 +459,7 @@ public sealed class AresContent
         QualityLevelsFile, LootSpawnFile, LootContentsFile,
         LootRulesFile, ArcLootFile, BreachItemsFile, ArcPopulationFile, BulletImpactsFile, ArcDamageFile, PlayerDamageFile, DownedFlareFile, CarryingFile, MinesFile, BullRushFile, AugmentSkillsFile, GrapplingHookFile,
         DistantLandingsFile, ExtractionCapsulesFile, HiddenBunkerFile, LandedExtractorsFile, ArcProbesFile, EmperorBeaconsFile, FlashFreezesFile, BridgesFile, MapConditionsFile, VisibilityBlockersFile, CosmeticSeedFile, ExperienceFile,
-        SkillTreeFile, QuestsFile, FeatsFile, RewardPassesFile, StoreFile, StoreTextsFile, ProjectsFile, ProjectTextsFile, QuestTextsFile, CodexFile, CodexTextsFile, .. Arcs.All.Select(ArcFile),
+        SkillTreeFile, QuestsFile, FeatsFile, RewardPassesFile, StoreFile, StoreTextsFile, TrialsFile, TrialTextsFile, ProjectsFile, ProjectTextsFile, QuestTextsFile, CodexFile, CodexTextsFile, .. Arcs.All.Select(ArcFile),
         .. GameNames.Maps.All.Select(ArcSpawnersFile)];
 
     /// <summary>The file of an ARC: how it moves, perceives players, takes damage and fires.</summary>
@@ -615,6 +629,12 @@ public sealed class AresContent
 
     /// <summary>The Reward Passes.</summary>
     public RewardPassContent RewardPasses { get; }
+
+    /// <summary>The Trials.</summary>
+    public TrialContent Trials { get; }
+
+    /// <summary>The words of the Trials and ranks.</summary>
+    public TrialTexts TrialTexts { get; }
 
     /// <summary>The store.</summary>
     public StoreContent Store { get; }

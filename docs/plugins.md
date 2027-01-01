@@ -79,7 +79,7 @@ harder-arcs/
 | --- | --- |
 | `id` | Lowercase letters, digits and hyphens. The folder has the same name |
 | `name`, `version` | What operators see |
-| `hooks` | Only with code: the level of ARES's hooks it was made for, `1` today. An ARES with a lower level refuses the plugin |
+| `hooks` | Only with code: the level of ARES's hooks it was made for, `2` today: the highest of the hooks it uses, `1` for those without a number [below](#what-a-plugins-code-can-do). An ARES with a lower level refuses the plugin |
 | `host` | Only with code: the name of its DLL for Host, or of [the source code](#leave-the-building-to-ares) for it |
 | `raid` | Only with code: the same for the raids. A plugin can have one for each, but not one DLL for both |
 | `requires` | Ids of plugins it doesn't work without. They load before it. Optional |
@@ -218,6 +218,7 @@ There are bigger examples in [`SamplePlugins`](../SamplePlugins/), to read and t
 | [Extended free loadout](../SamplePlugins/ExtendedFreeLoadout/) (Host) | Changing a value, bigger settings, checking item names, a console command |
 | [PvE only](../SamplePlugins/PveOnly/) (Raid) | Players can't hurt each other: answering a question of ARES |
 | [Permadeath](../SamplePlugins/Permadeath/) (both) | Who dies starts over: telling Host about a raid, changing what a player owns, storing data for each player |
+| [Trials ranks by points](../SamplePlugins/RanksByPoints/) (Host) | Ranks go up by points at once: changing a rank, settings that are a list |
 | [Softer falls](../SamplePlugins/SofterFalls/) (Raid) | Changing a method of ARES [when no hook fits](#when-no-hook-fits) |
 
 ### A plugin for the raids
@@ -274,6 +275,7 @@ The others cost nothing.
 | `Commands` | Your commands in Host's console and its operator API. Read once, after `OnStarted`. The name must be free |
 | `ChangeFreeLoadout` | A free loadout is made. Return the one to give |
 | `ChangeSettledInventory` | A raid is over for a player (not the onboarding raid), and Host is about to save what they own now. Return what to save. What every account has from the start, Host puts back if it's missing |
+| `ChangeTrialRank` (level 2) | A player earned points in the [Trials](content-files/trials.md), or a week is over. Return the rank they get, and points to keep for the next one. Host also asks to show what the end of the week will do, so keep nothing anywhere else |
 
 | `RaidPlugin` | When, and what for |
 | --- | --- |

@@ -98,6 +98,9 @@ public sealed record WorldPlayer(
     /// <summary>The controller's quest component (<see cref="PlayerClasses.QuestComponent"/>).</summary>
     public ulong Quests { get; init; }
 
+    /// <summary>The controller's component for the Trials (<see cref="PlayerClasses.TrialComponent"/>).</summary>
+    public ulong Trials { get; init; }
+
     /// <summary>The controller's Codex component (<see cref="PlayerClasses.CodexComponent"/>).</summary>
     public ulong Codex { get; init; }
 
@@ -310,7 +313,7 @@ public sealed partial class WorldState
             player = player with { Interactor = Next(), EndOfRound = Next(), AiTarget = Next(), BulletProxy = Next(), Emote = Next(), PlayableAreaAgent = Next(), Announcements = Next() };
             player = player with { FieldCrafting = Next(), FieldRepair = Next(), Tagging = Next() };
             player = player with { RoundComponents = [.. _imports.RoundComponents.Select(_ => Next())] };
-            player = player with { Courier = Next(), Quests = Next(), Codex = Next() };
+            player = player with { Courier = Next(), Quests = Next(), Codex = Next(), Trials = Next() };
             _players[principal.UserId] = player;
             return player;
         }

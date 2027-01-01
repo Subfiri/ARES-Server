@@ -149,7 +149,8 @@ To change one line, name only that line in [my-changes](my-changes.md):
 - The optional goals of "The Trifecta" (a Firefly's fuel tank) and "Sparks Fly" (a sticky grenade) can't be done yet, so
   nobody gets the reward for them.
 - Objects of quests don't change when a player uses them: recordings, for example, stay silent.
-- Mastery, project and Outpost quests are missing. The daily and weekly ones are [feats](feats.md).
+- The quests of the Outpost are missing. The daily and weekly ones are [feats](feats.md), and [Trials](trials.md) and [projects](projects.md) have files of
+  their own.
 - Some quests officially open only after a number of raids. In ARES they only wait for the quests before them. For "The First
   Nomads", officially, the visit to the sphere only counts from 18 raids on; in ARES it counts from the first. "Nothing
   Ventured" officially also waits until the player has damaged a Queen or a Matriarch.

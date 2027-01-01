@@ -155,8 +155,116 @@ public sealed class RaidQuests(QuestPlaces places)
     {
         foreach (OpenGoal open in For(RaidGoalKind.Damage, player))
         {
+            if (Meant(open, raider))
+            {
+                Change(open, progress => progress.AddDamage(damage));
+            }
+        }
+    }
+
+    /// <summary>A player damaged an ARC while standing on one.</summary>
+    /// <param name="player">User id.</param>
+    /// <param name="arc">The ARC that took it.</param>
+    /// <param name="damage">The damage.</param>
+    /// <param name="mount">The ARC the player stands on, by its network id, and whether a goal's number stands for it.</param>
+    public void DamagedRiding(long player, QuestArc arc, double damage, (ulong Id, Func<long, bool> Is) mount)
+    {
+        foreach (OpenGoal open in For(RaidGoalKind.DamageRiding, player))
+        {
             RaidGoal goal = open.Goal;
-            if (goal.RaiderDamageCounts && !open.Owner.Squad.Contains(raider.Id) && raider.HitWith(goal.Item) && InPlace(goal, raider.At))
+            if (goal.ArcDamageCounts && mount.Is(goal.Mount) && !(goal.SparesMount && mount.Id == arc.Id) && Meant(goal, arc))
+            {
+                Change(open, progress => progress.AddDamage(damage));
+            }
+        }
+    }
+
+    /// <summary>An item of a player damaged an ARC, for the goals that ask for the most a single one does.</summary>
+    /// <param name="player">User id.</param>
+    /// <param name="arc">The ARC.</param>
+    /// <param name="damage">The damage.</param>
+    /// <param name="now">Raid clock, in seconds.</param>
+    public void DamagedAtOnce(long player, QuestArc arc, double damage, double now)
+    {
+        foreach (OpenGoal open in For(RaidGoalKind.DamageAtOnce, player))
+        {
+            if (open.Goal.ArcDamageCounts && damage > 0 && Meant(open.Goal, arc))
+            {
+                Change(open, progress => progress.AddAtOnce(player, damage, now));
+            }
+        }
+    }
+
+    /// <summary>An item of a player damaged a raider, like <see cref="DamagedAtOnce(long, QuestArc, double, double)"/>.</summary>
+    /// <param name="player">User id.</param>
+    /// <param name="raider">The raider.</param>
+    /// <param name="damage">The damage.</param>
+    /// <param name="now">Raid clock, in seconds.</param>
+    public void DamagedAtOnce(long player, QuestRaider raider, double damage, double now)
+    {
+        foreach (OpenGoal open in For(RaidGoalKind.DamageAtOnce, player))
+        {
+            if (damage > 0 && Meant(open, raider))
+            {
+                Change(open, progress => progress.AddAtOnce(player, damage, now));
+            }
+        }
+    }
+
+    /// <summary>An item of a player destroyed an ARC, for the goals that ask for the most a single one does.</summary>
+    /// <param name="player">User id.</param>
+    /// <param name="arc">The ARC.</param>
+    /// <param name="now">Raid clock, in seconds.</param>
+    public void DestroyedAtOnce(long player, QuestArc arc, double now)
+    {
+        foreach (OpenGoal open in For(RaidGoalKind.KillAtOnce, player))
+        {
+            if (Meant(open.Goal, arc))
+            {
+                Change(open, progress => progress.Count(arc.Id) && progress.AddAtOnce(player, 1, now));
+            }
+        }
+    }
+
+    /// <summary>Something a player threw hit an ARC.</summary>
+    /// <param name="player">User id.</param>
+    /// <param name="arc">The ARC.</param>
+    public void Hit(long player, QuestArc arc)
+    {
+        foreach (OpenGoal open in For(RaidGoalKind.Hit, player))
+        {
+            if (open.Goal.ArcDamageCounts && Meant(open.Goal, arc))
+            {
+                Change(open, static progress => progress.Advance(1));
+            }
+        }
+    }
+
+    /// <summary>Something a player threw hit a raider, which counts for nobody of the raider's own squad.</summary>
+    /// <param name="player">User id.</param>
+    /// <param name="raider">The raider.</param>
+    public void Hit(long player, QuestRaider raider)
+    {
+        foreach (OpenGoal open in For(RaidGoalKind.Hit, player))
+        {
+            if (Meant(open, raider))
+            {
+                Change(open, static progress => progress.Advance(1));
+            }
+        }
+    }
+
+    /// <summary>A player took damage.</summary>
+    /// <param name="player">User id.</param>
+    /// <param name="at">Where they are.</param>
+    /// <param name="damage">The damage.</param>
+    /// <param name="arc">Whether a goal's number stands for the ARC that dealt it; null for lightning.</param>
+    public void TookDamage(long player, Vector3D at, double damage, Func<long, bool>? arc)
+    {
+        foreach (OpenGoal open in For(RaidGoalKind.TakeDamage, player))
+        {
+            RaidGoal goal = open.Goal;
+            if ((arc is null ? goal.Lightning : !goal.Lightning && arc(goal.Target)) && InPlace(goal, at))
             {
                 Change(open, progress => progress.AddDamage(damage));
             }
@@ -268,6 +376,10 @@ public sealed class RaidQuests(QuestPlaces places)
 
     // Whether an ARC, what hit it and where it is are what a goal is about.
     private bool Meant(RaidGoal goal, QuestArc arc) => arc.Is(goal.Target) && arc.HitWith(goal.Item) && InPlace(goal, arc.At);
+
+    // Whether a raider of another squad, what hit them and where they are are what a goal is about.
+    private bool Meant(OpenGoal open, QuestRaider raider) =>
+        open.Goal.RaiderDamageCounts && !open.Owner.Squad.Contains(raider.Id) && raider.HitWith(open.Goal.Item) && InPlace(open.Goal, raider.At);
 
     private bool InPlace(RaidGoal goal, Vector3D at) => goal.Place == 0 || _places.Contains(goal.Place, at);
 

@@ -9,6 +9,7 @@ using Ares.Common.Game.Projects;
 using Ares.Common.Game.Quests;
 using Ares.Common.Game.RewardPasses;
 using Ares.Common.Game.Store;
+using Ares.Common.Game.Trials;
 using Ares.Common.GameData;
 using Ares.Host.Services.Content;
 using Ares.Structs.Backend;
@@ -50,6 +51,7 @@ public sealed class InventoryCatalog
     private readonly ProjectTexts _projectTexts;
     private readonly CodexTexts _codexTexts;
     private readonly StoreTexts _storeTexts;
+    private readonly TrialTexts _trialTexts;
     private readonly HashSet<long> _emotes;
     private readonly LoadoutBranches _carried;
     private readonly int _walletCapacity;
@@ -192,6 +194,7 @@ public sealed class InventoryCatalog
             .. content.UnlockItems,
             .. content.RecipeUnlocks,
             .. content.RewardPasses.Items,
+            .. content.Trials.Enabled ? [content.Trials.UnlockItem] : Array.Empty<ItemDescription>(),
             .. structures.Select(definition => definition.Upgrade is { } upgrade ? definition with { Upgrades = [upgrade] } : definition),
             .. Outpost.Definitions,
             .. Skills.Descriptions,
@@ -204,7 +207,7 @@ public sealed class InventoryCatalog
         }
         UnlockItems = [.. content.UnlockItems.Select(item => item.GameAssetId)];
         RecipeUnlocks = [.. content.RecipeUnlocks.Select(item => item.GameAssetId)];
-        Levels = new LevelTracks(content.Experience.Levels, data.Experience.ItemAssetId, Skills.LevelReward, Outpost);
+        Levels = new LevelTracks(content.Experience.Levels, data.Experience.ItemAssetId, Skills.LevelReward, Outpost, content.Trials);
         Quests = content.Quests;
         _questTexts = content.QuestTexts;
         QuestBook = new QuestBook(Quests);
@@ -264,6 +267,26 @@ public sealed class InventoryCatalog
             throw new AresContentException($"Product {unsellable.ProductId} ({unsellable.Name}) of {AresContent.StoreFile} gives an item players cannot hold.");
         }
 
+        Trials = content.Trials;
+        _trialTexts = content.TrialTexts;
+        if (Trials.Rewards.Values.SelectMany(lots => lots).Select(lot => lot.Item).FirstOrDefault(asset => !Holds(asset)) is not 0 and var unstashed)
+        {
+            throw new AresContentException($"{AresContent.TrialsFile} has a star give item {unstashed}, which players cannot hold.");
+        }
+
+        if (Trials.Ranks.FirstOrDefault(rank => (rank.Rewards ?? []).SelectMany(reward => reward.All)
+                .Any(reward => !Holds(reward.Item) && !_cosmeticRewards.ContainsKey(reward.Item) && !IsUnlock(reward.Item))) is { } unrewarding)
+        {
+            throw new AresContentException($"Rank {unrewarding.Id} of {AresContent.TrialsFile} gives an item players cannot hold.");
+        }
+
+        if (Trials.Enabled && Trials.Level > Levels.LastPlayerLevel)
+        {
+            throw new AresContentException($"{AresContent.TrialsFile} opens the Trials at level {Trials.Level}, and the last one is {Levels.LastPlayerLevel}.");
+        }
+
+        CheckAreas(Trials.Goals, data.QuestTargets);
+        TrialBook = new TrialBook(Trials, _trialTexts);
         StoreBook = new StoreBook(Store, _storeTexts, AssetId);
         IReadOnlyList<ItemDescription> descriptions = BackendContent.GameData([], [], _servedItems, Levels, Skills.Tree.Table, Codex.Table, RewardPassBook.Table, ProjectTable).ItemDescriptions.ItemDescriptions;
         ILookup<long, ItemDescription> byAsset = descriptions.ToLookup(item => item.GameAssetId);
@@ -271,6 +294,7 @@ public sealed class InventoryCatalog
                  {
                      (UnlockItems, AresContent.UnlockItemsFile), (RecipeUnlocks, AresContent.RecipeUnlocksFile),
                      (RewardPasses.Items.Select(item => item.GameAssetId), AresContent.RewardPassesFile),
+                     (Trials.Enabled ? [Trials.UnlockItem.GameAssetId] : [], AresContent.TrialsFile),
                      (Workshop.Definitions.Select(definition => definition.GameAssetId), AresContent.WorkshopFile), (Scrappy.Levels, AresContent.ScrappyFile),
                      (Outpost.Definitions.Select(definition => definition.GameAssetId), AresContent.OutpostFile),
                  })
@@ -386,6 +410,21 @@ public sealed class InventoryCatalog
     /// <summary>The store as the client gets it.</summary>
     internal StoreBook StoreBook { get; }
 
+    /// <summary>The Trials.</summary>
+    public TrialContent Trials { get; }
+
+    /// <summary>The weeks and tables of the Trials.</summary>
+    internal TrialBook TrialBook { get; }
+
+    /// <summary>Whether the player has the level that opens the Trials.</summary>
+    internal bool OpensTrials(PlayerInventory inventory) => Trials.Enabled && inventory.Experience >= Levels.ExperienceAt(Trials.Level);
+
+    /// <summary>What to do for a Trial, in English.</summary>
+    internal string TrialTitle(Trial trial) => _trialTexts.EnglishDescription(trial.Id);
+
+    /// <summary>The name of a rank of the Trials, in English.</summary>
+    internal string RankTitle(TrialRank rank) => _trialTexts.EnglishRank(rank.Id);
+
     /// <summary>The projects.</summary>
     public ProjectContent Projects { get; }
 
@@ -406,7 +445,7 @@ public sealed class InventoryCatalog
     /// <summary>Which texts of the Codex a player has unlocked.</summary>
     internal CodexBook CodexBook { get; }
 
-    /// <summary>The words Host's definitions use, in the language of a client: those of the quests, the Codex, the projects and the store.</summary>
+    /// <summary>The words Host's definitions use, in the language of a client: those of the quests, the Codex, the projects, the store and the Trials.</summary>
     /// <param name="language">The language, such as <c>pt-BR</c>.</param>
     public LocalizationResponse Localization(string? language) => new(
     [
@@ -414,6 +453,7 @@ public sealed class InventoryCatalog
         .. _codexTexts.Of(language).Select(text => new LocalizationEntry(LocalizationNamespaces.Codex, text.Key, text.English, text.Text)),
         .. _projectTexts.Of(language).Select(text => new LocalizationEntry(LocalizationNamespaces.Projects, text.Key, text.English, text.Text)),
         .. _storeTexts.Of(language).Select(text => new LocalizationEntry(LocalizationNamespaces.Store, text.Key, text.English, text.Text)),
+        .. _trialTexts.Of(language).Select(text => new LocalizationEntry(LocalizationNamespaces.Trials, text.Key, text.English, text.Text)),
     ]);
 
     /// <summary>The amplified researches of the Research Station, in the order it offers them.</summary>
@@ -434,7 +474,7 @@ public sealed class InventoryCatalog
     /// The definition tables Host serves at <paramref name="now"/>: every supported item and stash tier with its upgrades and
     /// repair, every cosmetic item, the unlock items and recipe unlocks, the workshop structure, the trader and workshop
     /// offers, the Nomadic Envoys' offers of the current week and the next (<see cref="EnvoyOffers"/>), the level groups
-    /// with their tracking items, the skill tree with its skills, and the Codex.
+    /// with their tracking items, the skill tree with its skills, the Codex, and the Trials with their seasons as they are dated now.
     /// </summary>
     public GameDataResponse GameData(DateTimeOffset now) => Served(now).Data;
 
@@ -748,19 +788,25 @@ public sealed class InventoryCatalog
     private static bool OnSale(OfferDescription offer, long now) => (offer.StartDate == OfferDescription.NoDate || now >= offer.StartDate)
         && (offer.EndDate == OfferDescription.NoDate || now < offer.EndDate);
 
-    // The tables served at now, and their hash; they change with the Envoy window, so the last window's are kept.
+    // The tables served at now, and their hash; they change with the Envoy window and when the weeks of the Trials come round again, so the last ones are kept.
     private ServedTables Served(DateTimeOffset now)
     {
         long window = _envoyWeeks.Count == 0 ? 0 : EnvoyRotation.Window(now);
+        long round = TrialBook.Round(now.ToUnixTimeSeconds());
         lock (_servedLock)
         {
-            if (_served is { } current && current.Window == window)
+            if (_served is { } current && current.Window == window && current.Round == round)
             {
                 return current;
             }
 
-            GameDataResponse data = BackendContent.GameData([.. AllQuests.Select(quest => quest.Description)], [.. _permanentOffers, .. EnvoyOffers(now)], _servedItems, Levels, Skills.Tree.Table, Codex.Table, RewardPassBook.Table, ProjectTable);
-            ServedTables served = new(window, data,
+            GameDataResponse data = BackendContent.GameData([.. AllQuests.Select(quest => quest.Description)], [.. _permanentOffers, .. EnvoyOffers(now)], _servedItems, Levels, Skills.Tree.Table, Codex.Table, RewardPassBook.Table, ProjectTable) with
+            {
+                Trials = TrialBook.Table,
+                Ranks = TrialBook.Ranks,
+                Seasons = TrialBook.Seasons(round),
+            };
+            ServedTables served = new(window, round, data,
                 "ares-host-" + Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(data, BackendJson.Options))));
             _served = served;
             return served;
@@ -777,5 +823,5 @@ public sealed class InventoryCatalog
     private int CapacityOf(PlayerLoadoutState loadout, long branch) => Items.ContainerSlots(FrameAssetId(loadout), branch);
 }
 
-/// <summary>The definition tables served during one Envoy window, and their hash.</summary>
-internal sealed record ServedTables(long Window, GameDataResponse Data, string Hash);
+/// <summary>The definition tables served during one Envoy window and one round of the Trials, and their hash.</summary>
+internal sealed record ServedTables(long Window, long Round, GameDataResponse Data, string Hash);

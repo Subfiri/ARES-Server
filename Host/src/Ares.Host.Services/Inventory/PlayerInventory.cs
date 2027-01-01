@@ -179,6 +179,10 @@ public sealed record PlayerInventory(long Revision, PlayerStash Stash, PlayerLoa
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PlayerProjects? Projects { get; init; }
 
+    /// <summary>What the player has of the Trials; null until they scored in one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlayerTrials? Trials { get; init; }
+
     /// <summary>
     /// The ids of the texts of the Codex the player unlocked, in the order they did. The ones quests unlock follow from
     /// <see cref="Quests"/> and are not stored.

@@ -22,6 +22,7 @@ public sealed class HostPlugins
     private readonly PluginWatch _watch;
     private readonly PluginHook<HostPlugin> _changeFreeLoadout;
     private readonly PluginHook<HostPlugin> _changeSettledInventory;
+    private readonly PluginHook<HostPlugin> _changeTrialRank;
 
     /// <summary>Creates the hooks.</summary>
     /// <param name="plugins">The loaded plugins, in load order.</param>
@@ -34,6 +35,7 @@ public sealed class HostPlugins
         _watch = watch ?? new PluginWatch(log);
         _changeFreeLoadout = new PluginHook<HostPlugin>(nameof(HostPlugin.ChangeFreeLoadout), plugins, _failures, _watch);
         _changeSettledInventory = new PluginHook<HostPlugin>(nameof(HostPlugin.ChangeSettledInventory), plugins, _failures, _watch);
+        _changeTrialRank = new PluginHook<HostPlugin>(nameof(HostPlugin.ChangeTrialRank), plugins, _failures, _watch);
     }
 
     /// <summary>The commands of the plugins, once they are started.</summary>
@@ -93,6 +95,10 @@ public sealed class HostPlugins
     /// <summary>Has the plugins change a free loadout (<see cref="HostPlugin.ChangeFreeLoadout"/>).</summary>
     public PlayerLoadoutState ChangeFreeLoadout(PlayerLoadoutState loadout, DateTimeOffset now) =>
         _changeFreeLoadout.Change(loadout, now, static (plugin, loadout, now) => plugin.ChangeFreeLoadout(loadout, now));
+
+    /// <summary>Has the plugins change a rank in the Trials (<see cref="HostPlugin.ChangeTrialRank"/>).</summary>
+    public TrialRankState ChangeTrialRank(TrialRankState rank, TrialRankChange change) =>
+        _changeTrialRank.Change(rank, change, static (plugin, rank, change) => plugin.ChangeTrialRank(rank, change));
 
     /// <summary>Has the plugins change what a player owns after a raid (<see cref="HostPlugin.ChangeSettledInventory"/>).</summary>
     /// <param name="inventory">The inventory with the raid's result in it.</param>

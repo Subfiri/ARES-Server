@@ -418,7 +418,7 @@ internal sealed class PartyMatch(string ticketId, string scenarioName, string? m
                     }
                 }
 
-                loadouts.Add(member.Inventory.Reserve(ticketId, generated));
+                loadouts.Add(member.Inventory.Reserve(ticketId, generated, time.GetUtcNow()));
                 reserved.Add(member);
                 EmbarkProfile profile = member.Profiles.Create();
                 profiles.Add(new CompactPlayerProfile(new TenancyUserId((ulong)profile.TenancyUserId), profile.DisplayName.Name, profile.DisplayName.Discriminator,

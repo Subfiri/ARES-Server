@@ -267,12 +267,14 @@ public sealed partial class InventoryStore
         return RaidSettlement.Saved;
     }
 
-    // Saves a settled inventory with the feats and the quests of projects the raid finished, and what plugins change in it. A result that Host refuses is refused before
+    // Saves a settled inventory with the feats, the quests of projects and the Trials the raid got further, and what plugins change in it. A result that Host refuses is refused before
     // they are asked, and a change of theirs that Host could not save is left out, so they never keep the player from getting the result.
     private void SaveSettled(PlayerInventory inventory, RaidResult result, DateTimeOffset now)
     {
         inventory = Catalog.Feats.Enabled ? _rules.WithFeatProgress(inventory, result.Quests, ItemETag(inventory.Revision), now.ToUnixTimeMilliseconds()) : inventory;
         inventory = Catalog.Projects.Enabled ? _rules.WithProjectProgress(inventory, result.Quests, ItemETag(inventory.Revision), now.ToUnixTimeMilliseconds()) : inventory;
+        inventory = Catalog.Trials.Enabled && result.Outcome == RaidOutcomes.Extracted
+            ? _rules.WithTrialProgress(inventory, _userId, TrialPlayers(), result.Quests, ItemETag(inventory.Revision), now.ToUnixTimeMilliseconds(), now.ToUnixTimeSeconds()) : inventory;
         InventoryProjection projection = InventoryProjection.Create(Catalog, _userId, inventory);
         PlayerInventory settled = _plugins?.ChangeSettledInventory(inventory, result, changed =>
         {

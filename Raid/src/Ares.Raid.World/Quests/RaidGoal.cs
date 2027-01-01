@@ -7,7 +7,7 @@ namespace Ares.Raid.World.Quests;
 /// <summary>What a goal of a quest asks a raider to do.</summary>
 public enum RaidGoalKind
 {
-    /// <summary>Something raids do not count, such as several ARCs destroyed with one thrown item.</summary>
+    /// <summary>Something this raid does not count.</summary>
     None,
 
     /// <summary>To set foot in a place.</summary>
@@ -39,6 +39,21 @@ public enum RaidGoalKind
 
     /// <summary>To get out of raids, from anywhere.</summary>
     Extract,
+
+    /// <summary>To hit ARCs, raiders of other squads, or both with something thrown, whether it hurts or not.</summary>
+    Hit,
+
+    /// <summary>To do as much damage as possible with a single one of an item.</summary>
+    DamageAtOnce,
+
+    /// <summary>To destroy as many ARCs as possible with a single one of an item.</summary>
+    KillAtOnce,
+
+    /// <summary>To damage ARCs while standing on one.</summary>
+    DamageRiding,
+
+    /// <summary>To take damage from an ARC or from lightning.</summary>
+    TakeDamage,
 }
 
 /// <summary>Which way the camera of a photo has to look (<c>CameraMode</c>).</summary>
@@ -73,12 +88,16 @@ public sealed record RaidGoal(int Id, RaidGoalKind Kind, int Amount)
     private const string PhotoPlaceParameter = "POIVolumeFilter";
     private const string PhotoDirectionParameter = "CameraMode";
     private const string SquadPhotosParameter = "SquadMatePhotosCount";
+    private const string MountParameter = "ARCtoStandOn";
+    private const string SparesMountParameter = "ExcludeStandingOnTargetDamage";
+    private const string AttackerParameter = "Instigator";
+    private const string SurroundingsParameter = "EnvironmentalDamageSource";
 
     // The bits of that parameter (EEnemyTargetType: ARC, Player, Both).
     private const long DamagedArcs = 1;
     private const long DamagedRaiders = 2;
 
-    /// <summary>What it is about: the place to visit, what using the object counts as, the ARC, or what to ping or take a photo of; 0 for anything.</summary>
+    /// <summary>What it is about: the place to visit, what using the object counts as, the ARC, the one that hurts the raider, or what to ping or take a photo of; 0 for anything.</summary>
     public long Target { get; private init; }
 
     /// <summary>The place it has to happen in; 0 for anywhere.</summary>
@@ -114,17 +133,28 @@ public sealed record RaidGoal(int Id, RaidGoalKind Kind, int Amount)
     /// <summary>Which way the camera has to look for a photo to count.</summary>
     public PhotoDirection PhotoDirection { get; private init; }
 
+    /// <summary>The ARC to stand on.</summary>
+    public long Mount { get; private init; }
+
+    /// <summary>Whether damage to the ARC the player stands on does not count.</summary>
+    public bool SparesMount { get; private init; }
+
+    /// <summary>Whether it is about the damage of lightning.</summary>
+    public bool Lightning { get; private init; }
+
     /// <summary>Whether it counts as done once its turn comes, because raids can't count it yet. The player's account does the same; the raid never reports it.</summary>
     public bool NotCounted { get; private init; }
 
     /// <summary>Reads a goal's parameters.</summary>
     /// <param name="goal">The goal, no group.</param>
     /// <param name="map">Asset id of the raid's map (<see cref="RaidMap.LocationAssetId"/>); null when the game has none for it.</param>
-    /// <returns>The goal. A raid on a map it is not for counts nothing for it, except what the player owns.</returns>
-    public static RaidGoal Of(QuestGoal goal, long? map = null)
+    /// <param name="condition">Asset id of the map condition the raid is under; null for none.</param>
+    /// <returns>The goal. A raid on a map or under a map condition it is not for counts nothing for it, except what the player owns.</returns>
+    public static RaidGoal Of(QuestGoal goal, long? map = null, long? condition = null)
     {
         RaidGoal read = Read(goal);
-        bool counts = read.Kind == RaidGoalKind.Own || map is not { } here || goal.Action!.MapIds is not { Count: > 0 } maps || maps.Contains(here);
+        bool counts = read.Kind == RaidGoalKind.Own
+            || ((map is not { } here || goal.Action!.MapIds is not { Count: > 0 } maps || maps.Contains(here)) && (goal.MapCondition is null || goal.MapCondition == condition));
         return counts ? read : read with { Kind = RaidGoalKind.None };
     }
 
@@ -153,13 +183,18 @@ public sealed record RaidGoal(int Id, RaidGoalKind Kind, int Amount)
             QuestActionTypes.Interact => read with { Kind = RaidGoalKind.Use, FirstUseOnly = action.Flag(FirstUseParameter), RepeatsCount = action.Flag(RepeatsParameter) },
             QuestActionTypes.KillEnemy => read with { Kind = RaidGoalKind.Kill, SquadCounts = true },
             QuestActionTypes.Obtain or QuestActionTypes.Deliver => read with { Kind = RaidGoalKind.Own },
-            QuestActionTypes.Damage when (action.Number(DamagedParameter) & (DamagedArcs | DamagedRaiders)) != 0 => read with
+            QuestActionTypes.Damage => Harms(RaidGoalKind.Damage),
+            QuestActionTypes.DamageInstance => Harms(RaidGoalKind.Hit),
+            QuestActionTypes.MaxDamage => Harms(RaidGoalKind.DamageAtOnce),
+            QuestActionTypes.MultiKill => read with { Kind = RaidGoalKind.KillAtOnce, SquadCounts = true },
+            QuestActionTypes.DamageWhileStandingOnArc => Harms(RaidGoalKind.DamageRiding) with
             {
-                Kind = RaidGoalKind.Damage,
-                SquadCounts = !action.Flag(NoSquadDamageParameter),
-                ArcDamageCounts = (action.Number(DamagedParameter) & DamagedArcs) != 0,
-                RaiderDamageCounts = (action.Number(DamagedParameter) & DamagedRaiders) != 0,
+                Mount = action.Number(MountParameter),
+                SparesMount = action.Flag(SparesMountParameter),
             },
+            // Of the surroundings, the game only asks for lightning.
+            QuestActionTypes.ReceiveDamage when action.Number(AttackerParameter) is not 0 and var attacker => read with { Kind = RaidGoalKind.TakeDamage, Target = attacker },
+            QuestActionTypes.ReceiveDamage when action.Number(SurroundingsParameter) != 0 => read with { Kind = RaidGoalKind.TakeDamage, Lightning = true },
             QuestActionTypes.DestroyConstructablePart => read with { Kind = RaidGoalKind.BreakPart, Part = action.Number(PartParameter) },
             QuestActionTypes.Ping => read with { Kind = RaidGoalKind.Ping, SquadCounts = false },
             QuestActionTypes.HealInstance => read with
@@ -179,5 +214,18 @@ public sealed record RaidGoal(int Id, RaidGoalKind Kind, int Amount)
             },
             _ => read,
         };
+
+        // Done to ARCs, raiders of other squads or both; one that says neither counts nothing.
+        RaidGoal Harms(RaidGoalKind kind)
+        {
+            long damaged = action.Number(DamagedParameter);
+            return (damaged & (DamagedArcs | DamagedRaiders)) == 0 ? read : read with
+            {
+                Kind = kind,
+                SquadCounts = !action.Flag(NoSquadDamageParameter),
+                ArcDamageCounts = (damaged & DamagedArcs) != 0,
+                RaiderDamageCounts = (damaged & DamagedRaiders) != 0,
+            };
+        }
     }
 }

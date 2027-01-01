@@ -161,6 +161,75 @@ public sealed class RaidQuestsTests
     }
 
     [Fact]
+    public void Hits_with_something_thrown_count_whatever_they_do()
+    {
+        (RaidQuests raid, Dictionary<long, PlayerQuests> quests) = Raid(
+            Goal(1, QuestActionTypes.DamageInstance, 9, (Target, "20"), ("EnemyTargetType", "1"), (QuestParameters.Item, "30")),
+            Goal(2, QuestActionTypes.DamageInstance, 9, ("EnemyTargetType", "3"), (QuestParameters.Item, "30"), ("ExcludeSquadDamage", Yes)));
+        raid.Hit(Player, Arc(1, Wasp, s_named, Gun));
+        raid.Hit(Player, Arc(1, Wasp, s_named, Gun));
+        raid.Hit(Player, Arc(1, Wasp, s_named, Gun + 1));
+        raid.Hit(Player, Arc(2, Wasp + 1, s_named, Gun));
+        raid.Hit(Player, new QuestRaider(Stranger, s_named, Is(Gun)));
+        raid.Hit(Player, new QuestRaider(Mate, s_named, Is(Gun)));
+
+        Assert.Equal([2, 4], quests[Player].Goals.Select(goal => goal.Total));
+        Assert.Equal([2, 0], quests[Mate].Goals.Select(goal => goal.Total));
+    }
+
+    [Fact]
+    public void The_most_a_single_item_does_counts()
+    {
+        (RaidQuests raid, Dictionary<long, PlayerQuests> quests) = Raid(
+            Goal(1, QuestActionTypes.MaxDamage, 1000, (Target, "20"), ("EnemyTargetType", "1"), (QuestParameters.Item, "30")),
+            Goal(2, QuestActionTypes.MultiKill, 9, (Target, "20"), (QuestParameters.Item, "30")),
+            Goal(3, QuestActionTypes.MaxDamage, 1000, ("EnemyTargetType", "3")));
+        raid.DamagedAtOnce(Player, Arc(1, Wasp, s_named, Gun), 60.5, now: 10);
+        raid.DamagedAtOnce(Player, Arc(2, Wasp, s_named, Gun), 40, now: 11);
+        raid.DestroyedAtOnce(Player, Arc(1, Wasp, s_named, Gun), now: 10);
+        raid.DestroyedAtOnce(Player, Arc(1, Wasp, s_named, Gun), now: 10);
+        raid.DestroyedAtOnce(Player, Arc(2, Wasp, s_named, Gun), now: 11);
+        Assert.Equal([100, 2, 100], quests[Player].Goals.Select(goal => goal.Total));
+
+        // The next one starts anew, and so does one of a squadmate.
+        raid.DamagedAtOnce(Player, Arc(3, Wasp, s_named, Gun), 80, now: 20);
+        raid.DamagedAtOnce(Mate, Arc(3, Wasp, s_named, Gun), 80, now: 20);
+        raid.DestroyedAtOnce(Player, Arc(3, Wasp, s_named, Gun), now: 20);
+        Assert.Equal([100, 2, 100], quests[Player].Goals.Select(goal => goal.Total));
+        raid.DamagedAtOnce(Mate, Arc(3, Wasp, s_named, Gun), 80, now: 20.5);
+        raid.DamagedAtOnce(Mate, new QuestRaider(Stranger, s_named, Is(Gun)), 5, now: 20.5);
+        Assert.Equal([160, 2, 165], quests[Player].Goals.Select(goal => goal.Total));
+        Assert.All(quests[Stranger].Goals, goal => Assert.Equal(0, goal.Total));
+    }
+
+    [Fact]
+    public void Damage_while_riding_counts_on_the_right_arc_and_not_what_is_done_to_it()
+    {
+        (RaidQuests raid, Dictionary<long, PlayerQuests> quests) = Raid(
+            Goal(1, QuestActionTypes.DamageWhileStandingOnArc, 100, ("ARCtoStandOn", "20"), ("ExcludeStandingOnTargetDamage", Yes), ("EnemyTargetType", "1")),
+            Goal(2, QuestActionTypes.DamageWhileStandingOnArc, 100, ("ARCtoStandOn", "20"), ("EnemyTargetType", "1")));
+        raid.DamagedRiding(Player, Arc(1, Wasp, s_named, Gun), 10, (1, Is(Wasp)));
+        Assert.Equal([0, 10], quests[Player].Goals.Select(goal => goal.Total));
+        raid.DamagedRiding(Player, Arc(2, Wasp + 1, s_named, Gun), 10, (1, Is(Wasp)));
+        raid.DamagedRiding(Player, Arc(1, Wasp, s_named, Gun), 10, (2, Is(Wasp + 1)));
+        Assert.Equal([10, 20], quests[Player].Goals.Select(goal => goal.Total));
+    }
+
+    [Fact]
+    public void Damage_a_player_takes_counts_by_what_deals_it()
+    {
+        (RaidQuests raid, Dictionary<long, PlayerQuests> quests) = Raid(
+            Goal(1, QuestActionTypes.ReceiveDamage, 100, ("Instigator", "20"), (Squad, Yes)),
+            Goal(2, QuestActionTypes.ReceiveDamage, 100, ("EnvironmentalDamageSource", "7")));
+        raid.TookDamage(Player, s_named, 10, Is(Wasp));
+        raid.TookDamage(Player, s_named, 10, Is(Wasp + 1));
+        raid.TookDamage(Player, s_named, 15, arc: null);
+
+        Assert.Equal([10, 15], quests[Player].Goals.Select(goal => goal.Total));
+        Assert.Equal([10, 0], quests[Mate].Goals.Select(goal => goal.Total));
+    }
+
+    [Fact]
     public void Parts_count_each_by_their_kind()
     {
         (RaidQuests raid, Dictionary<long, PlayerQuests> quests) = Raid(Goal(1, QuestActionTypes.DestroyConstructablePart, 5, (Target, "20"), ("ConstructablePart", "40")));

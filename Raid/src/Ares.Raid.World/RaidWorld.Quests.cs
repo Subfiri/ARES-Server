@@ -22,6 +22,9 @@ public sealed partial class RaidWorld
     // How often the raid looks where the players are and what they own: a walk through a place takes longer.
     private const double QuestInterval = 0.25;
 
+    // How far beside and above the round body of an ARC a raider can stand on it, in centimetres: its plates and arms reach further. A guess.
+    private const double MountRoom = 80;
+
     // How high above its interaction an item starts that the use of a quest object gives, in centimetres.
     private const double QuestItemHeight = 10;
 
@@ -179,27 +182,80 @@ public sealed partial class RaidWorld
         if (dealt is { } by)
         {
             Quests.Damaged(by, arc, damage.FrameDamage);
+            Quests.DamagedAtOnce(by, arc, damage.FrameDamage, damage.At);
+            if (Quests.Listens(RaidGoalKind.DamageRiding) && Mount(by) is { } mount)
+            {
+                Quests.DamagedRiding(by, arc, damage.FrameDamage, (mount.Guid, StandsFor(mount.Class)));
+            }
+
             foreach (ArcDamagePart part in damage.Broken)
             {
                 Quests.BrokeOff(by, arc, number => QuestTargets.IsPart(number, part.Tags));
             }
         }
 
-        if (destroyed is { } killer)
+        if (destroyed is not { } killer)
         {
-            Quests.Destroyed(killer, arc);
+            return;
+        }
+
+        Quests.Destroyed(killer, arc);
+        Quests.DestroyedAtOnce(killer, arc, damage.At);
+    }
+
+    // The ARC a player stands on: their client says it is something that moves, and an ARC is right below them. The closest one counts.
+    private WorldArc? Mount(long player)
+    {
+        if (Player(player)?.Motion is not { OnMovingObject: true, Motion: var motion })
+        {
+            return null;
+        }
+
+        return Arcs.Bodies.Select(body => (body.Index, Beside: double.Hypot(body.Centre.X - motion.Position.X, body.Centre.Y - motion.Position.Y),
+                Above: motion.Position.Z - body.Centre.Z, body.Radius))
+            .Where(body => body.Beside <= body.Radius + MountRoom && body.Above > 0 && body.Above <= (2 * body.Radius) + MountRoom)
+            .OrderBy(body => body.Beside).Select(body => Arcs.All[body.Index]).FirstOrDefault();
+    }
+
+    // Something a player threw went off where it hit an ARC or a raider.
+    private void CreditHit(RaidGrenade thrown)
+    {
+        if (thrown.Met is not { } met || !Quests.Listens(RaidGoalKind.Hit))
+        {
+            return;
+        }
+
+        Func<long, bool> item = StandsForItem(thrown.Definition.TechnicalName);
+        if (met.Arc is { } index)
+        {
+            WorldArc arc = Arcs.All[index];
+            Quests.Hit(thrown.Owner.Id, new QuestArc(arc.Guid, StandsFor(arc.Class), Arcs.Pose(arc).Location, item));
+        }
+        else if (PlayerOf(met.Target) is { } raider)
+        {
+            Quests.Hit(thrown.Owner.Id, new QuestRaider(raider.Id, met.Point, item));
         }
     }
 
-    // Notes a player's damage for the end-of-round screen, and counts what a raider did to another one for quests: the health and
-    // the shield it took, as for the Codex.
+    // Notes a player's damage for the end-of-round screen, and counts for quests what a raider did to another one and what an ARC or
+    // lightning did to a raider: the health and the shield it took, as for the Codex.
     private void PlayerDamaged(PlayerDamageTaken damage)
     {
         NoteDamage(damage);
-        if (damage.Attacker is { } by && Quests.Listens(RaidGoalKind.Damage))
+        double taken = damage.Outcome.HealthDealt + damage.Outcome.ShieldDamage;
+        if (damage.Attacker is { } by && (Quests.Listens(RaidGoalKind.Damage) || Quests.Listens(RaidGoalKind.DamageAtOnce)))
         {
-            Quests.DamagedRaider(by, new QuestRaider(damage.Player.Id, damage.Shown.ImpactLocation, StandsForItem(damage.Shown.Item)),
-                damage.Outcome.HealthDealt + damage.Outcome.ShieldDamage);
+            QuestRaider raider = new(damage.Player.Id, damage.Shown.ImpactLocation, StandsForItem(damage.Shown.Item));
+            Quests.DamagedRaider(by, raider, taken);
+            Quests.DamagedAtOnce(by, raider, taken, Clock());
+        }
+
+        // Nobody deals lightning; a device that shocks has an owner.
+        bool lightning = damage is { Attacker: null, Shown: { Instigator: 0, Arc: null } } && damage.Shown.DamageTag == GameData.Data.Names.ElectricDamageTag;
+        if (Quests.Listens(RaidGoalKind.TakeDamage) && (lightning || damage.Shown.Arc is not null))
+        {
+            Quests.TookDamage(damage.Player.Id, damage.Player.Motion?.Motion.Position ?? damage.Shown.ImpactLocation, taken,
+                damage.Shown.Arc is { } arc ? StandsFor(Arcs.All[arc].Class) : null);
         }
     }
 
