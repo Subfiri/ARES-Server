@@ -189,6 +189,11 @@ internal sealed class ContentLists
             $.projects[].phases[].steps[].goals[].rewardPackage.rewardedItems whole
             $.quests                                                        gameAssetId
             """, ("$.quests[]", Quest)),
+        [AresContent.EventsFile] = new("""
+            $.events                    name
+            $.events[].rewardPasses     whole
+            $.events[].projects         whole
+            """),
         [AresContent.CodexFile] = new("""
             $.categories                                                                                       id
             $.categories[].subCategories                                                                       id

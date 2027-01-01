@@ -507,7 +507,7 @@ public sealed partial class InventoryStore
     /// <summary>Reserves the inventory for a raid, or finds that reservation again.</summary>
     /// <param name="ticketId">The ticket.</param>
     /// <param name="freeLoadout">The free loadout to go with; null for the player's own.</param>
-    /// <param name="now">The time, which says what Trials the player takes along; null for none.</param>
+    /// <param name="now">The time, which says what Trials and events the player takes along; null for none.</param>
     /// <returns>What the player takes into the raid.</returns>
     public PlayerLoadout Reserve(string ticketId, PlayerLoadoutState? freeLoadout = null, DateTimeOffset? now = null)
     {

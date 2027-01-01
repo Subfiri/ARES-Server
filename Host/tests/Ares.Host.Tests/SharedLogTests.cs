@@ -14,7 +14,7 @@ public sealed partial class SharedLogTests : IDisposable
     private const string Raid = "0a1b2c3d-1111-2222-3333-444455556666";
 
     // Names of objects in the code that no log holds: tokens, stored documents, content files and answers to the game.
-    private static readonly HashSet<string> s_notLogged = [.. "aud durability exp iat iss jti nbf sub requester since state_ settings inventory loadout skills quests _id played_at hash json".Split(' ')];
+    private static readonly HashSet<string> s_notLogged = [.. "aud durability exp iat iss jti nbf sub requester since state_ settings inventory loadout skills quests _id played_at hash json until".Split(' ')];
 
     private static readonly JsonSerializerOptions s_relaxed = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 

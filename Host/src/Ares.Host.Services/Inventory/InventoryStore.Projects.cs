@@ -94,7 +94,7 @@ public sealed partial class InventoryStore
             return ServiceReply.Ok(new ProjectChangeResponse(items with
             {
                 Projects = Catalog.ProjectBook.Changes(_userId, before, _state.Projects),
-                Quests = items.Quests with { Created = Catalog.ProjectBook.Created(_userId, before, _state.Projects) },
+                Quests = items.Quests with { Created = Catalog.ProjectBook.Created(_userId, before, _state.Projects, now.ToUnixTimeSeconds()) },
             }, Catalog.ProjectBook.States(_userId, _state.Projects).FirstOrDefault(state => state.ProjectAssetId == project.Id)));
         }
     }

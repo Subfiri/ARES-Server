@@ -87,7 +87,7 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
     public async Task<QuestsResponse> QuestsAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         _ = await RefreshFeatsAsync(now, cancellationToken).ConfigureAwait(false);
-        return inventory.QuestsResponse();
+        return inventory.QuestsResponse(now);
     }
 
     /// <summary><c>POST /v1/pioneer/quests/reconcile</c>, which the menu also sends once its feats are over: the feats of a new day (<see cref="InventoryStore.RefreshFeats"/>).</summary>
@@ -539,7 +539,7 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
         {
             Allocation allocation = _assignment is not null
                 ? await raids.StatusAsync(_assignment, cancellationToken).ConfigureAwait(false)
-                : await raids.StatusByTicketAsync(ticket, inventory.Reserve(ticket), cancellationToken).ConfigureAwait(false);
+                : await raids.StatusByTicketAsync(ticket, inventory.Reserve(ticket, now: time.GetUtcNow()), cancellationToken).ConfigureAwait(false);
             await SettleResultsAsync(raids, allocation, cancellationToken).ConfigureAwait(false);
         }
         catch (AllocationExpiredException)

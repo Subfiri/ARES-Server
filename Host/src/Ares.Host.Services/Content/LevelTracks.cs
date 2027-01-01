@@ -28,14 +28,9 @@ public sealed class LevelTracks
     /// <param name="levels">The player level curve.</param>
     /// <param name="experienceItemAssetId">Asset id of the experience item, by which the client finds the player level group.</param>
     /// <param name="playerLevelReward">What each player level gives.</param>
-<<<<<<< HEAD
     /// <param name="outpost">The Outpost, whose rooms are counted; optional in synthetic tests.</param>
-    public LevelTracks(ExperienceLevels levels, long experienceItemAssetId, OfferRewardPackage playerLevelReward, OutpostContent? outpost = null)
-=======
-    /// <param name="outpost">The Outpost, whose rooms are counted.</param>
-    /// <param name="trials">The Trials, which one level opens.</param>
-    public LevelTracks(ExperienceLevels levels, long experienceItemAssetId, OfferRewardPackage playerLevelReward, OutpostContent outpost, TrialContent trials)
->>>>>>> origin/pr-949
+    /// <param name="trials">The Trials, which one level opens; optional in synthetic tests.</param>
+    public LevelTracks(ExperienceLevels levels, long experienceItemAssetId, OfferRewardPackage playerLevelReward, OutpostContent? outpost = null, TrialContent? trials = null)
     {
         ArgumentNullException.ThrowIfNull(levels);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(experienceItemAssetId);

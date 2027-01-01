@@ -29,7 +29,7 @@ public sealed class ServedGameDataTests
                 upgrades.TryGetValue(definition.GameAssetId, out ItemUpgradeDescription? upgrade) ? definition with { Upgrade = upgrade } : definition)
             .Concat(CosmeticDescriptions.Of(TestCatalog.Data.Cosmetics)).Concat(EmoteDescriptions.Of(TestCatalog.Data.Emotes)).Concat(ShippedContent.Value.UnlockItems).Concat(ShippedContent.Value.RecipeUnlocks).Concat(ShippedContent.Value.RewardPasses.Items).Append(ShippedContent.Value.Trials.UnlockItem)
             .Concat(ShippedContent.Value.Workshop.Definitions).Concat(ShippedContent.Value.Scrappy.Definitions).Concat(ShippedContent.Value.Outpost.Definitions).Concat(catalog.Skills.Descriptions),
-            new LevelTracks(ShippedContent.Value.Experience.Levels, TestCatalog.Data.Experience.ItemAssetId, catalog.Skills.LevelReward, ShippedContent.Value.Outpost, ShippedContent.Value.Trials), catalog.Skills.Tree.Table, ShippedContent.Value.Codex.Table, catalog.RewardPassBook.Table,
+            new LevelTracks(ShippedContent.Value.Experience.Levels, TestCatalog.Data.Experience.ItemAssetId, catalog.Skills.LevelReward, ShippedContent.Value.Outpost, ShippedContent.Value.Trials), catalog.Skills.Tree.Table, ShippedContent.Value.Codex.Table, catalog.RewardPassBook.Table(0),
             new ProjectTable([.. ShippedContent.Value.Projects.All.Select(project => project.Description)])) with
         {
             Trials = catalog.TrialBook.Table,

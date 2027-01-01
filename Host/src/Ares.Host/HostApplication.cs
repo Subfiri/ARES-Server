@@ -141,6 +141,7 @@ public static class HostApplication
             }
 
             database.Initialize();
+            catalog.Events.Load(database);
             players.LoadReservationOwners();
         }
         catch

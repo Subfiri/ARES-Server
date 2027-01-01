@@ -1,0 +1,10 @@
+{
+  "events": [
+    {
+      "name": "Flickering Flames",
+      "state": "dates",
+      "rewardPasses": [105471473],
+      "projects": [847532373, 181704948]
+    }
+  ]
+}

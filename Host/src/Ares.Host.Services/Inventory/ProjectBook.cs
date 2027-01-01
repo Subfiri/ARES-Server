@@ -1,4 +1,5 @@
 using System.Globalization;
+using Ares.Common.Game.Events;
 using Ares.Common.Game.Projects;
 using Ares.Common.Game.Quests;
 using Ares.Structs.Backend.Progression;
@@ -6,12 +7,18 @@ using Ares.Structs.Backend.Progression;
 namespace Ares.Host.Services.Inventory;
 
 /// <summary>Which projects a player began, how far they are, and what the client hears of them and of their quests.</summary>
-internal sealed class ProjectBook(ProjectContent content)
+internal sealed class ProjectBook(ProjectContent content, EventBook events)
 {
     private readonly QuestBook _quests = new(content.Quests);
     private readonly Dictionary<int, ProjectDefinition> _byId = content.All.ToDictionary(project => project.Id);
     private readonly Dictionary<int, QuestDefinition> _questsById = content.Quests.ToDictionary(quest => quest.Id);
+    private readonly Dictionary<long, ProjectDefinition> _byQuest = content.All
+        .SelectMany(project => project.Goals.Where(goal => goal.GoalType == ProjectGoalTypes.CompleteQuests).SelectMany(goal => goal.TargetIds), (project, quest) => (project, quest))
+        .ToDictionary(pair => pair.quest, pair => pair.project);
     private readonly Dictionary<int, ProjectGoal> _goals = content.All.SelectMany(project => project.Goals).ToDictionary(goal => goal.Id);
+
+    /// <summary>The definitions, with the dates they have at <paramref name="now"/>, in Unix seconds.</summary>
+    internal ProjectTable Table(long now) => new(content.Enabled ? [.. content.All.Select(project => Dated(project.Description, events.Dates(project, now)))] : []);
 
     /// <summary>The definition of a project, or null when the content no longer has it.</summary>
     internal ProjectDefinition? Definition(int id) => _byId.GetValueOrDefault(id);
@@ -25,7 +32,7 @@ internal sealed class ProjectBook(ProjectContent content)
         : Definition(request.ProjectAssetId);
 
     /// <summary>Whether the player can begin the project or go on with it at <paramref name="now"/>, in Unix seconds.</summary>
-    internal bool IsOpen(ProjectDefinition project, PlayerProjects projects, long now) => content.Enabled && project.Description.StartDate <= now && now < project.Description.EndDate
+    internal bool IsOpen(ProjectDefinition project, PlayerProjects projects, long now) => content.Enabled && IsOn(project, now)
         && project.Prerequisites.All(before => projects.Projects.Any(state => state.ProjectId == before && state.Completed));
 
     /// <summary>The step the player is at, or null when all are finished.</summary>
@@ -49,17 +56,20 @@ internal sealed class ProjectBook(ProjectContent content)
         return new ProjectChanges([.. projects[true]], [.. projects[false]], [.. goals[true]], [.. goals[false]]);
     }
 
-    /// <summary>The quests of the steps the player reached, as the client gets them.</summary>
-    internal IReadOnlyList<QuestState> Quests(long userId, PlayerProjects? projects) =>
-        content.Enabled && projects is not null ? [.. _quests.Project(userId, projects.Quests).Where(quest => projects.Quests.Any(state => state.QuestId == quest.GameAssetId))] : [];
+    /// <summary>The quests of the steps the player reached, as the client gets them. Those of a project that is over wait until it is open again.</summary>
+    internal IReadOnlyList<QuestState> Quests(long userId, PlayerProjects? projects, long now)
+    {
+        IReadOnlyList<PlayerQuestState> open = Open(projects, now);
+        return [.. _quests.Project(userId, open).Where(quest => open.Any(state => state.QuestId == quest.GameAssetId))];
+    }
 
     /// <summary>The quests the client has in <paramref name="after"/> and did not have in <paramref name="before"/>.</summary>
-    internal IReadOnlyList<CreatedQuest> Created(long userId, PlayerProjects? before, PlayerProjects? after) =>
-        [.. Quests(userId, after).Where(quest => before?.Quests.Any(state => state.QuestId == quest.GameAssetId) != true)
+    internal IReadOnlyList<CreatedQuest> Created(long userId, PlayerProjects? before, PlayerProjects? after, long now) =>
+        [.. Quests(userId, after, now).Where(quest => before?.Quests.Any(state => state.QuestId == quest.GameAssetId) != true)
             .Select(quest => new CreatedQuest(quest.InstanceId, quest.GameAssetId, quest.State, quest.ETag, quest.ExpiresAt, quest.UpdatedAt))];
 
     /// <summary>The quests of projects the player takes into a raid.</summary>
-    internal IReadOnlyList<AcceptedQuest> Accepted(PlayerProjects? projects) => content.Enabled && projects is not null ? _quests.Accepted(projects.Quests) : [];
+    internal IReadOnlyList<AcceptedQuest> Accepted(PlayerProjects? projects, long now) => _quests.Accepted(Open(projects, now));
 
     /// <summary>The player's quests of projects after a raid, those that are done not yet completed.</summary>
     internal IReadOnlyList<PlayerQuestState> WithProgress(IReadOnlyList<PlayerQuestState> quests, IReadOnlyList<QuestProgress> progress, string etag, long updatedAt) =>
@@ -68,6 +78,18 @@ internal sealed class ProjectBook(ProjectContent content)
     /// <summary>An accepted quest with the goals done that raids can't count yet, see <see cref="QuestBook.WithPassed"/>.</summary>
     internal PlayerQuestState WithPassed(PlayerQuestState state) =>
         _quests.WithPassed(state, goal => state.Goals.FirstOrDefault(amount => amount.GoalId == goal.Id)?.Amount ?? 0);
+
+    private static ProjectDescription Dated(ProjectDescription project, EventDates dates) => project with { StartDate = dates.StartAt, EndDate = dates.EndAt };
+
+    private bool IsOn(ProjectDefinition project, long now)
+    {
+        EventDates dates = events.Dates(project, now);
+        return dates.StartAt <= now && now < dates.EndAt;
+    }
+
+    // The player's quests of the projects that are not over.
+    private IReadOnlyList<PlayerQuestState> Open(PlayerProjects? projects, long now) => content.Enabled && projects is not null
+        ? [.. projects.Quests.Where(state => _byQuest.TryGetValue(state.QuestId, out ProjectDefinition? project) && IsOn(project, now))] : [];
 
     // An update of the definitions can take a project or a goal away that the player had begun.
     private IEnumerable<PlayerProjectState> Known(PlayerProjects? projects) =>
