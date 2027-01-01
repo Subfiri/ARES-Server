@@ -272,6 +272,40 @@ public sealed class RaidIntegrationTests
         }
     }
 
+    /// <summary>Stopping the raid server sends a control failure to every connected player before closing.</summary>
+    [Fact]
+    public async Task Stopping_the_server_sends_control_failure_to_connected_players()
+    {
+        RaidWorlds worlds = new(TestGameData.Raid, () => _now[0]);
+        RaidAllocations allocations = new(new GameServerEndpoint("ares-raid", "127.0.0.1", 7777, "", false, "LOCAL"), ScenarioNames.TheDam, worlds, () => _now[0], maxPlayers: 2);
+        Allocation allocation = allocations.Reserve(new AllocationRequest(Ticket, ScenarioNames.TheDam, [42])).Allocation!;
+        HandshakeServer handshake = new(GameBuild.NetworkChecksum, 0, clock: () => _now[0]);
+        RaidConnections connections = new(handshake, new RoutingAuthenticator(allocations), worlds, packet => UdpPadding.Remove(packet), () => _now[0]);
+        using Socket server = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        server.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        using Socket clientSocket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        clientSocket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+
+        Client client = new(connections, Convert.FromBase64String(allocation.RoutingTokenFor(42)), (IPEndPoint)clientSocket.LocalEndPoint!);
+        client.Handshake();
+        client.SendControl(new ControlHello(GameBuild.NetworkChecksum, "42", 0));
+
+        await using StringWriter output = new();
+        using CancellationTokenSource stop = new();
+        await stop.CancelAsync();
+        new RaidServer(server, connections, new JsonEventLog(output), () => _now[0]).Run(stop.Token);
+
+        byte[] buffer = new byte[2048];
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
+        SocketReceiveFromResult received = await clientSocket.ReceiveFromAsync(buffer, SocketFlags.None, new IPEndPoint(IPAddress.Any, 0), timeout.Token);
+        ConnectionEnvelope envelope = ConnectionEnvelope.Decode(buffer[..received.ReceivedBytes], fromServer: true);
+        ConnectionPacket packet = ConnectionPacket.Read(new BitReader(envelope.Payload, envelope.PayloadBits), fromServer: true, RaidConnections.MaxPacketBytes);
+        ChannelBunch control = Assert.Single(packet.Bunches, bunch => bunch.Channel == 0);
+        ControlFailure failure = Assert.IsType<ControlFailure>(ControlMessage.Read(new BitReader(control.Payload, control.PayloadBits)));
+        Assert.Contains("shutting down", failure.Reason, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, connections.Count);
+    }
+
     // The next server tick, with what it did for the only player, in order; nothing when there was nothing to send.
     private IReadOnlyList<ConnectionResult> Tick(RaidConnections connections)
     {

@@ -93,6 +93,11 @@ public sealed class RaidServer(Socket socket, RaidConnections connections, JsonE
                 log.Write(new JsonObject { ["unexpected_error"] = error.GetType().Name, ["message"] = error.Message });
             }
         }
+
+        foreach ((IPEndPoint peer, ConnectionResult result) in connections.DisconnectAll("Server is shutting down"))
+        {
+            Send(result, peer);
+        }
     }
 
     // Without client traffic the loop wakes for the rest of a burst and for the next server tick (every 50 ms without ticks).

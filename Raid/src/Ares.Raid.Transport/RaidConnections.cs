@@ -427,6 +427,37 @@ public sealed class RaidConnections
         return results;
     }
 
+    /// <summary>Sends <see cref="ControlFailure"/> with <paramref name="reason"/> to every connected peer and closes their connections.</summary>
+    /// <param name="reason">Failure reason shown to the client.</param>
+    /// <returns>Final datagrams to send and the dropped events.</returns>
+    public IReadOnlyList<(IPEndPoint Peer, ConnectionResult Result)> DisconnectAll(string reason)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(reason);
+        double now = _clock();
+        List<(IPEndPoint, ConnectionResult)> results = [];
+        foreach ((IPEndPoint peer, ConnectionState state) in _states.ToArray())
+        {
+            byte[]? reply = null;
+            if (_handshake.Connections.TryGetValue(peer, out TransportConnection? connection))
+            {
+                try
+                {
+                    state.Io.Sender.Now = now;
+                    ReliableKey key = state.Io.Sender.Queue(ControlBunch(new ControlFailure(reason)));
+                    reply = Encode(state, connection, [key], now);
+                }
+                catch (Exception error) when (error is not OutOfMemoryException)
+                {
+                    reply = null;
+                }
+            }
+
+            results.Add((peer, new ConnectionResult(reply, ConnectionEvent.Dropped, Drop(peer, reason))));
+        }
+
+        return results;
+    }
+
     private ConnectionResult HandleConnectionPacket(byte[] packet, IPEndPoint peer, TransportConnection connection, byte[] routingToken)
     {
         ConnectionEnvelope envelope = ConnectionEnvelope.Decode(packet, fromServer: false);
