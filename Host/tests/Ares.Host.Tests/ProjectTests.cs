@@ -224,6 +224,37 @@ public sealed class ProjectTests : IDisposable
         }
     }
 
+    [Fact]
+    public void Project_without_remaining_steps_completes_on_layout_refresh_and_console_finish()
+    {
+        InventoryStore store = Create(20);
+        string projectId = Done(store.StartProject(new ProjectRequest { ProjectAssetId = First }, s_now)).Project!.ProjectId;
+        _ = Done(store.GiveToProject(Give(projectId, 10), s_now));
+        _ = Done(store.FinishProjectStep(new ProjectRequest { ProjectId = projectId, StepAssetId = 110 }, s_now));
+
+        // Remove the remaining step (120) from content and give the project a final reward.
+        string directory = Path.Combine(_database.Directory, "content");
+        long oil = SyntheticHost.Asset(ItemTechnicalNames.Oil);
+        TestProjects.Write(directory,
+        [
+            TestProjects.Project(First, TestProjects.Step(110, TestQuests.Reward(), TestProjects.Items(Wires, SyntheticHost.Asset(ItemTechnicalNames.Wires), 10)))
+                with { Rewards = TestQuests.Reward((oil, 2)) },
+        ], []);
+        InventoryCatalog trimmed = SyntheticHost.CatalogOf(AresContent.Load(directory));
+
+        // Console FinishProject must not throw when no steps remain.
+        InventoryStore consoleStore = Reload(trimmed);
+        Assert.Null(consoleStore.FinishProject(trimmed.Projects.All.Single(), s_now));
+        Assert.Equal(ProjectStates.Completed, Assert.Single(consoleStore.ProjectsResponse().Projects).State);
+        Assert.Equal(2, Stash(consoleStore, ItemTechnicalNames.Oil));
+
+        // Reloading layout completes the project once and does not duplicate the reward.
+        InventoryStore refreshed = Reload(trimmed);
+        refreshed.InitializeLayout(s_now);
+        Assert.Equal(ProjectStates.Completed, Assert.Single(refreshed.ProjectsResponse().Projects).State);
+        Assert.Equal(2, Stash(refreshed, ItemTechnicalNames.Oil));
+    }
+
     private static ProjectRequest Of(string project) => new() { ProjectId = project };
 
     private static ProjectRequest Give(string project, long wires) => new()

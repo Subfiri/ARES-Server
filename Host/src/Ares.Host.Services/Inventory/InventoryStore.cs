@@ -153,6 +153,7 @@ public sealed partial class InventoryStore
             Skills = Catalog.Skills.Tree.Fit(candidate.Skills),
         };
         candidate = WithCodexOfItems(candidate);
+        candidate = _rules.CompleteRemovedStepProjects(candidate, ItemETag(checked(candidate.Revision + 1)), now.ToUnixTimeMilliseconds());
 
         // Every account owns every unlock item: officially they are rewards of player levels and quests, of which
         // ARES grants only those of quests.
