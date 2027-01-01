@@ -31,30 +31,42 @@ internal sealed partial class InventoryRules
     }
 
     /// <summary>
-    /// Gives the rewards the player's points reach, level by level, and goes on with the next pass once one is done. A reward without
-    /// room waits, with everything after it, and keeps its points.
+    /// Gives the rewards the player's points reach, level by level, and goes on with the next pass once one is done. Whoever bought a pass
+    /// gets the premium rewards of its levels too. A reward without room waits, with everything after it, and keeps its points.
     /// </summary>
     internal PlayerInventory ClaimRewardPass(PlayerInventory inventory, string etag, long updatedAt, long now)
     {
-        while (true)
+        inventory = FillRewardPass(inventory, etag, updatedAt, now);
+        while (catalog.RewardPassBook.Active(inventory.RewardPasses, now) is { } pass)
         {
+            inventory = ClaimEntries(inventory, pass, RewardPassBook.Left(pass, inventory.RewardPasses), etag, updatedAt);
+            if (RewardPassBook.Left(pass, inventory.RewardPasses).Any())
+            {
+                break;
+            }
+
             inventory = FillRewardPass(inventory, etag, updatedAt, now);
-            if (catalog.RewardPassBook.Active(inventory.RewardPasses, now) is not { } pass)
-            {
-                return inventory;
-            }
-
-            long points = catalog.RewardPassBook.Points[pass.BattlePassId];
-            foreach (RewardPassEntry entry in RewardPassBook.Left(pass, inventory.RewardPasses))
-            {
-                if (Pay(inventory, [new ItemAssetAmount(points, entry.Cost)], 1, null, [], etag, updatedAt) is not { } paid
-                    || GiveQuestReward(paid, RewardPassBook.Package(entry), etag, updatedAt) is not { } given)
-                {
-                    return inventory;
-                }
-
-                inventory = given with { RewardPasses = given.RewardPasses! with { Claimed = [.. given.RewardPasses.Claimed, entry.EntryId] } };
-            }
         }
+
+        return catalog.RewardPassBook.Open(now).Aggregate(inventory, (current, pass) => ClaimEntries(current, pass, RewardPassBook.PremiumLeft(pass, current), etag, updatedAt));
+    }
+
+    // Gives the rewards of these entries, up to the first the points don't reach or that has no room.
+    private PlayerInventory ClaimEntries(PlayerInventory inventory, RewardPass pass, IEnumerable<RewardPassEntry> entries, string etag, long updatedAt)
+    {
+        long points = catalog.RewardPassBook.Points[pass.BattlePassId];
+        foreach (RewardPassEntry entry in entries)
+        {
+            if (Pay(inventory, [new ItemAssetAmount(points, entry.Cost)], 1, null, [], etag, updatedAt) is not { } paid
+                || GiveQuestReward(paid, RewardPassBook.Package(entry), etag, updatedAt) is not { } given)
+            {
+                break;
+            }
+
+            PlayerRewardPasses own = given.RewardPasses ?? new PlayerRewardPasses(pass.BattlePassId, []);
+            inventory = given with { RewardPasses = own with { Claimed = [.. own.Claimed, entry.EntryId] } };
+        }
+
+        return inventory;
     }
 }

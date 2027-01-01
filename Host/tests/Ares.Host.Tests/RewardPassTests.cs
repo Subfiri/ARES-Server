@@ -120,9 +120,9 @@ public sealed class RewardPassTests : IDisposable
     [Fact]
     public void The_client_is_told_of_the_parts_of_an_item_as_items_in_its_slots()
     {
-        RewardPassItem outfit = new(1, Parts: [new RewardPassItem(2, Hidden: true), new RewardPassItem(3)]);
+        RewardItem outfit = new(1, Parts: [new RewardItem(2, Hidden: true), new RewardItem(3)]);
 
-        QuestRewardPackage package = RewardPassBook.Package(new RewardPassEntry(1, 1, 100, [new RewardPassItem(3)], Shown: [outfit]));
+        QuestRewardPackage package = RewardPassBook.Package(new RewardPassEntry(1, 1, 100, [new RewardItem(3)], Shown: [outfit]));
 
         Assert.Equal([(3, "", 0)], package.RewardedItems!.Select(item => (item.GameAssetId, item.AliasInstanceId, item.Slots.Count)));
         Assert.Equal([(1, "", false), (2, "part-1", true), (3, "part-2", false)], package.DisplayItems!.Select(item => (item.GameAssetId, item.AliasInstanceId, item.HideInUi)));
@@ -191,10 +191,10 @@ public sealed class RewardPassTests : IDisposable
     {
         string directory = Path.Combine(_database.Directory, "content");
         _ = SyntheticHost.Content(directory);
-        RewardPassItem wires = new(SyntheticHost.Asset(ItemTechnicalNames.Wires), 5);
+        RewardItem wires = new(SyntheticHost.Asset(ItemTechnicalNames.Wires), 5);
         TestRewardPasses.Write(directory, SyntheticHost.PassCurrencies[2],
-            TestRewardPasses.Pass(First, SyntheticHost.PassCurrencies[0], wires, new RewardPassItem(SyntheticHost.Data.Cosmetics.ByName[Part].AssetId),
-                new RewardPassItem(SyntheticHost.Asset(ItemTechnicalNames.Oil))),
+            TestRewardPasses.Pass(First, SyntheticHost.PassCurrencies[0], wires, new RewardItem(SyntheticHost.Data.Cosmetics.ByName[Part].AssetId),
+                new RewardItem(SyntheticHost.Asset(ItemTechnicalNames.Oil))),
             TestRewardPasses.Pass(Second, SyntheticHost.PassCurrencies[1], wires, wires),
             TestRewardPasses.Pass(Over, SyntheticHost.PassCurrencies[1], wires) with { EndAt = 1 });
         InventoryStore store = Reload(SyntheticHost.CatalogOf(AresContent.Load(directory)));

@@ -6,7 +6,7 @@ public static class ProgressionPaths
     /// <summary><c>GET</c>; reply <see cref="GameDataResponse"/>.</summary>
     public const string GameData = "/v1/pioneer/game-data";
 
-    /// <summary><c>POST</c>; reply format not decoded yet.</summary>
+    /// <summary><c>POST</c>; reply <see cref="StoreResponse"/>.</summary>
     public const string GameDataStore = "/v1/pioneer/game-data/store/v2";
 
     /// <summary><c>GET</c>; reply <see cref="InventoryResponse"/>.</summary>
@@ -92,6 +92,9 @@ public static class ProgressionPaths
 
     /// <summary><c>POST</c>; reply <see cref="StoreReconcileResponse"/>.</summary>
     public const string ReconcileStore = "/v1/pioneer/store/reconcile";
+
+    /// <summary><c>POST</c> <see cref="PurchaseProductsRequest"/>; reply <see cref="StoreReconcileResponse"/>.</summary>
+    public const string PurchaseProducts = "/v1/pioneer/store/purchase-embark-products";
 
     /// <summary><c>GET</c>; reply format not decoded yet.</summary>
     public const string MicrosoftStoreAccessToken = "/v1/pioneer/store/get-microsoft-store-access-token";

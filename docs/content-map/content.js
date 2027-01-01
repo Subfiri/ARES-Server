@@ -600,16 +600,14 @@ globalThis.AresContent = {
             {
               "name": "Store",
               "id": "store",
-              "status": "missing"
+              "status": "working",
+              "note": "Players buy outfits, emotes, stencils, bundles and the Premium Pass with Raider Tokens, at the official prices; a bundle costs less by what they own of it. Packs of Raider Tokens, which the official store sells for real money, cost coins, and an operator can take them away. Emotes from the store are owned, but raids play only the eight every raider has. A live run showed an outfit bought, its bundle at the lower price, the Premium Pass and a pack of tokens."
             },
             {
               "name": "Reward Pass",
               "id": "reward-pass",
               "status": "working",
-              "note": "The points of feats and milestones go into the pass the player chose, and every level gives its free reward by itself, as a live run showed for the first seven levels of Frozen Trail; choosing another pass is not yet shown in one. Frozen Trail and Legacy have 60 and 62 levels. Flickering Flames is over since its event ended. Nobody can buy a pass yet, so the premium rewards are only shown.",
-              "waitingOn": [
-                "store"
-              ]
+              "note": "The points of feats and milestones go into the pass the player chose, and every level gives its free reward by itself, as a live run showed for the first seven levels of Frozen Trail; choosing another pass is not yet shown in one. Frozen Trail and Legacy have 60 and 62 levels. Flickering Flames is over since its event ended. Players who bought the Premium Pass in the store get its premium rewards too."
             },
             {
               "name": "Codex",
@@ -18116,8 +18114,8 @@ globalThis.AresContent = {
         {
           "name": "Raider Tokens (premium currency)",
           "technical": "DA_Item_Currency_Hard",
-          "status": "missing",
-          "note": "Nobody has any: there is no store yet to spend them in.",
+          "status": "present",
+          "note": "Quests and Reward Passes give them, and the store takes them.",
           "waitingOn": [
             "store"
           ]

@@ -73,6 +73,9 @@ public static class LocalizationNamespaces
 
     /// <summary>The projects.</summary>
     public const string Projects = "RaiderProjects";
+
+    /// <summary>The store.</summary>
+    public const string Store = "Store";
 }
 
 public sealed record UnknownRestriction;

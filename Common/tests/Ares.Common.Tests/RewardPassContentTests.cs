@@ -32,7 +32,7 @@ public sealed class RewardPassContentTests : IDisposable
     [Fact]
     public void A_contradictory_file_is_refused()
     {
-        RewardPass pass = TestRewardPasses.Pass(100, "points", new RewardPassItem(1));
+        RewardPass pass = TestRewardPasses.Pass(100, "points", new RewardItem(1));
         RewardPassEntry entry = pass.Entries[0];
         Refused("defines 100 twice", pass, pass with { FreeItem = 7 });
         Refused("defines 110 twice", With(entry, entry));
@@ -41,7 +41,7 @@ public sealed class RewardPassContentTests : IDisposable
         Refused("level from 1", With(entry with { Level = 0 }));
         Refused("cost from 0", With(entry with { Cost = -1 }));
         Refused("rewards", With(entry with { Rewards = [] }));
-        Refused("amounts from 1", With(entry with { Rewards = [new RewardPassItem(1, Parts: [new RewardPassItem(2, 0)])] }));
+        Refused("amounts from 1", With(entry with { Rewards = [new RewardItem(1, Parts: [new RewardItem(2, 0)])] }));
         Refused("premiumItem if it is premium", With(entry with { Premium = true }));
         return;
 

@@ -8,6 +8,7 @@ using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Projects;
 using Ares.Common.Game.Quests;
 using Ares.Common.Game.RewardPasses;
+using Ares.Common.Game.Store;
 using Ares.Common.GameData;
 using Ares.Host.Services.Content;
 using Ares.Structs.Backend;
@@ -48,6 +49,8 @@ public sealed class InventoryCatalog
     private readonly QuestTexts _questTexts;
     private readonly ProjectTexts _projectTexts;
     private readonly CodexTexts _codexTexts;
+    private readonly StoreTexts _storeTexts;
+    private readonly HashSet<long> _emotes;
     private readonly LoadoutBranches _carried;
     private readonly int _walletCapacity;
     private readonly Lock _servedLock = new();
@@ -207,19 +210,14 @@ public sealed class InventoryCatalog
         QuestBook = new QuestBook(Quests);
         Feats = content.Feats;
         FeatBook = new FeatBook(Feats);
-        HashSet<long> emotes = [.. data.Emotes.All.Select(emote => emote.AssetId)];
+        _emotes = [.. data.Emotes.All.Select(emote => emote.AssetId)];
         RewardPasses = content.RewardPasses;
-        RewardPassUnlocks =
-        [
-            .. RewardPasses.Items.Select(item => item.GameAssetId)
-                .Union(RewardPasses.Passes.SelectMany(pass => pass.Entries).SelectMany(entry => entry.Rewards).Select(reward => reward.Item).Where(emotes.Contains)),
-        ];
+        RewardPassUnlocks = [.. RewardPasses.Items.Select(item => item.GameAssetId)];
         RewardPassBook = new RewardPassBook(RewardPasses, AssetId);
         Projects = content.Projects;
         _projectTexts = content.ProjectTexts;
         ProjectBook = new ProjectBook(Projects);
         long[] projectRewards = [.. Projects.All.SelectMany(project => project.Rewards).SelectMany(package => package.RewardedItems ?? []).Select(reward => reward.GameAssetId)];
-        RewardedEmotes = [.. projectRewards.Where(emotes.Contains)];
         IEnumerable<long> projectTargets = Projects.All.SelectMany(project => project.Goals).Where(goal => goal.GoalType == ProjectGoalTypes.ContributeItems).SelectMany(goal => goal.TargetIds);
         if (projectRewards
                 .Where(asset => asset != Levels.ExperienceItemAssetId && !_cosmeticRewards.ContainsKey(asset) && !IsUnlock(asset) && !IsSkin(asset))
@@ -253,6 +251,20 @@ public sealed class InventoryCatalog
             throw new AresContentException($"Entry {ungivable.EntryId} of {AresContent.RewardPassesFile} gives an item players cannot hold.");
         }
 
+        Store = content.Store;
+        _storeTexts = content.StoreTexts;
+        if (Store.Products.Select(Store.CurrencyOf).Append(Store.Currency).FirstOrDefault(currency => !IsCurrency(currency)) is { } foreign)
+        {
+            throw new AresContentException($"{AresContent.StoreFile} sells for {foreign}, which is no currency.");
+        }
+
+        if (Store.Products.FirstOrDefault(product => (product.Rewards ?? []).SelectMany(reward => reward.All)
+                .Any(reward => !Holds(reward.Item) && !_cosmeticRewards.ContainsKey(reward.Item) && !IsUnlock(reward.Item))) is { } unsellable)
+        {
+            throw new AresContentException($"Product {unsellable.ProductId} ({unsellable.Name}) of {AresContent.StoreFile} gives an item players cannot hold.");
+        }
+
+        StoreBook = new StoreBook(Store, _storeTexts, AssetId);
         IReadOnlyList<ItemDescription> descriptions = BackendContent.GameData([], [], _servedItems, Levels, Skills.Tree.Table, Codex.Table, RewardPassBook.Table, ProjectTable).ItemDescriptions.ItemDescriptions;
         ILookup<long, ItemDescription> byAsset = descriptions.ToLookup(item => item.GameAssetId);
         foreach ((IEnumerable<long> assets, string file) in new[]
@@ -368,6 +380,12 @@ public sealed class InventoryCatalog
     /// <summary>What a player has of the Reward Passes.</summary>
     internal RewardPassBook RewardPassBook { get; }
 
+    /// <summary>What the store sells.</summary>
+    internal StoreContent Store { get; }
+
+    /// <summary>The store as the client gets it.</summary>
+    internal StoreBook StoreBook { get; }
+
     /// <summary>The projects.</summary>
     public ProjectContent Projects { get; }
 
@@ -379,9 +397,6 @@ public sealed class InventoryCatalog
 
     private ProjectTable ProjectTable => new(Projects.Enabled ? [.. Projects.All.Select(project => project.Description)] : []);
 
-    // Asset ids of the emotes projects give, which are owned like an unlock item.
-    private HashSet<long> RewardedEmotes { get; }
-
     // Everything the game takes for a quest.
     private IEnumerable<QuestDefinition> AllQuests => Quests.Concat(Feats.All).Concat(Projects.Quests);
 
@@ -391,14 +406,16 @@ public sealed class InventoryCatalog
     /// <summary>Which texts of the Codex a player has unlocked.</summary>
     internal CodexBook CodexBook { get; }
 
-    /// <summary>The words Host's definitions use, in the language of a client: those of the quests, the Codex and the projects.</summary>
+    /// <summary>The words Host's definitions use, in the language of a client: those of the quests, the Codex, the projects and the store.</summary>
     /// <param name="language">The language, such as <c>pt-BR</c>.</param>
     public LocalizationResponse Localization(string? language) => new(
     [
         .. QuestLocalization(language).Entries,
         .. _codexTexts.Of(language).Select(text => new LocalizationEntry(LocalizationNamespaces.Codex, text.Key, text.English, text.Text)),
         .. _projectTexts.Of(language).Select(text => new LocalizationEntry(LocalizationNamespaces.Projects, text.Key, text.English, text.Text)),
+        .. _storeTexts.Of(language).Select(text => new LocalizationEntry(LocalizationNamespaces.Store, text.Key, text.English, text.Text)),
     ]);
+
     /// <summary>The amplified researches of the Research Station, in the order it offers them.</summary>
     public IReadOnlyList<AmplifiedResearch> Researches { get; }
 
@@ -508,7 +525,7 @@ public sealed class InventoryCatalog
     /// </summary>
     internal IReadOnlyList<long> RecipeUnlocks { get; }
 
-    /// <summary>Asset ids of what the Reward Passes give that is owned like an unlock item: their own items and emotes.</summary>
+    /// <summary>Asset ids of the items of the Reward Passes, which are owned like an unlock item.</summary>
     private HashSet<long> RewardPassUnlocks { get; }
 
     /// <summary>The workshop structure and its stations.</summary>
@@ -591,7 +608,7 @@ public sealed class InventoryCatalog
 
     /// <summary>Whether <paramref name="assetId"/> is an unlock item, a recipe unlock, one of a Reward Pass, an emote a project gives, or a skin unlock, owned once and in no container.</summary>
     internal bool IsUnlock(long assetId) =>
-        UnlockItems.Contains(assetId) || RecipeUnlocks.Contains(assetId) || RewardPassUnlocks.Contains(assetId) || RewardedEmotes.Contains(assetId) || ItemSkins.Unlocks.Any(u => u.AssetId == assetId);
+        UnlockItems.Contains(assetId) || RecipeUnlocks.Contains(assetId) || RewardPassUnlocks.Contains(assetId) || RewardedEmotes.Contains(assetId) || _emotes.Contains(assetId) || ItemSkins.Unlocks.Any(u => u.AssetId == assetId);
 
     /// <summary>Whether <paramref name="assetId"/> is the skin of a weapon, which only comes on one.</summary>
     internal bool IsSkin(long assetId) => Items.Skins.Find(assetId)?.AssetId == assetId;

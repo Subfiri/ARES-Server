@@ -157,6 +157,14 @@ internal sealed class ContentLists
             $.passes[].pages[].entries[].rewards    whole
             $.passes[].pages[].entries[].shown      whole
             """, ("$.items[]", Definition)),
+        [AresContent.StoreFile] = new("""
+            $.products                              productId
+            $.products[].rewards                    whole
+            $.products[].bundle                     whole
+            $.views                                 viewId
+            $.views[].sections                      sectionId
+            $.views[].sections[].entries            entryId
+            """),
         [AresContent.ProjectsFile] = new("""
             $.projects                                                      id
             $.projects[].requirements.itemRequirements                      whole

@@ -293,7 +293,7 @@ public sealed class QuestChangeTests : IDisposable
         JsonElement[] entries = [.. response.GetProperty("entries").EnumerateArray()];
         Assert.NotEmpty(entries);
         Assert.All(entries, entry => Assert.Equal(["namespace", "key", "source", "value"], entry.EnumerateObject().Select(field => field.Name)));
-        Assert.Equal([LocalizationNamespaces.Quest, LocalizationNamespaces.Codex], entries.Select(entry => entry.GetProperty("namespace").GetString()).Distinct());
+        Assert.Equal([LocalizationNamespaces.Quest, LocalizationNamespaces.Codex, LocalizationNamespaces.Store], entries.Select(entry => entry.GetProperty("namespace").GetString()).Distinct());
         Assert.All(entries, entry => Assert.False(string.IsNullOrEmpty(entry.GetProperty("value").GetString())));
     }
 

@@ -5,7 +5,7 @@ namespace Ares.Host.Services.Inventory;
 public sealed partial class InventoryStore
 {
     /// <summary>The player's place in the Reward Passes (<c>GET /v1/pioneer/battlepass/list-battlepasses</c>).</summary>
-    public BattlePassesResponse RewardPasses(DateTimeOffset now) => new(Catalog.RewardPassBook.States(Inventory.RewardPasses, now.ToUnixTimeSeconds()));
+    public BattlePassesResponse RewardPasses(DateTimeOffset now) => new(Catalog.RewardPassBook.States(Inventory, now.ToUnixTimeSeconds()));
 
     /// <summary>
     /// Puts the points the player earned into their pass (<c>POST /v1/pioneer/battlepass/reconcile</c>). What they reach comes with
@@ -47,7 +47,7 @@ public sealed partial class InventoryStore
             long seconds = now.ToUnixTimeSeconds();
             PlayerInventory changed = _state.RaidTicketId is null ? change(_state, NextETag(), now.ToUnixTimeMilliseconds(), seconds) : _state;
             Changeset changes = changed == _state ? Changeset.Empty : SaveItems(changed);
-            return new BattlePassReconcileResponse(changes, Catalog.RewardPassBook.States(_state.RewardPasses, seconds));
+            return new BattlePassReconcileResponse(changes, Catalog.RewardPassBook.States(_state, seconds));
         }
     }
 }

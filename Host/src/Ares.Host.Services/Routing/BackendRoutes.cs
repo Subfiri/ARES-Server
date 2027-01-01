@@ -243,6 +243,18 @@ public sealed partial class BackendRoutes
         AddProjects(log, time);
         Player(Get, ProgressionPaths.Levels, (_, player) => new LevelsResponse(player.Inventory.Levels));
         Add(Post, ProgressionPaths.ReconcileStore, new StoreReconcileResponse(Changeset.Empty, []), TimeSpan.FromSeconds(2));
+        Player(Post, ProgressionPaths.GameDataStore, (_, player) => player.Inventory.Catalog.StoreBook.Response ?? (object)EmptyResponse.Instance);
+        Player(Post, ProgressionPaths.PurchaseProducts, async (request, player, token) =>
+        {
+            PurchaseProductsRequest wanted = request.Read<PurchaseProductsRequest>();
+            ServiceReply reply = await player.Matchmaking.BuyProductsAsync(wanted, time.GetUtcNow(), token).ConfigureAwait(false);
+            if (reply.Body is ErrorResponse error)
+            {
+                log.Write(new JsonObject { ["refused_purchase"] = string.Join(", ", wanted.ProductIds ?? []), ["error"] = error.Error });
+            }
+
+            return reply;
+        });
         // The points of a raid's feats go into the pass with the first of these, and their rewards come with the second, which the menu shows them from.
         Player(Get, ProgressionPaths.BattlePasses, async (_, player, token) =>
             ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).RewardPasses(time.GetUtcNow())));
@@ -288,7 +300,6 @@ public sealed partial class BackendRoutes
         (Post, PlatformPaths.UnknownUpdate),
         (Post, PlatformPaths.UnknownNotify),
         (Post, IdentityPaths.TenancyUserSync),
-        (Post, ProgressionPaths.GameDataStore),
         (Get, PlatformPaths.Proxy),
         (Get, PlatformPaths.Quilkin),
         (Get, ProgressionPaths.Expeditions),

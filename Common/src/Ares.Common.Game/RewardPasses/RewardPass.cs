@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Ares.Common.Game.Content;
 
 namespace Ares.Common.Game.RewardPasses;
 
@@ -50,23 +51,7 @@ public sealed record RewardPassEntry(
     [property: JsonPropertyName("entryId")] long EntryId,
     [property: JsonPropertyName("level")] int Level,
     [property: JsonPropertyName("cost")] long Cost,
-    [property: JsonPropertyName("rewards")] IReadOnlyList<RewardPassItem> Rewards,
+    [property: JsonPropertyName("rewards")] IReadOnlyList<RewardItem> Rewards,
     [property: JsonPropertyName("premium")] bool Premium = false,
-    [property: JsonPropertyName("shown")] IReadOnlyList<RewardPassItem>? Shown = null,
+    [property: JsonPropertyName("shown")] IReadOnlyList<RewardItem>? Shown = null,
     [property: JsonPropertyName("style")] long Style = 0);
-
-/// <summary>An item a Reward Pass gives or shows.</summary>
-/// <param name="Item">The item's asset id.</param>
-/// <param name="Amount">How many.</param>
-/// <param name="Hidden">Left out of the list the menu shows.</param>
-/// <param name="Parts">What sits in its slots, such as the parts of an outfit; null for nothing.</param>
-public sealed record RewardPassItem(
-    [property: JsonPropertyName("item")] long Item,
-    [property: JsonPropertyName("amount")] long Amount = 1,
-    [property: JsonPropertyName("hidden")] bool Hidden = false,
-    [property: JsonPropertyName("parts")] IReadOnlyList<RewardPassItem>? Parts = null)
-{
-    /// <summary>The item and everything in it.</summary>
-    [JsonIgnore]
-    public IEnumerable<RewardPassItem> All => [this, .. (Parts ?? []).SelectMany(part => part.All)];
-}

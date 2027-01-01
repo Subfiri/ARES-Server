@@ -57,10 +57,16 @@ public sealed record ProjectChanges(
 /// <summary>Response of <c>POST /v1/pioneer/quests/reconcile</c>, <c>/accept</c> and <c>/complete</c>.</summary>
 public sealed record ReconcileResponse([property: JsonPropertyName("changeset")] Changeset Changeset);
 
-/// <summary>Response of <c>POST /v1/pioneer/store/reconcile</c>.</summary>
+/// <summary>Response of <c>POST /v1/pioneer/store/reconcile</c> and <c>/purchase-embark-products</c>, with the products bought.</summary>
 public sealed record StoreReconcileResponse(
     [property: JsonPropertyName("changeset")] Changeset Changeset,
-    [property: JsonPropertyName("productIds")] IReadOnlyList<string> ProductIds);
+    [property: JsonPropertyName("productIds")] IReadOnlyList<long> ProductIds)
+{
+    /// <summary>The player's place in the Reward Passes after a purchase; left out of a reconcile.</summary>
+    [JsonPropertyName("battlePassStates")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<BattlePassState>? BattlePassStates { get; init; }
+}
 
 /// <summary>Response of <c>POST /v1/pioneer/battlepass/reconcile</c>, <c>/autoclaim</c> and <c>/set-active</c>.</summary>
 public sealed record BattlePassReconcileResponse(

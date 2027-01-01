@@ -8,7 +8,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-16-0"></a>Raider Tokens (premium currency) | Not implemented | Nobody has any: there is no store yet to spend them in. Waiting on: [Store](core-mechanics.md#content-root-0-8-2). |
+| <a id="content-root-16-0"></a>Raider Tokens (premium currency) | Present | Quests and Reward Passes give them, and the store takes them. Waiting on: [Store](core-mechanics.md#content-root-0-8-2). |
 
 <a id="content-root-16-1"></a>
 

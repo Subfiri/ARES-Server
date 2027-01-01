@@ -10,6 +10,7 @@ using Ares.Common.Game.Projects;
 using Ares.Common.Game.Quests;
 using Ares.Common.Game.Raids;
 using Ares.Common.Game.RewardPasses;
+using Ares.Common.Game.Store;
 using Ares.Common.Game.Skills;
 using Ares.Common.GameData;
 using Ares.Structs.Backend.Progression;
@@ -181,6 +182,12 @@ public sealed class AresContent
     /// <summary>The Reward Passes and what their levels give.</summary>
     public const string RewardPassesFile = "reward-passes.json";
 
+    /// <summary>The store: what it sells and where that stands.</summary>
+    public const string StoreFile = "store.json";
+
+    /// <summary>The titles of the store's sections, by language.</summary>
+    public const string StoreTextsFile = "store-texts.json";
+
     /// <summary>The Outpost: its rooms, their slots, the furniture and how a player moves in.</summary>
     public const string OutpostFile = "outpost.json";
 
@@ -240,6 +247,8 @@ public sealed class AresContent
         Quests = QuestContent.Resolve(Read<IReadOnlyList<QuestDescription?>>(QuestsFile), QuestTexts, problem => Invalid(QuestsFile, problem));
         Feats = new FeatContent(Read<FeatsDocument>(FeatsFile), QuestTexts, Quests, problem => Invalid(FeatsFile, problem));
         RewardPasses = new RewardPassContent(Read<RewardPassesDocument>(RewardPassesFile), problem => Invalid(RewardPassesFile, problem));
+        Store = new StoreContent(Read<StoreDocument>(StoreFile), problem => Invalid(StoreFile, problem));
+        StoreTexts = new StoreTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<long, string>>>(StoreTextsFile), Store, problem => Invalid(StoreTextsFile, problem));
         ProjectTexts = new ProjectTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, ProjectText?>?>>(ProjectTextsFile), problem => Invalid(ProjectTextsFile, problem));
         Projects = new ProjectContent(Read<ProjectsDocument>(ProjectsFile), QuestTexts, [.. Quests, .. Feats.All], problem => Invalid(ProjectsFile, problem));
         ProjectTexts.Check(Projects.All, problem => Invalid(ProjectTextsFile, problem));
@@ -436,7 +445,7 @@ public sealed class AresContent
         QualityLevelsFile, LootSpawnFile, LootContentsFile,
         LootRulesFile, ArcLootFile, BreachItemsFile, ArcPopulationFile, BulletImpactsFile, ArcDamageFile, PlayerDamageFile, DownedFlareFile, CarryingFile, MinesFile, BullRushFile, AugmentSkillsFile, GrapplingHookFile,
         DistantLandingsFile, ExtractionCapsulesFile, HiddenBunkerFile, LandedExtractorsFile, ArcProbesFile, EmperorBeaconsFile, FlashFreezesFile, BridgesFile, MapConditionsFile, VisibilityBlockersFile, CosmeticSeedFile, ExperienceFile,
-        SkillTreeFile, QuestsFile, FeatsFile, RewardPassesFile, ProjectsFile, ProjectTextsFile, QuestTextsFile, CodexFile, CodexTextsFile, .. Arcs.All.Select(ArcFile),
+        SkillTreeFile, QuestsFile, FeatsFile, RewardPassesFile, StoreFile, StoreTextsFile, ProjectsFile, ProjectTextsFile, QuestTextsFile, CodexFile, CodexTextsFile, .. Arcs.All.Select(ArcFile),
         .. GameNames.Maps.All.Select(ArcSpawnersFile)];
 
     /// <summary>The file of an ARC: how it moves, perceives players, takes damage and fires.</summary>
@@ -606,6 +615,12 @@ public sealed class AresContent
 
     /// <summary>The Reward Passes.</summary>
     public RewardPassContent RewardPasses { get; }
+
+    /// <summary>The store.</summary>
+    public StoreContent Store { get; }
+
+    /// <summary>The titles of the store's sections.</summary>
+    public StoreTexts StoreTexts { get; }
 
     /// <summary>The projects.</summary>
     public ProjectContent Projects { get; }

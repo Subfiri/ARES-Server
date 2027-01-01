@@ -39,6 +39,8 @@ the values that differ in [`my-changes/`](my-changes.md), a folder of your own t
 | Quests: their goals, rewards and order | `quests.json` | [Quests](quests.md) |
 | Feats and weekly milestones, and when they change | `feats.json` | [Feats](feats.md) |
 | The Reward Passes and what their levels give | `reward-passes.json` | [Reward Passes](reward-passes.md) |
+| What the store sells, for how much, and where it stands | `store.json` | [Store](store.md) |
+| What the sections of the store are called, in each language | `store-texts.json` | [Store](store.md#titles) |
 | Projects: their steps, quests and rewards | `projects.json` | [Projects](projects.md) |
 | What projects and their steps are called, in each language | `project-texts.json` | [Projects](projects.md#texts) |
 | What quests, feats and their goals are called, in each language | `quest-texts.json` | [Quests](quests.md#texts) |
@@ -122,7 +124,7 @@ Don't edit `content/` itself: the next update replaces it. If you keep a complet
 Host and Raid check every file and stop with exit code 2 when something is wrong. The error names the file and the
 problem; for one of your changes it names [your file](my-changes.md#when-host-refuses-to-start). The usual causes:
 
-- A file of `content/` is missing: all 74 must be there, the 21 in `arcs/` and the seven in `maps/` included.
+- A file of `content/` is missing: all 76 must be there, the 21 in `arcs/` and the seven in `maps/` included.
 - The folder holds a `.json` file that isn't a content file. Give backups another extension, such as `loot-rules.json.bak`.
 - The JSON is broken. Comments and trailing commas aren't allowed.
 - A field is misspelled, unknown or missing.

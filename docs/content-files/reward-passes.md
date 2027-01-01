@@ -5,8 +5,9 @@
 `reward-passes.json` holds the Reward Passes and what their levels give.
 
 [Feats and milestones](feats.md) pay pass points. When the player is back in the menu, those go into the pass they chose, and every level
-they reach takes its points and gives its reward by itself. Once a pass is done, the points go on with the next one that is open. A reward
-the stash has no room for waits, with everything after it.
+they reach takes its points and gives its reward by itself. Players who bought the Premium Pass in the [store](store.md) get its premium
+reward too. Once a pass is done, the points go on with the next one that is open. A reward the stash has no room for waits, with
+everything after it.
 
 ## Fields
 
@@ -64,6 +65,5 @@ And this gives five Raider Tokens at the first level of Frozen Trail, for 50 poi
 
 ## Not like the official game
 
-- Nobody can buy a pass yet, so nobody gets the premium rewards. The menu shows them.
 - Raids play only the eight emotes every raider has. The ones a pass gives are owned, but can't be played yet.
 - Flickering Flames ended with its event. What becomes of the points in a pass that ends isn't known: ARES keeps them.
