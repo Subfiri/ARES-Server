@@ -55,7 +55,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-1-20"></a>Trailblazer | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-21"></a>Lure Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-22"></a>Unkown item | Present | Not an item players carry: the game files list it among the missiles that ARCs fire. |
-| <a id="content-root-4-1-23"></a>Volcanic Rock | Present | Thrown and pushes back on impact. Not yet shown in a live run. |
+| <a id="content-root-4-1-23"></a>Volcanic Rock | Present | Thrown, hurts and pushes back on impact. |
 
 <a id="content-root-4-2"></a>
 
@@ -422,7 +422,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-8-15"></a>Colorful Shoes (Football Shoes 01 Silver) | Done |  |
 | <a id="content-root-4-8-16"></a>Fancy Plate | Done |  |
 | <a id="content-root-4-8-17"></a>Expired Pasta | Done |  |
-| <a id="content-root-4-8-18"></a>Bloated Tuna Can | Done |  |
+| <a id="content-root-4-8-18"></a>Bloated Tuna Can | Done | Eating it gives stamina. |
 | <a id="content-root-4-8-19"></a>Music Album | Done |  |
 | <a id="content-root-4-8-20"></a>Music Box | Done |  |
 | <a id="content-root-4-8-21"></a>Painted Box | Done |  |
@@ -514,18 +514,18 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | Content | Status | Details |
 | --- | --- | --- |
 | <a id="content-root-4-9-0"></a>Agave | Almost complete | Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Crafting in raids](core-mechanics.md#content-root-0-5-4), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
-| <a id="content-root-4-9-1"></a>Apricot | Working | Can't be eaten in a raid yet. Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Crafting in raids](core-mechanics.md#content-root-0-5-4), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
-| <a id="content-root-4-9-2"></a>Lemon | Working | Can't be eaten in a raid yet. Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Crafting in raids](core-mechanics.md#content-root-0-5-4), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
+| <a id="content-root-4-9-1"></a>Apricot | Working | Eating it gives stamina. Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Crafting in raids](core-mechanics.md#content-root-0-5-4), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
+| <a id="content-root-4-9-2"></a>Lemon | Working | Eating it gives stamina. Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Crafting in raids](core-mechanics.md#content-root-0-5-4), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-9-3"></a>Mushroom | Almost complete | Waiting on: [Scrappy](core-mechanics.md#content-root-0-5-7). |
-| <a id="content-root-4-9-4"></a>Olives | Working | Can't be eaten in a raid yet. Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
-| <a id="content-root-4-9-5"></a>Prickly Pear | Working | Can't be eaten in a raid yet. Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Crafting in raids](core-mechanics.md#content-root-0-5-4), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
+| <a id="content-root-4-9-4"></a>Olives | Working | Eating it gives stamina. Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
+| <a id="content-root-4-9-5"></a>Prickly Pear | Working | Eating it gives stamina. Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Crafting in raids](core-mechanics.md#content-root-0-5-4), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-9-6"></a>Resin | Almost complete | Waiting on: [Healing and shield recharging](core-mechanics.md#content-root-0-3-11). |
 | <a id="content-root-4-9-7"></a>Candleberries | Almost complete | Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2). |
 | <a id="content-root-4-9-8"></a>Fertilizer | Almost complete | Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-9-9"></a>Fossilized Lightning | Almost complete | Waiting on: [Crafting](core-mechanics.md#content-root-0-5-5), [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-9-10"></a>Roots | Almost complete | Waiting on: [Recycling](core-mechanics.md#content-root-0-5-2), [Recycling in raids](core-mechanics.md#content-root-0-5-3). |
 | <a id="content-root-4-9-11"></a>Assorted Seeds | Almost complete | Waiting on: [Crafting in raids](core-mechanics.md#content-root-0-5-4). |
-| <a id="content-root-4-9-12"></a>Snowball | Present | Thrown and pushes back on impact. Not yet shown in a live run. |
+| <a id="content-root-4-9-12"></a>Snowball | Present | Thrown, hurts and pushes back on impact. |
 
 <a id="content-root-4-10"></a>
 

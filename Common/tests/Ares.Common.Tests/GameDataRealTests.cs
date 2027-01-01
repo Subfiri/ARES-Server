@@ -135,6 +135,23 @@ public sealed class GameDataRealTests
         Assert.Equal([150, 0.5], shot.StaminaEffects!.Select(effect => effect.Modifiers.Single().Coefficient));
     }
 
+    [RealDataTheory]
+    [InlineData("DA_Item_Consumable_Apricot", 20, 1)]
+    [InlineData("DA_Item_Consumable_Lemon", 20, 1)]
+    [InlineData("DA_Item_Consumable_Olives", 20, 1)]
+    [InlineData("DA_Item_Consumable_PricklyPear", 20, 1)]
+    [InlineData("DA_Item_Salvage_Mat_Junk_3", 25, 1.5)]
+    public void Food_gives_stamina_at_once(string name, double stamina, double holdDuration)
+    {
+        if (!Data.Items.HealingItemsByTechnicalName.TryGetValue(name, out HealingItemDefinition? food))
+        {
+            Assert.Skip("The game data was extracted before it held the food that restores stamina.");
+        }
+
+        Assert.Equal((HealingEffectKind.Stamina, stamina, false, 0.0, holdDuration), Use(food));
+        Assert.Equal((true, true, true), (food.ConsumedOnUse, food.StopWhenAtMax, food.BlockUseWhileStaminaRechargeBlocked));
+    }
+
     private static (HealingEffectKind, double, bool, double, double) Use(HealingItemDefinition item) =>
         (item.Kind, item.Amount, item.OverTime, item.Duration, item.HoldDuration);
 

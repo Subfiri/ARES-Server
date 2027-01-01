@@ -11,7 +11,8 @@ namespace Ares.GameDataExtract.Characters;
 
 /// <summary>
 /// Reads a gameplay effect Blueprint class (<see cref="GameplayEffectDefinition"/>) that derives from the native
-/// <c>UGameplayEffect</c> or a script effect class (<see cref="GameplayEffectBaseClass.ByPath"/>): duration, period and
+/// <c>UGameplayEffect</c> or a script effect class (<see cref="GameplayEffectBaseClass.ByPath"/>), itself or through other
+/// Blueprint effects without components, whose values it has unless it stores its own: duration, period and
 /// modifiers from its class default object (each read as far as <see cref="GameplayEffectSchemas.GameplayEffect"/> knows
 /// the class), its tags from its asset tags, target tags, target tag requirements (the ongoing ones) and remove-other
 /// effect components. Other components are not read. Values the class default does not store take the base class's.
@@ -25,6 +26,8 @@ internal sealed class GameplayEffectReader
 
     /// <summary><c>FAttributeBasedFloat.Coefficient</c>.</summary>
     private const double DefaultCoefficient = 1;
+
+    private const int MaxDepth = 32;
 
     // FGameplayTagQuery token stream: version, whether a root expression follows, then the expression.
     private const int AnyTagsMatchExpression = 1;
@@ -43,30 +46,59 @@ internal sealed class GameplayEffectReader
         _classes = new ClassSchemas(sources.Packages, path => GameplayEffectSchemas.ByPath.GetValueOrDefault(path) ?? scripts.ForPath(path));
     }
 
-    /// <summary>The script path of the class <paramref name="effectClass"/> (a Blueprint class export) derives from.</summary>
-    /// <exception cref="InvalidDataException">The class derives from no class of <see cref="GameplayEffectBaseClass.ByPath"/> directly.</exception>
+    /// <summary>The script path of the first class that is no Blueprint among those <paramref name="effectClass"/> (a Blueprint class export) derives from.</summary>
+    /// <exception cref="InvalidDataException">That is no class of <see cref="GameplayEffectBaseClass.ByPath"/>, or a Blueprint effect between them has components.</exception>
     public string BaseClass(ExportRef effectClass) =>
-        KnownBase(effectClass) ?? throw new InvalidDataException($"{effectClass.Path} does not derive from a known gameplay effect class itself");
+        KnownBase(effectClass) ?? throw new InvalidDataException($"{effectClass.Path} does not derive from a known gameplay effect class in a way that is read");
 
-    /// <summary>Whether <see cref="Read"/> knows the class <paramref name="effectClass"/> derives from: one that derives from another Blueprint effect is not read.</summary>
+    /// <summary>Whether <see cref="Read"/> knows the classes <paramref name="effectClass"/> derives from.</summary>
     public bool Knows(ExportRef effectClass) => KnownBase(effectClass) is not null;
 
+    // How an effect's own components stand to those of the Blueprint effect it derives from is not known.
     private string? KnownBase(ExportRef effectClass)
     {
-        string? super = effectClass.Export.Super.Kind == PackageObjectKind.ScriptImport ? _sources.Packages.ScriptPath(effectClass.Export.Super) : null;
-        return super is not null && GameplayEffectBaseClass.ByPath.ContainsKey(super) ? super : null;
+        IReadOnlyList<ExportRef> chain = Chain(effectClass);
+        PackageObjectIndex super = chain[^1].Export.Super;
+        string? path = super.Kind == PackageObjectKind.ScriptImport ? _sources.Packages.ScriptPath(super) : null;
+        return path is not null && GameplayEffectBaseClass.ByPath.ContainsKey(path)
+            && !chain.Skip(1).Any(parent => Components(ArcBlueprints.ClassDefault(parent)).Any()) ? path : null;
     }
 
-    /// <summary>The members <paramref name="names"/> the class default object of <paramref name="effectClass"/> stores.</summary>
+    /// <summary><paramref name="effectClass"/>, then each Blueprint class it derives from.</summary>
+    /// <exception cref="InvalidDataException">A class cannot be resolved, or there are too many.</exception>
+    private List<ExportRef> Chain(ExportRef effectClass)
+    {
+        List<ExportRef> chain = [effectClass];
+        while (chain[^1].Export.Super.Kind is PackageObjectKind.PackageImport or PackageObjectKind.Export)
+        {
+            if (chain.Count >= MaxDepth)
+            {
+                throw new InvalidDataException($"{effectClass.Path}: the class chain is too long");
+            }
+
+            chain.Add(_sources.Packages.Resolve(chain[^1].Package, chain[^1].Export.Super)
+                ?? throw new InvalidDataException($"{chain[^1].Path}: the super class cannot be resolved"));
+        }
+
+        return chain;
+    }
+
+    /// <summary>
+    /// The members <paramref name="names"/> the class default object of <paramref name="effectClass"/> stores, over those of
+    /// the Blueprint classes it derives from.
+    /// </summary>
     /// <exception cref="InvalidDataException">The class has no such member, or one cannot be read.</exception>
-    public PropertyBag Stored(ExportRef effectClass, IReadOnlyList<string> names)
+    public PropertyBag Stored(ExportRef effectClass, IReadOnlyList<string> names) =>
+        Chain(effectClass).Select(type => Own(type, names)).Aggregate((derived, parent) => derived.Over(parent));
+
+    private PropertyBag Own(ExportRef effectClass, IReadOnlyList<string> names)
     {
         ExportRef defaults = ArcBlueprints.ClassDefault(effectClass);
         return SchemaPrefix.Read(defaults.Package, defaults.Export, _classes.ForObject(defaults), names);
     }
 
     /// <summary>The effect class <paramref name="effectClass"/> (a Blueprint class export).</summary>
-    /// <exception cref="InvalidDataException">The class derives from no known effect class itself, or a value cannot be read.</exception>
+    /// <exception cref="InvalidDataException">The class derives from no known effect class (see <see cref="Knows"/>), or a value cannot be read.</exception>
     public GameplayEffectDefinition Read(ExportRef effectClass)
     {
         GameplayEffectBaseClass baseClass = GameplayEffectBaseClass.ByPath[BaseClass(effectClass)];

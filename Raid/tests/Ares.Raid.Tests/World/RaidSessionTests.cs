@@ -29,11 +29,11 @@ public sealed class RaidSessionTests
     // character opening with its properties and controller, the active playable area with the character's registration to it,
     // the raider hatches, the raid timer in the game state with the times the elevators shut down, the character's stamina at
     // rest, the gun's spread and recoil, which start from nothing, the character's crafting and repair components, the two
-    // wrecks of ARCs by the first door, the classes of the items a character can hold, the Grappling Hook's, the Adrenaline Shot's, the metal detectors', the Powered Descender's, the Vita Spray's, the Flame Spray's, the Zipline's, the cameras', the Photoelectric Cloak's, the binoculars' and the throwables' among them,
+    // wrecks of ARCs by the first door, the classes of the items a character can hold, the Grappling Hook's, the Adrenaline Shot's, the food's, the metal detectors', the Powered Descender's, the Vita Spray's, the Flame Spray's, the Zipline's, the cameras', the Photoelectric Cloak's, the binoculars' and the throwables' among them,
     // the quest objects in the first levels, which are not for everyone, the zipline launcher in the first door's level, the bridges with their levers there, the lift with its two buttons there, the supply depot there,
     // and the classes of the Couriers, Probes, Rocketeers and Wasps that spawners put on the map, with the one near the start. The channels and object ids leave room for the flooded powerhouse's
     // two doors, their exploit prevention area and their power station, whose level the player doesn't see.
-    internal const string ReferenceTrace = "1f9b60423ba36d753411eba09a01e3e3edb4abdac72e940fa723984a62f54597";
+    internal const string ReferenceTrace = "1e5d632a4f07ab66cbb88ebdb07f2808ef493cea4298f80244624dcc8b6f263f";
 
     [Fact]
     public void A_scripted_session_sends_the_reference_bunches()

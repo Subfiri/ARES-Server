@@ -12,7 +12,8 @@ namespace Ares.GameDataExtract.Items;
 /// Reads the healing items of the catalogue (<see cref="HealingItemDefinition"/>): every item whose class derives from
 /// <c>UHealingDualUseItem</c>, <c>UShieldRepairItem</c> or <c>UDefibItem</c>, or from <c>UDualUseItem</c> and affects the
 /// stamina, with the use values of its class default object (or <see cref="HealingItemDefaults"/> where its chain sets none)
-/// and the use flags of its data asset. Food whose effect derives from another Blueprint effect is left out.
+/// and the use flags of its data asset. An item that restores stamina is left out when its effect
+/// derives from a class that is not read (<see cref="GameplayEffectReader.Knows"/>).
 /// </summary>
 internal static class HealingItemReader
 {
