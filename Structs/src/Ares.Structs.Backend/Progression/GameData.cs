@@ -21,7 +21,7 @@ public sealed record OfferDescriptionTable(
 /// that trader's item asset, sorted by <see cref="OrderIndex"/>.
 /// </summary>
 /// <param name="OfferId">Key the purchase operation names the offer by.</param>
-/// <param name="OfferType">Where the offer is sold, e.g. <c>NPC</c> for traders.</param>
+/// <param name="OfferType">Where the offer is sold, e.g. <c>NPC</c> for traders or <see cref="OfferTypes.Crafting"/>.</param>
 /// <param name="Title">Internal title; the trade screen shows the reward item's own name.</param>
 /// <param name="LocalizedDescription">Key into the client's offer description strings, or empty for none.</param>
 /// <param name="OwnerGameAssetId">Item asset id of the trader or station selling the offer.</param>
@@ -54,6 +54,13 @@ public sealed record OfferDescription(
 {
     /// <summary>The client's empty date (its minimum date, 0001-01-01, in Unix seconds): no start and no end.</summary>
     public const long NoDate = -62135596800;
+}
+
+/// <summary>Values of <see cref="OfferDescription.OfferType"/>.</summary>
+public static class OfferTypes
+{
+    /// <summary>What a station makes: recipes, and also research points, finished researches and weapon skins.</summary>
+    public const string Crafting = "Crafting";
 }
 
 /// <summary>An item amount the player must own.</summary>

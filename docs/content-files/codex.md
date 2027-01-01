@@ -44,7 +44,7 @@ in. What a language leaves out shows in English.
 ## Player stats
 
 Host also keeps the numbers of the Codex's player stats: kills, damage, heals, revives, containers and more, summed over all
-raids, and the raids of the last 14 days, at most 50. They start with the first raid after the update that brought them. There is
+raids, the items crafted at stations, and the raids of the last 14 days, at most 50. They start with the update that brought them. There is
 nothing to set.
 
 ## Not like the official game
@@ -52,9 +52,9 @@ nothing to set.
 - What unlocks 41 texts isn't known, for example those about Speranza and the Androids. They stay locked.
 - 18 more texts wait for something ARES doesn't have or count yet: the Vaporizer, the ARC Turbine, the Hydra, the Practice
   Range, the Outpost, the Frigate's cargo, the Deforester, a Supply Call Station and an item used against the Emperor.
-- Items crafted in Speranza don't count in the player stats yet. The rank stays empty.
+- The rank in the player stats stays empty.
 - How the official game counts some of the stats is a guess: damage to raiders is health and shield together, without what hits those who are down, a container counts
-  once a raid when it is opened, and a raid that a server error ended isn't listed.
+  once a raid when it is opened, research points don't count as crafted items, and a raid that a server error ended isn't listed.
 
 ## Console commands
 

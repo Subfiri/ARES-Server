@@ -12,8 +12,8 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-12-0-0"></a>Overview | Present | Adds up what raids count from now on; earlier raids are not in it. Items crafted in Speranza are not counted yet. Not yet shown in a live run. |
-| <a id="content-root-12-0-1"></a>Player stats | Present | Damage, kills, heals, revives, consumables, containers and items crafted in raids. Guesses: damage to raiders is health and shield together, and a container counts once a raid when it is opened. Not yet shown in a live run. |
+| <a id="content-root-12-0-0"></a>Overview | Present | Adds up what raids count from now on; earlier raids are not in it. Not yet shown in a live run. |
+| <a id="content-root-12-0-1"></a>Player stats | Present | Damage, kills, heals, revives, consumables, containers and items crafted at stations and in raids. Guesses: damage to raiders is health and shield together, a container counts once a raid when it is opened, and research points don't count as crafted items. Only the crafted items were checked in a live run. |
 | <a id="content-root-12-0-2"></a>Round history | Present | The raids of the last 14 days, at most 200. Guess: a raid that a server error ended is not in it. Not yet shown in a live run. |
 | <a id="content-root-12-0-3"></a>Rank | Not implemented | The server ranks nobody yet. |
 | <a id="content-root-12-0-4"></a>Rounds played | Present | The server counts a player's raids and tells the game; not yet checked in the game. |

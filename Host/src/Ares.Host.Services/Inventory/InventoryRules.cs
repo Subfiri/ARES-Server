@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Ares.Common.Game.Players;
 using Ares.Structs.Backend.Progression;
 
 namespace Ares.Host.Services.Inventory;
@@ -196,7 +197,8 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
     /// A cost of item amounts comes from the named stacks, or else from the player's stacks of each cost item, stash first and
     /// smaller stacks first; a scrap value cost from the named stacks (<see cref="PayValue"/>). The item rewards go to the
     /// stash, filling stacks of the same item before starting new ones; cosmetic rewards and unlocks become owned; a station
-    /// goes to the first free slot of the workshop, and a skin on the item the purchase names. Food for Scrappy joins his queue and gives nothing yet. Returns null with the reason when the offer is not on sale, locked or sold
+    /// goes to the first free slot of the workshop, and a skin on the item the purchase names. Items a station makes count in
+    /// the player statistics. Food for Scrappy joins his queue and gives nothing yet. Returns null with the reason when the offer is not on sale, locked or sold
     /// out, the player cannot pay, the stash or workshop has no room, or the player has the station or unlock already.
     /// </summary>
     private PlayerInventory? Accept(PlayerInventory inventory, AcceptOffer purchase, IReadOnlyDictionary<string, InventoryItem> before, HashSet<string> consumed,
@@ -259,7 +261,8 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
 
         rejection = "stash_full";
         OfferRewardedItem[] cosmetics = [.. offer.RewardPackage.RewardedItems.Where(reward => catalog.CosmeticReward(reward.GameAssetId) is not null)];
-        if (Give(paid, new OfferRewardPackage([.. offer.RewardPackage.RewardedItems.Except(cosmetics).Except(owned)]), purchase.Times, etag, updatedAt)
+        OfferRewardedItem[] items = [.. offer.RewardPackage.RewardedItems.Except(cosmetics).Except(owned)];
+        if (Give(paid, new OfferRewardPackage(items), purchase.Times, etag, updatedAt)
             is not { } given)
         {
             return null;
@@ -269,10 +272,16 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog)
         return given with
         {
             OfferTransactions = transactions,
+            Stats = offer.OfferType == OfferTypes.Crafting ? WithCrafted(given.Stats, items, purchase.Times) : given.Stats,
             Cosmetics = cosmetics.Length == 0 ? given.Cosmetics
                 : rules.Grant(given.Cosmetics ?? rules.Initial, cosmetics.Select(reward => catalog.CosmeticReward(reward.GameAssetId)!), out _),
         };
     }
+
+    // The player statistics after crafting items that many times over. Research points are made at a station too, but are no items.
+    private IReadOnlyList<PlayerStat> WithCrafted(IReadOnlyList<PlayerStat> stats, IEnumerable<OfferRewardedItem> items, long times) =>
+        PlayerStatLists.Sum(stats, [.. items.Where(item => !catalog.IsCurrency(catalog.TechnicalName(item.GameAssetId)))
+            .Select(item => new PlayerStat(PlayerStatEvents.CraftedItem, item.GameAssetId, checked(item.Amount * times)))]);
 
     // The stacks the player pays a purchase with; empty when the server chooses them.
     private static IReadOnlyList<ItemAmountToConsume> NamedStacks(AcceptOffer purchase) => [.. purchase.Payment ?? [], .. purchase.PaymentByAmounts ?? []];

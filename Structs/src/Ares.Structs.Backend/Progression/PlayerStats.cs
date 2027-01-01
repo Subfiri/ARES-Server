@@ -94,11 +94,11 @@ public static class PlayerStatEvents
     /// <summary>Containers opened, each once in a raid, by container.</summary>
     public const int LootedContainer = 501;
 
-    /// <summary>Items crafted in Speranza.</summary>
-    public const int CraftedItem = 504;
-
     /// <summary>Items crafted in raids.</summary>
-    public const int FieldCraftedItem = 600;
+    public const int FieldCraftedItem = 504;
+
+    /// <summary>Items crafted in Speranza.</summary>
+    public const int CraftedItem = 600;
 
     /// <summary>Raids played, by map.</summary>
     public const int RoundPlayed = 9800;

@@ -11754,13 +11754,13 @@ globalThis.AresContent = {
               "name": "Overview",
               "technical": "Codex_PlayerStats_Overview",
               "status": "present",
-              "note": "Adds up what raids count from now on; earlier raids are not in it. Items crafted in Speranza are not counted yet. Not yet shown in a live run."
+              "note": "Adds up what raids count from now on; earlier raids are not in it. Not yet shown in a live run."
             },
             {
               "name": "Player stats",
               "technical": "Codex_PlayerStats",
               "status": "present",
-              "note": "Damage, kills, heals, revives, consumables, containers and items crafted in raids. Guesses: damage to raiders is health and shield together, and a container counts once a raid when it is opened. Not yet shown in a live run."
+              "note": "Damage, kills, heals, revives, consumables, containers and items crafted at stations and in raids. Guesses: damage to raiders is health and shield together, a container counts once a raid when it is opened, and research points don't count as crafted items. Only the crafted items were checked in a live run."
             },
             {
               "name": "Round history",

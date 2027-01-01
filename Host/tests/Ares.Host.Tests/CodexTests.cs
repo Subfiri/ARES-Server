@@ -5,6 +5,7 @@ using Ares.Common.Game.Content;
 using Ares.Common.Game.Inventory;
 using Ares.Common.Logging;
 using Ares.Common.Testing;
+using Ares.Host.Services;
 using Ares.Host.Services.Accounts;
 using Ares.Host.Services.Inventory;
 using Ares.Host.Services.Matchmaking;
@@ -25,6 +26,12 @@ public sealed class CodexTests : IDisposable
     private const int Completed = 105;
     private const int Unknown = 106;
     private const long Map = 77;
+
+    // Makes two rubber ducks of one Wires.
+    private const long Recipe = 5_000_101;
+
+    // Makes coins of one Wires.
+    private const long CurrencyRecipe = 5_000_102;
 
     private static readonly DateTimeOffset s_now = new(2026, 12, 30, 12, 0, 0, TimeSpan.Zero);
 
@@ -158,6 +165,50 @@ public sealed class CodexTests : IDisposable
     }
 
     [Fact]
+    public void Items_crafted_at_a_station_count_once_for_each_item_made()
+    {
+        InventoryStore store = Create();
+        Hold(store, wires: 4, coins: 10);
+
+        Assert.Equal(200, Accept(store, Recipe, 3, "craft").StatusCode);
+        // The client sends a request again when it gets no answer.
+        Assert.Equal(200, Accept(store, Recipe, 3, "craft").StatusCode);
+
+        // Two for each craft.
+        AssertCrafted(store, 6);
+        Assert.Equal(200, Accept(store, Recipe, 1, "again").StatusCode);
+        AssertCrafted(store, 8);
+        AssertCrafted(Reload(store.Catalog), 8);
+    }
+
+    [Fact]
+    public void Refused_crafts_purchases_and_crafted_currency_do_not_count_as_crafted_items()
+    {
+        InventoryStore store = Create();
+        Hold(store, wires: 2, coins: 10);
+
+        Assert.Equal(400, Accept(store, Recipe, 3, "too many").StatusCode);
+        Assert.Equal(200, Accept(store, SyntheticHost.OfferId, 1, "bought").StatusCode);
+        Assert.Equal(200, Accept(store, CurrencyRecipe, 1, "currency").StatusCode);
+
+        Assert.All(store.PlayerStats().ScopedPlayerStats, scope => Assert.Empty(scope.PlayerStats));
+    }
+
+    [Fact]
+    public void Crafted_items_add_up_with_what_raids_count()
+    {
+        InventoryStore store = Create();
+        Hold(store, wires: 1, coins: 0);
+        Settle(store, RaidOutcomes.Extracted, s_now, [], [new PlayerStat(PlayerStatEvents.Killed, 5, 2)]);
+        Hold(store, wires: 1, coins: 0);
+
+        Assert.Equal(200, Accept(store, Recipe, 1, "craft").StatusCode);
+
+        AssertCrafted(store, 2);
+        Assert.All(store.PlayerStats().ScopedPlayerStats, scope => Assert.Contains(new PlayerStat(PlayerStatEvents.Killed, 5, 2), scope.PlayerStats));
+    }
+
+    [Fact]
     public void The_console_lists_unlocks_and_resets_the_codex()
     {
         _ = Create();
@@ -199,8 +250,48 @@ public sealed class CodexTests : IDisposable
 
     private static PlayerStat[] Round(int end) => [new(PlayerStatEvents.RoundPlayed, Map, 1), new(end, Map, 1), new(PlayerStatEvents.RoundDuration, Map, 60_000)];
 
-    private static OwnedItem Duck() =>
-        new(Guid.NewGuid().ToString("D"), ItemTechnicalNames.RubberDuck, 1, OwnedItem.FullDurability, OwnedItem.FullDurability, "tag", 0);
+    private static OwnedItem Duck() => Item(ItemTechnicalNames.RubberDuck, 1);
+
+    private static OwnedItem Item(string name, long quantity) =>
+        new(Guid.NewGuid().ToString("D"), name, quantity, OwnedItem.FullDurability, OwnedItem.FullDurability, "tag", 0);
+
+    private static void Hold(InventoryStore store, long wires, long coins) => store.Import(store.Inventory with
+    {
+        Stash = store.Inventory.Stash with { Items = [Item(ItemTechnicalNames.Wires, wires)] },
+        Wallet = coins == 0 ? [] : [Item(ItemTechnicalNames.Coins, coins)],
+    }, store.Inventory.Revision);
+
+    private static ServiceReply Accept(InventoryStore store, long offer, long times, string request) =>
+        store.Commit(new InventoryOperationsRequest([new AcceptOffer(offer, times, null, [])], request), s_now);
+
+    private static void AssertCrafted(InventoryStore store, long amount) =>
+        Assert.All(store.PlayerStats().ScopedPlayerStats, scope => Assert.Equal(
+            [new PlayerStat(PlayerStatEvents.CraftedItem, SyntheticHost.Asset(ItemTechnicalNames.RubberDuck), amount)],
+            scope.PlayerStats.Where(stat => stat.EventId == PlayerStatEvents.CraftedItem)));
+
+    private static void WriteRecipes(string directory) => File.WriteAllText(Path.Combine(directory, AresContent.WorkshopOffersFile), JsonSerializer.Serialize(new[]
+    {
+        new
+        {
+            owner = 6_000_004,
+            name = "Bench",
+            offerType = OfferTypes.Crafting,
+            offers = new[]
+            {
+                Row(Recipe, ItemTechnicalNames.RubberDuck, 2),
+                Row(CurrencyRecipe, ItemTechnicalNames.Coins, 5),
+            },
+        },
+    }));
+
+    private static object Row(long offer, string made, long amount) => new
+    {
+        offerId = offer,
+        title = made,
+        orderIndex = 1,
+        cost = new[] { new ItemAssetAmount(SyntheticHost.Asset(ItemTechnicalNames.Wires), 1) },
+        rewards = new[] { new ItemAssetAmount(SyntheticHost.Asset(made), amount) },
+    };
 
     private static void Settle(InventoryStore store, string outcome, DateTimeOffset now, IReadOnlyList<int> texts, IReadOnlyList<PlayerStat> stats)
     {
@@ -226,6 +317,7 @@ public sealed class CodexTests : IDisposable
         string directory = Path.Combine(_database.Directory, "content");
         _ = SyntheticHost.Content(directory);
         string duck = SyntheticHost.Asset(ItemTechnicalNames.RubberDuck).ToString(CultureInfo.InvariantCulture);
+        WriteRecipes(directory);
         TestQuests.Write(directory, TestQuests.Quest(Quest, [], TestQuests.Goal(11, QuestActionTypes.Photo)));
         TestCodex.Write(directory,
             TestCodex.Find(Ping, CodexObjectiveTypes.Ping, ("Target", "5")),
