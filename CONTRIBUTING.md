@@ -132,6 +132,18 @@ Code style is defined in `.editorconfig` (dotnet/runtime conventions; explicit t
 `var`) and enforced at build time; warnings are errors. Fix the code instead of suppressing
 warnings. `dotnet format` applies most style fixes.
 
+## Releases
+
+A maintainer makes a release by hand: **Actions**, **Release**, **Run workflow**, on `main`. A push never publishes anything.
+Without **Publish a pre-release**, the run only builds the packages, with the version `dev`, and keeps them for a week at
+the end of its page, to try them. With it, the packages become a pre-release, whose notes are the `## Unreleased` section
+of [CHANGELOG.md](CHANGELOG.md) (`tools/release-notes.sh` prints them). Write there what changes for operators. After a
+release, rename that section to the released version and start a new empty `## Unreleased`.
+
+`tools/package.sh dev linux-x64 artifacts` builds the Linux package and `tools/package.sh dev win-x64 artifacts` the Windows
+one, on either system. `tools/try-package.sh <archive> dev` unpacks one on the system it is for and checks that its programs
+run. In the workflow, each package is built twice, from two checkouts that must give identical packages.
+
 ## Reporting issues
 
 Include:

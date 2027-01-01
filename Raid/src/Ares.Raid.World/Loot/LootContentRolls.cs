@@ -25,7 +25,8 @@ public sealed record LootContents(string? Pool, IReadOnlyList<LootStack> Stacks)
 /// gets 2 or 3 stacks (the content's weighted targets, or the pool's own range), at most one per slot: one of the first
 /// stack's tier first when there is one, then by tier weight (scaled by the loot value of the area), each item at most
 /// once and never next to an item of a group either one avoids. Some containers then get the extra stack. A type pool
-/// draws its stacks from its entries. Only the plain items loot may give qualify (see <see cref="LoadoutDefinitions.LootItems"/>).
+/// draws its stacks from its entries. Only the plain items loot may give qualify (see <see cref="LoadoutDefinitions.LootItems"/>),
+/// and for the entries of a type pool also weapons, which may bring their ammunition.
 /// The container's contents profile (<see cref="MergedLootProfile"/>) shapes both: it filters and weights the items, adds
 /// items whatever their placement lists, and may set the stacks, the first stack's tier, the tier weights and the extra
 /// stack. Built once from the game data and shared by the raids.
@@ -39,9 +40,12 @@ public sealed class LootContentRolls
     private readonly LootContentSettings _settings;
     private readonly ItemDefinition[] _items;
 
-    // Every given item, root excluded drop tags or not: the items a profile or a type pool may name.
+    // Every given item, root excluded drop tags or not: the items a profile may name.
     private readonly ItemDefinition[] _plainItems;
+
+    // With weapons and shields: the items a table may give alone, or a type pool or an extra stack by drop tag.
     private readonly ItemDefinition[] _singleItems;
+    private readonly Func<ItemDefinition, ItemDefinition?>? _ammunition;
 
     // Positions in the settings' tiers: the first stack's tier (or -1), and the tier of items no other tier takes.
     private readonly int _firstTier;
@@ -69,8 +73,9 @@ public sealed class LootContentRolls
     /// <param name="definitions">The shared item definitions: their loot items are the items a container may hold.</param>
     /// <param name="loot">The loot definitions: container types, value loot tables and the container defaults.</param>
     /// <param name="settings">The loot content settings.</param>
-    public LootContentRolls(LoadoutDefinitions definitions, LootData loot, LootContentSettings settings)
-        : this((definitions ?? throw new ArgumentNullException(nameof(definitions))).LootItems, loot, settings, definitions.ContainerItems)
+    /// <param name="ammunition">The ammunition a weapon loads, or null for an item that loads none.</param>
+    public LootContentRolls(LoadoutDefinitions definitions, LootData loot, LootContentSettings settings, Func<ItemDefinition, ItemDefinition?> ammunition)
+        : this((definitions ?? throw new ArgumentNullException(nameof(definitions))).LootItems, loot, settings, definitions.ContainerItems, ammunition)
     {
     }
 
@@ -78,8 +83,10 @@ public sealed class LootContentRolls
     /// <param name="items">The items a container may hold: plain items.</param>
     /// <param name="loot">The loot definitions: container types, value loot tables and the container defaults.</param>
     /// <param name="settings">The loot content settings.</param>
-    /// <param name="singleItems">The items a table may give alone (<see cref="RollItem"/>), weapons included; null for the plain items.</param>
-    public LootContentRolls(IEnumerable<ItemDefinition> items, LootData loot, LootContentSettings settings, IEnumerable<ItemDefinition>? singleItems = null)
+    /// <param name="containerItems">The items a table may give alone (<see cref="RollItem"/>) and a type pool or an extra stack may name, weapons included; null for the plain items.</param>
+    /// <param name="ammunition">The ammunition a weapon loads, or null for an item that loads none; null for no ammunition at all.</param>
+    public LootContentRolls(IEnumerable<ItemDefinition> items, LootData loot, LootContentSettings settings, IEnumerable<ItemDefinition>? containerItems = null,
+        Func<ItemDefinition, ItemDefinition?>? ammunition = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         _loot = loot ?? throw new ArgumentNullException(nameof(loot));
@@ -88,8 +95,10 @@ public sealed class LootContentRolls
         _otherTier = settings.Tiers.ToList().FindIndex(tier => tier.DropTag is null);
         _plainItems = [.. items];
         _items = [.. _plainItems.Where(MayDrop)];
-        _singleItems = singleItems is null ? _items : [.. singleItems.Where(MayDrop)];
-        _dropTagGroups = _plainItems.ToDictionary<ItemDefinition, ItemDefinition, HashSet<string>>(item => item,
+        ItemDefinition[] withWeapons = containerItems is null ? _plainItems : [.. containerItems];
+        _singleItems = [.. withWeapons.Where(MayDrop)];
+        _ammunition = ammunition;
+        _dropTagGroups = _plainItems.Union<ItemDefinition>(withWeapons, ReferenceEqualityComparer.Instance).ToDictionary<ItemDefinition, ItemDefinition, HashSet<string>>(item => item,
             item => new HashSet<string>(item.DropTags.SelectMany(TagAndParents), StringComparer.OrdinalIgnoreCase), ReferenceEqualityComparer.Instance);
         _tableSelections = settings.TablePools
             .SelectMany(pool => pool.Tables).Distinct(StringComparer.OrdinalIgnoreCase)
@@ -98,7 +107,7 @@ public sealed class LootContentRolls
         _typeCandidates = loot.ContainerTypes.ToDictionary(type => type.Tag, type => FilterCandidates(type.Tag), StringComparer.OrdinalIgnoreCase);
         _typeItems = settings.TypePools
             .SelectMany(pool => pool.Entries).Concat(settings.ExtraStack.Entries).Concat(settings.Profiles.SelectMany(profile => profile.ExtraStack?.Entries ?? [])).Distinct()
-            .ToDictionary(entry => entry, entry => entry.Select(_plainItems, _items));
+            .ToDictionary(entry => entry, entry => entry.Select(withWeapons, _singleItems));
         return;
 
         bool MayDrop(ItemDefinition item) => !item.DropTags.Any(tag => settings.ExcludedDropTags.Any(excluded => IsTagOrBelow(tag, excluded)));
@@ -254,9 +263,9 @@ public sealed class LootContentRolls
             left = KeepFitting(available.AsSpan(0, left), picked.Item);
         }
 
-        if ((pool.Pool.ExtraStack || profile.SetsExtraStack) && ExtraStack(drawn, slotCount, kind, random) is { } extra)
+        if (pool.Pool.ExtraStack || profile.SetsExtraStack)
         {
-            drawn.Add(extra);
+            AddExtraStack(drawn, slotCount, kind, random);
         }
 
         // Containers shuffle their contents on spawn.
@@ -296,33 +305,37 @@ public sealed class LootContentRolls
     {
         List<LootStack> stacks = [];
         int target = Math.Min(Uniform(kind.Profile.Stacks ?? type.Stacks, random), slotCount);
-        while (stacks.Count < target && Draw(kind.TypeEntries, stacks, false, random) is { } stack)
+        bool drew = true;
+        while (drew && stacks.Count < target)
         {
-            stacks.Add(stack);
+            drew = Draw(kind.TypeEntries, stacks, slotCount, false, random);
         }
 
-        if (kind.Profile.SetsExtraStack && ExtraStack(stacks, slotCount, kind, random) is { } extra)
+        if (kind.Profile.SetsExtraStack)
         {
-            stacks.Add(extra);
+            AddExtraStack(stacks, slotCount, kind, random);
         }
 
         return new LootContents(type.Name, stacks);
     }
 
-    // The extra stack, when the container has a free slot and the chance roll succeeds.
-    private LootStack? ExtraStack(List<LootStack> drawn, int slotCount, ContainerKind kind, Random random) =>
-        drawn.Count < slotCount && random.NextDouble() < (kind.Profile.ExtraStackChance ?? _settings.ExtraStack.Chance)
-            ? Draw(kind.ExtraEntries, drawn, true, random)
-            : null;
+    // Adds the extra stack, when the container has a free slot and the chance roll succeeds.
+    private void AddExtraStack(List<LootStack> drawn, int slotCount, ContainerKind kind, Random random)
+    {
+        if (drawn.Count < slotCount && random.NextDouble() < (kind.Profile.ExtraStackChance ?? _settings.ExtraStack.Chance))
+        {
+            Draw(kind.ExtraEntries, drawn, slotCount, true, random);
+        }
+    }
 
-    // One stack from weighted entries: an entry that still has an item not in the container, then one of its items by
-    // the profile's multiplier. Null when no entry has one left.
-    private LootStack? Draw(DrawEntry[] entries, List<LootStack> present, bool avoidGroups, Random random)
+    // Adds one stack from weighted entries: an entry that still has an item not in the container, then one of its items by
+    // the profile's multiplier, then the ammunition it brings while there is a slot for it. False when no entry has an item left.
+    private bool Draw(DrawEntry[] entries, List<LootStack> present, int slotCount, bool avoidGroups, Random random)
     {
         DrawEntry[] open = present.Count == 0 ? entries : [.. entries.Select(Left).Where(entry => entry.Items.Length > 0)];
         if (open.Length == 0)
         {
-            return null;
+            return false;
         }
 
         double roll = random.NextDouble() * open.Sum(entry => entry.Weight);
@@ -339,12 +352,22 @@ public sealed class LootContentRolls
         }
 
         ItemDefinition item = MergedLootProfile.Pick(chosen.Items, choice => choice.Multiplier, random).Item;
-        return new LootStack(item, Amount(item, chosen.AmountRange, random), 1);
+        present.Add(new LootStack(item, Amount(item, chosen.AmountRange, random), Uniform(chosen.Durability, random) / 100.0));
+        if (chosen.Ammo is { } rounds && present.Count < slotCount && _ammunition?.Invoke(item) is { } ammunition && present.TrueForAll(stack => !ReferenceEquals(stack.Item, ammunition)))
+        {
+            present.Add(new LootStack(ammunition, Amount(ammunition, rounds, random), 1));
+        }
+
+        return true;
 
         // The entry itself while it keeps all its items, as most do.
-        DrawEntry Left(DrawEntry entry) => Array.TrueForAll(entry.Items, Open) ? entry : entry with { Items = Array.FindAll(entry.Items, Open) };
+        DrawEntry Left(DrawEntry entry)
+        {
+            bool avoid = avoidGroups || entry.Ammo is not null;
+            return Array.TrueForAll(entry.Items, Open) ? entry : entry with { Items = Array.FindAll(entry.Items, Open) };
 
-        bool Open(ItemChoice choice) => avoidGroups ? Fits(choice.Item, present) : present.TrueForAll(stack => !ReferenceEquals(stack.Item, choice.Item));
+            bool Open(ItemChoice choice) => avoid ? Fits(choice.Item, present) : present.TrueForAll(stack => !ReferenceEquals(stack.Item, choice.Item));
+        }
     }
 
     private static bool HasTier(ReadOnlySpan<PoolItem> items, int tier)
@@ -479,7 +502,7 @@ public sealed class LootContentRolls
 
     // The items that an avoid group keeps apart from an item, whichever of the two has the group.
     private HashSet<ItemDefinition> Avoided(ItemDefinition other) => _avoided.GetOrAdd(other, picked =>
-        new HashSet<ItemDefinition>(_plainItems.Where(item => Avoids(item, picked) || Avoids(picked, item)), ReferenceEqualityComparer.Instance));
+        new HashSet<ItemDefinition>(_dropTagGroups.Keys.Where(item => Avoids(item, picked) || Avoids(picked, item)), ReferenceEqualityComparer.Instance));
 
     private bool Avoids(ItemDefinition item, ItemDefinition other)
     {
@@ -517,7 +540,7 @@ public sealed class LootContentRolls
             table is null ? [] : ProfileCandidates(kind.Tag!, profile),
             Entries((profile.ExtraStackEntries ?? _settings.ExtraStack.Entries).Select(Entry)));
 
-        DrawEntry Entry(LootTypeEntry entry) => new(entry.Weight, Choices(_typeItems[entry]), entry.StackSize);
+        DrawEntry Entry(LootTypeEntry entry) => new(entry.Weight, Choices(_typeItems[entry]), entry.StackSize) { Durability = entry.Durability, Ammo = entry.Ammo };
 
         ItemChoice[] Choices(IEnumerable<ItemDefinition> items) => [.. items.Where(profile.Keeps).Select(item => new ItemChoice(item, profile.Multiplier(item)))];
 
@@ -613,7 +636,12 @@ public sealed class LootContentRolls
     private sealed record PoolItem(ItemDefinition Item, int Tier, LootRange StackSize, LootRange Durability, double Multiplier = 1);
 
     // Weighted items a stack may come from, with their amount range.
-    private sealed record DrawEntry(double Weight, ItemChoice[] Items, LootRange AmountRange);
+    private sealed record DrawEntry(double Weight, ItemChoice[] Items, LootRange AmountRange)
+    {
+        public LootRange Durability { get; init; } = s_fullDurability;
+
+        public LootRange? Ammo { get; init; }
+    }
 
     // An item with its profile's weight factor.
     private readonly record struct ItemChoice(ItemDefinition Item, double Multiplier);

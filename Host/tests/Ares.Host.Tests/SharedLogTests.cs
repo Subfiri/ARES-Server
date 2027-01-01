@@ -83,6 +83,42 @@ public sealed partial class SharedLogTests : IDisposable
     }
 
     [Fact]
+    public void What_is_wrong_with_a_players_data_is_told_in_full()
+    {
+        Assert.Equal(
+        [
+            """{"player_data":"unreadable","player":"player-1","problem":"Invalid item quantity: 500 of DA_Item_Gone in Backpack, at most 100"}""",
+            """{"player_data":"unreadable","player":"player-1","problem":"Unknown unlock items: -1837396810, 1735689600"}""",
+            """{"player_data":"unreadable","player":"player-1","problem":"The saved PlayerInventory has a member that is missing, unknown or of another kind at $.stash.containerAssetId"}""",
+            """{"player_data":"set_aside","player":"player-1","items":["DA_Item_Gone"],"unlocks":[-1837396810],"stations":[1735689600],"offers":[-464533975]}""",
+        ], SharedLog.Rewrite(
+        [
+            """{"player_data":"unreadable","player":1234567890123456789,"problem":"Invalid item quantity: 500 of DA_Item_Gone in Backpack, at most 100"}""",
+            """{"player_data":"unreadable","player":1234567890123456789,"problem":"Unknown unlock items: -1837396810, 1735689600"}""",
+            """{"player_data":"unreadable","player":1234567890123456789,"problem":"The saved PlayerInventory has a member that is missing, unknown or of another kind at $.stash.containerAssetId"}""",
+            """{"player_data":"set_aside","player":1234567890123456789,"items":["DA_Item_Gone"],"unlocks":[-1837396810],"stations":[1735689600],"offers":[-464533975]}""",
+        ]));
+    }
+
+    [Fact]
+    public void A_party_log_tells_who_left_why_and_whose_request_was_refused()
+    {
+        Assert.Equal(
+        [
+            """{"local_party":"id-1","invited":"player-1","by":"player-2","delivered":false}""",
+            """{"local_party":"id-1","left":"player-1","reason":"signed_in_again"}""",
+            """{"response":"POST /v1/shared/social/party/v2/join","player":"player-1","status":403,"error":"local_party_invite_required"}""",
+            """{"local_matchmaking":"started","player":"player-1","party":"id-2"}""",
+        ], SharedLog.Rewrite(
+        [
+            """{"local_party":"0a1b2c3d-1111-2222-3333-444455556666","invited":1234567890123456789,"by":1111111111111111111,"delivered":false}""",
+            """{"local_party":"0a1b2c3d-1111-2222-3333-444455556666","left":1234567890123456789,"reason":"signed_in_again"}""",
+            """{"response":"POST /v1/shared/social/party/v2/join","player":1234567890123456789,"status":403,"error":"local_party_invite_required"}""",
+            """{"local_matchmaking":"started","player":1234567890123456789,"party":"0a1b2c3d-9999-2222-3333-444455556666"}""",
+        ]));
+    }
+
+    [Fact]
     public void A_slip_in_a_command_makes_no_player_of_a_word()
     {
         Assert.Equal(["""{"host_admin":"skills reset"}""", """{"result":"100 of 100, reset"}"""],
@@ -136,6 +172,10 @@ public sealed partial class SharedLogTests : IDisposable
     [InlineData("admin_command", "0a1b god Kaltorak on", "[hidden] god player-1 on")]
     [InlineData("result", "Kaltor", "[hidden]")]
     [InlineData("version", "1.19.2.1-58105819", "1.19.2.1-58105819")]
+    [InlineData("version", "dev", "dev")]
+    [InlineData("commit", "9e6c9f4f5 of 2027-01-01", "9e6c9f4f5 of 2027-01-01")]
+    [InlineData("commit", "unknown", "unknown")]
+    [InlineData("commit", "9e6c9f4f5 of Kaltorak", "[hidden]")]
     [InlineData("raid_player_life", "player 1234567890123456789 downed Damage world 10.5 utc 2026-01-02T10:11:12.123Z", "player player-1 downed Damage world 10.5 utc 2026-01-02T10:11:12.123Z")]
     [InlineData("raid_loot_open", "open #4 BP_SocketContainer_Desk id X_UAID_0123456789ABCDEF0123456789ABCDEF_1234567890123456789/Mesh", "open #4 BP_SocketContainer_Desk id X_UAID_0123456789ABCDEF0123456789ABCDEF_1234567890123456789/Mesh")]
     public void Only_what_says_nothing_about_a_person_is_left_of_a_text(string field, string text, string shown)

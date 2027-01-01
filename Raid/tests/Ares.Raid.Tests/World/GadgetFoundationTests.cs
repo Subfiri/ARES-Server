@@ -206,6 +206,38 @@ public sealed class GadgetFoundationTests
     }
 
     [RealDataFact]
+    public void Photoelectric_cloak_switches_on_with_exactly_its_activation_cost_and_runs_on_what_recharges_meanwhile()
+    {
+        GadgetItemDefinition costly = DefaultCloakItem() with { ActivationCost = SnapHookParameters.PowerMaximum, CancelAbilityOnStopUse = true };
+        (RaidInventory inventory, Guid cloakId) = CreateWithCloak(durability: 1.0, costly);
+        RaidWeapons weapons = new(inventory, TestGameData.Data);
+        Dictionary<Guid, ulong> objects = new() { [cloakId] = GadgetHandle };
+
+        uint frame = DrawItem(weapons, objects, 1);
+        frame++;
+        weapons.Apply(Primary(frame, fireDown: true, firePressed: true), objects);
+        Assert.True(weapons.Cloaked);
+        Assert.Equal(0, weapons.GadgetPower, precision: 6);
+
+        // Power recharges until the activation delay is over, and the drain takes that again.
+        while (weapons.GadgetActivating)
+        {
+            frame++;
+            weapons.Apply(Primary(frame, fireDown: true, firePressed: false), objects);
+        }
+
+        Assert.True(weapons.Cloaked);
+        Assert.True(weapons.GadgetPower > 0);
+        for (int step = 0; step < 60 && weapons.Cloaked; step++)
+        {
+            frame++;
+            weapons.Apply(Primary(frame, fireDown: true, firePressed: false), objects);
+        }
+
+        Assert.False(weapons.Cloaked);
+    }
+
+    [RealDataFact]
     public void Photoelectric_cloak_deactivates_on_release_cancel_or_fire_block()
     {
         (RaidInventory inventory, Guid cloakId) = CreateWithCloak(durability: 1.0, DefaultCloakItem() with { CancelAbilityOnStopUse = true });

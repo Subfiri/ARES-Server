@@ -39,7 +39,7 @@ public sealed partial class WorldArcs
         ArgumentNullException.ThrowIfNull(arc);
         ArcMotion motion = _motions[arc.Index];
         ArcHealth? health = motion.Health;
-        return ArcFrames.State(arc.Class.Blackboard, Pose(arc), AiState(arc), motion.CombatRecord, health?.Table, health?.Debris, TurretAim(arc), OwnSlots(arc, partsRemoved));
+        return ArcFrames.State(arc.Class.Blackboard, ShownPose(arc), AiState(arc), motion.CombatRecord, health?.Table, health?.Debris, TurretAim(arc), OwnSlots(arc, partsRemoved));
     }
 
     // A state and how many parts of the ARC's wreck held something then.

@@ -7,69 +7,47 @@ using Ares.Structs.Game.Inventory;
 namespace Ares.GameDataExtract.Items;
 
 /// <summary>
-/// Reads door blocker items (item classes below <c>UDoorBlockerItem</c>, such as <c>DA_Item_DoorBlocker</c>).
-/// These are not <c>UDeployableItem</c> subclasses, so <see cref="DeployableItemReader"/> does not return them.
-/// Only properties actually stored on the item data asset or Blueprint CDO are emitted; absent properties stay null.
+/// Reads the Door Blockers of the catalogue (<see cref="DoorBlockerDefinition"/>): every item whose class derives from
+/// <c>UDoorBlockerItem</c>, with the members of its class default object, or what the script class sets where its chain stores none.
 /// </summary>
 /// <param name="sources">The game's assets.</param>
 /// <param name="classes">The item classes.</param>
 internal sealed class DoorBlockerReader(ItemSources sources, ItemClasses classes)
 {
-    private const string ItemScript = "UDoorBlockerItem";
+    private const string Script = "UDoorBlockerItem";
     private const string DataAssetScript = "UItemDataAsset";
+    private const string ActorClassMember = "DeployedDoorblockerClass";
 
     private readonly ArcBlueprints _blueprints = new(sources);
 
-    /// <summary>Every door blocker item in the catalogue, ordered by technical name (ordinal).</summary>
+    /// <summary>Every Door Blocker of the catalogue, ordered by technical name (ordinal).</summary>
     /// <param name="items">The catalogue.</param>
-    /// <returns>The door blocker definitions.</returns>
+    /// <exception cref="InvalidDataException">A class default object cannot be read, or names nothing to hang on the door.</exception>
     public ImmutableArray<DoorBlockerDefinition> Read(IEnumerable<ItemAsset> items) =>
     [
-        .. items
-            .Where(item => sources.Derives(item.Class.ScriptClass, ItemScript))
+        .. items.Where(item => sources.Derives(item.Class.ScriptClass, Script))
             .OrderBy(item => item.Row.TechnicalName, StringComparer.Ordinal)
             .Select(Definition),
     ];
 
     private DoorBlockerDefinition Definition(ItemAsset item)
     {
-        PropertyBag defaults = classes.Defaults(item.Class);
-        ExportRef target = item.Class.DefaultObject;
-
+        PropertyBag values = classes.Defaults(item.Class);
         return new DoorBlockerDefinition(
             item.Row.TechnicalName,
             item.Class.Path,
-            item.Row.AssetId,
+            Actor(item).Path,
+            sources.Number(values, Script, "Range", 300),
+            sources.Flag(values, Script, "bUseDeploymentTime", true) ? sources.Number(values, Script, "DeploymentTime", 1) : 0,
             sources.Flag(item.Values, DataAssetScript, "bConsumedOnUse", HealingItemDefaults.ConsumedOnUse),
-            item.Row.EquipSeconds,
-            item.Row.UnequipSeconds,
-            sources.Number(item.Values, DataAssetScript, "ReEquipTimeFromItem", 0),
-            item.Row.MaxStack,
-            item.Row.Weight,
-            AssetPath(target, "DeployedDoorblockerClass"),
-            AssetPath(target, "PreviewPlacementDoorblockerClass_Client"),
-            SoftPath(item.Values, "ItemActorClass"),
-            AssetPath(target, "DeploymentEffect"),
-            AssetPath(target, "CompleteSound"),
-            OptionalNumber(defaults, "Range"),
-            OptionalFlag(defaults, "bUseDeploymentTime"),
-            OptionalNumber(defaults, "DeploymentTime"),
-            OptionalNumber(defaults, "CompleteSoundDistance"));
+            sources.Flag(values, Script, "bWalkOnPrimaryUse", HealingItemDefaults.WalkOnPrimaryUse),
+            sources.Flag(values, Script, "bBlockSprintDuringPrimaryUse", HealingItemDefaults.BlockSprintDuringPrimaryUse));
     }
 
-    private string? AssetPath(ExportRef target, string member) =>
-        _blueprints.ScriptHolder(target, member) is ({ } own, { } package)
-        && own.Get(member, default(ObjectReference)) is { Value: not 0 } reference
-        && !(package.IsImportReference(reference.Value) && package.Header.Imports[-reference.Value - 1].Kind == PackageObjectKind.ScriptImport)
-            ? (sources.Packages.Reference(package, reference.Value) ?? throw new InvalidDataException($"{target.Path}: {member} cannot be resolved")).Path
-            : null;
-
-    private static string? SoftPath(PropertyBag values, string member) =>
-        values.Contains(member) && values.Get<object?>(member) is SoftObjectPath { IsNull: false } soft ? soft.Path : null;
-
-    private double? OptionalNumber(PropertyBag values, string member) =>
-        values.Contains(member) ? sources.Number(values, ItemScript, member) : null;
-
-    private bool? OptionalFlag(PropertyBag values, string member) =>
-        values.Contains(member) ? sources.Flag(values, ItemScript, member, false) : null;
+    private ExportRef Actor(ItemAsset item) =>
+        _blueprints.ScriptHolder(item.Class.DefaultObject, ActorClassMember) is ({ } own, { } package)
+            && own.Get(ActorClassMember, default(ObjectReference)) is { Value: not 0 } reference
+            && sources.Packages.Reference(package, reference.Value) is { } actor
+            ? actor
+            : throw new InvalidDataException($"{item.Class.Path} hangs nothing on a door");
 }

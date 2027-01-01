@@ -111,7 +111,7 @@ Make a folder with these four files, anywhere you like.
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
     <!-- The folder of your ARES-Host -->
-    <AresHost Condition="'$(AresHost)' == ''">/path/to/out/host</AresHost>
+    <AresHost Condition="'$(AresHost)' == ''">/path/to/ARES-Host</AresHost>
   </PropertyGroup>
 
   <ItemGroup>
@@ -184,7 +184,7 @@ public sealed class ExtraBandagesPlugin : HostPlugin
 Build it right into your plugins folder and restart Host:
 
 ```bash
-dotnet build -c Release -o /path/to/out/host/plugins/extra-bandages
+dotnet build -c Release -o /path/to/ARES-Host/plugins/extra-bandages
 ```
 
 `plugins` in Host's console now lists it with "runs code", and the log has your line. Start a raid with the free loadout to see the
@@ -226,7 +226,7 @@ There are bigger examples in [`SamplePlugins`](../SamplePlugins/), to read and t
 ARES has two servers. Host keeps accounts, stashes and quests; what happens in a raid is in Raid, and Host starts a process of it for each
 raid. A plugin that changes a raid needs a DLL for Raid. It's made like the one above, with these differences:
 
-- The project uses the DLLs of your ARES-Raid (`/path/to/out/raid/Ares.*.dll`), and needs no `FrameworkReference`.
+- The project uses the DLLs of your ARES-Raid (`/path/to/ARES-Raid/Ares.*.dll`), and needs no `FrameworkReference`.
 - `plugin.json` names the DLL as `raid` instead of `host`.
 - The class extends `RaidPlugin`, from `Ares.Raid.World.Plugins`.
 

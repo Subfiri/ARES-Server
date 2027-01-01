@@ -1,5 +1,6 @@
 using Ares.Common.Game.Players;
 using Ares.Raid.World.Inventory;
+using Ares.Raid.World.Journeys;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
 using Ares.Structs.Game.Characters;
@@ -204,6 +205,19 @@ public sealed class StaminaItemTests
     }
 
     [Fact]
+    public void Expired_pasta_is_eaten_in_a_raid_and_heals_at_once()
+    {
+        HealingItemDefinition item = Fruit("DA_Item_Salvage_Mat_Junk_2");
+        ScriptedPlayer session = UsedAt(item, 50);
+
+        Assert.True(item.Amount > 0);
+        Assert.Equal(50 + item.Amount, session.Member.Vitals.Health);
+        Assert.Equal(2, Left(session));
+        Assert.Empty(session.Member.Healing.StaminaOverTime);
+        Assert.StartsWith("player ", Assert.Single(session.Raid.HealingLog.Events), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Agave_juice_costs_health_past_the_shield_and_gives_stamina_for_a_while()
     {
         HealingItemDefinition item = Fruit("DA_Item_Consumable_AgaveJuice");
@@ -224,6 +238,11 @@ public sealed class StaminaItemTests
 
         Assert.Equal(PlayerStateStatus.Dbno, session.Member.Vitals.Status);
         Assert.Empty(session.Member.Healing.StaminaOverTime);
+
+        // The end of the round tells them that they downed themselves, and with what.
+        JourneyHit hit = Assert.Single(session.Member.Journey.Hits);
+        Assert.Equal((session.Member.Id, session.Member.Id, TestGameData.Data.Items.ByTechnicalName[item.TechnicalName].AssetId), (hit.By!.Value, hit.Victim, hit.ItemAssetId));
+        Assert.Equal(hit, session.Member.Journey.DownedBy);
     }
 
     // A raider with this much health who used the item, with full stamina.

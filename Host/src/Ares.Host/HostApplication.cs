@@ -16,6 +16,7 @@ using Ares.Host.Services.Routing;
 using Ares.Host.Services.Social;
 using Ares.Host.Services.Voice;
 using Ares.Structs.Backend.Voice;
+using Ares.Structs.Game;
 
 namespace Ares.Host;
 
@@ -120,8 +121,8 @@ public static class HostApplication
         }
 
         RaidFleet? raids = raidStarter is null ? null : new RaidFleet(raidStarter, settings.RaidCapacity, configuration.Raids?.Players ?? 1, time,
-            settings.RaidStartAttempts);
-        AccountDirectory accounts = new(database, time);
+            settings.RaidStartAttempts, settings.OnboardingRaids);
+        AccountDirectory accounts = new(database, time) { NewAccountsHaveFirstStart = settings.Onboarding && raids is not null && HasOnboardingMap(configuration, log) };
         InviteDirectory invites = new(database, time);
         FreeLoadoutConfig freeLoadout = new(configuration.Content.FreeLoadout, plugins);
         PlayerRegistry players = new(database, accounts, catalog, scenarios, raids, log, time, PartyMaxSize(settings, scenarios, log), settings.PartyConfirmSeconds, freeLoadout,
@@ -254,6 +255,23 @@ public static class HostApplication
         content.CheckCarrying(gameData);
         _ = MapConditionPlan.Of(gameData, content.MapConditions, settings.MapConditions);
         return catalog;
+    }
+
+    // Whether the game data has the map of the onboarding raid. Without it that raid can't start, and a new account would never get past it.
+    private static bool HasOnboardingMap(HostConfiguration configuration, JsonEventLog log)
+    {
+        if (configuration.GameDataDirectory is { } directory && GameDataDirectory.Open(directory).Contains(MapTables.Onboarding(GameNames.Maps.Onboarding)))
+        {
+            return true;
+        }
+
+        log.Write(new JsonObject
+        {
+            ["level"] = "WARNING",
+            ["onboarding"] = "onboarding is on, but the game data has no map for it, so new accounts start without the onboarding raid",
+            ["action"] = "extract the game data again with this version of ARES, or set onboarding to off",
+        });
+        return false;
     }
 
     // A raid refuses a party larger than its squads, so a larger setting is held to their size, and the log says so.

@@ -78,8 +78,9 @@ public sealed record GameplayCueExecutedCall(NetGameplayTag CueTag, GameplayCueP
 /// Gameplay cue parameters (struct <c>FGameplayCueParameters</c>, which has its own serializer): 14 bits saying which
 /// members follow, the aggregated source and target tag containers (one set bit each when empty), then the flagged
 /// members in bit order. Supported: the magnitudes (32-bit floats, bits 0 and 1), the location
-/// (<see cref="QuantizedVector"/>, tenths, bit 3), the normal (<see cref="QuantizedNormal"/>, bit 4), the instigator (bit 5)
-/// and the affected part ids (bit 12: a 6-bit count, then 16 bits each). A member at zero or empty is not sent.
+/// (<see cref="QuantizedVector"/>, tenths, bit 3), the normal (<see cref="QuantizedNormal"/>, bit 4), the instigator (bit 5),
+/// the component it attaches to (bit 8) and the affected part ids (bit 12: a 6-bit count, then 16 bits each). A member at
+/// zero or empty is not sent.
 /// </summary>
 /// <param name="NormalizedMagnitude">The cue's magnitude, normalized.</param>
 /// <param name="RawMagnitude">The cue's raw magnitude.</param>
@@ -106,11 +107,15 @@ public sealed record GameplayCueParameters(
     private const int LocationBit = 3;
     private const int NormalBit = 4;
     private const int InstigatorBit = 5;
+    private const int AttachedToBit = 8;
     private const int AffectedPartIdsBit = 12;
     private const int PartCountBits = 6;
 
     private const uint SupportedBits = (1U << NormalizedMagnitudeBit) | (1U << RawMagnitudeBit) | (1U << LocationBit) | (1U << NormalBit)
-        | (1U << InstigatorBit) | (1U << AffectedPartIdsBit);
+        | (1U << InstigatorBit) | (1U << AttachedToBit) | (1U << AffectedPartIdsBit);
+
+    /// <summary>The component of the cue's target that the cue attaches to (<c>TargetAttachComponent</c>).</summary>
+    public NetObjectReference AttachedTo { get; init; } = NetObjectReference.None;
 
     /// <summary>Parameters with every member zero or empty.</summary>
     public static GameplayCueParameters None { get; } = new(0, 0, default, default, NetObjectReference.None, []);
@@ -129,7 +134,7 @@ public sealed record GameplayCueParameters(
 
         uint members = Flag(NormalizedMagnitude != 0, NormalizedMagnitudeBit) | Flag(RawMagnitude != 0, RawMagnitudeBit)
             | Flag(Location != default, LocationBit) | Flag(Normal != default, NormalBit) | Flag(Instigator.Guid != 0, InstigatorBit)
-            | Flag(AffectedPartIds.Count != 0, AffectedPartIdsBit);
+            | Flag(AttachedTo.Guid != 0, AttachedToBit) | Flag(AffectedPartIds.Count != 0, AffectedPartIdsBit);
         writer.WriteBits(members, MemberBits);
         writer.WriteBit(true);
         writer.WriteBit(true);
@@ -156,6 +161,11 @@ public sealed record GameplayCueParameters(
         if (Instigator.Guid != 0)
         {
             Instigator.Write(writer);
+        }
+
+        if (AttachedTo.Guid != 0)
+        {
+            AttachedTo.Write(writer);
         }
 
         if (AffectedPartIds.Count == 0)
@@ -192,13 +202,14 @@ public sealed record GameplayCueParameters(
         Vector3D location = Has(members, LocationBit) ? QuantizedVector.Read(reader, QuantizedVector.Tenths) : default;
         Vector3D normal = Has(members, NormalBit) ? QuantizedNormal.Read(reader) : default;
         NetObjectReference instigator = Has(members, InstigatorBit) ? NetObjectReference.Read(reader) : NetObjectReference.None;
+        NetObjectReference attachedTo = Has(members, AttachedToBit) ? NetObjectReference.Read(reader) : NetObjectReference.None;
         short[] parts = new short[Has(members, AffectedPartIdsBit) ? (int)reader.ReadBits(PartCountBits) : 0];
         for (int index = 0; index < parts.Length; index++)
         {
             parts[index] = (short)reader.ReadBits(16);
         }
 
-        return new GameplayCueParameters(normalized, raw, location, normal, instigator, parts);
+        return new GameplayCueParameters(normalized, raw, location, normal, instigator, parts) { AttachedTo = attachedTo };
     }
 
     private static uint Flag(bool set, int bit) => set ? 1U << bit : 0;

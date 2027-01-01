@@ -1,63 +1,28 @@
 using Ares.Raid.World.Actors;
-using Ares.Structs.Core.Geometry;
-using Ares.Structs.Game.Inventory;
+using Ares.Raid.World.Inventory;
+using Ares.Raid.World.Players;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World;
 
-/// <content>Player-placed door blockers in the raid.</content>
+/// <content>The Door Blockers raiders bar doors with.</content>
 public sealed partial class RaidWorld
 {
-    /// <summary>The raid's placed door blockers. Used on the game loop only.</summary>
+    /// <summary>The Door Blockers raiders put up. Used on the game loop only.</summary>
     public WorldDoorBlockers DoorBlockers { get; }
 
-    /// <summary>Whether the specified door currently has an active door blocker.</summary>
-    public bool IsDoorBlocked(int door) => DoorBlockers.IsBlocked(door);
+    /// <summary>What clients are sent about the Door Blockers.</summary>
+    public DoorBlockerBunches DoorBlockerBunches { get; }
 
-    /// <summary>Places a door blocker on the specified door, returning null if that door is already blocked.</summary>
-    public RaidDoorBlocker? PlaceDoorBlocker(
-        DoorBlockerDefinition definition,
-        RoundShooter owner,
-        int door,
-        Vector3D location,
-        Rotator rotation,
-        double? maxHealth = null)
+    // Hangs up a Door Blocker a raider put on a door. Of two raiders who finish on the same tick the first one's holds.
+    internal void PutDown(RaidPlayer player, PlacedDoorBlocker placed)
     {
-        RaidDoorBlocker? placed = DoorBlockers.Place(definition, owner, door, location, rotation, WorldSeconds(Clock()), maxHealth);
-        if (placed is not null && door >= 0 && door < Doors.Doors.Count)
+        if (Doors.ByActor(placed.Door) is { } door)
         {
-            _ = DoorStates.SetDoorBlocker(door, sealedWithBlocker: true);
+            _ = DoorBlockers.Place(PlacedBy(player.Id, placed.Place.Location), placed.Blocker, door.Index, placed.Place);
         }
-
-        return placed;
     }
 
-    /// <summary>Deals damage to the specified door blocker if it has bounded health.</summary>
-    public bool HitDoorBlocker(int index, double damage)
-    {
-        bool applied = DoorBlockers.Hit(index, damage, WorldSeconds(Clock()));
-        if (!applied || index < 0 || index >= DoorBlockers.All.Count)
-        {
-            return applied;
-        }
-
-        int door = DoorBlockers.All[index].Door;
-        if (!DoorBlockers.IsBlocked(door) && door >= 0 && door < Doors.Doors.Count)
-        {
-            _ = DoorStates.SetDoorBlocker(door, sealedWithBlocker: false);
-        }
-
-        return applied;
-    }
-
-    /// <summary>Removes the active door blocker on the specified door, if any.</summary>
-    public bool RemoveDoorBlockerAtDoor(int door)
-    {
-        bool removed = DoorBlockers.RemoveAtDoor(door, WorldSeconds(Clock()));
-        if (removed && door >= 0 && door < Doors.Doors.Count)
-        {
-            _ = DoorStates.SetDoorBlocker(door, sealedWithBlocker: false);
-        }
-
-        return removed;
-    }
+    // Where a Door Blocker can hang on a door the client names; null for another object or a door that takes none now.
+    private DoorBlockerPlaces? BlockerPlacesOn(ulong actor) => Doors.ByActor(actor) is { Breach: not 0 } door ? DoorStates.BlockerPlaces(door.Index) : null;
 }

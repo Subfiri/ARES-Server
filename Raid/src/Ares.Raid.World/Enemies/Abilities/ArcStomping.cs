@@ -10,8 +10,8 @@ namespace Ares.Raid.World.Enemies.Abilities;
 
 /// <summary>
 /// The stomp of a giant. It raises the foot nearest its target, of those it may stomp with, follows the target with it for a
-/// while and brings it down, which hurts everyone around the foot. It then stands a while before the foot goes back. It
-/// starts none at a place the leg does not reach.
+/// while and brings it down, which hurts everyone around the foot. It then stands a while before the foot steps on. It
+/// starts none at a place the leg has no room over.
 /// </summary>
 /// <param name="blow">What the foot does (game data).</param>
 /// <param name="stomp">How it stomps (game data).</param>
@@ -20,7 +20,7 @@ namespace Ares.Raid.World.Enemies.Abilities;
 /// <param name="stride">The legs.</param>
 /// <param name="sequence">The ARC's sequence.</param>
 /// <param name="log">The ARC's log.</param>
-internal sealed class ArcStomping(ArcExplosion blow, ArcStomp stomp, ArcAbility ability, ArcStompProfile profile, ArcStride stride, ArcCapabilitySequence sequence, ArcFireLog log) : IArcAbility
+internal sealed class ArcStomping(ArcExplosion blow, ArcStomp stomp, ArcAbility ability, ArcStompProfile profile, IArcStomper stride, ArcCapabilitySequence sequence, ArcFireLog log) : IArcAttack
 {
     // Name of the log line of each stomp of an ARC, once the foot is down.
     private const string EventName = "raid_arc_stomp";
@@ -49,6 +49,10 @@ internal sealed class ArcStomping(ArcExplosion blow, ArcStomp stomp, ArcAbility 
     public bool HoldsOthers => false;
 
     /// <inheritdoc/>
+    public ArcAttackState? StateOf(int capabilityId, IReadOnlyList<double> health) =>
+        capabilityId != ability.CapabilityId ? null : ArcExplosionRules.Works(blow, health) ? _run.Attack : ArcAttackState.Unusable;
+
+    /// <inheritdoc/>
     public void Update(double now, WorldArc arc, ArcSituation situation, IArcSurroundings world)
     {
         // It cannot go on once the leg is gone.
@@ -61,7 +65,9 @@ internal sealed class ArcStomping(ArcExplosion blow, ArcStomp stomp, ArcAbility 
 
         if (_run.Idle)
         {
-            if (!situation.Held && now - (_downAt ?? _raisedAt) >= profile.AgainSeconds && now - situation.SensedAt <= profile.SensedSeconds && Aim(situation) is not null)
+            bool due = situation.Choice is { } choice ? choice.CapabilityId == ability.CapabilityId
+                : now - (_downAt ?? _raisedAt) >= profile.AgainSeconds && now - situation.SensedAt <= profile.SensedSeconds;
+            if (!situation.Held && due && Aim(situation) is not null)
             {
                 _run.Start(now, situation.Target, situation.TargetLocation ?? situation.Location);
             }
@@ -106,7 +112,7 @@ internal sealed class ArcStomping(ArcExplosion blow, ArcStomp stomp, ArcAbility 
         }
 
         Double3 place = Double3.From(target);
-        (int Leg, double Distance) nearest = (-1, profile.MaxDistance);
+        (int Leg, double Distance) nearest = (-1, situation.Choice is null ? profile.MaxDistance : double.PositiveInfinity);
         foreach (int leg in _legs)
         {
             double distance = ((stride.FootAt(leg) - place) with { Z = 0 }).Length();
@@ -119,7 +125,7 @@ internal sealed class ArcStomping(ArcExplosion blow, ArcStomp stomp, ArcAbility 
         return nearest.Leg >= 0 && stride.StompAt(nearest.Leg, place) is { } ground ? (nearest.Leg, ground) : null;
     }
 
-    // Its target may have gone out of reach while it wound up; then nothing happens, and it waits as after a stomp.
+    // Its target may have gone under a roof while it wound up; then nothing happens, and it waits as after a stomp.
     private void Raise(double now, ArcSituation situation)
     {
         (_raisedAt, _downAt) = (now, null);

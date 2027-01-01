@@ -58,7 +58,9 @@ internal static class GadgetItemReader
             Number("SlowRampVelocityThreshold", defaults.SlowFallVelocity),
             Number("SlowRampMultiplier", defaults.SlowFallShare),
             Number("SidewaysVelocityIncrement", defaults.SidewaysAcceleration),
-            sources.Number(asset, DataAssetScript, "DurabilityConsumedPerSecondWhileUsed", defaults.WearPerSecond));
+            sources.Number(asset, DataAssetScript, "DurabilityConsumedPerSecondWhileUsed", defaults.WearPerSecond),
+            Number("BulletHitMinPowerDrain", defaults.LeastPowerPerShot),
+            Number("BulletHitMaxPowerDrain", defaults.MostPowerPerShot));
 
         double Number(string member, double fallback) => sources.Number(values, PoweredDescender.ScriptClass, member, fallback);
     }

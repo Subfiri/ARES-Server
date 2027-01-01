@@ -79,6 +79,9 @@ public static class LocalizationNamespaces
 
     /// <summary>The store.</summary>
     public const string Store = "Store";
+
+    /// <summary>The messages in the inbox; the client's string table <c>ST_InboxDescription</c>.</summary>
+    public const string Inbox = "Inbox";
 }
 
 public sealed record UnknownRestriction;

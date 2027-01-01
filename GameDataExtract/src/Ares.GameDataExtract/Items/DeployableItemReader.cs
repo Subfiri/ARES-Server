@@ -17,6 +17,10 @@ internal sealed class DeployableItemReader(ItemSources sources, ItemClasses clas
     private const string StrategyMember = "PlacementStrategy";
     private const string PreviewMember = "PreviewMeshActorClass";
 
+    // Flags set their hold in their own script class.
+    private const string FlagScript = "UFlagItem";
+    private const double FlagHoldDuration = 1;
+
     private readonly ArcBlueprints _blueprints = new(sources);
 
     /// <summary>The items of the catalogue a raider puts down, ordered by technical name (ordinal), with the Blueprint class of what then stands there.</summary>
@@ -32,13 +36,18 @@ internal sealed class DeployableItemReader(ItemSources sources, ItemClasses clas
     public DeployableUse Use(ItemAsset item)
     {
         PropertyBag values = classes.Defaults(item.Class);
+        bool flag = sources.Derives(item.Class.ScriptClass, FlagScript);
         return new DeployableUse(
             sources.Number(values, ItemScript, "DeployRange", JumpMineDefaults.DeployRange),
-            sources.Flag(values, ItemScript, "bUseDeploymentTime", false) ? sources.Number(values, ItemScript, "DeploymentTime", 0) : 0,
+            sources.Flag(values, ItemScript, "bUseDeploymentTime", flag) ? sources.Number(values, ItemScript, "DeploymentTime", flag ? FlagHoldDuration : 0) : 0,
             sources.Number(values, ItemScript, "CooldownAfterDeploy", JumpMineDefaults.Cooldown),
             sources.Flag(item.Values, DataAssetScript, "bConsumedOnUse", HealingItemDefaults.ConsumedOnUse),
             sources.Flag(values, ItemScript, "bWalkOnPrimaryUse", HealingItemDefaults.WalkOnPrimaryUse),
-            sources.Flag(values, ItemScript, "bBlockSprintDuringPrimaryUse", HealingItemDefaults.BlockSprintDuringPrimaryUse));
+            sources.Flag(values, ItemScript, "bBlockSprintDuringPrimaryUse", HealingItemDefaults.BlockSprintDuringPrimaryUse))
+        {
+            RemoteTrigger = sources.Flag(values, ItemScript, "bRemoteTrigger", false),
+            UsableWhenPutDown = sources.Flag(item.Values, DataAssetScript, "bSecondaryUsableWhileConsumed", false),
+        };
     }
 
     /// <summary>The Blueprint class that says where <paramref name="item"/> can be put down.</summary>
@@ -81,4 +90,11 @@ internal sealed class DeployableItemReader(ItemSources sources, ItemClasses clas
 /// <param name="ConsumedOnUse">Whether one put down is taken from the stack.</param>
 /// <param name="WalkOnPrimaryUse">Whether the raider can only walk during the hold.</param>
 /// <param name="BlockSprintDuringPrimaryUse">Whether the raider cannot sprint during the hold.</param>
-internal sealed record DeployableUse(double Range, double HoldDuration, double Cooldown, bool ConsumedOnUse, bool WalkOnPrimaryUse, bool BlockSprintDuringPrimaryUse);
+internal sealed record DeployableUse(double Range, double HoldDuration, double Cooldown, bool ConsumedOnUse, bool WalkOnPrimaryUse, bool BlockSprintDuringPrimaryUse)
+{
+    /// <summary>Whether the second use of the item sets off all of the raider's that stand in the world.</summary>
+    public bool RemoteTrigger { get; init; }
+
+    /// <summary>Whether that second use still works once the last one of the stack is put down.</summary>
+    public bool UsableWhenPutDown { get; init; }
+}

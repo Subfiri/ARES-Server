@@ -1,4 +1,5 @@
 using System.Numerics;
+using Ares.Common.Game.Inventory;
 using Ares.Common.Maps;
 using Ares.Common.Testing;
 using Ares.Raid.Tests.World.Collision;
@@ -198,14 +199,16 @@ public sealed class RaiderFireTests
     /// <summary>A client on a large floor, once nothing protects it after its spawn any more.</summary>
     /// <param name="party">Who is in the first squad; null for the client alone.</param>
     /// <param name="at">The clock then.</param>
+    /// <param name="loadout">What the client brings; null for nothing.</param>
     /// <returns>The client.</returns>
-    internal static ScriptedPlayer OnFloor(IReadOnlyList<long>? party, out double at)
+    internal static ScriptedPlayer OnFloor(IReadOnlyList<long>? party, out double at, PlayerLoadout? loadout = null)
     {
         Vector3D feet = new ScriptedPlayer().Member.Spawn.Location;
         MapCollisionBuilder builder = SyntheticMaps.Builder();
         builder.AddPlacement(builder.AddBody(SyntheticMaps.Body("/Game/Test/SM_Floor.SM_Floor", boxes: [SyntheticMaps.Box(new Vector3(20000, 20000, 10))])),
-            builder.AddCell("/Game/Cell", []), SyntheticMaps.At(feet.X, feet.Y, feet.Z - 10), CollisionChannelMask.Of(GameCollisionChannels.Minion));
-        ScriptedPlayer session = new(collision: builder.Build(), party: party);
+            builder.AddCell("/Game/Cell", []), SyntheticMaps.At(feet.X, feet.Y, feet.Z - 10),
+            CollisionChannelMask.Of(GameCollisionChannels.Minion) | CollisionChannelMask.Of(GameCollisionChannels.AiTraceProjectile));
+        ScriptedPlayer session = new(collision: builder.Build(), party: party, loadout: loadout);
         session.Possess();
         (_, at) = session.Settle(30, 100);
         at += SpawnInEffect.Seconds;

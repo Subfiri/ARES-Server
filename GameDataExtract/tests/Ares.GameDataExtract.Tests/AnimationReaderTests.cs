@@ -2,6 +2,7 @@ using System.Text;
 using Ares.GameDataExtract.Animations;
 using Ares.GameDataExtract.Packages;
 using Ares.Structs.Core.Assets;
+using Ares.Structs.Game.Movement;
 
 namespace Ares.GameDataExtract.Tests;
 
@@ -239,6 +240,19 @@ public sealed class AnimationReaderTests
 
         Assert.Equal([new FloatCurveKey(2, 5, CurveInterpolation.Linear, 0, 0)], CurveKeyReader.ReadUnweighted(package, package.Exports[0], 8, 0));
         Assert.Equal([new FloatCurveKey(3, 6, CurveInterpolation.Linear, 0, 0)], CurveKeyReader.ReadUnweighted(package, package.Exports[0], 8, 1));
+    }
+
+    [Fact]
+    public void A_curve_with_weights_is_split_into_one_without_that_runs_the_same()
+    {
+        // A steep start with a long weight, a flat end without one, then a straight line.
+        CurveKey[] keys = [new(0, 0, 0, 0, 4, 5), new(3, 6, 0, 0, 0, 0), new(5, 1, 0, 0, 0, 0)];
+        WeightedCurveKey[] weighted = [new(0, 0, 0, 0, 4, 5), new(3, 6, 0, 1, 0, 0)];
+
+        IReadOnlyList<FloatCurveKey> split = WeightedCurveSplitter.Split(keys, [CurveInterpolation.Cubic, CurveInterpolation.Linear, CurveInterpolation.Cubic], [2, 0, 0]);
+
+        Assert.All(Enumerable.Range(0, 61), step => Assert.Equal(WeightedCurve.Evaluate(weighted, step / 20.0), FloatCurve.Evaluate(split, step / 20.0, 0), 2e-3));
+        Assert.Equal(3.5, FloatCurve.Evaluate(split, 4, 0), 1e-6);
     }
 
     [Fact]

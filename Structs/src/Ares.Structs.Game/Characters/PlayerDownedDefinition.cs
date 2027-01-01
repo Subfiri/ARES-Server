@@ -96,6 +96,9 @@ public static class PlayerDownedDefaults
     /// </summary>
     public const double ReviveWithHealth = 20;
 
+    /// <summary>Seconds a revived raider gets up for, in which they neither move, jump, fire nor aim.</summary>
+    public const double GettingUpSeconds = 1.5;
+
     /// <summary>Share of the downed health maximum a raider goes down with (<c>UHealthComponent.StartingDBNOHealthPercentage</c>).</summary>
     public const double StartingDbnoHealthFraction = 1;
 

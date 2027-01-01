@@ -16,7 +16,7 @@ public sealed class MineAndFlareTrapEdgeTests
         CullDistance: 5000,
         JumpSlowing: 0.5,
         PushesThroughWalls: false,
-        ArcStun: new ArcStunRules(Seconds: 2.0, Thrust: 0.25),
+        ArcStun: new ArcStunRules(Seconds: 2.0, CoilSeconds: 2.0, Thrust: 0.25),
         GasThroughWalls: false);
 
     private static DeployableTrapDefinition MakeTrap(double? maxHealth = 30) => new(
@@ -73,7 +73,7 @@ public sealed class MineAndFlareTrapEdgeTests
     public void WorldMines_PlaceTrap_RejectsInvalidMaxHealth(double invalidHealth)
     {
         WorldMines mines = new(null, s_rules, () => [], (_, _) => false, (_, _) => true, _ => { });
-        PlacedTrap placed = new(MakeTrap(invalidHealth), new DeployPlacement(new Vector3D(0, 0, 0), new Rotator(0, 0, 0)), Frame: 1);
+        PlacedTrap placed = new(MakeTrap(invalidHealth), TrapKind.RemoteFlare, new DeployPlacement(new Vector3D(0, 0, 0), new Rotator(0, 0, 0)), Frame: 1);
 
         Assert.Throws<ArgumentException>(() => mines.PlaceTrap(s_owner, placed, world: 0));
     }
@@ -87,7 +87,7 @@ public sealed class MineAndFlareTrapEdgeTests
     public void WorldMines_Hit_IgnoresInvalidDamageAndPreservesHealth(double invalidDamage)
     {
         WorldMines mines = new(null, s_rules, () => [], (_, _) => false, (_, _) => true, _ => { });
-        PlacedTrap placed = new(MakeTrap(30), new DeployPlacement(new Vector3D(0, 0, 0), new Rotator(0, 0, 0)), Frame: 1);
+        PlacedTrap placed = new(MakeTrap(30), TrapKind.RemoteFlare, new DeployPlacement(new Vector3D(0, 0, 0), new Rotator(0, 0, 0)), Frame: 1);
         RaidMine mine = mines.PlaceTrap(s_owner, placed, world: 0);
 
         Assert.False(mines.Hit(mine.Index, invalidDamage, by: 2, world: 1));

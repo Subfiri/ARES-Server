@@ -530,6 +530,8 @@ public sealed class RaidAllocationTests
         Assert.Equal("invalid_session_appearances",
             allocations.Reserve(request with { Appearances = [look with { SkinIndices = new ushort[PlayerAppearance.MaximumSkinIndices + 1] }] }).Error);
         Assert.Equal("invalid_session_appearances", allocations.Reserve(request with { Appearances = [look with { UserId = 43 }] }).Error);
+        Assert.Equal("invalid_session_appearances",
+            allocations.Reserve(request with { Appearances = [look with { Emotes = new long[PlayerAppearance.MaximumEmotes + 1] }] }).Error);
 
         RaidWorlds worlds = new(TestGameData.Raid, () => 0, "Lighting.GreyMorning", () => 123456789);
         worlds.Prepare(Ticket, [42], appearances: [look]);

@@ -8,7 +8,9 @@ internal sealed record ArcShockwaveDocument(
     [property: JsonPropertyName("capability")] int Capability,
     [property: JsonPropertyName("maxDistance")] double MaxDistance,
     [property: JsonPropertyName("sensedSeconds")] double SensedSeconds,
-    [property: JsonPropertyName("againSeconds")] double AgainSeconds = 0);
+    [property: JsonPropertyName("againSeconds")] double AgainSeconds = 0,
+    [property: JsonPropertyName("windUpExtraSeconds")] double WindUpExtraSeconds = 0,
+    [property: JsonPropertyName("windDownExtraSeconds")] double WindDownExtraSeconds = 0);
 
 /// <summary>The <c>jump</c> of an ARC's file (see <see cref="ArcJumpProfile"/>).</summary>
 internal sealed record ArcJumpDocument(
@@ -18,7 +20,9 @@ internal sealed record ArcJumpDocument(
     [property: JsonPropertyName("combatSeconds")] double CombatSeconds,
     [property: JsonPropertyName("afterShockwaveSeconds")] double AfterShockwaveSeconds,
     [property: JsonPropertyName("maxTilt")] double MaxTilt,
-    [property: JsonPropertyName("stuck")] ArcStuckDocument Stuck);
+    [property: JsonPropertyName("stuck")] ArcStuckDocument Stuck,
+    [property: JsonPropertyName("windUpExtraSeconds")] double WindUpExtraSeconds = 0,
+    [property: JsonPropertyName("windDownExtraSeconds")] double WindDownExtraSeconds = 0);
 
 /// <summary>For which targets an ARC jumps (see <see cref="ArcJumpRange"/>).</summary>
 internal sealed record ArcJumpRangeDocument(
@@ -52,10 +56,17 @@ internal static class ArcAttackContent
     /// <returns>The profiles, by capability.</returns>
     public static IReadOnlyList<ArcShockwaveProfile> Shockwaves(string name, IReadOnlyList<ArcShockwaveDocument> rows, Func<string, AresContentException> invalid)
     {
-        return rows.Count > 0 && rows.All(row => row.Capability is >= 0 and <= byte.MaxValue && Positive(row.MaxDistance) && ZeroOrMore(row.SensedSeconds) && ZeroOrMore(row.AgainSeconds))
+        return rows.Count > 0 && rows.All(row => row.Capability is >= 0 and <= byte.MaxValue && Positive(row.MaxDistance) && ZeroOrMore(row.SensedSeconds) && ZeroOrMore(row.AgainSeconds)
+                && ZeroOrMore(row.WindUpExtraSeconds) && ZeroOrMore(row.WindDownExtraSeconds))
             && rows.Select(row => row.Capability).Distinct().Count() == rows.Count
-                ? [.. rows.OrderBy(row => row.Capability).Select(row => new ArcShockwaveProfile(row.Capability, row.MaxDistance, row.SensedSeconds, row.AgainSeconds))]
-                : throw invalid($"{name} shockwaves: needs one or more with distinct capabilities, a positive maxDistance, and sensedSeconds and againSeconds of zero or more");
+                ? [.. rows.OrderBy(row => row.Capability).Select(Profile)]
+                : throw invalid($"{name} shockwaves: needs one or more with distinct capabilities, a positive maxDistance, and times of zero or more");
+
+        static ArcShockwaveProfile Profile(ArcShockwaveDocument row) => new(row.Capability, row.MaxDistance, row.SensedSeconds, row.AgainSeconds)
+        {
+            WindUpExtraSeconds = row.WindUpExtraSeconds,
+            WindDownExtraSeconds = row.WindDownExtraSeconds,
+        };
     }
 
     /// <summary>Checks when an ARC jumps.</summary>
@@ -72,10 +83,15 @@ internal static class ArcAttackContent
 
         bool valid = Fits(attack) && Fits(gap) && row.GapDetour >= 1 && double.IsFinite(row.GapDetour)
             && ZeroOrMore(row.CombatSeconds) && ZeroOrMore(row.AfterShockwaveSeconds) && row.MaxTilt is > 0 and <= 90
+            && ZeroOrMore(row.WindUpExtraSeconds) && ZeroOrMore(row.WindDownExtraSeconds)
             && Positive(stuck.Distance) && Positive(stuck.Seconds) && stuck.Jumps >= 0 && Positive(stuck.FreeSeconds);
         return valid
             ? new ArcJumpProfile(Range(attack), Range(gap), row.GapDetour, row.CombatSeconds, row.AfterShockwaveSeconds, row.MaxTilt,
                 new ArcStuckProfile(stuck.Distance, stuck.Seconds, stuck.Jumps, stuck.FreeSeconds))
+            {
+                WindUpExtraSeconds = row.WindUpExtraSeconds,
+                WindDownExtraSeconds = row.WindDownExtraSeconds,
+            }
             : throw invalid($"{name} jump: distances must rise, times be zero or more, gapDetour at least 1, maxTilt above 0 up to 90, and stuck needs a distance, seconds, freeSeconds and jumps");
     }
 

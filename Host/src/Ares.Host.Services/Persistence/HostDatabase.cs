@@ -15,8 +15,8 @@ namespace Ares.Host.Services.Persistence;
 /// <summary>A stale database update; callers must reload before trying the operation again.</summary>
 public sealed class PersistenceConflictException() : InvalidOperationException("Player data changed; reload before retrying");
 
-/// <summary>A database failure: MongoDB unreachable, or an operation it rejected.</summary>
-public sealed class PersistenceException(string message, Exception cause) : InvalidOperationException(message, cause);
+/// <summary>A database failure: MongoDB unreachable or not set up for ARES, or an operation it rejected.</summary>
+public sealed class PersistenceException(string message, Exception? cause = null) : InvalidOperationException(message, cause);
 
 /// <summary>The skills a raid reservation holds, as its record stores them.</summary>
 internal sealed record ReservedSkills(IReadOnlyList<SkillRank> Ranks);
@@ -73,9 +73,11 @@ public sealed partial class HostDatabase : IDisposable
         }
     }
 
-    /// <summary>Creates the indexes the account table relies on.</summary>
+    /// <summary>Checks that MongoDB can do what ARES needs, and creates the indexes the account table relies on.</summary>
+    /// <exception cref="PersistenceException">MongoDB is unreachable, or runs without a replica set.</exception>
     public void Initialize()
     {
+        RequireReplicaSet(Execute(() => _client.GetDatabase("admin").RunCommand<BsonDocument>(new BsonDocument("hello", 1))));
         Execute(() => _accounts.Indexes.CreateMany(
         [
             new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("nameKey"), new CreateIndexOptions { Unique = true }),
@@ -85,11 +87,30 @@ public sealed partial class HostDatabase : IDisposable
         InitializeInvites();
     }
 
-    /// <summary>Stores a new account with empty game settings and inventory.</summary>
-    /// <returns>False when the user id or the account name is already taken.</returns>
-    internal bool InsertAccount(long userId, AccountRecord account)
+    /// <summary>Checks that MongoDB has transactions. A single server has none, and that would only show once a player changes something.</summary>
+    /// <param name="hello">Its answer to the command <c>hello</c>.</param>
+    /// <exception cref="PersistenceException">It has none; the message says what to do.</exception>
+    internal static void RequireReplicaSet(BsonDocument hello)
     {
-        BsonDocument document = NewAccountDocument(userId, account);
+        if (hello.Contains("setName") || hello.GetValue("msg", "") == "isdbgrid")
+        {
+            return;
+        }
+
+        throw new PersistenceException(hello.Contains("isreplicaset")
+            ? "MongoDB has a replica set that was never started. Run rs.initiate() once in mongosh, as the README of ARES-Server shows"
+            : "MongoDB runs without a replica set, which ARES needs, also with a single server. Set replSetName in its configuration, restart it "
+                + "and run rs.initiate() once in mongosh, as the README of ARES-Server shows");
+    }
+
+    /// <summary>Stores a new account with empty game settings and inventory.</summary>
+    /// <param name="userId">Its user id.</param>
+    /// <param name="account">The account.</param>
+    /// <param name="firstStart">Whether it takes the first start of a new player (<see cref="AccountStore.HasFirstStart"/>).</param>
+    /// <returns>False when the user id or the account name is already taken.</returns>
+    internal bool InsertAccount(long userId, AccountRecord account, bool firstStart = false)
+    {
+        BsonDocument document = NewAccountDocument(userId, account, firstStart);
         return Execute(() =>
         {
             try
@@ -104,7 +125,7 @@ public sealed partial class HostDatabase : IDisposable
         });
     }
 
-    private static BsonDocument NewAccountDocument(long userId, AccountRecord account)
+    private static BsonDocument NewAccountDocument(long userId, AccountRecord account, bool firstStart)
     {
         BsonDocument document = Encode(account, AccountDirectory.SerializationOptions);
         document.InsertAt(0, new BsonElement("_id", PlayerId(userId)));
@@ -112,7 +133,7 @@ public sealed partial class HostDatabase : IDisposable
         {
             ["settingsVersion"] = 0L,
             ["inventoryVersion"] = 0L,
-            ["settings"] = Encode(AccountStateDocument.Empty, AccountStore.SerializationOptions),
+            ["settings"] = Encode(AccountStateDocument.Empty with { FirstStart = firstStart }, AccountStore.SerializationOptions),
             ["inventory"] = Encode(PlayerInventory.Empty, InventoryStore.SerializationOptions),
         });
         return document;
@@ -188,10 +209,15 @@ public sealed partial class HostDatabase : IDisposable
         return [.. owners.Select(owner => long.Parse(owner, NumberStyles.None, CultureInfo.InvariantCulture))];
     }
 
-    /// <summary>Every player who is not banned, with what they have of the Trials.</summary>
-    internal IReadOnlyList<TrialPlayer> TrialPlayers()
+    /// <summary>Every player who is not banned, with what they have of the Trials. This reads all accounts.</summary>
+    internal IReadOnlyList<TrialPlayer> TrialPlayers() => TrialPlayers(FilterDefinition<BsonDocument>.Empty);
+
+    /// <summary>The same of some players.</summary>
+    internal IReadOnlyList<TrialPlayer> TrialPlayers(IEnumerable<long> userIds) => TrialPlayers(Builders<BsonDocument>.Filter.In("_id", userIds.Select(PlayerId)));
+
+    private IReadOnlyList<TrialPlayer> TrialPlayers(FilterDefinition<BsonDocument> who)
     {
-        List<BsonDocument> records = Execute(() => _accounts.Find(Builders<BsonDocument>.Filter.Ne("banned", true))
+        List<BsonDocument> records = Execute(() => _accounts.Find(who & Builders<BsonDocument>.Filter.Ne("banned", true))
             .Project(Builders<BsonDocument>.Projection.Include("name").Include("inventory.trials")).ToList());
         return [.. records.Select(record => new TrialPlayer(long.Parse(record["_id"].AsString, NumberStyles.None, CultureInfo.InvariantCulture), record["name"].AsString,
             record["inventory"].AsBsonDocument.TryGetValue("trials", out BsonValue? trials) ? Trials(trials) : null))];
@@ -252,7 +278,8 @@ public sealed partial class HostDatabase : IDisposable
         }
 
         PlayerLoadoutState loadout = Decode<PlayerLoadoutState>(record["loadout"], InventoryStore.SerializationOptions);
-        PlayerInventory inventory = new(record["inventoryRevision"].AsInt64, new PlayerStash(0, []), loadout);
+        // What lost its slot since is in the player's stash and no longer part of the loadout.
+        PlayerInventory inventory = InventoryFit.Of(catalog, userId, new PlayerInventory(record["inventoryRevision"].AsInt64, new PlayerStash(0, []), loadout)).Inventory;
         // A player without skills, recipe unlocks, accepted quests or locked Codex texts has none in the record either.
         IReadOnlyList<SkillRank> skills = record.TryGetValue("skills", out BsonValue? ranks) ? Decode<ReservedSkills>(ranks, InventoryStore.SerializationOptions).Ranks : [];
         IReadOnlyList<long> unlocks = record.TryGetValue("recipeUnlocks", out BsonValue? recipes) ? [.. recipes.AsBsonArray.Select(recipe => recipe.AsInt64)] : [];
@@ -262,7 +289,7 @@ public sealed partial class HostDatabase : IDisposable
                 element => long.Parse(element.Name, CultureInfo.InvariantCulture),
                 element => element.Value.AsInt64)
             : new Dictionary<long, long>();
-        return InventorySnapshots.Loadout(InventoryProjection.Create(catalog, userId, inventory).Snapshot, skills, unlocks) with
+        return InventorySnapshots.Loadout(InventoryProjection.Create(catalog, userId, inventory with { Stash = new PlayerStash(0, []) }).Snapshot, skills, unlocks) with
         {
             Quests = quests.Accepted,
             QuestItemsInStash = quests.ItemsInStash,
@@ -394,19 +421,22 @@ public sealed partial class HostDatabase : IDisposable
 
     private static T Decode<T>(BsonValue value, JsonSerializerOptions options)
     {
+        string what = typeof(T).Name;
         if (!value.IsBsonDocument)
         {
-            throw new InvalidDataException("Invalid account document section");
+            throw new InvalidDataException($"The saved {what} is no document");
         }
 
         try
         {
             return JsonSerializer.Deserialize<T>(value.AsBsonDocument.ToJson(s_json), options)
-                ?? throw new InvalidDataException("Account document section is empty");
+                ?? throw new InvalidDataException($"The saved {what} is empty");
         }
-        catch (JsonException)
+        catch (JsonException error)
         {
-            throw new InvalidDataException("Malformed account document section");
+            // The member says where the problem is, and holds nothing of the player. The game chose the names of an account's settings.
+            string place = typeof(T) == typeof(AccountStateDocument) ? "" : $" at {error.Path}";
+            throw new InvalidDataException($"The saved {what} has a member that is missing, unknown or of another kind{place}", error);
         }
     }
 

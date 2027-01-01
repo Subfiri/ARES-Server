@@ -53,6 +53,9 @@ internal sealed class ArcRolling : ArcGround, IArcCharger
     /// <summary>The room it wants between itself and its target in combat; null to go after it.</summary>
     public ArcRoom? KeepsAway { get; set; }
 
+    /// <summary>Whether it does not want to roll anywhere: it stands, brakes to stand, or leaps.</summary>
+    public bool Holds => _pilot.Holds;
+
     /// <summary>Whether it is on its way to a place away from its target.</summary>
     public bool Withdraws => _pilot.Withdraws;
 

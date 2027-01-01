@@ -44,6 +44,7 @@ the values that differ in [`my-changes/`](my-changes.md), a folder of your own t
 | The Trials of every week, the ranks and the seasons | `trials.json` | [Trials](trials.md) |
 | What Trials and ranks are called, in each language | `trial-texts.json` | [Trials](trials.md#texts) |
 | Projects: their steps, quests and rewards | `projects.json` | [Projects](projects.md) |
+| Live events: when each is on, and its passes and projects | `events.json` | [Live events](events.md) |
 | What projects and their steps are called, in each language | `project-texts.json` | [Projects](projects.md#texts) |
 | What quests, feats and their goals are called, in each language | `quest-texts.json` | [Quests](quests.md#texts) |
 | Codex entries and what unlocks them | `codex.json` | [Codex](codex.md) |
@@ -51,7 +52,7 @@ the values that differ in [`my-changes/`](my-changes.md), a folder of your own t
 | Starting cosmetics | `cosmetics-seed.json` | [Players](players.md#starting-cosmetics) |
 | The flare of a downed player | `downed-flare.json` | [Players](players.md#downed-flare) |
 | The objects players carry in their hands | `carrying.json` | [Players](players.md#carried-objects) |
-| The mines players put down | `mines.json` | [Players](players.md#mines) |
+| The mines and traps players put down | `mines.json` | [Players](players.md#mines-and-traps) |
 | How hard the Bull Rush skill pushes | `bull-rush.json` | [Players](players.md#bull-rush) |
 | What the skills of some augments do | `augment-skills.json` | [Players](players.md#augment-skills) |
 | What using the Grappling Hook costs | `grappling-hook.json` | [Players](players.md#grappling-hook) |
@@ -66,6 +67,7 @@ the values that differ in [`my-changes/`](my-changes.md), a folder of your own t
 | When the panels of Redirection shut, and how long the ARCs they call follow | `emperor-beacons.json` | [Emperor Beacons](emperor-beacons.md) |
 | Whether blizzards come and go on Pendola Pass, and how long before one its shelters open | `flash-freezes.json` | [Flash freezes](flash-freezes.md) |
 | Whether the levers of the bridges also raise them, and how long a lever stays down | `bridges.json` | [Bridges and lifts](bridges.md) |
+| How fast the raider on the roof shoots in a new player's first raid, and how the ARCs arrive there | `onboarding.json` | [A new player's first raid](onboarding.md) |
 | How an ARC flies, idle and in combat | `arcs/<name>.json`, `movement` | [ARC movement](arc-movement.md#movement) |
 | How an ARC sees and hears players | `arcs/<name>.json`, `awareness` | [ARC awareness](arc-awareness.md) |
 | How much bushes and trees hide | `visibility-blockers.json` | [ARC awareness](arc-awareness.md#bushes-and-tree-canopies) |
@@ -126,18 +128,34 @@ Don't edit `content/` itself: the next update replaces it. If you keep a complet
 Host and Raid check every file and stop with exit code 2 when something is wrong. The error names the file and the
 problem; for one of your changes it names [your file](my-changes.md#when-host-refuses-to-start). The usual causes:
 
-- A file of `content/` is missing: all 78 must be there, the 21 in `arcs/` and the seven in `maps/` included.
+- A file of `content/` is missing: all 90 must be there, the 22 in `arcs/` and the seven in `maps/` included.
 - The folder holds a `.json` file that isn't a content file. Give backups another extension, such as `loot-rules.json.bak`.
 - The JSON is broken. Comments and trailing commas aren't allowed.
 - A field is misspelled, unknown or missing.
 - A value is out of range, or names an item, tag, map or class the game data doesn't have.
 - The two prices of an offer or station upgrade, `cost` and `costPackage`, differ.
+- A container of `stash.json` or `loadout.json` got [another number of slots](stash-and-traders.md#stash).
 
-## If one player gets errors after a change
+## What players have that you remove
 
-Don't remove an item, station level, unlock item or limited offer that a player has or bought. Host still starts, but it can't
-load that player: the game gets errors, and their console commands fail. Host's log has a line with
-`"player_data":"unreadable"`, the player's id and what is unknown. Put it back and restart Host. The player's data is unchanged.
+You can remove an item, mod, station level, unlock item or limited offer that a player has or bought, and a level, find or food of their
+Scrappy. Host keeps it with the player's data, but the game doesn't show it, and it can't be sold or used. When you put it back and
+restart Host, the player has it again the next time Host loads them; an item comes back to the stash, once that has room. Host's log
+tells about it, each line with the player's id:
+
+| `player_data` | What happened |
+| --- | --- |
+| `set_aside` | These `items`, `unlocks`, `stations`, `offers` and what is Scrappy's (`scrappy`) are kept but not shown: they are unknown by now, or no stash or wallet has room for them |
+| `set_aside_returned` | The player has `count` of them back |
+| `stack_over_limit` | A stack of these `items` was over today's limit. The rest is in stacks of its own in the stash, or set aside until there is room |
+| `carried_without_slot` | `count` items went to the stash, because their slot is gone or no longer takes them |
+| `unknown_stash_container` | The player's stash size is gone, so they got the largest one |
+
+## If Host can't load a player
+
+Host refuses data that is damaged, or that a newer version of ARES saved. The game gets errors, and console commands for that player
+fail. Host's log has a line with `"player_data":"unreadable"`, the player's id and the `problem`. The player's data is
+unchanged. `share-log` keeps the line, without the id.
 
 ## Units
 

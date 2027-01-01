@@ -1,4 +1,5 @@
 using System.Globalization;
+using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Movement;
 using Ares.Structs.Core.Geometry;
@@ -201,6 +202,9 @@ public sealed partial class PlayerChannels
         ? string.Create(CultureInfo.InvariantCulture, $"ready={_families.Of<PlayerFrigateWeakPoints>().Ready} {points.Describe()}")
         : "";
 
+    /// <summary>The raider on the roof: whether this client has them and what they did so far; empty in a raid without them.</summary>
+    public string RoofRaider => _raid.RoofRaider is { } raider ? $"ready={_families.Of<PlayerRoofRaider>().Ready} {raider.Describe()}" : "";
+
     /// <summary>Loot containers whose actor and search interaction this client has.</summary>
     public int LootReady => _families.Of<PlayerLoot>().Ready;
 
@@ -292,6 +296,9 @@ public sealed partial class PlayerChannels
     /// <param name="pickup">Pickup index.</param>
     /// <returns>True once the pickup reached the client and until it is destroyed there.</returns>
     public bool HasPickup(int pickup) => _families.Of<PlayerPickups>().Has(pickup);
+
+    /// <inheritdoc />
+    public bool HasCapsule(MultiProbeCapsule capsule) => _families.Of<PlayerMultiProbes>().HasCapsule(capsule);
 
     /// <summary>Pickup channels open now (or on the way).</summary>
     public int PickupChannelsInUse => _families.Of<PlayerPickups>().ChannelsInUse;

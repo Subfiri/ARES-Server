@@ -28,7 +28,7 @@ public sealed class CodexMailStatsTests : IAsyncLifetime
 
         using HttpResponseMessage inbox = await _host.Post(SocialPaths.InboxMessages, new { });
         Assert.Equal(HttpStatusCode.OK, inbox.StatusCode);
-        Assert.Equal("{}", await inbox.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("""{"messages":[]}""", await inbox.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         using HttpResponseMessage stats = await _host.Post(ProgressionPaths.PlayerStats, new { });
         Assert.Equal(HttpStatusCode.OK, stats.StatusCode);

@@ -12,6 +12,8 @@ namespace Ares.Structs.Game.Inventory;
 /// <param name="SlowFallShare">The share it adds to a character that does not fall (<c>SlowRampMultiplier</c>).</param>
 /// <param name="SidewaysAcceleration">Horizontal acceleration at full movement input (<c>SidewaysVelocityIncrement</c>).</param>
 /// <param name="WearPerSecond">Durability it loses a second while it is used, of 1 (<c>DurabilityConsumedPerSecondWhileUsed</c>).</param>
+/// <param name="LeastPowerPerShot">The least gadget power a shot that hits it takes, on the 0–100 energy scale (<c>BulletHitMinPowerDrain</c>).</param>
+/// <param name="MostPowerPerShot">The most gadget power a shot that hits it takes (<c>BulletHitMaxPowerDrain</c>).</param>
 public sealed record PoweredDescender(
     double UpwardsAcceleration,
     double MaxUpwardsAcceleration,
@@ -19,8 +21,16 @@ public sealed record PoweredDescender(
     double SlowFallVelocity,
     double SlowFallShare,
     double SidewaysAcceleration,
-    double WearPerSecond)
+    double WearPerSecond,
+    double LeastPowerPerShot = 4,
+    double MostPowerPerShot = 20)
 {
+    /// <summary>
+    /// The name clients give in place of a bone when a shot hit the item in a raider's hands and not the raider. A Powered
+    /// Descender can be hit while it is used.
+    /// </summary>
+    public const string ItemBone = "ItemActor";
+
     /// <summary>Name of the item's script class.</summary>
     public const string ScriptClass = "UPoweredDescenderGadgetItem";
 

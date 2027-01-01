@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Ares.GameDataExtract.Tests" />
+    <!-- The file also covers what this program uses of Common. -->
+    <None Include="../../../Host/THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- References to other components; Directory.Build.targets checks that they are allowed. -->

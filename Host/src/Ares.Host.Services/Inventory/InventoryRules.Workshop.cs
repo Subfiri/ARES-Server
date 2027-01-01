@@ -84,7 +84,7 @@ internal sealed partial class InventoryRules
 
         if (inventory.Scrappy is { } scrappy && node.GameAssetId == scrappy.Level)
         {
-            return PayUpgrade(node.GameAssetId, out rejection) is var (paid, next) ? paid with { Scrappy = scrappy with { Level = next } } : null;
+            return PayUpgrade(node.GameAssetId, out rejection) is var (paid, next) ? paid with { Scrappy = scrappy.At(catalog.Scrappy, next) } : null;
         }
 
         if (inventory.Workshop is not { } workshop)
@@ -113,9 +113,9 @@ internal sealed partial class InventoryRules
                 return null;
             }
 
-            if (PayCost(inventory, description.Cost, 1, upgrade.Payment?.Items, consumed, etag, updatedAt, out bool modReturnStashFull) is not { } paid)
+            if (PayCost(inventory, description.Cost, 1, upgrade.Payment?.Items, consumed, etag, updatedAt) is not { } paid)
             {
-                reason = modReturnStashFull ? "stash_full" : "upgrade_cost_not_met";
+                reason = "upgrade_cost_not_met";
                 return null;
             }
 
@@ -138,10 +138,10 @@ internal sealed partial class InventoryRules
         }
 
         ItemAssetAmount[] cost = [.. description.CostPackage.CostItems.Select(price => new ItemAssetAmount(price.GameAssetId, price.Amount))];
-        if (PayCost(inventory, new ItemAmountsOfferCost(cost), repair.Times, repair.Payment?.Items, consumed, etag, updatedAt, out bool modReturnStashFull) is not { } paid
+        if (PayCost(inventory, new ItemAmountsOfferCost(cost), repair.Times, repair.Payment?.Items, consumed, etag, updatedAt) is not { } paid
             || Find(paid, repair.ItemInstanceId) is not var (area, damaged))
         {
-            rejection = modReturnStashFull ? "stash_full" : "repair_cost_not_met";
+            rejection = "repair_cost_not_met";
             return null;
         }
 

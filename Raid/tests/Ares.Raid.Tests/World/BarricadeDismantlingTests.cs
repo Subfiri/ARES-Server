@@ -185,7 +185,7 @@ public sealed class BarricadeDismantlingTests
         RaidBarricade now = Now(raid, placed);
         Assert.Equal(folding ? CurrentInteractionState.SuccessDisabled : CurrentInteractionState.Ongoing, now.Interaction);
         BarricadeBunches bunches = late.Raid.BarricadeBunches;
-        Assert.Equal((1, 1), (Count(late, BarricadeBunches.ComponentExportBunch(placed.Index)), Count(late, bunches.InteractionBunch(now, 0))));
+        Assert.Equal((1, 1), (Count(late, bunches.ComponentBunch(placed)), Count(late, bunches.InteractionBunch(now, 0))));
     }
 
     [Fact]

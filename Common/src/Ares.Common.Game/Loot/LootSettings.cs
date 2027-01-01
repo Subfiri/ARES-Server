@@ -157,6 +157,15 @@ public sealed record LootTablePool(string Name, string Tag, IReadOnlyList<string
 /// <param name="Weight">Relative weight among the entries of its pool.</param>
 public sealed record LootTypeEntry(LootMatch Match, IReadOnlyList<string> ExcludedDropTags, LootRange StackSize, double Weight)
 {
+    /// <summary>Durability in percent, drawn uniformly.</summary>
+    public LootRange Durability { get; init; } = new(100, 100);
+
+    /// <summary>
+    /// Rounds of its own ammunition a weapon of the entry brings as a stack next to it, drawn uniformly; null for none. A
+    /// container gets one weapon from such entries: the game's avoid groups keep weapons apart.
+    /// </summary>
+    public LootRange? Ammo { get; init; }
+
     /// <summary>The items the entry offers.</summary>
     /// <param name="items">Every item that may be given.</param>
     /// <param name="allowed">Those of them without a root excluded drop tag.</param>
@@ -169,8 +178,8 @@ public sealed record LootTypeEntry(LootMatch Match, IReadOnlyList<string> Exclud
 }
 
 /// <summary>
-/// Contents of containers no value loot table fills: items chosen by drop tag or name, with no placement check. Avoid groups do
-/// not apply; an item still appears once per container.
+/// Contents of containers no value loot table fills: items chosen by drop tag or name, with no placement check. Avoid groups
+/// apply only to entries that bring ammunition; an item still appears once per container.
 /// </summary>
 /// <param name="Name">Name of the pool, as logs show it.</param>
 /// <param name="Classes">Container class paths that use the pool.</param>

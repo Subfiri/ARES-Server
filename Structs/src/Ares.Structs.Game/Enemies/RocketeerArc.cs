@@ -65,6 +65,9 @@ public static class RocketeerArc
         SearchedPart = (Arcs.FramePartKind, 0),
         OtherSearchedParts = s_thrusterParts,
         OtherSearchedKinds = s_thrusterParts.ToDictionary(part => part, _ => "Thruster"),
+
+        // The arm its launcher hangs on.
+        StunnedPartId = 11,
     };
 
     // A thruster, all four alike but for where they sit.

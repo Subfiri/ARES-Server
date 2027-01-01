@@ -120,6 +120,22 @@ public sealed class RaidPluginTests : IDisposable
     }
 
     [Theory]
+    [InlineData(null, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(null, true, false)]
+    [InlineData(true, true, true)]
+    public void Tracker_Rounds_mark_only_whom_their_shooter_may_hurt(bool? answer, bool ceasefire, bool marks)
+    {
+        GameplayTagQuery query = new([RoundConfigurationAssets.CeasefireContentTag], [0, 1, 1, 1, 0]);
+        RoundConfiguration? condition = ceasefire ? TestGameData.Raid.Map.Rounds[0] with { ContentQuery = query } : null;
+        (ScriptedPlayer shooter, ScriptedPlayer victim) = Pair(Plugins(new Says(answer)), condition);
+        BulletHit hit = TrackerRoundsTests.TrackerHit(shooter, BulletHitTarget.Player, victim.Player.Pawn, victim.Member.Spawn.Location, "spine_03", 10);
+
+        Assert.NotNull(shooter.Raid.ApplyPlayerBullet(hit with { Victim = victim.Member.Id }));
+        Assert.Equal(marks, victim.Member.IsTagged(shooter.Raid.WorldSeconds(hit.At)));
+    }
+
+    [Theory]
     [InlineData(null, true)]
     [InlineData(true, true)]
     [InlineData(false, false)]

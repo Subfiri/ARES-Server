@@ -22,7 +22,7 @@ public sealed partial class BackendRoutes
         void Change(string path, Func<InventoryStore, ProjectRequest, ServiceReply> change) => Player(Post, path, async (request, player, token) =>
         {
             ProjectRequest wanted = request.Read<ProjectRequest>();
-            ServiceReply reply = await player.Matchmaking.ChangeProjectAsync(inventory => change(inventory, wanted), token).ConfigureAwait(false);
+            ServiceReply reply = await player.Matchmaking.ChangeInventoryAsync(request.Key, inventory => change(inventory, wanted), token).ConfigureAwait(false);
             if (reply.Body is ErrorResponse error)
             {
                 log.Write(new JsonObject { ["refused_project_change"] = path, ["error"] = error.Error, ["project_request_body"] = Body(request) });

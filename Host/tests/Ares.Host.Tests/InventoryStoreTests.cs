@@ -39,8 +39,9 @@ public sealed class InventoryStoreTests : IDisposable
         InventorySnapshot snapshot = store.Snapshot;
         // 832 inventory nodes (the Bonus stash slot and its empty first tier among them, and every augment frame the menu
         // keeps present), 127 customization nodes, 11 workshop nodes (its root, room slot, room, seven station slots and
-        // first station), Scrappy, 4 unlock items and who sells the Outpost.
-        Assert.Equal(976, snapshot.Items.Count);
+        // first station), Scrappy, 4 unlock items, who sells the Outpost, and 29 emote nodes (the root, two wheels in their
+        // slots, their sixteen action slots and the eight emotes of the default wheel).
+        Assert.Equal(1005, snapshot.Items.Count);
         // The stash's content slot is also every augment frame's backpack slot, so all of them count here.
         Assert.Equal(365, snapshot.Items.Count(item => item.GameAssetId == TestCatalog.StashContentSlot));
         Assert.Equal(1, store.Inventory.ItemCount);
@@ -213,7 +214,7 @@ public sealed class InventoryStoreTests : IDisposable
     {
         InventoryStore store = Create();
         BsonDocument inventory = _database.Account["inventory"].AsBsonDocument;
-        inventory["stash"]["items"][0]["type"] = "unknown";
+        inventory["stash"]["items"][0]["quantity"] = 0;
         _database.ReplaceInventory(inventory.ToJson());
         Assert.Throws<InvalidDataException>(() => new InventoryStore(_database.Store, TestDatabase.UserId, TestCatalog.Real));
         Assert.Throws<InvalidDataException>(() => store.Snapshot);

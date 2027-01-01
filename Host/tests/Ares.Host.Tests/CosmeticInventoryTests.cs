@@ -185,6 +185,15 @@ public sealed class CosmeticInventoryTests : IDisposable
         Assert.Equal(new ReservedLook(ticket, store.Appearance()), looks[^1]);
         Assert.Equal(200, store.Commit(Equip(store, "DA_OI_Hair_AfroFade_Color_Grey", "DA_OI_Hair_AfroFade_Color"), DateTimeOffset.UnixEpoch).StatusCode);
         Assert.Equal(2, looks.Count);
+
+        // One that is part of a request is reported once the request is saved.
+        _ = store.Once(new RequestKey("a", new string('0', 64)), () =>
+        {
+            ServiceReply reply = store.Commit(Equip(store, "DA_OI_Hair_AfroFade_Color_Red", "DA_OI_Hair_AfroFade_Color"), DateTimeOffset.UnixEpoch);
+            Assert.Equal((200, 2), (reply.StatusCode, looks.Count));
+            return reply;
+        });
+        Assert.Equal((3, new ReservedLook(ticket, store.Appearance())), (looks.Count, looks[^1]));
         Assert.Equal(ticket, store.ReservedTicketId);
     }
 

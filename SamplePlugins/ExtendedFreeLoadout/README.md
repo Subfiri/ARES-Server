@@ -19,7 +19,7 @@ stacks of its ammo, bandages, shield rechargers, and sometimes a gadget.
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and an installed ARES. In this folder, with the path of your own Host:
 
 ```bash
-dotnet build -c Release -p:AresHost=/path/to/out/host -o /path/to/out/host/plugins/extended-free-loadout
+dotnet build -c Release -p:AresHost=/path/to/ARES-Host -o /path/to/ARES-Host/plugins/extended-free-loadout
 ```
 
 Restart Host. `plugins` in its console lists the plugin, and `free-loadout` shows an example of what players get.

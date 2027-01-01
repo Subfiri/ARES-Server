@@ -29,10 +29,13 @@ public sealed class ArcDamageReaderTests
         Assert.Equal("EPartResistanceGroup::Normal", Assert.Single(config.ResistanceGroups, pair => pair.Key == "Frame_01").Value);
         Assert.Equal(["Part.Decorator.ID.Frame"], Assert.Single(config.PartTags, pair => pair.Key == "Frame_01").Value);
 
-        // Members 1 and 2 hold authored tags, which member 5 already includes.
+        // Member 1 holds the tags of joints, member 2 others, which member 5 already includes.
         byte[] tags = Map([.. Name(Frame), .. Int(1), .. Name(FrameTag)]);
-        CookedPackage authored = Package([0x01, 0x04, 0x02, 0x03, .. tags, .. tags, .. tags, 0, 0, 0, 0]);
-        Assert.Equal(["Part.Decorator.ID.Frame"], Assert.Single(StyleTagConfigReader.Read(authored, authored.Exports[0]).PartTags).Value);
+        CookedPackage authored = Package([0x01, 0x04, 0x02, 0x03, .. Map([.. Name(Child), .. Int(1), .. Name(FrameTag)]), .. tags, .. tags, 0, 0, 0, 0]);
+        StyleTagConfig both = StyleTagConfigReader.Read(authored, authored.Exports[0]);
+        Assert.Equal(["Part.Decorator.ID.Frame"], Assert.Single(both.PartTags).Value);
+        Assert.Equal("Child_01", Assert.Single(both.JointTags).Key);
+        Assert.Equal(["Part.Decorator.ID.Frame"], both.JointTags[0].Value);
 
         // Member 6 is not read.
         CookedPackage unknown = Package([0x06, 0x03, .. Map([.. Name(Frame), .. Int(0)]), 0, 0, 0, 0]);

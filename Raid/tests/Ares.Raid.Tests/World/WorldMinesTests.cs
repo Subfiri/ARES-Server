@@ -217,7 +217,7 @@ public sealed class WorldMinesTests
         Assert.Equal(1, _looks);
     }
 
-    private WorldMines Raid(CollisionWorld? collision = null, int most = 10, double slowing = 1) => new(collision, new MineRules(most, 10000, slowing, false, new ArcStunRules(7, 0.3), true), Near,
+    private WorldMines Raid(CollisionWorld? collision = null, int most = 10, double slowing = 1) => new(collision, new MineRules(most, 10000, slowing, false, new ArcStunRules(7, 1, 0.3), true), Near,
         (owner, other) => owner == other || (owner is Owner or Mate && other is Owner or Mate), (_, _) => !_wall, _bursts.Add);
 
     private List<MineVisitor> Near()

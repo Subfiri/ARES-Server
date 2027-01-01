@@ -1,5 +1,6 @@
 {
   "walking": {
+    "trained": true,
     "bodyRadius": 150,
     "mass": 1000,
     "height": 145,
@@ -39,7 +40,7 @@
     ]
   },
   "shockwaves": [
-    { "capability": 1, "maxDistance": 400, "sensedSeconds": 2 }
+    { "capability": 1, "maxDistance": 400, "sensedSeconds": 2, "windUpExtraSeconds": 0.3, "windDownExtraSeconds": 0.57 }
   ],
   "jump": {
     "attack": { "minDistance": 600, "maxDistance": 3350, "sensedSeconds": 1.1 },
@@ -48,6 +49,8 @@
     "combatSeconds": 2,
     "afterShockwaveSeconds": 5,
     "maxTilt": 40,
+    "windUpExtraSeconds": 0.07,
+    "windDownExtraSeconds": 0.68,
     "stuck": { "distance": 100, "seconds": 7, "jumps": 3, "freeSeconds": 60 }
   },
   "bodyHits": {

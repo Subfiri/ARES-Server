@@ -1,5 +1,6 @@
 using Ares.Common.Game.Enemies;
 using Ares.Common.GameData;
+using Ares.Raid.World.Enemies.Movement.Trained;
 using Ares.Structs.Game;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
@@ -37,11 +38,19 @@ public sealed record ArcBuild
     /// <summary>
     /// Whether its profile tells how it shoots or when it stomps, lets out a shockwave, fires a laser or shells the ground, but the game
     /// data has no such weapon, stomp, shockwave, laser or barrage: it was extracted by an older version, and the ARC does not use that attack.
+    /// It cannot stomp either without how it moves for that (<see cref="ArcGait.Stomp"/>).
     /// </summary>
-    public bool LacksAttacks => (Profile.Shooting is not null && Weapon is null && UnknownWeapon is null) || (Profile.Stomp is not null && Stomp is null)
+    public bool LacksAttacks => (Profile.Shooting is not null && Weapon is null && UnknownWeapon is null) || (Profile.Stomp is not null && (Stomp is null || Walker?.Gait?.Stomp is null))
         || (Profile.Barrage is not null && Barrage is null)
         || Profile.Shockwaves.Any(tuned => Explosions.All(wave => wave.CapabilityId != tuned.CapabilityId))
         || Profile.Lasers?.Choices.Any(choice => Lasers.All(laser => laser.CapabilityId != choice.CapabilityId)) == true;
+
+    /// <summary>
+    /// Whether it is a giant, but the game data does not tell how it walks and what it chooses from (<see cref="ArcWalker.Gait"/>,
+    /// <see cref="ArcWalker.Moves"/>): it was extracted by an older version, and the ARC walks as its profile says.
+    /// </summary>
+    /// <param name="type">Which ARC it is.</param>
+    public bool LacksGait(ArcClass type) => type.GroundAgent == GroundAgents.Giant && Walker is { Gait: null } or { Moves: null };
 
     /// <summary>The shotgun it has next to its weapon, or null for an ARC without one.</summary>
     public ArcWeapon? Shotgun { get; private init; }
@@ -73,15 +82,21 @@ public sealed record ArcBuild
     /// <summary>Its jumps.</summary>
     public IReadOnlyList<ArcJump> Jumps { get; private init; } = [];
 
+    /// <summary>The tags of the gameplay cues of its take-off and its landing, or null for an ARC that does not jump as it walks.</summary>
+    public (NetGameplayTag Takeoff, NetGameplayTag Impact)? JumpCues { get; private init; }
+
     /// <summary>Its body and joints, or null for an ARC that does not walk on legs.</summary>
     public ArcWalker? Walker { get; init; }
+
+    /// <summary>The ways it learned to walk, or null for an ARC that walks by its profile.</summary>
+    public ArcTrainedGaits? Gaits { get; init; }
 
     /// <summary>Finds an ARC's own game data.</summary>
     /// <param name="data">The game data.</param>
     /// <param name="arc">The ARC.</param>
     /// <param name="profile">Its profile.</param>
     /// <returns>What the raids build it from.</returns>
-    /// <exception cref="GameDataException">The game data has no damage model for it.</exception>
+    /// <exception cref="GameDataException">The game data has no damage model for it, or lacks a tag of its jumps.</exception>
     public static ArcBuild From(GameDataSet data, ArcClass arc, ArcProfile profile)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -112,6 +127,7 @@ public sealed record ArcBuild
             Stomp = arc.Stomp is { } foot ? explosions.FirstOrDefault(explosion => explosion.CapabilityId == foot.CapabilityId && explosion.Stomp is not null) : null,
             Explosions = explosions,
             Jumps = data.ArcJumps.ByClass.GetValueOrDefault(path)?.Jumps ?? [],
+            JumpCues = arc.Jumps.Count > 0 ? (Tag(data.GameplayTags, GameNames.ArcJumpCues.Takeoff), Tag(data.GameplayTags, GameNames.ArcJumpCues.Impact)) : null,
             Walker = data.ArcWalkers.ByClass.GetValueOrDefault(path),
         }.Armed(arc, data.ArcWeapons.ByClass.GetValueOrDefault(path)?.Weapons ?? []);
     }
@@ -147,5 +163,7 @@ public sealed record ArcBuild
             new NetObjectReference(ability))
         : null;
 
-    private NetGameplayTag Tag(string name) => _tags.Find(name) ?? throw new GameDataException($"The game data has no gameplay tag {name}");
+    private NetGameplayTag Tag(string name) => Tag(_tags, name);
+
+    private static NetGameplayTag Tag(GameplayTagTable tags, string name) => tags.Find(name) ?? throw new GameDataException($"The game data has no gameplay tag {name}");
 }

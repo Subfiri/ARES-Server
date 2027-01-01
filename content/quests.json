@@ -559,7 +559,7 @@
     "voiceOver": "FightABombardier",
     "questEdges": [{"questGameAssetId": 962332206, "requiredState": "COMPLETED"}],
     "acceptRewardPackage": {"rewardedItems": []},
-    "completeRewardPackage": {"rewardedItems": [{"gameAssetId": 941631263, "amount": 30, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1672558715, "amount": 10000, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+    "completeRewardPackage": {"rewardedItems": [{"gameAssetId": 265871845, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 941631263, "amount": 30, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1672558715, "amount": 10000, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
     "rootObjectiveGameAssetId": 118514346,
     "questObjectiveNodes": [
       {"gameAssetId": 118514346, "kind": "ALL_OF", "childGameAssetIds": [600365040, 701818161]},
@@ -1704,7 +1704,7 @@
     "tags": ["Music.ArcClosing"],
     "questEdges": [{"questGameAssetId": 886039554, "requiredState": "COMPLETED"}],
     "acceptRewardPackage": {"rewardedItems": [{"gameAssetId": -14963185, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": -1402742438, "amount": 20, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
-    "completeRewardPackage": {"rewardedItems": [{"gameAssetId": 1549911570, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": -283948665, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1672558715, "amount": 2500, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
+    "completeRewardPackage": {"rewardedItems": [{"gameAssetId": 1549911570, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": -283948665, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": -1946944212, "amount": 1, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1672558715, "amount": 2500, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
     "rootObjectiveGameAssetId": 998695324,
     "questObjectiveNodes": [
       {"gameAssetId": 998695324, "kind": "ALL_OF", "childGameAssetIds": [146106090, 869886405, 742076727]},
@@ -2351,7 +2351,7 @@
     "rootObjectiveGameAssetId": 132724150,
     "questObjectiveNodes": [
       {"gameAssetId": 132724150, "kind": "ALL_OF", "childGameAssetIds": [354062823]},
-      {"gameAssetId": 354062823, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"amount": 3000, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "3"}, {"name": "Item", "value": "697558734"}, {"name": "ExcludeSquadDamage", "value": "false"}], "type": "Damage"}}
+      {"gameAssetId": 354062823, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 3000, "mapIds": [], "parameters": [{"name": "EnemyTargetType", "value": "3"}, {"name": "Item", "value": "697558734"}, {"name": "ExcludeSquadDamage", "value": "false"}], "type": "Damage"}}
     ]
   },
   {

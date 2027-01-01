@@ -12,7 +12,7 @@ globalThis.AresContent = {
               "name": "Walking, sprinting, crouching, sliding, jumping",
               "id": "movement",
               "status": "working",
-              "note": "Sprinting, jumping, sliding, rolling and vaulting use up stamina, which recharges and leaves an exhausted raider unable to sprint. The skills that change stamina are not yet shown in a live run. It is assumed that sprinting out of a heavy landing costs stamina from the same moment as out of a roll, and that a dead raider's stamina stands still."
+              "note": "Sprinting, jumping, sliding, rolling and vaulting use up stamina, which recharges and leaves an exhausted raider unable to sprint. The skills that change stamina are not yet shown in a live run. It is assumed that sprinting out of a heavy landing costs stamina from the same moment as out of a roll, and that a dead raider's stamina stands still. A raider sometimes gets stuck floating until they dodge roll; the cause isn't known yet."
             },
             {
               "name": "Climbing ladders",
@@ -30,7 +30,7 @@ globalThis.AresContent = {
               "name": "Riding ziplines",
               "id": "ziplines",
               "status": "working",
-              "note": "The map's own ziplines. The launchers on the maps have their zipline from the start or shoot it out once a raider activates them, and it stays for the rest of the raid; not yet shown in a live run. Raiders put up their own with the Zipline item, also not yet shown in a live run."
+              "note": "The map's own ziplines. The launchers on the maps have their zipline from the start or shoot it out once a raider activates them, and it stays for the rest of the raid; not yet shown in a live run. Raiders put up their own with the Zipline item and ride it."
             },
             {
               "name": "Slowdown when over the weight limit",
@@ -216,8 +216,8 @@ globalThis.AresContent = {
             },
             {
               "name": "ARC Frigate",
-              "status": "present",
-              "note": "Its length, ARCs and open rooms, without the raider containers of a regular raid. The Dam, Buried City and Pendola Pass have wrecks to search. The Frigate comes down over one of the map's places a minute into the raid and stays there. Once it has come down, its cannon shells raiders in the open below it, it stops ARCs and shots, Snitches under it call no other ARCs, and the wind that comes and goes behind its eight exhausts pushes raiders, none of it yet seen in a live run. That raiders feel the wind from when the ship has come down is a guess, and nothing can shut the exhausts down. Its crew, the Couriers that carry raiders aboard and all there is aboard are missing."
+              "status": "working",
+              "note": "Its length, ARCs and open rooms, without the raider containers of a regular raid. The Dam, Buried City and Pendola Pass have wrecks to search. The Frigate comes down over one of the map's places a minute into the raid and stays there. On its way it opens a hole in the clouds, with a sound and a shake of the camera; that the hole opens a second before the ship reaches the underside of the clouds is inferred. Once it has come down, its cannon shells raiders in the open below it, raiders can stand and walk on it and inside it, and the wind that comes and goes behind its eight exhausts pushes them. Not yet seen in a live run: that it stops ARCs and shots, and that Snitches under it call no other ARCs. That raiders feel the wind from when the ship has come down is a guess. Raiders aboard breach the shields of its power cores and destroy them with shots, blows and explosions; a core that goes out opens the hatches it is wired to and shuts down the exhaust it feeds, if any. None of that is yet seen in a live run, and how far the noise of it carries is a guess. The shells that turn around fourteen of the shields stand still for ARC shots, for energy shotguns and for raiders who walk into them. The loot containers aboard can be searched and the eleven inner doors open for raiders, four of them once their weak points are destroyed, not yet seen in a live run either. Three raiders at its controls at once raise the central core with its four shields; once all six cores are out, the gate to the cargo hold opens. Not yet seen in a live run; how far the controls get while only one or two raiders are at them, and that those shields take damage before the core is up, are guesses. While it rises, only raiders' bullets hurt them. The turrets that come up with the core, the bridge switches, what is in the cargo hold, the vents, its crew and the Couriers that carry raiders aboard are missing."
             },
             {
               "name": "Hurricane",
@@ -281,7 +281,7 @@ globalThis.AresContent = {
             {
               "name": "Ceasefire",
               "status": "present",
-              "note": "In the rotation on all seven maps. Players cannot hurt, burn or knock out each other; ARCs, falls and self-damage still hurt them. Covered by server-side tests only; not yet shown in a live run.",
+              "note": "In the rotation on all seven maps. Players cannot hurt, burn or knock out each other; ARCs, falls and self-damage still hurt them. ARCs go on at downed players who crawl, until they lie still for some seconds; how many is an estimate. Covered by server-side tests only; not yet shown in a live run.",
               "waitingOn": [
                 "map-conditions",
                 "pvp"
@@ -302,13 +302,13 @@ globalThis.AresContent = {
               "name": "Damaging ARCs",
               "id": "arc-damage",
               "status": "working",
-              "note": "Shown live on Wasp, Hornet, Firefly, Snitch, Rocketeer, Pop, Turret, Sentinel, Fireball, Tick, Comet, Shredder, Skulker, Leaper, Bully and Matriarch; the other ARCs take damage too, not yet shown in a live run. Launcher rounds hit the legs and every other part of walking ARCs, not yet shown in a live run. How far bullets push the flying ones still needs tuning."
+              "note": "Shown live on Wasp, Hornet, Firefly, Snitch, Rocketeer, Pop, Turret, Sentinel, Fireball, Tick, Comet, Shredder, Skulker, Leaper, Bully and Matriarch; the other ARCs take damage too, not yet shown in a live run. Launcher rounds hurt the legs and every other part of walking ARCs; that their explosions show is fixed, but not yet shown in a live run. How far bullets push the flying ones still needs tuning."
             },
             {
               "name": "ARC attacks on players",
               "id": "arc-attacks",
               "status": "working",
-              "note": "Wasp, Hornet, Firefly, Rocketeer, Pop, Sentinel, Fireball, Tick, Shredder, Skulker, Leaper, Bastion, Bully, Turret and Comet. Surveyor, Spotter, Bombardier and Queen are built but not yet seen in a live run. The Matriarch fires homing missiles, stomps, shields herself and calls other ARCs; her gas, flashbangs and smoke are missing. After downing its target an ARC stops instead of searching for others."
+              "note": "Wasp, Hornet, Firefly, Rocketeer, Pop, Sentinel, Fireball, Tick, Shredder, Skulker, Leaper, Bastion, Bully, Turret and Comet. Surveyor, Spotter, Bombardier and Queen are built but not yet seen in a live run. The Matriarch fires homing missiles, stomps, shields herself and calls other ARCs; her gas, flashbangs and smoke are missing. After downing its target an ARC stops instead of searching for others. That bullets show their impact on the player they hit is not yet shown in a live run."
             },
             {
               "name": "ARC spawning",
@@ -320,7 +320,7 @@ globalThis.AresContent = {
               "name": "Looting ARC wrecks",
               "id": "arc-wrecks",
               "status": "working",
-              "note": "Every ARC, the big walking ones part by part. Of those, only the legs of a dead Matriarch are shown in a live run so far. The core of a dead one can be searched too, and the legs and armor a big one loses while it lives; neither is shown in a live run yet. What they hold is a guess operators can edit. Without experience for searching."
+              "note": "Every ARC, the big walking ones part by part. Of those, the core and legs of a Leaper and the legs of a dead Matriarch are shown in a live run so far. The core of a dead Matriarch can be searched too, and the legs and armor a big one loses while it lives; neither is shown in a live run yet. What they hold is a guess operators can edit. Without experience for searching."
             },
             {
               "name": "PvP damage",
@@ -331,8 +331,8 @@ globalThis.AresContent = {
             {
               "name": "Melee",
               "id": "melee",
-              "status": "present",
-              "note": "The Raider Tool swings, uses up stamina, is shown to other players and hurts ARCs and players it hits; untested in a live raid. Which part of an ARC it hits is not known, so its frame takes the damage."
+              "status": "done",
+              "note": "The Raider Tool swings, uses up stamina, is shown to other players and hurts ARCs (applying hits to the struck hull part via PR #247, falling back to the frame for ARCs without a hull) and players it hits. Hits on players, struck-part hits, and what others see of a swing are not yet shown in a live run."
             },
             {
               "name": "Carried objects",
@@ -356,12 +356,13 @@ globalThis.AresContent = {
               "name": "Gadgets",
               "id": "gadgets",
               "status": "working",
-              "note": "The Snap Hook, the Grappling Hook and the two cameras work. The two metal detectors and the Powered Descender can be used too, not yet shown in a live run. The others are missing."
+              "note": "The Snap Hook, the Grappling Hook, the two cameras and the Powered Descender work. The two metal detectors can be used too, not yet shown in a live run. The others are missing."
             },
             {
               "name": "Healing and shield recharging",
               "id": "healing",
               "status": "almost",
+              "note": "With their secondary use, healing and stamina items work on another raider in front, also one of another squad. That is shown for the Vita Spray only; for the others it is not yet shown in a live run. Recharging another raider's shield and stopping a downed one from bleeding out are missing.",
               "waitingOn": [
                 "downed-revive"
               ]
@@ -369,8 +370,8 @@ globalThis.AresContent = {
             {
               "name": "Fitting weapon mods",
               "id": "weapon-mods",
-              "status": "working",
-              "note": "Mods are fitted in the menu, work in raids and come home. In a raid they can be fitted, exchanged and taken off too; rounds that a smaller magazine doesn't hold go back to the carried ones, which is a guess. A dropped weapon keeps its mods, but they aren't drawn on it while it lies on the ground."
+              "status": "done",
+              "note": "Mods are fitted in the menu, work in raids and come home. In a raid they can be fitted, exchanged and taken off too; rounds that a smaller magazine doesn't hold go back to the carried ones, which is a guess. Dropped weapons keep their mods and replicate their mod visuals on the ground (PR #246; not yet shown in a live run)."
             },
             {
               "name": "Durability and repair",
@@ -426,6 +427,7 @@ globalThis.AresContent = {
               "name": "Traders",
               "id": "traders",
               "status": "almost",
+              "note": "After buying some of an offer with a limited stock, the menu shows that none are left, though the server still counts right.",
               "waitingOn": [
                 "xp-levels"
               ]
@@ -461,7 +463,7 @@ globalThis.AresContent = {
               "name": "Crafting",
               "id": "crafting",
               "status": "working",
-              "note": "Players craft at their Workshop stations and learn blueprints, and missing materials can be recycled and bought from traders in the same step. Recipes of the Research Station can't be used without an Outpost."
+              "note": "Players craft at their Workshop stations and learn blueprints, and missing materials can be recycled and bought from traders in the same step. The Research Station is built in the Outpost."
             },
             {
               "name": "Workshop upgrades",
@@ -473,7 +475,7 @@ globalThis.AresContent = {
               "name": "Scrappy",
               "id": "scrappy",
               "status": "working",
-              "note": "He gathers materials during raids, eats what he is fed, hands over his finds and can be upgraded. Food doesn't bring its extra random item."
+              "note": "He gathers materials during raids, eats what he is fed, hands over his finds and can be upgraded. Each piece of food also brings an extra random item, which his screen doesn't show before it is in the stash; that is not yet shown in a live run."
             },
             {
               "name": "Stash upgrades",
@@ -512,12 +514,14 @@ globalThis.AresContent = {
             {
               "name": "Feats",
               "id": "feats",
-              "status": "missing"
+              "status": "present",
+              "note": "Not yet shown in a live run. Every player gets an Easy, a Medium and a Hard feat for a day, and the three milestones of the week. Raids count them, whether the player gets out or not, and once the raid is over they pay pass points and milestone points on their own. Three feats a day can be swapped. Guesses: that feats change at 00:00 UTC and milestones on Mondays, that the milestone points go with the week, the three swaps, which feats a player gets, and that damage to raiders counts what it takes from their shield too. The two feats raids can't count yet, destroying a Vaporizer and several ARCs with one Wolfpack, are not given out. The pass points go into the Reward Pass."
             },
             {
               "name": "Amplified research",
               "id": "research",
-              "status": "missing"
+              "status": "present",
+              "note": "For an account that owns the Research Station, the 15 research quests can be accepted, are done by playing raids, and unlock an offer at the station that costs Research Points; what it gives allows further upgrades of amplified weapons. The console sets an account's points and completes a research. Players build the station in the Outpost. That damage to raiders counts what it takes from their shield too is a guess. Covered by server-side tests only; not yet shown in a live run."
             },
             {
               "name": "Expeditions",
@@ -527,17 +531,20 @@ globalThis.AresContent = {
             {
               "name": "Outpost",
               "id": "outpost",
-              "status": "missing"
+              "status": "working",
+              "note": "Sheltered Retreat opens it: the player moves in with the stations of the workshop, places furniture, stations and Scrappy, makes furniture and takes it apart, and builds three more rooms, each with its level. 24 of the 103 furniture designs can't be found yet, items can't be put on furniture, and nobody can visit another player's Outpost. A live run showed moving in, the Research Station built and opened, and the first room built; making and moving furniture is not yet shown in one."
             },
             {
               "name": "Projects",
               "id": "projects",
-              "status": "missing"
+              "status": "working",
+              "note": "Players begin a project, give items away, finish its steps and get every reward; Trophy Display was shown in a live run, with its last three steps finished from the console. A project's quest shows in the menu, but doing one in a raid is not yet shown in a live run. The two projects of Flickering Flames are in but closed since the event ended. The console finishes a project."
             },
             {
               "name": "Trials",
               "id": "trials",
-              "status": "missing"
+              "status": "present",
+              "note": "Five Trials a week from player level 15 on, with the official weeks, stars, rewards, ranks and seasons. Raids count them for whoever extracts, the best raid of the week stands, and the client is told of every star. Everybody with the same rank is in one table, which moves ranks when the week ends. 40 of the 295 Trials ask for something raids don't have yet, such as Wolfpacks and Supply Drops. The console gives points and ends a week. Not yet shown in a live run."
             }
           ]
         },
@@ -548,7 +555,7 @@ globalThis.AresContent = {
               "name": "Parties and squads",
               "id": "parties",
               "status": "working",
-              "note": "Invites (idempotent via PR #80, 0629d363), joining, leaving, kicking, ready-up and queueing into one raid together work; restoring a party after a game restart is untested."
+              "note": "Invites, joining, leaving, kicking, ready-up and queueing into one raid together work; a player who signs in again leaves the party, and inviting them back is untested in the game. Two problems whose cause isn't known yet: after a trade a player may not be able to invite or join anyone until they leave their party, and a member who is ready before the others can end up in a raid alone."
             },
             {
               "name": "Friends, blocking and online status",
@@ -572,7 +579,7 @@ globalThis.AresContent = {
               "name": "Pings and map markers",
               "id": "pings",
               "status": "present",
-              "note": "Pings on places, ARCs, raiders and items, markers on the map and squadmates' answers reach the squad, and raiders nearby hear the lines meant for everyone; not yet shown in a live run. It is assumed that a ping on a dead raider has the icon and title of the downed raider of the tutorial, and that a ping goes when the ARC or item it is on is gone."
+              "note": "Pings on places, ARCs, raiders and items, markers on the map and squadmates' answers reach the squad, and raiders nearby hear the lines meant for everyone. Only pinging a place is shown in a live run. The extraction points on Pendola Pass can't be pinged themselves, only the ground next to them. It is assumed that a ping on a dead raider has the icon and title of the downed raider of the tutorial, and that a ping goes when the ARC or item it is on is gone."
             }
           ]
         },
@@ -583,30 +590,31 @@ globalThis.AresContent = {
               "name": "Accounts and sign-in",
               "id": "accounts",
               "status": "working",
-              "note": "Operators create accounts; players sign in through ARES-Launcher."
+              "note": "Operators create accounts; players sign in through ARES-Launcher. An operator can also let players sign up themselves, with an invite code or without, but ARES-Launcher has no form for that yet."
             },
             {
               "name": "Customization",
               "id": "customization",
               "status": "working",
-              "note": "No character creator."
+              "note": "The character creator comes after the onboarding raid, so only accounts that go through that see it. It opened in a live run; that it keeps what was chosen is not yet shown in one."
             },
             {
               "name": "Store",
               "id": "store",
               "status": "working",
-              "note": "Merged PR #97 (e8f1938d, inspect fixes e99b9a88): StoreService domain service added in Host; end-to-end client wiring untested in a live run."
+              "note": "Players buy outfits, emotes, stencils, bundles and the Premium Pass with Raider Tokens, at the official prices; a bundle costs less by what they own of it. Packs of Raider Tokens, which the official store sells for real money, cost coins, and an operator can take them away. Emotes from the store are owned, but raids play only the eight every raider has. A live run showed an outfit bought, its bundle at the lower price, the Premium Pass and a pack of tokens."
             },
             {
               "name": "Reward Pass",
               "id": "reward-pass",
               "status": "working",
-              "note": "Merged PR #97 (e8f1938d): RewardPassService domain service added in Host; end-to-end client wiring untested in a live run."
+              "note": "The points of feats and milestones go into the pass the player chose, and every level gives its free reward by itself, as a live run showed for the first seven levels of Frozen Trail; choosing another pass is not yet shown in one. Frozen Trail and Legacy have 60 and 62 levels. Flickering Flames is over since its event ended. Players who bought the Premium Pass in the store get its premium rewards too."
             },
             {
               "name": "Codex",
               "id": "codex",
-              "status": "missing"
+              "status": "present",
+              "note": "The entries of the game with their texts in its 14 languages, and the player statistics. Texts unlock from quests and from what players do in raids, and stay unlocked; some have no known trigger and stay locked until an operator unlocks them. Not yet shown in a live run."
             },
             {
               "name": "Mail",
@@ -1120,8 +1128,8 @@ globalThis.AresContent = {
                 {
                   "name": "Airshaft South",
                   "technical": "DA_ExtractionPoint_TBG_AirshaftSouth",
-                  "status": "present",
-                  "note": "The airshaft opens when called and takes players out; not yet shown in a live run."
+                  "status": "done",
+                  "note": "The Forest Airshaft opens when called at its computer and takes players out."
                 },
                 {
                   "name": "Hatch Forest",
@@ -1335,25 +1343,25 @@ globalThis.AresContent = {
                   "name": "River",
                   "technical": "DA_ExtractionPoint_FZT_River",
                   "status": "present",
-                  "note": "The console calls a MultiProbe capsule to a landing spot nearby and players leave in its pods; not yet shown in a live run. A landing capsule doesn't knock players back or clear what they placed there, and a player hooked to it with a Snap Hook only leaves with it when close to its hull."
+                  "note": "The console calls a MultiProbe capsule to a landing spot nearby and players leave in its pods; not yet shown in a live run. A landing capsule pushes players away and clears what they put up there, not yet shown in a live run. A player hooked to it with a Snap Hook only leaves with it when close to its hull."
                 },
                 {
                   "name": "Supermarket",
                   "technical": "DA_ExtractionPoint_FZT_Supermarket",
                   "status": "present",
-                  "note": "The console calls a MultiProbe capsule to a landing spot nearby and players leave in its pods; not yet shown in a live run. A landing capsule doesn't knock players back or clear what they placed there, and a player hooked to it with a Snap Hook only leaves with it when close to its hull."
+                  "note": "The console calls a MultiProbe capsule to a landing spot nearby and players leave in its pods; not yet shown in a live run. A landing capsule pushes players away and clears what they put up there, not yet shown in a live run. A player hooked to it with a Snap Hook only leaves with it when close to its hull."
                 },
                 {
                   "name": "Tracks",
                   "technical": "DA_ExtractionPoint_FZT_Tracks",
                   "status": "present",
-                  "note": "The console calls a MultiProbe capsule to a landing spot nearby and players leave in its pods; not yet shown in a live run. A landing capsule doesn't knock players back or clear what they placed there, and a player hooked to it with a Snap Hook only leaves with it when close to its hull."
+                  "note": "The console calls a MultiProbe capsule to a landing spot nearby and players leave in its pods; not yet shown in a live run. A landing capsule pushes players away and clears what they put up there, not yet shown in a live run. A player hooked to it with a Snap Hook only leaves with it when close to its hull."
                 },
                 {
                   "name": "Village",
                   "technical": "DA_ExtractionPoint_FZT_Village",
                   "status": "working",
-                  "note": "The console calls a MultiProbe capsule to a landing spot nearby and players leave in its pods. A landing capsule doesn't knock players back or clear what they placed there, and a player hooked to it with a Snap Hook only leaves with it when close to its hull."
+                  "note": "The console calls a MultiProbe capsule to a landing spot nearby and players leave in its pods. A landing capsule pushes players away and clears what they put up there, not yet shown in a live run. A player hooked to it with a Snap Hook only leaves with it when close to its hull."
                 }
               ]
             }
@@ -1447,8 +1455,8 @@ globalThis.AresContent = {
             {
               "name": "Onboarding",
               "technical": "DA_Level_OnboardingArray",
-              "status": "missing",
-              "note": "The tutorial is skipped: new accounts start with it finished."
+              "status": "working",
+              "note": "New accounts still start with it finished, unless the operator sends one through it. A live run went from the start to the character creator. The intro video, waking up in the rags with the pistol, ammunition and bandages of the start, the stormy night, the hints and the ground all work in it. So do the barricaded door with its breach of five seconds, the film of the ambush behind it, which hurts the player, robs them and puts them on the other side, the elevator with its fade to black, and the video in the menu afterwards. What the player carries goes to their stash; whoever dies or quits starts over with nothing saved. The containers and the raider to search do nothing yet, the raider on the roof doesn't shoot and can't be hit, no ARCs come, and nobody comes back at a checkpoint. Guesses: the elevator never shuts down, the name of the option by which the game itself remembers a finished raid, and that the client's word on the robbery already counts during the last moments of the breach."
             }
           ]
         },
@@ -1474,7 +1482,8 @@ globalThis.AresContent = {
             {
               "name": "Onboarding Level",
               "technical": "DA_ExtractionPoint_OnboardingLevel",
-              "status": "missing"
+              "status": "working",
+              "note": "The elevator at the end of the onboarding raid, with the sound of its own when it is called."
             },
             {
               "name": "Practice Range",
@@ -1567,7 +1576,7 @@ globalThis.AresContent = {
               "name": "Leaper",
               "technical": "DA_EnemyType_BullCrab",
               "status": "working",
-              "note": "Walks on its legs, jumps at players, lets out shockwaves, pushes those it runs into, loses legs and falls apart. Many of its animations look wrong. How it runs and limps, when it attacks and what its core and legs hold are estimates. Searching its wreck is not yet shown in a live run."
+              "note": "Walks on its legs, jumps at players, lets out shockwaves, pushes those it runs into, loses legs and falls apart. Many of its animations look wrong. Once destroyed, its core and each of its legs can be searched. How it runs and limps, when it attacks and what its core and legs hold are estimates."
             },
             {
               "name": "Shredder",
@@ -1585,7 +1594,7 @@ globalThis.AresContent = {
               "name": "Bully",
               "technical": "DA_EnemyType_Tarragon_01",
               "status": "working",
-              "note": "Upstream #766 (merged, FPartDamageEventCallback) + #770: Bully head-break enrage, fire patches, and self-destruct constants."
+              "note": "Walks on four high legs, runs at players it noticed, lobs shells that burst into small grenades, fires its shotgun at those near it, charges at players and burns those near it, hurts those it runs into, throws off players who stay on it or shoot it from there, leans in turns, loses legs and falls apart. Of the maps, only Pendola Pass spawns it. That it goes to where it sees its target, draws back and comes again is not yet seen in a live run, nor that a leg falls off at its joint once the weak point there breaks, that it staggers for a second when it loses part of a leg, or its animations: getting ready and calming down, raising and lowering its launcher, opening its head to fire. How it steps, leans and limps, how near it comes, when a player counts as on it and what its parts hold are estimates. At a run its feet can be off the ground up to 7 % of the time on Pendola Pass's slopes. It doesn't get enraged yet, so it doesn't leave fire on the ground, burn players who only stand near it or blow itself up. Nothing but its own way moves its body: it doesn't stumble, slide or react to hits."
             },
             {
               "name": "Bastion",
@@ -1609,7 +1618,7 @@ globalThis.AresContent = {
               "name": "Matriarch",
               "technical": "DA_EnemyType_Spearmint",
               "status": "working",
-              "note": "Upstream PRs #751/#756: Matriarch special attacks."
+              "note": "Goes after players, stomps, fires salvos of homing missiles, puts up a dome for 20 seconds, over and over, that stops shots from outside, and calls groups of other ARCs to her side. She loses the armor on her legs and her legs, falls apart, and her legs can be searched once she is dead. Launcher rounds hurt her legs. That these can be searched where they fall while she lives is not yet shown in a live run. The same goes for four fixes: the plates of her head and the padded covers of her knees fall off once they break, her core stays in her head once she is dead, she walks on while the only player near is hidden from ARCs, and in a long fight, once one of her parts was hit more than 255 times, hits on it still show and her death is still noticed, which should bring back the explosion, end her sounds and leave her wreck. Not right yet: she stands completely still when she is stunned or when the player she fights does. ARCs see and shoot through her dome, which is not how the game does it, and she never uses her longer one of three minutes. Her gas, flashbangs and smoke are missing, and she doesn't shake off players who stand on her. Beside tall rocks her body can jump up or down by up to 4 m. How she limps, how fast she notices players, how often she stomps, how her missiles leave, how the ARCs she calls arrive, how long she waits between two calls and what her parts hold are estimates."
             }
           ]
         },
@@ -1638,7 +1647,7 @@ globalThis.AresContent = {
               "name": "ARC Surveyor",
               "technical": "DA_EnemyType_RollBot",
               "status": "present",
-              "note": "Built, but not yet seen in a live run: scans in quiet places and rams whoever disturbs it, which knocks players back. Armor shot off it can't be searched."
+              "note": "Built, but not yet seen in a live run: scans in quiet places and rams whoever disturbs it, which knocks players back. Its armor is searched part by part, on its wreck or where it fell when it was shot off; what it holds is a guess."
             }
           ]
         },
@@ -1648,8 +1657,8 @@ globalThis.AresContent = {
             {
               "name": "Turret",
               "technical": "DA_EnemyType_TurretEnemy",
-              "status": "present",
-              "note": "Guards its post on a floor, wall or ceiling and shoots at players. In a live run its gun didn't point at the player it hit; a likely cause is fixed, not yet seen live. Launchers and the Jupiter hit and destroy it; its wreck is not yet checked. How fast it turns in combat is a guess."
+              "status": "working",
+              "note": "Guards its post on a floor, wall or ceiling and shoots at players. In a live run its gun didn't point at the player it hit; a likely cause is fixed, not yet seen live. Launchers and the Jupiter hit and destroy it. Destroyed, its arm falls off and is what players search. How fast it turns in combat is a guess."
             },
             {
               "name": "Sentinel",
@@ -1666,8 +1675,8 @@ globalThis.AresContent = {
             {
               "name": "Frigate Cannon",
               "technical": "DA_EnemyType_Rose",
-              "status": "present",
-              "note": "Upstream PR #169: Rose extracted definitions."
+              "status": "working",
+              "note": "Hangs under the Frigate and shells raiders in the open below: it marks 16 places, then fires a shell at each. That it starts once the ship has come down, and at which group of raiders it fires first, are guesses."
             }
           ]
         }
@@ -1685,122 +1694,282 @@ globalThis.AresContent = {
                 {
                   "name": "Tempest",
                   "technical": "DA_Item_AssaultRifle_Bullpup_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Arpeggio",
                   "technical": "DA_Item_AssaultRifle_Burst_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires its bursts and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires its bursts and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Bettina",
                   "technical": "DA_Item_AssaultRifle_Heavy_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Bettina",
                   "technical": "DA_Item_AssaultRifle_Heavy_01_Ascended",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads like the Bettina, with its own changes."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Bettina, with its own changes.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Bettina (Bigger Mag)",
                   "technical": "DA_Item_AssaultRifle_Heavy_01_BiggerMag",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Bettina, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Bettina, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Bettina (Semi Auto)",
                   "technical": "DA_Item_AssaultRifle_Heavy_01_SemiAuto",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Bettina, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Bettina, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Bettina (Semi Auto, X Rounds)",
                   "technical": "DA_Item_AssaultRifle_Heavy_01_SemiAuto_XRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Bettina, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Bettina, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Rattler",
                   "technical": "DA_Item_AssaultRifle_LowTier_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rattler",
                   "technical": "DA_Item_AssaultRifle_LowTier_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rattler (Incendiary Rounds)",
                   "technical": "DA_Item_AssaultRifle_LowTier_01_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rattler (More Reload)",
                   "technical": "DA_Item_AssaultRifle_LowTier_01_MoreReload",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rattler (More Reload, Drum Mag)",
                   "technical": "DA_Item_AssaultRifle_LowTier_01_MoreReload_DrumMag",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rattler (More Reload, Drum Mag, Incendiary Rounds)",
                   "technical": "DA_Item_AssaultRifle_LowTier_01_MoreReload_DrumMag_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rattler (More Reload, Incendiary Rounds)",
                   "technical": "DA_Item_AssaultRifle_LowTier_01_MoreReload_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Rattler, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Kettle",
                   "technical": "DA_Item_AssaultRifle_Pneumatic_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Kettle (Anti Shield)",
                   "technical": "DA_Item_AssaultRifle_Pneumatic_01_AntiShield",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Kettle, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Kettle, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Kettle (Anti Shield, Full Auto)",
                   "technical": "DA_Item_AssaultRifle_Pneumatic_01_AntiShield_FullAuto",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Kettle, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Kettle, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Kettle",
                   "technical": "DA_Item_AssaultRifle_Pneumatic_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Kettle, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Kettle, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Kettle (Full Auto)",
                   "technical": "DA_Item_AssaultRifle_Pneumatic_01_FullAuto",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Kettle, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Kettle, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Kettle (X Rounds)",
                   "technical": "DA_Item_AssaultRifle_Pneumatic_01_XRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Kettle, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Kettle, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 }
               ]
             },
@@ -1813,7 +1982,6 @@ globalThis.AresContent = {
                   "status": "almost",
                   "waitingOn": [
                     "pvp",
-                    "weapon-mods",
                     "durability",
                     "dropping",
                     "crafting",
@@ -1824,116 +1992,268 @@ globalThis.AresContent = {
                 {
                   "name": "Aphelion",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01",
-                  "status": "working",
-                  "note": "Draws, aims, charges, fires its bursts and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, charges, fires its bursts and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Bigger Mag)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_BiggerMag",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Bigger Mag, Charged Burst)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_BiggerMag_ChargedBurst",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Bigger Mag, Charged Burst, Incendiary Rounds)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_BiggerMag_ChargedBurst_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Bigger Mag, Charged Burst, Increased Burst)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_BiggerMag_ChargedBurst_IncreasedBurst",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Bigger Mag, Charged Burst, Increased Burst, Incendiary Rounds)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_BiggerMag_ChargedBurst_IncreasedBurst_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Bigger Mag, Incendiary Rounds)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_BiggerMag_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Charged Burst)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_ChargedBurst",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Charged Burst, Incendiary Rounds)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_ChargedBurst_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Charged Burst, Increased Burst)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_ChargedBurst_IncreasedBurst",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Charged Burst, Increased Burst, Incendiary Rounds)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_ChargedBurst_IncreasedBurst_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Aphelion (Incendiary Rounds)",
                   "technical": "DA_Item_BattleRifle_EnergyBurst_01_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Aphelion, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Renegade",
                   "technical": "DA_Item_BattleRifle_LeverAction_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires, works its lever and reloads round by round."
+                  "status": "almost",
+                  "note": "Draws, aims, fires, works its lever and reloads round by round.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Renegade",
                   "technical": "DA_Item_BattleRifle_LeverAction_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Renegade, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Renegade, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Renegade (More Reload)",
                   "technical": "DA_Item_BattleRifle_LeverAction_01_MoreReload",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Renegade, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Renegade, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Renegade (More Reload, Scoped)",
                   "technical": "DA_Item_BattleRifle_LeverAction_01_MoreReload_Scoped",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Renegade, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Renegade, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Renegade (Scoped)",
                   "technical": "DA_Item_BattleRifle_LeverAction_01_Scoped",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Renegade, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Renegade, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Stiletto",
                   "technical": "DA_Item_BattleRifle_SemiAuto_Light_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 }
               ]
             },
@@ -1943,32 +2263,72 @@ globalThis.AresContent = {
                 {
                   "name": "Bantam",
                   "technical": "DA_Item_HandCannon_DoubleAction_Snubnose_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires with its double action trigger and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires with its double action trigger and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Anvil",
                   "technical": "DA_Item_HandCannon_SingleAction_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Anvil",
                   "technical": "DA_Item_HandCannon_SingleAction_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Anvil, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Anvil, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Anvil (Projectile Splitter)",
                   "technical": "DA_Item_HandCannon_SingleAction_01_ProjectileSplitter",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Anvil, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Anvil, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Anvil (X Rounds)",
                   "technical": "DA_Item_HandCannon_SingleAction_01_XRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Anvil, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Anvil, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 }
               ]
             },
@@ -1978,8 +2338,16 @@ globalThis.AresContent = {
                 {
                   "name": "Torrente",
                   "technical": "DA_Item_LMG_Medium_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 }
               ]
             },
@@ -1989,98 +2357,226 @@ globalThis.AresContent = {
                 {
                   "name": "Burletta",
                   "technical": "DA_Item_Pistol_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Burletta",
                   "technical": "DA_Item_Pistol_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Burletta (Burst)",
                   "technical": "DA_Item_Pistol_01_Burst",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Burletta (Burst, Increased Burst)",
                   "technical": "DA_Item_Pistol_01_Burst_IncreasedBurst",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Burletta (Burst, Increased Burst, Sprint Shooting)",
                   "technical": "DA_Item_Pistol_01_Burst_IncreasedBurst_SprintShooting",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Burletta (Burst, Sprint Shooting)",
                   "technical": "DA_Item_Pistol_01_Burst_SprintShooting",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Burletta (Full Auto)",
                   "technical": "DA_Item_Pistol_01_FullAuto",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Burletta (Full Auto, Sprint Shooting)",
                   "technical": "DA_Item_Pistol_01_FullAuto_SprintShooting",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Burletta (Sprint Shooting)",
                   "technical": "DA_Item_Pistol_01_SprintShooting",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Burletta, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Venator",
                   "technical": "DA_Item_Pistol_HighPower_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Hairpin",
                   "technical": "DA_Item_Pistol_Silenced_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads. ARCs only hear it up close, which is not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads. ARCs only hear it up close, which is not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Hairpin",
                   "technical": "DA_Item_Pistol_Silenced_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Hairpin, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Hairpin, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Hairpin (Incendiary Rounds)",
                   "technical": "DA_Item_Pistol_Silenced_01_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Hairpin, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Hairpin, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Hairpin (Semi Auto)",
                   "technical": "DA_Item_Pistol_Silenced_01_SemiAuto",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Hairpin, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Hairpin, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Hairpin (Semi Auto, Sprint Shooting)",
                   "technical": "DA_Item_Pistol_Silenced_01_SemiAuto_SprintShooting",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Hairpin, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Hairpin, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Hairpin (Tracker Rounds)",
                   "technical": "DA_Item_Pistol_Silenced_01_TrackerRounds",
-                  "status": "present",
-                  "note": "Its rounds don't mark what they hit."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Hairpin, with its own changes, and its rounds mark raiders and ARCs they hit; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 }
               ]
             },
@@ -2090,56 +2586,128 @@ globalThis.AresContent = {
                 {
                   "name": "Bobcat",
                   "technical": "DA_Item_SMG_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Stitcher",
                   "technical": "DA_Item_SMG_LowTier_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Canto",
                   "technical": "DA_Item_SMG_Medium_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Canto",
                   "technical": "DA_Item_SMG_Medium_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Canto (Carbine)",
                   "technical": "DA_Item_SMG_Medium_01_Carbine",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Canto (Incendiary Rounds)",
                   "technical": "DA_Item_SMG_Medium_01_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Canto (Incendiary Rounds, Carbine)",
                   "technical": "DA_Item_SMG_Medium_01_IncendiaryRounds_Carbine",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Canto (Incendiary Rounds, Sprint Shooting)",
                   "technical": "DA_Item_SMG_Medium_01_IncendiaryRounds_SprintShooting",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes, and its rounds set raiders and ARCs on fire; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Canto (Sprint Shooting)",
                   "technical": "DA_Item_SMG_Medium_01_SprintShooting",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Canto, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 }
               ]
             },
@@ -2149,44 +2717,100 @@ globalThis.AresContent = {
                 {
                   "name": "Dolabra",
                   "technical": "DA_Item_Shotgun_Energy_Adjustable_01",
-                  "status": "working",
-                  "note": "Draws, charges, narrows its spread, fires and reloads."
+                  "status": "almost",
+                  "note": "Draws, charges, narrows its spread, fires and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Il Toro",
                   "technical": "DA_Item_Shotgun_PumpAction_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires its pellets, pumps and reloads shell by shell."
+                  "status": "almost",
+                  "note": "Draws, aims, fires its pellets, pumps and reloads shell by shell.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Il Toro",
                   "technical": "DA_Item_Shotgun_PumpAction_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Il Toro, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Il Toro, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Il Toro (More Reload)",
                   "technical": "DA_Item_Shotgun_PumpAction_01_MoreReload",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Il Toro, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Il Toro, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Il Toro (More Reload, Slug Rounds)",
                   "technical": "DA_Item_Shotgun_PumpAction_01_MoreReload_SlugRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Il Toro, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Il Toro, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Il Toro (Slug Rounds)",
                   "technical": "DA_Item_Shotgun_PumpAction_01_SlugRounds",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Il Toro, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Il Toro, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Vulcano",
                   "technical": "DA_Item_Shotgun_SemiAuto_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires its pellets and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires its pellets and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 }
               ]
             },
@@ -2196,98 +2820,226 @@ globalThis.AresContent = {
                 {
                   "name": "Osprey",
                   "technical": "DA_Item_SniperRifle_BoltAction_Medium_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires, works its bolt and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires, works its bolt and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Osprey (Anti Weak Point)",
                   "technical": "DA_Item_SniperRifle_BoltAction_Medium_01_AntiWeakPoint",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Osprey",
                   "technical": "DA_Item_SniperRifle_BoltAction_Medium_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Osprey (Straight Bolt)",
                   "technical": "DA_Item_SniperRifle_BoltAction_Medium_01_StraightBolt",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Osprey (Straight Bolt, Anti Weak Point)",
                   "technical": "DA_Item_SniperRifle_BoltAction_Medium_01_StraightBolt_AntiWeakPoint",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Osprey, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Osprey (Tracker Rounds)",
                   "technical": "DA_Item_SniperRifle_BoltAction_Medium_01_TrackerRounds",
-                  "status": "present",
-                  "note": "Its rounds don't mark what they hit."
+                  "status": "almost",
+                  "note": "Marks hit ARCs and players with Status.Tagged and sends Client_AddTag / Client_UpdateLocation on TaggingComponent for TaggingTime (5 s from firearms.json); not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Osprey (Tracker Rounds, Straight Bolt)",
                   "technical": "DA_Item_SniperRifle_BoltAction_Medium_01_TrackerRounds_StraightBolt",
-                  "status": "present",
-                  "note": "Its rounds don't mark what they hit."
+                  "status": "almost",
+                  "note": "Marks hit ARCs and players with Status.Tagged and sends Client_AddTag / Client_UpdateLocation on TaggingComponent for TaggingTime (5 s from firearms.json); not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Jupiter",
                   "technical": "DA_Item_Special_Railgun_01",
-                  "status": "working",
-                  "note": "Draws, aims, charges, fires, works its bolt and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, charges, fires, works its bolt and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Jupiter",
                   "technical": "DA_Item_Special_Railgun_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Jupiter (Bigger Mag)",
                   "technical": "DA_Item_Special_Railgun_01_BiggerMag",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Jupiter (Bigger Mag, Scoped)",
                   "technical": "DA_Item_Special_Railgun_01_BiggerMag_Scoped",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Jupiter (Bigger Mag, Scoped, Straight Bolt)",
                   "technical": "DA_Item_Special_Railgun_01_BiggerMag_Scoped_StraightBolt",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Jupiter (Bigger Mag, Straight Bolt)",
                   "technical": "DA_Item_Special_Railgun_01_BiggerMag_StraightBolt",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Jupiter (Scoped)",
                   "technical": "DA_Item_Special_Railgun_01_Scoped",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Jupiter (Scoped, Straight Bolt)",
                   "technical": "DA_Item_Special_Railgun_01_Scoped_StraightBolt",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Jupiter (Straight Bolt)",
                   "technical": "DA_Item_Special_Railgun_01_StraightBolt",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Jupiter, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 }
               ]
             },
@@ -2297,128 +3049,296 @@ globalThis.AresContent = {
                 {
                   "name": "Hullcracker",
                   "technical": "DA_Item_Launcher_AntiArc_Medium_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires rounds that explode and reloads. It destroys turrets. Its rounds hit the legs and every other part of walking ARCs such as the Matriarch; that is not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires rounds that explode and reloads. It destroys turrets. Its rounds hurt the legs and every other part of walking ARCs such as the Matriarch. That their explosions show is fixed for hits up to 50 meters away, not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Hullcracker",
                   "technical": "DA_Item_Launcher_AntiArc_Medium_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Hullcracker, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Hullcracker, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Hullcracker (Incendiary Rounds)",
                   "technical": "DA_Item_Launcher_AntiArc_Medium_01_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "status": "almost",
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Hullcracker (Incendiary Rounds, Mag Reload)",
                   "technical": "DA_Item_Launcher_AntiArc_Medium_01_IncendiaryRounds_MagReload",
-                  "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "status": "almost",
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Hullcracker (Mag Reload)",
                   "technical": "DA_Item_Launcher_AntiArc_Medium_01_MagReload",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Hullcracker, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Hullcracker, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Rascal",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires rounds that explode and reloads. It destroys turrets."
+                  "status": "almost",
+                  "note": "Draws, aims, fires rounds that explode and reloads. It destroys turrets. That its explosions did not show where they hit is fixed for hits up to 50 meters away, not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rascal",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rascal (High Velocity)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_HighVelocity",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rascal (High Velocity, Incendiary Rounds)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_HighVelocity_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "status": "almost",
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rascal (High Velocity, Sprint Shooting)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_HighVelocity_SprintShooting",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rascal (High Velocity, Sprint Shooting, Incendiary Rounds)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_HighVelocity_SprintShooting_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "status": "almost",
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rascal (Incendiary Rounds)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "status": "almost",
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rascal (Sprint Shooting)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_SprintShooting",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Rascal, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Rascal (Sprint Shooting, Incendiary Rounds)",
                   "technical": "DA_Item_Launcher_AntiArc_SingleShot_01_SprintShooting_IncendiaryRounds",
-                  "status": "present",
-                  "note": "Its rounds explode but leave no fire on the ground."
+                  "status": "almost",
+                  "note": "Its rounds explode on ARCs and leave a fire that burns ARCs and raiders. Not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Equalizer",
                   "technical": "DA_Item_Special_BeamRifle_01",
-                  "status": "working",
-                  "note": "Draws, aims, fires its beam and reloads."
+                  "status": "almost",
+                  "note": "Draws, aims, fires its beam and reloads.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Equalizer (Anti Weak Point)",
                   "technical": "DA_Item_Special_BeamRifle_01_AntiWeakPoint",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Equalizer (Anti Weak Point, Bigger Mag)",
                   "technical": "DA_Item_Special_BeamRifle_01_AntiWeakPoint_BiggerMag",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Equalizer",
                   "technical": "DA_Item_Special_BeamRifle_01_Ascended",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Equalizer (Bigger Mag)",
                   "technical": "DA_Item_Special_BeamRifle_01_BiggerMag",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Equalizer (Ramping Damage)",
                   "technical": "DA_Item_Special_BeamRifle_01_RampingDamage",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 },
                 {
                   "name": "Amplified Equalizer (Ramping Damage, Bigger Mag)",
                   "technical": "DA_Item_Special_BeamRifle_01_RampingDamage_BiggerMag",
-                  "status": "present",
-                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run."
+                  "status": "almost",
+                  "note": "Draws, aims, fires and reloads like the Equalizer, with its own changes; not yet shown in a live run.",
+                  "waitingOn": [
+                    "pvp",
+                    "durability",
+                    "dropping",
+                    "crafting",
+                    "recycling",
+                    "field-salvage"
+                  ]
                 }
               ]
             }
@@ -2430,8 +3350,12 @@ globalThis.AresContent = {
             {
               "name": "Energy Clip",
               "technical": "DA_Item_EnergyAmmo",
-              "status": "working",
-              "note": "Loaded into its guns. Crafting and looting it are in, but not yet shown in a live run."
+              "status": "almost",
+              "note": "Loaded into its guns. Crafting and looting it are in, but not yet shown in a live run.",
+              "waitingOn": [
+                "crafting",
+                "field-crafting"
+              ]
             },
             {
               "name": "Heavy Ammo",
@@ -2445,26 +3369,42 @@ globalThis.AresContent = {
             {
               "name": "Launcher Ammo",
               "technical": "DA_Item_LauncherAmmo",
-              "status": "working",
-              "note": "Loaded into its guns. Crafting and looting it are in, but not yet shown in a live run."
+              "status": "almost",
+              "note": "Loaded into its guns. Crafting and looting it are in, but not yet shown in a live run.",
+              "waitingOn": [
+                "crafting",
+                "field-crafting"
+              ]
             },
             {
               "name": "Light Ammo",
               "technical": "DA_Item_LightAmmo",
-              "status": "working",
-              "note": "Loaded into its guns. Crafting and looting it are in, but not yet shown in a live run."
+              "status": "almost",
+              "note": "Loaded into its guns. Crafting and looting it are in, but not yet shown in a live run.",
+              "waitingOn": [
+                "crafting",
+                "field-crafting"
+              ]
             },
             {
               "name": "Medium Ammo",
               "technical": "DA_Item_MediumAmmo",
-              "status": "working",
-              "note": "Loaded into its guns. Crafting and looting it are in, but not yet shown in a live run."
+              "status": "almost",
+              "note": "Loaded into its guns. Crafting and looting it are in, but not yet shown in a live run.",
+              "waitingOn": [
+                "crafting",
+                "field-crafting"
+              ]
             },
             {
               "name": "Shotgun Ammo",
               "technical": "DA_Item_ShotgunAmmo",
-              "status": "working",
-              "note": "Loaded into its guns. Crafting and looting it are in, but not yet shown in a live run."
+              "status": "almost",
+              "note": "Loaded into its guns. Crafting and looting it are in, but not yet shown in a live run.",
+              "waitingOn": [
+                "crafting",
+                "field-crafting"
+              ]
             }
           ]
         },
@@ -2477,29 +3417,20 @@ globalThis.AresContent = {
                 {
                   "name": "Extended Light Mag I",
                   "technical": "DA_Item_WeaponMod_MagazineLight_Extended_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Extended Light Mag II",
                   "technical": "DA_Item_WeaponMod_MagazineLight_Extended_02",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Extended Light Mag III",
                   "technical": "DA_Item_WeaponMod_MagazineLight_Extended_03",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 }
               ]
             },
@@ -2509,29 +3440,20 @@ globalThis.AresContent = {
                 {
                   "name": "Extended Medium Mag I",
                   "technical": "DA_Item_WeaponMod_MagazineMedium_Extended_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Extended Medium Mag II",
                   "technical": "DA_Item_WeaponMod_MagazineMedium_Extended_02",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Extended Medium Mag III",
                   "technical": "DA_Item_WeaponMod_MagazineMedium_Extended_03",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 }
               ]
             },
@@ -2541,29 +3463,20 @@ globalThis.AresContent = {
                 {
                   "name": "Extended Shotgun Mag I",
                   "technical": "DA_Item_WeaponMod_MagazineShotgun_Extended_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Extended Shotgun Mag II",
                   "technical": "DA_Item_WeaponMod_MagazineShotgun_Extended_02",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Extended Shotgun Mag III",
                   "technical": "DA_Item_WeaponMod_MagazineShotgun_Extended_03",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 }
               ]
             },
@@ -2573,110 +3486,74 @@ globalThis.AresContent = {
                 {
                   "name": "Muzzle Brake I",
                   "technical": "DA_Item_WeaponMod_Muzzle_Brake_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Muzzle Brake II",
                   "technical": "DA_Item_WeaponMod_Muzzle_Brake_02",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Muzzle Brake III",
                   "technical": "DA_Item_WeaponMod_Muzzle_Brake_03",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Compensator I",
                   "technical": "DA_Item_WeaponMod_Muzzle_Compensator_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Compensator II",
                   "technical": "DA_Item_WeaponMod_Muzzle_Compensator_02",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Compensator III",
                   "technical": "DA_Item_WeaponMod_Muzzle_Compensator_03",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Extended Barrel I",
                   "technical": "DA_Item_WeaponMod_Muzzle_ExtendedBarrel_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Extended Barrel II",
                   "technical": "DA_Item_WeaponMod_Muzzle_ExtendedBarrel_02",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Extended Barrel III",
                   "technical": "DA_Item_WeaponMod_Muzzle_ExtendedBarrel_03",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Silencer I",
                   "technical": "DA_Item_WeaponMod_Muzzle_Silencer_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Silencer II",
                   "technical": "DA_Item_WeaponMod_Muzzle_Silencer_02",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Silencer III",
                   "technical": "DA_Item_WeaponMod_Muzzle_Silencer_03",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 }
               ]
             },
@@ -2686,38 +3563,26 @@ globalThis.AresContent = {
                 {
                   "name": "Shotgun Choke I",
                   "technical": "DA_Item_WeaponMod_ShotgunMuzzle_Choke_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Shotgun Choke II",
                   "technical": "DA_Item_WeaponMod_ShotgunMuzzle_Choke_02",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Shotgun Choke III",
                   "technical": "DA_Item_WeaponMod_ShotgunMuzzle_Choke_03",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Shotgun Silencer",
                   "technical": "DA_Item_WeaponMod_ShotgunMuzzle_Silencer_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 }
               ]
             },
@@ -2727,56 +3592,38 @@ globalThis.AresContent = {
                 {
                   "name": "Kinetic Converter",
                   "technical": "DA_Item_WeaponMod_Stock_ActiveStabilizer_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Lightweight Stock",
                   "technical": "DA_Item_WeaponMod_Stock_Lightweight_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Padded Stock",
                   "technical": "DA_Item_WeaponMod_Stock_Padded_01",
-                  "status": "almost",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Stable Stock I",
                   "technical": "DA_Item_WeaponMod_Stock_Stable_01",
-                  "status": "working",
-                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye, so testing could not confirm it.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye; an automated test measures that recoil and spread go away in 80 % of the time, as in the game data. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Stable Stock II",
                   "technical": "DA_Item_WeaponMod_Stock_Stable_02",
-                  "status": "working",
-                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye, so testing could not confirm it.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye; an automated test measures that recoil and spread go away in 65 % of the time, as in the game data. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Stable Stock III",
                   "technical": "DA_Item_WeaponMod_Stock_Stable_03",
-                  "status": "working",
-                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye, so testing could not confirm it.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu and in raids. Its effect is too small to judge by eye; an automated test measures that recoil and spread go away in half the time, as in the game data. Dropped pickup mod visuals replicated (PR #246)."
                 }
               ]
             },
@@ -2786,65 +3633,44 @@ globalThis.AresContent = {
                 {
                   "name": "Angled Grip I",
                   "technical": "DA_Item_WeaponMod_UnderBarrel_AngledGrip_01",
-                  "status": "present",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Angled Grip II",
                   "technical": "DA_Item_WeaponMod_UnderBarrel_AngledGrip_02",
-                  "status": "present",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Angled Grip III",
                   "technical": "DA_Item_WeaponMod_UnderBarrel_AngledGrip_03",
-                  "status": "present",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Horizontal Grip",
                   "technical": "DA_Item_WeaponMod_UnderBarrel_HorizontalGrip_01",
-                  "status": "present",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Vertical Grip I",
                   "technical": "DA_Item_WeaponMod_UnderBarrel_VerticalGrip_01",
-                  "status": "present",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Vertical Grip II",
                   "technical": "DA_Item_WeaponMod_UnderBarrel_VerticalGrip_02",
-                  "status": "present",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run. Dropped pickup mod visuals replicated (PR #246)."
                 },
                 {
                   "name": "Vertical Grip III",
                   "technical": "DA_Item_WeaponMod_UnderBarrel_VerticalGrip_03",
-                  "status": "present",
-                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run.",
-                  "waitingOn": [
-                    "weapon-mods"
-                  ]
+                  "status": "done",
+                  "note": "Fitted to a weapon in the menu, and its effect counts in raids; not yet shown in a live run. Dropped pickup mod visuals replicated (PR #246)."
                 }
               ]
             }
@@ -2856,8 +3682,8 @@ globalThis.AresContent = {
             {
               "name": "Heavy Shield",
               "technical": "DA_Item_Armor_HeavyBody",
-              "status": "present",
-              "note": "No equip charge-up. Slows running and sprinting by 10%; not yet shown in a live run.",
+              "status": "almost",
+              "note": "Equip charge-up (PR #248), 52.5% mitigation, 10% run/sprint slowdown, and durability break implemented and verified; not yet shown in a live run.",
               "waitingOn": [
                 "durability"
               ]
@@ -2865,8 +3691,8 @@ globalThis.AresContent = {
             {
               "name": "Light Shield",
               "technical": "DA_Item_Armor_LightBody",
-              "status": "working",
-              "note": "No equip charge-up.",
+              "status": "almost",
+              "note": "Equip charge-up (PR #248), 40% mitigation, and durability break implemented and verified; equip charge-up not yet shown in a live run.",
               "waitingOn": [
                 "durability"
               ]
@@ -2874,8 +3700,8 @@ globalThis.AresContent = {
             {
               "name": "Medium Shield",
               "technical": "DA_Item_Armor_MediumBody",
-              "status": "working",
-              "note": "No equip charge-up. Slows running and sprinting by 5%, which no live run has shown yet.",
+              "status": "almost",
+              "note": "Equip charge-up (PR #248), 42.5% mitigation, 5% run/sprint slowdown, and durability break implemented and verified; slowdown and equip charge-up not yet shown in a live run.",
               "waitingOn": [
                 "durability"
               ]
@@ -2900,7 +3726,7 @@ globalThis.AresContent = {
             {
               "name": "Combat Mk. 2",
               "technical": "DA_Item_Augment_Combat_T2",
-              "status": "working",
+              "status": "almost",
               "note": "Equipping it selects its own loadout frame, with that frame's places and carrying limit, including its Auxiliary slot, which refuses items that don't belong there.",
               "waitingOn": [
                 "augment-skills",
@@ -2910,7 +3736,7 @@ globalThis.AresContent = {
             {
               "name": "Combat Mk. 3 (Aggressive)",
               "technical": "DA_Item_Augment_Combat_T3_Aggressive",
-              "status": "working",
+              "status": "almost",
               "note": "Equipping it selects its own loadout frame, with that frame's places and carrying limit, including its Auxiliary slot.",
               "waitingOn": [
                 "augment-skills",
@@ -2920,7 +3746,7 @@ globalThis.AresContent = {
             {
               "name": "Combat Mk. 3 (Flanking)",
               "technical": "DA_Item_Augment_Combat_T3_Flanking",
-              "status": "working",
+              "status": "almost",
               "note": "Equipping it selects its own loadout frame, with that frame's places and carrying limit, including its three Auxiliary slots, which refuse items that don't belong there.",
               "waitingOn": [
                 "augment-skills",
@@ -2930,7 +3756,7 @@ globalThis.AresContent = {
             {
               "name": "Free Loadout Augment",
               "technical": "DA_Item_Augment_Looting_FreeLoadout",
-              "status": "present",
+              "status": "almost",
               "note": "Its slots and carrying limit work in the menu and in raids; not yet shown in a live run.",
               "waitingOn": [
                 "encumbrance"
@@ -2951,7 +3777,7 @@ globalThis.AresContent = {
             {
               "name": "Looting Mk. 2",
               "technical": "DA_Item_Augment_Looting_T2",
-              "status": "working",
+              "status": "almost",
               "note": "Equipping it selects its own loadout frame, with that frame's places and carrying limit, including its three Auxiliary slots, which refuse items that don't belong there.",
               "waitingOn": [
                 "augment-skills",
@@ -2961,7 +3787,7 @@ globalThis.AresContent = {
             {
               "name": "Looting Mk. 3 (Cautious)",
               "technical": "DA_Item_Augment_Looting_T3_Cautious",
-              "status": "present",
+              "status": "almost",
               "note": "Its slots and carrying limit work in the menu and in raids; not yet shown in a live run.",
               "waitingOn": [
                 "augment-skills",
@@ -2971,7 +3797,7 @@ globalThis.AresContent = {
             {
               "name": "Looting Mk. 3 (Survivor)",
               "technical": "DA_Item_Augment_Looting_T3_DBNO",
-              "status": "working",
+              "status": "almost",
               "note": "Equipping it selects its own loadout frame, with that frame's places and carrying limit, including its Auxiliary slot, which refuses items that don't belong there.",
               "waitingOn": [
                 "augment-skills",
@@ -2981,7 +3807,7 @@ globalThis.AresContent = {
             {
               "name": "Tactical Mk. 3 (Revival)",
               "technical": "DA_Item_Augment_Raider_T4_Revival",
-              "status": "present",
+              "status": "almost",
               "note": "Its slots and carrying limit work in the menu and in raids; not yet shown in a live run.",
               "waitingOn": [
                 "augment-skills",
@@ -2991,7 +3817,7 @@ globalThis.AresContent = {
             {
               "name": "Looting Mk. 3 (Safekeeper)",
               "technical": "DA_Item_Augment_Raider_T4_Safekeeper",
-              "status": "present",
+              "status": "almost",
               "note": "Equipping it selects its own loadout frame, with that frame's places and carrying limit, including its Auxiliary slot; not yet shown in a live run.",
               "waitingOn": [
                 "augment-skills",
@@ -3013,7 +3839,7 @@ globalThis.AresContent = {
             {
               "name": "Tactical Mk. 2",
               "technical": "DA_Item_Augment_Utility_T2",
-              "status": "present",
+              "status": "almost",
               "note": "Equipping it selects its own loadout frame, with that frame's places and carrying limit, including its Auxiliary slot; not yet shown in a live run.",
               "waitingOn": [
                 "augment-skills",
@@ -3023,7 +3849,7 @@ globalThis.AresContent = {
             {
               "name": "Tactical Mk. 3 (Defensive)",
               "technical": "DA_Item_Augment_Utility_T3_Defensive",
-              "status": "present",
+              "status": "almost",
               "note": "Its slots and carrying limit work in the menu and in raids; not yet shown in a live run.",
               "waitingOn": [
                 "augment-skills",
@@ -3033,7 +3859,7 @@ globalThis.AresContent = {
             {
               "name": "Tactical Mk. 3 (Healing)",
               "technical": "DA_Item_Augment_Utility_T3_Healing",
-              "status": "present",
+              "status": "almost",
               "note": "Equipping it selects its own loadout frame, with that frame's places and carrying limit, including its Auxiliary slot; not yet shown in a live run.",
               "waitingOn": [
                 "augment-skills",
@@ -3043,7 +3869,7 @@ globalThis.AresContent = {
             {
               "name": "Tactical Mk. 3 (Smoke)",
               "technical": "DA_Item_Augment_Utility_T3_Smoke",
-              "status": "present",
+              "status": "almost",
               "note": "Equipping it selects its own loadout frame, with that frame's places and carrying limit, including its Auxiliary slot; not yet shown in a live run.",
               "waitingOn": [
                 "augment-skills",
@@ -3058,11 +3884,8 @@ globalThis.AresContent = {
             {
               "name": "Raider Tool",
               "technical": "DA_Item_BasicMeleeWeapon",
-              "status": "almost",
-              "note": "Its attacks on ARCs and raiders are in, but not yet shown in a live run.",
-              "waitingOn": [
-                "melee"
-              ]
+              "status": "done",
+              "note": "Swings, uses stamina, hurts ARCs on the struck hull part (PR #247) and hurts raiders; hits on raiders and struck-part hits are not yet shown in a live run."
             }
           ]
         }
@@ -3098,8 +3921,8 @@ globalThis.AresContent = {
             {
               "name": "Agave Juice",
               "technical": "DA_Item_Consumable_AgaveJuice",
-              "status": "present",
-              "note": "Can be carried, but not used in a raid yet.",
+              "status": "almost",
+              "note": "Drinking it costs 5 health, past the shield, and gives stamina for 12.5 seconds.",
               "waitingOn": [
                 "healing"
               ]
@@ -3107,8 +3930,8 @@ globalThis.AresContent = {
             {
               "name": "Fruit Mix",
               "technical": "DA_Item_Consumable_FruitMix",
-              "status": "present",
-              "note": "Can be carried, but not used in a raid yet.",
+              "status": "almost",
+              "note": "Eating it gives health and stamina.",
               "waitingOn": [
                 "healing"
               ]
@@ -3178,8 +4001,8 @@ globalThis.AresContent = {
             {
               "name": "Vita Spray",
               "technical": "DA_Item_HealthSpray",
-              "status": "present",
-              "note": "Heals who holds it, and with its secondary use the raiders in front of them, also those of other squads. It wears until it is empty. Not yet shown in a live run.",
+              "status": "working",
+              "note": "Heals who holds it, and with its secondary use the raiders in front of them, also those of other squads. It wears until it is empty. That it heals the raiders in front is not yet shown in a live run.",
               "waitingOn": [
                 "healing"
               ]
@@ -3211,10 +4034,7 @@ globalThis.AresContent = {
               "name": "Snap Blast Grenade",
               "technical": "DA_Item_BasicStickyGrenade",
               "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "note": "Can be thrown, sticks to what it hits first, an ARC or a raider of another squad too, goes along with them and goes off three seconds later. An ARC it sticks to turns on who threw it. ARCs do not hear it go off yet. Not yet shown in a live run."
             },
             {
               "name": "Crash Mat",
@@ -3337,10 +4157,7 @@ globalThis.AresContent = {
               "name": "Shrapnel Grenade",
               "technical": "DA_Item_Throwable_ShrapnelGrenade",
               "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "note": "Can be thrown, bounces and goes off two seconds after the throw. Raiders take half as much damage again as ARCs. ARCs do not hear it go off yet. Not yet shown in a live run."
             },
             {
               "name": "Li'l Smoke Grenade",
@@ -3355,10 +4172,7 @@ globalThis.AresContent = {
               "name": "Gas Grenade",
               "technical": "DA_Item_Throwable_StaminaDoTGrenade",
               "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "note": "Can be thrown and turns into a cloud of gas at what it hits first. The gas takes the stamina of every raider in it for ten seconds, their own squad's too. ARCs do not hear it go off yet. Not yet shown in a live run."
             },
             {
               "name": "Tagging Grenade",
@@ -3406,7 +4220,7 @@ globalThis.AresContent = {
               "name": "Volcanic Rock",
               "technical": "DA_Item_Throwable_VolcanicRock",
               "status": "present",
-              "note": "Thrown and pushes back on impact. Not yet shown in a live run."
+              "note": "Thrown, hurts and pushes back on impact."
             }
           ]
         },
@@ -3542,7 +4356,7 @@ globalThis.AresContent = {
               "name": "Emperor Beacon",
               "technical": "DA_Item_Transmitter",
               "status": "present",
-              "note": "Raiders set it down under open sky in a Redirection raid. Its drop lands 22 seconds later, hurts and pushes who is below, and can be breached and searched. What is inside is a guess, and that it can't be set down in other raids is a choice of ARES. Debris hits around it before that, and its large pieces can be searched. From where it falls, what is in it and that an empty piece goes away are guesses. Not yet shown in a live run."
+              "note": "Raiders set it down under open sky in a Redirection raid. Its drop lands 22 seconds later, hurts and pushes who is below, and can be breached and searched. What is inside is a guess, and that it can't be set down in other raids is a choice of ARES. Debris hits around it before that, with an effect where each piece lands, and its large pieces can be searched. From where it falls, what is in it and that an empty piece goes away are guesses. Not yet shown in a live run."
             },
             {
               "name": "White Flag",
@@ -3667,7 +4481,7 @@ globalThis.AresContent = {
               "name": "Integrated Binoculars",
               "technical": "DA_Item_IntegratedBinoculars",
               "status": "present",
-              "note": "Part of an augment; it cannot be used yet.",
+              "note": "Part of an augment. They work like the normal binoculars. Not tried in a raid yet.",
               "waitingOn": [
                 "gadgets",
                 "augment-skills"
@@ -3694,8 +4508,8 @@ globalThis.AresContent = {
             {
               "name": "Powered Descender",
               "technical": "DA_Item_PoweredDescender",
-              "status": "present",
-              "note": "While its control is held in the air it keeps a fall from getting faster, for gadget power, and it wears. Shots at it do not take power from it yet. Not yet shown in a live run.",
+              "status": "working",
+              "note": "While its control is held in the air it keeps a fall from getting faster, for gadget power, and it wears. Shots at it do not take power from it yet.",
               "waitingOn": [
                 "gadgets"
               ]
@@ -3715,8 +4529,8 @@ globalThis.AresContent = {
             {
               "name": "Flame Spray",
               "technical": "DA_Item_SprayCan_Fire",
-              "status": "present",
-              "note": "Burns the raiders and ARCs in front of who sprays it, unless a wall stands between them. It wears until it is empty. Not yet shown in a live run.",
+              "status": "working",
+              "note": "Burns the raiders and ARCs in front of who sprays it, unless a wall stands between them. It wears until it is empty. That it burns raiders is not yet shown in a live run.",
               "waitingOn": [
                 "gadgets"
               ]
@@ -6079,7 +6893,8 @@ globalThis.AresContent = {
             {
               "name": "Bloated Tuna Can",
               "technical": "DA_Item_Salvage_Mat_Junk_3",
-              "status": "done"
+              "status": "done",
+              "note": "Eating it gives stamina."
             },
             {
               "name": "Music Album",
@@ -6608,7 +7423,7 @@ globalThis.AresContent = {
               "name": "Apricot",
               "technical": "DA_Item_Consumable_Apricot",
               "status": "working",
-              "note": "Can't be eaten in a raid yet.",
+              "note": "Eating it gives stamina.",
               "waitingOn": [
                 "recycling",
                 "field-crafting",
@@ -6619,7 +7434,7 @@ globalThis.AresContent = {
               "name": "Lemon",
               "technical": "DA_Item_Consumable_Lemon",
               "status": "working",
-              "note": "Can't be eaten in a raid yet.",
+              "note": "Eating it gives stamina.",
               "waitingOn": [
                 "recycling",
                 "field-crafting",
@@ -6638,7 +7453,7 @@ globalThis.AresContent = {
               "name": "Olives",
               "technical": "DA_Item_Consumable_Olives",
               "status": "working",
-              "note": "Can't be eaten in a raid yet.",
+              "note": "Eating it gives stamina.",
               "waitingOn": [
                 "recycling",
                 "field-salvage"
@@ -6648,7 +7463,7 @@ globalThis.AresContent = {
               "name": "Prickly Pear",
               "technical": "DA_Item_Consumable_PricklyPear",
               "status": "working",
-              "note": "Can't be eaten in a raid yet.",
+              "note": "Eating it gives stamina.",
               "waitingOn": [
                 "recycling",
                 "field-crafting",
@@ -6711,7 +7526,7 @@ globalThis.AresContent = {
               "name": "Snowball",
               "technical": "DA_Item_Snowball",
               "status": "present",
-              "note": "Thrown and pushes back on impact. Not yet shown in a live run."
+              "note": "Thrown, hurts and pushes back on impact."
             }
           ]
         },
@@ -7767,7 +8582,7 @@ globalThis.AresContent = {
               "name": "Alpine Wardrobe Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_AlpineWardrobe_01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7776,7 +8591,7 @@ globalThis.AresContent = {
               "name": "Ornate Cottage Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_AntiqueItalianSofa_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7785,7 +8600,7 @@ globalThis.AresContent = {
               "name": "Barstool Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_BarStool_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7794,7 +8609,7 @@ globalThis.AresContent = {
               "name": "Bar Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_BarTable_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7803,7 +8618,7 @@ globalThis.AresContent = {
               "name": "Battered Aviary Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_BirdCageProject_Table_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7812,7 +8627,7 @@ globalThis.AresContent = {
               "name": "Sturdy Aviary Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_BirdCageProject_Table_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7821,7 +8636,7 @@ globalThis.AresContent = {
               "name": "Archive Floor Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_CA_LampFloor_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7830,7 +8645,7 @@ globalThis.AresContent = {
               "name": "Cafeteria Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_CafeteriaTable_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7839,7 +8654,7 @@ globalThis.AresContent = {
               "name": "Cast Iron Stove Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_CastIronStove",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7848,7 +8663,7 @@ globalThis.AresContent = {
               "name": "Chambers Nightstand Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Chambers_BedTable_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7857,7 +8672,7 @@ globalThis.AresContent = {
               "name": "Chambers Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Chambers_Lamp_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7866,7 +8681,7 @@ globalThis.AresContent = {
               "name": "Chambers Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Chambers_Shelf_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7875,7 +8690,7 @@ globalThis.AresContent = {
               "name": "Chandelier Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Chandelier_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7884,7 +8699,7 @@ globalThis.AresContent = {
               "name": "Battered Diner Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_Chair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7893,7 +8708,7 @@ globalThis.AresContent = {
               "name": "Polished Diner Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_Chair_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7902,7 +8717,7 @@ globalThis.AresContent = {
               "name": "Diner Cupboard Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_CupboardCafe_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7911,7 +8726,7 @@ globalThis.AresContent = {
               "name": "Diner Ceiling Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_LampCeiling_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7920,7 +8735,7 @@ globalThis.AresContent = {
               "name": "Diner Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_Shelf_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7929,7 +8744,7 @@ globalThis.AresContent = {
               "name": "Diner Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_Sofa_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7938,7 +8753,7 @@ globalThis.AresContent = {
               "name": "Diner Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Cmr_Table_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7947,7 +8762,7 @@ globalThis.AresContent = {
               "name": "Console Chest Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_ConsoleChest_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7956,7 +8771,7 @@ globalThis.AresContent = {
               "name": "Work Light Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_ConstructionLight_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7965,7 +8780,7 @@ globalThis.AresContent = {
               "name": "Draped Debris A Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7974,7 +8789,7 @@ globalThis.AresContent = {
               "name": "Draped Debris B Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_02",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7983,7 +8798,7 @@ globalThis.AresContent = {
               "name": "Draped Debris C Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_03",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -7992,7 +8807,7 @@ globalThis.AresContent = {
               "name": "Draped Debris E Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_04",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8001,7 +8816,7 @@ globalThis.AresContent = {
               "name": "Draped Debris F Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_05",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8010,7 +8825,7 @@ globalThis.AresContent = {
               "name": "Draped Debris G Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_DebrisDraped_06",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8019,7 +8834,7 @@ globalThis.AresContent = {
               "name": "Floor Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_FloorLamp_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8028,7 +8843,7 @@ globalThis.AresContent = {
               "name": "Glass Ceiling Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_GlassCeilingLamp_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8037,7 +8852,7 @@ globalThis.AresContent = {
               "name": "Battered Bureau Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_Chair_01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8046,7 +8861,7 @@ globalThis.AresContent = {
               "name": "Sturdy Bureau Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_Chair_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8055,7 +8870,7 @@ globalThis.AresContent = {
               "name": "Bureau Ceiling Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_LampCeiling_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8064,7 +8879,7 @@ globalThis.AresContent = {
               "name": "Battered Bureau Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_Sofa_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8073,7 +8888,7 @@ globalThis.AresContent = {
               "name": "Sturdy Bureau Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_Sofa_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8082,7 +8897,7 @@ globalThis.AresContent = {
               "name": "Polished Round Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Gvt_Sofa_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8091,7 +8906,7 @@ globalThis.AresContent = {
               "name": "Diner Stool Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Hme_Stool_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8100,7 +8915,7 @@ globalThis.AresContent = {
               "name": "Hotel Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_HOR_Chair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8109,7 +8924,7 @@ globalThis.AresContent = {
               "name": "Offering Display Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_OfferingsConsole",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8118,7 +8933,7 @@ globalThis.AresContent = {
               "name": "Winter Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_ProjectWinter_Table_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8127,7 +8942,7 @@ globalThis.AresContent = {
               "name": "Battered Den Bed Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Bed_01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8136,7 +8951,7 @@ globalThis.AresContent = {
               "name": "Sturdy Den Bed Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Bed_02",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8145,7 +8960,7 @@ globalThis.AresContent = {
               "name": "Polished Den Bed Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Bed_03",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8154,7 +8969,7 @@ globalThis.AresContent = {
               "name": "Ornate Den Bed Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Bed_04",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8163,7 +8978,7 @@ globalThis.AresContent = {
               "name": "Battered Den Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Shelves_01",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8172,7 +8987,7 @@ globalThis.AresContent = {
               "name": "Sturdy Den Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Shelves_02",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8181,7 +8996,7 @@ globalThis.AresContent = {
               "name": "Polished Den Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Shelves_03",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8190,7 +9005,7 @@ globalThis.AresContent = {
               "name": "Ornate Den Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RaiderDen_Shelves_04",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8199,7 +9014,7 @@ globalThis.AresContent = {
               "name": "Study Armchair Design (Outpost Furniture Recipe Res Armchair 01 A)",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Armchair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8208,7 +9023,7 @@ globalThis.AresContent = {
               "name": "Study Ceiling Lamp Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_CeilingLamp_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8217,7 +9032,7 @@ globalThis.AresContent = {
               "name": "Sturdy Faculty Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Chair_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8226,7 +9041,7 @@ globalThis.AresContent = {
               "name": "Polished Faculty Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Chair_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8235,7 +9050,7 @@ globalThis.AresContent = {
               "name": "Faculty Dresser Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Drawer_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8244,7 +9059,7 @@ globalThis.AresContent = {
               "name": "Clinic Medical Cabinet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_DrawerMedical_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8253,7 +9068,7 @@ globalThis.AresContent = {
               "name": "Study Piano Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Piano_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8262,7 +9077,7 @@ globalThis.AresContent = {
               "name": "Study Armchair Design (Outpost Furniture Recipe Res Sofa 01 Y150 A)",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y150_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8271,7 +9086,7 @@ globalThis.AresContent = {
               "name": "Printed Fabric Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y150_A_Patterns",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8280,7 +9095,7 @@ globalThis.AresContent = {
               "name": "Geometric Fabric Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y150_A_Patterns_Geo",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8289,7 +9104,7 @@ globalThis.AresContent = {
               "name": "Green Geometric Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y150_A_Patterns_Green_Grometry",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8298,7 +9113,7 @@ globalThis.AresContent = {
               "name": "Solid Green Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y150_A_ResearchCompany_BC",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8307,7 +9122,7 @@ globalThis.AresContent = {
               "name": "Red Study Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y300_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8316,7 +9131,7 @@ globalThis.AresContent = {
               "name": "Printed Lab Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y300_A_Patterns",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8325,7 +9140,7 @@ globalThis.AresContent = {
               "name": "Multicolored Geometric Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y300_A_Patterns_Geo",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8334,7 +9149,7 @@ globalThis.AresContent = {
               "name": "Green Geometric Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y300_A_Patterns_Green_Grometry",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8343,7 +9158,7 @@ globalThis.AresContent = {
               "name": "Green Lab Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_01_Y300_A_ResearchCompany_BC",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8352,7 +9167,7 @@ globalThis.AresContent = {
               "name": "Polished Study Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Sofa_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8361,7 +9176,7 @@ globalThis.AresContent = {
               "name": "Battered Faculty Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Table_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8370,7 +9185,7 @@ globalThis.AresContent = {
               "name": "Sturdy Faculty Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Table_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8379,7 +9194,7 @@ globalThis.AresContent = {
               "name": "Polished Faculty Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Res_Table_03_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8388,7 +9203,7 @@ globalThis.AresContent = {
               "name": "Sturdy Lab Cabinet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Cabinet_M_02_X100cm_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8397,7 +9212,7 @@ globalThis.AresContent = {
               "name": "Sturdy Lab Cabinet (Wide) Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Cabinet_M_02_X200cm_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8406,7 +9221,7 @@ globalThis.AresContent = {
               "name": "Small Lab Cabinet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Cabinet_S_01_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8415,7 +9230,7 @@ globalThis.AresContent = {
               "name": "Blue Lab Cabinet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Cabinet_S_02_A_Blue",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8424,7 +9239,7 @@ globalThis.AresContent = {
               "name": "Lab Ceiling Light Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_CeilingLight_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8433,7 +9248,7 @@ globalThis.AresContent = {
               "name": "Battered Lab Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Chair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8442,7 +9257,7 @@ globalThis.AresContent = {
               "name": "Sturdy Lab Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Chair_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8451,7 +9266,7 @@ globalThis.AresContent = {
               "name": "Lab Stool Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Rsr_Stool_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8460,7 +9275,7 @@ globalThis.AresContent = {
               "name": "Restaurant Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_RST_Table_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8469,7 +9284,7 @@ globalThis.AresContent = {
               "name": "Security Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Sct_Chair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8478,7 +9293,7 @@ globalThis.AresContent = {
               "name": "Battered Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Shelves_02_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8487,7 +9302,7 @@ globalThis.AresContent = {
               "name": "Sturdy Shelf Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Shelves_02_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8496,7 +9311,7 @@ globalThis.AresContent = {
               "name": "Faculty Closet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_SM_Res_Closet_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8505,7 +9320,7 @@ globalThis.AresContent = {
               "name": "Study TV Stand Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_SM_Res_TvUnit_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8514,7 +9329,7 @@ globalThis.AresContent = {
               "name": "Battered Lab Cabinet Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_SM_Rsr_Cabinet_M_02_X100cm_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8523,7 +9338,7 @@ globalThis.AresContent = {
               "name": "Battered Lab Cabinet (Wide) Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_SM_Rsr_Cabinet_M_02_X200cm_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8532,7 +9347,7 @@ globalThis.AresContent = {
               "name": "Warehouse Desk Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_SM_Wrh_Desk_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8541,7 +9356,7 @@ globalThis.AresContent = {
               "name": "Tufted Sofa Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Sofa_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8550,7 +9365,7 @@ globalThis.AresContent = {
               "name": "Holly Bush Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_South_Forest_Bush_Holly_01_C",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8559,7 +9374,7 @@ globalThis.AresContent = {
               "name": "Battered Stash Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Stash_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8568,7 +9383,7 @@ globalThis.AresContent = {
               "name": "Sturdy Stash Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Stash_01_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8577,7 +9392,7 @@ globalThis.AresContent = {
               "name": "Polished Stash Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Stash_01_C",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8586,7 +9401,7 @@ globalThis.AresContent = {
               "name": "Ornate Stash Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Stash_01_D",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8595,7 +9410,7 @@ globalThis.AresContent = {
               "name": "Venetian Dresser Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_VenetianDresser_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8604,7 +9419,7 @@ globalThis.AresContent = {
               "name": "Sturdy Wardrobe Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Wardrobe_01_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8613,7 +9428,7 @@ globalThis.AresContent = {
               "name": "Polished Wardrobe Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Wardrobe_01_C",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8622,7 +9437,7 @@ globalThis.AresContent = {
               "name": "Ornate Wardrobe Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Wardrobe_01_D",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8631,7 +9446,7 @@ globalThis.AresContent = {
               "name": "Battered Weapon Rack Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_WeaponDisplay_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8640,7 +9455,7 @@ globalThis.AresContent = {
               "name": "Sturdy Weapon Rack Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_WeaponDisplay_01_B",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8649,7 +9464,7 @@ globalThis.AresContent = {
               "name": "Polished Weapon Rack Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_WeaponDisplay_01_C",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8658,7 +9473,7 @@ globalThis.AresContent = {
               "name": "Weather Station Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_WeatherMonitor_01_Chair",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8667,7 +9482,7 @@ globalThis.AresContent = {
               "name": "Weather Station Table Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_WeatherMonitor_01_Table",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8676,7 +9491,7 @@ globalThis.AresContent = {
               "name": "Warehouse Chair Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Wrh_Chair_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8685,7 +9500,7 @@ globalThis.AresContent = {
               "name": "Warehouse Dresser Design",
               "technical": "DA_Item_OutpostFurnitureRecipe_Wrh_Drawers_01_A",
               "status": "present",
-              "note": "Can be carried and sold, but not learned: there is no Outpost to furnish yet.",
+              "note": "Can be carried, sold and learned.",
               "waitingOn": [
                 "outpost"
               ]
@@ -8859,7 +9674,7 @@ globalThis.AresContent = {
               "name": "Scrappy I",
               "technical": "DA_Item_ResourceGenerator_01",
               "status": "working",
-              "note": "Every account has him from the start, and his finds can be collected. Food doesn't bring its extra random item yet."
+              "note": "Every account has him from the start, and his finds can be collected. The extra random item his food brings is not yet shown in a live run."
             },
             {
               "name": "Scrappy II",
@@ -8898,26 +9713,26 @@ globalThis.AresContent = {
             {
               "name": "Research Station I",
               "technical": "DA_Item_ChamberStation_ResearchStation_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet. The workshop can't show it."
+              "status": "working",
+              "note": "Built in the Outpost, and not in the workshop."
             },
             {
               "name": "Research Station II",
               "technical": "DA_Item_ChamberStation_ResearchStation_02",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet. The workshop can't show it."
+              "status": "present",
+              "note": "Built in the Outpost, and not in the workshop."
             },
             {
               "name": "Research Station III",
               "technical": "DA_Item_ChamberStation_ResearchStation_03",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet. The workshop can't show it."
+              "status": "present",
+              "note": "Built in the Outpost, and not in the workshop."
             },
             {
               "name": "Research Station IV",
               "technical": "DA_Item_ChamberStation_ResearchStation_04",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet. The workshop can't show it."
+              "status": "present",
+              "note": "Built in the Outpost, and not in the workshop."
             }
           ]
         },
@@ -8928,97 +9743,97 @@ globalThis.AresContent = {
               "name": "Research points",
               "technical": "DA_Item_Currency_ResearchPoints",
               "status": "present",
-              "note": "The server knows how they are earned and spent, but both happen at the Research Station, which waits on the Outpost."
+              "note": "Earned by handing in study items and spent on researches, both at the Research Station in the Outpost. The console can set an account's points. Not yet shown in a live run."
             },
             {
               "name": "Research: Anti Shield",
               "technical": "DA_Item_Research_Ascended_AntiShield",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Anti Weak Point",
               "technical": "DA_Item_Research_Ascended_AntiWeakPoint",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Burst Fire",
               "technical": "DA_Item_Research_Ascended_BurstFire",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Charged Burst",
               "technical": "DA_Item_Research_Ascended_ChargedBurst",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Drum Mag",
               "technical": "DA_Item_Research_Ascended_DrumMag",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Incendiary Grenades",
               "technical": "DA_Item_Research_Ascended_IncendiaryGrenades",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Incendiary Rounds",
               "technical": "DA_Item_Research_Ascended_IncendiaryRounds",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Increased Burst",
               "technical": "DA_Item_Research_Ascended_IncreasedBurst",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Ramping Damage",
               "technical": "DA_Item_Research_Ascended_RampingDamage",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Scoped",
               "technical": "DA_Item_Research_Ascended_Scoped",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Semi Auto",
               "technical": "DA_Item_Research_Ascended_SemiAuto",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Slug Rounds",
               "technical": "DA_Item_Research_Ascended_SlugRounds",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Sprint Shooting",
               "technical": "DA_Item_Research_Ascended_SprintShooting",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: Straight Bolt",
               "technical": "DA_Item_Research_Ascended_StraightBolt",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             },
             {
               "name": "Research: X Rounds",
               "technical": "DA_Item_Research_Ascended_XRounds",
-              "status": "missing",
-              "note": "It is done at the Research Station, whose place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Its quest, its offer at the Research Station and the weapon upgrades it allows are in, for an account that owns the station in the Outpost; not yet shown in a live run."
             }
           ]
         },
@@ -9028,8 +9843,8 @@ globalThis.AresContent = {
             {
               "name": "Rooms installed",
               "technical": "DA_Item_OutpostRoomsInstalled",
-              "status": "missing",
-              "note": "The Outpost doesn't exist yet."
+              "status": "present",
+              "note": "Counts the rooms of the Outpost, which open its levels."
             }
           ]
         },
@@ -9039,608 +9854,608 @@ globalThis.AresContent = {
             {
               "name": "Alpine Wardrobe 01",
               "technical": "DA_OutpostFurniture_AlpineWardrobe_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Bar Stool 01 A",
               "technical": "DA_OutpostFurniture_BarStool_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Bird Cage Project Table 01 A",
               "technical": "DA_OutpostFurniture_BirdCageProject_Table_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Bird Cage Project Table 02 A",
               "technical": "DA_OutpostFurniture_BirdCageProject_Table_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "CA Lamp Floor 02 A",
               "technical": "DA_OutpostFurniture_CA_LampFloor_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Chambers Bed Table 01 A",
               "technical": "DA_OutpostFurniture_Chambers_BedTable_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Chambers Lamp 01 A",
               "technical": "DA_OutpostFurniture_Chambers_Lamp_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Chambers Shelf 01 A",
               "technical": "DA_OutpostFurniture_Chambers_Shelf_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Chandelier 01 A",
               "technical": "DA_OutpostFurniture_Chandelier_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Cmr Cupboard Cafe 01 A",
               "technical": "DA_OutpostFurniture_Cmr_CupboardCafe_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Cmr Lamp Ceiling 01 A",
               "technical": "DA_OutpostFurniture_Cmr_LampCeiling_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Cmr Shelf 03 A",
               "technical": "DA_OutpostFurniture_Cmr_Shelf_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Cmr Sofa 03 A",
               "technical": "DA_OutpostFurniture_Cmr_Sofa_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Console Chest 01 A",
               "technical": "DA_OutpostFurniture_ConsoleChest_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Construction Light 01 A",
               "technical": "DA_OutpostFurniture_ConstructionLight_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Bar Table 01 A",
               "technical": "DA_Outpost_Furniture_BarTable_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Cafeteria Table 01 A",
               "technical": "DA_Outpost_Furniture_CafeteriaTable_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Cmr Chair 01 A",
               "technical": "DA_Outpost_Furniture_Cmr_Chair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Cmr Chair 03 A",
               "technical": "DA_Outpost_Furniture_Cmr_Chair_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Cmr Table 02 A",
               "technical": "DA_Outpost_Furniture_Cmr_Table_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Gvt Chair 01",
               "technical": "DA_Outpost_Furniture_Gvt_Chair_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Gvt Chair 02 A",
               "technical": "DA_Outpost_Furniture_Gvt_Chair_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture HOR Chair 01 A",
               "technical": "DA_Outpost_Furniture_HOR_Chair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Armchair 01 A",
               "technical": "DA_Outpost_Furniture_Res_Armchair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Chair 02 A",
               "technical": "DA_Outpost_Furniture_Res_Chair_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Chair 03 A",
               "technical": "DA_Outpost_Furniture_Res_Chair_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Table 01 A",
               "technical": "DA_Outpost_Furniture_Res_Table_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Table 02 A",
               "technical": "DA_Outpost_Furniture_Res_Table_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Res Table 03 A",
               "technical": "DA_Outpost_Furniture_Res_Table_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Rsr Chair 01 A",
               "technical": "DA_Outpost_Furniture_Rsr_Chair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Rsr Chair 02 A",
               "technical": "DA_Outpost_Furniture_Rsr_Chair_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture RST Table 01 A",
               "technical": "DA_Outpost_Furniture_RST_Table_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Sct Chair 01 A",
               "technical": "DA_Outpost_Furniture_Sct_Chair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Wrh Chair 01 A",
               "technical": "DA_Outpost_Furniture_Wrh_Chair_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 01",
               "technical": "DA_OutpostFurniture_DebrisDraped_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 02",
               "technical": "DA_OutpostFurniture_DebrisDraped_02",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 03",
               "technical": "DA_OutpostFurniture_DebrisDraped_03",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 04",
               "technical": "DA_OutpostFurniture_DebrisDraped_04",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 05",
               "technical": "DA_OutpostFurniture_DebrisDraped_05",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Debris Draped 06",
               "technical": "DA_OutpostFurniture_DebrisDraped_06",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Floor Lamp 02 A",
               "technical": "DA_OutpostFurniture_FloorLamp_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Glass Ceiling Lamp 01 A",
               "technical": "DA_OutpostFurniture_GlassCeilingLamp_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Gvt Lamp Ceiling 01 A",
               "technical": "DA_OutpostFurniture_Gvt_LampCeiling_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Gvt Sofa 01 A",
               "technical": "DA_OutpostFurniture_Gvt_Sofa_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Gvt Sofa 02 A",
               "technical": "DA_OutpostFurniture_Gvt_Sofa_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Gvt Sofa 03 A",
               "technical": "DA_OutpostFurniture_Gvt_Sofa_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Hme Stool 01 A",
               "technical": "DA_OutpostFurniture_Hme_Stool_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Offerings Console",
               "technical": "DA_OutpostFurniture_OfferingsConsole",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Project Winter Table 01 A",
               "technical": "DA_OutpostFurniture_ProjectWinter_Table_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Raider Den Bed 01",
               "technical": "DA_Outpost_Furniture_RaiderDen_Bed_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Raider Den Bed 02",
               "technical": "DA_Outpost_Furniture_RaiderDen_Bed_02",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Raider Den Bed 03",
               "technical": "DA_Outpost_Furniture_RaiderDen_Bed_03",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "DA Outpost Furniture Raider Den Bed 04",
               "technical": "DA_Outpost_Furniture_RaiderDen_Bed_04",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Raider Den Shelves 01",
               "technical": "DA_OutpostFurniture_RaiderDen_Shelves_01",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Raider Den Shelves 02",
               "technical": "DA_OutpostFurniture_RaiderDen_Shelves_02",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Raider Den Shelves 03",
               "technical": "DA_OutpostFurniture_RaiderDen_Shelves_03",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Raider Den Shelves 04",
               "technical": "DA_OutpostFurniture_RaiderDen_Shelves_04",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Ceiling Lamp 01 A",
               "technical": "DA_OutpostFurniture_Res_CeilingLamp_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Closet 01 A",
               "technical": "DA_OutpostFurniture_Res_Closet_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Drawer 01 A",
               "technical": "DA_OutpostFurniture_Res_Drawer_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Drawer Medical 01 A",
               "technical": "DA_OutpostFurniture_Res_DrawerMedical_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Piano 01 A",
               "technical": "DA_OutpostFurniture_Res_Piano_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y150 A",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y150_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y150 A Patterns",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y150_A_Patterns",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y150 A Patterns Geo",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y150_A_Patterns_Geo",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y150 A Patterns Green Grometry",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y150_A_Patterns_Green_Grometry",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y150 A Research Company BC",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y150_A_ResearchCompany_BC",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y300 A",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y300_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y300 A Patterns",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y300_A_Patterns",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y300 A Patterns Geo",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y300_A_Patterns_Geo",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y300 A Patterns Green Grometry",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y300_A_Patterns_Green_Grometry",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 01 Y300 A Research Company BC",
               "technical": "DA_OutpostFurniture_Res_Sofa_01_Y300_A_ResearchCompany_BC",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Sofa 03 A",
               "technical": "DA_OutpostFurniture_Res_Sofa_03_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Res Tv Unit 01 A",
               "technical": "DA_OutpostFurniture_Res_TvUnit_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet M 02 X100cm A",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_M_02_X100cm_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet M 02 X100cm B",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_M_02_X100cm_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet M 02 X200cm A",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_M_02_X200cm_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet M 02 X200cm B",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_M_02_X200cm_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet S 01 B",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_S_01_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Cabinet S 02 A Blue",
               "technical": "DA_OutpostFurniture_Rsr_Cabinet_S_02_A_Blue",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Ceiling Light 01 A",
               "technical": "DA_OutpostFurniture_Rsr_CeilingLight_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Rsr Stool 01 A",
               "technical": "DA_OutpostFurniture_Rsr_Stool_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Shelves 02 A",
               "technical": "DA_OutpostFurniture_Shelves_02_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Shelves 02 B",
               "technical": "DA_OutpostFurniture_Shelves_02_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Sofa 01 A",
               "technical": "DA_OutpostFurniture_Sofa_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "South Forest Bush Holly 01 C",
               "technical": "DA_OutpostFurniture_South_Forest_Bush_Holly_01_C",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Stash 01 A",
               "technical": "DA_OutpostFurniture_Stash_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Stash 01 B",
               "technical": "DA_OutpostFurniture_Stash_01_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Stash 01 C",
               "technical": "DA_OutpostFurniture_Stash_01_C",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Stash 01 D",
               "technical": "DA_OutpostFurniture_Stash_01_D",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Venetian Dresser 01 A",
               "technical": "DA_OutpostFurniture_VenetianDresser_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Wardrobe 01 B",
               "technical": "DA_OutpostFurniture_Wardrobe_01_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Wardrobe 01 C",
               "technical": "DA_OutpostFurniture_Wardrobe_01_C",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Wardrobe 01 D",
               "technical": "DA_OutpostFurniture_Wardrobe_01_D",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Weapon Display 01 A",
               "technical": "DA_OutpostFurniture_WeaponDisplay_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Weapon Display 01 B",
               "technical": "DA_OutpostFurniture_WeaponDisplay_01_B",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Weapon Display 01 C",
               "technical": "DA_OutpostFurniture_WeaponDisplay_01_C",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Weather Monitor 01 Chair",
               "technical": "DA_OutpostFurniture_WeatherMonitor_01_Chair",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Weather Monitor 01 Table",
               "technical": "DA_OutpostFurniture_WeatherMonitor_01_Table",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Wrh Desk 01 A",
               "technical": "DA_OutpostFurniture_Wrh_Desk_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             },
             {
               "name": "Wrh Drawers 01 A",
               "technical": "DA_OutpostFurniture_Wrh_Drawers_01_A",
-              "status": "missing",
-              "note": "Its place is the Outpost, which doesn't exist yet."
+              "status": "present",
+              "note": "Can be made, placed, put away and taken apart in the Outpost."
             }
           ]
         }
@@ -10031,20 +10846,20 @@ globalThis.AresContent = {
         {
           "name": "Sheltered Retreat",
           "technical": "Project_ShelteredRetreat",
-          "status": "missing",
-          "note": "The server offers no projects yet."
+          "status": "present",
+          "note": "Every step can be done and gives its rewards. It leads to the Outpost. A live run began it; its raid quests are not yet shown in one."
         },
         {
           "name": "Trophy Display",
           "technical": "Project_TrophyDisplay",
-          "status": "missing",
-          "note": "The server offers no projects yet."
+          "status": "working",
+          "note": "Every step can be done and gives its rewards. A live run gave items for the first two steps and finished the others from the console."
         },
         {
           "name": "Soul's Offering",
           "technical": "Project_SoulsOffering",
           "status": "missing",
-          "note": "The server offers no projects yet."
+          "note": "Not among the projects ARES has."
         },
         {
           "name": "Expedition",
@@ -10165,8 +10980,7 @@ globalThis.AresContent = {
             {
               "name": "To The Skies",
               "technical": "Quest_SkybucketPrototype",
-              "status": "present",
-              "note": "Raids can't count all of its goals yet; those count as done."
+              "status": "present"
             },
             {
               "name": "What Goes Around",
@@ -11764,26 +12578,26 @@ globalThis.AresContent = {
             {
               "name": "Overview",
               "technical": "Codex_PlayerStats_Overview",
-              "status": "missing",
-              "note": "The server keeps no such statistics yet."
+              "status": "present",
+              "note": "Adds up what raids count from now on; earlier raids are not in it. Not yet shown in a live run."
             },
             {
               "name": "Player stats",
               "technical": "Codex_PlayerStats",
-              "status": "missing",
-              "note": "The server keeps no such statistics yet."
+              "status": "present",
+              "note": "Damage, kills, heals, revives, consumables, containers and items crafted at stations and in raids. Guesses: damage to raiders is health and shield together, a container counts once a raid when it is opened, and research points don't count as crafted items. Only the crafted items were checked in a live run."
             },
             {
               "name": "Round history",
               "technical": "Codex_RoundHistory",
-              "status": "missing",
-              "note": "The server keeps no such statistics yet."
+              "status": "present",
+              "note": "The raids of the last 14 days, at most 200. Guess: a raid that a server error ended is not in it. Not yet shown in a live run."
             },
             {
               "name": "Rank",
               "technical": "Codex_Rank",
               "status": "missing",
-              "note": "The server keeps no such statistics yet."
+              "note": "The server ranks nobody yet."
             },
             {
               "name": "Rounds played",
@@ -11808,182 +12622,182 @@ globalThis.AresContent = {
                 {
                   "name": "Assessor",
                   "technical": "Codex_ARC_Assessor",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Baron",
                   "technical": "Codex_Baron",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Bastion",
                   "technical": "Codex_Bastion",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Comet",
                   "technical": "Codex_ARC_Comet",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Courier",
                   "technical": "Codex_ARC_Courier",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Emperor",
                   "technical": "Codex_ARC_Emperor",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Fireball",
                   "technical": "Codex_ARC_Fireball",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Firefly",
                   "technical": "Codex_ARC_Firefly",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Frigates",
                   "technical": "Codex_ARC_Frigates",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Harvester",
                   "technical": "Codex_ARC_Harvester",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Hornet",
                   "technical": "Codex_ARC_Hornet",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Hydra",
                   "technical": "Codex_ARC_Kebab",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "Its texts unlock from meeting it, and raids don't have it yet. Unlock it with the codex command."
                 },
                 {
                   "name": "Laser Rocketeer",
                   "technical": "Codex_ARC_LaserRocketeer",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "The codex has no entry of this name. The Vaporizer, which may be it, unlocks from meeting it, and raids don't have it yet."
                 },
                 {
                   "name": "Leaper",
                   "technical": "Codex_ARC_Leaper",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Matriarch",
                   "technical": "Codex_Matriatch",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Skulker",
                   "technical": "Codex_ARC_Meerkat",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "ARC Turbine",
                   "technical": "Codex_ARC_Monolith",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Pop",
                   "technical": "Codex_ARC_Pop",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Probe",
                   "technical": "Codex_ARC_Probe",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Queen",
                   "technical": "Codex_ARC_Queen",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Reclaimer",
                   "technical": "Codex_ARC_Reclaimer",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 },
                 {
                   "name": "Rocketeer",
                   "technical": "Codex_ARC_Rocketeer",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Shredder",
                   "technical": "Codex_ARC_Shredder",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Snitch",
                   "technical": "Codex_ARC_Snitch",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Spotter",
                   "technical": "Codex_ARC_Spotter",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Surveyor",
                   "technical": "Codex_ARC_Survevor",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Bully",
                   "technical": "Codex_ARC_Tarragon",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Ticks",
                   "technical": "Codex_ARC_Ticks",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Turret",
                   "technical": "Codex_ARC_Turret",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Wasp",
                   "technical": "Codex_ARC_Wasp",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 }
               ]
             },
@@ -11993,86 +12807,86 @@ globalThis.AresContent = {
                 {
                   "name": "Acerra Spaceport",
                   "technical": "Codex_AcerraSpaceport",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Alcantara Dam",
                   "technical": "Codex_AlcantaraDam",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Bilguuns Hideout",
                   "technical": "Codex_BilguunsHideout",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Blue Gate",
                   "technical": "Codex_BlueGate",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Blue Gate Nomads",
                   "technical": "Codex_Topside_BlueGateNomads",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Buried City",
                   "technical": "Codex_Topside_BuriedCity",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Cielo Sereno Observatory",
                   "technical": "Codex_Topside_CieloSerenoObservatory",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Hotel Panorama Azzurro",
                   "technical": "Codex_Topside_HotelPanoramaAzzurro",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 },
                 {
                   "name": "Hydroponic Domes",
                   "technical": "Codex_Topside_HydroponicDomes",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Launch Towers",
                   "technical": "Codex_Topside_LaunchTowers",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "MANTIKOR",
                   "technical": "Codex_Topside_MANTIKOR",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Pendola Pass",
                   "technical": "Codex_Topside_PendolaPass",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Riven Tides",
                   "technical": "Codex_Topside_RivenTides",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Storm",
                   "technical": "Codex_Topside_TheStorm",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 }
               ]
             },
@@ -12082,110 +12896,110 @@ globalThis.AresContent = {
                 {
                   "name": "Ballistic Gondolas",
                   "technical": "Codex_Toledo_BallisticGondolas",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Black Markets",
                   "technical": "Codex_Toledo_BlackMarkets",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Cargo Elevators",
                   "technical": "Codex_Toledo_CargoElevators",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Electricity",
                   "technical": "Codex_Toledo_Electricity",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Ferrovia",
                   "technical": "Codex_Toledo_Ferrovia",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Field Depot",
                   "technical": "Codex_Toledo_FieldDepot",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Food Cultivation",
                   "technical": "Codex_Toledo_FoodCultivation",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Murteta",
                   "technical": "Codex_Toledo_Murteta",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 },
                 {
                   "name": "OTTM",
                   "technical": "Codex_Toledo_OTTM",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Outpost",
                   "technical": "Codex_Toledo_Outpost",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "Unlocks from items of the Outpost, which is not counted yet. Unlock it with the codex command."
                 },
                 {
                   "name": "Raider Hatches",
                   "technical": "Codex_Toledo_RaiderHatches",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Speranza",
                   "technical": "Codex_Toledo_Speranza",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 },
                 {
                   "name": "Supply Drops",
                   "technical": "Codex_Toledo_SupplyDrops",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Backyard",
                   "technical": "Codex_Toledo_TheBackyard",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "Unlocks from a visit to the Practice Range, which no raid map has. Unlock it with the codex command."
                 },
                 {
                   "name": "The Raiders",
                   "technical": "Codex_Toledo_TheRaiders",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Tubes",
                   "technical": "Codex_Toledo_TheTubes",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Toledo",
                   "technical": "Codex_Toledo_Toledo",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Vaulto",
                   "technical": "Codex_Toledo_Vaulto",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 }
               ]
             },
@@ -12196,61 +13010,61 @@ globalThis.AresContent = {
                   "name": "Deforester",
                   "technical": "Codex_History_Deforester",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "Unlocks from using something the game files don't place anywhere. Unlock it with the codex command."
                 },
                 {
                   "name": "MANTIKOR",
                   "technical": "Codex_History_MANTIKOR",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Major Aiva",
                   "technical": "Codex_History_MajorAiva",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Raider Camps",
                   "technical": "Codex_History_RaiderCamps",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Settlers",
                   "technical": "Codex_History_Settlers",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Sunrise",
                   "technical": "Codex_History_Sunrise",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Battles Of Victory",
                   "technical": "Codex_History_TheBattlesOfVictory",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Collapse",
                   "technical": "Codex_History_TheCollapse",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The First Wave",
                   "technical": "Codex_History_TheFirstWave",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Second Wave",
                   "technical": "Codex_History_TheSecondWave",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 }
               ]
             },
@@ -12260,50 +13074,50 @@ globalThis.AresContent = {
                 {
                   "name": "Apollo",
                   "technical": "Codex_Apollo",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Celeste",
                   "technical": "Codex_Celeste",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Lance",
                   "technical": "Codex_Lance",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Nomadic Envoys",
                   "technical": "Codex_People_NomadicEnvoys",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Rust Belt Mutiny",
                   "technical": "Codex_People_RustBeltMutiny",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Shani",
                   "technical": "Codex_Shani",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Stella Montis Researchers",
                   "technical": "Codex_People_StellaMontisResearchers",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Tian Wen",
                   "technical": "Codex_TianWen",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 }
               ]
             },
@@ -12314,37 +13128,37 @@ globalThis.AresContent = {
                   "name": "Androids",
                   "technical": "Codex_Androids",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "What unlocks it is not known. Unlock it with the codex command."
                 },
                 {
                   "name": "Exodus",
                   "technical": "Codex_Exodus",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Project Evergreen",
                   "technical": "Codex_ProjectEvergreen",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Security",
                   "technical": "Codex_Security",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "Strange Glyph",
                   "technical": "Codex_StrangeGlyph",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 },
                 {
                   "name": "The Tremors",
                   "technical": "Codex_TheTremors",
-                  "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "status": "present",
+                  "note": "Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run."
                 }
               ]
             },
@@ -12355,7 +13169,7 @@ globalThis.AresContent = {
                   "name": "Winter Event",
                   "technical": "Codex_WinterEvent",
                   "status": "missing",
-                  "note": "The codex stays empty: the server unlocks no entries yet."
+                  "note": "The codex has no entry of this name. The Candleberry Banquet, which may be it, stays locked: what unlocks it is not known."
                 }
               ]
             }
@@ -13451,8 +14265,8 @@ globalThis.AresContent = {
             {
               "name": "ARC husks",
               "technical": "BP_ARCHusk_Medium_WA",
-              "status": "present",
-              "note": "Dead Rocketeers and Wasps lie on every map, at other places in every raid and as many as the map condition says (only Wasps on Stella Montis). Some always lie at the same place: a Baron's head on the Dam, Spaceport and Blue Gate, a few Wasps on the Dam and Spaceport, many of both on Pendola Pass, and piles in ARC Frigate raids. Raiders pry one open and search it, a Baron after its breach. What they hold is a guess. The husks don't harm or call ARCs on whoever opens them, as some do in the game, and where a husk that shocks whoever comes close would lie there is nothing yet; not yet shown in a live run."
+              "status": "working",
+              "note": "Dead Rocketeers and Wasps lie on every map, at other places in every raid and as many as the map condition says (only Wasps on Stella Montis). Some always lie at the same place: a Baron's head on the Dam, Spaceport and Blue Gate, a few Wasps on the Dam and Spaceport, many of both on Pendola Pass, and piles in ARC Frigate raids. Raiders pry one open and search it, a Baron after its breach; that is shown live on the Rocketeers. What they hold is a guess. The husks don't harm or call ARCs on whoever opens them, as some do in the game, and where a husk that shocks whoever comes close would lie there is nothing yet."
             },
             {
               "name": "Crashed ARC Couriers",
@@ -13471,6 +14285,12 @@ globalThis.AresContent = {
               "technical": "BP_Probe_01_B",
               "status": "present",
               "note": "Come down during most raids on every map but Stella Montis and Pendola Pass, and take off again when nobody breaches them. Raiders breach the hatch, then anyone can search the three sides. A breach is loud and may call ARCs. What they hold is a guess. One that lands hurts nobody yet. Not yet shown in a live run."
+            },
+            {
+              "name": "ARC Frigate containers",
+              "technical": "BP_LootContainer_Frigate_Dynamic",
+              "status": "present",
+              "note": "The 65 containers aboard the Frigate can be searched once it has come down. What they hold is a guess. Not yet shown in a live run."
             },
             {
               "name": "Buried loot",
@@ -13521,6 +14341,18 @@ globalThis.AresContent = {
               "technical": "BreachableDoorActor",
               "status": "working",
               "note": "Merged PR #96 (6fdc16b7): guards PlayerDoors.Service against absent data-layer doors using DoorStates.Present."
+            },
+            {
+              "name": "ARC Frigate doors",
+              "technical": "BP_InteractiveDoor_Frigate_01",
+              "status": "present",
+              "note": "Seven of the eleven open by themselves for raiders in front of them once the Frigate has come down. That they do so without power is inferred. The other four do so too once raiders destroyed the four weak points of each. The gate to the cargo hold opens for good once all six power cores are out. Not yet shown in a live run."
+            },
+            {
+              "name": "ARC Frigate weak points",
+              "technical": "BP_FrigateWeakPoint, BP_FrigatePanel_Breakable",
+              "status": "present",
+              "note": "Raiders destroy 22 of the 32 weak points aboard the Frigate with shots, blows and explosions, and ARCs with their shots: sixteen on the four sealed doors, and one on each of six panels, which then open for good. That a panel opens by its weak point is inferred from how the two are wired. That a panel is out of the way from halfway on, as doors are, and that fire does not hurt a weak point are guesses. Two more stay hidden with their panels shut, because the bridges to the sides don't move yet, and the eight on the fans can't be destroyed yet. Not yet shown in a live run."
             },
             {
               "name": "Placed ladders",
@@ -17451,6 +18283,12 @@ globalThis.AresContent = {
           ]
         },
         {
+          "name": "Weapon skins",
+          "id": "weapon-skins",
+          "status": "present",
+          "note": "A player who has learned a skin's stencil puts the skin on a weapon that can wear it, for Stencil Parts, or replaces the one it wears. The skin stays on the weapon when it is upgraded, stored, taken into a raid, dropped, looted and brought home, and everyone in the raid sees it. Not yet shown in a live run. That the skin is shown on the screen after a raid the way mods are is a guess, and so is that putting the same skin on again is refused. An operator can turn weapon skins off."
+        },
+        {
           "name": "Emotes",
           "children": [
             {
@@ -18102,8 +18940,8 @@ globalThis.AresContent = {
         {
           "name": "Raider Tokens (premium currency)",
           "technical": "DA_Item_Currency_Hard",
-          "status": "missing",
-          "note": "Nobody has any: there is no store yet to spend them in.",
+          "status": "present",
+          "note": "Quests and Reward Passes give them, and the store takes them.",
           "waitingOn": [
             "store"
           ]

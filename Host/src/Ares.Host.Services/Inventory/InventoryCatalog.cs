@@ -52,9 +52,13 @@ public sealed class InventoryCatalog
     private readonly CodexTexts _codexTexts;
     private readonly StoreTexts _storeTexts;
     private readonly TrialTexts _trialTexts;
-    private readonly HashSet<long> _emotes;
     private readonly LoadoutBranches _carried;
     private readonly int _walletCapacity;
+    private readonly long _largestStashContainerAssetId;
+    private readonly long _largestBonusContainerAssetId;
+    private readonly HashSet<long> _stashContainers;
+    private readonly HashSet<long> _bonusContainers;
+    private readonly HashSet<long> _stashAccepts;
     private readonly Lock _servedLock = new();
     private ServedTables? _served;
 
@@ -111,8 +115,19 @@ public sealed class InventoryCatalog
         }
         StashSlotAssetId = content.Stash.SlotAssetId;
         FirstStashContainerAssetId = content.Stash.FirstContainerAssetId;
+        _largestStashContainerAssetId = content.Stash.Tiers[^1].GameAssetId;
         BonusStashSlotAssetId = content.Stash.BonusSlotAssetId;
         FirstBonusContainerAssetId = content.Stash.FirstBonusContainerAssetId;
+        _largestBonusContainerAssetId = content.Stash.BonusTiers[^1].GameAssetId;
+        _stashContainers = [.. content.Stash.Tiers.Select(tier => tier.GameAssetId)];
+        _bonusContainers = [.. content.Stash.BonusTiers.Select(tier => tier.GameAssetId)];
+        // An item may come to lie in any slot of the two stashes.
+        _stashAccepts =
+        [
+            .. content.Stash.Tiers.Concat(content.Stash.BonusTiers).Select(tier => ((ItemSlotArray)tier.SlotConfig!).SlotAssetId).Distinct()
+                .Select(slot => ByAsset[slot].SlotConfig is SingleItemSlot single ? single.AllowedSlotAssetIds : [])
+                .Aggregate((IEnumerable<long> all, IEnumerable<long> more) => all.Intersect(more)),
+        ];
         AugmentContentSlotAssetId = data.Names.AugmentContentSlotAssetId;
         long coins = CoinsAssetId = data.Names.Coins.AssetId;
         _upgrades = content.Stash.Tiers.Zip(stashUpgrades.Coins).ToDictionary(pair => pair.First.GameAssetId, IReadOnlyList<ItemUpgradeDescription> (pair) =>
@@ -166,6 +181,7 @@ public sealed class InventoryCatalog
         ItemSkins = itemSkins ?? LegacyItemSkinCatalog.Empty;
         ItemSkinRules = new ItemSkinRules(ItemSkins);
         _cosmeticRewards = CosmeticRules.Grantable.ToDictionary(item => item.AssetId);
+        EmoteRules = new EmoteRules(data.Emotes);
         _displayTags = data.Items.DisplayTags;
         // Game data extracted before it held the item skins has no weapon to put one on, so nothing of them is offered.
         IReadOnlyList<OfferDescription> skinOffers = Items.Skins.All.IsEmpty ? [] : content.SkinOffers;
@@ -213,14 +229,9 @@ public sealed class InventoryCatalog
         QuestBook = new QuestBook(Quests);
         Feats = content.Feats;
         FeatBook = new FeatBook(Feats);
-        _emotes = [.. data.Emotes.All.Select(emote => emote.AssetId)];
         Events = new EventBook(content.Events);
         RewardPasses = content.RewardPasses;
-        RewardPassUnlocks =
-        [
-            .. RewardPasses.Items.Select(item => item.GameAssetId)
-                .Union(RewardPasses.Passes.SelectMany(pass => pass.Entries).SelectMany(entry => entry.Rewards).Select(reward => reward.Item).Where(_emotes.Contains)),
-        ];
+        RewardPassUnlocks = [.. RewardPasses.Items.Select(item => item.GameAssetId)];
         RewardPassBook = new RewardPassBook(RewardPasses, Events, AssetId);
         Projects = content.Projects;
         _projectTexts = content.ProjectTexts;
@@ -629,6 +640,12 @@ public sealed class InventoryCatalog
     /// <summary>Weapon/item skin validation and lookup rules.</summary>
     public ItemSkinRules ItemSkinRules { get; }
 
+    /// <summary>The emotes an operator can give, by technical name.</summary>
+    public IReadOnlyList<EmoteDefinition> Emotes => EmoteRules.Grantable;
+
+    /// <summary>The emotes of the inventory and their wheel.</summary>
+    internal EmoteRules EmoteRules { get; }
+
     /// <summary>The slots of a player's stash and carried containers.</summary>
     public InventoryCapacities Capacities(PlayerInventory inventory)
     {
@@ -641,11 +658,16 @@ public sealed class InventoryCatalog
     {
         InventoryArea.Stash => StashCapacity(inventory.Stash),
         InventoryArea.Wallet => _walletCapacity,
+        // Its items are counted by the slots they stand in.
+        InventoryArea.Outpost => int.MaxValue,
         _ => LoadoutCapacity(inventory.Loadout, area),
     };
 
     /// <summary>Slots of the stash: those of its container tier and of its Bonus container tier; zero for an uninitialized stash.</summary>
     internal int StashCapacity(PlayerStash stash) => checked(MainStashCapacity(stash) + ContainerSlots(BonusStashSlotAssetId, stash.BonusContainerAssetId));
+
+    /// <summary>Slots of the stash with the largest tier of both containers.</summary>
+    internal int LargestStashCapacity => StashCapacity(new PlayerStash(_largestStashContainerAssetId, []) { BonusContainerAssetId = _largestBonusContainerAssetId });
 
     /// <summary>Slots of the stash's container tier alone, which come before the Bonus container's.</summary>
     internal int MainStashCapacity(PlayerStash stash) => ContainerSlots(StashSlotAssetId, stash.ContainerAssetId);
@@ -653,9 +675,12 @@ public sealed class InventoryCatalog
     /// <summary>Whether the item is a currency, owned in the wallet rather than in a container.</summary>
     internal bool IsCurrency(string name) => _currencies.Contains(name);
 
-    /// <summary>Whether <paramref name="assetId"/> is an unlock item, a recipe unlock, one of a Reward Pass, an emote a project gives, or a skin unlock, owned once and in no container.</summary>
+    /// <summary>Whether the item <paramref name="assetId"/> is a currency.</summary>
+    internal bool IsCurrency(long assetId) => _technicalNames.TryGetValue(assetId, out string? name) && IsCurrency(name);
+
+    /// <summary>Whether <paramref name="assetId"/> is an unlock item, a recipe unlock, one of a Reward Pass, an emote, or a skin unlock, owned once and in no container.</summary>
     internal bool IsUnlock(long assetId) =>
-        UnlockItems.Contains(assetId) || RecipeUnlocks.Contains(assetId) || RewardPassUnlocks.Contains(assetId) || _emotes.Contains(assetId) || ItemSkins.Unlocks.Any(u => u.AssetId == assetId);
+        UnlockItems.Contains(assetId) || RecipeUnlocks.Contains(assetId) || RewardPassUnlocks.Contains(assetId) || EmoteRules.Catalog.Find(assetId) is not null || ItemSkins.Unlocks.Any(u => u.AssetId == assetId);
 
     /// <summary>Whether <paramref name="assetId"/> is the skin of a weapon, which only comes on one.</summary>
     internal bool IsSkin(long assetId) => Items.Skins.Find(assetId)?.AssetId == assetId;
@@ -767,7 +792,7 @@ public sealed class InventoryCatalog
             tag.StartsWith(accepted, StringComparison.Ordinal) && (tag.Length == accepted.Length || tag[accepted.Length] == '.')));
 
     /// <summary>Whether players can hold item <paramref name="assetId"/>: a supported item with a served definition.</summary>
-    private bool Holds(long assetId) => _technicalNames.ContainsKey(assetId) && Items.ByAsset.ContainsKey(assetId);
+    internal bool Holds(long assetId) => _technicalNames.ContainsKey(assetId) && Items.ByAsset.ContainsKey(assetId);
 
     // Every area a goal sends the player to must be one of the game. Game data from before it held the areas can't tell.
     private static void CheckAreas(IReadOnlyList<QuestDefinition> quests, QuestTargets targets)
@@ -795,16 +820,17 @@ public sealed class InventoryCatalog
     private static bool OnSale(OfferDescription offer, long now) => (offer.StartDate == OfferDescription.NoDate || now >= offer.StartDate)
         && (offer.EndDate == OfferDescription.NoDate || now < offer.EndDate);
 
-    // The tables served at now, and their hash; they change with the Envoy window, when the weeks of the Trials come round again, when an event is switched and, for one that is on by hand, every day (UTC), so the last ones are kept.
+    // The tables served at now, and their hash; they change with the Envoy window, when the weeks of the Trials come round again, when an event is
+    // switched and, for one that is on by hand, every day (UTC), so the last ones are kept.
     private ServedTables Served(DateTimeOffset now)
     {
+        long seconds = now.ToUnixTimeSeconds();
         long window = _envoyWeeks.Count == 0 ? 0 : EnvoyRotation.Window(now);
-        long round = TrialBook.Round(now.ToUnixTimeSeconds());
+        long round = TrialBook.Round(seconds);
+        long day = seconds / 86_400;
         lock (_servedLock)
         {
             object switched = Events.Switched;
-            long seconds = now.ToUnixTimeSeconds();
-            long day = seconds / 86_400;
             if (_served is { } current && current.Window == window && current.Round == round && current.Day == day && current.Switched == switched)
             {
                 return current;
@@ -823,15 +849,103 @@ public sealed class InventoryCatalog
         }
     }
 
+    /// <summary>
+    /// The inventory with the largest stash size in place of one that is none of the content's, as after an operator took out a size they had added:
+    /// whoever bought it owned every size before it. The same inventory when its sizes are known.
+    /// </summary>
+    internal PlayerInventory WithKnownContainers(PlayerInventory inventory)
+    {
+        PlayerStash stash = inventory.Stash;
+        bool known = stash.ContainerAssetId == 0 || _stashContainers.Contains(stash.ContainerAssetId);
+        bool knownBonus = stash.BonusContainerAssetId == 0 || _bonusContainers.Contains(stash.BonusContainerAssetId);
+        return known && knownBonus ? inventory : inventory with
+        {
+            Stash = stash with
+            {
+                ContainerAssetId = known ? stash.ContainerAssetId : _largestStashContainerAssetId,
+                BonusContainerAssetId = knownBonus ? stash.BonusContainerAssetId : _largestBonusContainerAssetId,
+            },
+        };
+    }
+
+    /// <summary>Whether the game data has an item of that technical name that players can have.</summary>
+    internal bool Knows(string name) => Items.AssetIds.ContainsKey(name);
+
+    /// <summary>Whether <paramref name="offerId"/> is an offer with a stock, whose purchases are counted.</summary>
+    internal bool IsLimited(long offerId) => Offer(offerId) is { Limited.MaxAmount: > 0 };
+
+    /// <summary>The most of an item in one stack.</summary>
+    internal long StackLimit(string name) => ByAsset[AssetId(name)] is { Stackable: true, MaxAmount: > 1 and var most } ? most : 1;
+
+    /// <summary>Whether the stash takes an item.</summary>
+    internal bool StashAccepts(string name) => !IsCurrency(name) && _stashAccepts.Contains(AssetId(name));
+
+    /// <summary>Whether a mod's slot is one of <paramref name="weapon"/> and takes the mod.</summary>
+    internal bool TakesMod(OwnedItem weapon, OwnedItem mod)
+    {
+        IReadOnlyList<long> slots = Items.ModSlots(AssetId(weapon.Type));
+        return mod.Slot is not { } slot || slot < slots.Count && (slot < 0 || ByAsset[slots[slot]].SlotConfig is SingleItemSlot single && single.AllowedSlotAssetIds.Contains(AssetId(mod.Type)));
+    }
+
+    /// <summary>
+    /// Whether an area has the place a known item is in and takes the item there. A place no content ever had, such as a negative slot, is not
+    /// looked at here: an inventory with one is refused.
+    /// </summary>
+    internal bool Takes(PlayerInventory inventory, InventoryArea area, OwnedItem item)
+    {
+        // A currency is only ever in the wallet: an inventory with one elsewhere is refused.
+        if (IsCurrency(item.Type))
+        {
+            return true;
+        }
+
+        long asset = AssetId(item.Type);
+        return area switch
+        {
+            InventoryArea.Stash => _stashAccepts.Contains(asset),
+            InventoryArea.Wallet => false,
+            InventoryArea.Outpost => inventory.Outpost is { } outpost && OutpostBranch.Displays(Outpost, outpost, item.InstanceId, asset),
+            InventoryArea.Augment => Items.SupportsAugment(asset) && ContentSlotTakes(Items.AugmentSlotAssetId, asset),
+            _ => !(item.Slot >= LoadoutCapacity(inventory.Loadout, area)) && CarriedBranch(inventory.Loadout, area) is { } branch && ContentSlotTakes(branch, asset),
+        };
+    }
+
+    // The branch of the carried frame with an area's slots, or null when the frame has none.
+    private long? CarriedBranch(PlayerLoadoutState loadout, InventoryArea area)
+    {
+        long frame = FrameAssetId(loadout);
+        return area switch
+        {
+            InventoryArea.Shield => Items.TryBranch(frame, _carried.Shield),
+            InventoryArea.MainWeapon => Items.TryBranch(frame, _carried.MainWeapon),
+            InventoryArea.SecondaryWeapon => Items.TryBranch(frame, _carried.SecondaryWeapon),
+            InventoryArea.Backpack => Items.TryBranch(frame, _carried.Backpack),
+            InventoryArea.QuickUse => Items.TryBranch(frame, _carried.QuickUse),
+            InventoryArea.SafePockets => Items.TryBranch(frame, _carried.SafePockets),
+            InventoryArea.Auxiliary => Items.ExtraBranches(frame) is [var extra, ..] ? extra : null,
+            _ => null,
+        };
+    }
+
+    // Whether the slots of a branch's container take an item.
+    private bool ContentSlotTakes(long branch, long asset) =>
+        ByAsset[branch].SlotConfig is SingleItemSlot { DefaultSlotAssetId: var container } && ByAsset[container].SlotConfig is ItemSlotArray slots
+        && ByAsset[slots.SlotAssetId].SlotConfig is SingleItemSlot slot && slot.AllowedSlotAssetIds.Contains(asset);
+
     // Slots of the container tier a stash slot holds, or zero when it holds none.
     private int ContainerSlots(long slotAssetId, long containerAssetId) => containerAssetId == 0 ? 0
-        : ((SingleItemSlot)ByAsset[slotAssetId].SlotConfig!).AllowedSlotAssetIds.Contains(containerAssetId)
-            && ByAsset.TryGetValue(containerAssetId, out ItemDescription? container) && container.SlotConfig is ItemSlotArray slots
-            ? checked((int)slots.NumberOfSlots)
-            : throw new InvalidDataException("Unsupported stash container");
+        : checked((int)(Container(slotAssetId, containerAssetId) ?? throw new InvalidDataException("Unsupported stash container")).NumberOfSlots);
+
+    // The container a stash slot can hold, or null when the content has no such container for it.
+    private ItemSlotArray? Container(long slotAssetId, long containerAssetId) =>
+        ((SingleItemSlot)ByAsset[slotAssetId].SlotConfig!).AllowedSlotAssetIds.Contains(containerAssetId)
+            ? ByAsset.GetValueOrDefault(containerAssetId)?.SlotConfig as ItemSlotArray : null;
 
     private int CapacityOf(PlayerLoadoutState loadout, long branch) => Items.ContainerSlots(FrameAssetId(loadout), branch);
 }
 
-/// <summary>The definition tables served during one day of an Envoy window and one round of the Trials until an event is switched (<see cref="EventBook.Switched"/>), and their hash.</summary>
+/// <summary>
+/// The definition tables served during one day of an Envoy window and of a round of the Trials, until an event is switched
+/// (<see cref="EventBook.Switched"/>), and their hash.
+/// </summary>
 internal sealed record ServedTables(long Window, long Round, long Day, object Switched, GameDataResponse Data, string Hash);

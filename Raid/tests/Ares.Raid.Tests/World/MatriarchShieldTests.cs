@@ -26,10 +26,13 @@ public sealed class MatriarchShieldTests
     private const double Outside = 5000;
     private const double Inside = 1500;
 
+    // How far ahead of her the player stands: outside of her dome, and near enough for her to notice them from where she is.
+    private const double Ahead = 7000;
+
     [Fact]
     public void She_puts_it_up_while_she_fights_for_twenty_seconds_and_again_after_half_a_minute()
     {
-        WalkerYard yard = Yard(9000);
+        WalkerYard yard = Yard(Ahead);
         yard.Run(5);
         Assert.False(Up(yard));
         yard.Until(() => yard.States().Contains(s_states.WindUp), 5);
@@ -49,7 +52,7 @@ public sealed class MatriarchShieldTests
     [Fact]
     public void She_puts_it_up_against_no_one_she_does_not_fight()
     {
-        WalkerYard yard = Yard(9000, fights: false);
+        WalkerYard yard = Yard(Ahead, fights: false);
         yard.Arcs.ForceAlertness(yard.Arc, new ArcForcedAlertness(ArcAiState.Idle, 0));
         yard.Run(20);
         Assert.DoesNotContain(MatriarchArc.ShieldCapabilityId, yard.Started());
@@ -58,7 +61,7 @@ public sealed class MatriarchShieldTests
     [Fact]
     public void Her_core_is_open_while_it_is_up_and_closes_with_it()
     {
-        WalkerYard yard = Shielded(9000);
+        WalkerYard yard = Shielded(Ahead);
         yard.Run(1);
         Assert.Equal(ArcAnimationPlayMode.Forward, Cover(yard));
         yard.Until(() => !Up(yard), 25);
@@ -69,13 +72,13 @@ public sealed class MatriarchShieldTests
     [Fact]
     public void A_shock_takes_it_down_at_once_and_so_does_her_death()
     {
-        WalkerYard yard = Shielded(9000);
+        WalkerYard yard = Shielded(Ahead);
         Assert.True(yard.Arcs.Stun(yard.Arc, yard.Now + 5, 1));
         yard.Run(0.2);
         Assert.Equal(new ArcShieldView(false, ArcDome.MostHits), yard.Arcs.Shield(yard.Arc));
         yard.Until(() => yard.States().Contains(s_states.WindDown), 1);
 
-        WalkerYard other = Shielded(9000);
+        WalkerYard other = Shielded(Ahead);
         Assert.True(other.Arcs.Kill(other.Arc));
         other.Run(0.2);
         Assert.False(Up(other));
@@ -85,14 +88,14 @@ public sealed class MatriarchShieldTests
     [Fact]
     public void A_stagger_takes_it_down_and_none_comes_up_before_it_is_over()
     {
-        WalkerYard yard = Shielded(9000);
+        WalkerYard yard = Shielded(Ahead);
         yard.Arcs.Break(yard.Arc, "LowerLeg_01_L_01");
         Assert.True(yard.Arcs.IsStaggered(yard.Arc));
         yard.Run(0.2);
         Assert.False(Up(yard));
 
         // The same while she winds up.
-        WalkerYard other = Yard(9000);
+        WalkerYard other = Yard(Ahead);
         other.Until(() => other.States().Contains(s_states.WindUp), 10);
         other.Arcs.Break(other.Arc, "LowerLeg_01_L_01");
         other.Run(4.5);
@@ -104,7 +107,7 @@ public sealed class MatriarchShieldTests
     [Fact]
     public void A_shock_while_she_winds_up_stops_it()
     {
-        WalkerYard yard = Yard(9000);
+        WalkerYard yard = Yard(Ahead);
         yard.Until(() => yard.States().Contains(s_states.WindUp), 10);
         Assert.True(yard.Arcs.Stun(yard.Arc, yard.Now + 1, 1));
         yard.Until(() => yard.States().Contains(s_states.Idle), 1);
@@ -114,7 +117,7 @@ public sealed class MatriarchShieldTests
     [Fact]
     public void Bullets_from_outside_end_at_it_and_those_from_inside_do_not()
     {
-        WalkerYard yard = Shielded(9000);
+        WalkerYard yard = Shielded(Ahead);
         double health = Health(yard);
         Hit(yard, Outside);
         Assert.Equal(health, Health(yard));
@@ -139,7 +142,7 @@ public sealed class MatriarchShieldTests
     [InlineData(Inside, true)]
     public void A_launchers_round_goes_off_on_her_only_from_inside(double distance, bool reaches)
     {
-        WalkerYard yard = Shielded(9000);
+        WalkerYard yard = Shielded(Ahead);
         List<RoundPlayerHit> hits = [];
         LaunchedRounds rounds = new(yard.Arcs, null, PlayerStartCapsule.Group, TestGameData.Raid.PlayerHitZones, () => [], hits.Add);
         double health = Health(yard);
@@ -175,7 +178,10 @@ public sealed class MatriarchShieldTests
 
         session.Sent.Clear();
         Assert.Equal(AdminRefusal.None, session.Operator.ForceArcAlertness(arc.Index, ArcAiState.Combat, session.Channels));
-        for (int step = 0; step < 40 && session.Raid.Arcs.Shield(arc) is not { Up: true }; step++)
+
+        // Moves that bring her nearer keep it down, and her missiles would kill them before it goes up.
+        session.Member.Invulnerable = true;
+        for (int step = 0; step < 120 && session.Raid.Arcs.Shield(arc) is not { Up: true }; step++)
         {
             Play(0.5);
         }
@@ -210,7 +216,7 @@ public sealed class MatriarchShieldTests
     [Fact]
     public void Where_it_stopped_a_shot_goes_to_the_clients_as_a_call_on_it()
     {
-        WalkerYard yard = Shielded(9000);
+        WalkerYard yard = Shielded(Ahead);
         Vector3D place = new(100012, 99987, 1500);
         ChannelBunch bunch = yard.Arcs.CallBunch(yard.Arc, 5, [new ArcDeflectionMessage(yard.Now, place)]);
         StableSubobjectContent content = Assert.Single(Contents(bunch));
@@ -243,9 +249,10 @@ public sealed class MatriarchShieldTests
 
     private static (ObjectExports Exports, IReadOnlyList<ulong> Roots) Exports(ChannelBunch bunch) => ObjectExports.Read(new BitReader(bunch.Payload, bunch.PayloadBits));
 
+    // One who stays where she is: most moves that take her somewhere keep her dome down meanwhile.
     private static WalkerYard Yard(double distance, bool fights = true)
     {
-        WalkerYard yard = new(Arcs.Matriarch, shutIn: false, WalkerYard.CallsNoOne);
+        WalkerYard yard = new(Arcs.Matriarch, shutIn: false, static build => WalkerYard.StaysThere(WalkerYard.CallsNoOne(build)));
         yard.Player(distance);
         if (fights)
         {

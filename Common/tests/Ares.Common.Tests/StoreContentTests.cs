@@ -25,11 +25,25 @@ public sealed class StoreContentTests : IDisposable
         StoreContent store = ShippedContent.Value.Store;
 
         Assert.True(store.Enabled);
-        Assert.Equal((323, 12, 69), (store.Products.Count, store.Products.Count(product => product.Currency is not null), store.Products.Count(product => product.Bundle is not null)));
+        Assert.Equal((311, 0, 69), (store.Products.Count, store.Products.Count(product => product.Currency is not null), store.Products.Count(product => product.Bundle is not null)));
         Assert.All(store.Products, product => Assert.NotNull(store.OnSale(product.ProductId, 1_798_700_000)));
         Assert.All(store.Products.Where(product => product.Bundle is not null), bundle => Assert.InRange(bundle.Cost, 1, store.Parts(bundle).Sum(part => part.Cost)));
         long premium = Assert.IsType<long>(ShippedContent.Value.RewardPasses.Passes[0].PremiumItem);
         Assert.Equal(1150, Assert.Single(store.Products, product => product.Currency is null && store.Gives(product).Any(item => item.Item == premium)).Cost);
+    }
+
+    [Fact]
+    public void What_the_official_store_sells_for_real_money_is_sold_for_coins_only_when_an_operator_wants_it()
+    {
+        ShippedContent.CopyTo(_directory);
+        string file = Path.Combine(_directory, AresContent.StoreFile);
+        File.WriteAllText(file, File.ReadAllText(file).Replace("\"packsForCoins\": false", "\"packsForCoins\": true", StringComparison.Ordinal));
+
+        StoreContent store = AresContent.Load(_directory).Store;
+
+        Assert.False(ShippedContent.Value.Store.PacksForCoins);
+        Assert.Equal((323, 12), (store.Products.Count, store.Products.Count(product => product.Currency is not null)));
+        Assert.All(store.Products, product => Assert.NotNull(store.OnSale(product.ProductId, 1_798_700_000)));
     }
 
     [Fact]
@@ -90,6 +104,7 @@ public sealed class StoreContentTests : IDisposable
     [InlineData("""{"en": {"7": "Hats"}}""", "section 7")]
     [InlineData("""{"en": {}, "de": {"1": "Vorn"}}""", "English title for section 1")]
     [InlineData("""{"en": {}, "EN": {}}""", "language EN twice")]
+    [InlineData("""{"en": {}, "de": null}""", "no titles for the language de")]
     public void Contradictory_titles_are_refused(string texts, string problem)
     {
         _ = Load([s_product], []);

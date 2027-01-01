@@ -30,6 +30,20 @@ public sealed class ArcWalkersTests
     }
 
     [Fact]
+    public void A_walker_with_a_body_without_size_or_a_spring_that_pushes_away_is_refused()
+    {
+        ArcWalker walker = Walker();
+        (ArcWalkerBody body, ArcWalkerBody leg) = (walker.Bodies[0], walker.Bodies[1]);
+
+        Assert.NotNull(new ArcWalkers([With(new ArcJointSpring(500, 40, null), 200)], Damage()));
+        Assert.Throws<GameDataException>(() => new ArcWalkers([With(null, 0)], Damage()));
+        Assert.Throws<GameDataException>(() => new ArcWalkers([With(new ArcJointSpring(-1, 40, null), 200)], Damage()));
+        return;
+
+        ArcWalker With(ArcJointSpring? spring, double radius) => walker with { Bodies = [body, leg with { BallRadius = radius, Joint = leg.Joint! with { Spring = spring } }] };
+    }
+
+    [Fact]
     public void A_walker_that_carries_a_part_it_does_not_have_is_refused()
     {
         ArcWalker walker = Walker();
@@ -57,7 +71,7 @@ public sealed class ArcWalkersTests
         Assert.Throws<GameDataException>(() => new ArcWalkers([walker with { Shapes = [shape with { Points = [] }] }], Damage()));
     }
 
-    private static ArcWalker Walker()
+    internal static ArcWalker Walker()
     {
         ArcJointFrame frame = new(default, new Vector3D(1, 0, 0), new Vector3D(0, 1, 0));
         return new ArcWalker(Arc,
@@ -67,7 +81,7 @@ public sealed class ArcWalkersTests
         ]);
     }
 
-    private static Dictionary<string, ArcDamageModel> Damage() =>
+    internal static Dictionary<string, ArcDamageModel> Damage() =>
         new(StringComparer.Ordinal) { [Arc] = new ArcDamageModel(Arc, 0, [Part(0, "Body", -1), Part(1, "Leg", 0)], [new ArcHealthGroup([0], -1, 1)], [], CanFly: false) };
 
     private static ArcDamagePart Part(int id, string bone, int parent) => new(id, bone, [], ArcResistanceGroup.Normal, parent, 100, false, false, false, false);

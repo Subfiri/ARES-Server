@@ -59,7 +59,7 @@ public abstract class HostPlugin : AresPlugin
     /// over. An inventory that Host cannot keep is logged and left out. When saving fails, Host asks again with the same
     /// <see cref="RaidResult.TicketId"/>. Change the inventory only through the return value: Host holds the player's lock here.
     /// </summary>
-    /// <param name="inventory">What the player owns now. Its revision, raid ticket and receipts are Host's own, and stay whatever is returned.</param>
+    /// <param name="inventory">What the player owns now. Its revision, raid ticket, receipts and messages are Host's own, and stay whatever is returned.</param>
     /// <param name="result">How the raid ended for the player. <see cref="RaidResult.UserId"/> says who it is.</param>
     /// <param name="fromRaid">
     /// What the plugin's half in the raid returned from <c>ResultFor</c> of its <c>RaidPlugin</c>; null when it returned nothing, failed, or was

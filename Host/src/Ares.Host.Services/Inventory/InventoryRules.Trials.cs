@@ -1,6 +1,7 @@
 using Ares.Common.Game.Quests;
 using Ares.Common.Game.Trials;
 using Ares.Host.Services.Plugins;
+using Ares.Structs.Backend.Progression;
 
 namespace Ares.Host.Services.Inventory;
 
@@ -11,7 +12,8 @@ internal sealed partial class InventoryRules
 
     /// <summary>
     /// Goes on to the week of <paramref name="now"/>. Each week that is over moves the player's rank by its table, or down when they scored
-    /// nothing. The end of a season gives what the rank is worth. Rewards that had no room are tried again.
+    /// nothing. The end of a season gives what the rank is worth. Every reward is given at once; a currency the wallet has no
+    /// room for is set aside (<see cref="PlayerSetAside"/>).
     /// </summary>
     /// <param name="inventory">The player's inventory.</param>
     /// <param name="player">The player's id.</param>
@@ -46,7 +48,6 @@ internal sealed partial class InventoryRules
 
         if (own.Round != current.Round)
         {
-            // What still had no room by the end of a round is lost.
             inventory = GiveTrialRewards(inventory with { Trials = own }, player, etag, updatedAt);
             own = inventory.Trials! with { Trials = [], Seasons = [] };
         }
@@ -163,7 +164,7 @@ internal sealed partial class InventoryRules
             : inventory with { Trials = WithTrialRank(own, player, week.SeasonId, null, points - own.CountedPoints) with { CountedPoints = points } }, player, etag, updatedAt);
     }
 
-    // Gives every reward that was earned and not given yet. One without room waits.
+    // Gives every reward that was earned and not given yet.
     private PlayerInventory GiveTrialRewards(PlayerInventory inventory, long player, string etag, long updatedAt)
     {
         foreach (PlayerTrial had in inventory.Trials!.Trials)
@@ -175,11 +176,7 @@ internal sealed partial class InventoryRules
 
             foreach (int star in Enumerable.Range(0, trial.StarsFor(had.Best)).Except(had.Given))
             {
-                if (GiveQuestReward(inventory, catalog.TrialBook.Draw(player, inventory.Trials.Round, trial, star), etag, updatedAt) is not { } given)
-                {
-                    continue;
-                }
-
+                PlayerInventory given = GiveOrSetAside(inventory, catalog.TrialBook.Draw(player, inventory.Trials.Round, trial, star), etag, updatedAt);
                 PlayerTrial now = given.Trials!.Of(trial.Id)!;
                 inventory = given with { Trials = given.Trials.With(now with { Given = [.. now.Given, star] }) };
             }
@@ -188,12 +185,29 @@ internal sealed partial class InventoryRules
         foreach (PlayerTrialSeason season in inventory.Trials.Seasons.Where(season => !season.Given))
         {
             TrialRank? rank = catalog.Trials.Ranks.FirstOrDefault(rank => rank.Id == season.RankId);
-            if (GiveQuestReward(inventory, RewardPackages.Of(rank?.Rewards ?? []), etag, updatedAt) is { } given)
-            {
-                inventory = given with { Trials = given.Trials! with { Seasons = [.. given.Trials.Seasons.Select(other => other == season ? season with { Given = true } : other)] } };
-            }
+            PlayerInventory given = GiveOrSetAside(inventory, RewardPackages.Of(rank?.Rewards ?? []), etag, updatedAt);
+            inventory = given with { Trials = given.Trials! with { Seasons = [.. given.Trials.Seasons.Select(other => other == season ? season with { Given = true } : other)] } };
         }
 
         return inventory;
+    }
+
+    /// <summary>
+    /// Gives a reward of Trials, or the items of a message, whatever room there is: a full stash takes it over its slots, and a currency that is too much for the
+    /// wallet is set aside.
+    /// </summary>
+    internal PlayerInventory GiveOrSetAside(PlayerInventory inventory, QuestRewardPackage package, string etag, long updatedAt)
+    {
+        ILookup<bool, OfferRewardedItem> rewards = (package.RewardedItems ?? []).ToLookup(reward => catalog.IsCurrency(reward.GameAssetId));
+        PlayerInventory paid = rewards[true].Aggregate(inventory, (owned, reward) => GiveCurrency(owned, reward.GameAssetId, reward.Amount, etag, updatedAt) ?? owned with
+        {
+            SetAside = (owned.SetAside ?? new PlayerSetAside()).With(new PlayerSetAside
+            {
+                Items = [new OwnedItem(Guid.NewGuid().ToString("D"), catalog.TechnicalName(reward.GameAssetId), reward.Amount, OwnedItem.FullDurability, OwnedItem.FullDurability, etag, updatedAt)],
+            }),
+        });
+
+        // Only a currency is ever refused here.
+        return GiveQuestReward(paid, package with { RewardedItems = [.. rewards[false]] }, etag, updatedAt, overflow: true)!;
     }
 }

@@ -13,7 +13,7 @@ using Ares.Structs.Net.Session;
 
 namespace Ares.Raid.World.Actors;
 
-/// <summary>A downed raider's flare: the launcher above the character, then the flare it launches.</summary>
+/// <summary>A downed raider's flare, or one that looks like it: the launcher above the character, then the flare it launches.</summary>
 /// <param name="Index">Index in <see cref="WorldFlares.All"/>.</param>
 /// <param name="Launcher">The launcher actor (dynamic id); the flare actor takes the next id (<see cref="Flare"/>).</param>
 /// <param name="Player">User id of the downed raider.</param>
@@ -26,6 +26,9 @@ public sealed record WorldFlare(int Index, ulong Launcher, long Player, ulong Pa
 {
     /// <summary>The flare actor.</summary>
     public ulong Flare => Launcher + 2;
+
+    /// <summary>How long clients let it burn (<c>TotalTime</c>), in seconds. One that burns longer also exists longer.</summary>
+    public double TotalTime { get; init; } = DownedFlares.TotalTime;
 
     /// <summary>Raid clock at which the launcher is destroyed.</summary>
     public double LauncherEndsAt => FiredAt + DownedFlares.LauncherLifetime;
@@ -150,9 +153,26 @@ public sealed class WorldFlares
         }
 
         _lastFired[player] = now;
+        return Add(player, pawn, Above(root), now);
+    }
+
+    /// <summary>A flare goes up from a place without anybody being down there, as a Remote Raider Flare makes one.</summary>
+    /// <param name="launcher">Where its launcher is.</param>
+    /// <param name="now">Raid clock.</param>
+    /// <param name="totalTime">The flare's <see cref="WorldFlare.TotalTime"/>.</param>
+    /// <returns>The flare, which has no player and no character.</returns>
+    public WorldFlare Launch(Vector3D launcher, double now, double totalTime)
+    {
+        WorldFlare flare = Add(0, 0, launcher, now) with { TotalTime = totalTime };
+        _flares[flare.Index] = flare;
+        return flare;
+    }
+
+    private WorldFlare Add(long player, ulong pawn, Vector3D launcher, double now)
+    {
         double yaw = _random.NextDouble() * 2 * Math.PI;
         double peak = _flight.MinPeakSideSpeed + (_random.NextDouble() * (_flight.MaxPeakSideSpeed - _flight.MinPeakSideSpeed));
-        WorldFlare flare = new(_flares.Count, FirstGuid + (GuidStride * (ulong)_flares.Count), player, pawn, now, Above(root), new Vector3D(Math.Cos(yaw), Math.Sin(yaw), 0),
+        WorldFlare flare = new(_flares.Count, FirstGuid + (GuidStride * (ulong)_flares.Count), player, pawn, now, launcher, new Vector3D(Math.Cos(yaw), Math.Sin(yaw), 0),
             peak);
         _flares.Add(flare);
         _events.Add($"fire #{flare.Index} by {player} at {Describe(flare.LauncherLocation)} guid 0x{flare.Launcher:x}");
@@ -190,7 +210,9 @@ public sealed class WorldFlares
             {
                 Origin = origin,
                 StuckAfter = stuck,
-                EndsAt = flare.LaunchedAt + (stuck is { } after ? after + DownedFlares.TimeStuckThreshold + DownedFlares.FizzleOutTime : _flight.LifetimeSeconds),
+                EndsAt = flare.LaunchedAt + (stuck is { } after
+                    ? after + DownedFlares.TimeStuckThreshold + DownedFlares.FizzleOutTime
+                    : _flight.LifetimeSeconds + flare.TotalTime - DownedFlares.TotalTime),
             };
             _events.Add(stuck is { } at
                 ? string.Create(CultureInfo.InvariantCulture, $"launch #{index} at {Describe(origin)} under a ceiling, stuck after {at:0.00} s")
@@ -261,7 +283,7 @@ public sealed class WorldFlares
             AttachParent = attached ? flare.Pawn : null,
             LocationOffset = attached ? DownedFlares.LauncherOffset : null,
             RelativeScale = attached ? DownedFlares.LauncherScale : null,
-            TotalTime = DownedFlares.TotalTime,
+            TotalTime = flare.TotalTime,
         };
         ActorContentBlock actor = _replication.Encode(DownedFlares.LauncherActorClass, properties.ToValues(), attached ? _state.Objects([flare.Pawn]) : null);
         ActorSpawn spawn = new(flare.Launcher, LauncherArchetype, 0, flare.LauncherLocation);
@@ -285,7 +307,7 @@ public sealed class WorldFlares
             Role = NetRole.Authority,
             RemoteRole = NetRole.SimulatedProxy,
             Movement = Movement(state),
-            TotalTime = DownedFlares.TotalTime,
+            TotalTime = flare.TotalTime,
             FizzleOutValue = state.FizzleOutValue,
         };
         ActorContentBlock actor = _replication.Encode(DownedFlares.FlareActorClass, properties.ToValues());

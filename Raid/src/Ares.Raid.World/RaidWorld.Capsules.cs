@@ -37,6 +37,7 @@ public sealed partial class RaidWorld
             Mines.Clear(place => Cleared(place, spot), world);
             Barricades.Clear(place => Cleared(place, spot), world);
             PlacedZiplines.Clear(place => Cleared(place, spot));
+            Traps.Clear(place => Cleared(place, spot));
         }
     }
 

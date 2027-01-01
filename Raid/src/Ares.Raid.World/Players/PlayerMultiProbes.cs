@@ -494,8 +494,10 @@ internal sealed class PlayerMultiProbes : ITimedFamily
 
     private static bool Has(Dictionary<int, (ActorChannel State, ReliableKey[] Keys)> channels, int index) => channels.GetValueOrDefault(index).State == ActorChannel.Open;
 
-    // Whether the client has a capsule with its interactions.
-    private bool HasCapsule(MultiProbeCapsule capsule)
+    /// <summary>Whether the client has a capsule with its interactions.</summary>
+    /// <param name="capsule">The capsule.</param>
+    /// <returns>True until its channel closes.</returns>
+    public bool HasCapsule(MultiProbeCapsule capsule)
     {
         for (int place = 0; place < MultiProbeStates.CapsulesPerPoint; place++)
         {

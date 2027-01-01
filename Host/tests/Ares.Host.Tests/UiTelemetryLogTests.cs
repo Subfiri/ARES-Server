@@ -16,6 +16,15 @@ public sealed class UiTelemetryLogTests
     }
 
     [Fact]
+    public void A_batch_projects_no_more_rows_than_the_maximum()
+    {
+        byte[] navigation = Record(UiTelemetry.NavigationEventId, StringField(2, "UI.Nav.MainMenu"));
+        byte[] body = Frame([.. Enumerable.Repeat(navigation, UiTelemetryLog.MaximumEventsPerBatch + 25)]);
+
+        Assert.Equal(UiTelemetryLog.MaximumEventsPerBatch, UiTelemetryLog.Project(body).Count);
+    }
+
+    [Fact]
     public void Navigation_event_projects_valid_tags_and_level()
     {
         byte[] body = Frame(Record(UiTelemetry.NavigationEventId,

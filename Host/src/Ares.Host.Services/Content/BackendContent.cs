@@ -46,9 +46,13 @@ public static class BackendContent
     /// <summary>Empty anti-cheat configuration: no data and no signature.</summary>
     public static AnticheatConfigResponse AnticheatConfig { get; } = new("", "");
 
-    /// <summary>Persistent player keys preset to "true" for every account.</summary>
+    /// <summary>
+    /// Persistent player keys preset to "true" for every account. They include the message about the Embark ID that was created for a new
+    /// player: accounts here come from whoever runs the server.
+    /// </summary>
     public static IReadOnlyList<string> PresetKeys { get; } =
     [
+        PersistentPlayerKeyNames.AccountCreatedSeen,
         PersistentPlayerKeyNames.HasSeenUpdateEmailModal,
         PersistentPlayerKeyNames.Graduated,
     ];
@@ -59,7 +63,6 @@ public static class BackendContent
     /// </summary>
     public static IReadOnlyList<string> FirstStartKeys { get; } =
     [
-        PersistentPlayerKeyNames.AccountCreatedSeen,
         PersistentPlayerKeyNames.FirstStartupDone,
         PersistentPlayerKeyNames.CharacterCreatorSeen,
         PersistentPlayerKeyNames.SettingsSeen,

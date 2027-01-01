@@ -10,6 +10,7 @@ using Ares.Common.GameData;
 using Ares.Common.Maps;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Movement;
+using Ares.Raid.World.Enemies.Movement.Trained;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Loot;
 using Ares.Raid.World.Navigation;
@@ -36,10 +37,11 @@ public sealed class RaidGameData
     /// <param name="settings">The plain raid values; <see cref="RaidSettings.Default"/> by default.</param>
     /// <param name="appliedSkills">A tag of each character skill the raids act on; <see cref="AppliedSkills.Tags"/> by default.</param>
     /// <param name="questTargets">What the numbers in the goals of quests stand for; the game data's by default.</param>
+    /// <param name="weights">Reads the weights of a way of walking ARCs learned; without, none walks that way.</param>
     /// <exception cref="AresContentException">The content does not fit the game data.</exception>
     /// <exception cref="GameDataException">The game data has no damage model for an ARC the servers spawn, lacks an experience category, or lacks a skill the raids act on.</exception>
     public RaidGameData(GameDataSet data, MapData map, AresContent content, RaidSettings? settings = null, IReadOnlyList<string>? appliedSkills = null,
-        QuestTargets? questTargets = null)
+        QuestTargets? questTargets = null, Func<ArcTrainedWalk, float[]>? weights = null)
     {
         Data = data ?? throw new ArgumentNullException(nameof(data));
         map = OnboardingMap.Usable(map);
@@ -49,7 +51,8 @@ public sealed class RaidGameData
         FieldWork = new FieldWorkRules(Items, data, content);
         LootSpawn = content.LootSpawn(data);
         LootContentSettings contents = content.LootContents(data);
-        LootRolls = new LootContentRolls(Items.Definitions, data.Loot, contents);
+        LootRolls = new LootContentRolls(Items.Definitions, data.Loot, contents,
+            weapon => Items.Traits.Of(weapon.UsableIndex).Ammunition is { } rounds ? Items.Carried.GetValueOrDefault(checked((ushort)rounds)) : null);
         LooseRolls = new LooseItemRolls(Items.Definitions.LootItems.Where(item => Items.Carried.ContainsKey(checked((ushort)item.UsableIndex))), data.Loot, contents);
         LootRules = content.LootRules(data, Items.Definitions);
         ArcLoot = content.ArcLoot(data, Items.Definitions);
@@ -67,7 +70,8 @@ public sealed class RaidGameData
             .Where(pair => (pair.Key != FrigateCannonArc.Class && pair.Key != Arcs.Vaporizer) || data.ArcDamage.ByClass.ContainsKey(pair.Key.Class.Class));
         Dictionary<ArcClass, ArcProfile> arcs = known.ToDictionary(pair => pair.Key,
             pair => pair.Value.Movement is ArcWalkingProfile walking && !CanWalk(data, map, pair.Key, walking) ? pair.Value with { Movement = null } : pair.Value);
-        ArcBuilds = arcs.ToDictionary(pair => pair.Key, pair => ArcBuild.From(data, pair.Key, pair.Value));
+        OnboardingArcs.Adapt(map.Onboarding, data.EnemyTables, arcs);
+        ArcBuilds = arcs.ToDictionary(pair => pair.Key, pair => ArcBuild.From(data, pair.Key, pair.Value) with { Gaits = GaitsOf(data, pair.Key, pair.Value, weights) });
         MissingWalkers = [.. arcs.Where(pair => pair.Value.Movement is null && content.ArcProfiles[pair.Key].Movement is not null
             && ArcSpawners.Any(spawner => spawner.EnemyTypes.Contains(pair.Key.EnemyType))).Select(pair => pair.Key)];
         ArcPopulation = new ArcPopulationData(content.ArcPopulation.For(Map.WorldName), ArcSpawners, Map.ArcSpawnNodes, data.EnemyTables, data.ArcSpawnCosts, Map.SplinePaths, arcs);
@@ -96,12 +100,16 @@ public sealed class RaidGameData
         EmperorBeacons = content.EmperorBeacons;
         FlashFreezes = content.FlashFreezes;
         Bridges = content.Bridges;
+        Onboarding = content.Onboarding;
         PlayerHitZones = new PlayerHitZones(PlayerDamage, data.PlayerHealth);
         Emotes = new RaidEmotes(data.Emotes);
         Experience = new ExperienceData(data.Experience, content.Experience);
         // Without the ram's data the raid cannot ram, so no client may predict it.
         Skills = new AppliedSkills(data.Skills, appliedSkills ?? AppliedSkills.Tags.Where(tag => tag != GameNames.SkillTags.BullRush || data.Movement.Ram is not null));
     }
+
+    /// <summary>The ARCs that are to walk as they learned to, but walk by their profile because the game data does not hold how.</summary>
+    public IReadOnlyList<ArcClass> UntrainedWalkers => [.. ArcBuilds.Where(static pair => pair.Value is { Profile.Movement: ArcWalkingProfile { Trained: true }, Gaits: null }).Select(static pair => pair.Key)];
 
     /// <summary>The loaded game data.</summary>
     public GameDataSet Data { get; }
@@ -247,6 +255,12 @@ public sealed class RaidGameData
     /// <returns>True when a Frigate comes to the map without them.</returns>
     public bool LacksFrigateContainers(RoundConfiguration? condition) => !Map.FrigatePoses.IsEmpty && condition is { Frigate.Containers: null };
 
+    // The ways of walking an ARC learned; null for one that is to walk by its profile, and where the game data does not hold them.
+    private static ArcTrainedGaits? GaitsOf(GameDataSet data, ArcClass arc, ArcProfile profile, Func<ArcTrainedWalk, float[]>? weights) =>
+        profile.Movement is ArcWalkingProfile { Trained: true } && weights is not null && data.ArcWalkers.ByClass.GetValueOrDefault(arc.Class.Class) is { } walker
+            ? ArcTrainedGaits.Of(walker, data.ArcTrainedWalks.ByClass[arc.Class.Class].Select(walk => new ArcTrainedStep(walk, new ArcWalkNetwork(walk, weights(walk)))))
+            : null;
+
     // An ARC that walks on its legs is too wide for the ways of a smaller one.
     private static bool CanWalk(GameDataSet data, MapData map, ArcClass arc, ArcWalkingProfile profile)
     {
@@ -256,7 +270,7 @@ public sealed class RaidGameData
         }
 
         // A walk that does not fit its legs is refused here, not when the first one spawns.
-        _ = new ArcStride(profile, walker, null);
+        _ = ArcWalking.RigOf(profile, walker, null, null);
         if (profile.Head is { } head)
         {
             _ = new ArcHead(head, walker, 0);
@@ -324,6 +338,9 @@ public sealed class RaidGameData
 
     /// <summary>The rules of the bridges that raiders move with levers (operator content).</summary>
     public BridgeRules Bridges { get; }
+
+    /// <summary>The rules of a new player's first raid (operator content).</summary>
+    public OnboardingRules Onboarding { get; }
 
     /// <summary>How a hit on a player's capsule lands: its zone and the zone's damage multiplier.</summary>
     public PlayerHitZones PlayerHitZones { get; }

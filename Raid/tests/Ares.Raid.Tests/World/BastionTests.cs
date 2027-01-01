@@ -12,8 +12,11 @@ using Ares.Structs.Game.Pendulum;
 namespace Ares.Raid.Tests.World;
 
 /// <summary>A Bastion on a floor among scripted players, through the raid's ARCs.</summary>
-public sealed class BastionTests
+public class BastionTests
 {
+    /// <summary>What is different about the Bastion of these tests, or null for nothing.</summary>
+    private protected virtual Func<ArcBuild, ArcBuild>? Change => null;
+
     [Fact]
     public void It_walks_on_while_it_fires_burst_after_burst_at_a_player_it_sees_and_stands_once_it_is_near()
     {
@@ -207,6 +210,9 @@ public sealed class BastionTests
     public void Nobody_around_the_state_its_clients_get_changes_once_a_second_at_most()
     {
         WalkerYard yard = Yard();
+
+        // One that physics moves sways for as long as it is awake.
+        yard.Arcs.Dormancy = Change is not null;
         yard.Run(15);
         HashSet<int> stamps = [];
         yard.Until(() =>
@@ -271,5 +277,5 @@ public sealed class BastionTests
     private static IEnumerable<(int Part, int Kind, ulong Target)> Aims(WalkerYard yard) =>
         yard.Arcs.TurretAim(yard.Arc).Guns.Select(gun => (gun.PartId, gun.UnknownKind, gun.Target));
 
-    private static WalkerYard Yard(params (Vector3D At, Vector3 Half)[] walls) => new(Arcs.Bastion, shutIn: false, walls);
+    private protected WalkerYard Yard(params (Vector3D At, Vector3 Half)[] walls) => new(Arcs.Bastion, shutIn: false, Change, walls);
 }

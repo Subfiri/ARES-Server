@@ -6,9 +6,10 @@
 - [Experience](#experience)
 - [Skill tree](#skill-tree)
 - [Starting cosmetics](#starting-cosmetics)
+- [Emotes](#emotes)
 - [Downed flare](#downed-flare)
 - [Carried objects](#carried-objects)
-- [Mines](#mines)
+- [Mines and traps](#mines-and-traps)
 - [Bull Rush](#bull-rush)
 - [Augment skills](#augment-skills)
 - [Grappling Hook](#grappling-hook)
@@ -165,6 +166,23 @@ Each group:
 - A slot missing from `look` starts with the game's default, which must be in `owned` too.
 - To give an item that goes on a skin, such as a colour, list the skin in `owned` as well.
 
+## Emotes
+
+Every player owns the eight emotes of the game's default wheel. The others come from the [store](store.md), the
+[Reward Passes](reward-passes.md), [quests](quests.md), [Trials](trials.md), [projects](projects.md) and the
+[Nomadic Envoys](stash-and-traders.md#nomadic-envoys), which name them by asset id like any other reward. The player puts the
+owned ones on the emote wheel in the menu, also while waiting for a raid, and everybody near sees and hears them there. An
+emote is in one slot at a time: the one it takes the place of stays owned. The three emotes for the turned camera belong to
+everybody and are on no wheel.
+
+`inventory <account> emotes <name>` gives a player an emote, without putting it on the wheel. Press Tab to go through the
+names, or write `all` for every one.
+
+What is not like the official game, or not known:
+
+- The game data has a second wheel, which the menu of the game never fills. ARES shows it empty and takes nothing for it.
+- What happens to an emote that gives up its slot isn't known for certain; that it goes back to the other owned ones is a guess.
+
 ## Downed flare
 
 `downed-flare.json` sets how a downed player's flare flies. It climbs while drifting in a random direction, then falls until
@@ -218,25 +236,29 @@ ARES's guesses:
 - A depot takes any number of crates. The loot of a new one joins what is left, as far as there is room, and waits while someone
   is looking inside.
 
-## Mines
+## Mines and traps
 
-The game files say how long a mine takes to put down and to arm, what sets it off and what its burst does. `mines.json` sets
-the rest:
+The game files say how long a mine or a trap takes to put down and to arm, what sets it off and what it does then. `mines.json`
+sets the rest:
 
 | Field | Meaning |
 | --- | --- |
-| `most` | Most mines in a raid at once, at least 1. One more takes the oldest away, but never one that was set off. |
-| `cullDistance` | How far away players see a mine, in centimetres. |
+| `most` | Most mines in a raid at once, and most traps, at least 1. One more takes the oldest away, but never one that was set off. What is left of a broken trap counts as one and goes first. |
+| `cullDistance` | How far away players see a mine or a trap, in centimetres. |
 | `jumpSlowing` | Share of its speed a mine that jumped loses each second, besides what gravity does. 0: only gravity slows it. |
-| `pushesThroughWalls` | Whether a Pulse Mine also pushes players and ARCs behind a wall. |
+| `pushesThroughWalls` | Whether a Pulse Mine, or the blast of a trap, also pushes players and ARCs behind a wall. |
 | `arcStunSeconds` | How long a Jolt Mine or a Showstopper stuns an ARC, in seconds. |
+| `coilArcStunSeconds` | How long a shock of a Surge Coil stuns an ARC, in seconds. 0: not at all. |
 | `arcStunThrust` | Share of their force the thrusters of a stunned flying ARC keep, from 0 to 1. With little of it the ARC sinks to the ground. |
 | `gasThroughWalls` | Whether a Gas Mine's cloud also takes stamina from players behind a wall. |
 
 What is missing so far:
 
 - Players don't see on an ARC that it is stunned, only that it sinks or stands still and stops shooting.
-- Only bullets damage a mine. Explosions, another mine's included, and melee attacks do nothing to it.
+- Only bullets damage a mine or a trap. Explosions, another mine's included, and melee attacks do nothing to it.
+- A Surge Coil doesn't lure ARCs, which it does in the game.
+- In the game, some of the twelve rockets of a Fireworks Box explode and do damage. Which ones isn't in the game files, so here
+  all of them are only for show. The box itself does explode when it is shot.
 
 These are ARES's guesses:
 
@@ -251,7 +273,18 @@ These are ARES's guesses:
 - A mine stays when the player who put it down dies, extracts or leaves the raid.
 - ARCs a mine hurts go for its owner where they stood when they put it down.
 - A wall between a mine and an ARC keeps the mine from noticing it, whatever the ARC's size.
-- No mine does anything to a player in the pod of an extraction capsule while `podProtection` in
+- Each shock of a Surge Coil goes to the nearest player or ARC in its sight, its owner included. It stuns every kind of ARC as a
+  whole and equally long.
+- ARCs hear a Noisemaker from about one and a half times as far as an ordinary gun. The game says how much louder it is; that
+  this works as it does for guns is the guess. Each rocket of a Fireworks Box is as loud as that.
+- A Remote Raider Flare flies like the flare of a downed raider and burns five seconds longer, as the game says; that it exists
+  that much longer too is the guess.
+- Traps stay, and are noticed by ARCs, as mines are. What is left of a Surge Coil, a Remote Raider Flare or a Fireworks Box stays
+  until the raid ends.
+- A Door Blocker fits every door the game says it does, locked doors and doors without power too. Anybody can breach the door,
+  which then opens if it would without the blocker. A door that power opens by itself opens and loses its blocker. A door that
+  was breached before gives no breach items and no first-time quest progress when a blocker on it is breached.
+- No mine or trap does anything to a player in the pod of an extraction capsule while `podProtection` in
   [`extraction-capsules.json`](extraction-capsules.md) is on.
 
 ## Bull Rush

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -18,10 +19,10 @@ internal sealed class InventoryProjection
     private readonly Dictionary<string, IReadOnlyList<long>> _allowed = new(StringComparer.Ordinal);
     private readonly InventoryCatalog _catalog;
 
-    private InventoryProjection(InventoryCatalog catalog, long userId, PlayerInventory inventory, bool allowOverflow = false)
+    private InventoryProjection(InventoryCatalog catalog, long userId, PlayerInventory inventory, bool allowOverflow = false, int storedStashItems = 0)
     {
         _catalog = catalog;
-        Inventory = Validate(catalog, inventory, allowOverflow);
+        Inventory = Validate(catalog, inventory, allowOverflow, storedStashItems);
         OwnedItem[] stashItems = inventory.Stash.Items.Count <= 1
             ? [.. inventory.Stash.Items]
             : [.. inventory.Stash.Items.OrderBy(item => item.Type, StringComparer.Ordinal).ThenBy(item => item.InstanceId, StringComparer.Ordinal)];
@@ -35,6 +36,12 @@ internal sealed class InventoryProjection
         if (inventory.Stash.BonusContainerAssetId != 0)
         {
             BuildNode(catalog.BonusStashSlotAssetId, "bonus-stash", new InventoryPosition(InventoryArea.Stash, catalog.MainStashCapacity(inventory.Stash)));
+        }
+
+        // An item past the slots is in none, which the menu shows with the stash and a warning until the player makes room.
+        foreach (OwnedItem overflowing in stashItems.Skip(catalog.StashCapacity(inventory.Stash)))
+        {
+            AddOwned(overflowing);
         }
 
         // The stock menu looks up the next frame and migrates items locally before committing
@@ -113,10 +120,28 @@ internal sealed class InventoryProjection
         items.AddRange(Cosmetics.Items);
         ItemSkins = new ItemSkinBranches(catalog.ItemSkins, inventory.ItemSkins, inventory.EquippedItemSkins, Structure);
         items.AddRange(ItemSkins.Items);
+        Emotes = new EmoteBranches(catalog.EmoteRules, inventory, emote => UnlockInstanceId(userId, emote), Structure);
+        items.AddRange(Emotes.Items);
         Workshop = new WorkshopBranch(catalog.Workshop, userId, inventory.Workshop, inventory.Outpost is not null, Structure);
         items.AddRange(Workshop.Items);
-        Outpost = new OutpostBranch(catalog.Outpost, userId, inventory.Outpost, Structure);
+        Outpost = new OutpostBranch(catalog.Outpost, userId, inventory.Outpost,
+        [
+            .. Workshop.Items.Select(station => station.InstanceId),
+            .. InventoryAreas.Items(inventory, InventoryArea.Outpost).Select(displayed => displayed.InstanceId),
+            .. inventory.Scrappy is null ? (string[])[] : [ScrappyInstanceId(userId)],
+        ], Structure);
         items.AddRange(Outpost.Items);
+        foreach ((string id, string holder, int index, long asset) in Outpost.StandingSlots())
+        {
+            _positions.Add(id, new InventoryPosition(InventoryArea.Outpost, index, HolderId: holder));
+            _allowed.Add(id, catalog.Outpost.Allowed(asset));
+        }
+
+        foreach (OwnedItem displayed in InventoryAreas.Items(inventory, InventoryArea.Outpost))
+        {
+            AddOwned(displayed);
+        }
+
         // Everybody has who sells the move into the Outpost, moved in or not.
         long seller = catalog.Outpost.MoveIn.OwnerGameAssetId;
         items.Add(new InventoryItem(UnlockInstanceId(userId, seller), seller, 1, [], OwnedItem.FullDurability, OwnedItem.FullDurability, "", UnlockETag, 0));
@@ -166,8 +191,22 @@ internal sealed class InventoryProjection
             }
         }
 
-        // The node of a stash weapon's mod slot or skin slot, with what sits in it.
-        string StashItemSlot(OwnedItem weapon, long slotAsset, int index, InventoryItem? held)
+        // The node of an item in the stash or the Outpost. The menu shows a weapon's mod slots only from its child nodes; an installed mod rides in its slot.
+        void AddOwned(OwnedItem owned)
+        {
+            long asset = catalog.AssetId(owned.Type);
+            IReadOnlyList<long> modSlots = catalog.Items.ModSlots(asset);
+            List<string> slots = [.. modSlots.Select((slot, index) => OwnedItemSlot(owned, slot, index, InstalledMod(owned, index)))];
+            if (catalog.Items.SkinSlot(asset) is { } skinSlot)
+            {
+                slots.Add(OwnedItemSlot(owned, skinSlot, modSlots.Count, WornSkin(catalog, owned)));
+            }
+
+            items.Add(Item(catalog, owned) with { Slots = slots.AsReadOnly() });
+        }
+
+        // The node of such a weapon's mod slot or skin slot, with what sits in it.
+        string OwnedItemSlot(OwnedItem weapon, long slotAsset, int index, InventoryItem? held)
         {
             if (held is not null)
             {
@@ -211,21 +250,12 @@ internal sealed class InventoryProjection
                             .OrderBy(item => item.Type, StringComparer.Ordinal).ThenBy(item => item.InstanceId, StringComparer.Ordinal).ElementAtOrDefault(position.Index);
                     if (owned is not null)
                     {
-                        long itemAsset = catalog.AssetId(owned.Type);
-                        if (!single.AllowedSlotAssetIds.Contains(itemAsset))
+                        if (!single.AllowedSlotAssetIds.Contains(catalog.AssetId(owned.Type)))
                         {
                             throw new InvalidDataException("Item is incompatible with its equipment slot");
                         }
 
-                        // The menu shows a weapon's mod slots only from these child nodes; an installed mod rides in its slot.
-                        IReadOnlyList<long> modSlots = catalog.Items.ModSlots(itemAsset);
-                        List<string> itemSlots = [.. modSlots.Select((slot, index) => StashItemSlot(owned, slot, index, InstalledMod(owned, index)))];
-                        if (catalog.Items.SkinSlot(itemAsset) is { } skinSlot)
-                        {
-                            itemSlots.Add(StashItemSlot(owned, skinSlot, modSlots.Count, WornSkin(catalog, owned)));
-                        }
-
-                        items.Add(Item(catalog, owned) with { Slots = itemSlots.AsReadOnly() });
+                        AddOwned(owned);
                         children.Add(owned.InstanceId);
                     }
 
@@ -254,19 +284,24 @@ internal sealed class InventoryProjection
     /// <summary>The weapon/item skin branches of this snapshot.</summary>
     internal ItemSkinBranches ItemSkins { get; }
 
+    /// <summary>The emote wheels, which hold no owned item stacks.</summary>
+    internal EmoteBranches Emotes { get; }
+
     /// <summary>The workshop branch, which holds no owned item stacks.</summary>
     internal WorkshopBranch Workshop { get; }
 
-    /// <summary>The Outpost, which holds no owned item stacks.</summary>
+    /// <summary>The Outpost, without the nodes of the items on its furniture.</summary>
     internal OutpostBranch Outpost { get; }
 
     internal InventorySnapshot Snapshot { get; }
-    internal static InventoryProjection Create(InventoryCatalog catalog, long userId, PlayerInventory inventory)
-    {
-        ArgumentNullException.ThrowIfNull(catalog);
-        ArgumentNullException.ThrowIfNull(inventory);
-        return new(catalog, userId, inventory);
-    }
+
+    /// <summary>
+    /// The projection of an inventory that is stored or about to be. Its stash may hold more items than it has slots, up to the
+    /// <paramref name="storedStashItems"/> it holds already: what a player owns stays when the stash gets smaller. Those past the slots are in none.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The inventory cannot be stored.</exception>
+    internal static InventoryProjection Create(InventoryCatalog catalog, long userId, PlayerInventory inventory, int storedStashItems = 0) =>
+        new(catalog, userId, inventory, storedStashItems: storedStashItems);
 
     // A batch may temporarily remove an augment before moving items out of its larger containers.
     // Only the final projection is validated and saved; provisional over-capacity items stay owned.
@@ -281,9 +316,10 @@ internal sealed class InventoryProjection
     internal InventoryPosition? FindPosition(string slotId) =>
         string.IsNullOrEmpty(slotId) ? null : _positions.GetValueOrDefault(slotId);
 
-    internal bool Allows(string slotId, string itemType) =>
-        !string.IsNullOrEmpty(slotId) && !string.IsNullOrEmpty(itemType)
-        && _allowed.TryGetValue(slotId, out IReadOnlyList<long>? assets)
+    /// <summary>A slot of the stash: whatever moves to any of them goes to the stash. Null before the stash is initialized.</summary>
+    internal string? StashSlotId => _positions.FirstOrDefault(slot => slot.Value is { Area: InventoryArea.Stash, WeaponId: null }).Key;
+
+    internal bool Allows(string slotId, string itemType) => _allowed.TryGetValue(slotId, out IReadOnlyList<long>? assets)
         && assets.Contains(_catalog.AssetId(itemType));
 
     private static void ThrowIfUnknown(string what, IEnumerable<long> unknown)
@@ -294,7 +330,7 @@ internal sealed class InventoryProjection
         }
     }
 
-    private static PlayerInventory Validate(InventoryCatalog catalog, PlayerInventory inventory, bool allowOverflow)
+    private static PlayerInventory Validate(InventoryCatalog catalog, PlayerInventory inventory, bool allowOverflow, int storedStashItems)
     {
         if (inventory is not
             {
@@ -306,27 +342,42 @@ internal sealed class InventoryProjection
                     SafePockets.Items.Count: <= InventorySnapshots.MaximumItems,
                     Auxiliary.Items.Count: <= InventorySnapshots.MaximumItems,
                 },
-                OperationReceipts.Count: <= 32,
-            }
-            || inventory.RaidTicketId is { } ticket && (!Guid.TryParseExact(ticket, "D", out Guid id) || id.ToString("D") != ticket)
+            })
+        {
+            throw new InvalidDataException("Invalid revision or too many carried items");
+        }
+
+        if (inventory.RaidTicketId is { } ticket && (!Guid.TryParseExact(ticket, "D", out Guid id) || id.ToString("D") != ticket))
+        {
+            throw new InvalidDataException("Invalid raid ticket id");
+        }
+
+        if (inventory.OperationReceipts.Count > 32
             || inventory.OperationReceipts.Any(receipt => receipt is not { RequestId.Length: > 0 and <= 128, Sha256.Length: 64 }
                 || receipt.RequestId.Any(character => char.IsControl(character) || char.IsWhiteSpace(character))
                 || receipt.Sha256.Any(character => !char.IsAsciiHexDigitLower(character))
-                || receipt.DeletedItemIds is not { Count: <= InventorySnapshots.MaximumItems }
+                // One request can remove everything the player has, and that is never more than a snapshot holds.
+                || receipt.DeletedItemIds is not { Count: <= InventorySnapshots.MaximumSnapshotItems }
                 || receipt.DeletedItemIds.Any(deletedId => deletedId is not { Length: > 0 and <= 128 } || deletedId.Any(char.IsControl))
                 || receipt.DeletedItemIds.Distinct(StringComparer.Ordinal).Count() != receipt.DeletedItemIds.Count)
             || inventory.OperationReceipts.Select(receipt => receipt.RequestId).Distinct(StringComparer.Ordinal).Count() != inventory.OperationReceipts.Count)
         {
-            throw new InvalidDataException("Invalid player inventory");
+            throw new InvalidDataException("Invalid operation receipts");
         }
 
-        // Content can lose what a player still has, so these name it for the log.
+        // What a save holds of these was set aside before (InventoryFit); an import is refused.
         ThrowIfUnknown("unlock items", inventory.Unlocks.Where(asset => !catalog.IsUnlock(asset)));
         ThrowIfUnknown("workshop stations", inventory.Workshop?.Stations.Select(station => station.AssetId).Where(asset => !catalog.Workshop.IsStation(asset)) ?? []);
-        ThrowIfUnknown("limited offers", inventory.OfferTransactions.Select(transaction => transaction.OfferId).Where(offerId => catalog.Offer(offerId) is not { Limited.MaxAmount: > 0 }));
+        ThrowIfUnknown("limited offers", inventory.OfferTransactions.Select(transaction => transaction.OfferId).Where(offerId => !catalog.IsLimited(offerId)));
         if (inventory.Unlocks.Distinct().Count() != inventory.Unlocks.Count)
         {
             throw new InvalidDataException("Invalid unlock items");
+        }
+
+        // An emote the content no longer has keeps its slot, so that it is there again when the emote is.
+        if (inventory.EmoteWheel?.OfType<long>().GroupBy(emote => emote).Any(slots => slots.Skip(1).Any()) == true)
+        {
+            throw new InvalidDataException("An emote is in two slots of the wheel");
         }
 
         if (inventory.Workshop is { } workshop && (workshop.Stations.Any(station => station.Slot < 0)
@@ -338,18 +389,24 @@ internal sealed class InventoryProjection
 
         if (inventory.Outpost is { } outpost && (outpost.Rooms < 1 || outpost.Pieces.DistinctBy(piece => piece.InstanceId).Count() != outpost.Pieces.Count
             || outpost.Places.DistinctBy(place => place.InstanceId).Count() != outpost.Places.Count || outpost.Places.DistinctBy(place => (place.HolderId, place.Slot)).Count() != outpost.Places.Count
-            || outpost.Places.Any(place => outpost.Piece(place.HolderId) is null)))
+            || outpost.Places.Any(place => outpost.Piece(place.HolderId) is null)
+            || !allowOverflow && outpost.Items.Any(item => !OutpostBranch.Displays(catalog.Outpost, outpost, item.InstanceId, catalog.AssetId(item.Type)))))
         {
             throw new InvalidDataException("Invalid Outpost");
         }
 
         if (inventory.Scrappy is { } scrappy && (!catalog.Scrappy.Levels.Contains(scrappy.Level)
-            || scrappy.Finds.Any(find => find is not { Rounds: > 0, FoundAt: >= 0 } || !catalog.Scrappy.IsFind(find.OfferId))
+            || !scrappy.Finds.All(find => ValidFind(find) && catalog.Scrappy.IsFind(find.OfferId))
             || scrappy.Finds.DistinctBy(find => find.OfferId).Count() != scrappy.Finds.Count
-            || scrappy.Food.Any(food => food is not { FedAt: >= 0 } || !Guid.TryParseExact(food.Id, "D", out _) || !catalog.Scrappy.IsFood(food.OfferId))
+            || !scrappy.Food.All(food => ValidFood(food) && catalog.Scrappy.IsFood(food.OfferId))
             || scrappy.Food.DistinctBy(food => food.Id).Count() != scrappy.Food.Count))
         {
             throw new InvalidDataException("Invalid Scrappy");
+        }
+
+        if (inventory.SetAside is { } aside && !(aside.ScrappyFinds.All(ValidFind) && aside.ScrappyFood.All(ValidFood)))
+        {
+            throw new InvalidDataException("What is set aside of Scrappy is malformed");
         }
 
         if (inventory.Experience is < 0 or > LevelTracks.MaximumAmount)
@@ -379,6 +436,13 @@ internal sealed class InventoryProjection
             throw new InvalidDataException("Invalid feats");
         }
 
+        // Items the content no longer has can't be claimed, and are not refused here.
+        if (inventory.Messages.Any(message => message is not { Id: > 0 } || message.Items.Any(item => item is not { Amount: > 0 }))
+            || inventory.Messages.DistinctBy(message => message.Id).Count() != inventory.Messages.Count)
+        {
+            throw new InvalidDataException("Invalid messages");
+        }
+
         if (inventory.RewardPasses is { } passes && passes.Claimed.Distinct().Count() != passes.Claimed.Count)
         {
             throw new InvalidDataException("Invalid Reward Passes");
@@ -400,6 +464,14 @@ internal sealed class InventoryProjection
             throw new InvalidDataException("Invalid offer transactions");
         }
 
+        foreach (OwnedItem item in inventory.SetAside?.Items ?? [])
+        {
+            if (!ValidItem(item) || item.Mods?.All(ValidItem) == false)
+            {
+                throw new InvalidDataException($"An item that is set aside is malformed: {TypeOf(item)}");
+            }
+        }
+
         HashSet<string> ids = [];
         foreach (InventoryArea area in Enum.GetValues<InventoryArea>())
         {
@@ -407,30 +479,34 @@ internal sealed class InventoryProjection
                 ?? throw new InvalidDataException("Missing inventory item array");
             int capacity = catalog.Capacity(inventory, area);
             HashSet<int> slots = [];
-            if (!allowOverflow && contents.Count > capacity)
+            if (!allowOverflow && contents.Count > (area == InventoryArea.Stash ? Math.Max(capacity, storedStashItems) : capacity))
             {
-                throw new InvalidDataException("Inventory capacity exceeded");
+                throw new InvalidDataException($"Inventory capacity exceeded: {contents.Count} items in {capacity} slots of {area}");
             }
 
             foreach (OwnedItem item in contents)
             {
-                if (!ValidItem(item) || !ids.Add(item.InstanceId)
-                    || !InventoryAreas.UsesSlots(area) && item.Slot is not null
-                    || InventoryAreas.UsesSlots(area) && (item.Slot is not { } slot || slot < 0 || slot >= InventorySnapshots.MaximumItems || !allowOverflow && slot >= capacity || !slots.Add(slot)))
+                string? problem = !ValidItem(item) ? "is malformed"
+                    : !ids.Add(item.InstanceId) ? "has the id of another item"
+                    : !InventoryAreas.UsesSlots(area) ? item.Slot is null ? null : "has a slot where there are none"
+                    : item.Slot is not { } slot ? "has no slot"
+                    : slot < 0 || slot >= InventorySnapshots.MaximumItems || !allowOverflow && slot >= capacity ? "is in a slot that is not there"
+                    : slots.Add(slot) ? null : "is in the slot of another item";
+                if (problem is not null)
                 {
-                    throw new InvalidDataException($"Invalid owned item or position (area={area}, slot={item.Slot}, capacity={capacity}, item={item.InstanceId})");
+                    throw new InvalidDataException($"An item of {area} {problem}: {item.Type} (slot={item.Slot}, capacity={capacity})");
                 }
 
                 ItemDescription definition = catalog.ByAsset[catalog.AssetId(item.Type)];
                 if (item.Quantity > definition.MaxAmount || !definition.Stackable && item.Quantity != 1)
                 {
-                    throw new InvalidDataException("Invalid item quantity");
+                    throw new InvalidDataException($"Invalid item quantity: {item.Quantity} of {item.Type} in {area}, at most {catalog.StackLimit(item.Type)}");
                 }
 
                 if ((area == InventoryArea.Wallet) != catalog.IsCurrency(item.Type)
                     || area == InventoryArea.Wallet && contents.Count(other => other.Type == item.Type) != 1)
                 {
-                    throw new InvalidDataException("Currencies belong in the wallet, one stack each");
+                    throw new InvalidDataException($"Currencies belong in the wallet, one stack each: {item.Type} in {area}");
                 }
 
                 // Installed mods: one per mod slot, an item the slot allows, with a unique identity.
@@ -443,7 +519,7 @@ internal sealed class InventoryProjection
                         || catalog.ByAsset[modSlots[modSlot]].SlotConfig is not SingleItemSlot single
                         || !single.AllowedSlotAssetIds.Contains(catalog.AssetId(mod.Type)))
                     {
-                        throw new InvalidDataException("Invalid installed weapon mod");
+                        throw new InvalidDataException($"Invalid installed weapon mod: {mod.Type} in slot {mod.Slot} of {item.Type} in {area}");
                     }
                 }
 
@@ -451,7 +527,7 @@ internal sealed class InventoryProjection
                 if (item.Skin is { } skin && (skin is not { AssetId: not 0, ETag.Length: <= 128, UpdatedAt: >= 0 }
                         || !Guid.TryParseExact(skin.InstanceId, "D", out _) || !ids.Add(skin.InstanceId)))
                 {
-                    throw new InvalidDataException("Invalid item skin");
+                    throw new InvalidDataException($"Invalid item skin: {skin.AssetId} on {item.Type} in {area}");
                 }
             }
         }
@@ -465,8 +541,14 @@ internal sealed class InventoryProjection
         && quests.All(quest => quest.State is QuestStatuses.Accepted or QuestStatuses.Completed
             && quest.Goals.All(goal => goal.Amount >= 0) && quest.Goals.DistinctBy(goal => goal.GoalId).Count() == quest.Goals.Count);
 
+    private static string TypeOf(OwnedItem? item) => item?.Type ?? "nothing";
+
+    private static bool ValidFind(ScrappyFind? find) => find is { Rounds: > 0, FoundAt: >= 0 };
+
+    private static bool ValidFood(ScrappyFood? food) => food is { FedAt: >= 0 } && Guid.TryParseExact(food.Id, "D", out _);
+
     // Whether an owned item, installed or not, is well formed by itself.
-    private static bool ValidItem(OwnedItem? item) =>
+    private static bool ValidItem([NotNullWhen(true)] OwnedItem? item) =>
         item is { InstanceId.Length: > 0 and <= 128, Type.Length: > 0 and <= 256, Quantity: > 0, ETag.Length: <= 128, UpdatedAt: >= 0 }
         && !item.InstanceId.Any(char.IsControl) && double.IsFinite(item.Durability) && double.IsFinite(item.MaxDurability)
         && item.Durability >= 0 && item.MaxDurability >= item.Durability;

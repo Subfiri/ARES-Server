@@ -8,7 +8,8 @@ namespace Ares.Raid.World.Enemies;
 /// The raid's ARCs that sleep because no player is near (<see cref="ArcAiState.Dormant"/>): they neither move nor look, so
 /// a full map costs little more than the ARCs around its players. An idle ARC sleeps past its own distance
 /// (<see cref="Ares.Common.Game.Enemies.ArcAwarenessProfile.DormantDistance"/>), or where no client has it anymore; one that
-/// rolls or crawls stops first, as clients may still have it. A wreck sleeps where no client has it, once it lies still. What reaches a sleeping ARC, such as a shot or its group's alert, wakes it at once.
+/// rolls or crawls stops first, as clients may still have it. A giant never sleeps while it lives. A wreck sleeps where no
+/// client has it, once it lies still. What reaches a sleeping ARC, such as a shot or its group's alert, wakes it at once.
 /// </summary>
 public sealed partial class WorldArcs
 {
@@ -57,7 +58,7 @@ public sealed partial class WorldArcs
 
             // On the ground it first comes to a stop.
             ArcMotion motion = _motions[index];
-            bool dozes = AtEase(_arcs[index], motion) && !Near(_arcs[index], motion, players);
+            bool dozes = motion.Ground is not { NeverSettles: true } && AtEase(_arcs[index], motion) && !Near(_arcs[index], motion, players);
             motion.Dormant = dozes && motion.Ground is not { Settled: false };
             motion.Ground?.Settles = dozes;
         }

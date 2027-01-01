@@ -43,7 +43,7 @@ public sealed class WorldPings
     private readonly HashSet<GameText> _texts;
     private readonly HashSet<string> _icons;
     private readonly List<RaidPing> _active = [];
-    private readonly Dictionary<long, (double Left, double At)> _allowances = [];
+    private readonly Dictionary<long, RequestAllowance> _allowances = [];
     private int _lastId;
     private double _checkedAt;
 
@@ -113,7 +113,7 @@ public sealed class WorldPings
     /// <param name="now">Raid clock, in seconds.</param>
     internal void Advance(double now)
     {
-        if (!double.IsFinite(now) || _active.Count == 0 || now - _checkedAt < CheckSeconds)
+        if (_active.Count == 0 || now - _checkedAt < CheckSeconds)
         {
             return;
         }
@@ -151,36 +151,11 @@ public sealed class WorldPings
     // Replies and a removal are no pings of their own.
     private static bool Makes(PingIntent intent) => !PingIntents.IsReply(intent) && intent != PingIntent.Removed;
 
-    /// <summary>Computes a player's refilled ping allowance, sanitizing non-finite clock or balance inputs.</summary>
-    /// <param name="left">Previous remaining allowance.</param>
-    /// <param name="at">Clock timestamp when <paramref name="left"/> was recorded.</param>
-    /// <param name="now">Current clock timestamp.</param>
-    /// <param name="maxAtOnce">Maximum burst allowance.</param>
-    /// <param name="perSecond">Allowance refill rate per second.</param>
-    /// <returns>The clamped allowance in <c>[0, maxAtOnce]</c>.</returns>
-    internal static double RefillAllowance(double left, double at, double now, double maxAtOnce, double perSecond)
-    {
-        if (!double.IsFinite(left))
-        {
-            left = maxAtOnce;
-        }
-
-        double elapsed = double.IsFinite(now) && double.IsFinite(at) ? Math.Max(0, now - at) : 0;
-        return Math.Clamp(left + (elapsed * perSecond), 0, maxAtOnce);
-    }
-
     // A player's allowance of requests, which fills up again over time.
     private bool Allowed(long player, double now)
     {
-        if (!double.IsFinite(now))
-        {
-            return false;
-        }
-
-        (double left, double at) = _allowances.GetValueOrDefault(player, (MostAtOnce, now));
-        left = RefillAllowance(left, at, now, MostAtOnce, PerSecond);
-        bool allowed = left >= 1;
-        _allowances[player] = (allowed ? left - 1 : left, now);
+        bool allowed = _allowances.GetValueOrDefault(player, new RequestAllowance(MostAtOnce, now)).Take(MostAtOnce, PerSecond, now, out RequestAllowance left);
+        _allowances[player] = left;
         return allowed;
     }
 

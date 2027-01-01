@@ -35,6 +35,9 @@ internal sealed class PropertyBag
     /// <summary>Whether the bag holds member <paramref name="name"/>.</summary>
     public bool Contains(string name) => _values.ContainsKey(name);
 
+    /// <summary>Whether the bag's type has member <paramref name="name"/>, held or not.</summary>
+    public bool Declares(string name) => Schema.Declares(name);
+
     /// <summary>
     /// The value of member <paramref name="name"/>, or <paramref name="fallback"/> when the bag does not hold it. A member its
     /// type does not have either was renamed or removed by a game update: no fallback stands in for it. A reader that tries

@@ -525,7 +525,7 @@ public sealed partial class RaidInventory
             IReadOnlyList<ContainerItem?> items = Containers[container].Items;
             for (int slot = 0; slot < items.Count; slot++)
             {
-                if (items[slot] is { } item && (outcome == RaidOutcomes.Extracted ? Extracted(item, container, slot, unloaded) : item) is { } home)
+                if (items[slot] is { Amount: > 0 } item && (outcome == RaidOutcomes.Extracted ? Extracted(item, container, slot, unloaded) : item) is { } home)
                 {
                     Carry(place, slot, home);
                 }
@@ -667,7 +667,7 @@ public sealed partial class RaidInventory
             return "empty source";
         }
 
-        if (!Items.MaxAmounts.ContainsKey(source.AssetIndex))
+        if (source.Amount <= 0 || !Items.MaxAmounts.ContainsKey(source.AssetIndex))
         {
             return "not droppable";
         }
@@ -878,7 +878,9 @@ public sealed partial class RaidInventory
     private bool Valid(ItemContainerSlot slot) => slot.Parent is { Revision: 0, Id: >= 0 }
         && slot.Parent.Id < Containers.Count && slot.Index < Containers[slot.Parent.Id].Items.Count && Accessible(slot.Parent.Id);
 
-    private bool Allows(ItemContainerSlot slot, ContainerItem item) => slot.Parent.Id == OpenLoot
-        ? !_takeOnly
-        : _allowedSlots.TryGetValue((slot.Parent.Id, slot.Index), out HashSet<int>? allowed) ? allowed.Contains(item.AssetIndex) : TakesMod(slot, item);
+    // An empty stack that waits for its remote only moves between the slots it can be drawn from.
+    private bool Allows(ItemContainerSlot slot, ContainerItem item) => (item.Amount > 0 || slot.Parent.Id == Belt || slot.Parent.Id == Auxiliary)
+        && (slot.Parent.Id == OpenLoot
+            ? !_takeOnly
+            : _allowedSlots.TryGetValue((slot.Parent.Id, slot.Index), out HashSet<int>? allowed) ? allowed.Contains(item.AssetIndex) : TakesMod(slot, item));
 }

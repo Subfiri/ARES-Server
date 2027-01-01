@@ -130,7 +130,10 @@ internal sealed class ArcCapabilityReader
             definition.Get("bRequireTargetToStart", ArcWeaponDefaults.RequireTargetToStart),
             Reference(definition, "StateMachine", package),
             ability,
-            ability is { } blueprint ? _sources.Layouts.NameOf(_blueprints.ScriptClass(blueprint), "U") : null);
+            ability is { } blueprint ? _sources.Layouts.NameOf(_blueprints.ScriptClass(blueprint), "U") : null)
+        {
+            Groups = definition.Get("Groups", Array.Empty<string>()),
+        };
     }
 
     private ExportRef? Reference(PropertyBag definition, string member, CookedPackage package) =>

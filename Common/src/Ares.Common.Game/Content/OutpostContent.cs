@@ -102,7 +102,10 @@ public sealed class OutpostContent
 
     /// <summary>Whether a slot of the piece <paramref name="holder"/> takes <paramref name="assetId"/>.</summary>
     public bool Allows(long holder, int slot, long assetId) => _pieces.ContainsKey(holder) && slot >= 0 && slot < Slots(holder).Count
-        && ((SingleItemSlot)_slots[Slots(holder)[slot]].SlotConfig!).AllowedSlotAssetIds.Contains(assetId);
+        && Allowed(Slots(holder)[slot]).Contains(assetId);
+
+    /// <summary>What a slot of the definition <paramref name="slotAssetId"/> takes: pieces, stations, Scrappy or items.</summary>
+    public IReadOnlyList<long> Allowed(long slotAssetId) => ((SingleItemSlot)_slots[slotAssetId].SlotConfig!).AllowedSlotAssetIds;
 }
 
 /// <summary>Item types of what an Outpost is made of.</summary>

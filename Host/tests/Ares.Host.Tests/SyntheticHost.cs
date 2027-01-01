@@ -77,6 +77,9 @@ internal static class SyntheticHost
     /// <summary>The offer id of what salvaging a rubber duck gives.</summary>
     internal const long FieldSalvageId = 5_000_006;
 
+    /// <summary>Asset id of an emote that is not on the default wheel.</summary>
+    internal const long ExtraEmote = 8_000_003;
+
     private const int BranchCount = 7;
 
     private static readonly Lazy<GameDataSet> s_data = new(BuildData, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -330,8 +333,8 @@ internal static class SyntheticHost
         TestQuests.Write(directory, TestQuests.Quest(1, [], TestQuests.Goal(10, QuestActionTypes.Ping)));
         TestRewardPasses.Write(directory, ItemTechnicalNames.Coins);
         TestStore.Write(directory, ItemTechnicalNames.Coins);
-        TestTrials.Write(directory, Asset(ItemTechnicalNames.MetalParts), enabled: false);
         TestEvents.Write(directory);
+        TestTrials.Write(directory, Asset(ItemTechnicalNames.MetalParts), enabled: false);
         TestCodex.Write(directory, TestCodex.After(1, 1), TestCodex.Find(2, CodexObjectiveTypes.Extract));
         Write(directory, AresContent.CosmeticSeedFile, new
         {
@@ -358,6 +361,7 @@ internal static class SyntheticHost
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.GrapplingHookFile), Path.Combine(directory, AresContent.GrapplingHookFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.FlashFreezesFile), Path.Combine(directory, AresContent.FlashFreezesFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.BridgesFile), Path.Combine(directory, AresContent.BridgesFile), overwrite: true);
+        File.Copy(Path.Combine(ShippedContent.Directory, AresContent.OnboardingFile), Path.Combine(directory, AresContent.OnboardingFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.DistantLandingsFile), Path.Combine(directory, AresContent.DistantLandingsFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.ExtractionCapsulesFile), Path.Combine(directory, AresContent.ExtractionCapsulesFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.HiddenBunkerFile), Path.Combine(directory, AresContent.HiddenBunkerFile), overwrite: true);
@@ -381,7 +385,7 @@ internal static class SyntheticHost
 
     private static GameDataSet BuildData()
     {
-        SyntheticGameData data = new();
+        SyntheticGameData data = new SyntheticGameData().WithEmote(ExtraEmote, "DA_Emote_Synthetic_Extra");
         foreach (string name in ItemTechnicalNames.All)
         {
             _ = data.AddItem(name, item => item with { MaxStack = 1000 });
