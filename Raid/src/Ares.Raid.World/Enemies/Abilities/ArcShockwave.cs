@@ -1,5 +1,6 @@
 using Ares.Common.Game.Enemies;
 using Ares.Common.GameData;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Game.Enemies;
 
 namespace Ares.Raid.World.Enemies.Abilities;
@@ -15,7 +16,8 @@ namespace Ares.Raid.World.Enemies.Abilities;
 /// <param name="log">The ARC's log.</param>
 internal sealed class ArcShockwave(ArcExplosion wave, ArcAbility ability, ArcShockwaveProfile? profile, ArcCapabilitySequence sequence, ArcFireLog log)
 {
-    private readonly ArcAbilityRun _run = new(ability, wave.WindUpSeconds, wave.WindDownSeconds, sequence, log, wave.ReadySeconds);
+    private readonly ArcAbilityRun _run = new(ability, wave.WindUpSeconds + (profile?.WindUpExtraSeconds ?? 0), wave.WindDownSeconds + (profile?.WindDownExtraSeconds ?? 0),
+        sequence, log, wave.ReadySeconds);
     private bool _ordered;
 
     /// <summary>What it does.</summary>
@@ -32,6 +34,13 @@ internal sealed class ArcShockwave(ArcExplosion wave, ArcAbility ability, ArcSho
 
     /// <summary>Raid clock at which it last went off, in seconds.</summary>
     public double WentOffAt { get; private set; } = double.NegativeInfinity;
+
+    /// <summary>Where it is as an attack.</summary>
+    /// <param name="capabilityId">The capability asked for.</param>
+    /// <param name="health">The health of the ARC's parts.</param>
+    /// <returns>The state; null for another capability than its own.</returns>
+    public ArcAttackState? StateOf(int capabilityId, IReadOnlyList<double> health) =>
+        capabilityId != ability.CapabilityId ? null : ArcExplosionRules.Works(wave, health) ? _run.Attack : ArcAttackState.Unusable;
 
     /// <summary>Has it start as soon as it can, whether there is a target or not.</summary>
     public void Order() => _ordered = true;
@@ -51,9 +60,10 @@ internal sealed class ArcShockwave(ArcExplosion wave, ArcAbility ability, ArcSho
 
         if (_run.Idle)
         {
-            bool near = profile is not null && situation.Target != 0 && situation.LevelDistance <= profile.MaxDistance && now - situation.SensedAt <= profile.SensedSeconds
-                && now - WentOffAt >= profile.AgainSeconds;
-            if (situation.Held || (!_ordered && !near))
+            bool due = situation.Target != 0
+                && (situation.Choice is { } choice ? choice.CapabilityId == ability.CapabilityId
+                    : profile is not null && situation.LevelDistance <= profile.MaxDistance && now - situation.SensedAt <= profile.SensedSeconds && now - WentOffAt >= profile.AgainSeconds);
+            if (situation.Held || (!_ordered && !due))
             {
                 return false;
             }

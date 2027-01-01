@@ -37,15 +37,7 @@
       { "speed": 0.2, "height": 0.75, "sag": 40 },
       { "speed": 0, "height": 0.6, "sag": 0 }
     ],
-    "head": { "bone": "Head_01", "turnRate": 20, "gunTilt": 45 },
-    "wandering": { "radius": 15000, "least": 3000, "restSeconds": 5 },
-    "maneuvers": {
-      "minDistance": 2500,
-      "maxDistance": 7000,
-      "targetHeights": [90, 150],
-      "unseenSeconds": 1,
-      "weights": { "inSight": 5, "nearSelf": 1 }
-    }
+    "head": { "bone": "Head_01", "turnRate": 20, "gunTilt": 45 }
   },
   "trample": { "originHeight": 50 },
   "stomp": { "maxDistance": 1500, "sensedSeconds": 5, "againSeconds": 8 },

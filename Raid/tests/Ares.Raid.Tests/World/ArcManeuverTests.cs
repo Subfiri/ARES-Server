@@ -118,12 +118,14 @@ public sealed class ArcManeuverTests
         Assert.InRange(farthest, 0, 6000);
     }
 
-    // As far away from that player as a giant stops.
+    // A giant goes where it would see that player from its feet, 10 to 40 m around them. Where there is no such place it gives up
+    // after half a minute and wanders on. They shot at it once: from in there they have no line to it either.
     [Theory]
     [InlineData("queen", 9500, 24400)]
     [InlineData("queen", 6000, 24500)]
     [InlineData("matriarch", 9500, 24400)]
-    public void A_giant_goes_on_moving_while_it_does_not_see_a_player_in_a_building(string name, double x, double y)
+    [InlineData("matriarch", 6000, 24500)]
+    public void A_giant_goes_looking_for_a_player_in_a_building(string name, double x, double y)
     {
         const ulong Player = 0x5151;
         RaidGameData game = RealMaps.Game(GameNames.Maps.PendolaPass);
@@ -133,7 +135,33 @@ public sealed class ArcManeuverTests
         WorldArc arc = arcs.Spawn(Arcs.All.Single(type => type.Name == name), new Vector3D(x, y, -13600), default)!;
         (double seen, double walked, double still, double longest) = (0, 0, 0, 0);
         Vector3D before = arcs.Pose(arc).Location;
-        for (int frame = 1; frame <= 60 * 30; frame++)
+        arcs.Provoke(arc, Player, player.Location, Step);
+        for (int frame = 1; frame <= 100 * 30; frame++)
+        {
+            arcs.Advance(frame * Step);
+            Vector3D at = arcs.Pose(arc).Location;
+            double moved = ArcRoutes.Distance(at, before);
+            bool sees = arcs.Perception(arc).TargetVisible;
+            (before, walked, seen) = (at, walked + moved, seen + (sees ? Step : 0));
+
+            // An attack is something to do too.
+            still = sees || moved > 50 * Step || arcs.MoveOf(arc) is not (null or "Turn") ? 0 : still + Step;
+            longest = Math.Max(longest, still);
+        }
+
+        Assert.True((seen > 10 || walked > 5000) && longest < 35, $"saw it for {seen:0.0} s, walked {walked:0} cm, had nothing to do for {longest:0.0} s");
+    }
+
+    [Fact]
+    public void Where_it_would_see_them_from_nowhere_a_giant_still_turns_to_them()
+    {
+        const ulong Player = 0x5151;
+        RaidGameData game = RealMaps.Game(GameNames.Maps.PendolaPass);
+        ScriptedPlayer session = new(gameData: game, collision: RealMaps.Collision(GameNames.Maps.PendolaPass));
+        ArcSensedPlayer player = new(Player, new Vector3D(7476, 22332, -13815), default, CharacterStance.Stand, false, LocoMode.Still, null) { Status = PlayerStateStatus.Alive };
+        WorldArcs arcs = new ArcYard { Game = game, Collision = session.Raid.Collision!, Ways = game.GroundPaths(), Players = () => [player], Change = WalkerYard.CallsNoOne }.Build(session);
+        WorldArc arc = arcs.Spawn(Arcs.Matriarch, new Vector3D(9500, 24400, -13600), default)!;
+        for (int frame = 1; frame <= 40 * 30; frame++)
         {
             if (frame % 150 == 1)
             {
@@ -141,14 +169,10 @@ public sealed class ArcManeuverTests
             }
 
             arcs.Advance(frame * Step);
-            Vector3D at = arcs.Pose(arc).Location;
-            double moved = ArcRoutes.Distance(at, before);
-            bool sees = arcs.Perception(arc).TargetVisible;
-            (before, walked, seen) = (at, walked + moved, seen + (sees ? Step : 0));
-            still = sees || moved > 50 * Step ? 0 : still + Step;
-            longest = Math.Max(longest, still);
         }
 
-        Assert.True(seen > 10 || longest < 15, $"saw it for {seen:0.0} s, walked {walked:0} cm, stood blind for {longest:0.0} s");
+        ArcPose pose = arcs.Pose(arc);
+        double off = Math.Atan2(player.Location.Y - pose.Location.Y, player.Location.X - pose.Location.X) - pose.Yaw;
+        Assert.InRange(Math.Abs(Math.IEEERemainder(off, 2 * Math.PI)) * 180 / Math.PI, 0, 20);
     }
 }

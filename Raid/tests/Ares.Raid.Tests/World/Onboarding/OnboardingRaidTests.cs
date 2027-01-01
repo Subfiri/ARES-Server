@@ -30,7 +30,7 @@ namespace Ares.Raid.Tests.World.Onboarding;
 /// A new player's first raid, up to where they walk around in it. Most of it runs on the Dam made to look like the onboarding's map, for
 /// game data without that one.
 /// </summary>
-public sealed class OnboardingRaidTests
+public sealed partial class OnboardingRaidTests
 {
     private const string Folder = "/Game/Test/Onboarding";
     private const string Area = "PlayableAreaLimiter_1";
@@ -192,18 +192,18 @@ public sealed class OnboardingRaidTests
         Assert.True(raid.DoorStates.Present(door.Index));
 
         session.Service(breached + 13.9);
-        Assert.DoesNotContain(session.Sent, bunch => bunch.CloseReason is not null);
+        Assert.DoesNotContain(session.Sent, bunch => bunch.CloseReason == Bunches.Destroyed);
         session.Service(breached + 14.3);
         session.Service(breached + 14.4);
         Assert.True(raid.DoorStates.Removed(door.Index));
         Assert.False(raid.DoorStates.Usable(door.Index));
-        ChannelBunch closed = Assert.Single(session.Sent, bunch => bunch.CloseReason is not null);
-        Assert.Equal((raid.Channels.Doors.Channel(door.Index), Bunches.Destroyed), (closed.Channel, closed.CloseReason));
+        ChannelBunch closed = Assert.Single(session.Sent, bunch => bunch.CloseReason == Bunches.Destroyed);
+        Assert.Equal(raid.Channels.Doors.Channel(door.Index), closed.Channel);
 
         // It is told once.
         session.Service(breached + 20);
         session.Service(breached + 21);
-        Assert.Single(session.Sent, bunch => bunch.CloseReason is not null);
+        Assert.Single(session.Sent, bunch => bunch.CloseReason == Bunches.Destroyed);
     }
 
     [Fact]
@@ -511,7 +511,10 @@ public sealed class OnboardingRaidTests
         Assert.Equal(s_dynamic.Package, Assert.Single(raid.Doors.Doors).Cell);
         Assert.Single(raid.Extraction.Points);
         Assert.Empty(raid.Loot.Containers);
-        Assert.Empty(raid.Pickups.All);
+        Assert.NotNull(Assert.Single(raid.Pickups.All).InLevel);
+        MapData withContainers = TestGameData.Dam.With(content => content with { Onboarding = raid.GameData.Map.Onboarding });
+        Assert.NotEmpty(withContainers.PlacedLoot);
+        Assert.Equal(withContainers.PlacedLoot, OnboardingMap.Usable(withContainers).PlacedLoot);
         Assert.Null(raid.Lighting);
         Assert.Empty(raid.ActiveDataLayers);
         Assert.DoesNotContain(raid.StaticActors, actor => actor.Channel == ChannelLayout.DataLayers);
@@ -579,7 +582,7 @@ public sealed class OnboardingRaidTests
     }
 
     // The Dam with a level script, a start and an area like the onboarding's, and without what lights it.
-    private static RaidGameData Game(RaidSettings settings) => new(TestGameData.Data, TestGameData.Dam.With(content => content with
+    private static RaidGameData Game(RaidSettings settings, string? pickupCell = null, Func<OnboardingRaid, OnboardingRaid>? change = null) => new(TestGameData.Data, TestGameData.Dam.With(content => content with
     {
         World = content.World with { WorldDataLayersActorName = null },
         LevelCopies = [s_static, s_dynamic],
@@ -597,12 +600,16 @@ public sealed class OnboardingRaidTests
         ExtractionPoints = [content.ExtractionPoints[0] with { Cell = s_dynamic.Package, Actor = Elevator }],
         SignalCircuits = [],
         HiddenBunker = null,
-        Onboarding = new OnboardingRaid(
-            [Item("DA_Item_Pistol_01", 1, 0.99), Item("DA_Item_LightAmmo", 87, 1), Item("DA_Item_HealingHoT_Small", 2, 1)],
-            new OnboardingLook([], [], []), 3.5, [], new AmbushDoor(s_dynamic.Package, AmbushedDoor,
-                new BunkerInteraction(StandardInteractionType.Hold, 5, DoorClasses.BreachAlignmentSeconds, AmbushAnimation), false, 14, "Blocker_1", default, default, 800), [],
-            new RooftopRaider("", "", RooftopRaiderClasses.Blueprint, default, default, [], 100, "", 15, 0.5, 3, 3.2, 12, 3.3, 66), []),
+        PlacedLoot = [],
+        Onboarding = (change ?? (raid => raid))(Raid(pickupCell ?? s_dynamic.Package)),
     }), ShippedContent.Value, settings);
+
+    private static OnboardingRaid Raid(string pickupCell) => new(
+        [Item("DA_Item_Pistol_01", 1, 0.99), Item("DA_Item_LightAmmo", 87, 1), Item("DA_Item_HealingHoT_Small", 2, 1)],
+        new OnboardingLook([], [], []), 3.5, [], new AmbushDoor(s_dynamic.Package, AmbushedDoor,
+            new BunkerInteraction(StandardInteractionType.Hold, 5, DoorClasses.BreachAlignmentSeconds, AmbushAnimation), false, 14, "Blocker_1", default, default, 800), [],
+        new RooftopRaider(s_dynamic.Package, OnRoof, RooftopRaiderClasses.Blueprint, default, default, [], 100, "", 15, 0.5, 3, 3.2, 12, 3.3, 66),
+        [new PlacedPickup(pickupCell, PlacedDuck, s_start, default, TestGameData.RubberDuck.DataAsset, 1)]);
 
     private static StartingItem Item(string name, int amount, double durability) => new(TestGameData.Data.Items.ByTechnicalName[name].DataAsset, amount, durability, 0);
 

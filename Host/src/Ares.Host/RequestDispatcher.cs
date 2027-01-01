@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Ares.Common.Logging;
 using Ares.Host.Services;
 using Ares.Host.Services.Identity;
+using Ares.Host.Services.Inventory;
 using Ares.Host.Services.Persistence;
 using Ares.Host.Services.Players;
 using Ares.Host.Services.Routing;
@@ -28,6 +29,9 @@ public sealed class RequestDispatcher(HostSettings settings, BackendRoutes route
     /// <summary>Error code of routes Host does not serve; their method, path and body member names are logged under it.</summary>
     private const string UnimplementedRoute = "unimplemented_local_route";
 
+    // What tells a request that is sent again from a new one, and its name in the log.
+    private static readonly (string Key, string Header)[] s_requestHeaders = [("request_id", RequestHeaders.RequestId), ("retry_attempt", RequestHeaders.RetryAttempt)];
+
     /// <summary>Handles one request.</summary>
     public async Task HandleAsync(HttpContext context)
     {
@@ -48,11 +52,12 @@ public sealed class RequestDispatcher(HostSettings settings, BackendRoutes route
         string? clientAddress = context.Connection.RemoteIpAddress?.ToString();
         string contentType = request.ContentType ?? "";
         Dictionary<string, string>? form = null;
-        BackendRequest backend = new(method, path, request.Headers.Authorization.ToString() is { Length: > 0 } auth ? auth : null, body, null, clientAddress);
+        string? requestId = request.Headers[RequestHeaders.RequestId].ToString() is { Length: > 0 } id ? id : null;
+        BackendRequest backend = new(method, path, request.Headers.Authorization.ToString() is { Length: > 0 } auth ? auth : null, body, null, clientAddress, requestId);
         if (backend.Json is null && contentType.StartsWith("application/x-www-form-urlencoded", StringComparison.Ordinal))
         {
             form = ParseForm(body);
-            backend = new BackendRequest(method, path, backend.Authorization, body, form, clientAddress);
+            backend = new BackendRequest(method, path, backend.Authorization, body, form, clientAddress, requestId);
         }
 
         if (path != PublicStatus.Path)
@@ -87,7 +92,13 @@ public sealed class RequestDispatcher(HostSettings settings, BackendRoutes route
 
         if (reply is not RawReply)
         {
-            JsonObject answered = new() { ["response"] = $"{method} {path}", ["status"] = status };
+            JsonObject answered = new() { ["response"] = $"{method} {path}" };
+            if (backend.Player is { } player)
+            {
+                answered["player"] = player.Account.UserId;
+            }
+
+            answered["status"] = status;
             if (reply is ErrorResponse { Error: var reason })
             {
                 answered["error"] = reason;
@@ -206,6 +217,14 @@ public sealed class RequestDispatcher(HostSettings settings, BackendRoutes route
         if (nestedKeys is not null)
         {
             entry["nested_keys"] = nestedKeys;
+        }
+
+        foreach ((string key, string header) in s_requestHeaders)
+        {
+            if (request.Headers[header].ToString() is { } sent && RequestKey.IsValidId(sent))
+            {
+                entry[key] = sent;
+            }
         }
 
         return entry;

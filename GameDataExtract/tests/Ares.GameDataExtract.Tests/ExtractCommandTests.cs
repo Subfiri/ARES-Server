@@ -111,10 +111,21 @@ public sealed class ExtractCommandTests : IDisposable
         Assert.Equal(SyntheticArchives.TocKey, key.Bytes);
     }
 
-    private (int Code, string Error) Run(string game, string keys)
+    [Fact]
+    public void An_older_game_needs_its_own_keys_and_a_folder_that_is_there()
+    {
+        Assert.Throws<CommandLineException>(() => ExtractCommand.Parse(["--game", _directory, "--keys", "k", "--out", "o", "--older-game", _directory]));
+
+        (int code, string error) = Run(_directory, "k", "--older-game", Path.Combine(_directory, "missing"), "--older-keys", "k");
+
+        Assert.Equal(ExtractCommand.UsageError, code);
+        Assert.Contains("folder of the older game not found", error, StringComparison.Ordinal);
+    }
+
+    private (int Code, string Error) Run(string game, string keys, params string[] more)
     {
         ExtractCommand command = ExtractCommand.Parse(
-            ["--game", game, "--keys", keys, "--toc-key", Path.Combine(_directory, "toc-key.txt"), "--out", Path.Combine(_directory, "out")]);
+            ["--game", game, "--keys", keys, "--toc-key", Path.Combine(_directory, "toc-key.txt"), "--out", Path.Combine(_directory, "out"), .. more]);
         StringWriter output = new();
         StringWriter error = new();
         int code = command.Run(output, error);

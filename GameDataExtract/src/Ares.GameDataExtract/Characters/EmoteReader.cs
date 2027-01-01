@@ -13,20 +13,14 @@ namespace Ares.GameDataExtract.Characters;
 /// Reads the emote table (<see cref="EmoteTable"/>): every asset of the asset registry whose script class is (or derives
 /// from) the emote data asset class and that has a non-zero asset id, ordered by technical name (ordinal); the default
 /// lists of the raider character class's emote component (its class default's <c>EmoteComponent</c> over its
-/// archetypes); and the default emote of each action slot of the character expression tree's first wheel (the root's
-/// first wheel slot, its default wheel, the wheel's action slots in order). Members an emote's data asset does not store
-/// take the script's defaults (<see cref="EmoteDefaults"/>).
+/// archetypes); and the character expression tree (<see cref="ExpressionReader"/>). Members an emote's data asset does not
+/// store take the script's defaults (<see cref="EmoteDefaults"/>).
 /// </summary>
 internal static class EmoteReader
 {
     private const string EmoteScript = "UEmoteDataAsset";
-    private const string ExpressionRootScript = "UCharacterExpressionTreeRootItem";
     private const string DefaultEmotesMember = "DefaultEmotes";
     private const string DefaultSelfieEmotesMember = "DefaultSelfieEmotes";
-    private const string FirstWheelSlotMember = "CharacterExpressionWheelSlotAsset_01";
-    private const string WheelMember = "DefaultItem";
-    private const string ActionSlotsMember = "EmoteSlots";
-    private const string DefaultExpressionMember = "DefaultExpression";
     private const string PersistenceMember = "PersistenceDataAsset";
     private const string AnimationMember = "AnimationData";
 
@@ -40,8 +34,8 @@ internal static class EmoteReader
 
     /// <summary>Reads the emotes and the default lists of the character class <paramref name="characterClass"/>.</summary>
     /// <exception cref="InvalidDataException">
-    /// An emote or expression asset does not decode, the character class has no emote component, a default list names an
-    /// object that is not an emote with an asset id, or the game has more than one expression tree root.
+    /// An emote or expression asset does not decode, the character class has no emote component, or a default list names an
+    /// object that is not an emote with an asset id.
     /// </exception>
     public static EmoteTable Read(ItemSources sources, string characterClass)
     {
@@ -70,12 +64,13 @@ internal static class EmoteReader
         ExportRef component = blueprints.Component(blueprints.Export(characterClass), EmoteProtocol.ComponentName)
             ?? throw new InvalidDataException($"{characterClass} has no {EmoteProtocol.ComponentName}");
         PropertyBag componentValues = sources.Defaults.Resolve(component);
+        EmoteDefinition[] emotes = [.. read.Select(entry => entry.Emote).OrderBy(emote => emote.TechnicalName, StringComparer.Ordinal)];
         return new EmoteTable(
             characterClass,
-            [.. read.Select(entry => entry.Emote).OrderBy(emote => emote.TechnicalName, StringComparer.Ordinal)],
+            emotes,
             DefaultList(componentValues.Get<object[]>(DefaultEmotesMember, []), byPath, DefaultEmotesMember),
             DefaultList(componentValues.Get<object[]>(DefaultSelfieEmotesMember, []), byPath, DefaultSelfieEmotesMember),
-            DefaultWheel(sources, byPackage));
+            ExpressionReader.Read(sources, emotes, byPackage));
     }
 
     /// <summary>
@@ -126,50 +121,8 @@ internal static class EmoteReader
             : throw new InvalidDataException($"{member} names {(value as SoftObjectPath)?.Path ?? value.ToString()}, which is not an emote with an asset id")),
     ];
 
-    // The default emote of each action slot of the first wheel, or none without an expression tree root.
-    private static long?[] DefaultWheel(ItemSources sources, Dictionary<string, long> emotesByPackage)
-    {
-        HashSet<string> rootClasses = ClassesOf(sources, ExpressionRootScript);
-        RegistryAsset[] roots = [.. sources.Registry.Assets.Where(asset => rootClasses.Contains(asset.ClassPath)).Take(2)];
-        switch (roots.Length)
-        {
-            case 0:
-                return [];
-            case > 1:
-                throw new InvalidDataException($"The game has more than one character expression tree root ({roots[0].ObjectPath}, {roots[1].ObjectPath})");
-        }
-
-        ILookup<string, RegistryAsset> byPackage = sources.Registry.Assets.ToLookup(asset => asset.PackageName, StringComparer.Ordinal);
-        (CookedPackage Package, PropertyBag Values) wheelSlot = Referenced(sources, byPackage, Read(sources, roots[0]), FirstWheelSlotMember);
-        (CookedPackage Package, PropertyBag Values) wheel = Referenced(sources, byPackage, wheelSlot, WheelMember);
-        return
-        [
-            .. wheel.Values.Get<object[]>(ActionSlotsMember, []).Select(slot =>
-            {
-                (CookedPackage Package, PropertyBag Values) action = Read(sources, AssetIn(byPackage, ItemSources.ImportedPackage(wheel.Package, (ObjectReference)slot)));
-                if (action.Values.Get(DefaultExpressionMember, new ObjectReference(0)) is not { IsNull: false } emote)
-                {
-                    return (long?)null;
-                }
-
-                string package = ItemSources.ImportedPackage(action.Package, emote);
-                return emotesByPackage.TryGetValue(package, out long assetId) ? assetId
-                    : throw new InvalidDataException($"{action.Package.Name}: {DefaultExpressionMember} names {package}, which is not an emote with an asset id");
-            }),
-        ];
-    }
-
-    private static (CookedPackage Package, PropertyBag Values) Referenced(
-        ItemSources sources, ILookup<string, RegistryAsset> byPackage, (CookedPackage Package, PropertyBag Values) holder, string member) =>
-        Read(sources, AssetIn(byPackage, ItemSources.ImportedPackage(holder.Package, holder.Values.Get<ObjectReference>(member))));
-
-    private static (CookedPackage Package, PropertyBag Values) Read(ItemSources sources, RegistryAsset asset) => (sources.Package(asset), sources.ReadMainExport(asset));
-
-    private static RegistryAsset AssetIn(ILookup<string, RegistryAsset> byPackage, string package) =>
-        byPackage[package].ToArray() is [{ } asset] ? asset : throw new InvalidDataException($"The asset registry does not list one asset in {package}");
-
-    // The registry's class paths whose script class is, or derives from, the script class.
-    private static HashSet<string> ClassesOf(ItemSources sources, string scriptClass) =>
+    /// <summary>The registry's class paths whose script class is, or derives from, <paramref name="scriptClass"/>.</summary>
+    internal static HashSet<string> ClassesOf(ItemSources sources, string scriptClass) =>
     [
         .. sources.Registry.Assets.Select(asset => asset.ClassPath).Distinct(StringComparer.Ordinal)
             .Where(classPath => sources.Layouts.NameOf(classPath, "U") is { } name && sources.Derives(name, scriptClass)),

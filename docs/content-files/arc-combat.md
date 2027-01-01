@@ -337,6 +337,7 @@ by itself:
 | `maxDistance` | It starts when its target is this close. |
 | `sensedSeconds` | Only for a target it sensed at most this long ago. |
 | `againSeconds` | It waits this long after one before the next. No wait when left out. The Queen's is a guess. |
+| `windUpExtraSeconds`, `windDownExtraSeconds` | Added to its wind-up and wind-down. Nothing when left out. |
 
 `jump` sets when it jumps:
 
@@ -349,6 +350,7 @@ by itself:
 | `combatSeconds` | It fights this long before its first jump. |
 | `afterShockwaveSeconds` | It doesn't jump at a target this soon after a shockwave. |
 | `maxTilt` | It doesn't jump while its body is tilted more than this. |
+| `windUpExtraSeconds`, `windDownExtraSeconds` | Added to a jump's wind-up and wind-down. Nothing when left out. |
 | `stuck.distance`, `stuck.seconds` | It is stuck when it wants to go somewhere and stays within this distance for this long. It then jumps to some place around it, rather to one it can walk on from. With legs lost the distance is shorter, and without any it is never stuck. |
 | `stuck.jumps` | After this many such jumps without getting free, it blows itself up. A guess. |
 | `stuck.freeSeconds` | Once it hasn't been stuck for this long, it counts from none again. A guess. |
@@ -369,8 +371,9 @@ beam comes out for a few seconds:
 A beam that follows or sweeps hurts whoever it touches ten times a second, and the ground it runs over glows and burns for a few
 seconds: whoever stands there catches fire. Each short beam hits a player once. A beam ends at the first thing in its way, so
 cover helps, and the cover of her core opens for a laser.
-Aiming, damage, width, reach and speed come from the game data. When she uses which is set by `lasers` in `arcs/queen.json`,
-derived from how the original game weighs her attacks: each laser and her grenades get a score, and the highest wins.
+Aiming, damage, width, reach and speed come from the game data, and so does [when she uses which](#stomping). Of `lasers` in
+`arcs/queen.json`, only `aimDegrees`, `spreadDegrees` and which lasers are in `choices` count. The scores and the seconds are for
+game data from an older version, which lacks that: each laser and her grenades then get a score, and the highest wins.
 
 **To take one of her lasers away:** delete its entry in `choices`.
 
@@ -415,10 +418,15 @@ Raid logs each time it goes up or down as a `raid_arc_shield` event.
 
 A Queen or a Matriarch stops, raises the front foot nearest its target high up and brings it down on them. The foot follows
 the target until shortly before that. Everyone around it is hurt, less the farther away they are, and whoever is right under it is
-thrown away. She then stands two seconds before she takes the foot back. She only stomps at a place her leg reaches, a few meters
-around where the foot stands, and not through a wall or a roof. She needs both front feet for it: with either shot off she
-never stomps again. Damage, reach and times come from
+thrown away. She then stands two seconds before she takes the foot back. When her target is farther away than her leg reaches, the
+foot comes down as near to it as it can, but not through a wall or a roof. She needs both front feet for it: with either shot off
+she never stomps again. Damage, reach and times come from
 the game data. How long she takes to put the foot back, and that it hurts no one on that way, are guesses.
+
+A Queen and a Matriarch choose between all their attacks and moves: each gets a score by how far away their target is, how long they
+have fought, when they last used it and more, and the highest wins. They then see it through before they choose again. The scores
+come from the game data, so these fields of `stomp` do nothing for them, and neither do `maxDistance`, `sensedSeconds` and
+`againSeconds` of the Queen's [shockwave](#shockwaves-and-long-jumps) and the scores and seconds of her [lasers](#lasers):
 
 | Field in `stomp` | Meaning |
 | --- | --- |
@@ -426,8 +434,8 @@ the game data. How long she takes to put the foot back, and that it hurts no one
 | `sensedSeconds` | Only for a target she sensed at most this long ago. |
 | `againSeconds` | She waits this long after a stomp before the next. A guess. |
 
-A Queen uses one attack at a time, and so does a Matriarch, which is a guess. Where a Queen could stomp and
-let out a shockwave she stomps first, which is a guess too.
+With game data from an older version neither of them stomps, and the scores are not there: the fields above count again then. Raid
+warns about that when it starts.
 
 Raid logs each stomp as a `raid_arc_stomp` event.
 

@@ -156,6 +156,12 @@ public static partial class GameNames
         /// <summary>A thruster.</summary>
         public const string Thruster = "Part.Decorator.ID.Thruster";
 
+        /// <summary>A leg.</summary>
+        public const string Leg = "Part.Decorator.ID.Leg";
+
+        /// <summary>A plate of armor.</summary>
+        public const string Armor = "Part.Decorator.ID.Armor";
+
         /// <summary>A core, whose hits are critical.</summary>
         public const string Core = "Part.Decorator.ID.Core";
 

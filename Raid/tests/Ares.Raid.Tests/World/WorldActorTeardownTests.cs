@@ -96,7 +96,7 @@ public sealed class WorldActorTeardownTests
             new JumpMineBurst());
         WorldMines mines = new(
             null,
-            new MineRules(10, 10000, 1, false, new ArcStunRules(7, 0.3), true),
+            new MineRules(10, 10000, 1, false, new ArcStunRules(7, 7, 0.3), true),
             () => [new MineVisitor(99, new Vector3D(100, 0, 0), 30, 80, 300)],
             (owner, other) => owner == other,
             (_, _) => true,

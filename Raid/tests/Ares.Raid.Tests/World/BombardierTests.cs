@@ -1,16 +1,46 @@
 using System.Numerics;
+using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Pendulum;
+using Quaternion = Ares.Structs.Core.Geometry.Quaternion;
 
 namespace Ares.Raid.Tests.World;
 
 /// <summary>A Bombardier on a floor among scripted players, through the raid's ARCs.</summary>
-public sealed class BombardierTests
+public class BombardierTests
 {
+    /// <summary>What is different about the Bombardier of these tests, or null for nothing.</summary>
+    private protected virtual Func<ArcBuild, ArcBuild>? Change => null;
+
+    [Fact]
+    public void Clients_get_the_place_on_the_ground_below_its_body()
+    {
+        WalkerYard yard = Yard();
+        yard.Player(20000);
+        yard.Run(4);
+        byte[] sent = yard.Arcs.State(yard.Arc)[yard.Arc.Class.Blackboard.TransformSlot].Value;
+        IReadOnlyList<PendulumField> fields = PendulumRegistry.Descriptors[ArcTransform.DescriptorId].Fields;
+        PendulumQuaternionField turn = (PendulumQuaternionField)fields[ArcTransform.RotationField];
+        (double x, double y, double z, double w) = PendulumRotations.Components(PendulumCodec.Quaternion(turn, sent), turn);
+        Double3 up = ArcHoverMath.Rotate(new Quaternion(x, y, z, w), ArcHoverMath.Up);
+        Double3 place = new(Coordinate(0), Coordinate(1), Coordinate(2));
+
+        // Its feet are on the ground and its place is near it, its body well above.
+        Assert.InRange(place.Z - WalkerYard.FloorHeight, -40, 40);
+        Assert.InRange((place + (up * 155) - Double3.From(yard.Pose.Location)).Length(), 0, 3);
+        Assert.InRange((place - Double3.From(yard.Arcs.ShownPose(yard.Arc).Location)).Length(), 0, 0.5);
+        return;
+
+        // 24 bits over the whole range.
+        double Coordinate(int axis) =>
+            (PendulumCodec.Integer(fields[ArcTransform.PositionXField + axis], sent) * (2 * ArcTransform.PositionRange) / ((1 << 24) - 1)) - ArcTransform.PositionRange;
+    }
+
     [Fact]
     public void It_stops_where_it_sees_a_player_and_lobs_one_shell_after_another_at_them()
     {
@@ -141,7 +171,7 @@ public sealed class BombardierTests
     [Fact]
     public void It_goes_nearer_to_a_player_under_a_roof_no_shell_gets_under()
     {
-        WalkerYard yard = new(Arcs.Bombardier, shutIn: false, (new Vector3D(108000, 100000, WalkerYard.FloorHeight + 300), new Vector3(5500, 5500, 10)));
+        WalkerYard yard = Yard((new Vector3D(108000, 100000, WalkerYard.FloorHeight + 300), new Vector3(5500, 5500, 10)));
         yard.Run(1);
 
         // Far from the edges: near one, a shell comes down close enough.
@@ -283,10 +313,10 @@ public sealed class BombardierTests
         Assert.Empty(Spotters(yard));
     }
 
+    private protected static int Shells(WalkerYard yard) => yard.States().Count(state => state == BombardierMortar.States.Shot);
+
+    private protected WalkerYard Yard(params (Vector3D At, Vector3 Half)[] walls) => new(Arcs.Bombardier, shutIn: false, Change, walls);
+
     // The Spotters that are there and fly.
     private static WorldArc[] Spotters(WalkerYard yard) => [.. yard.Arcs.All.Where(arc => arc.Class == Arcs.Spotter && !arc.Destroyed && !yard.Arcs.IsWreck(arc))];
-
-    private static int Shells(WalkerYard yard) => yard.States().Count(state => state == BombardierMortar.States.Shot);
-
-    private static WalkerYard Yard() => new(Arcs.Bombardier, shutIn: false);
 }

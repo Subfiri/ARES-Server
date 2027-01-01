@@ -168,10 +168,9 @@ account has him from the start.
 
 Finds, foods and rewards can only be items that fit in the stash. Each `offerId` is the game's own id for that find or food.
 
-A player can still have a level, find or food you removed or gave another id. They lose those finds and that food without
-getting anything for them, and an unknown level becomes Scrappy's first. Host's log says what was left out, and for which
-player (`"scrappy":"left_out_unknown_content"`). It becomes final with the player's next inventory change: until then, putting
-it back and restarting Host brings it back. To keep what players have, change the `minutes` or `items` instead.
+A player can still have a level, find or food you removed or gave another id. Host
+[sets it aside](README.md#what-players-have-that-you-remove) until you put it back. Meanwhile Scrappy is at the highest level below his own
+that is still there. To keep what players have in use, change the `minutes` or `items` instead.
 
 Food waits for the next raid that is long enough, and what it brought then joins his finds. The extra item goes to the stash
 with the rest when the player collects, but the game's screen doesn't show it beforehand.

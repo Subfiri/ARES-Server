@@ -11,7 +11,7 @@ namespace Ares.Raid.World.Enemies.Abilities;
 /// </summary>
 /// <param name="control">What starts and stops its patterns.</param>
 /// <param name="ground">What moves an ARC that does not fly; null for one that does.</param>
-internal sealed class ArcGun(ArcFireControl control, ArcGround? ground) : IArcWeaponAbility
+internal sealed class ArcGun(ArcFireControl control, ArcGround? ground) : IArcWeaponAbility, IArcAttack
 {
     /// <summary>What starts and stops its patterns.</summary>
     public ArcFireControl Control => control;
@@ -46,6 +46,14 @@ internal sealed class ArcGun(ArcFireControl control, ArcGround? ground) : IArcWe
 
     /// <inheritdoc/>
     public bool HoldsOthers => false;
+
+    /// <inheritdoc/>
+    public ArcAttackState? StateOf(int capabilityId, IReadOnlyList<double> health) => capabilityId != CapabilityId ? null : control.Phase switch
+    {
+        ArcFirePhase.Idle => IntactPart(control.Weapon, health) is null ? ArcAttackState.Unusable : ArcAttackState.Ready,
+        ArcFirePhase.CoolingDown or ArcFirePhase.WindingDown => ArcAttackState.Cools,
+        _ => ArcAttackState.Runs,
+    };
 
     /// <summary>The first unbroken part of a weapon.</summary>
     /// <param name="weapon">The weapon.</param>

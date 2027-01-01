@@ -7,8 +7,8 @@ internal sealed partial class InventoryRules
 {
     /// <summary>
     /// Buys products of the store, all or none. A bundle costs less by the price of what the player owns of it, as the client shows it.
-    /// Returns null with the reason when one is not sold or owned already, the client showed another price, the player has too little to
-    /// pay, or the stash has no room.
+    /// Returns null with the reason when one is not sold or owned already, gives the premium of a Reward Pass that is not open, the client
+    /// showed another price, the player has too little to pay, or the stash has no room.
     /// </summary>
     internal PlayerInventory? BuyProducts(PlayerInventory inventory, PurchaseProductsRequest request, string etag, long updatedAt, long now, out string rejection)
     {
@@ -22,7 +22,7 @@ internal sealed partial class InventoryRules
         foreach (long id in products)
         {
             rejection = "product_not_sold";
-            if (catalog.Store.OnSale(id, now) is not { } product)
+            if (catalog.Store.OnSale(id, now) is not { } product || catalog.Store.Gives(product).Any(item => catalog.RewardPassBook.IsClosedPremium(item.Item, now)))
             {
                 return null;
             }

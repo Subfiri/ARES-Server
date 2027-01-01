@@ -51,7 +51,7 @@ public sealed partial class PlayerChannels
         {
             seen.Add(tag.NetGuid);
             Vector3D location = tag.Arc is { } arc
-                ? _raid.Arcs.Pose(arc).Location
+                ? _raid.Arcs.ShownPose(arc).Location
                 : tag.VictimPlayerId != 0 && _raid.Player(tag.VictimPlayerId)?.Motion?.Motion.Position is { } pos
                     ? pos
                     : tag.Location;

@@ -1,4 +1,5 @@
 using Ares.Structs.Core.Assets;
+using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.World;
 
@@ -121,6 +122,14 @@ public static class ItemAssetSchemas
     /// </summary>
     public static StructSchema PartDamageEventCallback { get; } = StructSchema.NativeStruct("PartDamageEventCallback", NativeLayout.Delegate);
 
+    /// <summary><c>FSecondOrderDynamicParameters</c>: how a value follows another one like a spring, which the gait of a giant holds for its knees.</summary>
+    public static StructSchema SpringParameters { get; } = new("SecondOrderDynamicParameters",
+    [
+        new PropertyField("Frequency", PropertyType.Float),
+        new PropertyField("Damping", PropertyType.Float),
+        new PropertyField("Response", PropertyType.Float),
+    ]);
+
     /// <summary>
     /// The native classes and structs the item data asset script classes chain to or hold, by name with prefix (the
     /// natives of <see cref="Scripts.ScriptTypeSchemas"/>).
@@ -133,6 +142,10 @@ public static class ItemAssetSchemas
         ["FWeaponStatModifier"] = WeaponStatModifier,
         ["FGameplayAttribute"] = GameplayAttribute,
         ["FPartDamageEventCallback"] = PartDamageEventCallback,
+        ["FSecondOrderDynamicParameters"] = SpringParameters,
+        ["FBlackboardKeySelector"] = ArcBehaviorStructs.KeySelector,
+        ["UBTTask_BlueprintBase"] = ArcBehaviorStructs.Task,
+        ["UBTDecorator_UtilityCalculationBase"] = ArcBehaviorStructs.UtilityDecorator,
         [LootContainerBlueprintMembers.ComponentSelectionStruct] = LootContainerBlueprintMembers.ComponentSelection,
         [FrigateMembers.EffectHandleName] = FrigateMembers.EffectHandle,
     };

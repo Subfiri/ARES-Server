@@ -1,60 +1,17 @@
-using Ares.Common.Game.Experience;
 using Ares.Common.Game.Raids;
 using Ares.Common.Logging;
-using Ares.Host.Services.Content;
 using Ares.Host.Services.Matchmaking;
 using Ares.Host.Services.Voice;
-using Ares.Structs.Backend.Progression;
 using Ares.Structs.Backend.Voice;
 
 namespace Ares.Host.Tests;
 
 /// <summary>
-/// Deterministic synthetic unit tests for <see cref="LevelTracks"/>, <see cref="VoiceCredentials"/>,
+/// Deterministic synthetic unit tests for <see cref="VoiceCredentials"/>
 /// and <see cref="MapConditionTurns"/> input and boundary guards.
 /// </summary>
 public sealed class LevelVoiceAndRotationGuardTests
 {
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-5)]
-    public void LevelTracks_rejects_non_positive_experience_asset_id(long invalidAssetId)
-    {
-        ExperienceLevels curve = new([100, 300]);
-
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new LevelTracks(curve, invalidAssetId, new OfferRewardPackage([])));
-    }
-
-    [Fact]
-    public void LevelTracks_States_and_PlayerLevel_clamp_out_of_range_values()
-    {
-        LevelTracks tracks = new(new ExperienceLevels([100, 300]), 1001, new OfferRewardPackage([]));
-
-        IReadOnlyList<LevelState> low = tracks.States(-50, -3);
-        Assert.Equal(0, low[0].CurrentXp);
-        Assert.Equal(0, low[1].CurrentXp);
-        Assert.Equal(0, low[1].CurrentLevel);
-
-        IReadOnlyList<LevelState> high = tracks.States(long.MaxValue, 10);
-        Assert.Equal(10, high[0].CurrentXp);
-        Assert.Equal(LevelTracks.MaximumAmount, high[1].CurrentXp);
-        Assert.Equal(2, high[1].CurrentLevel);
-
-        Assert.Equal((0, 100L), tracks.PlayerLevel(-10));
-        Assert.Equal((2, null), tracks.PlayerLevel(long.MaxValue));
-    }
-
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(3)]
-    public void LevelTracks_ExperienceAt_rejects_out_of_range_levels(int invalidLevel)
-    {
-        LevelTracks tracks = new(new ExperienceLevels([100, 300]), 1001, new OfferRewardPackage([]));
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => tracks.ExperienceAt(invalidLevel));
-    }
-
     [Fact]
     public void VoiceCredentials_Issue_rejects_invalid_inputs_and_ignores_whitespace_names()
     {

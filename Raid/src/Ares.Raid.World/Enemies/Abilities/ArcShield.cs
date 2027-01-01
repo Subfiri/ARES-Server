@@ -52,7 +52,7 @@ internal sealed class ArcShield(ArcAbility ability, ArcShieldProfile profile, Ar
 
         if (_run.Idle)
         {
-            if (now - _fightsSince >= profile.CombatSeconds && now - situation.SensedAt <= profile.SensedSeconds)
+            if (situation.Choice is not { KeepsShieldDown: true } && now - _fightsSince >= profile.CombatSeconds && now - situation.SensedAt <= profile.SensedSeconds)
             {
                 _run.Start(now, situation.Target, situation.TargetLocation ?? situation.Location);
             }

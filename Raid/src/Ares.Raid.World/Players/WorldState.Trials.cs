@@ -1,8 +1,6 @@
-using Ares.Common.Game.Trials;
 using Ares.Raid.World.Quests;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Replication;
-using Ares.Structs.Game.World;
 using Ares.Structs.Net.Replication;
 
 namespace Ares.Raid.World.Players;
@@ -10,10 +8,7 @@ namespace Ares.Raid.World.Players;
 /// <summary>What a player's client is told about their Trials (<see cref="PlayerTrialLog"/>).</summary>
 public sealed partial class WorldState
 {
-    // EMasteryObjectiveAnnouncementType.Milestone.
-    private const ulong StarAnnouncement = 0;
-
-    /// <summary>Names the controller's components that say how far the player's Trials are and announce their stars.</summary>
+    /// <summary>Names the controller's component that says how far the player's Trials are.</summary>
     /// <param name="player">The player.</param>
     /// <returns>The exports.</returns>
     public ObjectExports TrialExports(WorldPlayer player)
@@ -21,8 +16,6 @@ public sealed partial class WorldState
         ArgumentNullException.ThrowIfNull(player);
         return new ObjectExports([
             new DynamicActorExport(player.Controller),
-            new StableSubobjectExport(player.Announcements, player.Controller, StageTimeAnnouncements.ComponentName,
-                Replication.Catalog.Class(ClassPaths.GameModeAnnouncementComponent).Checksum),
             new StableSubobjectExport(player.Trials, player.Controller, PlayerClasses.TrialComponent, Replication.Catalog.Class(ClassPaths.PioneerPlayerMasteryComponent).Checksum),
         ]);
     }
@@ -50,26 +43,5 @@ public sealed partial class WorldState
         }
 
         return new StableSubobjectContent(player.Trials, Replication.Encode(ClassPaths.PioneerPlayerMasteryComponent, values));
-    }
-
-    /// <summary>Announces that a player reached stars of a Trial.</summary>
-    /// <param name="player">The player.</param>
-    /// <param name="trial">The Trial.</param>
-    /// <param name="stars">How many they have in this raid.</param>
-    /// <returns>The content.</returns>
-    public StableSubobjectContent StarsAnnounced(WorldPlayer player, int trial, int stars)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        return new StableSubobjectContent(player.Announcements, Replication.Calls().Call(ClassPaths.GameModeAnnouncementComponent,
-            FunctionNames.ClientOnMasteryObjectiveAnnouncement, new Dictionary<string, object?>
-            {
-                [PropertyNames.AnnouncementData] = new Dictionary<string, object?>
-                {
-                    [PropertyNames.ObjectiveLocalizationKey] = TrialTexts.Description(trial),
-                    [PropertyNames.Type] = StarAnnouncement,
-                    [PropertyNames.PreviousHighscore] = 0,
-                    [PropertyNames.MilestoneReached] = stars,
-                },
-            }, RpcDirection.Client));
     }
 }

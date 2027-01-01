@@ -35,7 +35,7 @@ public class ArcAnimatorTests
     }
 
     [Fact]
-    public void One_that_restarts_counts_up_each_time_it_plays_again()
+    public void One_that_restarts_counts_each_time_it_plays()
     {
         ArcAnimator animator = new(new ArcAnimationSet(0, 3,
             [new ArcAlertnessAnimation(Combat, ArcAiState.Combat, Restarts: true), new ArcAlertnessAnimation(Calm, ArcAiState.Idle)]));
@@ -45,7 +45,7 @@ public class ArcAnimatorTests
         }
 
         IReadOnlyList<ArcAnimation> played = Played(animator);
-        Assert.Equal((ArcAnimationPlayMode.Forward, 2), (played[Combat].PlayMode, played[Combat].RestartCounter));
+        Assert.Equal((ArcAnimationPlayMode.Forward, 3), (played[Combat].PlayMode, played[Combat].RestartCounter));
         Assert.Equal((ArcAnimationPlayMode.Forward, 0), (played[Calm].PlayMode, played[Calm].RestartCounter));
     }
 
@@ -121,7 +121,7 @@ public class ArcAnimatorTests
         Assert.Equal((ArcAnimationPlayMode.Backward, 21.0), (Played(animator)[Alerted].PlayMode, Math.Round(Played(animator)[Alerted].StartTime)));
         animator.Follow(130, 30, 1, ArcWeaponStage.CoolingDown);
         ArcAnimation again = Played(animator)[Calm];
-        Assert.Equal((ArcAnimationPlayMode.Forward, 1, 30.0), (again.PlayMode, again.RestartCounter, Math.Round(again.StartTime)));
+        Assert.Equal((ArcAnimationPlayMode.Forward, 2, 30.0), (again.PlayMode, again.RestartCounter, Math.Round(again.StartTime)));
     }
 
     private static ArcAnimationPlayMode[] Modes(ArcAnimator animator) => [.. Played(animator).Select(animation => animation.PlayMode)];

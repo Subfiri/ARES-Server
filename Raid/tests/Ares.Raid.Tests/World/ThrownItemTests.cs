@@ -1,11 +1,16 @@
+using Ares.Common.Game.Enemies;
 using Ares.Common.Game.Inventory;
 using Ares.Common.Testing;
 using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Players;
+using Ares.Raid.World.Sight;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game;
+using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.World;
@@ -18,6 +23,7 @@ public sealed class ThrownItemTests
 {
     private const long Self = 42;
     private const long Other = 43;
+    private const long Late = 44;
     private const double Step = 0.05;
 
     private static readonly ThrowableDefinition s_snapBlast = new(ThrownItems.SnapBlast.TechnicalName, "BP_Item_BasicStickyGrenade_C", 1001,
@@ -50,6 +56,112 @@ public sealed class ThrownItemTests
         }
     }
 
+    public static TheoryData<string, string, double, double> Smokes => new()
+    {
+        { ThrownItems.Smoke.TechnicalName, GameNames.GasClouds.SmokeGrenade, 350, 20 },
+        { ThrownItems.SmallSmoke.TechnicalName, GameNames.GasClouds.SmallSmokeGrenade, 250, 6 },
+    };
+
+    [RealDataTheory]
+    [MemberData(nameof(Smokes))]
+    public void A_smoke_grenade_hides_raiders_from_arcs_in_its_cloud_which_latecomers_see_too(string item, string cloudClass, double radius, double seconds)
+    {
+        ScriptedPlayer session = Ready(out double at);
+        WorldArcs arcs = session.Raid.Arcs;
+        Vector3D spawn = session.Member.Spawn.Location;
+
+        // A raider stands where no bush hides them from a Wasp, for as long as it takes to be seen as well as anybody.
+        ArcSightProfile sight = ArcAiStates.Wasp.Sight;
+        SightLines lines = new(null, arcs.SightBlockers);
+        Vector3D stands = Enumerable.Range(1, 30).Select(step => spawn with { X = spawn.X + (step * 500) })
+            .First(feet => lines.Clearness(Eye(feet), feet with { Z = feet.Z + sight.StandingHeight }, sight.ConcealmentLength) >= 1);
+        ScriptedPlayer hidden = new(session, Other);
+        hidden.Possess();
+        (_, at) = hidden.Settle(30, at, stands);
+        at += sight.Visibility.SpawnRampSeconds;
+        WorldArc wasp = arcs.Spawn(Arcs.Wasp, Eye(stands), default)!;
+        arcs.Provoke(wasp, hidden.Player.AiTarget, stands, at);
+        Run(session, hidden, ref at, 0.5);
+        Assert.True(arcs.Perception(wasp).TargetVisible);
+
+        RaidGrenade thrown = ThrowDown(session, ThrownItems.Of(item)!, at, beside: stands.X - spawn.X + 50);
+        while (!thrown.Detonated)
+        {
+            session.Service(at += Step);
+        }
+
+        RaidGasCloud cloud = Assert.Single(session.Raid.Gas.Live);
+        double opened = at;
+        Assert.Equal((cloudClass, radius, thrown.Location), (cloud.Kind.CloudClass, cloud.Kind.Radius, cloud.Location));
+        Run(session, hidden, ref at, 0.25);
+        Assert.False(arcs.Perception(wasp).TargetVisible);
+
+        ScriptedPlayer late = new(session, Late);
+        late.Possess();
+        (_, at) = late.Settle(30, at, stands);
+        Run(session, late, ref at, 1);
+        Assert.Single(late.Sent, bunch => bunch.Opened && session.Raid.Channels.GasClouds.Contains(bunch.Channel));
+        Assert.False(hidden.Channels.MovementLoad.Gassed);
+        while (at < opened + seconds - 0.5)
+        {
+            session.Service(at += Step);
+        }
+
+        Assert.Single(session.Raid.Gas.Live);
+        session.Service(opened + seconds + 0.5);
+        Assert.Empty(session.Raid.Gas.Live);
+        return;
+
+        static Vector3D Eye(Vector3D feet) => new(feet.X - 1500, feet.Y, feet.Z + 400);
+    }
+
+    [RealDataFact]
+    public void A_blaze_grenade_sets_fire_to_where_it_hits_which_burns_raiders_and_arcs_for_its_thrower()
+    {
+        ScriptedPlayer session = Ready(out double at);
+        ScriptedPlayer other = new(session, Other);
+        other.Possess();
+        WorldArcs arcs = session.Raid.Arcs;
+        Vector3D there = session.Member.Spawn.Location with { X = session.Member.Spawn.Location.X + 3000 };
+        (_, at) = other.Settle(30, at, there);
+        at += SpawnInEffect.Seconds;
+        WorldArc tick = arcs.Spawn(Arcs.Tick, there with { Y = there.Y + 60, Z = there.Z + 10 }, default)!;
+        Run(session, other, ref at, 0.5);
+        double whole = arcs.Health(tick)!.Health.Sum();
+        RaidGrenade thrown = ThrowDown(session, ThrownItems.Blaze, at, beside: 3100);
+
+        Run(session, other, ref at, 1);
+
+        Assert.True(thrown.Detonated);
+        WorldFirePatch fire = Assert.Single(arcs.Fires.OfType<WorldFirePatch>());
+        Assert.Equal((thrown.Definition.Leaves, ThrownItems.Blaze.TechnicalName, Self), (fire.Definition.FireClass, fire.Raider!.Item, fire.Raider.By.Id));
+        Assert.Single(other.Sent, bunch => bunch.Opened && session.Raid.Channels.FirePatches.Contains(bunch.Channel));
+        Run(session, other, ref at, 2);
+        Assert.True(arcs.Health(tick)!.Health.Sum() < whole);
+        BurnSource source = Assert.Single(other.Member.Burning.Burns).Source;
+        Assert.Equal((ThrownItems.Blaze.TechnicalName, Self), (source.Shown.Item, source.Attacker));
+    }
+
+    [RealDataTheory]
+    [InlineData(0.9, true)]
+    [InlineData(1.1, false)]
+    public void Arcs_hear_a_grenade_open_from_a_third_as_far_as_a_gun(double share, bool heard)
+    {
+        ScriptedPlayer session = Ready(out double at);
+        WorldArcs arcs = session.Raid.Arcs;
+        Vector3D spawn = session.Member.Spawn.Location;
+        double reach = ArcAiStates.Wasp.Hearing.GunshotRange * GunshotLoudness.Reach(GameNames.DetonationTags.Air);
+        WorldArc wasp = arcs.Spawn(Arcs.Wasp, new Vector3D(spawn.X + (reach * share), spawn.Y, spawn.Z + 300), default)!;
+        RaidGrenade thrown = ThrowDown(session, ThrownItems.GasGrenade, at, beside: 0);
+        while (!thrown.Detonated)
+        {
+            session.Service(at += Step);
+        }
+
+        session.Service(at + Step);
+        Assert.Equal(heard, arcs.AlertnessEvents.Any(entry => entry.Arc == wasp.Index && entry.Change.Cause.Sense == ArcSense.WorldNoise));
+    }
+
     [Fact]
     public void A_sticky_grenade_goes_along_with_what_it_met_and_goes_off_a_while_after_the_touch()
     {
@@ -57,7 +169,7 @@ public sealed class ThrownItemTests
         Queue<double> holder = new([500]);
         List<RaidGrenade> gone = [];
         WorldGrenades world = new(null, gone.Add,
-            stick: (_, to, _, _) => to.X >= 500 ? new StuckTo(new Vector3D(500, 0, 0), () => holder.TryPeek(out double x) ? new Vector3D(x, 0, 0) : null) : null);
+            stick: (_, to, _) => to.X >= 500 ? new StuckTo(new Vector3D(500, 0, 0), () => holder.TryPeek(out double x) ? new Vector3D(x, 0, 0) : null) : null);
         RaidGrenade thrown = world.Throw(new RoundShooter(Self, 100, 1, default, false), s_snapBlast, default, new Vector3D(1, 0, 0), 7, 0);
 
         world.Tick(0.2);

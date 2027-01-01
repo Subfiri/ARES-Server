@@ -7,12 +7,16 @@ namespace Ares.GameDataExtract.Enemies;
 /// </summary>
 /// <param name="PartTags">The gameplay tags of each bone and socket, by name, in stored order.</param>
 /// <param name="ResistanceGroups">The resistance group name (<c>EPartResistanceGroup::…</c>) of each part bone, by bone name, in stored order.</param>
-internal sealed record StyleTagConfig(IReadOnlyList<KeyValuePair<string, IReadOnlyList<string>>> PartTags, IReadOnlyList<KeyValuePair<string, string>> ResistanceGroups);
+internal sealed record StyleTagConfig(IReadOnlyList<KeyValuePair<string, IReadOnlyList<string>>> PartTags, IReadOnlyList<KeyValuePair<string, string>> ResistanceGroups)
+{
+    /// <summary>The gameplay tags of each joint, by name, in stored order.</summary>
+    public IReadOnlyList<KeyValuePair<string, IReadOnlyList<string>>> JointTags { get; init; } = [];
+}
 
 /// <summary>
 /// Reads a skeletal style tag config, whose members belong to its native base class: six maps keyed by bone or socket
 /// name, each stored as a zero count of removed keys, a count and the entries. Members 0 to 2 hold authored tags (a tag
-/// container per name), member 3 a resistance group tag per bone (a one-member tag struct), member 4 the resistance group
+/// container per name; those of member 1 belong to joints), member 3 a resistance group tag per bone (a one-member tag struct), member 4 the resistance group
 /// per bone (an enum name) and member 5 the resulting tags per name (a tag container), which join members 0 to 3. Any
 /// other stored member is refused.
 /// </summary>
@@ -22,7 +26,7 @@ internal static class StyleTagConfigReader
     public const string TagConfigClass = "/Script/Angelscript.ConstructableSkeletalMeshStyleTagConfig";
 
     private const int AuthoredTagsMember = 0;
-    private const int MoreAuthoredTagsMember = 1;
+    private const int JointTagsMember = 1;
     private const int LastAuthoredTagsMember = 2;
     private const int ResistanceGroupTagsMember = 3;
     private const int ResistanceGroupsMember = 4;
@@ -37,6 +41,7 @@ internal static class StyleTagConfigReader
         int end = CookedPackage.EndOf(export);
         UnversionedHeader header = UnversionedHeader.Read(package.Data.AsSpan(0, end), CookedPackage.StartOf(export));
         int at = header.ValuesOffset;
+        List<KeyValuePair<string, IReadOnlyList<string>>> jointTags = [];
         List<KeyValuePair<string, IReadOnlyList<string>>> partTags = [];
         List<KeyValuePair<string, string>> groups = [];
         foreach (UnversionedMember member in header.Members)
@@ -49,9 +54,11 @@ internal static class StyleTagConfigReader
             switch (member.Index)
             {
                 case AuthoredTagsMember:
-                case MoreAuthoredTagsMember:
                 case LastAuthoredTagsMember:
                     _ = ReadMap(package, ref at, end, TagContainer);
+                    break;
+                case JointTagsMember:
+                    jointTags = ReadMap(package, ref at, end, TagContainer);
                     break;
                 case ResistanceGroupTagsMember:
                     _ = ReadMap(package, ref at, end, TagStruct);
@@ -72,7 +79,7 @@ internal static class StyleTagConfigReader
             throw new InvalidDataException($"{package.Name}: {end - at} unread bytes follow the tag config");
         }
 
-        return new StyleTagConfig(partTags, groups);
+        return new StyleTagConfig(partTags, groups) { JointTags = jointTags };
     }
 
     private static List<KeyValuePair<string, TValue>> ReadMap<TValue>(CookedPackage package, ref int at, int end, ValueReader<TValue> value)

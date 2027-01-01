@@ -66,6 +66,12 @@ public sealed class AccountDirectory(HostDatabase database, TimeProvider time)
     /// <summary>How long a used launch key keeps signing in the same game session.</summary>
     public static readonly TimeSpan LaunchKeySession = TimeSpan.FromHours(24);
 
+    /// <summary>
+    /// Whether accounts created from now on take the first start of a new player (<see cref="AccountStore.HasFirstStart"/>), which begins
+    /// with the onboarding raid. An account is marked only as it is created, so it changes nothing for those that exist.
+    /// </summary>
+    public bool NewAccountsHaveFirstStart { get; init; }
+
     internal static JsonSerializerOptions SerializationOptions { get; } = new()
     {
         RespectNullableAnnotations = true,
@@ -107,7 +113,7 @@ public sealed class AccountDirectory(HostDatabase database, TimeProvider time)
         }
 
         AccountRecord record = new(name, key, RandomUserId(), time.GetUtcNow().ToUnixTimeSeconds(), Banned: false, NewVerifier(password), LaunchKey: null);
-        return database.InsertAccount(RandomUserId(), record) ? AccountCreateResult.Created : AccountCreateResult.NameTaken;
+        return database.InsertAccount(RandomUserId(), record, NewAccountsHaveFirstStart) ? AccountCreateResult.Created : AccountCreateResult.NameTaken;
     }
 
     /// <summary>Creates an account from a client-supplied SRP verifier without ever seeing the password.</summary>
@@ -125,7 +131,7 @@ public sealed class AccountDirectory(HostDatabase database, TimeProvider time)
         }
 
         AccountRecord record = new(name, key, RandomUserId(), time.GetUtcNow().ToUnixTimeSeconds(), Banned: false, srp, LaunchKey: null);
-        return database.InsertAccount(RandomUserId(), record) ? AccountCreateResult.Created : AccountCreateResult.NameTaken;
+        return database.InsertAccount(RandomUserId(), record, NewAccountsHaveFirstStart) ? AccountCreateResult.Created : AccountCreateResult.NameTaken;
     }
 
     /// <summary>Creates an account from a client-supplied SRP verifier while consuming <paramref name="inviteHash"/> atomically.</summary>
@@ -137,7 +143,7 @@ public sealed class AccountDirectory(HostDatabase database, TimeProvider time)
         }
 
         AccountRecord record = new(name, NameKey(name), RandomUserId(), time.GetUtcNow().ToUnixTimeSeconds(), Banned: false, srp, LaunchKey: null);
-        return database.InsertAccountWithInvite(RandomUserId(), record, inviteHash);
+        return database.InsertAccountWithInvite(RandomUserId(), record, inviteHash, NewAccountsHaveFirstStart);
     }
 
     /// <summary>Deletes an account and all its player data.</summary>

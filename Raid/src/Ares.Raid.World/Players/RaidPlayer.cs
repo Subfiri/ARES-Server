@@ -4,6 +4,7 @@ using Ares.Common.Game.Identity;
 using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Quests;
 using Ares.Common.Game.Skills;
+using Ares.Common.GameData;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Codex;
 using Ares.Raid.World.Enemies;
@@ -47,11 +48,15 @@ public sealed class RaidPlayer
     private readonly IReadOnlyDictionary<long, int> _worth;
     // Makes the weapon simulation of a new client, which tells the raid of its shots as the last one's did.
     private readonly Func<RaidWeapons, RaidWeapons> _newWeapons;
+    private readonly RaidEmotes _raidEmotes;
+    private IReadOnlyList<EmoteDefinition> _emotes;
 
     internal RaidPlayer(RaidGameData gameData, long id, PlayerLoadout loadout, IReadOnlyList<CompactPlayerProfile> profiles, SpawnPlacement spawn,
         PlayerHealingLog healingLog, Func<double> worldTime, Func<double> clock, long? mapCondition = null)
     {
         _clock = clock;
+        _raidEmotes = gameData.Emotes;
+        _emotes = gameData.Emotes.List;
         Id = id;
         Loadout = loadout;
         Profiles = profiles;
@@ -68,6 +73,7 @@ public sealed class RaidPlayer
         LootReveal = SkilledCharacter.Searches(Skills);
         Vitals = new PlayerVitals(gameData.PlayerVitals, gameData.PlayerDamage, Inventory, gameData.Data.PlayerDowned, gameData.PlayerDowned, worldTime,
             SkilledCharacter.Downed(Skills));
+        Checkpoints = gameData.Map.Onboarding is { } raid ? new PlayerCheckpoints(raid, spawn, Vitals) : null;
         HurtLately = new DamageCooldown(Vitals, SecondsHurtLately);
         Electrification = new PlayerElectrification(Vitals);
         Burning = new PlayerBurning(Vitals);
@@ -134,14 +140,29 @@ public sealed class RaidPlayer
     public IReadOnlyList<long> Party { get; init; } = [];
 
     /// <summary>
-    /// The character's appearance; null shows the default look. Host may replace it while the player is reserved; the
-    /// player's channels then send the new look to every client that shows the character.
+    /// The character's appearance and emotes; null for the default look and emotes. Host may replace it while the player is
+    /// reserved; the player's channels then send the new look to every client that shows the character, and the new emotes
+    /// to the character's own.
     /// </summary>
     public PlayerAppearance? Appearance
     {
         get => Volatile.Read(ref field);
-        internal set => Volatile.Write(ref field, value);
+        internal set
+        {
+            Volatile.Write(ref field, value);
+            IReadOnlyList<EmoteDefinition> emotes = _raidEmotes.ListOf(value?.Emotes);
+            if (!emotes.SequenceEqual(Emotes))
+            {
+                Volatile.Write(ref _emotes, emotes);
+            }
+        }
     }
+
+    /// <summary>
+    /// The emotes the character can play, in the order the index of its client's picks points into: those of the wheel in
+    /// <see cref="Appearance"/>. Another list only when the emotes changed.
+    /// </summary>
+    public IReadOnlyList<EmoteDefinition> Emotes => Volatile.Read(ref _emotes);
 
     /// <summary>Where the player spawns.</summary>
     public SpawnPlacement Spawn { get; }
@@ -157,6 +178,9 @@ public sealed class RaidPlayer
 
     /// <summary>The character's health and shield.</summary>
     public PlayerVitals Vitals { get; }
+
+    /// <summary>Where the player comes back when they go down, in a new player's first raid; null in every other one. Advanced on the game loop only.</summary>
+    public PlayerCheckpoints? Checkpoints { get; }
 
     /// <summary>The hits with damage the character took, for the clients to show.</summary>
     public PlayerHitLog Hits { get; } = new();

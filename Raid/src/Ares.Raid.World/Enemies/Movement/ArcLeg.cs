@@ -32,6 +32,9 @@ internal sealed class ArcLeg
     private readonly Double3 _shin;
     private readonly Quaternion _lowerRest;
 
+    // The upper part's turn at rest, in the body's space.
+    private readonly Quaternion _upperRest;
+
     // The side of the way from the hip to the foot that the knee is on at rest, in the body's space.
     private readonly Double3 _outward;
 
@@ -75,10 +78,10 @@ internal sealed class ArcLeg
 
         (_leastReach, MostReach) = Reaches();
 
-        Quaternion upperRest = ArcHoverMath.Normalize(upper.Rotation);
-        Double3 way = ArcHoverMath.Rotate(upperRest, _knee + _shin);
+        _upperRest = ArcHoverMath.Normalize(upper.Rotation);
+        Double3 way = ArcHoverMath.Rotate(_upperRest, _knee + _shin);
         Rest = _hip + way;
-        _outward = Across(ArcHoverMath.Rotate(upperRest, _knee), way.Normalized()).Normalized();
+        _outward = Across(ArcHoverMath.Rotate(_upperRest, _knee), way.Normalized()).Normalized();
     }
 
     /// <summary>The upper part's number.</summary>
@@ -113,6 +116,25 @@ internal sealed class ArcLeg
         Double3 hip = body + ArcHoverMath.Rotate(turn, _hip);
         return new ArcLegPose(hip, upperTurn, hip + ArcHoverMath.Rotate(upperTurn, _knee), ArcHoverMath.Normalize(ArcHoverMath.Multiply(ArcHoverMath.Multiply(upperTurn, knee), _lowerRest)),
             hip + ArcHoverMath.Rotate(upperTurn, reach));
+    }
+
+    /// <summary>Works out the pose of a leg without its lower part, which points at where it stands.</summary>
+    /// <param name="body">Where the ARC's body is.</param>
+    /// <param name="turn">How the body is turned.</param>
+    /// <param name="place">What it points at, in the same space as the body.</param>
+    /// <returns>The pose: the foot is at the end of the upper part.</returns>
+    public ArcLegPose Aim(Double3 body, Quaternion turn, Double3 place)
+    {
+        Double3 way = ArcHoverMath.RotateInverse(turn, place - body) - _hip;
+        Double3 forward = way.LengthSquared() > Tiny ? way.Normalized() : ArcHoverMath.Up;
+
+        // The side of the knee that is up at rest stays up.
+        Double3 side = Across(ArcHoverMath.RotateInverse(_upperRest, ArcHoverMath.Up), _knee.Normalized());
+        Quaternion upper = ArcHoverMath.Multiply(ArcHoverMath.FromZx(Across(ArcHoverMath.Up, forward), forward), ArcHoverMath.Inverse(ArcHoverMath.FromZx(side, _knee)));
+        Quaternion upperTurn = ArcHoverMath.Normalize(ArcHoverMath.Multiply(turn, upper));
+        Double3 hip = body + ArcHoverMath.Rotate(turn, _hip);
+        Double3 knee = hip + ArcHoverMath.Rotate(upperTurn, _knee);
+        return new ArcLegPose(hip, upperTurn, knee, ArcHoverMath.Normalize(ArcHoverMath.Multiply(upperTurn, _lowerRest)), knee);
     }
 
     /// <summary>How far a foot is from where the leg can put it.</summary>

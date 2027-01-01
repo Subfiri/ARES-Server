@@ -1,18 +1,12 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
-using Ares.Common.Game.Content;
 using Ares.Structs.Backend.Progression;
 
 namespace Ares.Host.Services.Inventory;
 
 public sealed partial class InventoryStore
 {
-    // The last log line about unknown Scrappy content, so that reading the same save again logs nothing.
-    private string? _leftOutOfScrappy;
-
     /// <summary>
-    /// Moves what Scrappy gathered to the stash, all or nothing. When there is nothing, as after a repeated request, the reply
-    /// has no changes.
+    /// Moves what Scrappy gathered to the stash, all or nothing. When there is nothing, the reply has no changes.
     /// </summary>
     public ServiceReply CollectScrappy(DateTimeOffset now)
     {
@@ -46,48 +40,7 @@ public sealed partial class InventoryStore
         }
     }
 
-    // Leaves out the finds and food the content no longer has, and puts Scrappy back at his first level when his own is gone.
-    // The save itself changes with the player's next inventory change.
-    private PlayerInventory WithKnownScrappy(PlayerInventory inventory)
-    {
-        ScrappyContent content = Catalog.Scrappy;
-        if (inventory.Scrappy is not { } scrappy)
-        {
-            return inventory;
-        }
-
-        ILookup<bool, ScrappyFind> finds = scrappy.Finds.ToLookup(find => content.IsFind(find.OfferId));
-        ILookup<bool, ScrappyFood> food = scrappy.Food.ToLookup(piece => content.IsFood(piece.OfferId));
-        bool knownLevel = content.Levels.Contains(scrappy.Level);
-        if (knownLevel && !finds[false].Any() && !food[false].Any())
-        {
-            return inventory;
-        }
-
-        LogOnce(new JsonObject
-        {
-            ["scrappy"] = "left_out_unknown_content",
-            ["player"] = _userId,
-            ["level"] = knownLevel ? null : scrappy.Level,
-            ["finds"] = new JsonArray([.. finds[false].Select(find => JsonValue.Create(find.OfferId))]),
-            ["food"] = new JsonArray([.. food[false].Select(piece => JsonValue.Create(piece.OfferId))]),
-        });
-        return inventory with { Scrappy = new PlayerScrappy(knownLevel ? scrappy.Level : content.Levels[0], [.. finds[true]], [.. food[true]]) };
-
-        void LogOnce(JsonObject leftOut)
-        {
-            string line = leftOut.ToJsonString();
-            if (line == _leftOutOfScrappy)
-            {
-                return;
-            }
-
-            _leftOutOfScrappy = line;
-            _log?.Write(leftOut);
-        }
-    }
-
-    // Sets Scrappy's level from the operator console; what he gathered stays.
+    // Sets Scrappy's level from the operator console; what he gathered stays. A level of his that is set aside does not come back over it.
     private void SetScrappyLevel(long level, long quantity)
     {
         lock (_lock)
@@ -103,7 +56,12 @@ public sealed partial class InventoryStore
                 throw new InvalidOperationException("The inventory is reserved for a raid");
             }
 
-            Save(_state with { Revision = checked(_state.Revision + 1), Scrappy = scrappy with { Level = level } });
+            Save(_state with
+            {
+                Revision = checked(_state.Revision + 1),
+                Scrappy = scrappy.At(Catalog.Scrappy, level),
+                SetAside = _state.SetAside is { } aside && aside with { ScrappyLevels = [] } is { Count: > 0 } rest ? rest : null,
+            });
         }
     }
 

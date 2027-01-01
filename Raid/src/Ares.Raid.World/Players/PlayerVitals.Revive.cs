@@ -28,6 +28,14 @@ public sealed partial class PlayerVitals
     /// <summary>Whether the downed character cannot crawl because a knockout or a defibrillator is being used on it.</summary>
     public bool HeldInPlace => Status == PlayerStateStatus.Dbno && (Knockout is not null || DefibInProgress);
 
+    /// <summary>World time the character was last revived and started getting up, in seconds; not finite when it never was.</summary>
+    public double GotUpAt { get; private set; } = double.NegativeInfinity;
+
+    /// <summary>Whether the revived character is still getting up (<see cref="GettingUpEffect"/>).</summary>
+    /// <param name="now">World time, in seconds.</param>
+    /// <returns>True until it can move, jump, fire and aim again.</returns>
+    public bool IsGettingUp(double now) => Status == PlayerStateStatus.Alive && now < GotUpAt + PlayerDownedDefaults.GettingUpSeconds;
+
     /// <summary>Marks whether another player's defibrillator use is actively running against this downed character.</summary>
     /// <param name="active">True while the defibrillator use is active; false when cancelled, interrupted or completed.</param>
     public void SetDefibInProgress(bool active)

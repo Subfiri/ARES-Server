@@ -18,7 +18,7 @@ Harmony. That's the last resort: [read this first](../../docs/plugins.md#when-no
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and an installed ARES. In this folder, with the paths of your own servers:
 
 ```bash
-dotnet build -c Release -p:AresRaid=/path/to/out/raid -o /path/to/out/host/plugins/softer-falls
+dotnet build -c Release -p:AresRaid=/path/to/ARES-Raid -o /path/to/ARES-Host/plugins/softer-falls
 ```
 
 Restart Host. `plugins` in its console lists the plugin and the method it changes.

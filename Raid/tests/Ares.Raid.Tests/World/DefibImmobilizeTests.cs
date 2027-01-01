@@ -126,7 +126,8 @@ public sealed class DefibImmobilizeTests
         return at;
     }
 
-    private static bool Same(ChannelBunch bunch, StableSubobjectContent expected)
+    // Whether a bunch has this content for the player's own character, and nothing else.
+    internal static bool Same(ChannelBunch bunch, StableSubobjectContent expected)
     {
         ChannelBunch encoded = Bunches.Actor(ChannelLayout.Pawn, expected.Write);
         return !bunch.PackageExports && bunch.Channel == encoded.Channel && bunch.PayloadBits == encoded.PayloadBits

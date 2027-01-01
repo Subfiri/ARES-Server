@@ -117,8 +117,14 @@ public static class ProgressionPaths
     /// <summary><c>GET</c>; reply format not decoded yet.</summary>
     public const string ExpeditionsCatchUp = "/v1/pioneer/expeditions/catch-up";
 
-    /// <summary><c>GET</c>; reply format not decoded yet.</summary>
+    /// <summary><c>GET</c>; reply <see cref="CompensationsResponse"/>.</summary>
     public const string Compensations = "/v1/pioneer/compensations";
+
+    /// <summary>
+    /// <c>POST</c> <see cref="ClaimCompensationsRequest"/>; reply <see cref="ClaimCompensationsResponse"/>. The path is a guess after the others here: no
+    /// client has been seen claiming yet.
+    /// </summary>
+    public const string ClaimCompensations = "/v1/pioneer/compensations/claim";
 
     /// <summary><c>GET</c>; reply <see cref="TimedOfferTransactionsResponse"/>.</summary>
     public const string TimedOfferTransactions = "/v1/pioneer/timed-offers/transactions";

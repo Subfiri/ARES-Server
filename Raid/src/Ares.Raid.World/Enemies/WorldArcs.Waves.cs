@@ -2,6 +2,7 @@ using System.Globalization;
 using Ares.Common.Game.Enemies;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Enemies;
 
@@ -24,7 +25,11 @@ public sealed record ArcWaves(
     double RoamRadius,
     Vector3D Place,
     ulong Target,
-    Vector3D TargetPlace);
+    Vector3D TargetPlace)
+{
+    /// <summary>The path they patrol once they calm down, instead of roaming around the place; null for none.</summary>
+    public SplinePathPlacement? Path { get; init; }
+}
 
 /// <content>Waves of ARCs sent to a place.</content>
 public sealed partial class WorldArcs
@@ -68,7 +73,27 @@ public sealed partial class WorldArcs
 
             Vector3D ground = waves.Place with { Z = Below(waves.Place) ?? waves.Place.Z };
             ArcSpawner spawner = Around(arcs[0], ground with { Z = ground.Z + waves.Arrival.Height }, 0, waves.RoamRadius);
-            Bring(waves.Sender, arcs, waves.Arrival, spawner, waves.Target, waves.TargetPlace, ground, random, now);
+            Bring(waves.Sender, arcs, waves.Arrival, spawner, waves.Target, waves.TargetPlace, ground, random, now, path: waves.Path);
+        }
+    }
+
+    /// <summary>
+    /// Works out what waves need of the map on their path, which takes far longer than the rest of their arrival. Called while the
+    /// raid is prepared.
+    /// </summary>
+    /// <param name="table">The enemy group table they draw from.</param>
+    /// <param name="path">The path they patrol.</param>
+    /// <param name="roamRadius">How far around it they roam, in centimetres.</param>
+    internal void Prepare(EnemyTable table, SplinePathPlacement path, double roamRadius)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(path);
+        foreach (string type in table.Groups.SelectMany(group => group.Kinds).Select(kind => kind.EnemyType).Distinct(StringComparer.Ordinal))
+        {
+            if (Arcs.OfType(type) is { } arc && MovementOf(arc) is { } movement)
+            {
+                Prepare(Around(arc, path.Points[0], 0, roamRadius), path, movement, Collision);
+            }
         }
     }
 
@@ -80,7 +105,7 @@ public sealed partial class WorldArcs
         return
         [
             .. from kind in drawn?.Kinds ?? []
-               let arc = Arcs.All.FirstOrDefault(candidate => candidate.EnemyType == kind.EnemyType)
+               let arc = Arcs.OfType(kind.EnemyType)
                where arc is not null
                from one in Enumerable.Repeat(arc, random.Next(kind.Min, kind.Max + 1))
                select one,

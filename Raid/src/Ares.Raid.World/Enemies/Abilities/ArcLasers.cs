@@ -31,7 +31,8 @@ internal readonly record struct ArcLaserAim(int PartId, bool Tracks, Vector3D Pl
 /// The lasers an ARC fires from its head, one at a time (<see cref="ArcLaserProfile"/>). One that chases its target points at
 /// where the target was when it winds up, and goes after it at its own speed from then on. One that sweeps follows the target
 /// while it winds up and then goes over the place it was at. One of several beams fires each near the target. It starts one
-/// only with a clear line to a target it sees, unless its grenades suit the target better.
+/// only with a clear line to a target it sees, unless its grenades suit the target better. An ARC that chooses its attacks among
+/// its moves (<see cref="ArcSituation.Choice"/>) fires the one it chose.
 /// </summary>
 /// <param name="options">The lasers it has.</param>
 /// <param name="profile">When it fires which.</param>
@@ -41,7 +42,7 @@ internal readonly record struct ArcLaserAim(int PartId, bool Tracks, Vector3D Pl
 /// <param name="log">The ARC's log.</param>
 /// <param name="seed">Seed of where its beams go.</param>
 /// <param name="flight">What moves it in the air; null for a ground ARC.</param>
-internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserProfile profile, ArcTargetBody body, ArcGun? gun, ArcGround? ground, ArcFireLog log, int seed, ArcFlight? flight = null) : IArcAbility
+internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserProfile profile, ArcTargetBody body, ArcGun? gun, ArcGround? ground, ArcFireLog log, int seed, ArcFlight? flight = null) : IArcAttack
 {
     // Name of the log line of each laser, once it is out.
     private const string EventName = "raid_arc_laser";
@@ -70,6 +71,9 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
     private Double3 _place;
     private Double3 _origin;
     private Double3 _forward;
+
+    // How far above its feet the middle of its target is: none for a lure, which has no feet.
+    private double _rise;
 
     // How many beams it fired, since when the last one is out, how fast it chases, when it was moved on and how often it hurt anyone.
     private int _beams;
@@ -130,10 +134,30 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
             world.Log(EventName, arc, string.Create(CultureInfo.InvariantCulture, $"fired {_beams} of its {running.Laser.Name}, hurting players {_hits} times"), now);
         }
 
-        if (situation is { Dead: false, Held: false, TargetVisible: true, Target: not 0, TargetLocation: { } feet } && Best(now, situation, Double3.From(feet), world) is { } best)
+        if (situation is not { Dead: false, Held: false, Target: not 0, TargetLocation: { } feet })
         {
-            Start(now, best, situation, world.Collision, world.Players);
+            return;
         }
+
+        _rise = situation.TargetIsPoint ? 0 : body.MiddleHeight;
+        if ((situation.Choice is { } choice ? Chosen(choice, situation, Double3.From(feet)) : situation.TargetVisible ? Best(now, situation, Double3.From(feet), world) : null) is { } next)
+        {
+            Start(now, next, situation, world.Collision, world.Players);
+        }
+    }
+
+    /// <inheritdoc/>
+    public ArcAttackState? StateOf(int capabilityId, IReadOnlyList<double> health)
+    {
+        foreach (ArcLaserOption option in options)
+        {
+            if (option.Laser.CapabilityId == capabilityId)
+            {
+                return option.Works(health) && (_runs is null || _runs == option) ? option.Run.Attack : ArcAttackState.Unusable;
+            }
+        }
+
+        return null;
     }
 
     /// <inheritdoc/>
@@ -149,6 +173,13 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
         _multiSchedule = null;
         Cool(now, arc, laser, world);
     }
+
+    // The laser the ARC chose among its moves, once it points at the target; null for none.
+    private ArcLaserOption? Chosen(ArcAttackChoice choice, ArcSituation situation, Double3 feet) =>
+        options.FirstOrDefault(option => option.Laser.CapabilityId == choice.CapabilityId) is { } chosen && chosen.Works(situation.Health)
+            && ground?.HoldsFire(Muzzle(chosen).ToVector3D(), Middle(feet).ToVector3D(), profile.AimDegrees) != true
+            ? chosen
+            : null;
 
     // The laser with the highest score that has a clear line to the target; null when none is worth it or the grenades are better.
     private ArcLaserOption? Best(double now, ArcSituation situation, Double3 feet, IArcSurroundings world)
@@ -491,7 +522,7 @@ internal sealed class ArcLasers(IReadOnlyList<ArcLaserOption> options, ArcLaserP
     private Double3 Muzzle(ArcLaserOption option) =>
         Double3.From(ArcGunnery.Muzzle(ground?.GunPose ?? flight?.Pose ?? default, option.Laser.Muzzles[0].Transform));
 
-    private Double3 Middle(Double3 feet) => feet with { Z = feet.Z + body.MiddleHeight };
+    private Double3 Middle(Double3 feet) => feet with { Z = feet.Z + _rise };
 
     private static bool Clear(Double3 muzzle, Double3 place, CollisionWorld? collision)
     {

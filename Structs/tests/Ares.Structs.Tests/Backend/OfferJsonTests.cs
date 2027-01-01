@@ -91,14 +91,14 @@ public sealed class OfferJsonTests
     [Fact]
     public void A_changeset_carries_created_and_updated_offer_transactions()
     {
-        OfferTransaction transaction = new(1, 0, s_offer.OfferId, "owner", 0, "transaction");
+        ChangedOfferTransaction transaction = new("transaction", s_offer.OfferId, 1, 1_761_782_400);
         Changeset changes = Changeset.Empty with { Offers = new OfferChanges([transaction], [transaction with { Amount = 2 }], []) };
 
         using JsonDocument document = JsonDocument.Parse(JsonSerializer.Serialize(changes, BackendJson.Options));
         JsonElement offers = document.RootElement.GetProperty("offers");
 
         Assert.Equal(["transactionsCreated", "transactionsUpdated", "transactionsDeleted"], offers.EnumerateObject().Select(property => property.Name));
-        Assert.Equal(1, offers.GetProperty("transactionsCreated")[0].GetProperty("amount").GetInt64());
+        Assert.Equal("""{"id":"transaction","offerId":42,"amount":1,"startTime":1761782400}""", offers.GetProperty("transactionsCreated")[0].GetRawText());
         Assert.Equal(2, offers.GetProperty("transactionsUpdated")[0].GetProperty("amount").GetInt64());
         Assert.Equal(0, offers.GetProperty("transactionsDeleted").GetArrayLength());
     }

@@ -66,7 +66,7 @@ public sealed partial class RaidInventory
     public bool Salvage(Guid id, Func<long, IReadOnlyList<ItemAssetAmount>?> yields)
     {
         ArgumentNullException.ThrowIfNull(yields);
-        if (Find(id, true) is not { } position || Item(position) is not { } item || Items.AssetId(item) is not { } asset || yields(asset) is not { } yield)
+        if (Find(id, true) is not { } position || Item(position) is not { Amount: > 0 } item || Items.AssetId(item) is not { } asset || yields(asset) is not { } yield)
         {
             return false;
         }
@@ -176,7 +176,7 @@ public sealed partial class RaidInventory
                 ContainerItem?[] contents = [.. containers[handle].Items];
                 for (int slot = 0; slot < contents.Length && needed > 0; slot++)
                 {
-                    if (contents[slot] is not { } item || item.Id == except || Items.AssetId(item) != price.GameAssetId)
+                    if (contents[slot] is not { Amount: > 0 } item || item.Id == except || Items.AssetId(item) != price.GameAssetId)
                     {
                         continue;
                     }

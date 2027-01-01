@@ -47,14 +47,18 @@ Host also keeps the numbers of the Codex's player stats: kills, damage, heals, r
 raids, the items crafted at stations, and the raids of the last 14 days, at most 50. They start with the update that brought them. There is
 nothing to set.
 
+The rank on that page is the player's rank in [Trials](trials.md), with their points of the week. It shows once Trials are
+open to them, from player level 15 on, and while a season runs.
+
 ## Not like the official game
 
 - What unlocks 41 texts isn't known, for example those about Speranza and the Androids. They stay locked.
-- 18 more texts wait for something ARES doesn't have or count yet: the Vaporizer, the ARC Turbine, the Hydra, the Practice
-  Range, the Outpost, the Frigate's cargo, the Deforester, a Supply Call Station and an item used against the Emperor.
-- The rank in the player stats stays empty.
-- How the official game counts some of the stats is a guess: damage to raiders is health and shield together, without what hits those who are down, a container counts
-  once a raid when it is opened, research points don't count as crafted items, and a raid that a server error ended isn't listed.
+- 16 more texts wait for something ARES doesn't have or count yet: the Vaporizer, the ARC Turbine, the Hydra, the Practice
+  Range, the Frigate's cargo, the Deforester, a Supply Call Station and an item used against the Emperor.
+- How the official game counts some of the stats is a guess: damage to raiders is health and shield together, without what hits
+  those who are down, a container counts once a raid when it is opened, crafting counts the items made and not the crafts (two
+  bandages from one craft are two), research points don't count as crafted items, and a raid that a server error ended isn't
+  listed.
 
 ## Console commands
 
@@ -62,7 +66,7 @@ nothing to set.
 | --- | --- |
 | `codex <account> list` | Shows how much of each entry the player has unlocked. `list <entry>` shows its texts and what unlocks them. |
 | `codex <account> unlock <entry>` | Unlocks an entry. It also takes the id of a single text, or `all`. |
-| `codex <account> reset <entry>` | Locks it again, also with a text's id or `all`. What the player's quests unlock stays, and what their items unlock comes back at sign-in. |
+| `codex <account> reset <entry>` | Locks it again, also with a text's id or `all`. What the player's quests unlock stays, and what their items unlock comes back at the latest at sign-in. |
 
 An entry is named as in the game's data without `codex_entry_`, such as `alcantaradam`. The player sees the change when they
 next return to the menu.

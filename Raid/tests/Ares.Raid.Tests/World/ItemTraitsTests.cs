@@ -52,6 +52,16 @@ public sealed class ItemTraitsTests
             expected[index] = TestGameData.Items.Carried[index].ItemClass;
         }
 
+        foreach (DeployableTrapDefinition trap in TestGameData.Data.Items.DeployableTraps)
+        {
+            expected[checked((ushort)TestGameData.Data.Items.ByTechnicalName[trap.TechnicalName].UsableIndex)] = trap.ItemClass;
+        }
+
+        foreach (DoorBlockerDefinition blocker in TestGameData.Data.Items.DoorBlockers)
+        {
+            expected[checked((ushort)TestGameData.Data.Items.ByTechnicalName[blocker.TechnicalName].UsableIndex)] = blocker.ItemClass;
+        }
+
         foreach (EmperorBeaconDefinition beacon in TestGameData.Data.Items.EmperorBeacons)
         {
             expected[checked((ushort)TestGameData.Data.Items.ByTechnicalName[beacon.TechnicalName].UsableIndex)] = beacon.ItemClass;
@@ -217,7 +227,7 @@ public sealed class ItemTraitsTests
         Assert.Equal([.. TestGameData.Items.Definitions.CarriedItems.Select(item => item.UsableIndex)
             .Where(index => index == TestGameData.Items.SnapHookIndex || index == TestGameData.Items.GrapplingHookIndex || TestGameData.Items.HealingItems.ContainsKey(checked((ushort)index))
                 || TestGameData.Items.Mines.ContainsKey(checked((ushort)index)) || TestGameData.Items.Barricades.ContainsKey(checked((ushort)index)) || TestGameData.Items.Gadgets.ContainsKey(checked((ushort)index)) || TestGameData.Items.Traits.Of(index) is { Beacon: not null } or { Detector: not null } or { Camera: not null } or { Throwable: not null } or { Descender: not null }
-                    or { Spray: not null } or { Flame: not null } or { Zipline: not null })], quick);
+                    or { Spray: not null } or { Flame: not null } or { Zipline: not null } or { Trap: not null } or { DoorBlocker: not null })], quick);
     }
 
     // Moves the loot item into the first loadout, backpack or belt slot that takes it.

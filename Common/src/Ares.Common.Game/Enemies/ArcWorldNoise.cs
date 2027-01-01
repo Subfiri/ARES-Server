@@ -11,6 +11,12 @@ public enum ArcWorldNoise
 
     /// <summary>A player breaches a barricaded door.</summary>
     DoorBreach,
+
+    /// <summary>A Noisemaker rings. An ARC hears it as it would a gun that loud (<see cref="GunshotLoudness.Noisemaker"/>).</summary>
+    Noisemaker,
+
+    /// <summary>A throwable goes off or calls. An ARC hears it as it would a gun that loud (<see cref="GunshotLoudness.Reach"/>).</summary>
+    Throwable,
 }
 
 /// <summary>How far each loud thing the world does carries to an ARC, in centimetres; 0 for never heard.</summary>
@@ -21,7 +27,7 @@ public sealed record ArcWorldNoiseRanges(double ElevatorCall, double ElevatorDep
 {
     /// <summary>How far a noise carries.</summary>
     /// <param name="noise">The noise.</param>
-    /// <returns>Its range, in centimetres.</returns>
+    /// <returns>Its range, in centimetres; 0 for one that carries as far as a gun would.</returns>
     public double Of(ArcWorldNoise noise) => noise switch
     {
         ArcWorldNoise.ElevatorCall => ElevatorCall,

@@ -32,28 +32,28 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-4-1-0"></a>Snap Blast Grenade | Present | Can be thrown, sticks to what it hits first, an ARC or a raider of another squad too, goes along with them and goes off three seconds later. An ARC it sticks to turns on who threw it. ARCs do not hear it go off yet. Not yet shown in a live run. |
+| <a id="content-root-4-1-0"></a>Snap Blast Grenade | Present | Can be thrown, sticks to what it hits first, an ARC or a raider of another squad too, goes along with them and goes off three seconds later. An ARC it sticks to turns on who threw it. ARCs near hear it go off. Not yet shown in a live run. |
 | <a id="content-root-4-1-1"></a>Crash Mat | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
-| <a id="content-root-4-1-2"></a>Blaze Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
+| <a id="content-root-4-1-2"></a>Blaze Grenade | Present | Can be thrown and sets fire to where it hits first, as the Flame Spray does. The fire burns raiders, who threw it too, and ARCs for ten seconds, and what it does counts for who threw it. The fire does not harm objects such as barricades. Not yet shown in a live run. |
 | <a id="content-root-4-1-3"></a>Firecracker | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-4"></a>Cloud of Renewal | Present | Part of the augment Tactical Mk. 3 (Healing): the cloud of its skill. Not yet shown in a live run. |
 | <a id="content-root-4-1-5"></a>Heavy Fuze Grenade | Working | Thrown, bounces and goes off after its time. It rolls on after it lands. A right click cancels the throw, and it pushes away who is near; neither is shown in a live run yet. |
 | <a id="content-root-4-1-6"></a>Seeker Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-7"></a>Wolfpack | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
-| <a id="content-root-4-1-8"></a>Smoke Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
+| <a id="content-root-4-1-8"></a>Smoke Grenade | Present | Can be thrown and turns into a cloud of smoke, 3.5 metres in radius, at what it hits first. For 20 seconds ARCs can't see into it or through it. Everyone near sees the cloud, whoever comes later too. Not yet shown in a live run. |
 | <a id="content-root-4-1-9"></a>Showstopper | Present | Thrown, goes off after its time or as soon as an ARC or a raider of another squad is near, and stuns raiders and ARCs without hurting them. That it stuns every ARC equally long, as long as a Jolt Mine does, is a guess. Not yet shown in a live run. |
 | <a id="content-root-4-1-10"></a>Blue Light Stick | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-11"></a>Green Light Stick | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-12"></a>Red Light Stick | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-13"></a>Yellow Light Stick | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-14"></a>Light Impact Grenade | Present | Thrown, goes off on impact, hurts players and ARCs, and pushes them away. Not yet shown in a live run. |
-| <a id="content-root-4-1-15"></a>Shrapnel Grenade | Present | Can be thrown, bounces and goes off two seconds after the throw. Raiders take half as much damage again as ARCs. ARCs do not hear it go off yet. Not yet shown in a live run. |
-| <a id="content-root-4-1-16"></a>Li'l Smoke Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
-| <a id="content-root-4-1-17"></a>Gas Grenade | Present | Can be thrown and turns into a cloud of gas at what it hits first. The gas takes the stamina of every raider in it for ten seconds, their own squad's too. ARCs do not hear it go off yet. Not yet shown in a live run. |
+| <a id="content-root-4-1-15"></a>Shrapnel Grenade | Present | Can be thrown, bounces and goes off two seconds after the throw. Raiders take half as much damage again as ARCs. ARCs near hear it go off. Not yet shown in a live run. |
+| <a id="content-root-4-1-16"></a>Li'l Smoke Grenade | Present | Can be thrown and turns into a cloud of smoke, 2.5 metres in radius, at what it hits first. For 6 seconds ARCs can't see into it or through it. Not yet shown in a live run. |
+| <a id="content-root-4-1-17"></a>Gas Grenade | Present | Can be thrown and turns into a cloud of gas at what it hits first. The gas takes the stamina of every raider in it for ten seconds, their own squad's too. ARCs near hear it go off. Not yet shown in a live run. |
 | <a id="content-root-4-1-18"></a>Tagging Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-19"></a>Yank Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
 | <a id="content-root-4-1-20"></a>Trailblazer | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
-| <a id="content-root-4-1-21"></a>Lure Grenade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
+| <a id="content-root-4-1-21"></a>Lure Grenade | Present | Can be thrown, sticks to the ground, a wall or an ARC, and calls for 15 seconds or until shots or an explosion break it. Lasers and flames of ARCs do not break it. ARCs within 50 metres go for it rather than for raiders as long as they see it. That they fight it as they do a raider is a guess. ARCs that are touched by a raider do not prefer them yet, and the Codex does not count ARCs that hit each other over a lure. Not yet shown in a live run. |
 | <a id="content-root-4-1-22"></a>Unkown item | Present | Not an item players carry: the game files list it among the missiles that ARCs fire. |
 | <a id="content-root-4-1-23"></a>Volcanic Rock | Present | Thrown, hurts and pushes back on impact. |
 
@@ -67,12 +67,12 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-2-1"></a>Jolt Mine | Working | Raiders put it down; it jumps up, and its burst stuns the raiders and ARCs near it. Disarming it leaves its item in its place to pick up, which is not yet shown in a live run. That it stuns every ARC as a whole and equally long is a guess, and an ARC does not show that it is stunned. Its effect on ARCs, and that it goes off when one comes near, are not yet shown in a live run. |
 | <a id="content-root-4-2-2"></a>Pulse Mine | Working | Raiders put it down; it jumps up, and its burst pushes the raiders and ARCs near it away and hurts nobody. Disarming it leaves its item in its place to pick up, which is not yet shown in a live run. That walls shield from it is a guess. Its effect on ARCs, and that it goes off when one comes near, are not yet shown in a live run. |
 | <a id="content-root-4-2-3"></a>Gas Mine | Working | Raiders put it down; it jumps up, and its burst leaves a cloud of gas that takes the stamina of every raider in it and keeps them from sprinting. Disarming it leaves its item in its place to pick up, which is not yet shown in a live run. That the gas reaches through walls is a guess. That it goes off when a foe or an ARC comes near is not yet shown in a live run. |
-| <a id="content-root-4-2-4"></a>Blaze Grenade Trap | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
-| <a id="content-root-4-2-5"></a>Smoke Grenade Trap | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
-| <a id="content-root-4-2-6"></a>Gas Grenade Trap | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
-| <a id="content-root-4-2-7"></a>Lure Grenade Trap | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
+| <a id="content-root-4-2-4"></a>Blaze Grenade Trap | Present | Raiders put it down. After a second its laser is on, and whoever walks into it, its owner too, or shoots the trap gets the fire of a Blaze Grenade there. Its owner can take it back. Not yet shown in a live run. |
+| <a id="content-root-4-2-5"></a>Smoke Grenade Trap | Present | Raiders put it down. After a second its laser is on, and whoever walks into it, its owner too, or shoots the trap gets the smoke of a Smoke Grenade there. Its owner can take it back. Not yet shown in a live run. |
+| <a id="content-root-4-2-6"></a>Gas Grenade Trap | Present | Raiders put it down. After a second its laser is on, and whoever walks into it, its owner too, or shoots the trap gets the cloud of a Gas Grenade there. Its owner can take it back. Not yet shown in a live run. |
+| <a id="content-root-4-2-7"></a>Lure Grenade Trap | Present | Raiders put it down. After a second its laser is on, and whoever walks into it, its owner too, or shoots the trap gets a Lure Grenade, which calls ARCs, there. Its owner can take it back. Not yet shown in a live run. |
 | <a id="content-root-4-2-8"></a>Trigger 'Nade | Present | Can be carried, but not thrown yet. Waiting on: [Throwables](core-mechanics.md#content-root-0-3-8). |
-| <a id="content-root-4-2-9"></a>Deadline | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
+| <a id="content-root-4-2-9"></a>Deadline | Present | Raiders put it down; it goes off by itself 7.7 seconds later, hurts raiders and ARCs within 15 metres, less further away, and throws raiders over. Nothing stops it. Not yet shown in a live run. |
 
 <a id="content-root-4-3"></a>
 
@@ -80,13 +80,13 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 
 | Content | Status | Details |
 | --- | --- | --- |
-| <a id="content-root-4-3-0"></a>Remote Raider Flare | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
+| <a id="content-root-4-3-0"></a>Remote Raider Flare | Present | Raiders put it down and set it off from afar with the remote in their hand. The flare of a downed raider then goes up over it for everybody to see. Shots break it, and its owner can take it back. Not yet shown in a live run. |
 | <a id="content-root-4-3-1"></a>Barricade Kit | Working | Raiders put it up, and one next to another lines up with it. Raiders can vault over it. It stands in the way of ARCs, their sight and their shots until bullets or explosions break it, which is not yet shown in a live run. ARCs don't plan a way around it. That blows, flames and lasers leave it alone and that a raid has 32 at most are guesses. Any raider can dismantle it, which leaves the kit to pick up; that foes can do it too is a guess. |
-| <a id="content-root-4-3-2"></a>Door Blocker | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
-| <a id="content-root-4-3-3"></a>Surge Coil | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
-| <a id="content-root-4-3-4"></a>Fireworks Box | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
+| <a id="content-root-4-3-2"></a>Door Blocker | Present | Raiders hang it on a closed door that takes one. The door then stays shut for everybody until somebody breaches it, which takes the blocker away. That a door behind it still needs its key or power afterwards, and that power which opens a door by itself takes the blocker off, are guesses. Not yet shown in a live run. |
+| <a id="content-root-4-3-3"></a>Surge Coil | Present | Raiders put it down; after 3 seconds it gives the nearest raider or ARC within 10 metres, its owner included, a shock twice a second, until it is worn out, shot or disarmed. That the nearest one gets it, and how long it stuns an ARC, are guesses. It doesn't lure ARCs yet. Not yet shown in a live run. |
+| <a id="content-root-4-3-4"></a>Fireworks Box | Present | Raiders put it down and set it off from afar with the remote in their hand. It launches twelve rockets, the same for everybody, which ARCs hear from farther than a gun. It explodes when it is shot. In the game some of the rockets explode and do damage too; here none does. Not yet shown in a live run. |
 | <a id="content-root-4-3-5"></a>Emperor Beacon | Present | Raiders set it down under open sky in a Redirection raid. Its drop lands 22 seconds later, hurts and pushes who is below, and can be breached and searched. What is inside is a guess, and that it can't be set down in other raids is a choice of ARES. Debris hits around it before that, with an effect where each piece lands, and its large pieces can be searched. From where it falls, what is in it and that an empty piece goes away are guesses. Not yet shown in a live run. |
-| <a id="content-root-4-3-6"></a>White Flag | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
+| <a id="content-root-4-3-6"></a>White Flag | Present | Raiders put it up, everybody sees it in the same place, and its owner can take it back. Not yet shown in a live run. |
 | <a id="content-root-4-3-7"></a>Zipline | Working | Raiders put it up between a place in front of them and one up to 60 metres away, and everyone can ride it for the rest of the raid, unless what an anchor stands on moves or breaks. The free loadouts hand it out, but raids have none to find. |
 
 <a id="content-root-4-4"></a>
@@ -99,7 +99,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-4-1"></a>Basic Camera | Working | Takes photos, zooms and turns around for selfies. Photos count for quests, which is not yet shown in a live run. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-2"></a>Advanced Camera | Working | Works like the Basic Camera, with focus and aperture set by hand. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-3"></a>Binoculars | Present | You walk while looking through them, and the second zoom step uses up gadget power while you hold it. Not tried in a raid yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
-| <a id="content-root-4-4-4"></a>Noisemaker | Present | Can be carried, but not put down yet. Waiting on: [Deployables and traps](core-mechanics.md#content-root-0-3-9). |
+| <a id="content-root-4-4-4"></a>Noisemaker | Present | Raiders put it down; it rings while a raider of another squad is in sight within 8 metres, and 4 seconds longer. ARCs hear it from farther than a gun. Shots break it, and its owner can take it back. Not yet shown in a live run. |
 | <a id="content-root-4-4-5"></a>Acoustic Guitar | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-6"></a>Banjo | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
 | <a id="content-root-4-4-7"></a>Recorder | Present | Can be carried, but not used yet. Waiting on: [Gadgets](core-mechanics.md#content-root-0-3-10). |
@@ -164,6 +164,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-5-41"></a>Dam Control Tower Key | Done |  |
 | <a id="content-root-4-5-42"></a>Dam Staff Room Key | Done |  |
 | <a id="content-root-4-5-43"></a>Dam Surveillance Key | Done |  |
+| <a id="content-root-4-5-44"></a>Storm Hut Override Code | Not implemented | Lies buried in Snowblind raids and opens a Storm Hut. The places where it lies give nothing yet, and no hut opens. |
 
 <a id="content-root-4-6"></a>
 
@@ -421,7 +422,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-4-8-14"></a>Colorful Shoes (Football Shoes 01 Red) | Done |  |
 | <a id="content-root-4-8-15"></a>Colorful Shoes (Football Shoes 01 Silver) | Done |  |
 | <a id="content-root-4-8-16"></a>Fancy Plate | Done |  |
-| <a id="content-root-4-8-17"></a>Expired Pasta | Done |  |
+| <a id="content-root-4-8-17"></a>Expired Pasta | Almost complete | Eating it gives 15 health at once. Not yet shown in a live run. Waiting on: [Healing and shield recharging](core-mechanics.md#content-root-0-3-11). |
 | <a id="content-root-4-8-18"></a>Bloated Tuna Can | Done | Eating it gives stamina. |
 | <a id="content-root-4-8-19"></a>Music Album | Done |  |
 | <a id="content-root-4-8-20"></a>Music Box | Done |  |

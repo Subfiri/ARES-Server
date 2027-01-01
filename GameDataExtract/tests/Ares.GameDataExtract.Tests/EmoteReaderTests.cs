@@ -1,5 +1,6 @@
 using Ares.Common.GameData;
 using Ares.GameDataExtract.Characters;
+using Ares.GameDataExtract.Items;
 using Ares.GameDataExtract.Packages;
 using Ares.GameDataExtract.Properties;
 using Ares.GameDataExtract.Registry;
@@ -73,6 +74,36 @@ public sealed class EmoteReaderTests
         Assert.Throws<InvalidDataException>(() => EmoteReader.DefaultList([Path("DA_C")], byPath, "DefaultEmotes"));
         Assert.Throws<InvalidDataException>(() => EmoteReader.DefaultList([SoftObjectPath.Null], byPath, "DefaultEmotes"));
     }
+
+    [Fact]
+    public void The_expression_tree_is_ordered_by_name_and_lists_what_the_queries_of_its_slots_allow()
+    {
+        EmoteDefinition[] emotes =
+        [
+            EmoteReader.Definition(s_asset with { AssetName = "DA_Bow" }, 1, Block(new Dictionary<string, object> { ["Tags"] = s_tags }), (_, _) => null),
+            EmoteReader.Definition(s_asset with { AssetName = "DA_Other" }, 2, Block(new Dictionary<string, object>()), (_, _) => null),
+        ];
+        ExpressionAsset[] assets =
+        [
+            new(13, "Wheel", ExpressionItemKind.Wheel, ["Wheel"], [14, 14], null, null),
+            new(11, "Root", ExpressionItemKind.Root, [], [12], null, null),
+            new(12, "WheelSlot", ExpressionItemKind.WheelSlot, [], [], 13, AnyTag("Wheel")),
+            new(14, "ActionSlot", ExpressionItemKind.ActionSlot, [], [], 1, AnyTag("CharacterExpression.ItemType.Action")),
+            new(15, "EmptySlot", ExpressionItemKind.ActionSlot, [], [], null, new GameplayTagQuery([], [])),
+        ];
+
+        IReadOnlyList<ExpressionItem> tree = ExpressionReader.Build(emotes, assets);
+
+        Assert.Equal(["ActionSlot", "EmptySlot", "Root", "Wheel", "WheelSlot"], tree.Select(item => item.TechnicalName));
+        Assert.Equal([[1L], [], [12], [14, 14], [13]], tree.Select(item => item.Children));
+        Assert.Equal([1L, null, null, null, 13], tree.Select(item => item.DefaultChild));
+        Assert.Throws<InvalidDataException>(() => ExpressionReader.Build(emotes, [.. assets, assets[0] with { AssetId = 0 }]));
+        Assert.Throws<InvalidDataException>(() => ExpressionReader.Build(emotes, [assets[0]]));
+        Assert.Throws<InvalidDataException>(() => ExpressionReader.Build(emotes, [.. assets, assets[1] with { AssetId = 16 }]));
+    }
+
+    // A query that any item with the tag, or one under it, matches: version, a root expression of one tag.
+    private static GameplayTagQuery AnyTag(string tag) => new([tag], [0, 1, 1, 1, 0]);
 
     private static SoftObjectPath Path(string name) => new($"/Game/E/{name}", name, "");
 

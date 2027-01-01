@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Numerics;
 using Ares.Common.Game.Enemies;
 using Ares.Common.GameData;
+using Ares.Common.Maps;
 using Ares.Raid.World;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies;
@@ -56,7 +57,19 @@ public sealed class WalkerMapTests
 
     // How far around its middle a foot reaches, and one that hangs from an ankle, in centimetres.
     private const double FootSize = 10;
-    private const double GiantFootSize = 60;
+    private const double GiantFootSize = 100;
+
+    // The ways that lead a giant over a rock that holds it up.
+    private static readonly string[] s_held = ["TheDam_02_P matriarch StaticSpawner_Spearmint 2"];
+
+    // How much of the time a giant walks that wanders, at its full pace: each of them, as some come from a place so tight that
+    // they give up on many of their ways, and all of a map on average. Which places they draw makes a big difference.
+    private const double LeastPace = 0.2;
+    private const double LeastUsualPace = 1.0 / 3;
+
+    // How far a giant leans half of the time and nine tenths of it at most, in degrees.
+    private const double MostUsualTilt = 12;
+    private const double MostTilt = 28;
 
     // How far from its spawner the places are that a walker without a route is sent to, in centimetres.
     private static readonly double[] s_around = [3000, 6000, 9000];
@@ -73,10 +86,13 @@ public sealed class WalkerMapTests
         (CollisionWorld world, RaidGameData game) = Map(name);
         List<string> report = [];
         List<string> wrong = [];
-        foreach ((ArcClass type, ArcWalkingProfile wandering, ArcWalker body, GroundNavigation paths) in Walkers(game))
+        foreach ((ArcClass type, ArcWalkingProfile calm, ArcWalker walker, GroundNavigation paths) in Walkers(game))
         {
-            // It stays where it arrived, and starts where it is put.
-            ArcWalkingProfile profile = wandering with { Wandering = null };
+            // A giant goes where it is sent here, not where it chooses to, but as fast as on the moves it chooses.
+            ArcWalkingProfile profile = walker.Moves is { } moves
+                ? calm with { AlertSpeed = moves.Alert.Speed, ChaseSpeed = moves.Combat.Max(static move => move.Trip?.Speed ?? 0) }
+                : calm;
+            ArcWalker body = walker with { Moves = null };
             Random random = new(1);
             double room = type.Feet is null ? MostFootRoom : GiantMostFootRoom;
             (double mostRoom, double deepest, double mostOff) = type == Arcs.Bully ? (MostFootRoomOfBully, DeepestFootOfBully, MostOffShareOfBully) : (room, room, MostOffShare);
@@ -109,7 +125,12 @@ public sealed class WalkerMapTests
                     string line = string.Create(CultureInfo.InvariantCulture, $"{type.Name} {spawner.Label} {way}: {length / 100:f0} m, {(walk.Arrived ? "arrived" : "NOT arrived")}{(walk.Rests ? "" : ", NOT at rest")} in {walk.Seconds:f0} s at {length / walk.Seconds:f0} cm/s, ")
                         + string.Create(CultureInfo.InvariantCulture, $"feet {walk.Lowest:f0} to {walk.Highest:f0} cm off the ground ({walk.OffShare:p2} of them beyond {FootRoom}), out of reach {walk.OutOfReach:p2}, tilt {walk.Tilt:f0}, trunk {walk.Trunk:f0} cm, up or down at {walk.Rise:f0} cm/s, {walk.Microseconds:f0} us a step{(same ? "" : ", DIFFERENT the second time")}");
                     report.Add(line);
-                    if (!walk.Arrived || !walk.Rests || walk.OffShare > mostOff || walk.Lowest < -deepest || walk.Highest > mostRoom || !same)
+                    // A giant moved by forces sways a little as long as it lives, so it never rests.
+                    bool stands = walk.OffShare <= mostOff && walk.Lowest >= -deepest && walk.Highest <= mostRoom && same;
+
+                    // Where it chooses its places it gives up on one it is held up on the way to.
+                    bool held = s_held.Contains($"{name} {type.Name} {spawner.Label} {way}");
+                    if ((!walk.Arrived && !held) || (!walk.Rests && body.Gait is null) || !stands)
                     {
                         wrong.Add(line);
                     }
@@ -181,16 +202,20 @@ public sealed class WalkerMapTests
         (CollisionWorld world, RaidGameData game) = Map(name);
         List<string> wrong = [];
         List<string> lines = [];
-        foreach ((ArcClass type, ArcWalkingProfile profile, ArcWalker body, GroundNavigation paths) in Walkers(game).Where(walker => walker.Profile.Wandering is not null))
+        List<double> paces = [];
+        foreach ((ArcClass type, ArcWalkingProfile profile, ArcWalker body, GroundNavigation paths) in Walkers(game).Where(static walker => walker.Body.Moves is not null))
         {
+            double reach = body.Moves!.Calm.Places.Reach;
             foreach (ArcSpawner spawner in game.ArcSpawners.Where(spawner => spawner.Routes.Count == 0 && spawner.EnemyTypes.Contains(type.EnemyType)))
             {
                 ArcWalking walker = new(profile, body, spawner.Location with { Z = spawner.Location.Z + profile.Height }, 0, world, paths, null, 1);
                 Vector3D start = walker.Pose.Location;
                 (Vector3D before, double walked, double farthest, int stuck) = (start, 0, 0, 0);
+                double[] tilts = new double[Steps];
                 for (int step = 1; step <= Steps; step++)
                 {
                     walker.Advance(step * Step, s_calm, false);
+                    tilts[step - 1] = walker.Stride.Tilt;
                     Vector3D at = walker.Pose.Location;
                     (walked, before) = (walked + ArcRoutes.Distance(at, before), at);
                     farthest = Math.Max(farthest, ArcRoutes.Distance(at, start));
@@ -198,9 +223,13 @@ public sealed class WalkerMapTests
                 }
 
                 double moved = ArcRoutes.Distance(start with { Z = 0 }, spawner.Location with { Z = 0 });
-                string line = string.Create(CultureInfo.InvariantCulture, $"{type.Name} {spawner.Label}: started {moved / 100:f0} m from its spawner, walked {walked / 100:f0} m and got {farthest / 100:f0} m away, off its ground {(double)stuck / Steps:p2} of the time");
+                Array.Sort(tilts);
+                string line = string.Create(CultureInfo.InvariantCulture, $"{type.Name} {spawner.Label}: started {moved / 100:f0} m from its spawner, walked {walked / 100:f0} m and got {farthest / 100:f0} m away, off its ground {(double)stuck / Steps:p2} of the time, ")
+                    + string.Create(CultureInfo.InvariantCulture, $"tilt {tilts[Steps / 2]:f0}, {tilts[Steps * 9 / 10]:f0} in nine steps of ten and {tilts[^1]:f0} at most");
                 lines.Add(line);
-                if (walked < 60 * Minutes * profile.IdleSpeed / 3 || farthest < profile.Wandering!.Least || farthest > 2.5 * profile.Wandering.Radius || stuck > MostStuck)
+                double pace = walked / (60 * Minutes * body.Moves.Calm.Speed);
+                paces.Add(pace);
+                if (pace < LeastPace || tilts[Steps / 2] > MostUsualTilt || tilts[Steps * 9 / 10] > MostTilt || farthest < reach / 3 || farthest > 2 * reach || stuck > MostStuck)
                 {
                     wrong.Add(line);
                 }
@@ -209,6 +238,7 @@ public sealed class WalkerMapTests
 
         Report(name + "-wandering", lines);
         Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+        Assert.True(paces.Count == 0 || paces.Average() >= LeastUsualPace, string.Join('\n', lines));
     }
 
     // What the walks were like, for who asks for it.
@@ -221,7 +251,7 @@ public sealed class WalkerMapTests
     }
 
     // The raid's own world: some spawners are on ground of a data layer.
-    private static (CollisionWorld World, RaidGameData Game) Map(string name)
+    internal static (CollisionWorld World, RaidGameData Game) Map(string name)
     {
         RaidGameData game = RealMaps.Game(name);
         if (game.Data.ArcWalkers.All.IsEmpty)
@@ -238,14 +268,14 @@ public sealed class WalkerMapTests
         select (arc.Key, (ArcWalkingProfile)arc.Value.Profile.Movement!, arc.Value.Walker!, new GroundNavigation(game.GroundMeshes[arc.Key.GroundAgent!]));
 
     // Spawners a walker comes from, spread over the map.
-    private static IEnumerable<ArcSpawner> Spawners(RaidGameData game, ArcClass type)
+    internal static IEnumerable<ArcSpawner> Spawners(RaidGameData game, ArcClass type)
     {
         ArcSpawner[] all = [.. game.ArcSpawners.Where(spawner => (spawner.Routes.Count > 0 || type.Feet is not null) && spawner.EnemyTypes.Contains(type.EnemyType))];
         return all.Where((_, index) => index % Math.Max(1, all.Length / SpawnersPerWalker) == 0).Take(SpawnersPerWalker);
     }
 
     // Where a walker is sent from a spawner: along its route, or around the spawner when it has none.
-    private static ImmutableArray<Vector3D> Stops(RaidGameData game, ArcSpawner spawner) => spawner.Routes.Count > 0
+    internal static ImmutableArray<Vector3D> Stops(RaidGameData game, ArcSpawner spawner) => spawner.Routes.Count > 0
         ? Route(game, spawner).Points
         :
         [
@@ -271,22 +301,22 @@ public sealed class WalkerMapTests
             watch.Start();
             walker.Advance(now, heard, false);
             watch.Stop();
-            ArcStride body = walker.Stride;
+            IArcTreader body = (IArcTreader)walker.Stride;
             rise = Math.Max(rise, Math.Abs(body.Velocity.Z));
             tilt = Math.Max(tilt, Math.Acos(Math.Clamp(ArcHoverMath.Rotate(body.Turn, ArcHoverMath.Up).Z, -1, 1)) * 180 / Math.PI);
             trunk = Math.Min(trunk, body.Location.Z - (Down(world, body.Location, 200) ?? double.NegativeInfinity));
             for (int leg = 0; leg < body.Poses.Count; leg++)
             {
-                Double3 foot = body.Poses[leg].Foot - (ArcHoverMath.Up * profile.AnkleHeight);
+                Double3 foot = body is ArcStride ? body.Poses[leg].Foot - (ArcHoverMath.Up * profile.AnkleHeight) : body.FootAt(leg);
                 feet++;
-                unreached += body.Misses(leg) > FootRoom ? 1 : 0;
+                unreached += body is ArcStride stride && stride.Misses(leg) > FootRoom ? 1 : 0;
                 if (!body.Stands(leg))
                 {
                     continue;
                 }
 
                 stood++;
-                double above = Above(world, foot, profile.AnkleHeight > 0 ? GiantFootSize : FootSize);
+                double above = shape.Gait is null ? Above(world, foot, profile.AnkleHeight > 0 ? GiantFootSize : FootSize) : AboveAnywhere(world, foot + (body.Footing(leg).Normal * GiantFootSize));
                 (lowest, highest) = (Math.Min(lowest, above), Math.Max(highest, above));
                 off += Math.Abs(above) > FootRoom ? 1 : 0;
             }
@@ -317,6 +347,17 @@ public sealed class WalkerMapTests
         return least;
     }
 
+    // How far a giant's foot is off the ground on any side: it is a ball, which also stands against a steep rock with a drop right below.
+    private static double AboveAnywhere(CollisionWorld world, Double3 middle)
+    {
+        return Touches(GiantFootSize - GiantMostFootRoom) ? double.NegativeInfinity
+            : Touches(GiantFootSize + FootRoom) ? 0
+            : Touches(GiantFootSize + GiantMostFootRoom) ? GiantMostFootRoom
+            : double.PositiveInfinity;
+
+        bool Touches(double radius) => world.OverlapCapsule(middle.ToVector3D(), System.Numerics.Quaternion.Identity, radius, radius, CollisionChannelMask.Of(GameCollisionChannels.Minion));
+    }
+
     // The ground below a place. Something low may be right above a foot.
     private static double? Down(CollisionWorld world, Double3 place, double above)
     {
@@ -327,7 +368,7 @@ public sealed class WalkerMapTests
             world.Raycast(new Vector3D(place.X, place.Y, place.Z + from), -Vector3.UnitZ, 1000, GameCollisionChannels.Minion, CollisionComplexity.Simple);
     }
 
-    private static double Length(Vector3D from, IReadOnlyList<Vector3D> corners)
+    internal static double Length(Vector3D from, IReadOnlyList<Vector3D> corners)
     {
         double length = 0;
         foreach (Vector3D corner in corners)

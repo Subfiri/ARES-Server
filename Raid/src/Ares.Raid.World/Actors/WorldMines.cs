@@ -39,11 +39,6 @@ public enum MinePhase
 /// <param name="ExplosiveRockets">How many rockets in the volley are explosive (remainder are visual).</param>
 public sealed record TrapVolley(int RocketsToFire, double FirstRocketDelay, double DelayBetweenRockets, int ExplosiveRockets = 0);
 
-/// <summary>A raider who is disarming a mine.</summary>
-/// <param name="Player">User id of the raider.</param>
-/// <param name="PressedAt">Raid world time of the press.</param>
-public readonly record struct MineHold(long Player, double PressedAt);
-
 /// <summary>A mine in the raid.</summary>
 /// <param name="Index">Its index among the raid's mines.</param>
 /// <param name="Mine">What it is.</param>
@@ -52,7 +47,7 @@ public readonly record struct MineHold(long Player, double PressedAt);
 /// <param name="Rotation">How it stands.</param>
 /// <param name="PlacedAt">Raid world time it was put down.</param>
 /// <param name="Health">Damage it still takes before it goes off.</param>
-public sealed record RaidMine(int Index, JumpMineDefinition Mine, RoundShooter Owner, Vector3D Location, Rotator Rotation, double PlacedAt, double Health)
+public sealed record RaidMine(int Index, JumpMineDefinition Mine, RoundShooter Owner, Vector3D Location, Rotator Rotation, double PlacedAt, double Health) : IPutDown
 {
     /// <summary>What it does now.</summary>
     public MinePhase Phase { get; init; }
@@ -66,15 +61,21 @@ public sealed record RaidMine(int Index, JumpMineDefinition Mine, RoundShooter O
     /// <summary>How long it has flown, in seconds.</summary>
     public double Flown { get; init; }
 
-    /// <summary>The raider who is disarming it now, or null.</summary>
-    public MineHold? Hold { get; init; }
+    /// <inheritdoc />
+    public TakeBackHold? Hold { get; init; }
 
-    /// <summary>State of the interaction that disarms it.</summary>
+    /// <inheritdoc />
+    public BunkerInteraction? TakingBack => WorldMines.Disarming;
+
+    /// <inheritdoc />
+    public Vector3D Prompt => new(0, 0, JumpMines.InteractionHeight);
+
+    /// <inheritdoc />
     public CurrentInteractionState Interaction => Phase != MinePhase.Standing ? CurrentInteractionState.Disabled
         : Hold is not null ? CurrentInteractionState.Ongoing
         : CurrentInteractionState.Idle;
 
-    /// <summary>Whether it is gone.</summary>
+    /// <inheritdoc />
     public bool Gone => Phase is MinePhase.Disarmed or MinePhase.Burst or MinePhase.Removed;
 
     /// <summary>The stationary deployable trap definition when this entry is a health-triggered trap rather than a jump mine.</summary>
@@ -333,7 +334,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
             return false;
         }
 
-        _mines[index] = mine with { Hold = new MineHold(player, world) };
+        _mines[index] = mine with { Hold = new TakeBackHold(player, world) };
         return true;
     }
 
@@ -528,7 +529,7 @@ public sealed class WorldMines(CollisionWorld? collision, MineRules rules, Func<
     private static Vector3D Off(Vector3D point, Double3 normal) => (Double3.From(point) + (normal * Clearance)).ToVector3D();
 
     // Distance from a point to somebody's capsule, 0 inside it.
-    private static double Distance(Vector3D from, MineVisitor visitor)
+    internal static double Distance(Vector3D from, MineVisitor visitor)
     {
         double half = Math.Max(visitor.HalfHeight - visitor.Radius, 0);
         Vector3D nearest = visitor.Centre with { Z = Math.Clamp(from.Z, visitor.Centre.Z - half, visitor.Centre.Z + half) };

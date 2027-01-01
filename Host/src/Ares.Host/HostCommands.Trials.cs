@@ -50,7 +50,7 @@ internal sealed partial class HostCommands
                 refusal = inventory.EndTrialWeek(now);
                 break;
             case AddTrialPoints when words.Length == 3 && long.TryParse(words[2], NumberStyles.None, CultureInfo.InvariantCulture, out long points) && points > 0:
-                if (Named(trials, words[1]) is not { } trial)
+                if (ChosenTrial(trials, words[1]) is not { } trial)
                 {
                     reply($"No Trial {words[1]} this week. trial <account> {ListTrials} shows them.");
                     return;
@@ -77,7 +77,7 @@ internal sealed partial class HostCommands
         reply($"Rank: {inventory.TrialRankTitle(now)}. The client shows changes from its next sign-in or raid.");
     }
 
-    private static Trial? Named(IReadOnlyList<PlayerTrialLine> trials, string name) =>
+    private static Trial? ChosenTrial(IReadOnlyList<PlayerTrialLine> trials, string name) =>
         trials.Where((line, index) => name == (index + 1).ToString(CultureInfo.InvariantCulture) || name == line.Trial.Id.ToString(CultureInfo.InvariantCulture))
             .Select(line => line.Trial).FirstOrDefault();
 }

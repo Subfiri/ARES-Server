@@ -91,7 +91,7 @@ flowchart LR
 | Area | State |
 | --- | --- |
 | Linux | ✅ Host and Raid run; one player signs in, reaches the main menu and raids the Dam |
-| Windows | ✅ Built from source; Host and Raid run, one player reaches the main menu and raids the Dam |
+| Windows | ✅ Built from source; Host and Raid run, one player reaches the main menu and raids the Dam. ⚠️ The download for Windows is not tried yet |
 | Multiplayer | ✅ Three players shared a Dam raid: they see each other move and roll, pass items and extract together. Two players made friends, formed a party, queued into the same raid together, talked over party and proximity voice chat and saw each other's emotes. ⚠️ PvP damage is untested in a live raid; vaulting, climbing and looting still look wrong to other players |
 | Over the internet | ✅ Host and Raid on a Linux server, players on Linux and Windows joining from different countries |
 | Maps | ✅ Dam Battlegrounds, Buried City and Spaceport. ⚠️ Blue Gate, Riven Tides, Pendola Pass and Stella Montis can be picked, each with its own loot, ARCs, doors, weathers and ways out, but are hardly tested in live raids yet. Operators choose the maps with `raid-maps` |
@@ -107,41 +107,167 @@ flowchart LR
 
 | You need | Notes |
 | --- | --- |
-| .NET 10 SDK | Version pinned in `global.json`. Building and testing need no game install. |
-| MongoDB replica set | Host persistence and integration tests. Tested with MongoDB 8.0. MongoDB 5.0 and newer need a CPU with AVX and can crash with an "illegal instruction" error on older processors; use MongoDB 4.4 there (the oldest version the driver supports) with a fresh data folder, since 4.4 cannot open one written by 8.0. |
+| 64-bit Linux or Windows | The [download](https://github.com/NobodyByName/ARES-Server/releases) brings its own .NET. On Linux it uses the packages `libicu` and OpenSSL 3 of your distribution; on Windows the [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe), which most games install. |
+| MongoDB as a replica set | Keeps the players, [set up in step 2](#run-a-server). Tested with MongoDB 8.0. MongoDB 5.0 and newer need a CPU with AVX and can crash with an "illegal instruction" error on older processors; use MongoDB 4.4 there (the oldest version the driver supports) with a fresh data folder, since 4.4 cannot open one written by 8.0. The `mongosh` of the steps below is called `mongo` there. |
 | **ARC Raiders, Steam build 27291732** | Only to extract game data; the server itself doesn't need the game. |
 | Archive keys (pak, container and TOC key) | Not included: the `ipfs://` address for your game build is posted in the [Fluxer server](https://fluxer.gg/8OkAz5OZ). See [Archive keys](docs/game-data.md#archive-keys). |
 
 ### Run a server
 
-1. **Extract the game data** from your install ([details](docs/game-data.md#game-data)):
+This goes from the download to your first raid, with the server and the game on one computer.
+
+> [!NOTE]
+> There is no download yet: the first one comes with the first pre-release. Until then, [build the same folders
+> yourself](#build-it-yourself) and go on with step 2.
+
+1. **Download** the newest package from [Releases](https://github.com/NobodyByName/ARES-Server/releases) and unpack it:
+   the `win-x64.zip` for Windows, the `linux-x64.tar.gz` for Linux. You get the folder `ARES-Server`, on Windows inside the
+   folder you choose in **Extract All**. Open a terminal in `ARES-Server` (on Windows 11: right-click in the folder, **Open in
+   Terminal**) and type the commands below there.
+
+2. **Set up MongoDB**, the database that keeps your players. ARES needs it as a replica set, also with one server only.
+
+   <details>
+   <summary>On Windows</summary>
+
+   1. Install [MongoDB Community Server](https://www.mongodb.com/try/download/community), version 8.0, package `msi`. Choose
+      **Complete** and leave **Install MongoD as a Service** on. Then install the
+      [MongoDB Shell](https://www.mongodb.com/try/download/shell), package `msi`.
+   2. Open `C:\Program Files\MongoDB\Server\8.0\bin\mongod.cfg` in an editor that you started as administrator. Replace the
+      line `#replication:` with these two:
+
+      ```yaml
+      replication:
+        replSetName: rs0
+      ```
+
+   3. Restart MongoDB, in a terminal that you started as administrator: `Restart-Service MongoDB`
+   4. Start the replica set, once, in a new terminal:
+
+      ```sh
+      mongosh --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27017'}]})"
+      ```
+
+   </details>
+
+   <details>
+   <summary>On Linux, with Docker</summary>
 
    ```sh
-   dotnet run --project GameDataExtract/src/Ares.GameDataExtract -- extract \
-     --game "/path/to/Arc Raiders" \
-     --keys "ipfs://<address posted for your game build>" \
-     --out /path/to/gamedata
+   docker run -d --name ares-mongodb --restart unless-stopped -p 127.0.0.1:27017:27017 \
+     --ulimit nofile=64000:64000 -v ares-mongodb:/data/db mongo:8.0 --replSet rs0 --bind_ip_all
    ```
 
-2. **Build Host and Raid:**
+   A few seconds later, start the replica set, once:
 
    ```sh
-   dotnet publish Host/src/Ares.Host -c Release -o out/host
-   dotnet publish Raid/src/Ares.Raid -c Release -o out/raid
+   docker exec ares-mongodb mongosh --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27017'}]})"
    ```
 
-3. **Configure Host:** copy `out/host/ares-host.conf.dist` to `out/host/ares-host.conf`, then set at least
-   `archive-keys-file`, `game-data-dir`, the MongoDB URI, and `raid-executable` plus `session-control-token-file` for
-   matchmaking. Every option is explained in the file.
+   Without Docker, [install MongoDB](https://www.mongodb.com/docs/v8.0/administration/install-on-linux/), add the two lines from
+   the Windows part to `/etc/mongod.conf`, restart `mongod`, and run the same `mongosh` command without `docker exec ares-mongodb`.
 
-4. **Start it:** run `out/host/ARES-Host`. The log shows `"game_data": "loaded"` when it's ready. Players then
-   connect with [ARES-Launcher](https://github.com/NobodyByName/ARES-Launcher).
+   </details>
+
+3. **Extract the game data** from your game. `--game` is the folder that holds `PioneerGame`; it's only read. The address
+   for `--keys` is posted in the [Fluxer server](https://fluxer.gg/8OkAz5OZ). It takes a minute or two
+   ([details](docs/game-data.md#game-data)).
+
+   Windows:
+
+   ```powershell
+   .\ARES-GameDataExtract\ARES-GameDataExtract.exe extract --game "C:\path\to\Arc Raiders" --keys "ipfs://<address>" --out ARES-Host\gamedata
+   ```
+
+   Linux:
+
+   ```sh
+   ./ARES-GameDataExtract/ARES-GameDataExtract extract --game "/path/to/Arc Raiders" --keys "ipfs://<address>" --out ARES-Host/gamedata
+   ```
+
+4. **Make your settings:** in the folder `ARES-Host`, copy `ares-host.conf.dist` to `ares-host.conf`. Open the copy and set
+   `archive-keys-file` to the same address. Everything else can stay, and is explained in the file.
+
+   ```
+   archive-keys-file = "ipfs://<address>"
+   ```
+
+5. **Start ARES-Host:** `.\ARES-Host\ARES-Host.exe` on Windows, `./ARES-Host/ARES-Host` on Linux. The log shows
+   `game data: loaded` and then `service: ARES-Host` when it's ready. If something is missing, the last lines
+   say what. Leave the window open: closing it stops the server. ARES-Host starts ARES-Raid by itself.
+
+6. **Create your account** in the same window. The password needs at least 8 characters.
+
+   ```
+   account create <name> <password>
+   ```
+
+7. **Play:** get [ARES-Launcher](https://github.com/NobodyByName/ARES-Launcher#download), add the server `127.0.0.1`, press
+   **Play** and sign in. A new account starts with the game's own first raid. After it, pick a map in the main menu as usual.
+
+**Let others join:** set these in `ares-host.conf` and start ARES-Host again. Players, you included, then add that address in
+their launcher.
+
+```
+bind = 0.0.0.0
+allow-network-clients = true
+public-origin = http://<address of your server>:18080
+```
+
+Open TCP port 18080 and UDP ports 7777, 7778 and 18081 in the server's firewall, and forward them in your router for players
+from the internet. With more raids at once (`raid-capacity`), each needs one more UDP port after 7777.
 
 Change prices, loot and everything else in `content/` through [a folder of your own](docs/content-files/my-changes.md), next
 to your `ares-host.conf`.
 
-**To update:** stop Host, get the new version, delete `out/host/content` and publish both again. Your `ares-host.conf`,
-`my-changes/` and `plugins/` stay as they are. If you ever edited files in `content/`, [move your values to `my-changes/`](docs/content-files/my-changes.md#good-to-know) first.
+### Update
+
+What is yours lies in `ARES-Host`, and no download holds it: `ares-host.conf`, `operator-token`, `gamedata/`, `my-changes/`,
+`plugins/` and your logs. If you ever edited files in `content/`,
+[move your values to `my-changes/`](docs/content-files/my-changes.md#good-to-know) first.
+
+1. Stop ARES-Host: type `stop`.
+2. Back up the database into a file, `ares-backup.archive`. With MongoDB in Docker, as above:
+
+   ```sh
+   docker exec ares-mongodb mongodump --db ares_host --archive > ares-backup.archive
+   ```
+
+   Otherwise use `mongodump` of the [MongoDB Database Tools](https://www.mongodb.com/docs/database-tools/installation/), which are
+   an installation of their own on Windows:
+
+   ```sh
+   mongodump --db ares_host --archive=ares-backup.archive
+   ```
+
+3. Delete the folders `ARES-Raid`, `ARES-GameDataExtract` and `ARES-Host/content`. Then unpack the new download over the old
+   folder: on Windows, choose the folder that holds `ARES-Server` in **Extract All**, and replace the files.
+4. Extract the game data again, as in step 3 above: a newer ARES can read more from the game.
+5. Start ARES-Host. If its log lists `missing settings`, these are new: copy them from `ares-host.conf.dist`.
+
+> [!WARNING]
+> Going back to an older version can lock players out: it refuses accounts that a newer one saved with something it doesn't
+> know. So put the backup from before the update back too, while ARES-Host is stopped. What players did since then is lost.
+> With Docker: `docker exec -i ares-mongodb mongorestore --drop --archive < ares-backup.archive`. Otherwise:
+> `mongorestore --drop --archive=ares-backup.archive`. Then extract the game data again with the older version, and take settings
+> it doesn't know out of `ares-host.conf`.
+
+### Build it yourself
+
+With the .NET 10 SDK (version in `global.json`) you can make the same three folders from the source. Go on with step 2 above,
+in the folder `out`. To update, get the new source and publish again after step 3 of [Update](#update).
+
+```sh
+dotnet publish Host/src/Ares.Host -c Release -o out/ARES-Host
+dotnet publish Raid/src/Ares.Raid -c Release -o out/ARES-Raid
+dotnet publish GameDataExtract/src/Ares.GameDataExtract -c Release -o out/ARES-GameDataExtract
+```
+
+If you have a server in `out/host` and `out/raid` already, you can keep publishing to these. To move to the new folders, or to a
+download, move your files from `out/host` to `ARES-Host`. Then empty `raid-executable` in your `ares-host.conf`, or Host goes on
+starting the old Raid.
+
+### Share a log
 
 To show somebody a log, [make a copy without personal data](Host/README.md#sharing-a-log) first.
 

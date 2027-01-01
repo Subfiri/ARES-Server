@@ -103,8 +103,9 @@ public sealed class MatchmakingFlowTests : IAsyncLifetime
         read.Headers.Authorization = AuthenticationHeaderValue.Parse(bearer);
         JsonElement items = await HostHarness.Json(await _host.Client.SendAsync(read, TestContext.Current.CancellationToken));
         // 833 inventory nodes (the Bonus stash slot and its empty first tier among them, and every augment frame the menu
-        // keeps present), 127 customization nodes, 11 workshop nodes, Scrappy, 4 unlock items and who sells the Outpost.
-        Assert.Equal(977, items.GetProperty("items").GetArrayLength());
+        // keeps present), 127 customization nodes, 11 workshop nodes, Scrappy, 4 unlock items, who sells the Outpost and 29
+        // emote nodes.
+        Assert.Equal(1006, items.GetProperty("items").GetArrayLength());
         JsonElement definitions = await _host.GetJson("/v1/pioneer/game-data");
         Assert.Contains(definitions.GetProperty("items-description").GetProperty("itemDescriptions").EnumerateArray(),
             item => item.GetProperty("gameAssetId").GetInt64() == TestCatalog.Asset(ItemTechnicalNames.RubberDuck));
@@ -156,6 +157,6 @@ public sealed class MatchmakingFlowTests : IAsyncLifetime
         JsonElement ready = reply.GetProperty("notifications")[2].GetProperty("payload");
         Assert.Equal(TestDatabase.UserId, ready.GetProperty("tenancyUserId").GetInt64());
         Assert.True(ready.GetProperty("isReadyForMatchmaking").GetBoolean());
-        Assert.Equal("3", reply.GetProperty("nextFromNotificationId").GetString());
+        Assert.Equal(reply.GetProperty("notifications")[2].GetProperty("id").GetString(), reply.GetProperty("nextFromNotificationId").GetString());
     }
 }

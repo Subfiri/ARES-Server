@@ -241,11 +241,15 @@ public sealed class PlayerDownedTests
         Assert.Equal(2, bled.Count);
         Assert.Null(session.Sent.Last(bunch => bunch is { Channel: ChannelLayout.Pawn, PackageExports: false } && Attributes(session, bunch)).Sequence);
 
-        // A revive removes the downed effects; a kill then adds them again with the dead effect, and the defeat follows.
+        // A revive removes the downed effects and adds the one of getting up; a kill then adds them again with the dead effect,
+        // and the defeat follows.
         Assert.True(vitals.Revive());
         session.Service(at += 0.05);
-        (StableSubobjectContent removed, ActiveEffectKeys afterRevive) = state.EffectsRemoved(player, ids, afterDown);
+        (StableSubobjectContent removed, ActiveEffectKeys afterDowned) = state.EffectsRemoved(player, ids, afterDown);
         Assert.Equal(1, Count(session, Bunches.Actor(ChannelLayout.Pawn, removed.Write)));
+        (StableSubobjectContent gettingUp, ActiveEffectKeys afterRevive, _) = state.SelfEffectsAdded(player,
+            [Effect(session, GettingUpEffect.Definition) with { Duration = (float)PlayerDownedDefaults.GettingUpSeconds }], vitals.GotUpAt, afterDowned);
+        Assert.Equal(1, Count(session, Bunches.Actor(ChannelLayout.Pawn, gettingUp.Write)));
         Assert.Equal(1, Count(session, Bunches.Actor(ChannelLayout.Pawn, state.PawnStatusContent(PlayerStateStatus.Alive))));
         Assert.Equal(1, Count(session, Bunches.Actor(ChannelLayout.PlayerState, state.PlayerStateStatusContent(PlayerStateStatus.Alive))));
 
@@ -254,7 +258,7 @@ public sealed class PlayerDownedTests
         (StableSubobjectContent dead, _, int[] deadIds) = state.SelfEffectsAdded(player,
             [Effect(session, data.BleedEffect), Effect(session, data.StatusEffect), new SelfEffect(EffectDefault(session, GameNames.DownedEffects.Dead), ActiveGameplayEffects.InfiniteDuration, 0)],
             session.Raid.WorldSeconds(at), afterRevive);
-        Assert.Equal([4, 5, 6], deadIds);
+        Assert.Equal([5, 6, 7], deadIds);
         Assert.Equal(1, Count(session, Bunches.Actor(ChannelLayout.Pawn, dead.Write)));
         Assert.Equal(1, Count(session, Bunches.Actor(ChannelLayout.Pawn, state.PawnStatusContent(PlayerStateStatus.Dead))));
         Assert.Equal(1, Count(session, Bunches.Actor(ChannelLayout.Pawn, state.DownedInteractionContent(interactions.Loot, true, CurrentInteractionState.Idle).Write)));

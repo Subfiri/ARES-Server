@@ -12,22 +12,11 @@ namespace Ares.Host.Services.Social;
 /// the lock and published to the members' streams after it is released. Parties live in memory only; a player without
 /// one gets a party of their own on their next party request.
 /// </summary>
-public sealed class PartyDirectory
+public sealed class PartyDirectory(int maxPartySize, JsonEventLog log)
 {
-    private readonly int _maxPartySize;
-    private readonly JsonEventLog _log;
     private readonly Lock _lock = new();
     private readonly Dictionary<string, PartyRecord> _parties = new(StringComparer.Ordinal);
     private readonly Dictionary<long, PartyRecord> _partyOf = [];
-
-    /// <summary>Creates a party directory enforcing a positive <paramref name="maxPartySize"/>.</summary>
-    public PartyDirectory(int maxPartySize, JsonEventLog log)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPartySize);
-        ArgumentNullException.ThrowIfNull(log);
-        _maxPartySize = maxPartySize;
-        _log = log;
-    }
 
     /// <summary>Raised, outside the lock, each time a player joins or leaves a party shared with others.</summary>
     public event Action<PartyChange>? Changed;
@@ -54,7 +43,7 @@ public sealed class PartyDirectory
         ServiceReply reply;
         lock (_lock)
         {
-            LeaveSharedLocked(self.UserId, outbox);
+            LeaveSharedLocked(self.UserId, "signed_in_again", outbox);
             PartyRecord party = _partyOf.GetValueOrDefault(self.UserId) ?? NewPartyLocked(self);
             PartyMemberState member = party.Member(self.UserId)!;
             member.Refresh(self);
@@ -67,7 +56,7 @@ public sealed class PartyDirectory
             party.Privacy = PartyPrivacies.InviteOnly;
             party.InvitePermission = request.InvitePermission ?? InvitePermissions.AnyMember;
             outbox.Add(self.Notifications, party.Arrange(self.UserId));
-            reply = ServiceReply.Ok(new CreatePartyResponse(party.Snapshot(self.UserId), _maxPartySize));
+            reply = ServiceReply.Ok(new CreatePartyResponse(party.Snapshot(self.UserId), maxPartySize));
         }
 
         outbox.Publish(Changed);
@@ -82,7 +71,7 @@ public sealed class PartyDirectory
         PartyStateResponse state;
         lock (_lock)
         {
-            state = EnsureLocked(self, outbox).State(self.UserId, _maxPartySize);
+            state = EnsureLocked(self, outbox).State(self.UserId, maxPartySize);
         }
 
         outbox.Publish(Changed);
@@ -104,7 +93,7 @@ public sealed class PartyDirectory
 
             if (party.Leader != self.UserId)
             {
-                _log.Write(new JsonObject { ["local_party"] = party.Id, ["ignored_member_attributes"] = self.UserId });
+                log.Write(new JsonObject { ["local_party"] = party.Id, ["ignored_member_attributes"] = self.UserId });
                 return ServiceReply.Ok(EmptyResponse.Instance);
             }
 
@@ -236,9 +225,9 @@ public sealed class PartyDirectory
                 party.Privacy = request.PrivacySettings.PartyPrivacy;
             }
 
-            if (!string.IsNullOrWhiteSpace(request.PrivacySettings?.InvitePermission))
+            if (request.PrivacySettings?.InvitePermission is { Length: > 0 } permission)
             {
-                party.InvitePermission = request.PrivacySettings.InvitePermission.Trim();
+                party.InvitePermission = permission;
             }
 
             party.NotifyAll(outbox, new SocialUpdatePartyDataNotification(party.Id, new PartyPrivacySettings(party.Privacy, party.InvitePermission)));
@@ -255,7 +244,7 @@ public sealed class PartyDirectory
     public ServiceReply Invite(PartyIdentity self, long invitee, NotificationStream? inviteeNotifications)
     {
         ArgumentNullException.ThrowIfNull(self);
-        if (invitee <= 0 || invitee == self.UserId)
+        if (invitee == self.UserId)
         {
             return ServiceReply.Error(400, "invalid_local_player_id");
         }
@@ -269,16 +258,12 @@ public sealed class PartyDirectory
                 return ServiceReply.Ok(EmptyResponse.Instance);
             }
 
-            if (party.Members.Count >= _maxPartySize)
+            if (party.Members.Count >= maxPartySize)
             {
                 return ServiceReply.Error(409, "local_party_full");
             }
 
-            if (!party.Invites.TryAdd(invitee, self.UserId))
-            {
-                return ServiceReply.Ok(EmptyResponse.Instance);
-            }
-
+            party.Invites[invitee] = self.UserId;
             PartyMemberState inviter = party.Member(self.UserId)!;
             if (inviteeNotifications is not null)
             {
@@ -287,7 +272,7 @@ public sealed class PartyDirectory
             }
 
             party.NotifyAll(outbox, new PartyPlayerInviteNotification(party.Id, self.UserId, SenderProvider: "", SenderPlatformData: "", inviter.ShortProfile));
-            _log.Write(new JsonObject { ["local_party"] = party.Id, ["invited"] = invitee, ["by"] = self.UserId });
+            log.Write(new JsonObject { ["local_party"] = party.Id, ["invited"] = invitee, ["by"] = self.UserId, ["delivered"] = inviteeNotifications is not null });
         }
 
         outbox.Publish(Changed);
@@ -314,7 +299,7 @@ public sealed class PartyDirectory
             if (party.Member(self.UserId) is { } existing)
             {
                 existing.Refresh(self);
-                return ServiceReply.Ok(party.State(self.UserId, _maxPartySize));
+                return ServiceReply.Ok(party.State(self.UserId, maxPartySize));
             }
 
             if (!party.Invites.ContainsKey(self.UserId) && party.Privacy != PartyPrivacies.Open)
@@ -322,14 +307,15 @@ public sealed class PartyDirectory
                 return ServiceReply.Error(403, "local_party_invite_required");
             }
 
-            if (party.Members.Count >= _maxPartySize)
+            if (party.Members.Count >= maxPartySize)
             {
                 return ServiceReply.Error(409, "local_party_full");
             }
 
-            if (_partyOf.GetValueOrDefault(self.UserId) is { } previous)
+            LeaveSharedLocked(self.UserId, "joined_another", outbox);
+            if (_partyOf.GetValueOrDefault(self.UserId) is { } own)
             {
-                RemoveLocked(previous, self.UserId, outbox);
+                RemoveLocked(own, self.UserId, outbox);
             }
 
             PartyMemberState member = new(self)
@@ -339,8 +325,8 @@ public sealed class PartyDirectory
                 Language = request.Language is { ValueKind: JsonValueKind.String } language ? language.GetString()! : "en",
             };
             AddMemberLocked(party, member, outbox);
-            state = party.State(self.UserId, _maxPartySize);
-            _log.Write(new JsonObject { ["local_party"] = party.Id, ["joined"] = self.UserId, ["members"] = party.Members.Count });
+            state = party.State(self.UserId, maxPartySize);
+            log.Write(new JsonObject { ["local_party"] = party.Id, ["joined"] = self.UserId, ["members"] = party.Members.Count });
         }
 
         outbox.Publish(Changed);
@@ -358,8 +344,8 @@ public sealed class PartyDirectory
         PartyStateResponse state;
         lock (_lock)
         {
-            LeaveSharedLocked(self.UserId, outbox);
-            state = EnsureLocked(self, outbox).State(self.UserId, _maxPartySize);
+            LeaveSharedLocked(self.UserId, "asked", outbox);
+            state = EnsureLocked(self, outbox).State(self.UserId, maxPartySize);
         }
 
         outbox.Publish(Changed);
@@ -388,12 +374,11 @@ public sealed class PartyDirectory
 
             party.NotifyAll(outbox, new PartyPlayerKickNotification(party.Id, kicked));
             party.Members.Remove(member);
-            RevokeInvitesByLocked(party, kicked);
             _partyOf.Remove(kicked);
             outbox.Changed(kicked, party);
             party.NotifyAll(outbox, viewer => party.Arrange(viewer.UserId));
             _ = EnsureLocked(new PartyIdentity(member.UserId, member.Profile, member.Notifications), outbox);
-            _log.Write(new JsonObject { ["local_party"] = party.Id, ["kicked"] = kicked });
+            log.Write(new JsonObject { ["local_party"] = party.Id, ["kicked"] = kicked });
         }
 
         outbox.Publish(Changed);
@@ -414,23 +399,18 @@ public sealed class PartyDirectory
             PartyMemberState member = party.Member(userId)!;
             RemoveLocked(party, userId, outbox);
             _ = EnsureLocked(new PartyIdentity(userId, member.Profile, member.Notifications), outbox);
-            _log.Write(new JsonObject { ["local_party"] = party.Id, ["left_offline"] = userId });
+            log.Write(new JsonObject { ["local_party"] = party.Id, ["left_offline"] = userId });
         }
 
         outbox.Publish(Changed);
     }
 
-    /// <summary>Removes a deleted account from its party and clears any pending invites targeting it.</summary>
+    /// <summary>Removes a deleted account from its party.</summary>
     public void Forget(long userId)
     {
         PartyOutbox outbox = new();
         lock (_lock)
         {
-            foreach (PartyRecord other in _parties.Values)
-            {
-                other.Invites.Remove(userId);
-            }
-
             if (_partyOf.GetValueOrDefault(userId) is { } party)
             {
                 RemoveLocked(party, userId, outbox);
@@ -451,8 +431,8 @@ public sealed class PartyDirectory
         party.NotifyAll(outbox, viewer => party.Arrange(viewer.UserId));
     }
 
-    // Takes the player out of a party they share with others; they then have none.
-    private void LeaveSharedLocked(long userId, PartyOutbox outbox)
+    // Takes the player out of a party they share with others; they then have none. The reason is for the log.
+    private void LeaveSharedLocked(long userId, string reason, PartyOutbox outbox)
     {
         if (_partyOf.GetValueOrDefault(userId) is not { Members.Count: > 1 } party)
         {
@@ -460,14 +440,13 @@ public sealed class PartyDirectory
         }
 
         RemoveLocked(party, userId, outbox);
-        _log.Write(new JsonObject { ["local_party"] = party.Id, ["left"] = userId });
+        log.Write(new JsonObject { ["local_party"] = party.Id, ["left"] = userId, ["reason"] = reason });
     }
 
-    // Takes the member out; revokes invites they sent, the next member leads when the leader leaves, and an empty party is dropped.
+    // Takes the member out; the next member leads when the leader leaves, and an empty party is dropped.
     private void RemoveLocked(PartyRecord party, long userId, PartyOutbox outbox)
     {
         party.Members.RemoveAll(member => member.UserId == userId);
-        RevokeInvitesByLocked(party, userId);
         _partyOf.Remove(userId);
         if (party.Members.Count == 0)
         {
@@ -478,14 +457,6 @@ public sealed class PartyDirectory
         outbox.Changed(userId, party);
         party.NotifyAll(outbox, new PartyPlayerLeaveNotification(party.Id, userId, party.Leader));
         party.NotifyAll(outbox, viewer => party.Arrange(viewer.UserId));
-    }
-
-    private static void RevokeInvitesByLocked(PartyRecord party, long inviter)
-    {
-        foreach (long invitee in party.Invites.Where(pair => pair.Value == inviter).Select(pair => pair.Key).ToList())
-        {
-            party.Invites.Remove(invitee);
-        }
     }
 
     // The player's party, a new one of their own (announced to them) when they have none.

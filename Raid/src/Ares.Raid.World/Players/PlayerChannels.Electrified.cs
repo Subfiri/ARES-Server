@@ -26,6 +26,9 @@ public sealed partial class PlayerChannels
     private static string[] BlastStunEffectClasses => [.. ElectrifiedEffects.BlastStuns.Select(stun => stun.EffectClass)];
     private static string[] GiantStunEffectClasses => [ElectrifiedEffects.GiantStun.EffectClass];
 
+    // What a Surge Coil's stun brings with it instead of the usual slow and immunity.
+    private static string[] SurgeCoilEffectClasses => [ElectrifiedEffects.SurgeCoilSlow.EffectClass, ElectrifiedEffects.SurgeCoilImmunity.EffectClass];
+
     private bool Stunned(double now) => _member.Electrification.IsStunned(_raid.WorldSeconds(now));
 
     // Shows the client each change of the character's shock: the effects of the phase that ended go, the speed attribute
@@ -65,8 +68,8 @@ public sealed partial class PlayerChannels
         SelfEffect[] effects = phase switch
         {
             ElectrifiedPhase.StunnedOnly => [Effect(shock.Stun)],
-            ElectrifiedPhase.Stunned => [Effect(shock.Stun), Effect(ElectrifiedEffects.Slow) with { ModifierMagnitudes = [ElectrifiedEffects.SlowMaxSpeedModifier] }],
-            ElectrifiedPhase.Immune => [Effect(ElectrifiedEffects.Immunity)],
+            ElectrifiedPhase.Stunned => [Effect(shock.Stun), Effect(ElectrifiedEffects.SlowOf(shock.Stun)) with { ModifierMagnitudes = [ElectrifiedEffects.SlowMaxSpeedModifier] }],
+            ElectrifiedPhase.Immune => [Effect(ElectrifiedEffects.ImmunityOf(shock.Stun))],
             _ => [],
         };
         if (effects.Length > 0)
@@ -88,16 +91,19 @@ public sealed partial class PlayerChannels
 
     // One input frame's weapon controls, with what the character's movement on the frame before blocks. A stun blocks
     // firing and using an item as the client's own fire block does, and equipping and reloading as the movement does; an ARC
-    // that holds on blocks the same, except equipping. An object in the hands blocks all of it, and aiming.
+    // that holds on blocks the same, except equipping. An object in the hands blocks all of it, and aiming. A revived
+    // character neither fires, uses an item nor aims until it is up.
     private void ApplyWeapons(WeaponInput input, PlayerMovement? movement, bool stunned, bool held, double now)
     {
         bool carrying = Carrying;
-        WeaponInput controls = stunned || held || carrying ? input with { Flags = input.Flags | (1UL << WeaponProtocol.FireBlockedBit) } : input;
+        bool gettingUp = _member.Vitals.IsGettingUp(_raid.WorldSeconds(now));
+        bool fireBlocked = stunned || held || carrying || gettingUp;
+        WeaponInput controls = fireBlocked ? input with { Flags = input.Flags | (1UL << WeaponProtocol.FireBlockedBit) } : input;
         bool low = movement?.Latest.Stance is CharacterStance.Crouch or CharacterStance.Slide;
-        MoodInput mood = (movement?.MoodInput ?? default) with { ItemUseBlocked = stunned || held || carrying || _member.Vitals.Status != PlayerStateStatus.Alive };
+        MoodInput mood = (movement?.MoodInput ?? default) with { ItemUseBlocked = fireBlocked || _member.Vitals.Status != PlayerStateStatus.Alive };
         Vector3D? bashAim = _member.Weapons.CanBash ? _input.BashAim(input.Frame, MeleePose.Centre(low) + WeaponBashProtocol.OriginHeight) : null;
         _member.Weapons.Apply(controls, _frames.ItemObjects, stunned || carrying || (movement?.EquipBlocked ?? false), stunned || held || carrying || (movement?.ReloadBlocked ?? false),
-            carrying ? mood with { AimBlocked = true } : mood, _input.Aim(input.Frame), _input.Pellets(input.Frame), bashAim,
+            carrying || gettingUp ? mood with { AimBlocked = true } : mood, _input.Aim(input.Frame), _input.Pellets(input.Frame), bashAim,
             _member.Weapons.PutsDownInHand(input.Frame) ? _raid.PlacingFor(_input.View(input.Frame), now, _input.Position(input.Frame)) : null);
         foreach (TakenPhoto photo in _member.Weapons.TakePhotos())
         {

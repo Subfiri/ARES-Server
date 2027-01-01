@@ -51,6 +51,9 @@ A log holds the names, ids and addresses of everybody who played. Before you pos
 The copy is written next to the log, as `host-shared.log` for `host.log`, and replaces an earlier copy. Logs of older ARES
 versions and of ARES-Raid work too, as long as they hold the events and not the text of the console.
 
+Every start of Host is in the log with the `commit` it was built from, so whoever helps you can see which fixes you have. The
+console shows it with `status`. It is `unknown` when you built ARES from downloaded sources and not from a Git clone.
+
 | In the log | In the copy |
 | --- | --- |
 | Account names and ids | `player-1`, `player-2`: the same player has the same one through the whole copy, by name and by id |

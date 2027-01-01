@@ -35,11 +35,16 @@ public sealed class ArcWalkers
             throw new GameDataException($"The ARC walker {walker.ArcClass} belongs to a class without a damage model");
         }
 
+        if (walker.Bodies.FirstOrDefault(static body => body.BallRadius is <= 0 || body.Joint?.Spring is { Stiffness: < 0 } or { Damping: < 0 } or { MostForce: < 0 }) is { } broken)
+        {
+            throw new GameDataException($"The body {broken.Bone} of the ARC walker {walker.ArcClass} has no size, or a spring that pushes it away");
+        }
+
         HashSet<int> known = [];
         foreach (ArcWalkerBody body in walker.Bodies)
         {
             bool valid = body.PartId >= 0 && body.PartId < model.Parts.Count && model.Parts[body.PartId].Bone == body.Bone
-                && (body.Joint is { } joint ? known.Contains(joint.ParentPartId) : known.Count == 0) && known.Add(body.PartId);
+                && (body.Joint is { } joint ? known.Contains(joint.ParentPartId) : known.Count == 0) && body.Mass is null or > 0 && known.Add(body.PartId);
             if (!valid)
             {
                 throw new GameDataException($"The body {body.Bone} of the ARC walker {walker.ArcClass} is not a part of it or comes before its parent");

@@ -203,7 +203,7 @@ public sealed partial class SocialService(HostDatabase database, AccountDirector
     }
 
     /// <summary>A time as the social API writes it: ISO 8601 UTC with milliseconds.</summary>
-    private static string IsoTime(long unixSeconds) =>
+    internal static string IsoTime(long unixSeconds) =>
         DateTimeOffset.FromUnixTimeSeconds(unixSeconds).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
 
     // Presence attributes without the ones that identify the player on their platform.

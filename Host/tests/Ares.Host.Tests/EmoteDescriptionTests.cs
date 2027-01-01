@@ -15,7 +15,7 @@ public sealed class EmoteDescriptionTests
     {
         EmoteCatalog emotes = new SyntheticGameData().Build().Emotes;
 
-        ItemDescription[] descriptions = [.. EmoteDescriptions.Of(emotes)];
+        ItemDescription[] descriptions = [.. EmoteDescriptions.Of(emotes).Where(item => emotes.Find(item.GameAssetId) is not null)];
 
         Assert.Equal(emotes.All.Select(emote => emote.AssetId), descriptions.Select(item => item.GameAssetId));
         Assert.All(descriptions, item =>
@@ -33,22 +33,24 @@ public sealed class EmoteDescriptionTests
     }
 
     [Fact]
-    public void Emote_descriptions_cover_synthetic_defaults_and_wheel_entries_with_distinct_asset_ids()
+    public void The_items_of_the_wheels_say_what_each_slot_takes()
     {
         EmoteCatalog emotes = new SyntheticGameData().Build().Emotes;
-        ItemDescription[] descriptions = [.. EmoteDescriptions.Of(emotes)];
-        Dictionary<long, ItemDescription> byId = descriptions.ToDictionary(item => item.GameAssetId);
 
-        Assert.NotEmpty(descriptions);
-        Assert.Equal(descriptions.Length, byId.Count);
-        Assert.All(emotes.DefaultEmotes, emote =>
-        {
-            Assert.True(byId.ContainsKey(emote.AssetId));
-            Assert.Equal(EmoteProtocol.ItemType, byId[emote.AssetId].ItemType);
-            Assert.Contains(ItemDataRules.UniqueTag, byId[emote.AssetId].Tags);
-        });
-        Assert.All(emotes.DefaultWheel.Where(emote => emote is not null), emote =>
-            Assert.True(byId.ContainsKey(emote!.AssetId)));
+        Dictionary<long, ItemDescription> served = EmoteDescriptions.Of(emotes).Where(item => emotes.Find(item.GameAssetId) is null).ToDictionary(item => item.GameAssetId);
+
+        Assert.Equal(emotes.Expressions.Select(item => item.AssetId).Order(), served.Keys.Order());
+        Assert.All(served.Values, item => Assert.Equal((EmoteProtocol.StructureItemType, 1L, false, 0L), (item.ItemType, item.MaxAmount, item.Stackable, item.BaseGameAssetId)));
+        ExpressionItem root = emotes.ExpressionRoot;
+        Assert.Equal(root.Children, Assert.IsType<StructuralItemSlots>(served[root.AssetId].SlotConfig).SlotAssetIds);
+        ExpressionItem first = emotes.Expression(root.Children[0]);
+        SingleItemSlot wheelSlot = Assert.IsType<SingleItemSlot>(served[first.AssetId].SlotConfig);
+        Assert.Equal((true, first.DefaultChild!.Value), (wheelSlot.IsRequired, wheelSlot.DefaultSlotAssetId));
+        Assert.Equal(emotes.Wheel.Select(slot => slot.AssetId), Assert.IsType<StructuralItemSlots>(served[first.DefaultChild.Value].SlotConfig).SlotAssetIds);
+        SingleItemSlot[] slots = [.. emotes.Wheel.Select(slot => Assert.IsType<SingleItemSlot>(served[slot.AssetId].SlotConfig))];
+        Assert.Equal([SyntheticEmotes.Bow, 0, SyntheticEmotes.Wave], slots.Select(slot => slot.DefaultSlotAssetId));
+        Assert.All(slots, slot => Assert.False(slot.IsRequired));
+        Assert.All(slots, slot => Assert.Equal([SyntheticEmotes.Bow, SyntheticEmotes.Wave], slot.AllowedSlotAssetIds));
     }
 
     [RealDataFact]

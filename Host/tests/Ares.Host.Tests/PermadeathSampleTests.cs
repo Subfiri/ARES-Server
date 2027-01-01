@@ -51,6 +51,7 @@ public sealed class PermadeathSampleTests : IDisposable
         Assert.Equal(5000, store.Inventory.Experience);
         Assert.Equal("tester has lost no raider yet.", Deaths(plugins));
 
+        Assert.Null(store.SendMessage("Hello", "", [], s_now));
         Dictionary<string, JsonElement> sent = [];
         PluginResults.Add(sent, Sample, new JsonObject { ["Cause"] = "Damage" });
         RaidResult died = Reserve(store, RaidOutcomes.Lost, freeLoadout) with { Plugins = sent };
@@ -59,6 +60,7 @@ public sealed class PermadeathSampleTests : IDisposable
 
         PlayerInventory after = new InventoryStore(_database.Store, TestDatabase.UserId, TestCatalog.Real).Inventory;
         Assert.Equal([ItemTechnicalNames.RubberDuck], after.Stash.Items.Select(item => item.Type));
+        Assert.Equal("Hello", Assert.Single(after.Messages).Title);
         Assert.Null(after.Loadout.Augment);
         Assert.Equal(fresh.Workshop!.Stations, after.Workshop!.Stations);
         Assert.Equal(fresh.Unlocks, after.Unlocks);

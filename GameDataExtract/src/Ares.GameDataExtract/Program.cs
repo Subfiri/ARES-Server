@@ -12,7 +12,7 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
 switch (args[0])
 {
     case "--version":
-        Console.WriteLine($"ARES-GameDataExtract {AresVersion.Current} (game build {GameBuild.GameDataBuildId})");
+        Console.WriteLine($"ARES-GameDataExtract {AresVersion.Current} (commit {AresVersion.Commit}, game build {GameBuild.GameDataBuildId})");
         return ExtractCommand.Success;
     case InspectCommand.ListName:
         return InspectCommand.RunList(args[1..], Console.Out, Console.Error);

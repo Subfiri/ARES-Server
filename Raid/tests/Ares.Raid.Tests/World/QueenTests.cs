@@ -26,8 +26,8 @@ public sealed class QueenTests
         Assert.InRange(shots[1] - shots[0], 0.5 - Tick, 0.5 + Tick);
         Assert.InRange(shots[2] - shots[1], 0.5 - Tick, 0.5 + Tick);
 
-        // Ten seconds of wind-down, two more until it starts again and two of wind-up.
-        Assert.InRange(shots[3] - shots[2], 14, 16);
+        // Ten seconds of wind-down and two of wind-up. It chooses them again right away, as it has nothing better here.
+        Assert.InRange(shots[3] - shots[2], 12, 13.5);
         Assert.Contains(QueenGrenades.States.Shot, yard.States());
         Assert.DoesNotContain(QueenGrenades.States.Crowded!.Shot, yard.States());
     }
@@ -107,8 +107,9 @@ public sealed class QueenTests
     [Fact]
     public void With_four_targets_it_lobs_six_grenades()
     {
+        // All near enough to be noticed from where it stands.
         WalkerYard yard = Raining();
-        yard.Player(9000);
+        yard.Player(6500);
         foreach ((ulong target, double aside) in (ReadOnlySpan<(ulong, double)>)[(11, -2500), (12, 2500), (13, 4000)])
         {
             yard.Players.Add(yard.Players[0] with { Target = target, Location = yard.Players[0].Location with { Y = yard.Players[0].Location.Y + aside } });
@@ -132,7 +133,6 @@ public sealed class QueenTests
         yard.Player(900);
         yard.Fight();
         yard.Until(() => yard.Blasts.Count == 1, 6);
-        double first = yard.Now;
         ArcBlastLanding wave = yard.Blasts[0];
 
         // It takes off shields only and stuns, and throws whoever it reaches.
@@ -143,8 +143,9 @@ public sealed class QueenTests
         Assert.NotEqual(Push.None, wave.Player.Push);
         Assert.Empty(yard.Arcs.Missiles);
 
-        yard.Until(() => yard.Blasts.Count == 2, 15);
-        Assert.InRange(yard.Now - first, 11, 12);
+        // Another is worth nothing while it goes on sensing them.
+        yard.Run(15);
+        Assert.Single(yard.Blasts);
     }
 
     [Theory]
@@ -225,6 +226,17 @@ public sealed class QueenTests
 
             // It walks up to its target, who goes back as far each time.
             yard.Players[0] = yard.Players[0] with { Location = yard.Players[0].Location with { X = yard.Pose.Location.X + 2000 } };
+
+            // A shockwave is only worth it while it has not sensed someone for long, so they hide for a while.
+            if (second != 30)
+            {
+                continue;
+            }
+
+            ArcSensedPlayer[] hidden = [.. yard.Players];
+            yard.Players.Clear();
+            yard.Run(5);
+            yard.Players.AddRange(hidden);
         }
 
         bool[] waves = [.. yard.States().Select(state => state.Levels[0] == LetOut.Levels[0])];
@@ -232,7 +244,7 @@ public sealed class QueenTests
         Assert.Contains(false, waves);
         for (int index = 1; index < waves.Length; index++)
         {
-            // Every change to the other attack comes after this one went idle.
+            // Every change to the other attack comes after this one went idle, or from the grenades while they only cool down.
             if (waves[index] == waves[index - 1])
             {
                 continue;
@@ -240,7 +252,7 @@ public sealed class QueenTests
 
             before++;
             CapabilityStatePath last = yard.States()[index - 1];
-            Assert.True(last == Arcs.Queen.Shockwaves[0].States.Idle || last == QueenGrenades.States.Idle, $"{last} was the last of the attack before");
+            Assert.True(last == Arcs.Queen.Shockwaves[0].States.Idle || last == QueenGrenades.States.Idle || last == QueenGrenades.States.Cooldown, $"{last} was the last of the attack before");
         }
 
         Assert.True(before >= 2);
@@ -310,7 +322,8 @@ public sealed class QueenTests
     private static WalkerYard Waving() => Raining();
 
     // GiantStompTests has its stomp, which would come first at a player near its front feet, and QueenLaserTests its lasers.
-    private static ArcBuild NeverStomps(ArcBuild build) => build with { Profile = build.Profile with { Stomp = null, Lasers = null } };
+    // It stays where it is: walking, its feet hurt who is near, and players at a distance soon are at another.
+    private static ArcBuild NeverStomps(ArcBuild build) => WalkerYard.StaysThere(build with { Profile = build.Profile with { Stomp = null, Lasers = null } });
 
     private static void SkipWithout(WalkerYard yard)
     {

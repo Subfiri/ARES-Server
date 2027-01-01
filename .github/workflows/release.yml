@@ -1,0 +1,199 @@
+name: Release
+
+# Started by hand only; a push never publishes anything. Without "publish" it only builds the packages, as version
+# "dev", and keeps them as artifacts of the run. With it, the commit at the top of main becomes a pre-release. Its version
+# is the date plus a counter for that day (YYYYMMDDNN), and it lives only in the tag: the source always builds as "dev".
+# The release notes are the "Unreleased" section of CHANGELOG.md; without any, the run fails before packaging.
+# The Linux package is built on Linux and the Windows one on Windows. Each is built from two checkouts in different
+# folders, and both builds must give identical packages.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a pre-release (off builds the packages only)
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TIMEZONE: Europe/Stockholm
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    needs: ci
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check the branch and the release notes
+        if: inputs.publish
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "Releases are made from main only, not from $GITHUB_REF." >&2
+            exit 1
+          fi
+          tools/release-notes.sh CHANGELOG.md
+      - name: Choose the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$PUBLISH" != true ]; then
+            echo "version=dev" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=$(git tag --points-at HEAD | grep -E '^20[0-9]{8}$' | sort | tail -n 1 || true)
+          if [ -n "$version" ] && gh release view "$version" > /dev/null 2>&1; then
+            echo "This commit is already released as $version." >&2
+            exit 1
+          fi
+          if [ -z "$version" ]; then
+            day=$(TZ=$RELEASE_TIMEZONE date +%Y%m%d)
+            last=$(git tag --list "${day}[0-9][0-9]" | sort | tail -n 1)
+            counter=$(( ${last:+10#${last:8:2}} + 1 ))
+            if [ "$counter" -gt 99 ]; then
+              echo "No version left for $day." >&2
+              exit 1
+            fi
+            version=$day$(printf '%02d' "$counter")
+          fi
+          echo "Version $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  package-linux:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - &checkout-a
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: a
+      # A second checkout in another folder: both must give the same package.
+      - &checkout-b
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: b
+      - &setup-dotnet
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: a/global.json
+      - name: Package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          a/tools/package.sh "$VERSION" linux-x64 out-a
+          b/tools/package.sh "$VERSION" linux-x64 out-b
+      - name: Check the package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          diff -r out-a/stage out-b/stage
+          diff <(cd out-a && sha256sum *.tar.gz) <(cd out-b && sha256sum *.tar.gz)
+          # Only this build's folders: 0Harmony.dll holds /home/runner/work/Harmony/ from its own build.
+          if grep -r -a -l -F -e "$GITHUB_WORKSPACE" -e "$RUNNER_TEMP" -e "$HOME/.nuget" out-a/stage; then
+            echo "Build-machine paths found in the files above." >&2
+            exit 1
+          fi
+          a/tools/try-package.sh out-a/*.tar.gz "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-linux
+          path: out-a/*.tar.gz
+          retention-days: 7
+
+  package-windows:
+    needs: version
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - *checkout-a
+      - *checkout-b
+      - *setup-dotnet
+      - name: Package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          a/tools/package.sh "$VERSION" win-x64 out-a
+          b/tools/package.sh "$VERSION" win-x64 out-b
+      - name: Check the package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          diff -r out-a/stage out-b/stage
+          diff <(cd out-a && sha256sum *.zip) <(cd out-b && sha256sum *.zip)
+          if grep -r -a -l -i -F -e "$(cygpath -w "$GITHUB_WORKSPACE")" -e "$(cygpath -m "$GITHUB_WORKSPACE")" \
+              -e "$(cygpath -u "$GITHUB_WORKSPACE")" -e "$(cygpath -w "$RUNNER_TEMP")" -e 'C:\Users\' out-a/stage; then
+            echo "Build-machine paths found in the files above." >&2
+            exit 1
+          fi
+          a/tools/try-package.sh out-a/*.zip "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-windows
+          path: out-a/*.zip
+          retention-days: 7
+
+  publish:
+    if: inputs.publish
+    needs: [version, package-linux, package-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: out
+      - name: Write the checksums
+        run: |
+          cd out
+          sha256sum *.tar.gz *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            out/*.tar.gz
+            out/*.zip
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          files=https://github.com/$GITHUB_REPOSITORY/blob/$VERSION
+          readme=$files/README.md
+          notes=$RUNNER_TEMP/notes.md
+          {
+            # Links to files of the repository need the whole address on the release page.
+            tools/release-notes.sh CHANGELOG.md | sed -E "s|\]\(([A-Za-z0-9_./-]+\.md)|]($files/\1|g"
+            echo
+            echo "## Download"
+            echo
+            echo "- **Linux:** \`ARES-Server-$VERSION-linux-x64.tar.gz\`"
+            echo "- **Windows:** \`ARES-Server-$VERSION-win-x64.zip\`. It is not signed, so Windows may ask before it runs a program."
+            echo
+            echo "New here? [From the download to your first raid]($readme#run-a-server). You have a server already? [Update it]($readme#update)."
+            echo "Checksums are in SHA256SUMS.txt."
+          } > "$notes"
+          gh release create "$VERSION" --target "$GITHUB_SHA" --prerelease \
+            --title "ARES-Server $VERSION" --notes-file "$notes" \
+            out/*.tar.gz out/*.zip out/SHA256SUMS.txt

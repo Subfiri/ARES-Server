@@ -1,3 +1,4 @@
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
 
@@ -91,6 +92,9 @@ internal sealed class ArcAbilityRun(ArcAbility ability, double windUpSeconds, do
 
     /// <summary>Whether its ability is over and it winds down.</summary>
     public bool WindsDown => Phase == ArcAbilityPhase.WindingDown;
+
+    /// <summary>Where it is as an attack whose parts work.</summary>
+    public ArcAttackState Attack => Idle ? ArcAttackState.Ready : WindsDown ? ArcAttackState.Cools : ArcAttackState.Runs;
 
     /// <summary>Where a weapon is that fires with it.</summary>
     public ArcWeaponStage Stage => Phase switch

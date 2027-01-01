@@ -10,6 +10,7 @@ internal sealed record MineDocument(
     [property: JsonPropertyName("jumpSlowing")] double JumpSlowing,
     [property: JsonPropertyName("pushesThroughWalls")] bool PushesThroughWalls,
     [property: JsonPropertyName("arcStunSeconds")] double ArcStunSeconds,
+    [property: JsonPropertyName("coilArcStunSeconds")] double CoilArcStunSeconds,
     [property: JsonPropertyName("arcStunThrust")] double ArcStunThrust,
     [property: JsonPropertyName("gasThroughWalls")] bool GasThroughWalls);
 
@@ -44,9 +45,14 @@ internal static class MineContent
             throw invalid("arcStunSeconds must be a finite number from 0 up");
         }
 
+        if (!(document.CoilArcStunSeconds >= 0) || !double.IsFinite(document.CoilArcStunSeconds))
+        {
+            throw invalid("coilArcStunSeconds must be a finite number from 0 up");
+        }
+
         return document.ArcStunThrust is >= 0 and <= 1
             ? new MineRules(document.Most, document.CullDistance, document.JumpSlowing, document.PushesThroughWalls,
-                new ArcStunRules(document.ArcStunSeconds, document.ArcStunThrust), document.GasThroughWalls)
+                new ArcStunRules(document.ArcStunSeconds, document.CoilArcStunSeconds, document.ArcStunThrust), document.GasThroughWalls)
             : throw invalid("arcStunThrust must be a share from 0 to 1");
     }
 }

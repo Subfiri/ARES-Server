@@ -1,5 +1,6 @@
 using System.Globalization;
 using Ares.Common.GameData;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 
 namespace Ares.Raid.World.Enemies.Abilities;
@@ -12,7 +13,7 @@ namespace Ares.Raid.World.Enemies.Abilities;
 /// </summary>
 /// <param name="waves">Its shockwaves.</param>
 /// <param name="jumping">Its jumps, or null.</param>
-internal sealed class ArcShockwavesAndJumps(ArcShockwave[] waves, ArcJumping? jumping) : IArcAbility
+internal sealed class ArcShockwavesAndJumps(ArcShockwave[] waves, ArcJumping? jumping) : IArcAttack
 {
     /// <summary>Name of the log line of each shockwave of an ARC.</summary>
     public const string ShockwaveEventName = "raid_arc_shockwave";
@@ -31,6 +32,23 @@ internal sealed class ArcShockwavesAndJumps(ArcShockwave[] waves, ArcJumping? ju
 
     /// <inheritdoc/>
     public bool HoldsOthers => false;
+
+    /// <inheritdoc/>
+    public ArcStatuses Statuses => jumping is { Flies: true } ? ArcStatuses.Jumping | ArcStatuses.FeetSilent : ArcStatuses.None;
+
+    /// <inheritdoc/>
+    public ArcAttackState? StateOf(int capabilityId, IReadOnlyList<double> health)
+    {
+        foreach (ArcShockwave wave in waves)
+        {
+            if (wave.StateOf(capabilityId, health) is { } state)
+            {
+                return state;
+            }
+        }
+
+        return null;
+    }
 
     private bool Jumps => jumping is { Busy: true };
 

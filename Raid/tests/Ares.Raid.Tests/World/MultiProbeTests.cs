@@ -18,6 +18,7 @@ using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.Pendulum;
 using Ares.Structs.Game.Physics;
+using Ares.Structs.Game.Pings;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
 using Ares.Structs.Net.GameplayTags;
@@ -100,6 +101,48 @@ public sealed class MultiProbeTests
         Assert.Contains(other.Sent, bunch => other.Raid.Channels.ProbeCapsules.Contains(bunch.Channel) && bunch.CloseReason == Bunches.Destroyed);
         Assert.StartsWith("0:Closed@", other.Channels.ProbeStates, StringComparison.Ordinal);
         Assert.DoesNotContain("#", other.Channels.ProbeStates, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_ping_on_any_part_of_a_console_sits_on_the_extraction_point()
+    {
+        Raiders raid = new(players: 1);
+        ScriptedPlayer player = raid.Players[0];
+        foreach (MultiProbeConsole console in player.Raid.MultiProbes.Consoles)
+        {
+            // A part without an id is named by path, with the console as the client knows it: by its id, or by its path too.
+            NetObjectReference[] parts =
+            [
+                new(console.Summon),
+                new(NetObjectReference.PathGuid, new NetObjectReference(console.Guid), "StaticMesh", 1),
+                new(NetObjectReference.PathGuid, new NetObjectReference(NetObjectReference.PathGuid, NetObjectReference.None, console.Placement.Actor, 1), "StaticMesh", 1),
+            ];
+            foreach (NetObjectReference part in parts)
+            {
+                Ping(player, part);
+                Assert.Equal(console.Placement.Location, Assert.Single(player.Raid.Pings.Active).Position);
+                raid.Run(0.5);
+            }
+        }
+
+        Assert.DoesNotContain(player.Channels.IgnoredCalls.Keys, name => name.StartsWith("ping:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_ping_on_a_capsule_sits_on_it_while_it_is_there()
+    {
+        Raiders raid = new(players: 1);
+        ScriptedPlayer player = raid.Players[0];
+        ulong next = MultiProbeCatalog.CapsuleGuid(0);
+        Ping(player, new NetObjectReference(next));
+        Assert.Empty(player.Raid.Pings.Active);
+
+        MultiProbeCapsule capsule = raid.Call(player, 0);
+        Ping(player, new NetObjectReference(NetObjectReference.PathGuid, new NetObjectReference(MultiProbeCatalog.CapsuleGuid(capsule.Number)), "SkeletalMesh", 1));
+        Assert.Equal(capsule.Spot.Location, Assert.Single(player.Raid.Pings.Active).Position);
+        raid.Run(0.5);
+        Ping(player, new NetObjectReference(Interaction(capsule, MultiProbeRole.Enter, 1)));
+        Assert.Equal(capsule.Spot.Location, Assert.Single(player.Raid.Pings.Active).Position);
     }
 
     [Fact]
@@ -500,6 +543,12 @@ public sealed class MultiProbeTests
     private static ulong Interaction(MultiProbeCapsule capsule, MultiProbeRole role, int pod) => MultiProbeCatalog.Interaction(capsule.Number, role, pod);
 
     private static ulong Field(PendulumSlot slot, int field) => PendulumCodec.Integer(PendulumRegistry.Descriptors[slot.DescriptorId!.Value].Fields[field], slot.Value);
+
+    // The client pings an object.
+    private static void Ping(ScriptedPlayer player, NetObjectReference target) =>
+        player.ComponentCall(ChannelLayout.Controller, player.Player.Controller, PingRequest.ComponentName, PingCalls.Request(
+            new NewPingRequest(default, new Vector3D(0, 0, 1), PingSpace.Component, new PingAnchor(target), PingBroadcast.Squad, null, "", null, PingIntent.Default),
+            RealGameData.Data.GameplayTags.Tags.Length));
 
     private static bool Received(ScriptedPlayer player, int channel, StableSubobjectContent content)
     {

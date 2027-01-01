@@ -26,8 +26,8 @@ something the player does in a raid, such as going to a place, see [below](#hidd
 | `mapIds`, `imageId`, `voiceOver`, `onOpenVideoTag`, `onClaimVideoTag` | What the menu shows and plays with it. |
 | `hidden`, `autoAccept`, `autoComplete` | All `true` for a [hidden quest](#hidden-quests), else left out. `autoComplete` alone makes a quest [complete itself](#quests-that-complete-themselves). |
 
-Rewards are items, coins, Raider Tokens, experience (item `1672558715`), cosmetics and unlock items. A cosmetic or unlock the player has
-already isn't given again. Without room in the stash for the reward, the quest stays as it is until there is.
+Rewards are items, coins, Raider Tokens, experience (item `1672558715`), cosmetics, [emotes](players.md#emotes) and unlock items. What is owned
+once and the player has already isn't given again. Without room in the stash for the reward, the quest stays as it is until there is.
 
 ### Goals
 
@@ -141,13 +141,11 @@ To change one line, name only that line in [my-changes](my-changes.md):
   - The Frigate's guards, power cores and cargo: "Boarding the Frigate" and "Disrupting the Frigate".
   - Scans of crashed ARCs, Supply Drops, armored patrol cars and Deforesters: "To The Skies", "A Better Use", "Armored
     Transports" and "A Prime Specimen".
-  - ARC Turbines, Vaporizers and Blaze Grenades: the researches "High-Voltage Exposure", "Beam Resonance Tech" and "Compact
-    Combustion Charges".
+  - ARC Turbines and Vaporizers: the researches "High-Voltage Exposure" and "Beam Resonance Tech".
 - Damage to raiders counts by the health and the shield it takes, as in the Codex. That the shield counts is a guess.
 - Photos count, but not yet shown in a live run. How much of its target a photo has to show may differ a little from the
   official game. Raid logs each photo as a `raid_photo` event, with how well it shows the targets of open goals.
-- The optional goals of "The Trifecta" (a Firefly's fuel tank) and "Sparks Fly" (a sticky grenade) can't be done yet, so
-  nobody gets the reward for them.
+- The optional goal of "The Trifecta" (a Firefly's fuel tank) can't be done yet, so nobody gets the reward for it.
 - Objects of quests don't change when a player uses them: recordings, for example, stay silent.
 - The quests of the Outpost are missing. The daily and weekly ones are [feats](feats.md), and [Trials](trials.md) and [projects](projects.md) have files of
   their own.
@@ -156,8 +154,6 @@ To change one line, name only that line in [my-changes](my-changes.md):
   Ventured" officially also waits until the player has damaged a Queen or a Matriarch.
 - A visit that opens a quest shows its effect after the raid: the trader offers the quest when the player is back in the menu.
   That the official game doesn't say so earlier is a guess.
-- "Bombing Run" and "The Right Tool" don't give their emotes: in ARES every player has the same eight and can't own others
-  yet.
 
 If a quest can't be finished for any other reason, `quest <account> complete <quest>` completes it by hand.
 

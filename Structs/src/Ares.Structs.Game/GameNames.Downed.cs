@@ -35,6 +35,12 @@ public static partial class GameNames
         /// has it while a knockout or a defibrillator is used on them.
         /// </summary>
         public const string Immobilized = "/Script/Angelscript.ImmobilizedGameplayEffect";
+
+        /// <summary>
+        /// The script effect of a raider who was revived and gets up (<c>UCharacterDeathReviveEffect</c>), by script path. Its
+        /// applier sets its duration.
+        /// </summary>
+        public const string Revived = "/Script/Angelscript.CharacterDeathReviveEffect";
     }
 
     /// <summary>Actor classes spawned when a raider goes down, by class name.</summary>
@@ -92,6 +98,10 @@ public static partial class GameNames
 
         /// <summary>The tags the stabilized effect grants (<c>UStabilizedGameplayEffect</c>), in the order it adds them.</summary>
         public static IReadOnlyList<string> StabilizedEffectGrantedTags { get; } = [DbnoBleedBlock, Stabilized];
+
+        /// <summary>The tags the effect of a revived raider grants (<c>UCharacterDeathReviveEffect</c>), in the order it adds them.</summary>
+        public static IReadOnlyList<string> RevivedEffectGrantedTags { get; } =
+            [Immobilized, "Ability.Block.FirePrimary", "Ability.Block.FireSecondary", CarriedLoadEffects.JumpBlock, "Ability.Death.Revive"];
 
         /// <summary>The music event a defeated player's client plays as their end of round starts.</summary>
         public const string SessionDefeatMusic = "MusicEvents.SessionDefeat";

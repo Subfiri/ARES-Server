@@ -156,6 +156,7 @@ internal sealed class ArcStanding : ArcGround
             return;
         }
 
+        perception = perception.AimedAbove(TargetHeight);
         switch (perception.Alertness)
         {
             case ArcAiState.Combat:

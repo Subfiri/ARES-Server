@@ -8,8 +8,8 @@ namespace Ares.Common.Game.Trials;
 /// <param name="Trials">The words of each Trial, by id.</param>
 /// <param name="Ranks">The words of each rank, by id.</param>
 internal sealed record TrialLanguage(
-    [property: JsonPropertyName("trials")] IReadOnlyDictionary<int, TrialText>? Trials = null,
-    [property: JsonPropertyName("ranks")] IReadOnlyDictionary<long, TrialText>? Ranks = null);
+    [property: JsonPropertyName("trials")] IReadOnlyDictionary<int, TrialText?>? Trials = null,
+    [property: JsonPropertyName("ranks")] IReadOnlyDictionary<long, TrialText?>? Ranks = null);
 
 /// <summary>The words of a Trial or a rank; null for what there is none of.</summary>
 /// <param name="Title">The name of a rank.</param>
@@ -31,14 +31,19 @@ public sealed class TrialTexts
 
     private readonly Dictionary<string, Dictionary<string, string>> _languages;
 
-    internal TrialTexts(IReadOnlyDictionary<string, TrialLanguage> languages, TrialContent content, Func<string, AresContentException> invalid)
+    internal TrialTexts(IReadOnlyDictionary<string, TrialLanguage?> languages, TrialContent content, Func<string, AresContentException> invalid)
     {
         _languages = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
         HashSet<int> trials = [.. content.All.Select(trial => trial.Id)];
         HashSet<long> ranks = [.. content.Ranks.Select(rank => rank.Id)];
-        foreach ((string language, TrialLanguage texts) in languages)
+        foreach ((string language, TrialLanguage? texts) in languages)
         {
-            if ((texts.Trials ?? new Dictionary<int, TrialText>()).Keys.Any(trial => !trials.Contains(trial)) || (texts.Ranks ?? new Dictionary<long, TrialText>()).Keys.Any(rank => !ranks.Contains(rank)))
+            if (texts is null || texts.Trials?.Values.Contains(null) == true || texts.Ranks?.Values.Contains(null) == true)
+            {
+                throw invalid($"has no texts for {language}, or for one of its Trials or ranks");
+            }
+
+            if (texts.Trials?.Keys.Any(trial => !trials.Contains(trial)) == true || texts.Ranks?.Keys.Any(rank => !ranks.Contains(rank)) == true)
             {
                 throw invalid($"{language} has texts for a Trial or rank {AresContent.TrialsFile} does not have");
             }
@@ -91,10 +96,10 @@ public sealed class TrialTexts
 
     private static IEnumerable<(string Key, string? Text)> Words(TrialLanguage texts) =>
     [
-        .. (texts.Trials ?? new Dictionary<int, TrialText>()).SelectMany(trial => ((string, string?)[])
-            [(TrialKey(trial.Key, DescriptionPart), trial.Value.Description), (TrialKey(trial.Key, LongPart), trial.Value.LongDescription)]),
-        .. (texts.Ranks ?? new Dictionary<long, TrialText>()).SelectMany(rank => ((string, string?)[])
-            [(RankKey(rank.Key, TitlePart), rank.Value.Title), (RankKey(rank.Key, DescriptionPart), rank.Value.Description)]),
+        .. (texts.Trials ?? new Dictionary<int, TrialText?>()).SelectMany(trial => ((string, string?)[])
+            [(TrialKey(trial.Key, DescriptionPart), trial.Value?.Description), (TrialKey(trial.Key, LongPart), trial.Value?.LongDescription)]),
+        .. (texts.Ranks ?? new Dictionary<long, TrialText?>()).SelectMany(rank => ((string, string?)[])
+            [(RankKey(rank.Key, TitlePart), rank.Value?.Title), (RankKey(rank.Key, DescriptionPart), rank.Value?.Description)]),
     ];
 
     // The client shows nothing for a key that starts like this and has no text.

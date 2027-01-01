@@ -9,13 +9,40 @@ namespace Ares.Raid.World.Inventory;
 /// The Powered Descender in hand. It is used while its control is held, on the ground as well. After its activation delay it
 /// takes its switch-on cost at once and then gadget power for as long as it is used, and it pushes its holder
 /// (<see cref="DescenderUse"/>). Letting go ends the use, and so does the tick the power runs out on, which still pushes.
-/// Landing does not. It wears while it is used, and a worn out one does not start.
+/// Landing does not. It wears while it is used, and a worn out one does not start. Shots that hit it take power from it.
 /// </summary>
 public sealed partial class RaidWeapons
 {
     // The input frame up to which the descender in use has taken power, and the one its power ran out on.
     private uint _descentPaidUntil;
     private uint? _descentPowerOut;
+
+    /// <summary>
+    /// How many shots have taken power from a descender. Its holder's client does not know of them: until a frame tells it, it
+    /// glides on with the power it thinks it has.
+    /// </summary>
+    public int DescenderHits { get; private set; }
+
+    /// <summary>
+    /// Takes the power a shot costs the descender in use. Its end comes with the next input, once no power is left. The game
+    /// says between which two amounts the power lies and that it depends on the damage, not how: that it is the damage itself
+    /// within those bounds is a guess.
+    /// </summary>
+    /// <param name="damage">The damage of the shot.</param>
+    public void HitDescender(double damage)
+    {
+        if (Descent is not { Thrust: var thrust })
+        {
+            return;
+        }
+
+        DescenderHits++;
+        _ = _hookPower.Consume(Math.Clamp(damage, thrust.LeastPowerPerShot, Math.Max(thrust.LeastPowerPerShot, thrust.MostPowerPerShot)), _frame);
+        Version++;
+    }
+
+    /// <summary>Whether a Powered Descender is used on the latest applied input frame.</summary>
+    public bool DescenderInUse => Descent is not null;
 
     /// <summary>The Powered Descender's use on the latest applied input frame, or null when none is used on it.</summary>
     private DescenderUse? Descent
