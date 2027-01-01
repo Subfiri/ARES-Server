@@ -23,6 +23,8 @@ internal static class BullRushContent
     /// <returns>The rules.</returns>
     public static BullRushRules Rules(BullRushDocument document, Func<string, AresContentException> invalid)
     {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(invalid);
         return new BullRushRules(Force("raider", document.Raider), Force("arc", document.Arc));
 
         BullRushForce Force(string name, BullRushForceDocument? force) => new(Class($"{name}.full", force?.Full), Class($"{name}.weak", force?.Weak));

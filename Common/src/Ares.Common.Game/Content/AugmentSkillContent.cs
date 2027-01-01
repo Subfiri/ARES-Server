@@ -19,17 +19,22 @@ internal sealed record AugmentSkillDocument(
 /// <summary>Turns <c>augment-skills.json</c> into <see cref="AugmentSkillRules"/>.</summary>
 internal static class AugmentSkillContent
 {
-    public static AugmentSkillRules Rules(AugmentSkillDocument document, Func<string, AresContentException> invalid) => new(
-        Positive("antiTickDetachDelaySeconds", document.AntiTickDetachDelaySeconds, invalid),
-        Positive("emergencyAdrenalineStamina", document.EmergencyAdrenalineStamina, invalid),
-        Positive("emergencyAdrenalineSeconds", document.EmergencyAdrenalineSeconds, invalid),
-        Positive("emergencyAdrenalineCooldownSeconds", document.EmergencyAdrenalineCooldownSeconds, invalid),
-        Positive("revivalTopUpDurationSeconds", document.RevivalTopUpDurationSeconds, invalid),
-        Positive("revivalTopUpMaxEffectDurationSeconds", document.RevivalTopUpMaxEffectDurationSeconds, invalid),
-        Positive("revivalTopUpHealthPerSecond", document.RevivalTopUpHealthPerSecond, invalid),
-        Positive("revivalTopUpPeriodSeconds", document.RevivalTopUpPeriodSeconds, invalid),
-        Positive("revivalTopUpRadiusCm", document.RevivalTopUpRadiusCm, invalid),
-        Positive("revivalTopUpCooldownSeconds", document.RevivalTopUpCooldownSeconds, invalid));
+    public static AugmentSkillRules Rules(AugmentSkillDocument document, Func<string, AresContentException> invalid)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(invalid);
+        return new(
+            Positive("antiTickDetachDelaySeconds", document.AntiTickDetachDelaySeconds, invalid),
+            Positive("emergencyAdrenalineStamina", document.EmergencyAdrenalineStamina, invalid),
+            Positive("emergencyAdrenalineSeconds", document.EmergencyAdrenalineSeconds, invalid),
+            Positive("emergencyAdrenalineCooldownSeconds", document.EmergencyAdrenalineCooldownSeconds, invalid),
+            Positive("revivalTopUpDurationSeconds", document.RevivalTopUpDurationSeconds, invalid),
+            Positive("revivalTopUpMaxEffectDurationSeconds", document.RevivalTopUpMaxEffectDurationSeconds, invalid),
+            Positive("revivalTopUpHealthPerSecond", document.RevivalTopUpHealthPerSecond, invalid),
+            Positive("revivalTopUpPeriodSeconds", document.RevivalTopUpPeriodSeconds, invalid),
+            Positive("revivalTopUpRadiusCm", document.RevivalTopUpRadiusCm, invalid),
+            Positive("revivalTopUpCooldownSeconds", document.RevivalTopUpCooldownSeconds, invalid));
+    }
 
     private static double Positive(string name, double? value, Func<string, AresContentException> invalid) =>
         value is { } number && double.IsFinite(number) && number > 0

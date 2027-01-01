@@ -46,4 +46,12 @@ public sealed class AugmentSkillContentTests : IDisposable
         Assert.Contains(AresContent.AugmentSkillsFile, error.Message, StringComparison.Ordinal);
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Null_document_or_invalid_callback_is_refused()
+    {
+        AugmentSkillDocument valid = new(1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+        Assert.Throws<ArgumentNullException>(() => AugmentSkillContent.Rules(null!, message => new AresContentException(message)));
+        Assert.Throws<ArgumentNullException>(() => AugmentSkillContent.Rules(valid, null!));
+    }
 }

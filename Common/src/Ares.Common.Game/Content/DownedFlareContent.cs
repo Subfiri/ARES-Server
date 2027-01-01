@@ -32,6 +32,8 @@ internal static class DownedFlareContent
     /// <returns>The flight.</returns>
     public static DownedFlareFlight Flight(DownedFlareDocument document, Func<string, AresContentException> invalid)
     {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(invalid);
         if (!Positive(document.LifetimeSeconds) || !Positive(document.UpdatesPerSecond) || !Positive(document.SampleSeconds))
         {
             throw invalid("lifetimeSeconds, updatesPerSecond and sampleSeconds must be finite and positive");
