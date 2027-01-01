@@ -66,6 +66,7 @@ public sealed partial class RaidWorld
         while (BeaconDrops.TryTakeLanding(out RaidBeacon? beacon))
         {
             Impact(beacon, beacon.Place.Location, beacon.Beacon.Drop.Landing);
+            BirdFlocks?.Disturb(beacon.Place.Location, beacon.Beacon.Drop.Landing.Area.Radius);
             Arcs.CallTo($"drop {beacon.Index}", beacon.Place.Location, BeaconPanelClasses.CallRange, BeaconPanelClasses.MostCalled, GameData.EmperorBeacons.CallSeconds, now);
         }
     }
@@ -77,6 +78,7 @@ public sealed partial class RaidWorld
         while (Debris.TryTakeLanding(out DebrisPiece? piece))
         {
             Impact(piece.Beacon, piece.Location, piece.Debris.Impact);
+            BirdFlocks?.Disturb(piece.Location, piece.Debris.Impact.Area.Radius);
         }
     }
 

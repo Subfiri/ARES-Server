@@ -59,6 +59,38 @@ public sealed class BirdFlockStates
     /// <returns>True once it was.</returns>
     public bool Known(int flock) => _known[flock];
 
+    /// <summary>Scares any present flock within <paramref name="radius"/> centimetres of <paramref name="location"/> (for example, a landing probe, extractor, drop, or debris).</summary>
+    /// <param name="location">Impact location, in world centimetres.</param>
+    /// <param name="radius">Additional disturbance radius beyond each flock's own trigger radius, in centimetres.</param>
+    /// <returns>Number of flocks newly or repeatedly scared.</returns>
+    public int Disturb(Vector3D location, double radius)
+    {
+        if (!double.IsFinite(location.X) || !double.IsFinite(location.Y) || !double.IsFinite(location.Z)
+            || !double.IsFinite(radius) || radius < 0)
+        {
+            return 0;
+        }
+
+        int scared = 0;
+        for (int flock = 0; flock < _flocks.Length; flock++)
+        {
+            if (!_present[flock])
+            {
+                continue;
+            }
+
+            BirdFlock placed = _flocks[flock];
+            if ((Double3.From(location) - Double3.From(placed.Location)).Length() <= placed.TriggerRadius + radius)
+            {
+                _scared[flock] = true;
+                _known[flock] = true;
+                scared++;
+            }
+        }
+
+        return scared;
+    }
+
     /// <summary>Looks which flocks have a raider near, unless it did so just before.</summary>
     /// <param name="now">World time, in seconds.</param>
     /// <param name="raiders">Where the raiders in the raid are, in centimetres.</param>
