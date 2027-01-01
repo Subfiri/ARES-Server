@@ -33,6 +33,14 @@ public sealed class AwarenessContentTests : IDisposable
     }
 
     [Fact]
+    public void Empty_radii_map_falls_back_to_default_radius_for_any_tag()
+    {
+        VisibilityBlockerRadii radii = new(75, new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase).ToFrozenDictionary(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(75, radii.RadiusOf(GameNames.SocketTags.AiVisibilityBlocker + ".Bush_01_A"));
+        Assert.Equal(75, radii.RadiusOf("Other.Tag"));
+    }
+
+    [Fact]
     public void The_shipped_blocker_sizes_and_pathing_load_and_bad_values_are_refused()
     {
         Assert.Contains(AresContent.VisibilityBlockersFile, AresContent.FileNames);
