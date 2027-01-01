@@ -87,14 +87,20 @@ public sealed class ObservedLifeTests
         Serve();
         Assert.NotEqual(first, Health);
 
-        // Coded from what the client was shown last, so it was never told of the downing.
+        // Coded from what the client was shown last, so it was never told of the downing, only that they get up.
         Answer();
-        Assert.Equal(1, Shown(HealthChange(first, Health)));
+        Assert.Equal(1, Shown(writer =>
+        {
+            HealthChange(first, Health)(writer);
+            State.TagCountChange(_player.Player, [], Tags(GettingUpEffect.Definition.GrantedTags)).Write(writer);
+        }));
     }
 
     [Fact]
     public void Revived_while_the_downing_waits_for_its_answer_stands_up_again_after_it()
     {
+        IReadOnlyList<string> lying = TestGameData.Data.PlayerDowned.StatusEffect.GrantedTags;
+        IReadOnlyList<string> gettingUp = GettingUpEffect.Definition.GrantedTags;
         HealthAttributes downed = GoDown();
         Assert.True(Vitals.Revive());
         Serve();
@@ -102,7 +108,7 @@ public sealed class ObservedLifeTests
         {
             Condition(PlayerStateStatus.Alive)(writer);
             HealthChange(downed, Health)(writer);
-            State.TagCountChange(_player.Player, Tags(TestGameData.Data.PlayerDowned.StatusEffect.GrantedTags), []).Write(writer);
+            State.TagCountChange(_player.Player, Tags(lying.Except(gettingUp)), Tags(gettingUp.Except(lying))).Write(writer);
             DownedInteractions interactions = State.DownedInteractionsOf(_player.Player);
             State.DownedInteractionContent(interactions.Knockout, false, CurrentInteractionState.Disabled).Write(writer);
             State.DownedInteractionContent(interactions.Revive, false, CurrentInteractionState.Disabled).Write(writer);
@@ -111,6 +117,11 @@ public sealed class ObservedLifeTests
 
         Answer();
         Assert.Equal(1, Shown(revival));
+
+        // Once they are up, the tags of getting up go.
+        _at += PlayerDownedDefaults.GettingUpSeconds;
+        Answer();
+        Assert.Equal(1, Shown(State.TagCountChange(_player.Player, Tags(gettingUp), []).Write));
     }
 
     [Fact]

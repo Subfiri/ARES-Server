@@ -1,6 +1,8 @@
 using Ares.Common.GameData;
 using Ares.Raid.Transport;
+using Ares.Raid.World;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Enemies;
@@ -14,7 +16,7 @@ namespace Ares.Raid.Tests.World;
 /// A blast that damages every part of a large ARC can make a frame larger than a packet, since each damaged part has an entry
 /// in the ARC's state. The client still gets it, and gets it once.
 /// </summary>
-public sealed class ArcLargeFrameTests
+public class ArcLargeFrameTests
 {
     private const double Tick = 1.0 / 30;
 
@@ -30,10 +32,17 @@ public sealed class ArcLargeFrameTests
         Area = ArcSelfDestructTests.Blast.Area with { Radius = 20_000 },
     };
 
-    private readonly ScriptedPlayer _player = new();
+    private readonly ScriptedPlayer _player;
     private readonly Dictionary<int, Client> _clients = [];
     private double _at = 100;
     private uint _input;
+
+    public ArcLargeFrameTests()
+        : this(null)
+    {
+    }
+
+    private protected ArcLargeFrameTests(RaidGameData? game) => _player = new ScriptedPlayer(gameData: game);
 
     /// <summary>The large ARCs, and how many of the packets after the blast are lost.</summary>
     public static TheoryData<string, int> Blasts => new()
@@ -64,9 +73,11 @@ public sealed class ArcLargeFrameTests
     public void A_blast_on_all_parts_reaches_the_client_within_a_few_ticks(string kind, int lost)
     {
         // The damage of a Rocketeer's 37 parts or a Bastion's 52 just fits into a packet, that of a Bombardier's 53, a Bully's 60, a Leaper's 64, a Queen's 87 or a
-        // Matriarch's 96 does not.
-        bool large = kind is nameof(Arcs.Leaper) or nameof(Arcs.Bombardier) or nameof(Arcs.Queen) or nameof(Arcs.Bully) or nameof(Arcs.Matriarch);
+        // Matriarch's 96 does not. One that walks as it learned to sways where it stands, so its frame also has where its legs are: that is too much for a Bastion's.
         WorldArc arc = Assert.Single(Spawn(Arcs.All.Single(arc => arc.Name.Equals(kind, StringComparison.OrdinalIgnoreCase)), 1));
+        bool sways = _player.Raid.GameData.ArcBuilds[arc.Class].Gaits is not null;
+        bool large = kind is nameof(Arcs.Leaper) or nameof(Arcs.Bombardier) or nameof(Arcs.Queen) or nameof(Arcs.Bully) or nameof(Arcs.Matriarch)
+            || (sways && kind is nameof(Arcs.Bastion));
         ArcHealth health = _player.Raid.Arcs.Health(arc)!;
         Assert.Empty(health.Table.Entries);
 
@@ -110,7 +121,10 @@ public sealed class ArcLargeFrameTests
         _player.Io.Sender.TakeTimings();
         Strike();
         _player.HoldAcknowledgements = true;
-        for (int step = 0; step < 6; step++)
+
+        // One that moves has just sent a frame, and the next one of the farthest is due a third of a second after that.
+        Assert.All(arcs, arc => Assert.InRange(ArcFrames.Interval(ArcRoutes.Distance(_player.Raid.Arcs.Pose(arc).Location, _player.Member.Spawn.Location)), 0, 10 * Tick));
+        for (int step = 0; step < 12; step++)
         {
             Step();
         }

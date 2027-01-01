@@ -115,6 +115,55 @@ public sealed class PoweredDescenderTests
         Assert.Null(weapons.HeldItem.Descender);
     }
 
+    [Theory]
+    [InlineData(1, 4)]
+    [InlineData(9, 9)]
+    [InlineData(80, 20)]
+    public void A_shot_at_it_takes_power_by_its_damage_within_bounds(double damage, double power)
+    {
+        (_, RaidWeapons weapons, Dictionary<Guid, ulong> objects) = Prepare();
+        Run(weapons, objects, Start, Start, Pressed);
+        Run(weapons, objects, Start + 1, Pushes, Down);
+        double before = weapons.GadgetPower;
+        Assert.True(weapons.DescenderInUse);
+
+        weapons.HitDescender(damage);
+        Assert.Equal(before - power, weapons.GadgetPower, 0.001);
+        Run(weapons, objects, Pushes + 1, Pushes + 1, Down);
+        Assert.Equal(before - power - (15.0 / Second), weapons.GadgetPower, 0.001);
+        Assert.True(weapons.DescenderInUse);
+        Assert.Equal(1, weapons.DescenderHits);
+    }
+
+    [Fact]
+    public void Shots_that_leave_it_no_power_end_its_use()
+    {
+        (_, RaidWeapons weapons, Dictionary<Guid, ulong> objects) = Prepare();
+        Run(weapons, objects, Start, Start, Pressed);
+        Run(weapons, objects, Start + 1, Pushes + 10, Down);
+
+        // Less than 80 is left after the switch-on cost.
+        for (int shot = 0; shot < 4; shot++)
+        {
+            Assert.True(weapons.DescenderInUse);
+            weapons.HitDescender(50);
+        }
+
+        Assert.Equal(0, weapons.GadgetPower);
+        Run(weapons, objects, Pushes + 11, Pushes + 12, Down);
+        Assert.Equal((false, 4), (weapons.DescenderInUse, weapons.DescenderHits));
+        Assert.Equal(0UL, UseBits(weapons, Pushes + 12, objects));
+    }
+
+    [Fact]
+    public void A_shot_at_one_that_is_not_used_takes_nothing()
+    {
+        (_, RaidWeapons weapons, _) = Prepare();
+        Assert.False(weapons.DescenderInUse);
+        weapons.HitDescender(50);
+        Assert.Equal((SnapHookParameters.PowerMaximum, 0), (weapons.GadgetPower, weapons.DescenderHits));
+    }
+
     // The game data with the thrust in it, whichever version of the extraction wrote it.
     private static (GameDataSet Data, RaidItems Items) Game()
     {

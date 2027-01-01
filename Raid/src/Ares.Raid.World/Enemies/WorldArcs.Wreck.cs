@@ -70,12 +70,12 @@ public sealed partial class WorldArcs
         ArcMotion motion = _motions[arc.Index];
         if (motion.Health is { Life: ArcLife.Dead } health)
         {
-            return ArcFrames.State(arc.Class.Blackboard, Pose(arc), AiState(arc), motion.CombatRecord, health.TableBeforeDeath, health.DebrisBeforeDeath,
+            return ArcFrames.State(arc.Class.Blackboard, ShownPose(arc), AiState(arc), motion.CombatRecord, health.TableBeforeDeath, health.DebrisBeforeDeath,
                 own: OwnSlots(arc, partsRemoved: false));
         }
 
         return motion.Health?.BeforeThrusterLoss is { } before
-            ? ArcFrames.State(arc.Class.Blackboard, Pose(arc), AiState(arc), motion.CombatRecord, before.Table, before.Debris, TurretAim(arc), OwnSlots(arc))
+            ? ArcFrames.State(arc.Class.Blackboard, ShownPose(arc), AiState(arc), motion.CombatRecord, before.Table, before.Debris, TurretAim(arc), OwnSlots(arc))
             : State(arc);
     }
 

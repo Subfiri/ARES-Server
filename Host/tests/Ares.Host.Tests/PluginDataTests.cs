@@ -38,7 +38,7 @@ public sealed class PluginDataTests : IDisposable
             "throws" => throw new InvalidOperationException("on purpose"),
             "null" => null!,
             "invalid" => inventory with { Experience = -1 },
-            _ => inventory with { Quests = [new PlayerQuestState(1, QuestStatuses.Accepted, [], new string('x', 2000000), 0)] },
+            _ => inventory with { Quests = [new PlayerQuestState(1, QuestStatuses.Accepted, [], new string('x', 7000000), 0)] },
         });
         Settles after = new((inventory, _, _) => inventory with { Experience = inventory.Experience + 1 });
         InventoryStore store = Create(Started(broken, after));

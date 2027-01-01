@@ -34,6 +34,23 @@ public sealed class ArcRollerPilotTests
         Assert.True(pop.Body.Asleep);
     }
 
+    [Fact]
+    public void It_holds_from_the_moment_it_brakes_until_it_sets_off()
+    {
+        ArcRollerPilot pop = Placed(s_floor, null, 1);
+        Assert.True(pop.Holds);
+        double time = Run(pop, 0, 1, ArcRollerMode.Stop);
+        Assert.True(pop.Holds);
+
+        time = Run(pop, time, Step, ArcRollerMode.Chase, _ => new Vector3D(6000, 0, 0));
+        Assert.False(pop.Holds);
+        time = Run(pop, time, 3, ArcRollerMode.Chase, _ => new Vector3D(6000, 0, 0), () => Assert.False(pop.Holds));
+
+        Run(pop, time, Step, ArcRollerMode.Stop);
+        Assert.True(pop.Holds);
+        Assert.InRange(Speed(pop.Body.Pose), 300, 2000);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -18,9 +18,8 @@ namespace Ares.Common.Testing;
 /// Builds tiny made-up game data for logic tests, never copied from extracted files. The default holds every name of
 /// <see cref="GameNames"/> (so that the data resolves) and one map, <see cref="GameNames.Maps.Dam"/>, with one door,
 /// ladder, loot socket and placed loot container and one player start; each customization tree root has one slot holding
-/// one part; the character has two emotes, both on its fallback list and its wheel, and the skills of
-/// <see cref="SyntheticSkills"/>. Values are invented: a test
-/// that depends on one sets it itself, through <see cref="AddItem"/>, <see cref="WithMap"/> or <see cref="With"/>.
+/// one part; the character has the emotes of <see cref="SyntheticEmotes"/> and the skills of <see cref="SyntheticSkills"/>.
+/// Values are invented: a test that depends on one sets it itself, through <see cref="AddItem"/>, <see cref="WithMap"/> or <see cref="With"/>.
 /// </summary>
 public sealed class SyntheticGameData
 {
@@ -191,8 +190,7 @@ public sealed class SyntheticGameData
                 Effect("GE_DBNOStatus", 0),
                 Effect("GE_DBNOBleedBlock", 0),
                 [], [], [], [], [GameNames.Items.Unarmed]),
-            Emotes = new EmoteTable("/Game/Synthetic/BP_Raider.BP_Raider_C", [Emote(8_000_001, "DA_Emote_Synthetic_Bow"), Emote(8_000_002, "DA_Emote_Synthetic_Wave")],
-                [8_000_002, 8_000_001], [], [8_000_001, null, 8_000_002]),
+            Emotes = SyntheticEmotes.Table,
             Experience = new ExperienceAssets(9_000_001,
             [
                 new ExperienceCategoryAsset(GameNames.Experience.DamageArc, 9_000_100),
@@ -283,11 +281,6 @@ public sealed class SyntheticGameData
 
     private static CosmeticItem Cosmetic(long assetId, string name, CosmeticKind kind, long[] children, long? defaultChild = null) =>
         new(assetId, name, kind, [], children, defaultChild, kind is CosmeticKind.Part or CosmeticKind.Skin ? name.Replace("DA_OI_", "", StringComparison.Ordinal).Replace('_', ' ') : null);
-
-    private static EmoteDefinition Emote(long assetId, string name) => new(assetId, name, $"/Game/Synthetic/Emotes/{name}.{name}", [], null,
-        new EmoteAnimation(null, null, $"/Game/Synthetic/Emotes/HM_{name}.HM_{name}", null, EmoteDefaults.Looping, EmoteDefaults.Fullbody),
-        EmoteDefaults.HighestAllowedLocoMode, EmoteDefaults.AllowInCrouch, EmoteDefaults.Synced, EmoteDefaults.BlockShooting, EmoteDefaults.HasDuration,
-        EmoteDefaults.Duration, EmoteDefaults.CanBeCanceled, null, null, null, EmoteDefaults.DialogueDelay, EmoteDefaults.AlwaysLoud, EmoteDefaults.AlwaysSubtle);
 
     private static LoadoutFrameDefinition Frame(string name, long assetId) => new(name, assetId, [new LoadoutFrameContainer(0, assetId * 10), new LoadoutFrameContainer(1, (assetId * 10) + 1)]);
 

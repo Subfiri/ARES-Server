@@ -41,6 +41,19 @@ public readonly record struct ArcPerception(
     /// </summary>
     public double? LastSeenTime { get; init; }
 
+    /// <summary>Whether the target is a lure: its location is where to aim, and not the feet of a character.</summary>
+    public bool IsPoint { get; init; }
+
+    /// <summary>The same for a weapon that aims a height above its target's feet, so that it aims at a lure itself.</summary>
+    /// <param name="height">The height, in centimetres.</param>
+    /// <returns>This perception, with a lure that much lower.</returns>
+    public ArcPerception AimedAbove(double height)
+    {
+        return IsPoint ? this with { TargetLocation = Lowered(TargetLocation), LastKnownLocation = Lowered(LastKnownLocation) } : this;
+
+        Vector3D? Lowered(Vector3D? place) => place is { } at ? at with { Z = at.Z - height } : null;
+    }
+
     /// <summary>Where it knows the target to be: where it sees them, else where it last knew them to be, if anywhere.</summary>
     public Vector3D? KnownLocation => TargetVisible ? TargetLocation : LastKnownLocation;
 

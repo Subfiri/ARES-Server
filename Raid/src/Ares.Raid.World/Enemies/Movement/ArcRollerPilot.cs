@@ -134,12 +134,20 @@ public sealed class ArcRollerPilot
         (_profile, _paths, _random, _home) = (profile, paths, new Random(seed), Double3.From(location));
         Body = new ArcRoller(profile, location, yaw, collision, clock);
         _route = new ArcRollerRoute(profile, Body, paths, _random);
-        _drive = Drive;
+        _drive = now =>
+        {
+            ArcRollerDrive drive = Drive(now);
+            Holds = !drive.Moves;
+            return drive;
+        };
         _atHome = place => Within(place, _home, _profile.Roam.Radius);
     }
 
     /// <summary>Its body: where it is, how it is turned, and what pushes and hits it.</summary>
     public ArcRoller Body { get; }
+
+    /// <summary>Whether it does not want to roll anywhere: it stands, brakes to stand, or leaps.</summary>
+    public bool Holds { get; private set; } = true;
 
     /// <summary>What it does.</summary>
     private ArcRollerMode Mode { get; set; }

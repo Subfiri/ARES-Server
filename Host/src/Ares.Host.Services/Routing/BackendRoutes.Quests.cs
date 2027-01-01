@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Ares.Common.Logging;
+using Ares.Host.Services.Inventory;
 using Ares.Host.Services.Players;
 using Ares.Structs.Backend;
 using Ares.Structs.Backend.Progression;
@@ -32,9 +33,13 @@ public sealed partial class BackendRoutes
     private void AddQuests(JsonEventLog log, TimeProvider time)
     {
         Player(Get, ProgressionPaths.Quests, async (_, player, token) => ServiceReply.Ok(await player.Matchmaking.QuestsAsync(time.GetUtcNow(), token).ConfigureAwait(false)));
-        // Which quests are open follows from the completed ones, so the list the client asks for first is always up to date. Only feats change with time.
-        Player(Post, ProgressionPaths.ReconcileQuests, async (_, player, token) =>
-            ServiceReply.Ok(await player.Matchmaking.RefreshFeatsAsync(time.GetUtcNow(), token).ConfigureAwait(false)), TimeSpan.FromSeconds(20));
+        // Which quests are open follows from the completed ones, so the list the client asks for first is always up to date. Only feats change with
+        // time, and the menu also sends this once they are over.
+        Player(Post, ProgressionPaths.ReconcileQuests, async (request, player, token) =>
+        {
+            InventoryStore inventory = await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false);
+            return inventory.Once(request.Key, () => ServiceReply.Ok(new ReconcileResponse(inventory.RefreshFeats(time.GetUtcNow()))));
+        }, TimeSpan.FromSeconds(20));
         Player(Get, ProgressionPaths.QuestRerollCost, (_, player) => player.Inventory.RerollCost(time.GetUtcNow()));
         Player(Post, ProgressionPaths.AcceptQuest, (request, player, token) => Change(Accept, request, player, token));
         Player(Post, ProgressionPaths.CompleteQuest, (request, player, token) => Change(Complete, request, player, token));
@@ -52,12 +57,12 @@ public sealed partial class BackendRoutes
             Func<string?, string?> title = change == Reroll ? player.Inventory.FeatTitle : player.Inventory.QuestTitle;
             string? quest = request.Path.Split('/').Concat(request.Json is { } json ? Texts(json) : []).Take(MaximumTexts)
                 .FirstOrDefault(text => title(text) is not null);
-            ServiceReply reply = await (change switch
+            ServiceReply reply = await player.Matchmaking.ChangeInventoryAsync(request.Key, inventory => change switch
             {
-                Accept => player.Matchmaking.AcceptQuestAsync(quest, time.GetUtcNow(), token),
-                Reroll => player.Matchmaking.RerollFeatAsync(quest, time.GetUtcNow(), token),
-                _ => player.Matchmaking.CompleteQuestAsync(quest, time.GetUtcNow(), token),
-            }).ConfigureAwait(false);
+                Accept => inventory.AcceptQuest(quest, time.GetUtcNow()),
+                Reroll => inventory.RerollFeat(quest, time.GetUtcNow()),
+                _ => inventory.CompleteQuest(quest, time.GetUtcNow()),
+            }, token).ConfigureAwait(false);
             if (reply.Body is ErrorResponse error)
             {
                 log.Write(new JsonObject

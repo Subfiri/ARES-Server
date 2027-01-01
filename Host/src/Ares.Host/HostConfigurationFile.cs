@@ -22,19 +22,29 @@ internal sealed class HostConfigurationFile
 
     internal string Path { get; }
 
-    internal static HostConfigurationFile Load(CommandLineArguments arguments, string workingDirectory)
+    /// <summary>Reads the file of <c>--config</c>; without it, the one in the working directory or else the one next to ARES-Host.</summary>
+    /// <param name="arguments">The command line.</param>
+    /// <param name="workingDirectory">The working directory.</param>
+    /// <param name="programDirectory">The folder ARES-Host is in.</param>
+    /// <exception cref="CommandLineException">There is no such file, or it cannot be read.</exception>
+    internal static HostConfigurationFile Load(CommandLineArguments arguments, string workingDirectory, string programDirectory)
     {
         string? requested = arguments.GetString(HostOptions.Config.Key);
         try
         {
             string path = System.IO.Path.GetFullPath(requested ?? DefaultName, workingDirectory);
-            HostConfigurationFile result = new(arguments, path);
+            if (requested is null && !File.Exists(path))
+            {
+                path = System.IO.Path.GetFullPath(DefaultName, programDirectory);
+            }
+
             if (!File.Exists(path))
             {
                 throw new CommandLineException(
-                    $"Cannot load Host configuration '{requested ?? DefaultName}': {path} does not exist. Copy ares-host.conf.dist (shipped next to ARES-Host) there and edit it.");
+                    $"Cannot load Host configuration '{requested ?? DefaultName}': {path} does not exist. Copy {System.IO.Path.GetFullPath("ares-host.conf.dist", programDirectory)} there and edit it.");
             }
 
+            HostConfigurationFile result = new(arguments, path);
             int lineNumber = 0;
             foreach (string raw in File.ReadLines(path))
             {

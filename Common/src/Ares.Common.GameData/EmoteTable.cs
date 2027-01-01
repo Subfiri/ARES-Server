@@ -3,8 +3,8 @@ using Ares.Structs.Game.Characters;
 namespace Ares.Common.GameData;
 
 /// <summary>
-/// The emotes of the game and the default emote lists of the raider character and of the character expression tree.
-/// Lists of emotes hold asset ids of <paramref name="Emotes"/>.
+/// The emotes of the game, the default emote lists of the raider character, and the character expression tree, which a
+/// player chooses the emotes of a raid in. Lists of emotes hold asset ids of <paramref name="Emotes"/>.
 /// </summary>
 /// <param name="CharacterClass">Class path of the raider character whose emote component holds the default lists.</param>
 /// <param name="Emotes">Every emote data asset with an asset id, ordered by technical name (ordinal).</param>
@@ -18,16 +18,47 @@ namespace Ares.Common.GameData;
 /// The emote component's <c>DefaultSelfieEmotes</c>, in list order: the fallback list that the index of
 /// <c>Server_SetSelfieEmoteData</c> points into.
 /// </param>
-/// <param name="DefaultWheel">
-/// The default emote (<c>DefaultExpression</c>) of each action slot of the expression tree's first wheel, in slot order;
-/// null for a slot without one. Empty when the game has no expression tree.
-/// </param>
+/// <param name="Expressions">The items of the character expression tree, ordered by technical name (ordinal).</param>
 public sealed record EmoteTable(
     string CharacterClass,
     IReadOnlyList<EmoteDefinition> Emotes,
     IReadOnlyList<long> DefaultEmotes,
     IReadOnlyList<long> DefaultSelfieEmotes,
-    IReadOnlyList<long?> DefaultWheel);
+    IReadOnlyList<ExpressionItem> Expressions);
+
+/// <summary>What an item of the character expression tree is.</summary>
+public enum ExpressionItemKind
+{
+    /// <summary>The root (<c>UCharacterExpressionTreeRootItem</c>), which has the wheel slots.</summary>
+    Root,
+
+    /// <summary>A slot for a wheel (<c>UCharacterExpressionWheelSlotDataAsset</c>).</summary>
+    WheelSlot,
+
+    /// <summary>A wheel (<c>UCharacterExpressionWheelDataAsset</c>), which has action slots.</summary>
+    Wheel,
+
+    /// <summary>A slot for an emote (<c>UCharacterExpressionActionSlotDataAsset</c>).</summary>
+    ActionSlot,
+}
+
+/// <summary>
+/// An item of the character expression tree, in which an inventory holds the emotes of a player's wheels: the root has two
+/// wheel slots, each with its wheel, and a wheel has eight action slots, each with an emote or none.
+/// </summary>
+/// <param name="AssetId">The item's asset id.</param>
+/// <param name="TechnicalName">The data asset's name.</param>
+/// <param name="Kind">What it is.</param>
+/// <param name="Tags">The item's gameplay tags, in stored order.</param>
+/// <param name="Children">Asset ids of the slots a root or a wheel has, in order and with repeats, or of the items a slot can hold.</param>
+/// <param name="DefaultChild">Asset id of the item a slot holds by default; null when it has none.</param>
+public sealed record ExpressionItem(
+    long AssetId,
+    string TechnicalName,
+    ExpressionItemKind Kind,
+    IReadOnlyList<string> Tags,
+    IReadOnlyList<long> Children,
+    long? DefaultChild);
 
 /// <summary>
 /// An emote: an emote data asset (<c>UEmoteDataAsset</c>), an inventory item. Members its data asset does not store hold

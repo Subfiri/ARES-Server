@@ -47,7 +47,7 @@ public sealed partial class WorldState
     /// <param name="itemClass">Static id of the object's class.</param>
     /// <param name="state">
     /// The use state; only whether the use runs is sent, the same for the secondary use of an item that has one, and for an item that
-    /// puts something down since when and where.
+    /// puts something down since when and where, for a Door Blocker since when.
     /// </param>
     /// <returns>The item object's content.</returns>
     public DynamicSubobjectContent ItemBeingUsedContent(WorldPlayer player, ulong itemObject, ulong itemClass, ItemUseState state)
@@ -62,14 +62,18 @@ public sealed partial class WorldState
             values[$"{PropertyNames.SecondaryBeingUsedData}.{PropertyNames.IsBeingUsed}"] = secondary;
         }
 
-        if (state.PutsDown)
+        if (state.PutsDown || state.BarsDoor)
         {
             values[PropertyNames.StartDeploymentTimestamp] = state.Placing?.StartedAt ?? JumpMineDefaults.NotPlacing;
+        }
+
+        if (state.PutsDown)
+        {
             values[PropertyNames.DeploymentRelativeLocation] = state.Placing?.Place.Location ?? default;
             values[PropertyNames.DeploymentRelativeRotation] = state.Placing is { } placing ? ArcHoverMath.FromRotator(placing.Place.Rotation) : Quaternion.Identity;
         }
 
-        string layout = state.PutsDown ? ClassPaths.DeployableItem : ClassPaths.ItemBase;
+        string layout = state.PutsDown ? ClassPaths.DeployableItem : state.BarsDoor ? ClassPaths.DoorBlockerItem : ClassPaths.ItemBase;
         return new DynamicSubobjectContent(itemObject, itemClass, Replication.Encode(layout, values, Objects([])), player.Pawn);
     }
 

@@ -168,15 +168,13 @@ public sealed class StashQuestMailRulesTests : IDisposable
 
         // Obtain goal counts owned items without consuming them.
         Assert.Equal(2, rules.QuestAmount(inventory, quest.Goals[GoalObtain], []));
-        PlayerInventory? afterObtainOnly = rules.HandIn(inventory, [quest.Goals[GoalObtain]], Etag, T0, out bool obtainFull);
+        PlayerInventory? afterObtainOnly = rules.HandIn(inventory, [quest.Goals[GoalObtain]], Etag, T0);
         Assert.NotNull(afterObtainOnly);
-        Assert.False(obtainFull);
         Assert.Equal(5, afterObtainOnly.Stash.Items.Sum(i => i.Quantity));
 
         // Deliver goal consumes exact amount and reward caps XP + deduplicates existing unlock.
-        PlayerInventory? afterDeliver = rules.HandIn(inventory, [quest.Goals[GoalDeliver]], Etag, T0, out bool deliverFull);
+        PlayerInventory? afterDeliver = rules.HandIn(inventory, [quest.Goals[GoalDeliver]], Etag, T0);
         Assert.NotNull(afterDeliver);
-        Assert.False(deliverFull);
         Assert.Equal(2, afterDeliver.Stash.Items.Sum(i => i.Quantity));
 
         PlayerInventory? rewarded = rules.GiveQuestReward(afterDeliver, quest.Description.CompleteRewardPackage, Etag, T0);

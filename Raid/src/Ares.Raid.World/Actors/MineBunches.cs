@@ -8,7 +8,7 @@ using Ares.Structs.Net.Session;
 namespace Ares.Raid.World.Actors;
 
 /// <summary>What clients are sent about the mines raiders put down (<see cref="WorldMines"/>).</summary>
-public sealed class MineBunches
+public sealed class MineBunches : IPutDownBunches<RaidMine>
 {
     // Static ids of the classes' defaults: past those of the generators.
     private const ulong FirstExportGuid = 0x3DF801;
@@ -108,11 +108,17 @@ public sealed class MineBunches
     }
 
     /// <summary>Names a mine's components.</summary>
-    /// <param name="index">Index of the mine.</param>
+    /// <param name="mine">The mine.</param>
     /// <returns>The bunch.</returns>
-    public static ChannelBunch ComponentExportBunch(int index)
+    public ChannelBunch ComponentBunch(RaidMine mine)
     {
-        ulong actor = Guid(index);
+        ArgumentNullException.ThrowIfNull(mine);
+        return Components(Guid(mine.Index));
+    }
+
+    // The mesh and the interaction of something with the components of a mine, whose ids come after that of its actor.
+    internal static ChannelBunch Components(ulong actor)
+    {
         ObjectExports exports = new([
             new DynamicActorExport(actor),
             new StableSubobjectExport(actor + MeshOffset, actor, JumpMines.Mesh, 0),
@@ -128,19 +134,25 @@ public sealed class MineBunches
     public ChannelBunch InteractionBunch(RaidMine mine, int channel)
     {
         ArgumentNullException.ThrowIfNull(mine);
-        ulong mesh = Guid(mine.Index) + MeshOffset;
+        return DisarmingBunch(_replication, mine, Guid(mine.Index), channel);
+    }
+
+    // The interaction that disarms something with the components of a mine.
+    internal static ChannelBunch DisarmingBunch(ReplicationContext replication, IPutDown thing, ulong actor, int channel)
+    {
+        ulong mesh = actor + MeshOffset;
         Dictionary<string, object?> values = new()
         {
             [PropertyNames.AttachParent] = mesh,
-            [PropertyNames.CurrentInteractionState] = (ulong)mine.Interaction,
+            [PropertyNames.CurrentInteractionState] = (ulong)thing.Interaction,
         };
-        if (mine.Hold is { } hold)
+        if (thing is { Hold: { } hold, TakingBack: { } taking })
         {
-            values[PropertyNames.InteractionServerHoldStartedTime] = WorldMines.Disarming.HoldStartsAt(hold.PressedAt);
+            values[PropertyNames.InteractionServerHoldStartedTime] = taking.HoldStartsAt(hold.PressedAt);
         }
 
-        return Bunches.Actor(channel, new StableSubobjectContent(DisarmInteraction(mine.Index),
-            _replication.Encode(JumpMines.InteractionClass, values, new Dictionary<ulong, string> { [mesh] = JumpMines.MeshClass })).Write);
+        return Bunches.Actor(channel, new StableSubobjectContent(actor + InteractionOffset,
+            replication.Encode(JumpMines.InteractionClass, values, new Dictionary<ulong, string> { [mesh] = JumpMines.MeshClass })).Write);
     }
 
     /// <summary>Names who put a mine down, once the client has their character: they may always disarm it.</summary>

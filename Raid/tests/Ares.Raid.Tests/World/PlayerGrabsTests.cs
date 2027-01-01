@@ -1,9 +1,11 @@
 using Ares.Common.Game.Inventory;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Movement;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
+using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Characters;
 using Ares.Structs.Game.Enemies;
@@ -97,9 +99,10 @@ public sealed class PlayerGrabsTests
         Assert.True(grabs.Grab(3, 10));
         Assert.True(grabs.Grab(4, 10));
         Assert.Equal((GrabSides.Front | GrabSides.Left | GrabSides.Right, 2.5), (grabs.Sides, grabs.RemovalSeconds));
+        Assert.Equal([0, 1, 2, null, null], ((int[])[1, 2, 3, 4, 5]).Select(grabs.PlaceOf));
 
         grabs.Release(4, 11);
-        Assert.Equal((GrabSides.None, null), (grabs.Sides, grabs.RemovalSeconds));
+        Assert.Equal((GrabSides.None, null, null), (grabs.Sides, grabs.RemovalSeconds, grabs.PlaceOf(1)));
     }
 
     [Fact]
@@ -291,6 +294,31 @@ public sealed class PlayerGrabsTests
         arcs.Grabs.Release(tick, target);
         Assert.False(arcs.Grabs.Holds(tick, target));
         Assert.False(arcs.Grabs.Grab(tick, 0xDEAD));
+    }
+
+    [Fact]
+    public void An_arc_holds_on_from_where_it_is_not_from_where_it_spawned()
+    {
+        (ScriptedPlayer session, double at, uint frame) = Ready();
+        WorldArcs arcs = session.Raid.Arcs;
+        Vector3D feet = session.Member.Motion!.Motion.Position;
+        double yaw = Assert.IsType<double>(session.Member.Motion.Motion.Yaw);
+
+        // It comes from behind the player, who is behind it in the end.
+        WorldArc arc = arcs.Spawn(Arcs.Wasp, Ahead(feet, -4000), default)!;
+        Assert.Equal(AdminRefusal.None, session.Operator.ForceArcAlertness(arc.Index, ArcAiState.Combat, session.Channels));
+        for (int step = 0; step < 100 && ArcRoutes.Distance(arcs.Pose(arc).Location, arc.Location) < 1000; step++)
+        {
+            session.Raid.Tick(at += 0.1);
+        }
+
+        Assert.True(ArcRoutes.Distance(arcs.Pose(arc).Location, arc.Location) >= 1000);
+        session.Input(frame, frame + 3, position: Ahead(arcs.Pose(arc).Location, -400) with { Z = feet.Z });
+        Assert.True(arcs.Grabs!.Grab(arc, session.Raid.State.FindPlayer(session.Member.Id)!.AiTarget));
+        Assert.Equal((0, GrabSides.Front), (session.Member.Grabs.PlaceOf(arc.Index), session.Member.Grabs.Sides));
+        return;
+
+        Vector3D Ahead(Vector3D place, double by) => new(place.X + (Math.Cos(yaw) * by), place.Y + (Math.Sin(yaw) * by), feet.Z + 300);
     }
 
     [Fact]

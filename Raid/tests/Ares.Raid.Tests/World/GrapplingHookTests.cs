@@ -71,8 +71,10 @@ public sealed class GrapplingHookTests
         double Durability() => inventory.Containers[inventory.Belt].Items[0]!.Durability;
     }
 
-    [Fact]
-    public void Other_players_see_the_hook_fly_and_hold_on_while_the_throwers_own_frames_are_held()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Other_players_see_the_hook_fly_and_hold_on_while_the_throwers_own_frames_are_held(bool opensBackpack)
     {
         // A floor just under each player's start and a wall ahead of the second.
         PlayerLoadout hooked = GadgetTests.AddGadget(WeaponTests.WithWeapons() with { UserId = 43 }, Asset, 0);
@@ -125,7 +127,19 @@ public sealed class GrapplingHookTests
             uint next = frame + 1;
             // The secondary use calls the hook back.
             bool called = attached is not null && next >= attached + Holding;
-            ulong flags = next < press || stowed is not null ? Allowed
+            // With the hook back, the thrower sees what changes in the backpack, also while it is open and keeps the item from use.
+            bool menuOpen = opensBackpack && next < stowed + 8;
+            if (next == stowed + 1)
+            {
+                Assert.Equal(1, inventory.PickUp(new ContainerItem(InventoryBlackboard.RubberDuckIndex, Guid.NewGuid(), 1, 1)));
+            }
+            else if (next == stowed + 6)
+            {
+                Assert.True(second.Channels.BlackboardFrames > framesBefore);
+            }
+
+            ulong flags = menuOpen ? 0
+                : next < press || stowed is not null ? Allowed
                 : next == press ? Allowed | Pressed
                 : next < release ? Allowed | AllowedSecondary | Fire
                 : next == release ? Allowed | AllowedSecondary

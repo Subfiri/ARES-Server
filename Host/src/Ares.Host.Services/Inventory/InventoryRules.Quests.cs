@@ -13,23 +13,23 @@ internal sealed partial class InventoryRules
 
     /// <summary>
     /// Takes the items of the <see cref="QuestActionTypes.Deliver"/> goals in <paramref name="goals"/>, stash first. Returns null
-    /// when the player does not own them all, or the stash has no room for the mods of a weapon handed in (setting
-    /// <paramref name="stashFull"/> to true in that case).
+    /// when the player does not own them all, or the stash has no room for the mods of a weapon handed in.
     /// </summary>
-    internal PlayerInventory? HandIn(PlayerInventory inventory, IEnumerable<QuestGoal> goals, string etag, long updatedAt, out bool stashFull)
+    internal PlayerInventory? HandIn(PlayerInventory inventory, IEnumerable<QuestGoal> goals, string etag, long updatedAt)
     {
-        stashFull = false;
         ItemAssetAmount[] price = [.. goals.Select(goal => goal.Action).OfType<QuestAction>().Where(action => action.Type == QuestActionTypes.Deliver)
             .Select(action => new ItemAssetAmount(action.Number(QuestParameters.Item), action.Amount))];
-        return price.Length == 0 ? inventory : Pay(inventory, price, 1, null, [], etag, updatedAt, out stashFull);
+        return price.Length == 0 ? inventory : Pay(inventory, price, 1, null, [], etag, updatedAt);
     }
 
     /// <summary>
     /// Gives what a quest gives: experience, up to the most an account can have; currencies into the wallet; cosmetics and
     /// unlocks unless the player has them already; everything else into the stash. What a reward names in its slots, such as the
-    /// parts of an outfit, is a reward of its own, but a weapon wears the skin it names. Returns null when the stash or the wallet has no room.
+    /// parts of an outfit, is a reward of its own, but a weapon wears the skin it names. Returns null when the wallet has no room, or the
+    /// stash unless <paramref name="overflow"/> is set. Quests, projects and Trials set it: the game tells the player nothing useful when one of
+    /// them is refused, and shows the items a full stash has no slot for with a warning.
     /// </summary>
-    internal PlayerInventory? GiveQuestReward(PlayerInventory inventory, QuestRewardPackage? package, string etag, long updatedAt)
+    internal PlayerInventory? GiveQuestReward(PlayerInventory inventory, QuestRewardPackage? package, string etag, long updatedAt, bool overflow = false)
     {
         List<OfferRewardedItem> items = [];
         foreach (OfferRewardedItem reward in package?.RewardedItems ?? [])
@@ -50,7 +50,7 @@ internal sealed partial class InventoryRules
             }
             else if (package!.RewardedItems!.FirstOrDefault(item => item.AliasInstanceId.Length > 0 && reward.Slots.Contains(item.AliasInstanceId) && catalog.IsSkin(item.GameAssetId)) is { } skin)
             {
-                if (Give(inventory, new OfferRewardPackage([reward]), 1, etag, updatedAt) is not { } given)
+                if (Give(inventory, new OfferRewardPackage([reward]), 1, etag, updatedAt, overflow) is not { } given)
                 {
                     return null;
                 }
@@ -71,12 +71,12 @@ internal sealed partial class InventoryRules
             }
         }
 
-        return Give(inventory, new OfferRewardPackage(items), 1, etag, updatedAt);
+        return Give(inventory, new OfferRewardPackage(items), 1, etag, updatedAt, overflow);
     }
 
     /// <summary>
     /// Completes the accepted quests that complete themselves (<see cref="QuestDefinition.CompletesItself"/>) and whose goals are
-    /// done, and gives their rewards. One whose reward has no room stays accepted until the next time.
+    /// done, and gives their rewards. One whose reward has no room in the wallet stays accepted until the next time.
     /// </summary>
     internal PlayerInventory FinishDoneQuests(PlayerInventory inventory, string etag, long updatedAt) =>
         catalog.Quests.Where(quest => quest.CompletesItself).Aggregate(inventory, (current, quest) => FinishDoneQuest(current, quest, etag, updatedAt));
@@ -91,7 +91,7 @@ internal sealed partial class InventoryRules
 
         PlayerQuestState shown = catalog.QuestBook.WithPassed(state, goal => QuestAmount(inventory, goal, state.Goals));
         if (!quest.Root.IsDone(goal => QuestAmount(inventory, quest.Goals[goal], shown.Goals))
-            || GiveQuestReward(inventory, quest.Description.CompleteRewardPackage, etag, updatedAt) is not { } given)
+            || GiveQuestReward(inventory, quest.Description.CompleteRewardPackage, etag, updatedAt, overflow: true) is not { } given)
         {
             return inventory;
         }

@@ -69,6 +69,12 @@ public static class SocialPaths
     /// <summary><c>GET</c>; reply <see cref="GetRecentlyPlayedWithResponse"/>.</summary>
     public const string RecentlyPlayedWith = "/v1/shared/social/recently-played-with";
 
-    /// <summary><c>POST</c>; reply format not decoded yet.</summary>
+    /// <summary><c>POST</c> <see cref="InboxMessagesRequest"/>; reply <see cref="InboxMessagesResponse"/>.</summary>
     public const string InboxMessages = "/v1/shared/inbox/get-messages";
+
+    /// <summary><c>POST</c> <see cref="InboxMessageIdsRequest"/>; reply <see cref="EmptyResponse"/>.</summary>
+    public const string MarkInboxMessagesSeen = "/v1/shared/inbox/mark-seen";
+
+    /// <summary><c>POST</c> <see cref="InboxMessageIdsRequest"/>; reply <see cref="EmptyResponse"/>.</summary>
+    public const string DeleteInboxMessages = "/v1/shared/inbox/delete";
 }

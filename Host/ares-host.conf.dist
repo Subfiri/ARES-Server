@@ -1,6 +1,6 @@
 # ARES-Host configuration
-# Copy this file to ares-host.conf in Host's working directory, edit it, and start Host.
-# Host refuses to start without ares-host.conf; it never reads or copies this .conf.dist file.
+# Copy this file to ares-host.conf next to ARES-Host, edit it, and start Host. An ares-host.conf in the folder you start
+# Host from comes first. Without the file Host refuses to start; it never reads or copies this .conf.dist file.
 # Use --config <path> to select an existing file. Command-line options override file values.
 # Syntax: key = value, one per line; blank lines and full-line # comments are allowed.
 # Optional outer double quotes preserve surrounding spaces. No escapes, interpolation or
@@ -24,8 +24,18 @@ motd = ""
 # Empty: the Steam build supported by this ARES release.
 game-build =
 # Most raids Host runs at once (one ARES-Raid process each): 0-10000. A raid is on one map: with 1, players who pick
-# another map wait until the running raid is over.
+# another map wait until the running raid is over. The first raids of new players (onboarding-raids) come on top.
 raid-capacity = 1
+# Whether accounts created from now on start with the game's own first raid, which each new player goes through alone before
+# they make their character: on or off. Accounts that exist already never get it, and turning it off leaves the accounts that
+# have it as they are. Host's console command "account onboarding <name>" sends a single one through it, and
+# "account onboarding <name> off" takes one out of it. It needs raids and the game data of that map.
+onboarding = on
+# Most of those first raids at once: 1-1000. They come on top of raid-capacity, so the other raids never wait for them, but one
+# new player more than this waits until another is done. They use the ports after those of the other raids: with
+# raid-capacity = 1 and raid-port = 7777, the first one is on UDP 7778. Open that port too if players join from outside, or
+# new accounts get no further.
+onboarding-raids = 1
 
 # STORAGE AND KEYS
 # MongoDB runs independently of Host. Use a distinct database name per private server.
@@ -43,10 +53,11 @@ auth-key-file =
 
 # RAIDS
 # Host starts one ARES-Raid process per raid during matchmaking; it exits when its raid ends.
-# Set both values to enable matchmaking. Empty: matchmaking stays in MATCHING.
-# The operator token (at least 32 ASCII characters) secures the Raid's loopback allocation API.
-# Keep it in a separate private file.
+# Path of ARES-Raid. Empty: the one in the folder ARES-Raid next to the folder of ARES-Host, as in a download of ARES.
+# When there is none, matchmaking stays in MATCHING.
 raid-executable =
+# File with the operator token (at least 32 ASCII characters), which secures the Raid's loopback allocation API.
+# Empty: Host makes the file operator-token next to this one at its first start. Keep it private.
 session-control-token-file =
 # Most players in one raid, across every party: at least 1. A new party joins a running raid
 # on its map that has room, else Host starts another raid.
@@ -59,12 +70,12 @@ raid-fill-seconds =
 # (1 to 100). Queueing again starts afresh.
 raid-start-attempts = 3
 # Raids listen on Host's bind address and advertise the public-origin host to players.
-# UDP game port of the first raid; each further raid uses the next port.
+# UDP game port of the first raid; each further raid uses the next port, those of onboarding-raids after those of raid-capacity.
 raid-port = 7777
 # Loopback allocation API port of the first raid, counted the same way. Must not include port.
 raid-control-port = 17778
 # Loopback port of Host's operator command API (POST /admin/command with the operator token): runs any Host
-# console command for scripts and tools. Needs session-control-token-file; 0 turns it off. Must not be port or in
+# console command for scripts and tools. Only on when Host can start raids; 0 turns it off. Must not be port or in
 # the raid-control-port range.
 admin-port = 18082
 # Maps players can choose, comma-separated: TheDam, BuriedCity, Spaceport, TheBlueGate, RivenTides,
@@ -106,8 +117,8 @@ gear-wear-rate = 1
 # with 10 minutes left, and with the sky and the elevators of that time. 0: raids start at their full time.
 raid-start-elapsed-seconds = 0
 # Folder with the game data written by ARES-GameDataExtract (see docs/game-data.md).
-# Required: Host and every raid refuse to start without it.
-game-data-dir =
+# Host and every raid refuse to start without it.
+game-data-dir = gamedata
 
 # CONTENT
 # Folder with the ARES content files (see docs/content-files/README.md): prices, loot, ARC behaviour, quests

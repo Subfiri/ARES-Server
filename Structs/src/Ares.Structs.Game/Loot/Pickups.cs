@@ -105,7 +105,7 @@ public sealed record PickupItem
 
 /// <summary>
 /// Replicated properties of a pickup actor (<see cref="Pickups.ActorClass"/>), as member paths and values for the
-/// property codec. A null member is not sent. The mod visual indices are not supported.
+/// property codec. A null member is not sent.
 /// </summary>
 public sealed record PickupProperties
 {
@@ -133,6 +133,9 @@ public sealed record PickupProperties
     /// <summary>The item stack (<c>ContainedItem_BB</c>).</summary>
     public PickupItem? Item { get; init; }
 
+    /// <summary>Visual index of each installed weapon mod slot (<c>ContainedModVisualIndices</c>).</summary>
+    public IReadOnlyList<byte>? ModVisualIndices { get; init; }
+
     /// <summary>Server world time of the drop, in seconds (<c>DropServerWorldTime</c>).</summary>
     public double? DropServerWorldTime { get; init; }
 
@@ -141,6 +144,45 @@ public sealed record PickupProperties
 
     /// <summary>Object id of the pawn that picked the item up (<c>PickedUpBy</c>).</summary>
     public ulong? PickedUpBy { get; init; }
+
+    /// <inheritdoc />
+    public bool Equals(PickupProperties? other) =>
+        other is not null
+        && ReplicateMovement == other.ReplicateMovement
+        && Role == other.Role
+        && RemoteRole == other.RemoteRole
+        && Equals(Movement, other.Movement)
+        && DataAsset == other.DataAsset
+        && Equals(Item, other.Item)
+        && (ReferenceEquals(ModVisualIndices, other.ModVisualIndices)
+            || (ModVisualIndices is not null && other.ModVisualIndices is not null && ModVisualIndices.SequenceEqual(other.ModVisualIndices)))
+        && Nullable.Equals(DropServerWorldTime, other.DropServerWorldTime)
+        && DroppingPlayerId == other.DroppingPlayerId
+        && PickedUpBy == other.PickedUpBy;
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        HashCode hash = new();
+        hash.Add(ReplicateMovement);
+        hash.Add(Role);
+        hash.Add(RemoteRole);
+        hash.Add(Movement);
+        hash.Add(DataAsset);
+        hash.Add(Item);
+        if (ModVisualIndices is not null)
+        {
+            foreach (byte index in ModVisualIndices)
+            {
+                hash.Add(index);
+            }
+        }
+
+        hash.Add(DropServerWorldTime);
+        hash.Add(DroppingPlayerId);
+        hash.Add(PickedUpBy);
+        return hash.ToHashCode();
+    }
 
     /// <summary>The values to send, by member path.</summary>
     /// <returns>Values typed for <see cref="ValueCodec"/>.</returns>
@@ -155,6 +197,11 @@ public sealed record PickupProperties
         if (Item is not null)
         {
             AddItem(values, Item);
+        }
+
+        if (ModVisualIndices is not null)
+        {
+            values[PropertyNames.ContainedModVisualIndices] = ModVisualIndices.Select(static index => (object?)(ulong)index).ToArray();
         }
 
         Add(values, PropertyNames.DropServerWorldTime, DropServerWorldTime);
@@ -240,6 +287,9 @@ public sealed record PickupProperties
                 case $"{ItemPath}.{PropertyNames.SkinReplicationIndex}":
                     item = item with { SkinReplicationIndex = (byte)Get<ulong>(value) };
                     break;
+                case PropertyNames.ContainedModVisualIndices:
+                    result = result with { ModVisualIndices = GetBytes(value) };
+                    break;
                 case PropertyNames.DropServerWorldTime:
                     result = result with { DropServerWorldTime = Get<double>(value) };
                     break;
@@ -319,6 +369,23 @@ public sealed record PickupProperties
 
     private static T Get<T>(object? value)
         where T : struct => value is T typed ? typed : throw Invalid();
+
+    private static byte[] GetBytes(object? value)
+    {
+        if (value is not IReadOnlyList<object?> items)
+        {
+            throw Invalid();
+        }
+
+        byte[] result = new byte[items.Count];
+        for (int index = 0; index < items.Count; index++)
+        {
+            ulong raw = Get<ulong>(items[index]);
+            result[index] = raw <= byte.MaxValue ? (byte)raw : throw Invalid();
+        }
+
+        return result;
+    }
 
     private static InvalidPacketException Invalid() => new("Pickup value has the wrong type");
 }

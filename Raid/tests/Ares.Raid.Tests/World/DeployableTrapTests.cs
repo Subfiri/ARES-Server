@@ -73,12 +73,12 @@ public sealed class DeployableTrapTests
     {
         List<RaidMine> bursts = [];
         List<MineVisitor> near = [new(Stranger, new Vector3D(50, 0, 80), 40, 80, 400)];
-        WorldMines mines = new(null, new MineRules(16, 10000, 1, false, new ArcStunRules(7, 0.3), true), () => near, (a, b) => a == b || (a == Owner && b == Mate), (_, _) => true, bursts.Add);
+        WorldMines mines = new(null, new MineRules(16, 10000, 1, false, new ArcStunRules(7, 7, 0.3), true), () => near, (a, b) => a == b || (a == Owner && b == Mate), (_, _) => true, bursts.Add);
 
         DeployableTrapDefinition firework = FireworkBox();
         RaidMine placed = mines.PlaceTrap(
             new RoundShooter(Owner, 10, 100, default, false),
-            new PlacedTrap(firework, new DeployPlacement(default, default), 0),
+            new PlacedTrap(firework, TrapKind.Fireworks, new DeployPlacement(default, default), 0),
             world: 0);
 
         Assert.True(placed.IsStationary);
@@ -167,12 +167,12 @@ public sealed class DeployableTrapTests
     public void Tesla_coil_arms_pulses_with_self_damage_and_cleans_up_at_zero_health()
     {
         List<RaidMine> pulses = [];
-        WorldMines mines = new(null, new MineRules(16, 10000, 1, false, new ArcStunRules(7, 0.3), true), () => [], (a, b) => a == b, (_, _) => true, pulses.Add);
+        WorldMines mines = new(null, new MineRules(16, 10000, 1, false, new ArcStunRules(7, 7, 0.3), true), () => [], (a, b) => a == b, (_, _) => true, pulses.Add);
 
         DeployableTrapDefinition coil = TeslaCoil();
         RaidMine placed = mines.PlaceTrap(
             new RoundShooter(Owner, 10, 100, default, false),
-            new PlacedTrap(coil, new DeployPlacement(default, default), 0),
+            new PlacedTrap(coil, TrapKind.SurgeCoil, new DeployPlacement(default, default), 0),
             world: 10);
 
         Assert.True(placed.IsStationary);
@@ -211,11 +211,11 @@ public sealed class DeployableTrapTests
     public void Tesla_coil_can_be_disarmed_and_stops_pulsing()
     {
         List<RaidMine> pulses = [];
-        WorldMines mines = new(null, new MineRules(16, 10000, 1, false, new ArcStunRules(7, 0.3), true), () => [], (a, b) => a == b, (_, _) => true, pulses.Add);
+        WorldMines mines = new(null, new MineRules(16, 10000, 1, false, new ArcStunRules(7, 7, 0.3), true), () => [], (a, b) => a == b, (_, _) => true, pulses.Add);
 
         mines.PlaceTrap(
             new RoundShooter(Owner, 10, 100, default, false),
-            new PlacedTrap(TeslaCoil(), new DeployPlacement(default, default), 0),
+            new PlacedTrap(TeslaCoil(), TrapKind.SurgeCoil, new DeployPlacement(default, default), 0),
             world: 0);
 
         Assert.True(mines.Disarm(0, 1));
@@ -241,11 +241,11 @@ public sealed class DeployableTrapTests
     public void Firework_box_volley_fires_sequential_rockets_after_remote_trigger()
     {
         List<RaidMine> bursts = [];
-        WorldMines mines = new(null, new MineRules(16, 10000, 1, false, new ArcStunRules(7, 0.3), true), () => [], (a, b) => a == b, (_, _) => true, bursts.Add);
+        WorldMines mines = new(null, new MineRules(16, 10000, 1, false, new ArcStunRules(7, 7, 0.3), true), () => [], (a, b) => a == b, (_, _) => true, bursts.Add);
 
         RaidMine placed = mines.PlaceTrap(
             new RoundShooter(Owner, 10, 100, default, false),
-            new PlacedTrap(FireworkBox(), new DeployPlacement(default, default), 0),
+            new PlacedTrap(FireworkBox(), TrapKind.Fireworks, new DeployPlacement(default, default), 0),
             world: 0,
             volley: new TrapVolley(RocketsToFire: 3, FirstRocketDelay: 1.0, DelayBetweenRockets: 0.5, ExplosiveRockets: 1));
 

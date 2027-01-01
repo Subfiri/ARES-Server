@@ -64,6 +64,7 @@ public static class BombardierArc
         PartPosesSlot = PartPosesSlot,
         HeadPartId = HeadPartId,
         TurretAimKind = 2,
+        BodyHeight = 155,
         SearchedPart = ("Scavengeable Part", HeadPartId),
         OtherSearchedParts = [17, 18, 23, 24, 29, 30, 35, 36, 41, 42, 47, 48],
         Shockwaves = [new ArcAbility(PushBackCapabilityId, LeaperArc.ShockwaveStates)],

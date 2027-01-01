@@ -272,7 +272,7 @@ public sealed class OnboardingRaidTests : IAsyncLifetime
     {
         await using FakeRaidStarter starter = new(new FakeRaidServer { MaxPlayers = 16 }, new FakeRaidServer { MaxPlayers = 16 }, new FakeRaidServer { MaxPlayers = 16 });
         await starter.StartAsync(TestContext.Current.CancellationToken);
-        using RaidFleet fleet = new(starter, 3, 16, TimeProvider.System);
+        using RaidFleet fleet = new(starter, 1, 16, TimeProvider.System, privateCapacity: 2);
         starter.SetReady(false);
 
         // The second one does not wait for the first one's server either.
@@ -286,13 +286,13 @@ public sealed class OnboardingRaidTests : IAsyncLifetime
         Assert.Equal(3, new[] { first.MatchId, second.MatchId, regular.MatchId }.Distinct().Count());
         Assert.Equal([1, 1, 1], fleet.Running().Select(raid => raid.Players.Count));
 
-        // It takes a slot like every raid, so with all of them busy the next player waits.
+        // These raids have slots of their own after the others'. With those busy the next new player waits, and never takes one of the others'.
+        Assert.Null(await Reserve(fleet, 4));
+        await fleet.LeaveAsync(Ticket(3), TestContext.Current.CancellationToken);
         Assert.Null(await Reserve(fleet, 4));
         await fleet.LeaveAsync(Ticket(1), TestContext.Current.CancellationToken);
-        Assert.Equal(1, starter.Stopped);
-        Assert.Equal([2, 3], fleet.Running().SelectMany(raid => raid.Players));
         Assert.NotNull(await Reserve(fleet, 4));
-        Assert.Equal([0, 1, 2, 0], starter.Started);
+        Assert.Equal([1, 2, 0, 1], starter.Started);
     }
 
     [Fact]

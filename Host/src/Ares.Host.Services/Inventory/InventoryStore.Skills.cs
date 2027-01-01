@@ -101,11 +101,12 @@ public sealed partial class InventoryStore
     // Saves a changed inventory as its next revision and replies with the items that changed.
     private ServiceReply SaveChange(PlayerInventory candidate) => ServiceReply.Ok(new InventoryOperationsResponse(SaveItems(candidate)));
 
-    // Saves a changed inventory as its next revision and gives the items that changed.
-    private Changeset SaveItems(PlayerInventory candidate)
+    // Saves a changed inventory as its next revision and gives the items that changed. With overflow its stash may hold more items than slots.
+    private Changeset SaveItems(PlayerInventory candidate, bool overflow = false)
     {
         Dictionary<string, InventoryItem> before = _projection.Snapshot.Items.ToDictionary(item => item.InstanceId, StringComparer.Ordinal);
-        Save(candidate with { Revision = checked(_state.Revision + 1) });
+        candidate = candidate with { Revision = checked(_state.Revision + 1) };
+        Save(candidate, overflow ? InventoryProjection.Create(Catalog, _userId, candidate, candidate.Stash.Items.Count) : Project(candidate));
         IReadOnlyList<InventoryItem> after = _projection.Snapshot.Items;
         HashSet<string> remaining = [.. after.Select(item => item.InstanceId)];
         return Changeset.Empty with

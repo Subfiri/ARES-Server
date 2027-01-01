@@ -192,6 +192,18 @@ public sealed class PlayerGrabs
         }
     }
 
+    /// <summary>Where an ARC holds on to the character, by the character's own numbers for these places.</summary>
+    /// <param name="arc">The ARC's index in the raid.</param>
+    /// <returns>0 for the face, 1 for the left shoulder, 2 for the right one; null for an ARC that does not hold on, or found every place taken.</returns>
+    public int? PlaceOf(int arc)
+    {
+        lock (_lock)
+        {
+            int place = Array.FindIndex(s_places, each => each.Side == _holders.GetValueOrDefault(arc));
+            return place >= 0 ? place : null;
+        }
+    }
+
     /// <summary>An ARC reached the character.</summary>
     /// <param name="arc">The ARC's index in the raid.</param>
     /// <param name="now">World time.</param>

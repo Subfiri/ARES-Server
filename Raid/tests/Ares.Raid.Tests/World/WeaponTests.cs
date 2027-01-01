@@ -1,6 +1,7 @@
 using Ares.Common.Game.Inventory;
 using Ares.Raid.World;
 using Ares.Raid.World.Inventory;
+using Ares.Raid.World.Replication;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
@@ -198,6 +199,62 @@ public sealed class WeaponTests
             }
 
             Assert.True(session.Channels.BlackboardFrames > sent);
+        }
+    }
+
+    /// <summary>The client gets a list of its items' objects, which holds 128: what the raider no longer carries makes room in it.</summary>
+    [Fact]
+    public void Hundreds_of_items_carried_one_after_the_other_all_get_their_object()
+    {
+        const int Items = 300;
+        ScriptedPlayer session = new(loadout: WithWeapons());
+        session.Possess();
+        (uint frame, double at) = session.Settle(30, 100);
+        RaidInventory inventory = session.Member.Inventory;
+        List<ulong> created = [];
+        IReadOnlyList<object?> known = [];
+        for (int count = 0; count < Items; count++)
+        {
+            ContainerItem hook = new(TestGameData.Items.SnapHookIndex, Guid.NewGuid(), 1, 1);
+            Assert.Equal(1, inventory.PickUp(hook));
+            session.Sent.Clear();
+            for (int step = 0; step < 5; step++)
+            {
+                session.Input(frame, frame + 3, position: session.Member.Spawn.Location);
+                session.Service(at);
+                (frame, at) = (frame + 3, at + 0.1);
+            }
+
+            created.Add(Assert.Single(session.ItemObjectBlocks()).Item.Guid);
+            known = Known(Assert.Single(session.Sent, bunch => bunch.Channel == ChannelLayout.Pawn && (bunch.Payload[0] & 2) == 0
+                && StableSubobjectContent.Read(new BitReader(bunch.Payload, bunch.PayloadBits)).Guid == session.Player.Inventory));
+            Assert.Contains(created[^1], known);
+            Assert.All(session.Player.HeldItems.Values, item => Assert.Contains(item, known));
+            (int container, int slot) = inventory.Carried.SelectMany(carried => carried.Items.Select((item, index) => (carried.Id, index, item)))
+                .Where(entry => entry.item?.Id == hook.Id).Select(entry => (entry.Id, entry.index)).Single();
+            Assert.True(inventory.Apply(InventoryTests.Drop(container, checked((ushort)slot))));
+        }
+
+        Assert.Equal(Items, created.Distinct().Count());
+        Assert.InRange(known.Count, 1, PropertyCodec.MaxArrayElements);
+        return;
+
+        IReadOnlyList<object?> Known(ChannelBunch bunch)
+        {
+            Dictionary<string, object?> values = Codec().Decode(new PropertyLayout(GameReplication.Catalog, ClassPaths.InventoryComponent),
+                StableSubobjectContent.Read(new BitReader(bunch.Payload, bunch.PayloadBits)).Content);
+            return Assert.IsType<IReadOnlyList<object?>>(values[PropertyNames.KnownReplicatedItems], exactMatch: false);
+        }
+
+        PropertyCodec Codec()
+        {
+            Dictionary<ulong, string> objects = session.Raid.State.Objects([]);
+            foreach (ulong guid in session.Player.HeldItems.Values.Concat(created))
+            {
+                objects[guid] = ClassPaths.ItemBase;
+            }
+
+            return new PropertyCodec(new ValueCodec(GameReplication.Catalog, [KnownEnums.NetRole], objects));
         }
     }
 

@@ -9,12 +9,14 @@ using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Loot;
 using Ares.Raid.World.Navigation;
+using Ares.Raid.World.Onboarding;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Plugins;
 using Ares.Raid.World.Replication;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Characters;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.World;
 using Ares.Structs.Net.Control;
@@ -90,7 +92,7 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
                 HarvesterCoreClasses.CoreStateEnum, HarvesterCoreClasses.BoxStateEnum, BeaconPanelClasses.StateEnum, EmperorBeaconClasses.BeaconStateEnum, EmperorBeaconClasses.DropStateEnum,
                 PointOfInterestClasses.LootValueEnum, MovableBridgeClasses.StateEnum, SupplyDepotClasses.HatchEnum, LandedProbeClasses.StateEnum, StepOnMineClasses.StateEnum,
                 IceBlockerClasses.StateEnum, IceBlockerClasses.CollisionEnum, IceBlockerClasses.HealthChangeEnum, SignalCircuitClasses.SignalStateEnum,
-                JourneyProtocol.RelationEnum, JourneyProtocol.ExtractionPointEventEnum, JourneyProtocol.BodyLocationEnum],
+                JourneyProtocol.RelationEnum, JourneyProtocol.ExtractionPointEventEnum, JourneyProtocol.BodyLocationEnum, Noisemakers.StateEnum],
             Imports.Classes.ToDictionary(entry => entry.Value, entry => entry.Key));
         MapPaths paths = new(gameData.Map);
         UnlockKeys keys = new(gameData.Data.Items);
@@ -126,6 +128,8 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
         IceBlockers = IceBlockerCatalog.Of(Replication, paths, gameData.Map);
         FrigateDevices = FrigateDeviceCatalog.Of(Replication, paths, gameData.Map, round);
         FrigateWeakPoints = FrigateWeakPointCatalog.Of(Replication, paths, gameData.Map, round);
+        MapPickups = new MapPickupCatalog(paths, gameData.Map);
+        RoofRaider = RoofRaiderCatalog.Of(Replication, paths, gameData.Map);
     }
 
     /// <summary>Where the game loop's section times go.</summary>
@@ -212,6 +216,12 @@ public sealed class RaidWorlds : IWorldLifecycle, IRaidWorld
     internal FlashFreezeCatalog? FlashFreezes { get; }
 
     internal ZiplineCatalog Ziplines { get; }
+
+    /// <summary>The pickups that are part of the map's levels.</summary>
+    internal MapPickupCatalog MapPickups { get; }
+
+    /// <summary>How clients get the raider on the roof, or null on a map without one.</summary>
+    internal RoofRaiderCatalog? RoofRaider { get; }
 
     /// <summary>How clients get the objects the map places for quests.</summary>
     internal QuestObjectCatalog QuestObjects { get; }

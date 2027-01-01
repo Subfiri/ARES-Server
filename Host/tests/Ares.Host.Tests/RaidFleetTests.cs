@@ -237,6 +237,21 @@ public sealed class RaidFleetTests : IAsyncLifetime
         Assert.Equal([0, 1], _starter.Started);
     }
 
+    [Fact]
+    public async Task A_raid_that_did_not_answer_a_ticket_still_takes_the_next_one()
+    {
+        _starter.SetMaxPlayers(3);
+        using RaidFleet fleet = new(_starter, 1, 3, _time);
+        Allocation first = (await fleet.ReserveAsync(Request(Ticket), TestContext.Current.CancellationToken))!;
+
+        _starter.SetReady(false);
+        Assert.Null(await fleet.ReserveAsync(Request(OtherTicket, 43), TestContext.Current.CancellationToken));
+
+        _starter.SetReady(true);
+        Assert.Equal(first.MatchId, (await fleet.ReserveAsync(Request(OtherTicket, 43), TestContext.Current.CancellationToken))?.MatchId);
+        Assert.Equal([0], _starter.Started);
+    }
+
     private static AllocationRequest Request(string ticket, long player = 42) => new(ticket, "TheDam", [player]);
 
     private sealed class ManualTime : TimeProvider

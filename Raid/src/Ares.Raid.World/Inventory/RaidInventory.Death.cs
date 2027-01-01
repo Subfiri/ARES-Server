@@ -26,7 +26,7 @@ public sealed partial class RaidInventory
         int[] containers = keepSafePocket ? [Loadout, Backpack, Belt, Auxiliary] : [Loadout, Backpack, Belt, Auxiliary, SafePouch];
         List<ContainerItem> dropped =
         [
-            .. containers.SelectMany(container => Containers[container].Items.OfType<ContainerItem>()).Select(WithDeathMods),
+            .. containers.SelectMany(container => Containers[container].Items.OfType<ContainerItem>()).Where(item => item.Amount > 0).Select(WithDeathMods),
         ];
 
         if (_augment is not null)

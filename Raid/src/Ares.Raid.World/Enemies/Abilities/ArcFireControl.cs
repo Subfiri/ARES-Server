@@ -46,6 +46,9 @@ internal readonly record struct ArcFireSituation(bool Armed, bool Dead, int Aler
 
     /// <summary>Whether something else the ARC does is in its way (<see cref="ArcSituation.Held"/>): no pattern starts meanwhile, and one that runs goes on.</summary>
     public bool Held { get; init; }
+
+    /// <summary>For an ARC that chooses its attacks among its moves, whether it chose this one; null for one whose patterns start when they are due.</summary>
+    public bool? Chosen { get; init; }
 }
 
 /// <summary>How an ARC aims and fires, which its fire control asks for at the moments it decides.</summary>
@@ -283,7 +286,7 @@ internal sealed class ArcFireControl
                 return Fire(now, situation, gunner);
             case ArcFirePhase.PatternEnded when _mode.States.Loops:
                 // The operator asked for one pattern.
-                if (!Forced && !situation.Held && Interruption(now, situation, Profile.InterruptOnSightLossInBurst) is null)
+                if (!Forced && situation is { Held: false, Chosen: null } && Interruption(now, situation, Profile.InterruptOnSightLossInBurst) is null)
                 {
                     (_startedAt, _reached) = (now, 0);
                     LoadPattern(now);
@@ -347,8 +350,8 @@ internal sealed class ArcFireControl
         }
 
         double distance = gunner.DistanceTo(feet);
-        if (!forced && (now < _nextStartAt || (Profile.SightRequired && !situation.TargetVisible) || !situation.Steady || !situation.Points
-            || distance > Profile.MaxDistance || distance < Profile.MinDistance))
+        bool due = situation.Chosen ?? (now >= _nextStartAt && (situation.TargetVisible || !Profile.SightRequired) && distance <= Profile.MaxDistance && distance >= Profile.MinDistance);
+        if (!forced && !(due && situation is { Steady: true, Points: true }))
         {
             return;
         }
@@ -363,7 +366,7 @@ internal sealed class ArcFireControl
         (Target, Forced, Locked, Phase, _phaseAt, _startedAt) = (situation.Target, forced, false, ArcFirePhase.Starting, now, now);
         (_delays, _activation, Shots, _reached, _waitDue, _sightLostAt) = (null, null, 0, 0, false, null);
         _distance = distance;
-        HoldsPosition = Profile.HoldsPosition;
+        HoldsPosition = Profile.HoldsPosition && situation.Chosen is null;
         _mode = _crowded is not null && gunner.CountTargets(Target) >= Weapon.Crowded!.Targets ? _crowded : Array.Find(_modes, mode => distance <= mode.Within)!;
         StartLocation = feet with { Z = feet.Z + Profile.AimHeight };
         Restamp(now);

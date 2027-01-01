@@ -54,6 +54,7 @@ public sealed class ShredderTests
         Assert.InRange(farthest, 400, 3100);
         Assert.InRange(least, 0, 0.1);
         Assert.InRange(most, 4.9, 5.01);
+        yard.Until(() => Speed(yard.Pose.Velocity) > 100, 15);
         Assert.Equal((true, 0b01001100UL), (yard.Pose.Flying, yard.Pose.ThrusterForces));
         Assert.Equal(ArcAnimationPlayMode.Forward, yard.Mode(ShredderArc.IdleAnimation));
         Assert.Equal(ArcAnimationPlayMode.Stopped, yard.Mode(ShredderArc.CombatAnimation));
@@ -81,6 +82,47 @@ public sealed class ShredderTests
 
         yard.Until(() => yard.Log<ArcShotMessage>().Any(), 3);
         Assert.InRange(Lean(yard.Pose), 0, 3);
+    }
+
+    [Fact]
+    public void Hovering_in_place_it_pushes_itself_up_for_a_second_every_seven()
+    {
+        Yard yard = new();
+        Assert.True(yard.Arcs.ForceAlertness(yard.Arc, new ArcForcedAlertness(ArcAiState.Alert, 0)));
+        List<double> starts = [];
+        double pushed = 0;
+        bool pushes = false;
+        yard.Until(() =>
+        {
+            bool now = yard.Pose.ThrusterForces == 0b11111111;
+            if (now && !pushes)
+            {
+                starts.Add(yard.Now);
+            }
+
+            pushes = now;
+            pushed += now ? Step : 0;
+            return false;
+        }, 21.5, required: false);
+        Assert.Equal(3, starts.Count);
+        Assert.InRange(starts[0], 5.9, 6.3);
+        Assert.Equal([7.0, 7.0], starts.Zip(starts.Skip(1), static (first, second) => Math.Round(second - first, 1)));
+        Assert.InRange(pushed, 2.9, 3.1);
+    }
+
+    [Fact]
+    public void Stunned_it_does_not_push_itself_up()
+    {
+        Yard yard = new();
+        Assert.True(yard.Arcs.ForceAlertness(yard.Arc, new ArcForcedAlertness(ArcAiState.Alert, 0)));
+        yard.Run(3);
+        Assert.True(yard.Arcs.Stun(yard.Arc, 10, 0.3));
+        yard.Until(() =>
+        {
+            Assert.NotEqual(0b11111111UL, yard.Pose.ThrusterForces);
+            return false;
+        }, 12.5, required: false);
+        yard.Until(() => yard.Pose.ThrusterForces == 0b11111111, 1);
     }
 
     [Fact]

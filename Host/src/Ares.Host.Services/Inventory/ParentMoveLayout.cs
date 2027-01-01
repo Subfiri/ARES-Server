@@ -75,6 +75,8 @@ internal static class ParentMoveLayout
         // Mods are installed last: their weapon may itself be moving, and has mod slots again once it is placed.
         InventoryProjection projection = InventoryProjection.ForOperations(catalog, userId, candidate with { Loadout = candidate.Loadout with { Augment = finalAugment } });
         List<SetItemParents> installs = [];
+        // A stash with more items than slots takes an item for each that leaves it; the final projection refuses a stash that got fuller.
+        int stashLimit = Math.Max(catalog.StashCapacity(candidate.Stash), applied.Inventory.Stash.Items.Count);
         foreach (SetItemParents move in moves.Values)
         {
             if (projection.FindPosition(move.ParentInstanceIds[0]) is not { WeaponId: null } target)
@@ -91,14 +93,17 @@ internal static class ParentMoveLayout
             }
 
             IReadOnlyList<OwnedItem> destination = InventoryAreas.Items(candidate, target.Area);
-            if (target.Area == InventoryArea.Stash ? destination.Count >= catalog.StashCapacity(candidate.Stash)
+            OutpostPlace? place = target.HolderId is { } holder ? new OutpostPlace(item.InstanceId, holder, target.Index) : null;
+            if (place is not null ? candidate.Outpost!.Places.Any(occupied => occupied.HolderId == place.HolderId && occupied.Slot == place.Slot)
+                : target.Area == InventoryArea.Stash ? destination.Count >= stashLimit
                 : InventoryAreas.UsesSlots(target.Area) ? destination.Any(occupied => occupied.Slot == target.Index) : destination.Count > 0)
             {
                 return null;
             }
 
             // A mod's slot is its weapon's mod slot, so taking it out of the weapon always changes its position.
-            bool changed = weapon is not null || source != target.Area || InventoryAreas.UsesSlots(source) && item.Slot != target.Index;
+            bool changed = weapon is not null || source != target.Area || InventoryAreas.UsesSlots(source) && item.Slot != target.Index
+                || place is not null && applied.Inventory.Outpost!.PlaceOf(item.InstanceId) != place;
             OwnedItem remaining = WithoutMovingMods(item);
             OwnedItem placed = changed ? remaining with
             {
@@ -107,6 +112,11 @@ internal static class ParentMoveLayout
                 UpdatedAt = updatedAt,
             } : remaining;
             candidate = InventoryAreas.WithItems(candidate, target.Area, [.. destination, placed]);
+            if (place is not null)
+            {
+                candidate = candidate with { Outpost = candidate.Outpost! with { Places = [.. candidate.Outpost.Places, place] } };
+            }
+
             moved |= changed;
         }
 

@@ -8,6 +8,7 @@ using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Collision;
 using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.World;
 
 namespace Ares.Raid.World.Enemies;
 
@@ -194,7 +195,7 @@ public sealed partial class WorldArcs
     // is to land away from its caller where there is no room for it does not come.
     // They share a spawner, so they share their alerts.
     private void Bring(string sender, IReadOnlyList<ArcClass> arcs, ArcArrivalProfile arrival, ArcSpawner spawner, ulong target, Vector3D targetPlace, Vector3D ground,
-        Random random, double now, int? leader = null)
+        Random random, double now, int? leader = null, SplinePathPlacement? path = null)
     {
         double turn = random.NextDouble() * 2 * Math.PI;
         Vector3D? callerGround = leader is { } calling && arrival.TowardTarget > 0 ? CallPlace(_arcs[calling], 0, targetPlace) : null;
@@ -219,7 +220,7 @@ public sealed partial class WorldArcs
 
             WorldArrival coming = Announce(arcs[index], there, now, delay);
             ArcCompanion? companion = leader is { } caller ? _motions[caller].Backup?.Expect(arcs[index]) : null;
-            _called.Add(new CalledArc(coming, spawner, movement, target, targetPlace, arrival.Awareness, sender, leader, companion));
+            _called.Add(new CalledArc(coming, spawner, movement, target, targetPlace, arrival.Awareness, sender, leader, companion, path));
         }
 
         LogCall(sender, now, string.Create(CultureInfo.InvariantCulture, $"called {string.Join(", ", arcs.Select(arc => arc.Name))} on 0x{target:x} at ({ground.X:0}, {ground.Y:0}, {ground.Z:0})"));
@@ -268,13 +269,25 @@ public sealed partial class WorldArcs
                 continue;
             }
 
-            WorldArc arc = Launch(called.Arrival.Class, called.Spawner, null, new ArcRouteStart(called.Arrival.Location, 0), called.Movement, Collision, new Random(_arcs.Count));
+            WorldArc arc = Launch(called.Arrival.Class, called.Spawner, called.Path, new ArcRouteStart(called.Arrival.Location, Along(called)), called.Movement, Collision, new Random(_arcs.Count));
             _motions[arc.Index].Leader = called.Leader;
             called.Companion?.Index = arc.Index;
             Vector3D place = Players?.Invoke().FirstOrDefault(sensed => sensed.Target == called.Target) is { Target: not 0 } player ? player.Location : called.TargetPlace;
             _motions[arc.Index].Senses?.Receive(new ArcGroupAlert(called.Target, place, called.Awareness, now), Pose(arc), now);
             LogCall(called.Caller, now, string.Create(CultureInfo.InvariantCulture, $"{Describe(arc)} arrived"));
         }
+    }
+
+    // How far along its path the point nearest to where an ARC arrives is; 0 for one without a path.
+    private static double Along(CalledArc called)
+    {
+        if (called is not { Path: { } path, Movement: ArcMovementProfile flying })
+        {
+            return 0;
+        }
+
+        ArcHomePoints homes = Homes(called.Spawner, path, flying);
+        return homes.Distances[homes.Nearest(called.Arrival.Location)];
     }
 
     // Moves an ARC that made its last call: straight up from where it was, until it is taken out of the raid.
@@ -331,7 +344,7 @@ public sealed partial class WorldArcs
 
     private void LogCall(WorldArc arc, double now, string what) => LogCall(Describe(arc), now, what);
 
-    // An ARC a call or a wave brings: its arrival, how it moves, and whom it is alert to.
+    // An ARC a call or a wave brings: its arrival, how it moves, whom it is alert to, and the path it patrols if it has one.
     private sealed record CalledArc(WorldArrival Arrival, ArcSpawner Spawner, IArcMovement Movement, ulong Target, Vector3D TargetPlace, double Awareness, string Caller,
-        int? Leader, ArcCompanion? Companion);
+        int? Leader, ArcCompanion? Companion, SplinePathPlacement? Path);
 }

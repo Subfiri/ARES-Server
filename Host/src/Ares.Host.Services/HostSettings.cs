@@ -15,6 +15,9 @@ public sealed record HostSettings
     /// <summary>Default <see cref="RaidCapacity"/>.</summary>
     public const int DefaultRaidCapacity = 1;
 
+    /// <summary>Default <see cref="OnboardingRaids"/>.</summary>
+    public const int DefaultOnboardingRaids = 1;
+
     /// <summary>Default <see cref="RaidStartAttempts"/>.</summary>
     public const int DefaultRaidStartAttempts = 3;
 
@@ -39,8 +42,14 @@ public sealed record HostSettings
     /// <summary>Steam build id of the supported game version.</summary>
     public string GameBuild { get; init; } = SupportedGame.SteamBuildId.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>Concurrent raids this deployment hosts (advertised in the public status).</summary>
+    /// <summary>Concurrent raids this deployment hosts (advertised in the public status), without the onboarding raids.</summary>
     public int RaidCapacity { get; init; } = DefaultRaidCapacity;
+
+    /// <summary>Whether accounts created from now on start with the onboarding raid, where Host can run it.</summary>
+    public bool Onboarding { get; init; } = true;
+
+    /// <summary>Concurrent onboarding raids, on top of <see cref="RaidCapacity"/>.</summary>
+    public int OnboardingRaids { get; init; } = DefaultOnboardingRaids;
 
     /// <summary>Failed starts in a row of a ticket's raid after which matchmaking gives up and fails the ticket.</summary>
     public int RaidStartAttempts { get; init; } = DefaultRaidStartAttempts;

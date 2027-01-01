@@ -58,7 +58,7 @@ public sealed record RoundStats(
     [property: JsonPropertyName("roundId")] string RoundId,
     [property: JsonPropertyName("stats")] IReadOnlyList<PlayerStat> Stats);
 
-/// <summary>What raids count about players, as the player statistics of the Codex read it.</summary>
+/// <summary>What raids and the stations of Speranza count about players, as the player statistics of the Codex read it.</summary>
 public static class PlayerStatEvents
 {
     /// <summary>Damage dealt, by ARC type or kind of raider.</summary>
@@ -94,10 +94,10 @@ public static class PlayerStatEvents
     /// <summary>Containers opened, each once in a raid, by container.</summary>
     public const int LootedContainer = 501;
 
-    /// <summary>Items crafted in raids.</summary>
+    /// <summary>Items crafted in raids, by item, counted like <see cref="CraftedItem"/>.</summary>
     public const int FieldCraftedItem = 504;
 
-    /// <summary>Items crafted in Speranza.</summary>
+    /// <summary>Items crafted in Speranza, by item. ARES counts the items made; that the official game doesn't count the crafts is a guess.</summary>
     public const int CraftedItem = 600;
 
     /// <summary>Raids played, by map.</summary>

@@ -246,6 +246,18 @@ public sealed class PingTests
     }
 
     [Fact]
+    public void A_ping_on_a_bombardier_starts_from_the_place_below_its_body_that_clients_know()
+    {
+        ScriptedRaiders raid = Party(out ScriptedPlayer maker, out ScriptedPlayer mate);
+        WorldArc arc = Near(raid, maker, Arcs.Bombardier, 20);
+        Vector3D shown = maker.Raid.Arcs.ShownPose(arc).Location;
+        Assert.InRange(maker.Raid.Arcs.Pose(arc).Location.Z - shown.Z, 130, 155.001);
+        Ask(maker, On(new NetObjectReference(arc.Guid), null) with { Space = PingSpace.Actor, Location = default });
+        raid.Run(1);
+        Assert.InRange(Spawned(mate).Position.Z - shown.Z, -60, 60);
+    }
+
+    [Fact]
     public void A_ping_on_an_arc_goes_when_the_arc_dies_and_one_on_its_wreck_says_salvage()
     {
         ScriptedRaiders raid = Party(out ScriptedPlayer maker, out ScriptedPlayer mate);
@@ -333,6 +345,29 @@ public sealed class PingTests
         raid.Run(1);
         Ping component = Calls(mate).Last(call => call.Ping is not null).Ping!;
         Assert.Equal((PingIntent.Location, hatch.Placement.Location), (component.Intent, component.Position));
+    }
+
+    [Fact]
+    public void A_ping_on_a_part_of_an_extraction_point_is_placed_at_the_point()
+    {
+        ScriptedRaiders raid = Party(out ScriptedPlayer maker, out ScriptedPlayer mate);
+        ExtractionPoint point = maker.Raid.Extraction.Points[0];
+        NetObjectReference part = new(NetObjectReference.PathGuid, new NetObjectReference(NetObjectReference.PathGuid, NetObjectReference.None, point.Name, 1), "StaticMesh", 1);
+        Ask(maker, On(part, null) with { Location = default });
+        raid.Run(1);
+        Assert.Equal(point.Placement.Location, Spawned(mate).Position);
+    }
+
+    [Fact]
+    public void A_pin_on_a_door_keeps_its_place_on_it()
+    {
+        ScriptedRaiders raid = Party(out ScriptedPlayer maker, out ScriptedPlayer mate);
+        Door door = maker.Raid.Doors.Doors[0];
+        Vector3D place = Assert.IsType<Vector3D>(maker.Raid.Doors.PlaceOf(door.Buttons[0]));
+        NewPingRequest request = On(new NetObjectReference(door.Guid), null) with { Intent = PingIntent.Pin };
+        Ask(maker, request);
+        raid.Run(1);
+        Assert.Equal(place with { X = place.X + request.Location.X }, Spawned(mate).Position);
     }
 
     [Fact]
@@ -484,10 +519,12 @@ public sealed class PingTests
         return raid;
     }
 
-    private static WorldArc Wasp(ScriptedRaiders raid, ScriptedPlayer near)
+    private static WorldArc Wasp(ScriptedRaiders raid, ScriptedPlayer near) => Near(raid, near, Arcs.Wasp, 300);
+
+    private static WorldArc Near(ScriptedRaiders raid, ScriptedPlayer near, ArcClass type, double above)
     {
         Vector3D at = near.Member.Spawn.Location;
-        WorldArc arc = near.Raid.Arcs.Spawn(Arcs.Wasp, at with { X = at.X + 800, Z = at.Z + 300 }, default)!;
+        WorldArc arc = near.Raid.Arcs.Spawn(type, at with { X = at.X + 800, Z = at.Z + above }, default)!;
         Assert.Equal(AdminRefusal.None, near.Operator.ForceArcAlertness(arc.Index, ArcAiState.Idle, null));
         raid.Run(Settled);
         Assert.True(near.Channels.HasArc(arc.Index));

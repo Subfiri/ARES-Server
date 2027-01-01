@@ -67,7 +67,11 @@ public sealed class FirstStartTests : IAsyncLifetime
 
         account.BeginFirstStart();
 
-        Assert.Equal(["UI.Other", PersistentPlayerKeyNames.HasSeenUpdateEmailModal, PersistentPlayerKeyNames.Graduated, GraduatedAb], account.GetKeys().Select(key => key.Key));
+        // The message about a created Embark ID is the one step that is never open.
+        Assert.Equal(
+            ["UI.Other", PersistentPlayerKeyNames.HasSeenUpdateEmailModal, PersistentPlayerKeyNames.AccountCreatedSeen, PersistentPlayerKeyNames.Graduated, GraduatedAb],
+            account.GetKeys().Select(key => key.Key));
+        Assert.Equal("true", account.GetKeys().Single(key => key.Key == PersistentPlayerKeyNames.AccountCreatedSeen).Value);
         Assert.Equal("true", await OnboardingFlag());
         Assert.False(await Extracted());
 

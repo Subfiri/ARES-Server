@@ -5,7 +5,7 @@ namespace Ares.Structs.Backend.Progression;
 /// <summary>
 /// Changes to a player's server-side state, returned by every reconcile/claim route.
 /// Inventory changes contain full created/updated items and the instance ids of deleted items; offer changes contain
-/// full created/updated transactions.
+/// the short form of a transaction.
 /// Other element types are not decoded yet.
 /// </summary>
 public sealed record Changeset(
@@ -41,11 +41,11 @@ public sealed record QuestChanges(
 public sealed record StatChanges(
     [property: JsonPropertyName("scopedPlayerStats")] IReadOnlyList<ScopedPlayerStats> ScopedPlayerStats);
 
-/// <summary>Offer transactions a change created, updated or deleted; the element of a deletion is not decoded yet.</summary>
+/// <summary>Offer transactions a change created, updated or deleted, in a shorter form than the list read at sign-in.</summary>
 public sealed record OfferChanges(
-    [property: JsonPropertyName("transactionsCreated")] IReadOnlyList<OfferTransaction> TransactionsCreated,
-    [property: JsonPropertyName("transactionsUpdated")] IReadOnlyList<OfferTransaction> TransactionsUpdated,
-    [property: JsonPropertyName("transactionsDeleted")] IReadOnlyList<UnknownDeletedOfferTransaction> TransactionsDeleted);
+    [property: JsonPropertyName("transactionsCreated")] IReadOnlyList<ChangedOfferTransaction> TransactionsCreated,
+    [property: JsonPropertyName("transactionsUpdated")] IReadOnlyList<ChangedOfferTransaction> TransactionsUpdated,
+    [property: JsonPropertyName("transactionsDeleted")] IReadOnlyList<ChangedOfferTransaction> TransactionsDeleted);
 
 /// <summary>Projects a change began or moved on, and the goals whose amounts it set for the first time or changed.</summary>
 public sealed record ProjectChanges(
@@ -112,8 +112,6 @@ public sealed record EmbarkUserInventory(
 public sealed record ProjectsResponse([property: JsonPropertyName("projects")] IReadOnlyList<PlayerProject> Projects);
 
 public sealed record UnknownQuestObjective;
-
-public sealed record UnknownDeletedOfferTransaction;
 
 public sealed record UnknownChangesetNotification;
 

@@ -25,8 +25,8 @@ A raid that crashes tells Host nothing, so nobody loses their raider to that.
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and an installed ARES. In this folder, with the paths of your own servers:
 
 ```bash
-dotnet build Host -c Release -p:AresHost=/path/to/out/host -o /path/to/out/host/plugins/permadeath
-dotnet build Raid -c Release -p:AresRaid=/path/to/out/raid -o /path/to/out/host/plugins/permadeath
+dotnet build Host -c Release -p:AresHost=/path/to/ARES-Host -o /path/to/ARES-Host/plugins/permadeath
+dotnet build Raid -c Release -p:AresRaid=/path/to/ARES-Raid -o /path/to/ARES-Host/plugins/permadeath
 ```
 
 Both go into the same folder, Host's: Host passes the half for the raids on to them. Restart Host. `plugins` in its console lists the

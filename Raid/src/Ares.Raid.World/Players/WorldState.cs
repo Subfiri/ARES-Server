@@ -122,9 +122,6 @@ public sealed record WorldPlayer(
 /// </summary>
 public sealed partial class WorldState
 {
-    // Replication id of the spawn-in effect in a character's active effects.
-    private const int SpawnInEffectId = 1;
-
     // Durability of an unworn item, an item object's default.
     private const double FullDurability = 1.0;
 
@@ -375,17 +372,14 @@ public sealed partial class WorldState
         }
     }
 
-    /// <summary>Names the character's component ARCs target, so an ARC's AI state can name the character as its target.</summary>
-    /// <param name="player">The player.</param>
+    /// <summary>Names the component of an actor that ARCs target, so an ARC's AI state can name the actor as its target.</summary>
+    /// <param name="actor">The actor: a character, or a lure.</param>
+    /// <param name="target">The component.</param>
     /// <returns>The exports.</returns>
-    public static ObjectExports AiTargetExports(WorldPlayer player)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        return new ObjectExports([
-            new DynamicActorExport(player.Pawn),
-            new StableSubobjectExport(player.AiTarget, player.Pawn, ArcAiState.TargetComponentName, 0),
-        ]);
-    }
+    public static ObjectExports AiTargetExports(ulong actor, ulong target) => new([
+        new DynamicActorExport(actor),
+        new StableSubobjectExport(target, actor, ArcAiState.TargetComponentName, 0),
+    ]);
 
     /// <summary>
     /// Another player's player state as an observer sees it: simulated, with its id and unique id; a squadmate's also
@@ -801,109 +795,6 @@ public sealed partial class WorldState
         return values;
     }
 
-    /// <summary>Exports naming the character's ability system component.</summary>
-    /// <param name="player">The player.</param>
-    /// <returns>The exports and the component id.</returns>
-    public static (ObjectExports Exports, ulong Root) AbilityExports(WorldPlayer player)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        AbilitySystemComponentInfo component = CharacterDefaults.AbilitySystem;
-        return (new ObjectExports([
-            new DynamicActorExport(player.Pawn),
-            new StableSubobjectExport(player.AbilitySystem, player.Pawn, component.ComponentName, component.ExportChecksum),
-        ]), player.AbilitySystem);
-    }
-
-    /// <summary>The ability system's actor info, before its attribute sets exist.</summary>
-    /// <param name="player">The player.</param>
-    /// <returns>The content.</returns>
-    public StableSubobjectContent AbilityComponentContent(WorldPlayer player)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        return new StableSubobjectContent(player.AbilitySystem, Replication.Encode(CharacterDefaults.AbilitySystem.Class, AbilityValues(player), Objects([player.Pawn])));
-    }
-
-    /// <summary>Registers the attribute sets on the ability system.</summary>
-    /// <param name="player">The player.</param>
-    /// <returns>The content.</returns>
-    public StableSubobjectContent AttributeSetRegistration(WorldPlayer player)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        Dictionary<ulong, string> objects = Objects([player.Controller, player.PlayerState, player.Pawn]);
-        objects[player.AbilitySystem] = CharacterDefaults.AbilitySystem.Class;
-        for (int index = 0; index < player.AttributeSets.Count; index++)
-        {
-            objects[player.AttributeSets[index]] = CharacterDefaults.AttributeSets[index].Class;
-        }
-
-        Dictionary<string, object?> values = AbilityValues(player);
-        values[PropertyNames.SpawnedAttributes] = player.AttributeSets.Select(guid => (object?)guid).ToArray();
-        return new StableSubobjectContent(player.AbilitySystem, Replication.Encode(CharacterDefaults.AbilitySystem.Class, values, objects));
-    }
-
-    /// <summary>The ability system's granted abilities.</summary>
-    /// <param name="player">The player.</param>
-    /// <param name="abilities">The abilities.</param>
-    /// <returns>The content.</returns>
-    public StableSubobjectContent AbilityGrants(WorldPlayer player, IReadOnlyList<GrantedAbility> abilities)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        return new StableSubobjectContent(player.AbilitySystem, Field(CharacterDefaults.AbilitySystem.Class, PropertyNames.ActivatableAbilities, writer => ActivatableAbilities.WriteInitial(writer, abilities)));
-    }
-
-    /// <summary>Adds granted abilities to the ability system's fast array.</summary>
-    /// <param name="player">The player.</param>
-    /// <param name="arrayKey">The list's replication key after the change.</param>
-    /// <param name="baseKey">The list's replication key the client last received (-1 before the first update).</param>
-    /// <param name="abilities">The added abilities.</param>
-    /// <returns>The content.</returns>
-    public StableSubobjectContent AbilityGrantsAdded(WorldPlayer player, int arrayKey, int baseKey, IReadOnlyList<GrantedAbility> abilities)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        return new StableSubobjectContent(player.AbilitySystem, Field(CharacterDefaults.AbilitySystem.Class, PropertyNames.ActivatableAbilities,
-            writer => ActivatableAbilities.WriteAdded(writer, arrayKey, baseKey, abilities)));
-    }
-
-    /// <summary>Removes granted abilities from the ability system's fast array.</summary>
-    /// <param name="player">The player.</param>
-    /// <param name="arrayKey">The list's replication key after the change.</param>
-    /// <param name="baseKey">The list's replication key the client last received.</param>
-    /// <param name="replicationIds">Replication ids of the removed abilities.</param>
-    /// <returns>The content.</returns>
-    public StableSubobjectContent AbilityGrantsRemoved(WorldPlayer player, int arrayKey, int baseKey, IReadOnlyList<int> replicationIds)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        return new StableSubobjectContent(player.AbilitySystem, Field(CharacterDefaults.AbilitySystem.Class, PropertyNames.ActivatableAbilities,
-            writer => ActivatableAbilities.WriteRemoved(writer, arrayKey, baseKey, replicationIds)));
-    }
-
-    /// <summary>Adds the spawn-in effect to the character's active effects, which are empty before.</summary>
-    /// <param name="player">The player.</param>
-    /// <param name="effect">The effect's exported class default.</param>
-    /// <param name="startedAt">World time the character spawned at, in seconds.</param>
-    /// <param name="keys">The client's active effect keys before the change: no effect added yet.</param>
-    /// <returns>The content and the keys after it.</returns>
-    public (StableSubobjectContent Content, ActiveEffectKeys Keys) SpawnInEffectAdded(WorldPlayer player, ulong effect, double startedAt, ActiveEffectKeys keys)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        ActiveEffectKeys after = keys.Next with { LastId = keys.LastId + 1 };
-        if (after.LastId != SpawnInEffectId)
-        {
-            throw new InvalidOperationException("The spawn-in effect is the first effect a character gets");
-        }
-
-        ActiveEffect added = new(SpawnInEffectId, effect, SpawnInEffect.Seconds, (float)startedAt);
-        return (new StableSubobjectContent(player.AbilitySystem, Field(CharacterDefaults.AbilitySystem.Class, PropertyNames.ActiveGameplayEffects,
-            writer => ActiveGameplayEffects.WriteAdded(writer, after.Key, keys.BaseKey, [added]))), after);
-    }
-
-    /// <summary>Removes the spawn-in effect from the character's active effects.</summary>
-    /// <param name="player">The player.</param>
-    /// <param name="keys">The client's active effect keys before the change.</param>
-    /// <returns>The content and the keys after it.</returns>
-    public (StableSubobjectContent Content, ActiveEffectKeys Keys) SpawnInEffectRemoved(WorldPlayer player, ActiveEffectKeys keys) =>
-        EffectsRemoved(player, [SpawnInEffectId], keys);
-
     /// <summary>Exports naming the controller's input-correction component.</summary>
     /// <param name="player">The player.</param>
     /// <returns>The exports and the component id.</returns>
@@ -965,14 +856,6 @@ public sealed partial class WorldState
             _players[player.Principal.UserId] = Player(player.Principal) with { PossessionAcknowledged = true };
         }
     }
-
-    private static Dictionary<string, object?> AbilityValues(WorldPlayer player) => new()
-    {
-        [PropertyNames.Replicates] = true,
-        [PropertyNames.IsActive] = false,
-        [PropertyNames.OwnerActor] = player.Pawn,
-        [PropertyNames.AvatarActor] = player.Pawn,
-    };
 
     // A field with its own serializer, sent as a field payload of the class.
     private ActorContentBlock Field(string classPath, string property, Action<BitWriter> write)

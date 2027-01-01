@@ -37,6 +37,9 @@ internal sealed class ArcYard
     /// <summary>Where all players are, those too the ARCs cannot notice; without, where <see cref="Players"/> are.</summary>
     public Func<IReadOnlyList<Vector3D>>? PlayerLocations { get; init; }
 
+    /// <summary>The lures ARCs go for; none by default.</summary>
+    public Func<IReadOnlyList<ArcLure>>? Lures { get; init; }
+
     /// <summary>Share of their normal sight range ARCs keep at a raid clock reading; without, 1.</summary>
     public Func<double, double>? SightScale { get; init; }
 
@@ -89,6 +92,7 @@ internal sealed class ArcYard
         {
             Players = Players,
             PlayerLocations = PlayerLocations,
+            Lures = Lures,
             SightScale = SightScale,
             HearingScale = HearingScale,
             Dormancy = Dormancy,

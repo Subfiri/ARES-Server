@@ -8,8 +8,6 @@ namespace Ares.Host.Services.Inventory;
 
 public sealed partial class InventoryStore
 {
-    private const int MaximumReceipts = 32;
-
     public ServiceReply Commit(InventoryOperationsRequest request, DateTimeOffset now)
     {
         ServiceReply reply = Commit(request, now, out ReservedLook? look);
@@ -50,26 +48,31 @@ public sealed partial class InventoryStore
             SetItemParents[] parentMoves = [.. operations.OfType<SetItemParents>()];
             HashSet<string> movedIds = [.. parentMoves.Select(operation => operation.ItemInstanceId)];
             HashSet<string> predictedParents = [.. parentMoves.SelectMany(operation => operation.ParentInstanceIds)];
-            // Moves into or out of the workshop or the Outpost place stations and furniture, those of the customization branches equip cosmetics; the others
-            // place owned item stacks.
+            // Moves of stations, furniture and Scrappy arrange the workshop or the Outpost, those of the customization branches equip cosmetics, those of
+            // emotes fill the emote wheel; the others place owned item stacks, on furniture too.
             CosmeticBranches cosmetics = _projection.Cosmetics;
             ItemSkinBranches itemSkins = _projection.ItemSkins;
+            EmoteBranches emotes = _projection.Emotes;
             WorkshopBranch workshop = _projection.Workshop;
             OutpostBranch outpost = _projection.Outpost;
             string scrappy = InventoryProjection.ScrappyInstanceId(_userId);
-            ILookup<bool, SetItemParents> stationMoves = parentMoves.ToLookup(move => AtHome(move.ItemInstanceId) || move.ParentInstanceIds is [var parent] && AtHome(parent));
-            // Only what stands at home can be put away.
-            if (stationMoves[_state.Outpost is null].Concat(stationMoves[false]).Any(move => move.ParentInstanceIds.Count == 0))
+            ILookup<bool, SetItemParents> stationMoves = parentMoves.ToLookup(move => AtHome(move.ItemInstanceId));
+            // Only what stands in the Outpost can be put away. An item on furniture goes back to the stash.
+            HashSet<string> displayed = [.. InventoryAreas.Items(_state, InventoryArea.Outpost).Select(item => item.InstanceId)];
+            SetItemParents[] otherMoves = [.. stationMoves[false].Select(move => move.ParentInstanceIds.Count == 0 && displayed.Contains(move.ItemInstanceId) ? ToStash(move.ItemInstanceId) : move)];
+            if ((_state.Outpost is null ? stationMoves[true] : []).Concat(otherMoves).Any(move => move.ParentInstanceIds.Count == 0))
             {
                 return ServiceReply.Error(400, "invalid_inventory_move");
             }
 
-            ILookup<bool, SetItemParents> skinMoves = stationMoves[false].ToLookup(move => itemSkins.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && itemSkins.Contains(move.ParentInstanceIds[0])));
+            ILookup<bool, SetItemParents> skinMoves = otherMoves.ToLookup(move => itemSkins.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && itemSkins.Contains(move.ParentInstanceIds[0])));
+            SetItemParents[] skinEquips = [.. skinMoves[true]];
             ILookup<bool, SetItemParents> cosmeticMoves = skinMoves[false].ToLookup(move => cosmetics.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && cosmetics.Contains(move.ParentInstanceIds[0])));
             SetItemParents[] equips = [.. cosmeticMoves[true]];
-            SetItemParents[] skinEquips = [.. skinMoves[true]];
-            // A raid reservation freezes the carried loadout; the look is not part of it, so a batch of equips alone stays allowed.
-            if (_state.RaidTicketId is not null && (equips.Length + skinEquips.Length) != operations.Count)
+            ILookup<bool, SetItemParents> emoteMoves = cosmeticMoves[false].ToLookup(move => emotes.Contains(move.ItemInstanceId) || (move.ParentInstanceIds.Count > 0 && emotes.Contains(move.ParentInstanceIds[0])));
+            SetItemParents[] picks = [.. emoteMoves[true]];
+            // A raid reservation freezes the carried loadout; the look, skins and the emotes are not part of it, so a batch of those alone stays allowed.
+            if (_state.RaidTicketId is not null && equips.Length + skinEquips.Length + picks.Length != operations.Count)
             {
                 return ServiceReply.Error(409, "inventory_reserved_for_raid");
             }
@@ -106,6 +109,16 @@ public sealed partial class InventoryStore
                     applied = applied with { Inventory = applied.Inventory with { EquippedItemSkins = nextSkins } };
                 }
 
+                if (emotes.Equip(picks, displaced, out bool picked) is not { } wheel)
+                {
+                    return ServiceReply.Error(400, "invalid_inventory_move");
+                }
+
+                if (picked)
+                {
+                    applied = applied with { Inventory = applied.Inventory with { EmoteWheel = wheel } };
+                }
+
                 bool arranged = false;
                 if (stationMoves[true].Any())
                 {
@@ -129,8 +142,19 @@ public sealed partial class InventoryStore
                     }
                 }
 
+                // Moving in stores every station until the client says where they stand.
+                if (_state.Outpost is not null && Stored(applied.Inventory) is > OutpostBranch.StoragePlaces and var stored && stored > Stored(_state))
+                {
+                    return ServiceReply.Error(400, "too_many_stored_pieces");
+                }
+
                 string augmentSlot = _projection.Snapshot.Items.Single(item => item.GameAssetId == Catalog.AugmentContentSlotAssetId).InstanceId;
-                if (ParentMoveLayout.Apply(Catalog, _userId, applied, cosmeticMoves[false], augmentSlot, etag, updatedAt, out bool moved) is not { } placed)
+                // What stood on a piece goes to the stash when the piece is put away or taken apart. With no room for it there, nothing of the batch happens.
+                // Guess for a piece put away: the game's menu announces it only for one that is taken apart.
+                IEnumerable<SetItemParents> returned = applied.Inventory.Outpost is not { } standing ? []
+                    : standing.Items.Where(item => !movedIds.Contains(item.InstanceId) && !applied.Created.Contains(item.InstanceId)
+                        && !OutpostBranch.Displays(Catalog.Outpost, standing, item.InstanceId, Catalog.AssetId(item.Type))).Select(item => ToStash(item.InstanceId));
+                if (ParentMoveLayout.Apply(Catalog, _userId, applied, emoteMoves[false].Concat(returned), augmentSlot, etag, updatedAt, out bool moved) is not { } placed)
                 {
                     return ServiceReply.Error(400, "invalid_inventory_move");
                 }
@@ -141,8 +165,8 @@ public sealed partial class InventoryStore
                     return ServiceReply.Error(400, "invalid_inventory_move");
                 }
 
-                candidate = placed;
-                changed = applied.Changed || moved || equipped || skinEquipped || arranged;
+                changed = applied.Changed || moved || equipped || skinEquipped || picked || arranged;
+                candidate = changed ? WithCodexOfItems(placed) : placed;
             }
             catch (Exception error) when (error is InvalidDataException or InvalidOperationException or OverflowException)
             {
@@ -153,16 +177,16 @@ public sealed partial class InventoryStore
             IReadOnlyList<string> deleted;
             try
             {
-                InventoryProjection projection = InventoryProjection.Create(Catalog, _userId, candidate);
+                InventoryProjection projection = Project(candidate);
                 HashSet<string> remaining = projection.Snapshot.Items.Select(item => item.InstanceId).ToHashSet(StringComparer.Ordinal);
                 deleted = [.. before.Keys.Where(id => !remaining.Contains(id))];
                 candidate = candidate with
                 {
                     OperationReceipts = string.IsNullOrEmpty(request.RequestId) ? _state.OperationReceipts
-                        : [.. _state.OperationReceipts.TakeLast(MaximumReceipts - 1), new InventoryOperationReceipt(request.RequestId, digest) { DeletedItemIds = deleted }],
+                        : WithReceipt(_state.OperationReceipts, new InventoryOperationReceipt(request.RequestId, digest) { DeletedItemIds = deleted }),
                 };
                 Save(candidate, projection);
-                look = ReservedLookChange(saved.Cosmetics);
+                look = Announced(ReservedLookChange(saved));
             }
             catch (InvalidDataException)
             {
@@ -187,10 +211,17 @@ public sealed partial class InventoryStore
 
             bool AtHome(string id) => workshop.Contains(id) || outpost.Contains(id) || _state.Outpost is not null && id == scrappy;
 
+            SetItemParents ToStash(string id) => new(id, [_projection.StashSlotId ?? throw new InvalidDataException("The player has no stash")]);
+
+            Dictionary<string, long> Stations(PlayerInventory inventory) =>
+                (inventory.Workshop?.Stations ?? []).ToDictionary(station => WorkshopBranch.StationInstanceId(Catalog.Workshop, _userId, station.AssetId), station => station.AssetId);
+
+            int Stored(PlayerInventory inventory) => OutpostBranch.Stored(Catalog.Outpost, inventory.Outpost!, Stations(inventory).Keys);
+
             // The stations and Scrappy as the Outpost can hold them.
             Dictionary<string, long> Fittings(PlayerInventory inventory)
             {
-                Dictionary<string, long> fittings = (inventory.Workshop?.Stations ?? []).ToDictionary(station => WorkshopBranch.StationInstanceId(Catalog.Workshop, _userId, station.AssetId), station => station.AssetId);
+                Dictionary<string, long> fittings = Stations(inventory);
                 if (inventory.Scrappy is { } owned)
                 {
                     fittings.Add(scrappy, owned.Level);
@@ -280,7 +311,7 @@ public sealed partial class InventoryStore
     /// <summary>Version stamped on items an inventory change creates or modifies.</summary>
     private static string ItemETag(long revision) => "ares-host-inventory-" + revision.ToString(CultureInfo.InvariantCulture);
 
-    private static ServiceReply Reply(IReadOnlyList<InventoryItem> updated, IReadOnlyList<string> deleted, IReadOnlyList<OfferTransaction> transactions) =>
+    private static ServiceReply Reply(IReadOnlyList<InventoryItem> updated, IReadOnlyList<string> deleted, IReadOnlyList<ChangedOfferTransaction> transactions) =>
         ServiceReply.Ok(new InventoryOperationsResponse(Changeset.Empty with
         {
             Items = new ItemChanges([], updated, deleted),

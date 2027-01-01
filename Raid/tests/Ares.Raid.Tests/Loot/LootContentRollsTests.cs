@@ -1,3 +1,4 @@
+using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Loot;
 using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Loot;
@@ -119,19 +120,46 @@ public sealed class LootContentRollsTests
 
         for (int roll = 0; roll < 100; roll++)
         {
-            LootContents weapons = TestGameData.Raid.LootRolls.Roll(null, WeaponCaseHigh, 8, PointOfInterestLootValue.Unknown, random);
-            Assert.Equal("RaiderWeaponsHigh", weapons.Pool);
-            Assert.InRange(weapons.Stacks.Count, 1, 3);
-            Assert.All(weapons.Stacks, stack => Assert.True(stack.Item.Category == ItemCategory.Modification
-                ? !stack.Item.DropTags.Contains("Item.Drop.Tier.Low")
-                : stack.Item.DropTags.Any(tag => tag.StartsWith("Item.Drop.Type.Ammo.", StringComparison.Ordinal)) && stack.Amount >= Math.Min(10, stack.Item.MaxStack)));
             LootContents medical = TestGameData.Raid.LootRolls.Roll(null, MedicalBag, 8, PointOfInterestLootValue.Unknown, random);
             Assert.All(medical.Stacks, stack => Assert.Contains(stack.Item.DropTags, tag => tag.StartsWith("Item.Drop.Type.Consumable.Healing", StringComparison.Ordinal)));
             Assert.Equal(medical.Stacks.Count, medical.Stacks.Select(stack => stack.Item).Distinct().Count());
         }
+    }
 
-        // Weapon lockers on sockets use the Raider weapon pool.
-        Assert.Equal("RaiderWeapons", TestGameData.Raid.LootRolls.TypePool("Socket.LootContainer.Military.WeaponLocker.DoorLeft", "")?.Name);
+    [Theory]
+    [InlineData(null, WeaponCaseHigh, "RaiderWeaponsHigh", 60, 100, false)]
+    [InlineData("Socket.LootContainer.Raider.WeaponCase", "", "RaiderWeapons", 20, 60, false)]
+    [InlineData("Socket.LootContainer.Military.WeaponLocker.DoorLeft", "", "SecurityLockers", 60, 100, true)]
+    public void Weapon_cases_and_security_lockers_often_hold_one_weapon_with_its_ammunition(string? tag, string containerClass, string pool, int worst, int best, bool epics)
+    {
+        Random random = new(9);
+        RaidItems items = TestGameData.Items;
+        int weapons = 0;
+        int rare = 0;
+        for (int roll = 0; roll < 2000; roll++)
+        {
+            LootContents contents = TestGameData.Raid.LootRolls.Roll(tag, containerClass, 8, PointOfInterestLootValue.Unknown, random);
+            Assert.Equal(pool, contents.Pool);
+            Assert.InRange(contents.Stacks.Count, 1, 4);
+            Assert.Equal(contents.Stacks.Count, contents.Stacks.Select(stack => stack.Item).Distinct().Count());
+            if (contents.Stacks.SingleOrDefault(stack => stack.Item.Category is ItemCategory.Rifle or ItemCategory.Launcher) is not { } weapon)
+            {
+                continue;
+            }
+
+            weapons++;
+            rare += weapon.Item.DropTags.Contains("Item.Drop.Rarity.04Epic") ? 1 : 0;
+            Assert.DoesNotContain("Item.Drop.Rarity.05Legendary", weapon.Item.DropTags);
+            Assert.InRange(weapon.Durability, worst / 100.0, best / 100.0);
+            Assert.Contains(contents.Stacks, stack => stack.Item.UsableIndex == items.Traits.Of(weapon.Item.UsableIndex).Ammunition);
+            if (pool.StartsWith("RaiderWeapons", StringComparison.Ordinal))
+            {
+                Assert.DoesNotContain(pool == "RaiderWeapons" ? "Item.Drop.Tier.High" : "Item.Drop.Tier.Low", weapon.Item.DropTags);
+            }
+        }
+
+        Assert.InRange(weapons, 1000, 1700);
+        Assert.InRange(rare, epics ? 20 : 0, epics ? 150 : 0);
     }
 
     // Rare stacks in 2000 server cabinets of an area's loot value.

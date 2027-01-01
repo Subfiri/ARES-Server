@@ -35,7 +35,7 @@ internal sealed record HostOption(string Key, string Argument, string Help, stri
 /// <summary>Every Host option, in help order: the single definition of keys, defaults and help.</summary>
 internal static class HostOptions
 {
-    internal static HostOption Config { get; } = new("config", "<path>", "Configuration file, which must exist (default ares-host.conf; copy it from ares-host.conf.dist)");
+    internal static HostOption Config { get; } = new("config", "<path>", "Configuration file, which must exist (default ares-host.conf in the working directory or next to ARES-Host; copy it from ares-host.conf.dist)");
     internal static HostOption Port { get; } = new("port", "<n>", "Listen port", "18080");
     internal static HostOption Bind { get; } = new("bind", "<ip>", "Listen address; non-loopback requires --allow-network-clients", "127.0.0.1");
     internal static HostOption PublicOrigin { get; } = new("public-origin", "<http://host:port>", "Origin players configure; also the token issuer",
@@ -45,8 +45,9 @@ internal static class HostOptions
     internal static HostOption MongoDbUriFile { get; } = new("mongodb-uri-file", "<path>", "Private URI file; takes precedence over mongodb-uri");
     internal static HostOption MongoDbDatabase { get; } = new("mongodb-database", "<name>", "Database for this Host/private server", "ares_host");
     internal static HostOption RaidExecutable { get; } = new("raid-executable", "<path>", "ARES-Raid executable Host starts for matchmaking",
-        DefaultNote: "none; tickets stay MATCHING");
-    internal static HostOption SessionControlTokenFile { get; } = new("session-control-token-file", "<f>", "Operator token Host shares with the Raid servers it starts");
+        DefaultNote: "the one in ../ARES-Raid, seen from ARES-Host; without it tickets stay MATCHING");
+    internal static HostOption SessionControlTokenFile { get; } = new("session-control-token-file", "<f>", "Operator token Host shares with the Raid servers it starts",
+        DefaultNote: "operator-token next to the configuration file, which Host makes");
     internal static HostOption RaidPlayers { get; } = new("raid-players", "<n>", "Most players in one raid, across every party", "16");
     internal static HostOption RaidFillSeconds { get; } = new("raid-fill-seconds", "<n>",
         "Seconds after a raid's first party during which other parties may join, 0 to 1800; never longer than the game lets them",
@@ -83,7 +84,7 @@ internal static class HostOptions
     internal static HostOption RaidStartElapsedSeconds { get; } = new("raid-start-elapsed-seconds", "<n>",
         "Seconds every raid has already run when it starts, its sky and elevators included, 0 to 1800; for trying out the end of a raid", "0");
     internal static HostOption GameDataDirectory { get; } = new("game-data-dir", "<dir>",
-        "Folder with the game data written by ARES-GameDataExtract; required, Host and every raid load it");
+        "Folder with the game data written by ARES-GameDataExtract; required, Host and every raid load it", "gamedata");
     internal static HostOption ContentDirectory { get; } = new("content-dir", "<dir>",
         "Folder with the ARES content files (ARES ships content/), passed to every raid", "content");
     internal static HostOption ChangesDirectory { get; } = new("my-changes-dir", "<dir>",
@@ -127,6 +128,9 @@ internal static class HostOptions
         GameBuild.SteamBuildId.ToString(CultureInfo.InvariantCulture));
     internal static HostOption RaidCapacity { get; } = new("raid-capacity", "<n>", "Most raids Host runs at once",
         HostSettings.DefaultRaidCapacity.ToString(CultureInfo.InvariantCulture));
+    internal static HostOption Onboarding { get; } = new("onboarding", "<mode>", "Whether new accounts start with the onboarding raid: on or off", "on");
+    internal static HostOption OnboardingRaids { get; } = new("onboarding-raids", "<n>",
+        "Most onboarding raids at once, on top of --raid-capacity; they use the ports after those raids'", Text(HostSettings.DefaultOnboardingRaids));
     internal static HostOption LogFile { get; } = new("log-file", "<path>", "Append JSON events to a file while keeping the console interactive");
     internal static HostOption Console { get; } = new("console", "<mode>", "Console: auto, interactive, plain or json", "auto");
     private static HostOption ShareLog { get; } = new(HostCommands.ShareLog, "<file>", "Alone: copy a log without names, ids and addresses, to post it, and exit");
@@ -138,7 +142,7 @@ internal static class HostOptions
     [
         Port, Bind, PublicOrigin, AllowNetworkClients, MongoDbUri, MongoDbUriFile, MongoDbDatabase, RaidExecutable, SessionControlTokenFile,
         RaidPlayers, RaidFillSeconds, RaidStartAttempts, RaidPort, RaidControlPort, AdminPort, RaidMaps, MapConditions, RaidLighting, LootCullDistance, ExtractionSeconds, ExtractionReadySeconds, ExploitTrapResetSeconds, HatchOpenSeconds, OverweightSlowdownPercent, ShieldSkillSlowdownPercent, GearWearRate, RaidStartElapsedSeconds, GameDataDirectory, ContentDirectory, ChangesDirectory, PluginsDirectory, PluginsOff, StashUpgradeCoins, BonusStashUpgradeValue, EnvoyRotationStart, EnvoyRotationDays, SkillResetCoins, ClientFeatureFlags, VoicePort, VoiceAddress, VoiceUrl, PartyMaxSize, PartyConfirmSeconds, OfflineAfterSeconds, MaxBlockedPlayers, Registration, AuthKeyFile,
-        ArchiveKeysFile, ServerName, Motd, GameBuildId, RaidCapacity, LogFile, Console,
+        ArchiveKeysFile, ServerName, Motd, GameBuildId, RaidCapacity, Onboarding, OnboardingRaids, LogFile, Console,
     ];
 
     /// <summary>Options that take no argument.</summary>

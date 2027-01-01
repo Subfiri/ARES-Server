@@ -32,6 +32,9 @@ internal sealed record ArcCapability(
     ExportRef? Ability,
     string? AbilityScript)
 {
+    /// <summary>The groups it is used by (<c>Groups</c>), such as <c>Part.Capability.Weapon.Primary</c>.</summary>
+    public IReadOnlyList<string> Groups { get; init; } = [];
+
     /// <summary>
     /// The static mesh parts it belongs to when it belongs to no part of the damage model. Nothing can hit such a part, so it
     /// works for as long as the part that carries it.

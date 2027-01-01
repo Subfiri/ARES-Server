@@ -1,5 +1,6 @@
 using Ares.Common.Game.Content;
 using Ares.Common.Game.Inventory;
+using Ares.Common.Logging;
 using Ares.Host.Services.Accounts;
 using Ares.Host.Services.Inventory;
 using Ares.Structs.Backend.Accounts;
@@ -188,8 +189,9 @@ public sealed class FreeLoadoutTests
     public void Free_loadout_extraction_drops_overflow_when_stash_is_full()
     {
         using TestDatabase database = new();
+        using StringWriter log = new();
         InventoryCatalog catalog = TestCatalog.Real;
-        InventoryStore store = new(database.Store, TestDatabase.UserId, catalog);
+        InventoryStore store = new(database.Store, TestDatabase.UserId, catalog, new JsonEventLog(log));
         store.InitializeLayout(s_now);
         int capacity = catalog.Capacity(store.Inventory, InventoryArea.Stash);
         while (store.Inventory.Stash.Items.Count < capacity)
@@ -213,6 +215,8 @@ public sealed class FreeLoadoutTests
         Assert.Null(store.ReservedTicketId);
         Assert.Equal(capacity, store.Inventory.Stash.Items.Count);
         Assert.DoesNotContain(store.Inventory.Stash.Items, item => item.InstanceId == overflowId);
+        Assert.Contains("\"player_data\":\"loot_without_room\"", log.ToString(), StringComparison.Ordinal);
+        Assert.Contains("\"stacks_lost\":1", log.ToString(), StringComparison.Ordinal);
         Assert.Equal(before.Experience + 150, store.Inventory.Experience);
         Assert.Equal(before.KnownRaidsPlayed + 1, store.Inventory.RaidsPlayed);
         Assert.Equal(before.KnownRaidsExtracted + 1, store.Inventory.RaidsExtracted);

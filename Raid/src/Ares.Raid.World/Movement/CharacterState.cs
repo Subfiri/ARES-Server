@@ -251,6 +251,7 @@ public readonly record struct CharacterState(uint Frame, Vector3D Position, bool
         flags |= (DescenderWorks ? tags.AttributePowerBlockRechargePendulumItem.Mask : 0) | (DescenderBlocksVaults ? tags.AbilityBlockVaultPendulumItem.Mask : 0);
         flags |= SnapHook.Pull is not null ? groups.SnapHookPulling : 0;
         flags |= GrapplingHook.SwingTags;
+        flags |= Zipline is { LetGo: false } ? groups.ZiplineRiding : 0;
         return flags | (Ladder is not null ? LadderFlags : LadderFollowedTicks > 0 ? groups.LadderState : 0);
     }
 

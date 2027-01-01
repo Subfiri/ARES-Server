@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Ares.Common.Game.Experience;
+using Ares.Common.Testing;
 using Ares.Host.Services.Content;
 using Ares.Host.Services.Inventory;
 using Ares.Structs.Backend.Progression;
@@ -15,7 +16,7 @@ public sealed class ProgressionAndOffersTests
     public void Experience_rollover_advances_player_level_and_stops_next_total_at_cap()
     {
         ExperienceLevels curve = new([100, 300, 600]);
-        LevelTracks tracks = new(curve, experienceItemAssetId: 9001, new OfferRewardPackage([]));
+        LevelTracks tracks = new(curve, experienceItemAssetId: 9001, new OfferRewardPackage([]), ShippedContent.Value.Outpost, ShippedContent.Value.Trials);
 
         Assert.Equal(3, tracks.LastPlayerLevel);
         Assert.Equal(0, tracks.ExperienceAt(0));
@@ -29,8 +30,8 @@ public sealed class ProgressionAndOffersTests
         Assert.Equal((3, null), tracks.PlayerLevel(600));
         Assert.Equal((3, null), tracks.PlayerLevel(LevelTracks.MaximumAmount));
 
-        IReadOnlyList<LevelState> states = tracks.States(experience: 350, raidsPlayed: 5);
-        Assert.Equal(2, states.Count);
+        IReadOnlyList<LevelState> states = tracks.States(experience: 350, raidsPlayed: 5, rooms: 0);
+        Assert.Equal(3, states.Count);
         Assert.Equal(5, states[0].CurrentXp);
         Assert.Equal(2, states[1].CurrentLevel);
         Assert.Equal(350, states[1].CurrentXp);
@@ -92,8 +93,8 @@ public sealed class ProgressionAndOffersTests
         Assert.NotNull(rebought);
         Assert.Equal(DailySeconds, Assert.Single(rebought).StartTime);
 
-        OfferChanges deleted = new([], [], [new UnknownDeletedOfferTransaction()]);
+        OfferChanges deleted = new([], [], [new ChangedOfferTransaction("tx-1", 77, 1, 0)]);
         string json = JsonSerializer.Serialize(deleted);
-        Assert.Contains("\"transactionsDeleted\":[{}]", json, StringComparison.Ordinal);
+        Assert.Contains("\"transactionsDeleted\":[", json, StringComparison.Ordinal);
     }
 }

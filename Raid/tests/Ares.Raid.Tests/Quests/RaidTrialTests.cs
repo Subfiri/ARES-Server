@@ -3,7 +3,6 @@ using Ares.Common.Game.Content;
 using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Players;
 using Ares.Common.Game.Quests;
-using Ares.Common.Game.Trials;
 using Ares.Common.Testing;
 using Ares.Raid.Tests.World;
 using Ares.Raid.World;
@@ -40,10 +39,10 @@ public sealed class RaidTrialTests
     private static ItemDefinition Snowball => TestGameData.Data.Items.ByTechnicalName["DA_Item_Snowball"];
 
     [Fact]
-    public void The_client_is_told_which_Trials_there_are_then_what_counts_and_each_new_star()
+    public void The_client_is_told_which_Trials_there_are_then_what_counts_and_announces_stars_itself()
     {
         ScriptedRaiders raid = Party(out ScriptedPlayer player);
-        (Dictionary<string, object?> first, _) = Assert.Single(Told(player));
+        Dictionary<string, object?> first = Assert.Single(Told(player));
         Assert.Equal(1, first[PropertyNames.ObjectiveMultiplier]);
         Assert.Equal(s_trials.Select(trial => (long)trial), Numbers(first, PropertyNames.ObjectiveKeys));
         Assert.Equal([0L, 0, 0, 0], Numbers(first, PropertyNames.ObjectiveProgresses));
@@ -58,11 +57,9 @@ public sealed class RaidTrialTests
 
         Assert.Equal(5, player.Member.Quests.Amount(Snowballs).Total);
         Assert.Equal(0, player.Member.Quests.Amount(Elsewhere).Total);
-        List<(Dictionary<string, object?> Values, bool Star)> told = Told(player);
-        Assert.Equal([1L, 2, 3, 4, 5], told.Where(one => !one.Star).Select(one => Numbers(one.Values, PropertyNames.ObjectiveProgresses)[0]));
-        Assert.DoesNotContain(told, one => one.Values.ContainsKey(PropertyNames.ObjectiveKeys) || one.Values.ContainsKey(PropertyNames.RequestedFinalizePlayer));
-        IReadOnlyDictionary<string, object> star = Assert.IsType<IReadOnlyDictionary<string, object>>(Assert.Single(told, one => one.Star).Values[PropertyNames.AnnouncementData], exactMatch: false);
-        Assert.Equal((TrialTexts.Description(Snowballs), 1), (star[PropertyNames.ObjectiveLocalizationKey], star[PropertyNames.MilestoneReached]));
+        List<Dictionary<string, object?>> told = Told(player);
+        Assert.Equal([1L, 2, 3, 4, 5], told.Select(one => Numbers(one, PropertyNames.ObjectiveProgresses)[0]));
+        Assert.DoesNotContain(told, one => one.ContainsKey(PropertyNames.ObjectiveKeys) || one.ContainsKey(PropertyNames.RequestedFinalizePlayer));
 
         // The quests of the client know nothing of them, and the raid reports what it counted.
         Assert.Empty(player.Member.Quests.Shown);
@@ -70,7 +67,7 @@ public sealed class RaidTrialTests
         Assert.True(player.Member.Vitals.Kill());
         raid.Run(1);
         Assert.Equal([new QuestProgress(Snowballs, Snowballs, 5)], player.Member.End!.Quests);
-        Assert.Equal(true, Told(player)[^1].Values[PropertyNames.RequestedFinalizePlayer]);
+        Assert.Equal(true, Told(player)[^1][PropertyNames.RequestedFinalizePlayer]);
     }
 
     [Fact]
@@ -126,6 +123,17 @@ public sealed class RaidTrialTests
         Assert.Equal(20, player.Member.Quests.Amount(Struck).Total);
     }
 
+    [Fact]
+    public void What_a_downed_raider_takes_does_not_count()
+    {
+        _ = Party(out ScriptedPlayer player);
+        Assert.True(player.Member.Vitals.Down());
+        Vector3D at = player.Member.Spawn.Location;
+        PlayerHit hit = new([new PlayerDamagePart(ArcDamageType.ArmorBypass, 20)], null);
+        _ = player.Raid.PlayerDamage.Apply(player.Member, hit, "lightning", new PlayerHitSource(0, null, null, at, at, default, TestGameData.Data.Names.ElectricDamageTag));
+        Assert.Equal(0, player.Member.Quests.Amount(Struck).Total);
+    }
+
     private static void Throw(ScriptedRaiders raid, ScriptedPlayer player, WorldArc arc)
     {
         ThrowableDefinition kind = TestGameData.Data.Items.ThrowablesByTechnicalName[Snowball.TechnicalName];
@@ -157,12 +165,12 @@ public sealed class RaidTrialTests
     private static List<long> Numbers(Dictionary<string, object?> told, string member) =>
         [.. Assert.IsType<object[]>(told[member]).Select(value => Convert.ToInt64(value, CultureInfo.InvariantCulture))];
 
-    // What the client was told of its Trials, and the stars that were announced, bunch by bunch.
-    private static List<(Dictionary<string, object?> Values, bool Star)> Told(ScriptedPlayer player)
+    // What the client was told of its Trials, bunch by bunch. Nothing is announced.
+    private static List<Dictionary<string, object?>> Told(ScriptedPlayer player)
     {
         PropertyCodec codec = new(new ValueCodec(GameReplication.Catalog, []));
         PropertyLayout layout = new(GameReplication.Catalog, ClassPaths.PioneerPlayerMasteryComponent);
-        List<(Dictionary<string, object?>, bool)> told = [];
+        List<Dictionary<string, object?>> told = [];
         foreach (ChannelBunch bunch in player.Sent.Where(bunch => bunch is { Channel: ChannelLayout.Controller, Opened: false, PackageExports: false }).OrderBy(bunch => bunch.Sequence))
         {
             BitReader start = new(bunch.Payload, bunch.PayloadBits);
@@ -173,17 +181,10 @@ public sealed class RaidTrialTests
             }
 
             ulong about = NetGuid.Read(start);
-            BitReader reader = new(bunch.Payload, bunch.PayloadBits);
+            Assert.NotEqual(player.Player.Announcements, about);
             if (about == player.Player.Trials)
             {
-                told.Add((codec.Decode(layout, StableSubobjectContent.Read(reader).Content), false));
-            }
-            else if (about == player.Player.Announcements)
-            {
-                (string function, Dictionary<string, object?> parameters) = player.Raid.State.Replication.Calls()
-                    .ReadCall(ClassPaths.GameModeAnnouncementComponent, StableSubobjectContent.Read(reader).Content, RpcDirection.Client);
-                Assert.Equal(FunctionNames.ClientOnMasteryObjectiveAnnouncement, function);
-                told.Add((parameters, true));
+                told.Add(codec.Decode(layout, StableSubobjectContent.Read(new BitReader(bunch.Payload, bunch.PayloadBits)).Content));
             }
         }
 

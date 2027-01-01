@@ -228,6 +228,22 @@ public sealed class EventTests : IDisposable
         IReadOnlyList<string> Run(string line) => console.RunRemoteAsync(line, () => { }, CancellationToken.None).Result.Reply.Lines;
     }
 
+    [Fact]
+    public void The_console_shows_an_end_beyond_the_last_year()
+    {
+        InventoryCatalog catalog = Create(live => live with { EndAt = long.MaxValue }).Catalog;
+        JsonEventLog log = new(TextWriter.Null);
+        AccountDirectory accounts = new(_database.Store, TimeProvider.System);
+        using HostConsole console = new("json", TextWriter.Null);
+        using PlayerRegistry players = new(_database.Store, accounts, catalog, new RaidScenarios([]), null, log, TimeProvider.System);
+        console.Attach(new HostServices(accounts, players, null));
+
+        Assert.Equal($"  Reward Pass Pass {EventPass}: open until 9999-12-31 23:59 UTC", Run("event list")[1]);
+        return;
+
+        IReadOnlyList<string> Run(string line) => console.RunRemoteAsync(line, () => { }, CancellationToken.None).Result.Reply.Lines;
+    }
+
     [RealDataFact]
     public async Task Flickering_Flames_opens_by_hand_with_its_pass_and_projects()
     {
