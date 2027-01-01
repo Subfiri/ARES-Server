@@ -738,11 +738,13 @@ public sealed partial class PlayerMovement
             LastError = new Vector3D(body.Position.X - reported.X, body.Position.Y - reported.Y, body.Position.Z - reported.Z);
             bool first = frame == _start + 1;
             double vertical = input.Position(frame) is { } before ? ReportedVertical(previous, (reported.Z - before.Z) / PawnBlackboard.TickSeconds) : body.Velocity.Z;
+            bool crouched = _movement.Buttons.HasFlag(MovementButtons.Crouch);
             if (first && distance > s_reportStep)
             {
                 // The client starts from the reset frame's position; within one step of its coarser reports the body keeps its own.
                 BodyState placed = BodyMotion.Start(_collision, reported, body.Velocity with { Z = 0 });
-                state = _simulation.Reseat(placed with { Jumping = placed.Airborne && (body.Jumping || placed.Jumping), JumpRequestedAt = body.JumpRequestedAt });
+                state = _simulation.Reseat(placed with { Jumping = placed.Airborne && (body.Jumping || placed.Jumping), JumpRequestedAt = body.JumpRequestedAt },
+                    airUnsettled: _air.Unsettled, crouched: crouched);
             }
             else if (start is { TopEntry: true } || (state.LadderFollowedTicks == 1 && previous.LadderFollowedTicks == 0))
             {
@@ -781,7 +783,8 @@ public sealed partial class PlayerMovement
                             : body.Velocity;
                         BodyState placed = BodyMotion.Start(_collision, reported, moving with { Z = vertical });
                         placed = placed.Airborne ? placed : placed with { Velocity = moving, AgainstWall = body.AgainstWall };
-                        state = _simulation.Reseat(placed with { Jumping = placed.Airborne && (body.Jumping || placed.Jumping), JumpRequestedAt = body.JumpRequestedAt });
+                        state = _simulation.Reseat(placed with { Jumping = placed.Airborne && (body.Jumping || placed.Jumping), JumpRequestedAt = body.JumpRequestedAt },
+                            airUnsettled: _air.Unsettled, crouched: crouched);
                         reseeded = Count(frame, body, input.Position(frame), reported);
                         break;
                     case { Vault: null, Ladder: null } when double.IsFinite(_tolerance):
@@ -793,7 +796,7 @@ public sealed partial class PlayerMovement
                                 X = body.Position.X + ((reported.X - body.Position.X) * FollowShare),
                                 Y = body.Position.Y + ((reported.Y - body.Position.Y) * FollowShare),
                             },
-                        });
+                        }, airUnsettled: _air.Unsettled, crouched: crouched);
                         break;
                 }
             }
@@ -808,7 +811,7 @@ public sealed partial class PlayerMovement
                 }
                 && !BodyMotion.Supported(unsupported) && heldItem?.Descender?.Works(frame) != true && StandsByReports(input, frame))
             {
-                state = _simulation.Reseat(BodyMotion.StandAt(unsupported, reported));
+                state = _simulation.Reseat(BodyMotion.StandAt(unsupported, reported), allowLanding: false, airUnsettled: false, crouched: crouched);
                 StandsByReportsOnly = true;
             }
         }
@@ -888,13 +891,24 @@ public sealed partial class PlayerMovement
         return false;
     }
 
-    // Whether the reports around a tick show no fall: over two equal spans the reported height changes alike, where a
-    // jump or a fall would have changed it by the fall acceleration.
+    // Whether the reports around a tick show the character standing on something the level's collision lacks: either the
+    // client explicitly reports a ground object (a moving platform, elevator or spawned prop), or over two equal spans the
+    // reported height changes alike, where a jump or a fall would have changed it by the fall acceleration.
     private bool StandsByReports(InputHistory input, uint frame)
     {
+        if (!double.IsFinite(_tolerance))
+        {
+            return false;
+        }
+
+        if (!_movement.JumpPressed && input.Ground(frame + 1) is { } ground && (ground.PoseTime > 0 || (ground.Object != 0 && !_air.Unsettled)))
+        {
+            return true;
+        }
+
         const uint Span = 3;
         const double Fallen = AirMovementParameters.FallAcceleration * Span * Span * PawnBlackboard.TickSeconds * PawnBlackboard.TickSeconds;
-        return double.IsFinite(_tolerance) && !_air.Unsettled && frame + 1 >= 2 * Span
+        return !_air.Unsettled && frame + 1 >= 2 * Span
             && !Enumerable.Range(1, 2 * (int)Span).Any(ticks => State(frame - (uint)ticks) is { DescenderWorks: true })
             && input.Position(frame + 1) is { } last && input.Position(frame + 1 - Span) is { } middle && input.Position(frame + 1 - (2 * Span)) is { } first
             && Math.Abs(last.Z - middle.Z - (middle.Z - first.Z)) < Fallen / 2;

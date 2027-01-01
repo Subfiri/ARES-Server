@@ -166,6 +166,10 @@ internal sealed class PlayerObserved : IPlayerFamily
                 observed = observed with { Hands = observed.Hands.Show(raid, sender, other, member.Id, pawnChannel) };
                 observed = ShowCrouched(raid, sender, motion, pawnChannel, observed);
                 observed = observed with { Stamina = observed.Stamina.Send(raid.State, sender, other, pawnChannel, StaminaOf(motion), now, ObservedStaminaInterval) };
+                if (observed.InFlight.Length != 0)
+                {
+                    observed = Confirmed(sender, observed);
+                }
             }
 
             _observed[member.Id] = observed.Stage switch
@@ -175,7 +179,8 @@ internal sealed class PlayerObserved : IPlayerFamily
                 ObservedStage.PawnOpening => LinkObservedPawn(player, sender, other, stateChannel, observed),
                 ObservedStage.Linking => ShowObservedPawn(raid, sender, other, member, pawnChannel, observed, motion, look),
                 ObservedStage.Visible when !PlayerAppearance.SameLook(look, observed.Look) => SendLook(raid, sender, other, pawnChannel, observed, look),
-                _ when motion.Tick > observed.SentTick && now - observed.SentAt >= ObservedFrameInterval =>
+                _ when (motion.Tick > observed.SentTick || (motion.Tick > observed.Tick && observed.InFlight.Length == 0))
+                    && now - observed.SentAt >= ObservedFrameInterval =>
                     SendObservedFrame(player, sender, member, pawnChannel, observed, motion, now),
                 _ => observed,
             };

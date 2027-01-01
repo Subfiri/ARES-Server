@@ -134,8 +134,65 @@ public sealed class PositionFollowingTests
         Assert.Equal(0, movement.Reseeds);
     }
 
+    [Fact]
+    public void A_client_standing_on_an_unsupported_surface_keeps_crouched_stance_without_heavy_landing()
+    {
+        PlayerMovement movement = Run(_ => new Vector3D(100, 200, 400), PlayerMovement.PositionTolerance, buttons: MovementButtons.Crouch);
+
+        CharacterState latest = movement.Latest;
+        Assert.False(latest.Body!.Value.Airborne);
+        Assert.Null(latest.Landing);
+        Assert.False(latest.Unsettled);
+        Assert.Equal(CharacterStance.Crouch, latest.Stance);
+        Assert.Equal(CharacterStance.Crouch, latest.MovementStance);
+    }
+
+    [Fact]
+    public void A_client_reporting_a_moving_ground_object_stands_while_accelerating()
+    {
+        // Quadratic vertical motion mimics an accelerating elevator or moving platform where static collision is absent.
+        PlayerMovement movement = Run(frame => new Vector3D(100, 200, 400 + (2.0 * (frame - Start) * (frame - Start))),
+            PlayerMovement.PositionTolerance, platformTime: 100);
+
+        CharacterState latest = movement.Latest;
+        Assert.False(latest.Body!.Value.Airborne);
+        Assert.Equal(CharacterStance.Stand, latest.Stance);
+        Assert.Equal(CharacterStance.Stand, latest.MovementStance);
+        Assert.False(latest.Unsettled);
+    }
+
+    [Fact]
+    public void Reseat_keeps_stance_and_downed_in_air_consistent_with_the_body()
+    {
+        MapCollisionBuilder builder = SyntheticMaps.Builder();
+        builder.AddPlacement(builder.AddBody(SyntheticMaps.Body("floor", boxes: [SyntheticMaps.Box(new Vector3(4000, 4000, 10))])),
+            builder.AddCell("/Game/Cell", []), SyntheticMaps.At(0, 0, -10), PlacementFlags.BlocksPawn);
+        CollisionWorld world = new(builder.Build());
+        CharacterSimulation simulation = new(TestGameData.Data, new Vector3D(100, 200, 0), world: world);
+
+        // Reseating onto an airborne body updates stance and marks the state unsettled.
+        CharacterState airborne = simulation.Reseat(BodyMotion.Start(world, new Vector3D(100, 200, 300), default));
+        Assert.True(airborne.Body!.Value.Airborne);
+        Assert.Equal((CharacterStance.InAir, CharacterStance.InAir, true), (airborne.Stance, airborne.MovementStance, airborne.Unsettled));
+
+        // Reseating back onto a standing body clears InAir and restores Stand/Crouch without a false heavy landing when disallowed.
+        CharacterState grounded = simulation.Reseat(BodyMotion.StandAt(airborne.Body.Value, new Vector3D(100, 200, 300)),
+            allowLanding: false, airUnsettled: false, crouched: true);
+        Assert.False(grounded.Body!.Value.Airborne);
+        Assert.Null(grounded.Landing);
+        Assert.Equal((CharacterStance.Crouch, CharacterStance.Crouch, false), (grounded.Stance, grounded.MovementStance, grounded.Unsettled));
+
+        // Downed characters also keep Downed.InAir in sync with the reseated body.
+        CharacterSimulation downed = CharacterSimulation.From(TestGameData.Data,
+            grounded with { Downed = new DownedCharacter { Stage = DownedStage.Downed } }, world);
+        CharacterState downedAir = downed.Reseat(BodyMotion.Start(world, new Vector3D(100, 200, 300), default));
+        Assert.True(downedAir.Downed!.InAir);
+        CharacterState downedGround = downed.Reseat(BodyMotion.StandAt(downedAir.Body!.Value, new Vector3D(100, 200, 0)), allowLanding: false);
+        Assert.False(downedGround.Downed!.InAir);
+    }
+
     // Simulates up to the frame before the last one, as a raid does, on level ground at height 0.
-    private static PlayerMovement Run(Func<uint, Vector3D> reported, double tolerance)
+    private static PlayerMovement Run(Func<uint, Vector3D> reported, double tolerance, MovementButtons buttons = MovementButtons.None, ulong platformTime = 0)
     {
         MapCollisionBuilder builder = SyntheticMaps.Builder();
         builder.AddPlacement(builder.AddBody(SyntheticMaps.Body("floor", boxes: [SyntheticMaps.Box(new Vector3(4000, 4000, 10))])),
@@ -146,7 +203,7 @@ public sealed class PositionFollowingTests
 
         for (uint latest = Start + 3; latest <= Last; latest++)
         {
-            history.Read(Payload(latest, reported));
+            history.Read(Payload(latest, reported, buttons, platformTime));
             while (movement.Frame + 1 < latest)
             {
                 movement.Advance(history, armed: false);
@@ -157,7 +214,7 @@ public sealed class PositionFollowingTests
     }
 
     // A client payload coded against the defaults, carrying the latest three frames: no buttons, no movement input.
-    private static byte[] Payload(uint latest, Func<uint, Vector3D> reported)
+    private static byte[] Payload(uint latest, Func<uint, Vector3D> reported, MovementButtons buttons = MovementButtons.None, ulong platformTime = 0)
     {
         BitWriter writer = new();
         writer.WriteBit(true);
@@ -166,7 +223,7 @@ public sealed class PositionFollowingTests
         Dictionary<int, PendulumSlot> previous = [];
         for (uint frame = latest - 2; frame <= latest; frame++)
         {
-            Dictionary<int, PendulumSlot> current = Slots(reported(frame));
+            Dictionary<int, PendulumSlot> current = Slots(reported(frame), buttons, platformTime);
             PendulumCodec.Input.WriteFrame(writer, current.Values, previous);
             previous = current;
         }
@@ -174,7 +231,7 @@ public sealed class PositionFollowingTests
         return writer.ToArray();
     }
 
-    private static Dictionary<int, PendulumSlot> Slots(Vector3D at)
+    private static Dictionary<int, PendulumSlot> Slots(Vector3D at, MovementButtons buttons = MovementButtons.None, ulong platformTime = 0)
     {
         int positionDescriptor = PendulumInput.SlotDescriptors[PendulumInput.PositionSlot];
         int movementDescriptor = PendulumInput.SlotDescriptors[PendulumInput.MovementSlot];
@@ -186,12 +243,13 @@ public sealed class PositionFollowingTests
                 Quantized(positionDescriptor, PendulumInput.PositionXField, at.X),
                 Quantized(positionDescriptor, PendulumInput.PositionYField, at.Y),
                 Quantized(positionDescriptor, PendulumInput.PositionZField, at.Z),
+                new PendulumIntegerValue(PendulumInput.PlatformTimeField, platformTime),
             ])),
             (PendulumInput.MovementSlot, movementDescriptor, PendulumCodec.Default.Value(movementDescriptor,
             [
                 new PendulumIntegerValue(PendulumInput.ForwardField, PendulumInput.MovementAxisBias),
                 new PendulumIntegerValue(PendulumInput.RightField, PendulumInput.MovementAxisBias),
-                new PendulumIntegerValue(PendulumInput.MovementFlagsField, 0),
+                new PendulumIntegerValue(PendulumInput.MovementFlagsField, (ulong)buttons),
             ])),
             (PendulumInput.CharacterClaimsSlot, claimsDescriptor, PendulumCodec.Default.Value(claimsDescriptor,
                 [new PendulumIntegerValue(PendulumInput.CharacterClaimsFlagsField, 0)])),
