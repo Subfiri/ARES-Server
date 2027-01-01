@@ -1,3 +1,4 @@
+using Ares.Common.Game.Enemies;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Abilities;
@@ -252,9 +253,16 @@ public sealed partial class RaidWorld
 
         double now = grenade.DetonatedAt ?? WorldSeconds(Clock());
         // A grenade of gas or smoke turns into its cloud itself.
+        bool spawnedCloud = false;
         if (GasClouds.Of(grenade.Definition.ThrowActorClass) is { } cloud)
         {
+            spawnedCloud = true;
             Leave(cloud.CloudClass, grenade.Location with { Z = grenade.Location.Z + CloudHeight }, grenade.Owner, grenade.Definition.TechnicalName, now);
+        }
+
+        if (grenade.Definition.Blast is not null || spawnedCloud)
+        {
+            Arcs.HearWorldNoise(ArcWorldNoise.DoorBreach, grenade.Location, Clock());
         }
 
         if (MatchesThrowActor(grenade.Definition.ThrowActorClass, LureTaggingGrenadeCatalog.TaggingGrenade.ActorPath)
