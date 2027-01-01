@@ -336,6 +336,37 @@ public sealed class PingTests
     }
 
     [Fact]
+    public void A_ping_on_a_multiprobe_console_or_capsule_matches_the_extraction_point()
+    {
+        MultiProbePlacement placement = new(
+            "CellA",
+            "BP_MultiProbe_Console_01",
+            new Vector3D(100, 200, 300),
+            [new MultiProbeLandingSpot("SpotA", new Vector3D(500, 600, 300), new Rotator(0, 90, 0))]);
+        MultiProbeConsole console = new(0, 0x1000, 0x1002, placement);
+
+        Assert.True(PingTargets.NamesConsole(new NetObjectReference(console.Guid), console));
+        Assert.True(PingTargets.NamesConsole(new NetObjectReference(console.Summon), console));
+        Assert.True(PingTargets.NamesConsole(new NetObjectReference(NetObjectReference.PathGuid, null, placement.Actor, 1), console));
+        Assert.False(PingTargets.NamesConsole(new NetObjectReference(0x9999), console));
+
+        MultiProbeCapsule capsule = new(
+            Number: 3,
+            Point: 0,
+            Spot: placement.LandingSpots[0],
+            State: MultiProbeCapsuleState.Arriving,
+            Timestamp: 10,
+            Usable: true,
+            Pods: []);
+        ulong capsuleActor = MultiProbeCatalog.CapsuleGuid(capsule.Number);
+        ulong podEnter = MultiProbeCatalog.Interaction(capsule.Number, MultiProbeRole.Enter, 0);
+
+        Assert.True(PingTargets.NamesCapsule(new NetObjectReference(capsuleActor), capsule));
+        Assert.True(PingTargets.NamesCapsule(new NetObjectReference(podEnter), capsule));
+        Assert.False(PingTargets.NamesCapsule(new NetObjectReference(MultiProbeCatalog.CapsuleGuid(capsule.Number + 1)), capsule));
+    }
+
+    [Fact]
     public void An_unknown_target_is_never_passed_on()
     {
         ScriptedRaiders raid = Party(out ScriptedPlayer maker, out ScriptedPlayer mate);

@@ -82,9 +82,17 @@ internal sealed class PingTargets(RaidWorld raid)
             return new PingTarget(null, hatch.Placement.Location, hatch.Placement.Rotation);
         }
 
-        return raid.Extraction.Points.FirstOrDefault(point => Names(anchor.Object, point)) is { } extraction
-            ? new PingTarget(null, extraction.Placement.Location, extraction.Placement.Rotation)
-            : null;
+        if (raid.Extraction.Points.FirstOrDefault(point => Names(anchor.Object, point)) is { } extraction)
+        {
+            return new PingTarget(null, extraction.Placement.Location, extraction.Placement.Rotation);
+        }
+
+        if (raid.MultiProbes.Consoles.FirstOrDefault(console => NamesConsole(anchor.Object, console)) is { } console)
+        {
+            return new PingTarget(null, console.Placement.Location, default);
+        }
+
+        return MultiProbeCapsule(anchor.Object);
     }
 
     /// <summary>Where a new ping is in the world.</summary>
@@ -162,7 +170,51 @@ internal sealed class PingTargets(RaidWorld raid)
     {
         for (NetObjectReference? named = reference; named is not null; named = named.Outer)
         {
-            if (named.ByPath ? named.Path == point.Name : named.Guid == point.Guid)
+            if (named.ByPath ? named.Path == point.Name : named.Guid == point.Guid || point.ButtonIndex(named.Guid) >= 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A MultiProbe extraction console reaches the raid by its actor or summon component id, or by its actor path.
+    internal static bool NamesConsole(NetObjectReference reference, MultiProbeConsole console)
+    {
+        for (NetObjectReference? named = reference; named is not null; named = named.Outer)
+        {
+            if (named.ByPath ? named.Path == console.Placement.Actor : named.Guid == console.Guid || named.Guid == console.Summon)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A spawned MultiProbe extraction capsule reaches the raid by its actor or interaction component id.
+    private PingTarget? MultiProbeCapsule(NetObjectReference reference)
+    {
+        for (int point = 0; point < raid.MultiProbeStates.Count; point++)
+        {
+            for (int place = 0; place < MultiProbeStates.CapsulesPerPoint; place++)
+            {
+                if (raid.MultiProbeStates.Capsule(point, place) is { } capsule && NamesCapsule(reference, capsule))
+                {
+                    return new PingTarget(null, capsule.Spot.Location, capsule.Spot.Rotation);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    internal static bool NamesCapsule(NetObjectReference reference, MultiProbeCapsule capsule)
+    {
+        for (NetObjectReference? named = reference; named is not null; named = named.Outer)
+        {
+            if (!named.ByPath && MultiProbeCatalog.Owns(capsule.Number, named.Guid))
             {
                 return true;
             }

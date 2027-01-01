@@ -103,6 +103,16 @@ public sealed class MultiProbeCatalog
     /// <returns>The id.</returns>
     public static ulong CapsuleGuid(int number) => FirstGuid + (GuidStride * (ulong)(number % CapsuleIds));
 
+    /// <summary>Whether <paramref name="guid"/> is the actor or a component of capsule <paramref name="number"/>.</summary>
+    /// <param name="number">The capsule's number.</param>
+    /// <param name="guid">Object id to check.</param>
+    /// <returns>True when the id belongs to the capsule.</returns>
+    public static bool Owns(int number, ulong guid)
+    {
+        ulong first = CapsuleGuid(number);
+        return guid >= first && guid < first + GuidStride;
+    }
+
     /// <summary>Id of an interaction of a capsule.</summary>
     /// <param name="number">The capsule's number.</param>
     /// <param name="role">What the interaction does.</param>
