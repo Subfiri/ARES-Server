@@ -49,9 +49,9 @@ internal sealed class BeamFiring(BeamMechanism mechanism) : WindupFiring(windupS
     /// <inheritdoc/>
     internal override void Landed()
     {
-        if (_rampAt is not null)
+        if (_rampAt is not null && double.IsFinite(mechanism.RampPerHit) && mechanism.RampPerHit > 0)
         {
-            _ramp = Math.Min(1, _ramp + mechanism.RampPerHit);
+            _ramp = Math.Clamp(_ramp + mechanism.RampPerHit, 0, 1);
         }
     }
 
@@ -69,7 +69,14 @@ internal sealed class BeamFiring(BeamMechanism mechanism) : WindupFiring(windupS
     /// <summary>A beam's damage follows its ramp, not its charge.</summary>
     private protected override double Charge(uint frame) => Ramp(frame);
 
-    private double Ramp(uint frame) => _rampAt is { } at && frame > at
-        ? Math.Max(0, _ramp - ((frame - at) * PawnBlackboard.TickSeconds * mechanism.RampDecayPerSecond))
-        : _ramp;
+    private double Ramp(uint frame)
+    {
+        if (_rampAt is not { } at || frame <= at)
+        {
+            return _ramp;
+        }
+
+        double decay = double.IsFinite(mechanism.RampDecayPerSecond) && mechanism.RampDecayPerSecond > 0 ? mechanism.RampDecayPerSecond : 0;
+        return Math.Max(0, _ramp - ((frame - at) * PawnBlackboard.TickSeconds * decay));
+    }
 }
