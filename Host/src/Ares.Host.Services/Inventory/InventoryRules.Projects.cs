@@ -87,7 +87,18 @@ internal sealed partial class InventoryRules
         PlayerInventory current = StartProject(inventory, project, etag, updatedAt);
         while (current.Projects!.Of(project.Id) is { Completed: false } state)
         {
-            foreach (ProjectGoal goal in ProjectBook.Step(project, state)!.Goals.Where(goal => !IsReached(state, goal)))
+            if (ProjectBook.Step(project, state) is not { } step)
+            {
+                if (GiveQuestReward(current, project.Description.Rewards, etag, updatedAt) is not { } rewarded)
+                {
+                    return null;
+                }
+
+                current = rewarded with { Projects = rewarded.Projects!.With(state with { Completed = true }) };
+                break;
+            }
+
+            foreach (ProjectGoal goal in step.Goals.Where(goal => !IsReached(state, goal)))
             {
                 if (GiveQuestReward(current, goal.RewardPackage, etag, updatedAt, overflow: true) is not { } given)
                 {
@@ -114,6 +125,34 @@ internal sealed partial class InventoryRules
         };
     }
 
+    /// <summary>
+    /// Completes any begun project whose remaining steps were removed from the content, granting its final reward once.
+    /// A project whose reward does not fit in the stash stays uncompleted until the next update.
+    /// </summary>
+    internal PlayerInventory CompleteRemovedStepProjects(PlayerInventory inventory, string etag, long updatedAt)
+    {
+        if (inventory.Projects is not { } projects)
+        {
+            return inventory;
+        }
+
+        PlayerInventory current = inventory;
+        foreach (PlayerProjectState state in projects.Projects)
+        {
+            if (state.Completed || catalog.ProjectBook.Definition(state.ProjectId) is not { } project || ProjectBook.Step(project, state) is not null)
+            {
+                continue;
+            }
+
+            if (GiveQuestReward(current, project.Description.Rewards, etag, updatedAt) is { } rewarded)
+            {
+                current = rewarded with { Projects = rewarded.Projects!.With(state with { Completed = true }) };
+            }
+        }
+
+        return current;
+    }
+
     /// <summary>The inventory after a raid got the quests of the player's projects this far.</summary>
     internal PlayerInventory WithProjectProgress(PlayerInventory inventory, IReadOnlyList<QuestProgress> progress, string etag, long updatedAt)
     {
@@ -132,7 +171,17 @@ internal sealed partial class InventoryRules
     private PlayerInventory MoveProjectOn(PlayerInventory inventory, ProjectDefinition project, string etag, long updatedAt)
     {
         PlayerProjectState state = inventory.Projects!.Of(project.Id)!;
-        foreach (ProjectGoal goal in ProjectBook.Step(project, state)?.Goals ?? [])
+        if (ProjectBook.Step(project, state) is not { } step)
+        {
+            if (!state.Completed && GiveQuestReward(inventory, project.Description.Rewards, etag, updatedAt) is { } rewarded)
+            {
+                return rewarded with { Projects = rewarded.Projects!.With(state with { Completed = true }) };
+            }
+
+            return inventory;
+        }
+
+        foreach (ProjectGoal goal in step.Goals)
         {
             if (goal.GoalType != ProjectGoalTypes.CompleteQuests || IsReached(state, goal))
             {
