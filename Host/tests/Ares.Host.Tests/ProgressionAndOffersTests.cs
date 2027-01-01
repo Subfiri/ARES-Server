@@ -39,15 +39,22 @@ public sealed class ProgressionAndOffersTests
     [Fact]
     public void Battle_pass_reconcile_response_round_trips_states_and_changeset()
     {
-        const string Json = """{"changeset":{"items":{"created":[],"updated":[],"deleted":[]},"quests":{"created":[],"updated":[],"createdObjectives":[],"updatedObjectives":[]},"stats":{"scopedPlayerStats":[]},"offers":{"transactionsCreated":[],"transactionsUpdated":[],"transactionsDeleted":[]},"projects":{"createdProjects":[],"updatedProjects":[],"createdGoals":[],"updatedGoals":[]},"notifications":[]},"battlePassStates":[{}]}""";
+        const string StateJson = """{"battlePassId":1,"isActive":true,"claimedEntries":[10],"claimedPages":[2],"isOwned":false,"ownedTier":"Standard"}""";
+        const string Json = $$"""{"changeset":{"items":{"created":[],"updated":[],"deleted":[]},"quests":{"created":[],"updated":[],"createdObjectives":[],"updatedObjectives":[]},"stats":{"scopedPlayerStats":[]},"offers":{"transactionsCreated":[],"transactionsUpdated":[],"transactionsDeleted":[]},"projects":{"createdProjects":[],"updatedProjects":[],"createdGoals":[],"updatedGoals":[]},"notifications":[]},"battlePassStates":[{{StateJson}}]}""";
         BattlePassReconcileResponse? response = JsonSerializer.Deserialize<BattlePassReconcileResponse>(Json);
 
         Assert.NotNull(response);
-        Assert.Single(response.BattlePassStates);
+        BattlePassState state = Assert.Single(response.BattlePassStates);
+        Assert.Equal(1, state.BattlePassId);
+        Assert.True(state.IsActive);
+        Assert.Equal([10L], state.ClaimedEntries);
+        Assert.Equal([2L], state.ClaimedPages);
+        Assert.False(state.IsOwned);
+        Assert.Equal("Standard", state.OwnedTier);
         Assert.Empty(response.Changeset.Offers.TransactionsDeleted);
 
         string roundTripped = JsonSerializer.Serialize(response);
-        Assert.Contains("\"battlePassStates\":[{}]", roundTripped, StringComparison.Ordinal);
+        Assert.Contains(StateJson, roundTripped, StringComparison.Ordinal);
         Assert.Contains("\"transactionsDeleted\":[]", roundTripped, StringComparison.Ordinal);
     }
 
