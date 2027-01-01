@@ -34,7 +34,13 @@ public sealed record CloudHole(string Actor, double OpensAfter, double Seconds, 
     {
         ArgumentNullException.ThrowIfNull(hole);
         ArgumentNullException.ThrowIfNull(pose);
-        if (cloudBottom is not { } bottom || hole.Up.Count == 0)
+        if (cloudBottom is not { } bottom
+            || !double.IsFinite(bottom)
+            || !double.IsFinite(pose.Yaw)
+            || !double.IsFinite(pose.Location.X)
+            || !double.IsFinite(pose.Location.Y)
+            || !double.IsFinite(pose.Location.Z)
+            || hole.Up.Count == 0)
         {
             return null;
         }

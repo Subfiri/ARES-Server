@@ -37,6 +37,11 @@ public sealed class BeaconDrops(WorldBeacons beacons, int seed, Func<RaidBeacon,
     /// <returns>The drop, or null before it comes down.</returns>
     public BeaconDropView? Get(int drop, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return null;
+        }
+
         RaidBeacon beacon = _drops[drop].Beacon;
         SharedContainer container = _drops[drop].Container;
         if (world < beacon.DropsAt)
@@ -88,7 +93,11 @@ public sealed class BeaconDrops(WorldBeacons beacons, int seed, Func<RaidBeacon,
     /// <param name="world">Server world time.</param>
     /// <returns>False when they can't.</returns>
     public bool TrySearch(int drop, long player, double holdStartsAt, double volume, double world) =>
-        Get(drop, world) is { Usable: true } && _drops[drop].Container.TrySearch(player, holdStartsAt, volume);
+        double.IsFinite(holdStartsAt)
+        && double.IsFinite(volume)
+        && double.IsFinite(world)
+        && Get(drop, world) is { Usable: true }
+        && _drops[drop].Container.TrySearch(player, holdStartsAt, volume);
 
     /// <summary>Whether a raider is at a drop.</summary>
     /// <param name="drop">Drop index.</param>
@@ -99,7 +108,15 @@ public sealed class BeaconDrops(WorldBeacons beacons, int seed, Func<RaidBeacon,
     /// <summary>The raider who is at a drop looks inside, their breach done.</summary>
     /// <param name="drop">Drop index.</param>
     /// <param name="world">Server world time.</param>
-    public void LookInside(int drop, double world) => _drops[drop].Container.LookInside(world);
+    public void LookInside(int drop, double world)
+    {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
+        _drops[drop].Container.LookInside(world);
+    }
 
     /// <summary>Keeps what a raider left in the drop they are at.</summary>
     /// <param name="drop">Drop index.</param>
@@ -130,7 +147,7 @@ public sealed class BeaconDrops(WorldBeacons beacons, int seed, Func<RaidBeacon,
         }
 
         SharedContainer container = _drops[drop].Container;
-        if (container.State is { OpenedAt: null, HoldStartsAt: var start } && container.State.Player == player && _drops[drop].Beacon.Beacon.Drop.Container.KeepsProgress)
+        if (container.State is { OpenedAt: null, HoldStartsAt: double start } && container.State.Player == player && _drops[drop].Beacon.Beacon.Drop.Container.KeepsProgress)
         {
             double elapsed = world - start;
             if (double.IsFinite(elapsed) && elapsed > 0)
@@ -147,6 +164,11 @@ public sealed class BeaconDrops(WorldBeacons beacons, int seed, Func<RaidBeacon,
     /// <param name="world">Server world time.</param>
     public void ReleaseAll(long player, double world)
     {
+        if (!double.IsFinite(world))
+        {
+            return;
+        }
+
         for (int drop = 0; drop < _drops.Count; drop++)
         {
             Release(drop, player, world);
