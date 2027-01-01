@@ -60,6 +60,33 @@ public sealed class EmoteTests
     }
 
     [Fact]
+    public void Flooding_emote_activations_drops_extras_without_disconnecting_and_allows_normal_emotes_after()
+    {
+        (ScriptedPlayer first, ScriptedPlayer second, double at) = Pair();
+        Pick(first, 0);
+
+        for (int burst = 0; burst < 20; burst++)
+        {
+            for (int call = 0; call < 12; call++)
+            {
+                Activate(first, RaidEmotes.AbilityHandle, (short)(10 + burst * 12 + call));
+            }
+
+            at = Run(first, second, at);
+        }
+
+        Assert.True(first.Channels.RejectedEmoteCalls > 0);
+        long afterFlood = first.Channels.EmoteActivations;
+        Assert.True(afterFlood > 0);
+
+        // Once the rate window passes, a normal emote plays again.
+        at += 2.0;
+        Activate(first, RaidEmotes.AbilityHandle, 900);
+        _ = Run(first, second, at);
+        Assert.Equal(afterFlood + 1, first.Channels.EmoteActivations);
+    }
+
+    [Fact]
     public void The_tag_changes_add_and_remove_the_emote_ability_tag()
     {
         (ScriptedPlayer first, _, _) = Pair();

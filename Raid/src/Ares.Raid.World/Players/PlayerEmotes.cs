@@ -16,8 +16,13 @@ internal sealed class PlayerEmotes
     // Calls kept from one packet, matching PlayerPings.MostRequests; extras are rejected rather than growing the queue.
     private const int MostCalls = 16;
 
+    // Maximum emote activations allowed inside RateWindowSeconds before excess activations are dropped.
+    private const int MaxActivationsPerSecond = 5;
+    private const double RateWindowSeconds = 1.0;
+
     private List<EmoteCall> _calls = [];
     private List<PredictionKey> _confirmations = [];
+    private Queue<double> _recentActivations = new();
     private EmoteDefinition? _selected;
     private EmoteQuickReplyState _quickReply;
 
@@ -39,6 +44,7 @@ internal sealed class PlayerEmotes
         PlayerEmotes copy = (PlayerEmotes)MemberwiseClone();
         copy._calls = [.. _calls];
         copy._confirmations = [.. _confirmations];
+        copy._recentActivations = new Queue<double>(_recentActivations);
         return copy;
     }
 
@@ -96,11 +102,23 @@ internal sealed class PlayerEmotes
     /// <param name="worldSeconds">Raid world time at <paramref name="now"/>, in seconds.</param>
     public void Commit(RaidPlayer member, RaidEmotes emotes, double now, double worldSeconds)
     {
+        while (_recentActivations.TryPeek(out double oldest) && now - oldest >= RateWindowSeconds)
+        {
+            _recentActivations.Dequeue();
+        }
+
         foreach (EmoteCall call in _calls)
         {
             PlayerEmote? current = member.Emote;
             if (call.Kind == EmoteCallKind.Activate)
             {
+                if (_recentActivations.Count >= MaxActivationsPerSecond)
+                {
+                    Rejected++;
+                    continue;
+                }
+
+                _recentActivations.Enqueue(now);
                 _confirmations.Add(call.Key);
             }
 
