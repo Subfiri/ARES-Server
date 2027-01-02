@@ -74,8 +74,8 @@ public sealed class GiantCoreStaggerTests
         ArcDamagePart core = new(1, "Core_01", [CoreTag], ArcResistanceGroup.Critical, -1, 2000, false, false, false, true);
         IReadOnlyList<ArcStaggerProfile> rules =
         [
-            new ArcStaggerProfile([LegTag], 5, Again: true, CombatOnly: false),
-            new ArcStaggerProfile([CoreTag], 10, Again: true, CombatOnly: false, OnHit: true, OpenCoreOnly: true),
+            new([LegTag], 5, Again: true, CombatOnly: false),
+            new([CoreTag], 10, Again: true, CombatOnly: false, OnHit: true, OpenCoreOnly: true),
         ];
 
         // Start a 5s leg stagger at t=10 (ends at t=15).

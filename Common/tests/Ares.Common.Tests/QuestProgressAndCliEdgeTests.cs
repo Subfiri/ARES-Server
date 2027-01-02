@@ -39,7 +39,7 @@ public sealed class QuestProgressAndCliEdgeTests
         QuestProgress[] max = [.. Enumerable.Range(1, QuestProgressLists.Maximum).Select(i => new QuestProgress(1, i, 1))];
         Assert.True(QuestProgressLists.Valid(max));
 
-        QuestProgress[] tooMany = [.. max, new QuestProgress(1, QuestProgressLists.Maximum + 1, 1)];
+        QuestProgress[] tooMany = [.. max, new(1, QuestProgressLists.Maximum + 1, 1)];
         Assert.False(QuestProgressLists.Valid(tooMany));
     }
 
@@ -54,8 +54,8 @@ public sealed class QuestProgressAndCliEdgeTests
         ];
 
         IReadOnlyList<AcceptedQuest> copy = QuestProgressLists.Copy(source);
-        source.Add(new(3, []));
-        firstGoals.Add(new(11, 2));
+        source.Add(new AcceptedQuest(3, []));
+        firstGoals.Add(new QuestGoalAmount(11, 2));
 
         Assert.Equal(2, copy.Count);
         Assert.Single(copy[0].Goals);
