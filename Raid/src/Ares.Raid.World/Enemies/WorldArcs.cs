@@ -419,7 +419,7 @@ public sealed partial class WorldArcs
         AdvancePieces(motion, now);
         Recover(arc, motion, now);
         Steady(arc, motion, now);
-        if (AdvanceLift(arc, motion, now))
+        if (AdvanceLift(arc, motion, now) || (motion.Placed is not null && !IsWreck(arc)))
         {
             return;
         }
@@ -584,6 +584,33 @@ public sealed partial class WorldArcs
         return _motions[arc.Index].Hit;
     }
 
+    /// <summary>
+    /// Places an ARC at a world location and rotation and holds it there, overriding its own movement, until placed again or
+    /// destroyed. For plugins and scripted choreography; a wreck still falls.
+    /// </summary>
+    /// <param name="arc">The ARC.</param>
+    /// <param name="location">World location, in centimetres.</param>
+    /// <param name="rotation">Actor rotation, in degrees.</param>
+    /// <returns>Whether it was placed (false for a destroyed ARC, a wreck, an ARC not in this set, or non-finite values).</returns>
+    public bool Place(WorldArc arc, Vector3D location, Rotator rotation)
+    {
+        ArgumentNullException.ThrowIfNull(arc);
+        if (arc.Index < 0 || arc.Index >= _arcs.Count || _arcs[arc.Index].Guid != arc.Guid
+            || _arcs[arc.Index].Destroyed || IsWreck(arc)
+            || !double.IsFinite(location.X) || !double.IsFinite(location.Y) || !double.IsFinite(location.Z)
+            || !double.IsFinite(rotation.Pitch) || !double.IsFinite(rotation.Yaw) || !double.IsFinite(rotation.Roll))
+        {
+            return false;
+        }
+
+        const double Radians = Math.PI / 180;
+        ArcMotion motion = _motions[arc.Index];
+        motion.Lift = null;
+        motion.Placed = new ArcPose(location, default, rotation.Yaw * Radians, rotation.Pitch * Radians, true, rotation.Roll * Radians);
+        ForgetStates();
+        return true;
+    }
+
     /// <summary>Where an ARC is now.</summary>
     /// <param name="arc">The ARC.</param>
     /// <returns>Its pose; an ARC placed by hand and never hit stays at its spawn.</returns>
@@ -591,6 +618,11 @@ public sealed partial class WorldArcs
     {
         ArgumentNullException.ThrowIfNull(arc);
         ArcMotion motion = _motions[arc.Index];
+        if (motion.Placed is { } placed && !IsWreck(arc))
+        {
+            return placed;
+        }
+
         ArcPose pose = motion.Ground?.Pose ?? motion.Hit?.Pose ?? motion.Flight?.Pose
             ?? new ArcPose(arc.Location, default, arc.Rotation.Yaw * Math.PI / 180, arc.Rotation.Pitch * Math.PI / 180, false);
         return LiftOf(arc) is { } lift ? pose with { Location = lift.Carried(pose.Location), Velocity = lift.Velocity } : pose;
@@ -779,6 +811,9 @@ public sealed partial class WorldArcs
 
         // The operator's lift that carries it, up in the air or about to; null for any other.
         public ArcLift? Lift { get; set; }
+
+        // Pose forced by a plugin for scripted choreography; null while normal movement runs.
+        public ArcPose? Placed { get; set; }
 
         public CollisionWorld? Collision { get; } = collision;
 

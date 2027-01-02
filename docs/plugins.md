@@ -293,6 +293,9 @@ The others cost nothing.
 | `OnArcDamaged` | An ARC took damage, or was destroyed by it |
 | `ResultFor` | A player has left the raid for good, and `OnPlayerDied` has run if they died. Return what your half in Host should know, or `null` |
 
+`raid.PlaceArc(arc, location, rotation)` (level 3) puts an ARC at a world location (cm) and rotation (degrees) and holds it there,
+overriding its own movement until placed again or destroyed. A wreck still falls. ARC laser beam color is fixed on the client and
+cannot be overridden by the server.
 In every hook, `Plugin` has your id, `Plugin.Log(…)` and `Plugin.Settings<T>()`. The settings are read into a type of yours: every name in
 `settings.json` needs a member in it, and the other way round, unless the member has a default.
 

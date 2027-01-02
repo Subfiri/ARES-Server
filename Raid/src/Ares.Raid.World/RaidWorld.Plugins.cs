@@ -1,5 +1,6 @@
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Plugins;
+using Ares.Structs.Core.Geometry;
 
 namespace Ares.Raid.World;
 
@@ -47,6 +48,16 @@ public sealed partial class RaidWorld
             }
         }
     }
+
+    /// <summary>
+    /// Places an ARC at a world location and rotation and holds it there, overriding its own movement, until placed again or
+    /// destroyed. For plugins: ARES itself never calls it. ARC laser beam color is client-fixed and cannot be changed here.
+    /// </summary>
+    /// <param name="arc">The ARC to place.</param>
+    /// <param name="location">World location, in centimetres.</param>
+    /// <param name="rotation">Actor rotation, in degrees.</param>
+    /// <returns>Whether the ARC was placed (false for a destroyed ARC, a wreck, an ARC not in this raid, or non-finite values).</returns>
+    public bool PlaceArc(WorldArc arc, Vector3D location, Rotator rotation) => Arcs.Place(arc, location, rotation);
 
     /// <summary>
     /// Whether the result of a player who left can go to Host. It waits until the plugins that add to it were asked, but not for long: a raid

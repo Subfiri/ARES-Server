@@ -7,6 +7,7 @@ using Ares.Common.Logging;
 using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Enemies.Movement;
 using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Plugins;
@@ -133,6 +134,39 @@ public sealed class RaidPluginTests : IDisposable
 
         Assert.NotNull(shooter.Raid.ApplyPlayerBullet(hit with { Victim = victim.Member.Id }));
         Assert.Equal(marks, victim.Member.IsTagged(shooter.Raid.WorldSeconds(hit.At)));
+    }
+
+    [Fact]
+    public void PlaceArc_sets_and_holds_pose_and_rejects_invalid_calls()
+    {
+        (ScriptedPlayer player, _) = Pair(null);
+        WorldArc arc = Assert.IsType<WorldArc>(player.Raid.Arcs.Spawn(Arcs.Wasp, new Vector3D(100, 200, 300), default));
+        _ = player.Raid.Arcs.State(arc);
+
+        Assert.False(player.Raid.PlaceArc(arc, new Vector3D(double.NaN, 0, 0), default));
+        Assert.False(player.Raid.PlaceArc(arc, new Vector3D(0, 0, 0), new Rotator(0, double.PositiveInfinity, 0)));
+        Assert.False(player.Raid.PlaceArc(arc with { Guid = arc.Guid + 1 }, new Vector3D(0, 0, 0), default));
+
+        Vector3D target = new(1500, -2500, 800);
+        Rotator rotation = new(15, 90, -30);
+        Assert.True(player.Raid.PlaceArc(arc, target, rotation));
+
+        ArcPose pose = player.Raid.Arcs.Pose(arc);
+        Assert.Equal(target, pose.Location);
+        Assert.Equal(rotation.Yaw * Math.PI / 180, pose.Yaw, 6);
+        Assert.Equal(rotation.Pitch * Math.PI / 180, pose.Pitch, 6);
+        Assert.Equal(rotation.Roll * Math.PI / 180, pose.Roll, 6);
+        Assert.True(pose.Flying);
+
+        player.Raid.Arcs.Advance(player.Raid.WorldSeconds(player.Now) + 1.0);
+        Assert.Equal(target, player.Raid.Arcs.Pose(arc).Location);
+
+        Vector3D nextTarget = new(1800, -2200, 950);
+        Assert.True(player.Raid.PlaceArc(arc, nextTarget, new Rotator(0, 180, 0)));
+        Assert.Equal(nextTarget, player.Raid.Arcs.Pose(arc).Location);
+
+        Assert.Equal(1, player.Raid.Arcs.DespawnAll());
+        Assert.False(player.Raid.PlaceArc(arc, target, rotation));
     }
 
     [Theory]
