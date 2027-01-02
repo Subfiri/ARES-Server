@@ -69,10 +69,10 @@ internal sealed record HandItemUse(double HoldDuration, bool Consumes, bool Walk
     };
 
     /// <summary>
-    /// Whether it restores health or stamina by its secondary use, held as long as the primary one, to the raider in front of who holds
+    /// Whether it restores health, stamina or shield by its secondary use, held as long as the primary one, to the raider in front of who holds
     /// it instead of to themselves. One of the two uses runs at a time.
     /// </summary>
-    public bool OnOthers => Healing is { Kind: HealingEffectKind.Health or HealingEffectKind.Stamina };
+    public bool OnOthers => Healing is { Kind: HealingEffectKind.Health or HealingEffectKind.Stamina or HealingEffectKind.Shield };
 
     /// <summary>Whether it has a secondary use, which runs for as long as the secondary control is held or until it completes.</summary>
     public bool HasSecondary => Spray is not null || OnOthers || Remote;

@@ -58,11 +58,11 @@ public sealed class CosmeticBranchesTests
         SetItemParents?[] invalidMoves =
         [
             null,
-            new SetItemParents("item", null!),
-            new SetItemParents("item", []),
-            new SetItemParents("item", ["slot-a", "slot-b"]),
-            new SetItemParents(null!, ["slot-a"]),
-            new SetItemParents("item", [null!]),
+            new("item", null!),
+            new("item", []),
+            new("item", ["slot-a", "slot-b"]),
+            new(null!, ["slot-a"]),
+            new("item", [null!]),
         ];
 
         foreach (SetItemParents? move in invalidMoves)
