@@ -40,6 +40,9 @@ public sealed record RaidTimedMine(
     /// <summary>What it does now.</summary>
     public TimedMinePhase Phase { get; init; }
 
+    /// <summary>Unique identifier of this placed mine so its damage and kills count together.</summary>
+    public long ItemUseId { get; init; } = ItemUseIds.Next();
+
     /// <summary>Raid world time its current phase began.</summary>
     public double Since { get; init; } = PlacedAt;
 

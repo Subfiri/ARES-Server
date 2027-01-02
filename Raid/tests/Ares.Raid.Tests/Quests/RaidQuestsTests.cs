@@ -184,22 +184,52 @@ public sealed class RaidQuestsTests
             Goal(1, QuestActionTypes.MaxDamage, 1000, (Target, "20"), ("EnemyTargetType", "1"), (QuestParameters.Item, "30")),
             Goal(2, QuestActionTypes.MultiKill, 9, (Target, "20"), (QuestParameters.Item, "30")),
             Goal(3, QuestActionTypes.MaxDamage, 1000, ("EnemyTargetType", "3")));
-        raid.DamagedAtOnce(Player, Arc(1, Wasp, s_named, Gun), 60.5, now: 10);
-        raid.DamagedAtOnce(Player, Arc(2, Wasp, s_named, Gun), 40, now: 11);
-        raid.DestroyedAtOnce(Player, Arc(1, Wasp, s_named, Gun), now: 10);
-        raid.DestroyedAtOnce(Player, Arc(1, Wasp, s_named, Gun), now: 10);
-        raid.DestroyedAtOnce(Player, Arc(2, Wasp, s_named, Gun), now: 11);
+
+        // One item (itemUseId: 1) damages and destroys two ARCs.
+        raid.DamagedAtOnce(Player, Arc(1, Wasp, s_named, Gun), 60.5, itemUseId: 1);
+        raid.DamagedAtOnce(Player, Arc(2, Wasp, s_named, Gun), 40, itemUseId: 1);
+        raid.DestroyedAtOnce(Player, Arc(1, Wasp, s_named, Gun), itemUseId: 1);
+        raid.DestroyedAtOnce(Player, Arc(1, Wasp, s_named, Gun), itemUseId: 1);
+        raid.DestroyedAtOnce(Player, Arc(2, Wasp, s_named, Gun), itemUseId: 1);
         Assert.Equal([100, 2, 100], quests[Player].Goals.Select(goal => goal.Total));
 
-        // The next one starts anew, and so does one of a squadmate.
-        raid.DamagedAtOnce(Player, Arc(3, Wasp, s_named, Gun), 80, now: 20);
-        raid.DamagedAtOnce(Mate, Arc(3, Wasp, s_named, Gun), 80, now: 20);
-        raid.DestroyedAtOnce(Player, Arc(3, Wasp, s_named, Gun), now: 20);
+        // A second item (itemUseId: 2) right after does not add to the first; neither does a squadmate's item (itemUseId: 3).
+        raid.DamagedAtOnce(Player, Arc(3, Wasp, s_named, Gun), 80, itemUseId: 2);
+        raid.DamagedAtOnce(Mate, Arc(3, Wasp, s_named, Gun), 80, itemUseId: 3);
+        raid.DestroyedAtOnce(Player, Arc(3, Wasp, s_named, Gun), itemUseId: 2);
         Assert.Equal([100, 2, 100], quests[Player].Goals.Select(goal => goal.Total));
-        raid.DamagedAtOnce(Mate, Arc(3, Wasp, s_named, Gun), 80, now: 20.5);
-        raid.DamagedAtOnce(Mate, new QuestRaider(Stranger, s_named, Is(Gun)), 5, now: 20.5);
+
+        // Further hits from the squadmate's same item (itemUseId: 3) add up and beat the previous best.
+        raid.DamagedAtOnce(Mate, Arc(3, Wasp, s_named, Gun), 80, itemUseId: 3);
+        raid.DamagedAtOnce(Mate, new QuestRaider(Stranger, s_named, Is(Gun)), 5, itemUseId: 3);
         Assert.Equal([160, 2, 165], quests[Player].Goals.Select(goal => goal.Total));
         Assert.All(quests[Stranger].Goals, goal => Assert.Equal(0, goal.Total));
+    }
+
+    [Fact]
+    public void Two_items_in_a_row_count_separately_and_one_long_burn_counts_as_one()
+    {
+        (RaidQuests raid, Dictionary<long, PlayerQuests> quests) = Raid(
+            Goal(1, QuestActionTypes.MaxDamage, 1000, (Target, "20"), ("EnemyTargetType", "1"), (QuestParameters.Item, "30")),
+            Goal(2, QuestActionTypes.MultiKill, 9, (Target, "20"), (QuestParameters.Item, "30")));
+
+        // Two grenades thrown right after each other have distinct item ids and do not sum together.
+        raid.DamagedAtOnce(Player, Arc(1, Wasp, s_named, Gun), 50, itemUseId: 10);
+        raid.DamagedAtOnce(Player, Arc(2, Wasp, s_named, Gun), 50, itemUseId: 11);
+        raid.DestroyedAtOnce(Player, Arc(1, Wasp, s_named, Gun), itemUseId: 10);
+        raid.DestroyedAtOnce(Player, Arc(2, Wasp, s_named, Gun), itemUseId: 11);
+        Assert.Equal([50, 1], quests[Player].Goals.Select(goal => goal.Total));
+
+        // One incendiary grenade burning for ten ticks (same item id) sums all its damage and kills together.
+        for (int tick = 0; tick < 10; tick++)
+        {
+            raid.DamagedAtOnce(Player, Arc(3, Wasp, s_named, Gun), 15, itemUseId: 12);
+        }
+
+        raid.DestroyedAtOnce(Player, Arc(3, Wasp, s_named, Gun), itemUseId: 12);
+        raid.DestroyedAtOnce(Player, Arc(4, Wasp, s_named, Gun), itemUseId: 12);
+        raid.DestroyedAtOnce(Player, Arc(5, Wasp, s_named, Gun), itemUseId: 12);
+        Assert.Equal([150, 3], quests[Player].Goals.Select(goal => goal.Total));
     }
 
     [Fact]

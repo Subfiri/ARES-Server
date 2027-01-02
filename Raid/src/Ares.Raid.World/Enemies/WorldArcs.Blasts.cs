@@ -53,8 +53,9 @@ public sealed partial class WorldArcs
     /// <param name="shooter">The player who fired it.</param>
     /// <param name="now">Raid clock, in seconds.</param>
     /// <param name="struck">The ARC and the part of it the round hit; null when the part is not known.</param>
+    /// <param name="itemUseId">Identifier of the single thrown or placed item, or 0 for none.</param>
     /// <returns>Whom it reaches; the players among them are the caller's to hurt. Null when explosions reach no one.</returns>
-    public ArcBlastHits? Explode(ArcExplosion explosion, Vector3D origin, RoundShooter shooter, double now, (int Arc, int PartId)? struck = null)
+    public ArcBlastHits? Explode(ArcExplosion explosion, Vector3D origin, RoundShooter shooter, double now, (int Arc, int PartId)? struck = null, long itemUseId = 0)
     {
         ArgumentNullException.ThrowIfNull(explosion);
         ArgumentNullException.ThrowIfNull(shooter);
@@ -62,7 +63,7 @@ public sealed partial class WorldArcs
         foreach (ArcBlastArcHit hit in hits?.Arcs ?? [])
         {
             if (Reached(hit, explosion, shooter.Pawn, string.Create(CultureInfo.InvariantCulture, $"blasted by 0x{shooter.Pawn:x} ({explosion.Name})"),
-                    ArcDeathCause.Blasted, now, struck is { } on && on.Arc == hit.Index ? on.PartId : null) && !shooter.Vanished)
+                    ArcDeathCause.Blasted, now, struck is { } on && on.Arc == hit.Index ? on.PartId : null, itemUseId) && !shooter.Vanished)
             {
                 Provoke(_arcs[hit.Index], shooter.Target, shooter.Location, now);
             }
@@ -102,7 +103,7 @@ public sealed partial class WorldArcs
     public BlastReach? Around(Vector3D origin, double radius, bool throughWalls) => Blast?.Around(origin, radius, throughWalls, Players?.Invoke() ?? [], Bodies);
 
     // Deals the damage of an explosion that is no ARC's own to an ARC it reaches; false when the ARC takes none anymore.
-    private bool Reached(ArcBlastArcHit hit, ArcExplosion explosion, uint instigator, string what, ArcDeathCause cause, double now, int? struck = null)
+    private bool Reached(ArcBlastArcHit hit, ArcExplosion explosion, uint instigator, string what, ArcDeathCause cause, double now, int? struck = null, long itemUseId = 0)
     {
         if (_motions[hit.Index].Health is not { Life: not ArcLife.Dead } health)
         {
@@ -113,7 +114,7 @@ public sealed partial class WorldArcs
         IReadOnlyList<double> shares = struck is { } part && !whole
             ? ArcExplosionRules.Struck(health.Health, part, hit.Share)
             : ArcExplosionRules.Reached(_damage, health.Model, health.Health, hit.Share, whole);
-        Hurt(_arcs[hit.Index], explosion, shares, instigator, what, cause, now);
+        Hurt(_arcs[hit.Index], explosion, shares, instigator, what, cause, now, itemUseId: itemUseId);
         return true;
     }
 
@@ -148,7 +149,7 @@ public sealed partial class WorldArcs
 
     // Deals an explosion's damage to one ARC, by the share each of its parts takes.
     private void Hurt(WorldArc arc, ArcExplosion explosion, IReadOnlyList<double> shares, uint instigator, string what, ArcDeathCause cause, double now,
-        ArcDamageType type = ArcDamageType.Explosive)
+        ArcDamageType type = ArcDamageType.Explosive, long itemUseId = 0)
     {
         ArcMotion motion = _motions[arc.Index];
         if (motion.Health is not { } health)
@@ -158,6 +159,6 @@ public sealed partial class WorldArcs
 
         ArcDamageOutcome outcome = ArcExplosionRules.Damage(_damage, health.Model, health.Health, explosion.Damage, shares);
         Apply(arc, motion, health, outcome, Pose(arc).Location, instigator, now, string.Create(CultureInfo.InvariantCulture, $"{what}: taken {outcome.TakenDamage:0.0}"),
-            cause, type, cause == ArcDeathCause.Blasted ? explosion.Name : null);
+            cause, type, cause == ArcDeathCause.Blasted ? explosion.Name : null, itemUseId);
     }
 }

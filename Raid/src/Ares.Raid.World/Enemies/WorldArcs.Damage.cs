@@ -67,6 +67,9 @@ public sealed record ArcDamageTaken(WorldArc Arc, ArcDeathCause Cause, uint Inst
     /// <summary>Technical name of the item that dealt it; null for none, or one that is not known.</summary>
     public string? Item { get; init; }
 
+    /// <summary>Identifier of the single thrown or placed item that dealt it, or 0 for none.</summary>
+    public long ItemUseId { get; init; }
+
     /// <summary>The parts it broke off itself, without those that went along with them.</summary>
     public IReadOnlyList<ArcDamagePart> Broken { get; init; } = [];
 }
@@ -244,7 +247,7 @@ public sealed partial class WorldArcs
     // Applies one damage event to an ARC and logs it: its table entries, a broken thruster stops pushing, and a broken frame
     // kills it (with the given cause).
     private void Apply(WorldArc arc, ArcMotion motion, ArcHealth health, ArcDamageOutcome outcome, Vector3D impact, uint instigator, double now, string what,
-        ArcDeathCause cause, ArcDamageType type = ArcDamageType.Blunt, string? item = null)
+        ArcDeathCause cause, ArcDamageType type = ArcDamageType.Blunt, string? item = null, long itemUseId = 0)
     {
         if (outcome.Changes.Count == 0)
         {
@@ -336,6 +339,7 @@ public sealed partial class WorldArcs
         Damaged?.Invoke(new ArcDamageTaken(arc, cause, instigator, frameDamage, killed, now)
         {
             Item = item,
+            ItemUseId = itemUseId,
             Broken = [.. outcome.Changes.Where(change => change.Reason == ArcDamageReason.Destroyed && change.PartId != model.FramePartId).Select(change => model.Parts[change.PartId])],
         });
     }
