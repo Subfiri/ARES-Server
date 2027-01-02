@@ -38,7 +38,7 @@ public sealed partial class MatchmakingService
     }
 
     // The leader starts the shared ticket once every other member is ready.
-    private ServiceReply StartPartyLocked(PartyRoster roster, MatchmakingScenario scenario, string? mapCondition, string region)
+    private ServiceReply StartPartyLocked(PartyRoster roster, MatchmakingScenario scenario, string? mapCondition, string region, bool freeLoadoutForbidden = false)
     {
         if (roster.Leader != userId)
         {
@@ -53,6 +53,11 @@ public sealed partial class MatchmakingService
         if (roster.Members.Any(member => member.UserId != userId && !member.Ready))
         {
             return ServiceReply.Error(409, "local_party_not_ready");
+        }
+
+        if (freeLoadoutForbidden && matches.AnyFreeLoadout(roster))
+        {
+            return ServiceReply.Error(409, "free_loadout_not_allowed");
         }
 
         if (matches.Start(inventory.ReservedTicketId ?? Guid.NewGuid().ToString("D"), scenario.Name, mapCondition, region, roster, time.GetUtcNow()) is not { } match)

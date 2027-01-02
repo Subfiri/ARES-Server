@@ -5,6 +5,7 @@
   "stormArcSight": 0.5,
   "stormArcHearing": 0.5,
   "placeholders": [],
+  "noFreeLoadout": ["NightRaid"],
   "maps": {
     "TheDam": {
       "regular": [

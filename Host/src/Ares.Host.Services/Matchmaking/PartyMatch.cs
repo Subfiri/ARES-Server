@@ -104,6 +104,16 @@ public sealed class PartyMatches
         }
     }
 
+    /// <summary>Returns true when any loaded member in <paramref name="roster"/> currently has a free loadout selected.</summary>
+    internal bool AnyFreeLoadout(PartyRoster roster)
+    {
+        ArgumentNullException.ThrowIfNull(roster);
+        lock (_lock)
+        {
+            return roster.Members.Any(entry => _members.TryGetValue(entry.UserId, out MatchMember? member) && member.Settings?.IsFreeLoadoutSelected() == true);
+        }
+    }
+
     /// <summary>
     /// Starts the party ticket <paramref name="ticketId"/> for every member of <paramref name="roster"/>, the leader
     /// confirmed, and tells the other members. The raid gets <paramref name="mapCondition"/>, null for none. Null when a member is not loaded.

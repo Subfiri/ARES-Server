@@ -50,6 +50,7 @@ public sealed class MapConditionPlan
             throw new CommandLineException($"--map-conditions: no map of {AresContent.MapConditionsFile} has {unknown}; they have {string.Join(", ", offered.Order(StringComparer.Ordinal))}");
         }
 
+        HashSet<string> noFreeLoadout = new(schedule.NoFreeLoadout ?? [], StringComparer.OrdinalIgnoreCase);
         MapConditionPlan plan = new();
         foreach ((string map, MapConditionRotations rotations) in schedule.Maps)
         {
@@ -64,7 +65,16 @@ public sealed class MapConditionPlan
             RoundConfiguration?[] conditions =
             [
                 .. (allowed is null ? names : names.Where(name => name is not null && allowed.Contains(name, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.Ordinal))
-                    .Select(name => name is null ? null : gameData.MapConditions[name]),
+                    .Select(name =>
+                    {
+                        if (name is null)
+                        {
+                            return null;
+                        }
+
+                        RoundConfiguration condition = gameData.MapConditions[name];
+                        return noFreeLoadout.Contains(condition.Key) ? condition with { AllowsFreeLoadout = false } : condition;
+                    }),
             ];
             if (conditions.Any(condition => condition is not null))
             {

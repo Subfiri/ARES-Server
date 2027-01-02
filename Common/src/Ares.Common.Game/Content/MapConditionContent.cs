@@ -12,7 +12,8 @@ internal sealed record MapConditionDocument(
     [property: JsonPropertyName("utcOffsetHours")] int UtcOffsetHours = 0,
     [property: JsonPropertyName("stormArcSight")] double StormArcSight = 1,
     [property: JsonPropertyName("stormArcHearing")] double StormArcHearing = 1,
-    [property: JsonPropertyName("placeholders")] IReadOnlyList<string>? Placeholders = null);
+    [property: JsonPropertyName("placeholders")] IReadOnlyList<string>? Placeholders = null,
+    [property: JsonPropertyName("noFreeLoadout")] IReadOnlyList<string>? NoFreeLoadout = null);
 
 /// <summary>One of the <c>maps</c> of <c>map-conditions.json</c> (see <see cref="MapConditionRotations"/>).</summary>
 internal sealed record MapConditionRotationsDocument(
@@ -90,7 +91,8 @@ internal static class MapConditionContent
         return new MapConditionSchedule(
             new MapConditionClock(TimeSpan.FromMinutes(document.TurnMinutes), document.DailyShift, TimeSpan.FromHours(document.UtcOffsetHours)),
             document.Maps.ToFrozenDictionary(pair => pair.Key,
-                pair => new MapConditionRotations(Playable(pair.Value.Regular), Playable(pair.Value.Optional), pair.Value.OffRotation ?? []), StringComparer.Ordinal));
+                pair => new MapConditionRotations(Playable(pair.Value.Regular), Playable(pair.Value.Optional), pair.Value.OffRotation ?? []), StringComparer.Ordinal),
+            document.NoFreeLoadout);
 
         string?[] Playable(IReadOnlyList<string?> names) => [.. names.Select(name => name is not null && (document.Placeholders?.Contains(name) ?? false) ? null : name)];
     }

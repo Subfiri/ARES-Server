@@ -79,6 +79,19 @@ public sealed class MapConditionTests
     }
 
     [Fact]
+    public void Conditions_listed_in_noFreeLoadout_disallow_free_loadouts_while_others_allow_them()
+    {
+        MapConditionSchedule schedule = new(
+            new MapConditionClock(TimeSpan.FromHours(1)),
+            new Dictionary<string, MapConditionRotations> { [Dam] = new([Harvest], [Night], []) },
+            NoFreeLoadout: [Night]);
+        RaidScenarios scenarios = Scenarios(schedule, null);
+
+        Assert.True(scenarios.Find(Dam)!.Conditions!.At(DateTimeOffset.UnixEpoch)!.AllowsFreeLoadout);
+        Assert.False(scenarios.Find(OptionalDam)!.Conditions!.At(DateTimeOffset.UnixEpoch)!.AllowsFreeLoadout);
+    }
+
+    [Fact]
     public void No_condition_leaves_only_plain_raids()
     {
         RaidScenarios scenarios = Scenarios(Schedule([Harvest], [Night]), []);
