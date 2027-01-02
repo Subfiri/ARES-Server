@@ -128,7 +128,8 @@ public sealed partial class PlayerChannels
         PlayerStateStatus status = vitals.Status;
         double world = _raid.WorldSeconds(now);
         if (status == PlayerStateStatus.Alive && LifeShown == PlayerStateStatus.Alive && !_interactionsOff && !_crouchShown && _downedEffects.All.Length == 0
-            && _downedInteractionsShown == DownedInteractionStates.Disabled && _heldShown is null && _gettingUpShown is null && !vitals.IsGettingUp(world))
+            && _downedInteractionsShown == DownedInteractionStates.Disabled && _heldShown is null && _gettingUpShown is null && !vitals.IsGettingUp(world)
+            && !vitals.HeldInPlace)
         {
             return;
         }

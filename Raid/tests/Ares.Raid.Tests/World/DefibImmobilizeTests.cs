@@ -35,6 +35,8 @@ public sealed class DefibImmobilizeTests
         }
 
         Assert.False(victim.Member.Vitals.DefibInProgress);
+        Assert.False(medic.Member.Vitals.DefibUsing);
+        Assert.False(medic.Member.Vitals.HeldInPlace);
         Assert.True(victim.Member.Vitals.IsDbno);
         (StableSubobjectContent removed, _) = victim.Raid.State.EffectsRemoved(victim.Player, ids, keys);
         Assert.Contains(victim.Sent, bunch => Same(bunch, removed));
@@ -50,6 +52,8 @@ public sealed class DefibImmobilizeTests
         victim.Service(at + 0.05);
 
         Assert.False(victim.Member.Vitals.DefibInProgress);
+        Assert.False(medic.Member.Vitals.DefibUsing);
+        Assert.False(medic.Member.Vitals.HeldInPlace);
         Assert.True(victim.Member.Vitals.IsDbno);
         (StableSubobjectContent removed, _) = victim.Raid.State.EffectsRemoved(victim.Player, ids, keys);
         Assert.Contains(victim.Sent, bunch => Same(bunch, removed));
@@ -106,6 +110,8 @@ public sealed class DefibImmobilizeTests
         }
 
         Assert.True(victim.Member.Vitals.DefibInProgress);
+        Assert.True(medic.Member.Vitals.DefibUsing);
+        Assert.True(medic.Member.Vitals.HeldInPlace);
         // Before it, the spawn-in effect was added and removed, and going down added two effects.
         ActiveEffectKeys before = (ActiveEffectKeys.Initial.Next with { LastId = 1 }).Next.Next with { LastId = 3 };
         (StableSubobjectContent added, ActiveEffectKeys keys, int[] ids) = victim.Raid.State.SelfEffectsAdded(

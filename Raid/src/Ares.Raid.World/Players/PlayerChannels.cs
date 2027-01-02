@@ -1026,6 +1026,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
                 _defibTargetId = target.Id;
             }
 
+            _member.Vitals.SetDefibUsing(true);
             target.Vitals.SetDefibInProgress(true);
             return;
         }
@@ -1035,6 +1036,7 @@ public sealed partial class PlayerChannels : IPlayerChannels, IPlayerChannelsCon
 
     private void ClearDefibTarget()
     {
+        _member.Vitals.SetDefibUsing(false);
         if (_defibTargetId is not { } previous)
         {
             return;

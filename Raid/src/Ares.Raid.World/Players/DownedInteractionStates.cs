@@ -20,6 +20,7 @@ internal readonly record struct DownedInteractionStates(CurrentInteractionState 
     /// <returns>The states.</returns>
     public static DownedInteractionStates Of(PlayerVitals vitals) => vitals.Status switch
     {
+        PlayerStateStatus.Dbno when vitals.DefibInProgress => Disabled,
         PlayerStateStatus.Dbno => new DownedInteractionStates(vitals.Knockout is null ? CurrentInteractionState.Idle : CurrentInteractionState.Ongoing,
             vitals.Reviving is null ? CurrentInteractionState.Idle : CurrentInteractionState.Ongoing, CurrentInteractionState.Disabled),
         PlayerStateStatus.Dead => Disabled with { Loot = CurrentInteractionState.Idle },
