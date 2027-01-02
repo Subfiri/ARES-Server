@@ -181,8 +181,19 @@ internal sealed class RaidProcesses(RaidLaunch launch, RaidScenarios scenarios, 
             {
                 if (!process.HasExited)
                 {
-                    process.Kill(entireProcessTree: true);
-                    process.WaitForExit(TimeSpan.FromSeconds(5));
+                    try
+                    {
+                        process.StandardInput.Close();
+                    }
+                    catch (Exception error) when (error is InvalidOperationException or IOException)
+                    {
+                    }
+
+                    if (!process.WaitForExit(TimeSpan.FromSeconds(5)) && !process.HasExited)
+                    {
+                        process.Kill(entireProcessTree: true);
+                        process.WaitForExit(TimeSpan.FromSeconds(5));
+                    }
                 }
             }
             catch (Exception error) when (error is InvalidOperationException or Win32Exception)

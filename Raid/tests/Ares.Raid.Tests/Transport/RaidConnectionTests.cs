@@ -730,6 +730,28 @@ public sealed class RaidConnectionTests
         Assert.Empty(_world.ClosedPlayers);
     }
 
+    [Fact]
+    public void DisconnectAll_sends_control_failure_and_closes_connected_players()
+    {
+        HandshakeServer handshake = new(Version, 0, clock: () => _now[0]);
+        RaidConnections connections = new(handshake, new RoutingAuthenticator(_routes), _world, packet => packet, () => _now[0]);
+        Client client = new(connections, s_peer, s_token);
+        client.Handshake();
+        FakePlayer player = EnterRaid(client);
+
+        IReadOnlyList<(IPEndPoint Peer, ConnectionResult Result)> disconnected = connections.DisconnectAll("Server is shutting down");
+
+        (IPEndPoint peer, ConnectionResult result) = Assert.Single(disconnected);
+        Assert.Equal(s_peer, peer);
+        Assert.Equal(ConnectionEvent.Dropped, result.Event);
+        Assert.NotNull(result.Reply);
+        ControlFailure failure = Assert.IsType<ControlFailure>(Assert.Single(client.Read(result.Reply)));
+        Assert.Equal("Server is shutting down", failure.Reason);
+        Assert.True(player.IsClosed);
+        Assert.False(player.ClosedByServerError);
+        Assert.Equal(0, connections.Count);
+    }
+
     private FakePlayer EnterRaid(Client client)
     {
         _world.Ready = true;
