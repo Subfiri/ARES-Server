@@ -25,8 +25,12 @@ public sealed partial class PlayerVitals
     /// <summary>Whether another player's defibrillator use is currently active against this downed character.</summary>
     public bool DefibInProgress { get; private set; }
 
-    /// <summary>Whether the downed character cannot crawl because a knockout or a defibrillator is being used on it.</summary>
-    public bool HeldInPlace => Status == PlayerStateStatus.Dbno && (Knockout is not null || DefibInProgress);
+    /// <summary>Whether this standing character is currently using a defibrillator on a downed player.</summary>
+    public bool DefibUsing { get; private set; }
+
+    /// <summary>Whether the character is held in place: a downed character during a knockout or defibrillator use, or a standing character using a defibrillator.</summary>
+    public bool HeldInPlace => (Status == PlayerStateStatus.Dbno && (Knockout is not null || DefibInProgress))
+        || (Status == PlayerStateStatus.Alive && DefibUsing);
 
     /// <summary>World time the character was last revived and started getting up, in seconds; not finite when it never was.</summary>
     public double GotUpAt { get; private set; } = double.NegativeInfinity;
@@ -40,24 +44,32 @@ public sealed partial class PlayerVitals
     /// <param name="active">True while the defibrillator use is active; false when cancelled, interrupted or completed.</param>
     public void SetDefibInProgress(bool active)
     {
-        if (Status != PlayerStateStatus.Dbno)
+        bool next = Status == PlayerStateStatus.Dbno && active;
+        if (DefibInProgress == next)
         {
-            DefibInProgress = false;
             return;
         }
 
-        DefibInProgress = active;
+        DefibInProgress = next;
+        HoldBleed(BleedHolds.Defib, next);
+    }
+
+    /// <summary>Marks whether this standing character is currently using a defibrillator on a downed player.</summary>
+    /// <param name="active">True while the defibrillator use is active; false when cancelled, interrupted or completed.</param>
+    public void SetDefibUsing(bool active)
+    {
+        DefibUsing = Status == PlayerStateStatus.Alive && active;
     }
 
     /// <summary>A player starts holding the downed character's revive interaction now.</summary>
     /// <param name="reviver">The player.</param>
     /// <param name="duration">How long the hold takes, in seconds.</param>
-    /// <returns>False when the character is not downed, is already being revived or knocked out, or the duration is not positive.</returns>
+    /// <returns>False when the character is not downed, is already being revived, knocked out or defibbed, or the duration is not positive.</returns>
     public bool StartRevive(long reviver, double duration)
     {
         double now = Now();
         Advance(now);
-        if (Status != PlayerStateStatus.Dbno || Reviving is not null || Knockout is not null || !double.IsFinite(duration) || duration <= 0)
+        if (Status != PlayerStateStatus.Dbno || Reviving is not null || Knockout is not null || DefibInProgress || !double.IsFinite(duration) || duration <= 0)
         {
             return false;
         }

@@ -47,6 +47,9 @@ public enum BleedHolds
 
     /// <summary>An operator made the character invulnerable (<see cref="PlayerVitals.Invulnerable"/>).</summary>
     Invulnerable = 2,
+
+    /// <summary>Another player is reviving the character with a defibrillator (<see cref="PlayerVitals.DefibInProgress"/>).</summary>
+    Defib = 4,
 }
 
 /// <summary>A character's death.</summary>
@@ -408,6 +411,8 @@ public sealed partial class PlayerVitals
         Knockout = null;
         Reviving = null;
         DefibInProgress = false;
+        DefibUsing = false;
+        _bleedHolds &= ~BleedHolds.Defib;
         Status = status;
         StatusVersion++;
         StatusChanged?.Invoke(status);
