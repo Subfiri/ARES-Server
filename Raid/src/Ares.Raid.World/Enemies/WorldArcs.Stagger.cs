@@ -22,22 +22,54 @@ public sealed partial class WorldArcs
         return _motions[arc.Index].Staggered;
     }
 
-    // Lets an ARC stagger that lives on without parts of its that broke at once: the longest of what they call for.
-    private void Stagger(WorldArc arc, ArcMotion motion, IEnumerable<ArcDamagePart> broken, double now)
+    // Lets an ARC stagger that lives on after parts broke or were hit: the longest matching stagger wins, and an
+    // overlapping shorter stagger never shortens one already running.
+    private void Stagger(WorldArc arc, ArcMotion motion, IEnumerable<ArcDamagePart> broken, IEnumerable<ArcDamagePart> hit, double now)
     {
-        (ArcDamagePart part, ArcStaggerProfile? stagger) = broken
-            .Select(part => (Part: part, Stagger: _builds[arc.Class].Profile.Staggers.FirstOrDefault(each => each.Matches(part))))
-            .Where(each => each.Stagger is { } called && (called.Again || !motion.Staggered) && (!called.CombatOnly || AiState(arc).Alertness == ArcAiState.Combat))
-            .OrderByDescending(static each => each.Stagger!.Seconds)
-            .FirstOrDefault();
-        if (stagger is null)
+        if (PickStagger(_builds[arc.Class].Profile.Staggers, broken, hit, motion.Staggered, motion.StaggeredUntil,
+            AiState(arc).Alertness == ArcAiState.Combat, motion.Animator is { CoreOpen: true }, now) is not { } picked)
         {
             return;
         }
 
-        motion.StaggeredUntil = now + stagger.Seconds;
+        motion.StaggeredUntil = picked.Until;
         DamageEvents.Add(new ArcDamageLogEntry(StaggeredEventName, string.Create(CultureInfo.InvariantCulture,
-            $"{Describe(arc)} for {stagger.Seconds:0.0} s, part {part.PartId} {part.Bone}")));
+            $"{Describe(arc)} for {picked.Stagger.Seconds:0.0} s, part {picked.Part.PartId} {picked.Part.Bone}")));
+    }
+
+    internal static (ArcDamagePart Part, ArcStaggerProfile Stagger, double Until)? PickStagger(
+        IReadOnlyList<ArcStaggerProfile> rules,
+        IEnumerable<ArcDamagePart> broken,
+        IEnumerable<ArcDamagePart> hit,
+        bool staggered,
+        double staggeredUntil,
+        bool inCombat,
+        bool coreOpen,
+        double now)
+    {
+        if (rules.Count == 0)
+        {
+            return null;
+        }
+
+        IEnumerable<(ArcDamagePart Part, ArcStaggerProfile? Stagger)> breakMatches = broken.Select(part => (Part: part,
+            Stagger: rules.FirstOrDefault(each => !each.OnHit && each.Matches(part))));
+        IEnumerable<(ArcDamagePart Part, ArcStaggerProfile? Stagger)> hitMatches = hit.Select(part => (Part: part,
+            Stagger: rules.FirstOrDefault(each => each.OnHit && each.Matches(part))));
+        (ArcDamagePart part, ArcStaggerProfile? stagger) = breakMatches.Concat(hitMatches)
+            .Where(each => each.Stagger is { } called
+                && (called.Again || !staggered)
+                && (!called.CombatOnly || inCombat)
+                && (!called.OpenCoreOnly || coreOpen))
+            .OrderByDescending(static each => each.Stagger!.Seconds)
+            .FirstOrDefault();
+        if (stagger is null)
+        {
+            return null;
+        }
+
+        double until = now + stagger.Seconds;
+        return until > staggeredUntil ? (part, stagger, until) : null;
     }
 
     // Ends an ARC's stagger when it is over or the ARC died.

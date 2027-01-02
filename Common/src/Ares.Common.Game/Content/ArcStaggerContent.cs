@@ -8,7 +8,9 @@ internal sealed record ArcStaggerDocument(
     [property: JsonPropertyName("partTags")] IReadOnlyList<string> PartTags,
     [property: JsonPropertyName("seconds")] double Seconds,
     [property: JsonPropertyName("again")] bool Again = false,
-    [property: JsonPropertyName("combatOnly")] bool CombatOnly = false);
+    [property: JsonPropertyName("combatOnly")] bool CombatOnly = false,
+    [property: JsonPropertyName("onHit")] bool OnHit = false,
+    [property: JsonPropertyName("openCoreOnly")] bool OpenCoreOnly = false);
 
 /// <summary>Turns the <c>staggers</c> of an ARC's file into its profile.</summary>
 internal static class ArcStaggerContent
@@ -21,7 +23,7 @@ internal static class ArcStaggerContent
     public static IReadOnlyList<ArcStaggerProfile> Profile(string name, IReadOnlyList<ArcStaggerDocument> rows, Func<string, AresContentException> invalid) =>
     [
         .. rows.Select(row => row is { PartTags.Count: > 0, Seconds: > 0 and < double.PositiveInfinity } && !row.PartTags.Any(string.IsNullOrWhiteSpace)
-            ? new ArcStaggerProfile(row.PartTags, row.Seconds, row.Again, row.CombatOnly)
+            ? new ArcStaggerProfile(row.PartTags, row.Seconds, row.Again, row.CombatOnly, row.OnHit, row.OpenCoreOnly)
             : throw invalid($"{name} staggers: each needs one or more partTags and positive seconds")),
     ];
 }

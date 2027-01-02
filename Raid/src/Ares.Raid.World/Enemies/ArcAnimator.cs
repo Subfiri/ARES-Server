@@ -36,6 +36,9 @@ public sealed class ArcAnimator(ArcAnimationSet set)
     /// <summary>The variable's slot in the ARC's blackboard.</summary>
     public int Slot => set.Slot;
 
+    /// <summary>Whether the cover over the core is currently open (<see cref="ArcAnimationSet.CoreCover"/>).</summary>
+    public bool CoreOpen => set.CoreCover is { } cover && _animations[cover.Animation].PlayMode == ArcAnimationPlayMode.Forward;
+
     /// <summary>The variable's values now.</summary>
     /// <returns>The values.</returns>
     public IReadOnlyList<PendulumValue> Values() => new ArcAnimations(_animations).Values();

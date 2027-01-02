@@ -323,7 +323,11 @@ public sealed partial class WorldArcs
             LoseParts(arc, health);
 
             // What breaks on a leg that already lies on the ground staggers it no more.
-            Stagger(arc, motion, broken.Where(part => hung.Contains(part.PartId)), now);
+            IEnumerable<ArcDamagePart> hit = outcome.Changes
+                .Where(change => !change.Propagated && change.Change < 0)
+                .Select(change => model.Parts[change.PartId])
+                .Distinct();
+            Stagger(arc, motion, broken.Where(part => hung.Contains(part.PartId)), hit, now);
         }
 
         double frameDamage = -outcome.Changes.Where(change => change.PartId == model.FramePartId && change.Reason != ArcDamageReason.GroupDestroyed).Sum(change => change.Change);

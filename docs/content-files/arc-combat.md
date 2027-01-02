@@ -570,8 +570,7 @@ Matriarch have an animation for it.
 
 A Bastion and a Bombardier stagger for 8 seconds when the weak point of the head breaks, for 6 when a leg's joint does and
 for 3 when the upper half of a leg does. A Bully staggers for a second when it loses any half of a leg, a Queen and a Matriarch for 5
-seconds in a fight. The parts and the times come from the game's own files. A shot at the open core of a Queen or a Matriarch
-doesn't make her stagger yet.
+seconds in a fight when a leg breaks and for 10 seconds when their open core is hit. When two staggers overlap, the longer remaining one wins. The parts and the times come from the game's own files.
 
 **To make them never stagger:** leave `staggers` out.
 
@@ -581,8 +580,10 @@ The first entry that fits the part counts.
 | --- | --- |
 | `partTags` | Which parts: those with all of these tags in the game data. |
 | `seconds` | How long it staggers. |
-| `again` | `true`: also while it staggers already, from the start. `false`, the default: such a part changes nothing then. |
+| `again` | `true`: also while it staggers already, extending it if longer. `false`, the default: such a part changes nothing then. |
 | `combatOnly` | `true`: only while it fights. `false` when left out. |
+| `onHit` | `true`: any damaging hit on the part triggers the stagger instead of waiting for the part to break. `false` when left out. |
+| `openCoreOnly` | `true`: only while the cover over the ARC's core is open. `false` when left out. |
 
 ## Bullet force
 
