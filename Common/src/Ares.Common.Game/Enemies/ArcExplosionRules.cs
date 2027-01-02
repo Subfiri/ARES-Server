@@ -103,6 +103,37 @@ public static class ArcExplosionRules
         return [.. health.Select((left, part) => part == partId && left > 0 ? share : 0)];
     }
 
+    /// <summary>
+    /// The shares the parts of an ARC with known part places take of an explosion: each unbroken part the blast reaches takes the
+    /// share for its distance from the explosion (<see cref="Share"/>), and parts outside the blast take none.
+    /// </summary>
+    /// <param name="area">The blast's sphere and falloff.</param>
+    /// <param name="health">The current health of every part, by part id.</param>
+    /// <param name="reached">The parts the blast reaches and how far each is from its centre, in centimetres.</param>
+    /// <returns>The share each part takes, by part id.</returns>
+    public static IReadOnlyList<double> ReachedParts(BlastArea area, IReadOnlyList<double> health, IEnumerable<(int PartId, double Distance)> reached)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        ArgumentNullException.ThrowIfNull(health);
+        ArgumentNullException.ThrowIfNull(reached);
+        double[] shares = new double[health.Count];
+        foreach ((int partId, double distance) in reached)
+        {
+            if ((uint)partId >= (uint)health.Count || health[partId] <= 0)
+            {
+                continue;
+            }
+
+            double share = Share(area, distance, distance);
+            if (share > shares[partId])
+            {
+                shares[partId] = share;
+            }
+        }
+
+        return shares;
+    }
+
     // The most parts of an ARC one application of a spray reaches.
     private const int MostSprayedParts = 25;
 

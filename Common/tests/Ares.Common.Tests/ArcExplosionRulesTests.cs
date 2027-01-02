@@ -178,6 +178,32 @@ public sealed class ArcExplosionRulesTests
         Assert.Equal([0, 0], ArcExplosionRules.Spread([0, 0], 1));
     }
 
+    [Fact]
+    public void Reached_parts_take_shares_by_distance_and_parts_out_of_reach_stay_whole()
+    {
+        BlastArea area = new("/Game/GETT.GETT_C", 250,
+        [
+            new FloatCurveKey(0, 1, CurveInterpolation.Linear, 0, 0),
+            new FloatCurveKey(1, 0.2f, CurveInterpolation.Linear, 0, 0),
+        ], false);
+        double[] health = [1000, 200, 200, 200, 0];
+
+        // Part 1 is near (0 cm), part 2 is farther (200 cm), part 3 is out of reach (not in reached list), part 4 is already broken.
+        IReadOnlyList<double> shares = ArcExplosionRules.ReachedParts(area, health, [(1, 0), (2, 200), (4, 10)]);
+
+        Assert.Equal(0, shares[0]);
+        Assert.Equal(1, shares[1], Precision);
+        Assert.True(shares[2] > 0 && shares[2] < shares[1]);
+        Assert.Equal(0, shares[3]);
+        Assert.Equal(0, shares[4]);
+
+        // A single 50-damage Seeker-sized blast touching only nearby outer parts does not destroy the frame or untouched parts.
+        ArcDamageOutcome outcome = ArcExplosionRules.Damage(s_rules, Ball, [1000, 200, 100, 20], [new ArcAttackDamage(ArcDamageType.Explosive, 50)],
+            ArcExplosionRules.ReachedParts(area, [1000, 200, 100, 20], [(2, 0)]));
+        Assert.False(outcome.FrameDestroyed);
+        Assert.DoesNotContain(outcome.Changes, change => change.PartId == Hull);
+    }
+
     private static double Taken(ArcDamageModel model, int part) => 1 - s_rules.Resistance(model.Parts[part].ResistanceGroup, ArcDamageType.Explosive);
 
     private static double ToFrame(ArcDamageModel model, int part)

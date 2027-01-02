@@ -550,7 +550,7 @@ alert, call and arrival as a `raid_arc_call` event.
 | `preferParentPropagation` | The same, for parts the game marks as preferring their parent. Armor keeps its own values. |
 | `ineffectiveShare` | A hit counts as ineffective when at most this share of its damage gets through. |
 | `maxFalloff` | Highest multiplier a firearm's distance curve can give. |
-| `largeArcBlastShare` | Share of a launcher round's damage that an ARC larger than the blast takes, on its frame. An estimate: at 0.7, a Rocketeer takes 10 Hullcracker rounds. Smaller ARCs take the full damage on every part. On a walking ARC the part the round hits takes its full damage instead. |
+| `largeArcBlastShare` | Share of a launcher round's damage that an ARC without known part places larger than the blast takes, on its frame. An estimate: at 0.7, a Rocketeer takes 10 Hullcracker rounds. Smaller ARCs without known part places take the full damage on every part. On walking ARCs whose part places are known (`ArcHull`), explosions evaluate each part individually by its distance from the blast using the blast's falloff curve, leaving parts outside the radius untouched. |
 | `meleeFrameShare` | Share of a melee hit's damage that an ARC's frame takes, before its `melee` resistance. An estimate: the server does not know which part the weapon struck. |
 
 Per ARC, `damage` in its own file:
