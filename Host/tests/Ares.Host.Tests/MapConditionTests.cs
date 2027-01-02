@@ -6,6 +6,7 @@ using Ares.Common.GameData;
 using Ares.Common.Testing;
 using Ares.Host.Services.Accounts;
 using Ares.Host.Services.Matchmaking;
+using Ares.Structs.Backend.Accounts;
 using Ares.Structs.Backend.Matchmaking;
 
 namespace Ares.Host.Tests;

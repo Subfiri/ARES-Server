@@ -118,6 +118,16 @@ public sealed class PartyMatches(RaidFleet? raids, JsonEventLog log, int maxPart
         return match;
     }
 
+    /// <summary>Whether any loaded member of <paramref name="roster"/> currently has a free loadout selected.</summary>
+    internal bool HasFreeLoadout(PartyRoster roster)
+    {
+        lock (_lock)
+        {
+            return roster.Members.Any(member => _members.TryGetValue(member.UserId, out MatchMember? loaded)
+                && loaded.Settings?.IsFreeLoadoutSelected() == true);
+        }
+    }
+
     /// <summary>The waiting ticket <paramref name="ticketId"/>, or null.</summary>
     internal PartyMatch? Find(string? ticketId)
     {

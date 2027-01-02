@@ -55,7 +55,7 @@ public sealed partial class MatchmakingService
             return ServiceReply.Error(409, "local_party_not_ready");
         }
 
-        if (noFreeLoadout && roster.Members.Any(member => member.Settings?.IsFreeLoadoutSelected() == true))
+        if (noFreeLoadout && matches.HasFreeLoadout(roster))
         {
             return ServiceReply.Error(409, "free_loadout_not_allowed");
         }
