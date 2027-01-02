@@ -182,7 +182,7 @@ public sealed partial class RaidWorld
         if (dealt is { } by)
         {
             Quests.Damaged(by, arc, damage.FrameDamage);
-            Quests.DamagedAtOnce(by, arc, damage.FrameDamage, damage.At);
+            Quests.DamagedAtOnce(by, arc, damage.FrameDamage, damage.ItemUseId);
             if (Quests.Listens(RaidGoalKind.DamageRiding) && Mount(by) is { } mount)
             {
                 Quests.DamagedRiding(by, arc, damage.FrameDamage, (mount.Guid, StandsFor(mount.Class)));
@@ -200,7 +200,7 @@ public sealed partial class RaidWorld
         }
 
         Quests.Destroyed(killer, arc);
-        Quests.DestroyedAtOnce(killer, arc, damage.At);
+        Quests.DestroyedAtOnce(killer, arc, damage.ItemUseId);
     }
 
     // The ARC a player stands on: their client says it is something that moves, and an ARC is right below them. The closest one counts.
@@ -247,7 +247,7 @@ public sealed partial class RaidWorld
         {
             QuestRaider raider = new(damage.Player.Id, damage.Shown.ImpactLocation, StandsForItem(damage.Shown.Item));
             Quests.DamagedRaider(by, raider, taken);
-            Quests.DamagedAtOnce(by, raider, taken, Clock());
+            Quests.DamagedAtOnce(by, raider, taken, damage.Shown.ItemUseId);
         }
 
         // Nobody deals lightning; a device that shocks has an owner.

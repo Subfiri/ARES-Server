@@ -9,7 +9,8 @@ namespace Ares.Raid.World.Enemies.Abilities;
 /// <summary>A raider who set the ground on fire.</summary>
 /// <param name="By">The raider as they were then, who the damage of the fire counts for.</param>
 /// <param name="Item">Technical name of the item that did it.</param>
-public sealed record FireStarter(RoundShooter By, string Item);
+/// <param name="ItemUseId">Identifier of the single thrown or placed item that lit it, or 0 for none.</param>
+public sealed record FireStarter(RoundShooter By, string Item, long ItemUseId = 0);
 
 /// <summary>
 /// Ground an ARC or a raider set on fire: one actor with flames that appear one after the other and stay where they are. It burns

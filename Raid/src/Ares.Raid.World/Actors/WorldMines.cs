@@ -52,6 +52,9 @@ public sealed record RaidMine(int Index, JumpMineDefinition Mine, RoundShooter O
     /// <summary>What it does now.</summary>
     public MinePhase Phase { get; init; }
 
+    /// <summary>Unique identifier of this placed mine so its damage and kills count together.</summary>
+    public long ItemUseId { get; init; } = ItemUseIds.Next();
+
     /// <summary>Raid world time its phase began.</summary>
     public double Since { get; init; } = PlacedAt;
 

@@ -24,6 +24,9 @@ public sealed record PlayerHitSource(
 {
     /// <summary>Technical name of the item that dealt it; null for none, or one that is not known.</summary>
     public string? Item { get; init; }
+
+    /// <summary>Identifier of the single thrown or placed item that dealt it, or 0 for none.</summary>
+    public long ItemUseId { get; init; }
 }
 
 /// <summary>A hit with damage a player took, as the raid notes it for the end-of-round screen.</summary>

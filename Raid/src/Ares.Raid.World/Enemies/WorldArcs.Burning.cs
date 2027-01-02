@@ -40,9 +40,9 @@ public sealed partial class WorldArcs
     }
 
     // Sets parts of an ARC on fire, each with its share of the burn, or keeps the ARC burning.
-    private static void SetAlight(ArcMotion motion, IReadOnlyDictionary<int, double> shares, BurningEffect effect, uint instigator, double now, string? item) =>
+    private static void SetAlight(ArcMotion motion, IReadOnlyDictionary<int, double> shares, BurningEffect effect, uint instigator, double now, string? item, long itemUseId = 0) =>
         motion.Burn = new ArcBurn(effect, shares, instigator, motion.Burn?.NextAt ?? now + effect.Definition.Period,
-            now + (effect.Definition.Duration ?? double.PositiveInfinity), item);
+            now + (effect.Definition.Duration ?? double.PositiveInfinity), item, itemUseId);
 
     // The burning ARCs take their damage up to now, the one at a burn's end included.
     private void BurnOn(double now)
@@ -83,9 +83,9 @@ public sealed partial class WorldArcs
 
         ArcDamageOutcome outcome = ArcExplosionRules.Damage(rules, health.Model, health.Health, [new ArcAttackDamage(ArcDamageType.Thermal, burn.Effect.Damage)], shares);
         Apply(arc, motion, health, outcome, Pose(arc).Location, burn.Instigator, burn.NextAt,
-            string.Create(CultureInfo.InvariantCulture, $"burned by 0x{burn.Instigator:x} part {string.Join(',', burning)}: taken {outcome.TakenDamage:0.0}"), ArcDeathCause.Burned, ArcDamageType.Thermal, burn.Item);
+            string.Create(CultureInfo.InvariantCulture, $"burned by 0x{burn.Instigator:x} part {string.Join(',', burning)}: taken {outcome.TakenDamage:0.0}"), ArcDeathCause.Burned, ArcDamageType.Thermal, burn.Item, burn.ItemUseId);
     }
 
     // A burn an ARC has: the share each part takes of it, who set it on fire, when it next deals its damage, when it ends and the item it is from.
-    private sealed record ArcBurn(BurningEffect Effect, IReadOnlyDictionary<int, double> Shares, uint Instigator, double NextAt, double EndsAt, string? Item);
+    private sealed record ArcBurn(BurningEffect Effect, IReadOnlyDictionary<int, double> Shares, uint Instigator, double NextAt, double EndsAt, string? Item, long ItemUseId = 0);
 }

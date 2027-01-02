@@ -183,30 +183,30 @@ public sealed class RaidQuests(QuestPlaces places)
     /// <param name="player">User id.</param>
     /// <param name="arc">The ARC.</param>
     /// <param name="damage">The damage.</param>
-    /// <param name="now">Raid clock, in seconds.</param>
-    public void DamagedAtOnce(long player, QuestArc arc, double damage, double now)
+    /// <param name="itemUseId">Identifier of the thrown or placed item, or 0 for a single isolated hit.</param>
+    public void DamagedAtOnce(long player, QuestArc arc, double damage, long itemUseId)
     {
         foreach (OpenGoal open in For(RaidGoalKind.DamageAtOnce, player))
         {
             if (open.Goal.ArcDamageCounts && damage > 0 && Meant(open.Goal, arc))
             {
-                Change(open, progress => progress.AddAtOnce(player, damage, now));
+                Change(open, progress => progress.AddAtOnce(itemUseId, damage));
             }
         }
     }
 
-    /// <summary>An item of a player damaged a raider, like <see cref="DamagedAtOnce(long, QuestArc, double, double)"/>.</summary>
+    /// <summary>An item of a player damaged a raider, like <see cref="DamagedAtOnce(long, QuestArc, double, long)"/>.</summary>
     /// <param name="player">User id.</param>
     /// <param name="raider">The raider.</param>
     /// <param name="damage">The damage.</param>
-    /// <param name="now">Raid clock, in seconds.</param>
-    public void DamagedAtOnce(long player, QuestRaider raider, double damage, double now)
+    /// <param name="itemUseId">Identifier of the thrown or placed item, or 0 for a single isolated hit.</param>
+    public void DamagedAtOnce(long player, QuestRaider raider, double damage, long itemUseId)
     {
         foreach (OpenGoal open in For(RaidGoalKind.DamageAtOnce, player))
         {
             if (damage > 0 && Meant(open, raider))
             {
-                Change(open, progress => progress.AddAtOnce(player, damage, now));
+                Change(open, progress => progress.AddAtOnce(itemUseId, damage));
             }
         }
     }
@@ -214,14 +214,14 @@ public sealed class RaidQuests(QuestPlaces places)
     /// <summary>An item of a player destroyed an ARC, for the goals that ask for the most a single one does.</summary>
     /// <param name="player">User id.</param>
     /// <param name="arc">The ARC.</param>
-    /// <param name="now">Raid clock, in seconds.</param>
-    public void DestroyedAtOnce(long player, QuestArc arc, double now)
+    /// <param name="itemUseId">Identifier of the thrown or placed item, or 0 for a single isolated kill.</param>
+    public void DestroyedAtOnce(long player, QuestArc arc, long itemUseId)
     {
         foreach (OpenGoal open in For(RaidGoalKind.KillAtOnce, player))
         {
             if (Meant(open.Goal, arc))
             {
-                Change(open, progress => progress.Count(arc.Id) && progress.AddAtOnce(player, 1, now));
+                Change(open, progress => progress.Count(arc.Id) && progress.AddAtOnce(itemUseId, 1));
             }
         }
     }

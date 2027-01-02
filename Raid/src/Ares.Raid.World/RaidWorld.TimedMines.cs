@@ -29,7 +29,7 @@ public sealed partial class RaidWorld
         JumpMineBurst burst = mine.BurstEffect;
         if (burst.Blast is { Damage: { } damage } blast)
         {
-            Hurt(mine.Owner, mine.Trap.TechnicalName, origin, blast.Area, damage, blast.HurtsOwner);
+            Hurt(mine.Owner, mine.Trap.TechnicalName, origin, blast.Area, damage, blast.HurtsOwner, itemUseId: mine.ItemUseId);
         }
 
         if (burst.Blast is { Effects.Count: > 0 } shock)

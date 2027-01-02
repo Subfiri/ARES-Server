@@ -117,6 +117,9 @@ public sealed class RaidTriggerNade(
     /// <summary>Index in <see cref="WorldTriggerNades.All"/>.</summary>
     public int Index { get; } = index;
 
+    /// <summary>Unique identifier of this thrown Trigger 'Nade so its damage and kills count together.</summary>
+    public long ItemUseId { get; } = ItemUseIds.Next();
+
     /// <summary>Raider who placed or threw it.</summary>
     public RoundShooter Owner { get; } = owner;
 

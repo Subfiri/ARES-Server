@@ -187,7 +187,7 @@ public sealed partial class WorldArcs
             }
 
             bool fresh = motion.Burn is null;
-            SetAlight(motion, shares, patch.Burn, by.By.Pawn, now, by.Item);
+            SetAlight(motion, shares, patch.Burn, by.By.Pawn, now, by.Item, by.ItemUseId);
             if (fresh && !by.By.Vanished)
             {
                 Provoke(_arcs[body.Index], by.By.Target, by.By.Location, now);

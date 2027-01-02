@@ -64,7 +64,7 @@ public sealed partial class RaidWorld
     private readonly List<HomingSubMunition> _clusterRockets = [];
     private readonly List<PendingClusterRocket> _pendingClusterRockets = [];
 
-    private sealed record PendingClusterRocket(HomingSubMunition Rocket, RoundShooter Owner, string TechnicalName, JumpMineBlast? Blast);
+    private sealed record PendingClusterRocket(HomingSubMunition Rocket, RoundShooter Owner, string TechnicalName, JumpMineBlast? Blast, long ItemUseId);
 
     /// <summary>The standard timed grenades thrown by raiders. Used on the game loop only.</summary>
     public WorldGrenades Grenades { get; }
@@ -243,7 +243,7 @@ public sealed partial class RaidWorld
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
         {
             Hurt(grenade.Owner, grenade.Item, grenade.Location, blast.Area, damage, blast.HurtsOwner,
-                grenade.Definition.PlayerDamageFactor ?? 1);
+                grenade.Definition.PlayerDamageFactor ?? 1, grenade.ItemUseId);
         }
 
         if (grenade.Definition.Blast is { Effects.Count: > 0 } shock)
@@ -260,11 +260,11 @@ public sealed partial class RaidWorld
         // A grenade of gas or smoke turns into its cloud itself. Others leave something where they were, such as fire.
         if (GasClouds.Of(grenade.Definition.ThrowActorClass) is { } cloud)
         {
-            Leave(cloud.CloudClass, grenade.Location with { Z = grenade.Location.Z + cloud.Above }, grenade.Owner, grenade.Item, now);
+            Leave(cloud.CloudClass, grenade.Location with { Z = grenade.Location.Z + cloud.Above }, grenade.Owner, grenade.Item, now, grenade.ItemUseId);
         }
         else if (grenade.Definition.Leaves is { } left)
         {
-            Leave(left, grenade.Location, grenade.Owner, grenade.Item, now);
+            Leave(left, grenade.Location, grenade.Owner, grenade.Item, now, grenade.ItemUseId);
         }
 
         if (MatchesThrowActor(grenade.Definition.ThrowActorClass, LureTaggingGrenadeCatalog.TaggingGrenade.ActorPath)
@@ -306,7 +306,7 @@ public sealed partial class RaidWorld
                         && !Arcs.All[pending.Rocket.TargetArcIndex].Destroyed
                         ? Arcs.Pose(Arcs.All[pending.Rocket.TargetArcIndex]).Location
                         : pending.Rocket.TargetLocation;
-                    Hurt(pending.Owner, pending.TechnicalName, impact, subBlast.Area, subDamage, subBlast.HurtsOwner);
+                    Hurt(pending.Owner, pending.TechnicalName, impact, subBlast.Area, subDamage, subBlast.HurtsOwner, itemUseId: pending.ItemUseId);
                 }
             }
         }
@@ -534,13 +534,13 @@ public sealed partial class RaidWorld
             {
                 if (cluster.SubMunitionBlast is { Damage: { } subDamage } subBlast)
                 {
-                    Hurt(grenade.Owner, grenade.Definition.TechnicalName, rocket.TargetLocation, subBlast.Area, subDamage, subBlast.HurtsOwner);
+                    Hurt(grenade.Owner, grenade.Definition.TechnicalName, rocket.TargetLocation, subBlast.Area, subDamage, subBlast.HurtsOwner, itemUseId: grenade.ItemUseId);
                 }
             }
             else
             {
                 _clusterRockets.Add(rocket);
-                _pendingClusterRockets.Add(new PendingClusterRocket(rocket, grenade.Owner, grenade.Definition.TechnicalName, cluster.SubMunitionBlast));
+                _pendingClusterRockets.Add(new PendingClusterRocket(rocket, grenade.Owner, grenade.Definition.TechnicalName, cluster.SubMunitionBlast, grenade.ItemUseId));
             }
         }
     }
@@ -550,7 +550,7 @@ public sealed partial class RaidWorld
     {
         if (nade.Blast.Damage is { } damage)
         {
-            Hurt(nade.Owner, nade.TechnicalName, nade.Location, nade.Blast.Area, damage, nade.Blast.HurtsOwner);
+            Hurt(nade.Owner, nade.TechnicalName, nade.Location, nade.Blast.Area, damage, nade.Blast.HurtsOwner, itemUseId: nade.ItemUseId);
         }
 
         if (nade.Push is { } push)

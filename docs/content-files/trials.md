@@ -98,7 +98,6 @@ The file has the official texts in English and Brazilian Portuguese. Other langu
 
 - A table officially has 100 players. On ARES it has everybody with the same rank, however many or few.
 - What an idle week and a new season cost is not certain, and neither is that nobody gets a reward for a season they scored nothing in.
-- What a single item does, for Trials such as "Damage ARC using a single Trailblazer", is what comes in blows no more than 1.5 seconds apart.
 - A raider rides an ARC when their game says that they stand on something that moves, and an ARC is right below them.
 - Some Trials can't be done yet, because raids don't have what they ask for: Wolfpacks, Trailblazers and the parts of ARCs that can be
   thrown; Vaporizers and ARC Turbines; searching destroyed ARCs, Supply Drops and Raider Caches; and disarming the mines of a Locked Gate.

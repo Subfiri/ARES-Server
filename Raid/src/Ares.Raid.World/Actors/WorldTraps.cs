@@ -70,6 +70,9 @@ public sealed record RaidTrap(int Index, TrapKind Kind, DeployableTrapDefinition
     /// <summary>What it does now.</summary>
     public TrapPhase Phase { get; init; }
 
+    /// <summary>Unique identifier of this placed trap so its damage and kills count together.</summary>
+    public long ItemUseId { get; init; } = ItemUseIds.Next();
+
     /// <summary>Whether it is a Noisemaker that rings.</summary>
     public bool Rings { get; init; }
 

@@ -8,15 +8,11 @@ public sealed class GoalProgress(RaidGoal goal, int amount)
     // What already counted: objects used, ARCs destroyed, raiders healed.
     private HashSet<ulong>? _counted;
 
-    // What a single item does comes in blows that are no further apart than this, such as the missiles of a Wolfpack. A guess, and
-    // two of them that a player throws within it count as one.
-    private const double SecondsAtOnce = 1.5;
-
     // Damage short of a whole point.
     private double _rest;
 
-    // What the last single item did so far, whose it was, and when it last did something.
-    private (long By, double Amount, double At) _atOnce = (0, 0, double.NegativeInfinity);
+    // What each single thrown or placed item did so far, by its unique item-use id.
+    private Dictionary<long, double>? _atOnce;
 
     /// <summary>The goal.</summary>
     public RaidGoal Goal { get; } = goal ?? throw new ArgumentNullException(nameof(goal));
@@ -63,15 +59,29 @@ public sealed class GoalProgress(RaidGoal goal, int amount)
     }
 
     /// <summary>Adds to what a single item did, of which the best one counts.</summary>
-    /// <param name="by">User id of whose item it is.</param>
+    /// <param name="itemUseId">Identifier of the thrown or placed item, or 0 for a single isolated hit.</param>
     /// <param name="amount">What it did.</param>
-    /// <param name="now">Raid clock, in seconds.</param>
     /// <returns>Whether that changed anything.</returns>
-    internal bool AddAtOnce(long by, double amount, double now)
+    internal bool AddAtOnce(long itemUseId, double amount)
     {
-        bool same = _atOnce.By == by && now - _atOnce.At <= SecondsAtOnce;
-        _atOnce = (by, same ? _atOnce.Amount + amount : amount, now);
-        long best = Math.Max(Total, (long)Math.Floor(Math.Min(_atOnce.Amount, Goal.Amount) + 1e-6)); // Shares of a whole can add up to a little less.
+        if (amount <= 0)
+        {
+            return false;
+        }
+
+        double total;
+        if (itemUseId == 0)
+        {
+            total = amount;
+        }
+        else
+        {
+            _atOnce ??= [];
+            total = _atOnce.GetValueOrDefault(itemUseId) + amount;
+            _atOnce[itemUseId] = total;
+        }
+
+        long best = Math.Max(Total, (long)Math.Floor(Math.Min(total, Goal.Amount) + 1e-6)); // Shares of a whole can add up to a little less.
         return Set(best, best);
     }
 

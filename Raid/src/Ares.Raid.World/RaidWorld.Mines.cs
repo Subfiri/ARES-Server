@@ -124,7 +124,7 @@ public sealed partial class RaidWorld
     {
         if (mine.Mine.Burst.Blast is { Damage: { } damage } blast)
         {
-            Hurt(mine.Owner, mine.Mine.TechnicalName, mine.Location, blast.Area, damage, blast.HurtsOwner);
+            Hurt(mine.Owner, mine.Mine.TechnicalName, mine.Location, blast.Area, damage, blast.HurtsOwner, itemUseId: mine.ItemUseId);
         }
 
         if (mine.Mine.Burst.Blast is { Effects.Count: > 0 } shock)
@@ -137,7 +137,7 @@ public sealed partial class RaidWorld
             Shove(mine.Owner.Id, mine.Location, push, GameData.Mines.PushesThroughWalls);
         }
 
-        Leave(mine.Mine.Burst.Leaves, mine.Location, mine.Owner, mine.Mine.TechnicalName, mine.Since);
+        Leave(mine.Mine.Burst.Leaves, mine.Location, mine.Owner, mine.Mine.TechnicalName, mine.Since, mine.ItemUseId);
     }
 
     // Stuns the raiders and ARCs around a mine, a trap or a grenade that applies such effects. An ARC does not learn from it whose it was.
@@ -201,17 +201,17 @@ public sealed partial class RaidWorld
 
     // The damage of something a raider put down, threw or called, such as a mine that bursts or a drop that lands. Raiders take more or
     // less of it than ARCs by a factor.
-    private void Hurt(RoundShooter owner, string name, Vector3D place, BlastArea area, ArcAttackDamage damage, bool hurtsOwner, double raiderFactor = 1)
+    private void Hurt(RoundShooter owner, string name, Vector3D place, BlastArea area, ArcAttackDamage damage, bool hurtsOwner, double raiderFactor = 1, long itemUseId = 0)
     {
         ArcExplosion explosion = new(0, name, [], 0, false, "", 0, 0, "", 0, "", [damage], area, []);
-        foreach ((ulong target, _, PlayerHit hit, Vector3D toward) in Arcs.Explode(explosion, place, owner, Clock())?.Players ?? [])
+        foreach ((ulong target, _, PlayerHit hit, Vector3D toward) in Arcs.Explode(explosion, place, owner, Clock(), itemUseId: itemUseId)?.Players ?? [])
         {
             if (PlayerOf(target) is not { } player || (player.Id == owner.Id && !hurtsOwner))
             {
                 continue;
             }
 
-            PlayerHitSource shown = new(owner.Pawn, null, null, place, place, new Vector3D(-toward.X, -toward.Y, -toward.Z), GameData.Data.Names.ExplosiveDamageTag) { Item = name };
+            PlayerHitSource shown = new(owner.Pawn, null, null, place, place, new Vector3D(-toward.X, -toward.Y, -toward.Z), GameData.Data.Names.ExplosiveDamageTag) { Item = name, ItemUseId = itemUseId };
 
             // What nobody placed has no attacker.
             PlayerHit taken = hit with { Damage = [.. hit.Damage.Select(part => part with { Amount = part.Amount * raiderFactor })] };

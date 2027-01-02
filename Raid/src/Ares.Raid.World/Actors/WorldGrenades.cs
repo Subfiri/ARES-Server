@@ -39,6 +39,9 @@ public sealed class RaidGrenade(
     /// <summary>Technical name of the item that its damage and kills count for: its own, or that of the trap it was in.</summary>
     public string Item { get; init; } = definition.TechnicalName;
 
+    /// <summary>Unique identifier of this thrown item (or the trap it came from), so its damage and kills count together.</summary>
+    public long ItemUseId { get; init; } = ItemUseIds.Next();
+
     /// <summary>Raid world time (seconds) when it left the hand.</summary>
     public double ThrownAt { get; } = thrownAt;
 
