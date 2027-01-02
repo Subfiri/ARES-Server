@@ -23,7 +23,7 @@ internal static class AugmentSkillContent
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(invalid);
-        return new(
+        return new AugmentSkillRules(
             Positive("antiTickDetachDelaySeconds", document.AntiTickDetachDelaySeconds, invalid),
             Positive("emergencyAdrenalineStamina", document.EmergencyAdrenalineStamina, invalid),
             Positive("emergencyAdrenalineSeconds", document.EmergencyAdrenalineSeconds, invalid),
