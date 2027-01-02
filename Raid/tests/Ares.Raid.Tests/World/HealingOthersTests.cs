@@ -1,4 +1,6 @@
+using Ares.Common.Game.Inventory;
 using Ares.Common.Testing;
+using Ares.Raid.World.Inventory;
 using Ares.Raid.World.Journeys;
 using Ares.Raid.World.Players;
 using Ares.Structs.Core.Geometry;
@@ -14,7 +16,10 @@ public sealed class HealingOthersTests
     private const string VitaShot = "DA_Item_HealthPack_01";
     private const string Adrenaline = "DA_Item_AdrenalinShot";
     private const string AgaveJuice = "DA_Item_Consumable_AgaveJuice";
+    private const string ShieldRecharger = "DA_Item_Consumable_ShieldOverTimePack";
+    private const string SurgeShieldRecharger = "DA_Item_Armorpack";
     private const double Hurt = 40;
+    private const double DrainedShield = 10;
     private const ulong Released = (1UL << WeaponProtocol.AllowPrimaryBit) | (1UL << FirearmProtocol.AllowSecondaryBit);
     private const ulong Pressed = Released | (1UL << WeaponProtocol.SecondaryDownBit);
     private const ulong Held = Pressed | (1UL << WeaponProtocol.SecondaryOldBit);
@@ -138,6 +143,105 @@ public sealed class HealingOthersTests
         Assert.Equal((3L, Hurt), (ward.Left, ward.Other.Member.Vitals.Health));
     }
 
+    [Fact]
+    public void Shield_recharger_items_allow_secondary_use_on_others()
+    {
+        HealingItemDefinition overTime = new(
+            ShieldRecharger, $"/Game/Test/{ShieldRecharger}.{ShieldRecharger}_C", HealingEffectKind.Shield, 40, true, 0,
+            new ArmorOverTimeConfig(2, 0.25, 0), 2, 300, 0, false, true, true, false, false, false, false, null, null,
+            HealingItemDefaults.FinishUseEffectSource);
+        HealingItemDefinition instant = new(
+            SurgeShieldRecharger, $"/Game/Test/{SurgeShieldRecharger}.{SurgeShieldRecharger}_C", HealingEffectKind.Shield, 50, false, 0,
+            null, 2, 300, 0, false, true, true, false, false, false, false, null, null,
+            HealingItemDefaults.FinishUseEffectSource);
+
+        HandItemUse overTimeUse = Assert.IsType<HandItemUse>(HandItemUse.Of(new ItemTraits(1) { Healing = overTime }));
+        HandItemUse instantUse = Assert.IsType<HandItemUse>(HandItemUse.Of(new ItemTraits(2) { Healing = instant }));
+
+        Assert.True(overTimeUse.OnOthers);
+        Assert.True(overTimeUse.HasSecondary);
+        Assert.True(instantUse.OnOthers);
+        Assert.True(instantUse.HasSecondary);
+    }
+
+    [RealDataFact]
+    public void A_shield_recharger_recharges_the_other_raiders_shield_over_time_and_leaves_the_stack()
+    {
+        Ward ward = new(ShieldRecharger, otherShield: true);
+        ward.Hold(ward.HoldFrames);
+        Assert.Null(ward.Other.Member.Healing.ShieldRepair);
+        Assert.Equal(3, ward.Left);
+        Assert.True(ward.Medic.Member.Weapons.UseState is { BeingUsed: false, SecondaryBeingUsed: true });
+
+        ward.Hold(3);
+        Assert.NotNull(ward.Other.Member.Healing.ShieldRepair);
+        Assert.Null(ward.Medic.Member.Healing.ShieldRepair);
+        Assert.Equal(2, ward.Left);
+        Assert.True(ward.Medic.Member.Weapons.UseState is { BeingUsed: false, SecondaryBeingUsed: false });
+    }
+
+    [RealDataFact]
+    public void A_surge_shield_recharger_recharges_the_other_raiders_shield_at_once()
+    {
+        Ward ward = new(SurgeShieldRecharger, otherShield: true);
+        ward.Hold(ward.HoldFrames);
+        Assert.Equal(DrainedShield, ward.Other.Member.Vitals.Shield.Health);
+
+        ward.Hold(3);
+        double expected = Math.Min(ward.Other.Member.Vitals.Shield.MaxHealth, DrainedShield + ward.Item.Amount);
+        Assert.Equal(expected, ward.Other.Member.Vitals.Shield.Health);
+        Assert.Equal(2, ward.Left);
+    }
+
+    [RealDataTheory]
+    [InlineData("no shield")]
+    [InlineData("full shield")]
+    [InlineData("downed")]
+    [InlineData("far away")]
+    public void A_shield_recharger_does_not_start_on(string whom)
+    {
+        Ward ward = new(ShieldRecharger, distance: whom == "far away" ? 420 : 200, otherShield: whom != "no shield");
+        switch (whom)
+        {
+            case "full shield":
+                Assert.True(ward.Other.Member.Vitals.SetShieldHealth(ward.Other.Member.Vitals.Shield.MaxHealth));
+                break;
+            case "downed":
+                Assert.True(ward.Other.Member.Vitals.Down());
+                break;
+        }
+
+        double shield = ward.Other.Member.Vitals.Shield.Health;
+        ward.Hold(5);
+        Assert.False(ward.Medic.Member.Weapons.UseState?.SecondaryBeingUsed ?? false);
+        ward.Hold(ward.HoldFrames);
+        Assert.Equal((3L, shield), (ward.Left, ward.Other.Member.Vitals.Shield.Health));
+        Assert.Null(ward.Other.Member.Healing.ShieldRepair);
+    }
+
+    [RealDataTheory]
+    [InlineData("walk away")]
+    [InlineData("downed")]
+    public void A_shield_recharger_is_off_when_the_other_raider_leaves_or_goes_down(string end)
+    {
+        Ward ward = new(ShieldRecharger, otherShield: true);
+        ward.Hold(ward.HoldFrames / 2);
+        Assert.True(ward.Medic.Member.Weapons.UseState is { SecondaryBeingUsed: true });
+        if (end == "walk away")
+        {
+            ward.Place = ward.Place with { X = ward.Place.X - 260 };
+        }
+        else
+        {
+            Assert.True(ward.Other.Member.Vitals.Down());
+        }
+
+        ward.Hold((ward.HoldFrames / 2) + 5);
+        Assert.False(ward.Medic.Member.Weapons.UseState!.Value.SecondaryBeingUsed);
+        Assert.Equal(3L, ward.Left);
+        Assert.Null(ward.Other.Member.Healing.ShieldRepair);
+    }
+
     // A raider with three of an item in hand and another of a different squad in front of them, both hurt.
     private sealed class Ward
     {
@@ -145,17 +249,21 @@ public sealed class HealingOthersTests
         private double _at;
         private bool _holding;
 
-        internal Ward(string item, double distance = 200)
+        internal Ward(string item, double distance = 200, bool otherShield = false)
         {
             Item = TestGameData.Data.Items.HealingItemsByTechnicalName[item];
             Medic = new ScriptedPlayer(loadout: HealingItemUseTests.AddBeltItem(WeaponTests.WithWeapons(), 0, TestGameData.Data.Items.ByTechnicalName[item].AssetId, 3));
-            Other = new ScriptedPlayer(Medic, 43, loadout: InventoryTests.StandardLoadout() with { UserId = 43 });
+            Other = new ScriptedPlayer(Medic, 43, loadout: (otherShield ? ShieldTests.WithShield() : InventoryTests.StandardLoadout()) with { UserId = 43 });
             Medic.Possess();
             Other.Possess();
             _ = Medic.Settle(30, 101);
             (_, _at) = Other.Settle(30, 102);
             Medic.Member.Vitals.SetHealth(Hurt);
             Other.Member.Vitals.SetHealth(Hurt);
+            if (otherShield)
+            {
+                Assert.True(Other.Member.Vitals.SetShieldHealth(DrainedShield));
+            }
             Id = Medic.Member.Inventory.Containers[Medic.Member.Inventory.Belt].Items[0]!.Id;
             Vector3D other = Other.Member.Motion!.Motion.Position;
             Place = other with { X = other.X - distance };
