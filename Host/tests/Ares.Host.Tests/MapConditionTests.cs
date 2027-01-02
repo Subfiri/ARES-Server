@@ -193,6 +193,37 @@ public sealed class MapConditionTests
         Assert.Equal((next, Harvest, 2), (host.Raid.LastRequest!.TicketId, host.Raid.LastRequest.MapCondition, host.Raid.LastRequest.PartyMemberIds.Count));
     }
 
+    [Fact]
+    public async Task Free_loadout_is_refused_for_condition_that_forbids_it_and_allowed_otherwise()
+    {
+        await using HostHarness host = HostHarness.SyntheticWith([Night], TimeProvider.System);
+        await host.InitializeAsync();
+        string bearer = await host.SignIn();
+        await host.Post("/v1/shared/social/party/v2/create", new { }, bearer);
+        await host.Post("/v1/shared/set-persistent-player-keys",
+            new { persistentPlayerKeys = new[] { new { key = MatchmakingPreferenceKeys.SearchSettings, value = "{\"generatedLoadout\":true}" } } }, bearer);
+
+        HttpResponseMessage refused = await Start(host, OptionalDam, bearer);
+        HttpResponseMessage allowed = await Start(host, Dam, bearer);
+
+        Assert.Contains("free_loadout_not_allowed", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Equal(System.Net.HttpStatusCode.OK, allowed.StatusCode);
+    }
+
+    [Fact]
+    public async Task Party_with_one_free_loadout_member_is_refused_for_condition_that_forbids_it()
+    {
+        await using HostHarness host = HostHarness.SyntheticWith([Night], TimeProvider.System);
+        await host.InitializeAsync();
+        (string leader, string member) = await Party(host);
+        await host.Post("/v1/shared/set-persistent-player-keys",
+            new { persistentPlayerKeys = new[] { new { key = MatchmakingPreferenceKeys.SearchSettings, value = "{\"generatedLoadout\":true}" } } }, member);
+
+        HttpResponseMessage refused = await Start(host, OptionalDam, leader);
+
+        Assert.Contains("free_loadout_not_allowed", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
     [RealDataFact]
     public void A_chosen_condition_none_of_the_offered_maps_has_is_found()
     {

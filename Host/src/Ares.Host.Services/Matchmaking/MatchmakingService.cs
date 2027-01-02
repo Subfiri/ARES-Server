@@ -12,6 +12,7 @@ using Ares.Host.Services.Social;
 using Ares.Structs.Backend.Matchmaking;
 using Ares.Structs.Backend.Profiles;
 using Ares.Structs.Backend.Progression;
+using Ares.Structs.Game.World;
 using Ares.Structs.Net.Replication;
 using GameServerStates = Ares.Structs.Backend.Matchmaking.GameServerStates;
 using ServerInitializationStates = Ares.Structs.Backend.Matchmaking.ServerInitializationStates;
@@ -176,7 +177,8 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
         await LeaveOnboardingLockedAsync(cancellationToken).ConfigureAwait(false);
 
         // The client only names the scenario; its map condition is the one in force now.
-        string? mapCondition = scenario.Conditions?.At(time.GetUtcNow())?.Key;
+        RoundConfiguration? activeCondition = scenario.Conditions?.At(time.GetUtcNow());
+        string? mapCondition = activeCondition?.Key;
         if (_ticket is { } left && left.ScenarioName == scenario.Name && _assignment is null)
         {
             await DropOutdatedLockedAsync(left, mapCondition, cancellationToken).ConfigureAwait(false);
@@ -198,13 +200,19 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
             : !string.IsNullOrEmpty(request.Region) ? request.Region : "europe";
         if (roster.Members.Count > 1)
         {
-            return StartPartyLocked(roster, scenario.Menu, mapCondition, region);
+            return StartPartyLocked(roster, scenario.Menu, mapCondition, region, activeCondition?.NoFreeLoadout == true);
         }
 
         long user = party.LeaderLocked;
-        _mapCondition = mapCondition;
         bool onboarding = scenario.Name == ScenarioNames.Onboarding;
-        _freeLoadout = !onboarding && settings?.IsFreeLoadoutSelected() == true;
+        bool freeLoadout = !onboarding && settings?.IsFreeLoadoutSelected() == true;
+        if (freeLoadout && activeCondition?.NoFreeLoadout == true)
+        {
+            return ServiceReply.Error(409, "free_loadout_not_allowed");
+        }
+
+        _mapCondition = mapCondition;
+        _freeLoadout = freeLoadout;
         _generatedLoadout = null;
         // A raid that still holds the player's loadout takes the ticket back, but never as an onboarding raid.
         string ticketId = (onboarding ? null : inventory.ReservedTicketId) ?? Guid.NewGuid().ToString("D");
