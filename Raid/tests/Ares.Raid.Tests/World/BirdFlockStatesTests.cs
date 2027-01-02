@@ -72,5 +72,22 @@ public sealed class BirdFlockStatesTests
         Assert.True(flocks.Scared(0));
     }
 
+    [Fact]
+    public void Disturb_scares_present_flocks_within_impact_radius_and_ignores_invalid_or_far_ones()
+    {
+        BirdFlockStates inactive = Flocks("Birds");
+        Assert.Equal(0, inactive.Disturb(default, 500));
+        Assert.Equal((false, false), (inactive.Scared(0), inactive.Known(0)));
+
+        BirdFlockStates flocks = Flocks(null);
+        Assert.Equal(0, flocks.Disturb(new Vector3D(double.NaN, 0, 0), 500));
+        Assert.Equal(0, flocks.Disturb(default, -1));
+        Assert.Equal(0, flocks.Disturb(new Vector3D(2000, 0, 0), 500));
+        Assert.Equal((false, false), (flocks.Scared(0), flocks.Known(0)));
+
+        Assert.Equal(1, flocks.Disturb(new Vector3D(1400, 0, 0), 500));
+        Assert.Equal((true, true, 1), (flocks.Scared(0), flocks.Known(0), flocks.Disturbed));
+    }
+
     private static BirdFlockStates Flocks(string? layer, params string[] active) => BirdFlockStates.Of([new BirdFlock("Cell", layer, "Birds_1", default, 1000)], active)!;
 }
