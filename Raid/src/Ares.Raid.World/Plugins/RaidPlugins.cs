@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Ares.Common.Game.Plugins;
 using Ares.Common.Logging;
 using Ares.Raid.World.Enemies;
+using Ares.Raid.World.Loot;
 using Ares.Raid.World.Players;
 
 namespace Ares.Raid.World.Plugins;

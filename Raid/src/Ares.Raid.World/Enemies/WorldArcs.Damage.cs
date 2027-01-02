@@ -91,6 +91,12 @@ public sealed partial class WorldArcs
     /// <summary>Told of each damage event, once it is applied.</summary>
     public Action<ArcDamageTaken>? Damaged { get; init; }
 
+    /// <summary>
+    /// What the damage of an attack on an ARC is multiplied by, 0 or more, asked with the network id of the pawn it comes from; without,
+    /// nothing is. An ARC's falls and its own end aren't attacks.
+    /// </summary>
+    public Func<WorldArc, uint, double>? DamageMultiplier { get; init; }
+
     /// <summary>The raid's ARC damage events to log.</summary>
     public EventLog<ArcDamageLogEntry> DamageEvents { get; } = [];
 

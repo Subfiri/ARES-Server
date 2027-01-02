@@ -116,6 +116,21 @@ public sealed record LootSpawnRules(IReadOnlyList<LootLimiter> Limiters, IReadOn
     /// </summary>
     public Func<string, double>? LootTypeChance { get; private init; }
 
+    /// <summary>When true, no container socket or loose item socket rolls or spawns.</summary>
+    internal bool Nothing { get; private init; }
+
+    /// <summary>Returns these rules with no container or loose item spawns.</summary>
+    /// <returns>A copy of these rules that spawns no loot.</returns>
+    public LootSpawnRules WithoutLoot() => this with
+    {
+        Chance = (_, _) => 0,
+        Rolls = false,
+        FreeStanding = null,
+        LooseChance = null,
+        LootTypeChance = _ => 0,
+        Nothing = true,
+    };
+
     /// <summary>The rules of one raid: <see cref="Areas"/> with the loot values the raid's groups give them.</summary>
     /// <param name="round">The content query of the raid's round.</param>
     /// <param name="seed">The raid's seed.</param>
@@ -222,6 +237,11 @@ public sealed record LootSpawnSelection(IReadOnlyList<bool> Spawns, IReadOnlyLis
         bool[] spawns = new bool[sockets.Length];
         LootValueAreas areas = new(rules.Areas);
         PointOfInterestLootValue[] values = [.. sockets.Select(socket => areas.At(socket.Location))];
+        if (rules.Nothing)
+        {
+            return new LootSpawnSelection(spawns, values, sockets.Length, 0, 0);
+        }
+
         if (!rules.Rolls)
         {
             Array.Fill(spawns, true);

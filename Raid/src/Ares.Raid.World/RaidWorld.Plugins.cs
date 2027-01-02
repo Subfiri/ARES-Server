@@ -1,3 +1,4 @@
+using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Plugins;
 using Ares.Structs.Core.Geometry;
@@ -23,10 +24,6 @@ public sealed partial class RaidWorld
     // Whether an ARC in combat should flee from a player component.
     private bool ShouldArcFlee(WorldArc arc, ulong target) =>
         PlayerOf(target) is { } threat && Plugins.ShouldArcFlee(this, arc, threat) == true;
-
-    // Incoming damage multiplier for a player hit, ignoring negative or non-finite answers.
-    private double DamageScale(long? attacker, RaidPlayer victim) =>
-        Plugins.DamageMultiplier(this, attacker is { } id ? Player(id) : null, victim) is { } scale && double.IsFinite(scale) && scale >= 0 ? scale : 1;
 
     // Multiplier of an attack on an ARC, ignoring negative or non-finite answers.
     private double ArcDamageScale(WorldArc arc, uint instigator) =>
