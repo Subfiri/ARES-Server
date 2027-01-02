@@ -87,6 +87,27 @@ public sealed class ObservedLargeFrameTests
         Assert.Equal(lost ? 1 : 0, _watcher.Io.Sender.TakeTimings().UnreliableSplits.Count);
     }
 
+    [Fact]
+    public void A_lost_final_frame_is_retransmitted_without_new_movement()
+    {
+        uint confirmed = Motion.Tick;
+        _watcher.HoldAcknowledgements = true;
+        Move();
+        uint finalTick = Motion.Tick;
+        Frame first = Assert.Single(Serve());
+        Assert.Equal((confirmed, finalTick), (first.Baseline, first.Latest));
+
+        // The watcher never received that final frame, and the observed player stops sending new ticks.
+        _watcher.HoldAcknowledgements = false;
+        _watcher.AcknowledgeSent(received: false);
+
+        Frame resent = Assert.Single(Serve());
+        Assert.Equal((confirmed, finalTick), (resent.Baseline, resent.Latest));
+
+        // Once the retransmission is confirmed, no duplicate frame is sent while Motion.Tick stays unchanged.
+        Assert.Empty(Serve());
+    }
+
     // The character's next movement; a large one adds a state with many entries, which stays.
     private void Move(bool large = false)
     {
