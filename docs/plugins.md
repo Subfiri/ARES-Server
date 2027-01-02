@@ -79,7 +79,7 @@ harder-arcs/
 | --- | --- |
 | `id` | Lowercase letters, digits and hyphens. The folder has the same name |
 | `name`, `version` | What operators see |
-| `hooks` | Only with code: the level of ARES's hooks it was made for, `2` today: the highest of the hooks it uses, `1` for those without a number [below](#what-a-plugins-code-can-do). An ARES with a lower level refuses the plugin |
+| `hooks` | Only with code: the level of ARES's hooks it was made for, `4` today: the highest of the hooks it uses, `1` for those without a number [below](#what-a-plugins-code-can-do). An ARES with a lower level refuses the plugin |
 | `host` | Only with code: the name of its DLL for Host, or of [the source code](#leave-the-building-to-ares) for it |
 | `raid` | Only with code: the same for the raids. A plugin can have one for each, but not one DLL for both |
 | `requires` | Ids of plugins it doesn't work without. They load before it. Optional |
@@ -283,6 +283,12 @@ The others cost nothing.
 | `OnRaidStarted` | The raid begins |
 | `OnTick` | Many times a second, for what your plugin does over time |
 | `CanHurt` | A player is about to hurt another with a shot, a blast or fire, or to knock out a downed one. Answer `true` (also in a ceasefire), `false`, or `null` to leave it to ARES. Nobody asks about players who hurt themselves. `false` also keeps one from pushing or stunning the other, with a mine for example |
+| `CanArcTarget` (level 3) | An ARC is about to notice a player: it sees or hears them, or they hit or touch it. Answer `false` to make it ignore the player, or `null` to leave it to ARES. Asked many times a second, so keep it short. An ARC that ignores a player can still hurt them, with a blast meant for somebody else for example |
+| `CanArcTargetArc` (level 4) | An ARC is about to look around for targets, asked for each other live ARC. Answer `true` to let it sense and target that ARC (for example, ARC infighting or friendly drones fighting enemy ARCs), or `false`/`null` to leave it to ARES |
+| `ShouldArcFlee` (level 4) | An ARC in combat is about to move while targeting a player. Answer `true` to make it retreat away from the player (rolling and walking ground ARCs), or `false`/`null` to leave it to ARES |
+| `DamageMultiplier` (level 3) | A player is about to take damage from another player, an ARC, a fall or anything else. Return what to multiply it by, before the shield takes its part: `0.5` for half, `0` for none, or `null` to leave it to ARES |
+| `ArcDamageMultiplier` (level 3) | An ARC is about to take damage from a bullet, a blade, a blast or fire. Return what to multiply it by, or `null` to leave it to ARES. Nobody asks about an ARC's falls |
+| `ChangeLootRules` (level 3) | A raid is being made, and its containers and loose loot are about to be placed. Return the rules to use: `rules with { Chance = … }` for more or less loot, `rules.WithoutLoot()` for none. The raid has no players, ARCs or loot yet |
 | `OnPlayerDied` | A player's character died: when, of what, and by whom |
 | `OnArcDamaged` | An ARC took damage, or was destroyed by it |
 | `ResultFor` | A player has left the raid for good, and `OnPlayerDied` has run if they died. Return what your half in Host should know, or `null` |

@@ -46,6 +46,65 @@ public abstract class RaidPlugin : AresPlugin
     /// <returns>True for yes, also in a ceasefire; false for no; null to leave it to other plugins and to ARES.</returns>
     public virtual bool? CanHurt(RaidWorld raid, RaidPlayer attacker, RaidPlayer victim) => null;
 
+    /// <summary>
+    /// Whether an ARC may notice and target a player. Asked many times a second for each ARC and player near it, when the ARC
+    /// looks around, hears a shot, or is hit or touched. An ARC that ignores a player can still hurt them, for example with a blast
+    /// meant for somebody else.
+    /// </summary>
+    /// <param name="raid">The raid.</param>
+    /// <param name="arc">The ARC.</param>
+    /// <param name="player">The player.</param>
+    /// <returns>False to make the ARC ignore the player; null to leave it to other plugins and to ARES.</returns>
+    public virtual bool? CanArcTarget(RaidWorld raid, WorldArc arc, RaidPlayer player) => null;
+
+    /// <summary>
+    /// Whether an ARC may notice and target another ARC (for example, ARC infighting or friendly drones fighting enemy ARCs).
+    /// Asked when an ARC looks around. By default ARCs never target other ARCs, so only true enables targeting.
+    /// </summary>
+    /// <param name="raid">The raid.</param>
+    /// <param name="attacker">The ARC looking for targets.</param>
+    /// <param name="target">Another live, non-wreck ARC in the raid.</param>
+    /// <returns>True to let the attacker sense and target the other ARC; false or null to leave it to other plugins and to ARES.</returns>
+    public virtual bool? CanArcTargetArc(RaidWorld raid, WorldArc attacker, WorldArc target) => null;
+
+    /// <summary>
+    /// Whether an ARC in combat should flee away from the player it targets. Currently applied to rolling and walking ground ARCs.
+    /// </summary>
+    /// <param name="raid">The raid.</param>
+    /// <param name="arc">The ARC.</param>
+    /// <param name="threat">The player the ARC targets.</param>
+    /// <returns>True to make the ARC retreat away from the player; false or null to leave it to other plugins and to ARES.</returns>
+    public virtual bool? ShouldArcFlee(RaidWorld raid, WorldArc arc, RaidPlayer threat) => null;
+
+    /// <summary>
+    /// Multiplies incoming damage to a player before shield mitigation and health loss. Asked for each hit from another
+    /// player, an ARC, a fall, or the world. Negative or non-finite values are ignored.
+    /// </summary>
+    /// <param name="raid">The raid.</param>
+    /// <param name="attacker">The player who dealt the hit; null when no player did (such as an ARC or fall).</param>
+    /// <param name="victim">The player taking the hit.</param>
+    /// <returns>The damage multiplier (for example, 0.5 for half damage or 0 for none), or null to leave it to other plugins and to ARES.</returns>
+    public virtual double? DamageMultiplier(RaidWorld raid, RaidPlayer? attacker, RaidPlayer victim) => null;
+
+    /// <summary>
+    /// Multiplies the damage of an attack on an ARC, before its parts lose health: a bullet, a blade, a blast or fire. Not asked
+    /// about an ARC's falls and its own end. Negative or non-finite values are ignored.
+    /// </summary>
+    /// <param name="raid">The raid.</param>
+    /// <param name="arc">The ARC taking the hit.</param>
+    /// <param name="attacker">The player the attack comes from; null when it's no player's, such as another ARC's explosion.</param>
+    /// <returns>The damage multiplier (for example, 2 for double damage or 0 for none), or null to leave it to other plugins and to ARES.</returns>
+    public virtual double? ArcDamageMultiplier(RaidWorld raid, WorldArc arc, RaidPlayer? attacker) => null;
+
+    /// <summary>
+    /// Changes where the raid's containers and loose loot appear and how many, before they are rolled. Return
+    /// <paramref name="rules"/> to leave them as they are.
+    /// </summary>
+    /// <param name="raid">The raid, which is still being made: it has its map and its time, and no players, ARCs or loot yet.</param>
+    /// <param name="rules">The loot spawn rules for this raid.</param>
+    /// <returns>The rules to use (never null).</returns>
+    public virtual LootSpawnRules ChangeLootRules(RaidWorld raid, LootSpawnRules rules) => rules;
+
     /// <summary>A player's character died. Called in the middle of what killed it, so what follows from the death may still be to come.</summary>
     /// <param name="raid">The raid.</param>
     /// <param name="player">The player.</param>

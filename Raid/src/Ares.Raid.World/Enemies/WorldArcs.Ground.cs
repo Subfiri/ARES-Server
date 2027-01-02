@@ -23,6 +23,12 @@ public sealed partial class WorldArcs
     /// <summary>What finds ways over the map's ground, by body size (<see cref="ArcClass.GroundAgent"/>); without, ARCs go straight.</summary>
     public IReadOnlyDictionary<string, IGroundPaths>? GroundPaths { get; init; }
 
+    /// <summary>Whether an ARC in combat should flee away from its target component; without, ARCs follow their normal combat movement.</summary>
+    public Func<WorldArc, ulong, bool>? ShouldFlee { get; init; }
+
+    // Retreat distances (centimetres) used when a plugin asks a rolling ARC to flee.
+    private static readonly ArcRoom s_fleeRoom = new(3000, 1500);
+
     // Room for the networks of ARCs that learned to walk.
     private readonly ArcWalkScratch _walkScratch = new();
 
@@ -193,6 +199,19 @@ public sealed partial class WorldArcs
         // Stunned or staggering it stands still and faces no one; what is mounted somewhere does not turn at all.
         ground.Slump(motion.Staggered && !IsWreck(arc));
         ground.Limp(motion.Helpless && !IsWreck(arc));
+        if (ShouldFlee is not null)
+        {
+            bool fleeing = !IsWreck(arc) && perception.Alertness == ArcAiState.Combat && perception.Target != 0 && ShouldFlee(arc, perception.Target);
+            if (ground is ArcRolling rolling)
+            {
+                rolling.KeepsAway = fleeing ? s_fleeRoom : ReferenceEquals(rolling.KeepsAway, s_fleeRoom) ? null : rolling.KeepsAway;
+            }
+            else if (ground is ArcWalking walking)
+            {
+                walking.Flees = fleeing;
+            }
+        }
+
         if (!motion.Helpless)
         {
             ground.Advance(now, perception, AbilityHoldsStill(motion));

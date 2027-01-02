@@ -219,6 +219,10 @@ public sealed partial class RaidWorld
         {
             Players = SensedPlayers,
             PlayerLocations = () => [.. PlayerLocations()],
+            CanTarget = Plugins.OverridesArcTargets ? CanArcTarget : null,
+            CanTargetArc = Plugins.OverridesArcArcTargets ? CanArcTargetArc : null,
+            ShouldFlee = Plugins.OverridesArcFlee ? ShouldArcFlee : null,
+            DamageMultiplier = Plugins.ScalesArcDamage ? ArcDamageScale : null,
             Dormancy = true,
             SightBlockers = SightBlockers,
             SmokeVolumes = () => Smoke.Active,

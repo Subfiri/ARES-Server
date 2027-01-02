@@ -191,6 +191,9 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     /// <summary>Chooses what it does by the game's own rules; null for one that goes by its profile.</summary>
     public ArcMoveChoice? Choice { get; }
 
+    /// <summary>Whether this walking ARC should retreat away from its combat target.</summary>
+    public bool Flees { get; set; }
+
     /// <summary>The lower parts of its legs in the order its feet are sent in (<see cref="ArcFeetSlots"/>), or null for an ARC whose legs are sent part by part.</summary>
     public IReadOnlyList<int>? LowerLegs { get; init; }
 
@@ -714,6 +717,18 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
             Choice?.Watch();
 
             return Stand(target);
+        }
+
+        if (Flees && perception.Alertness == ArcAiState.Combat && target is { } threatened)
+        {
+            Double3 away = ArcHoverMath.SafeNormal2D(Stride.Ground - threatened);
+            if (away.Length() < 1e-6)
+            {
+                away = ArcHoverMath.SafeNormal2D(Stride.Ahead);
+            }
+
+            const double FleeDistance = 3000;
+            return Go(clock, Stride.Ground + (away * FleeDistance), _profile.ChaseSpeed, 0);
         }
 
         if (Choice is not null && !(Settles && perception.Alertness == ArcAiState.Idle))

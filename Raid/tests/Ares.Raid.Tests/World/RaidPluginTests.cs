@@ -253,6 +253,165 @@ public sealed class RaidPluginTests : IDisposable
         Assert.StartsWith("plugin Throws-0: OnStarted threw InvalidOperationException: on purpose",
             Assert.Throws<PluginException>(() => Plugins(new Throws()).Start(TestGameData.Raid)).Message, StringComparison.Ordinal);
 
+    [Fact]
+    public void Damage_multiplier_scales_player_damage_and_ignores_invalid_values()
+    {
+        (ScriptedPlayer baseShooter, ScriptedPlayer baseVictim) = Pair(null);
+        double baseline = baseShooter.Raid.ApplyPlayerBullet(Shot(baseShooter, baseVictim))!.RawDamage;
+        Assert.True(baseline > 0);
+
+        (ScriptedPlayer halfShooter, ScriptedPlayer halfVictim) = Pair(Plugins(new ScalesPlayerDamage(0.5)));
+        Assert.Equal(baseline * 0.5, halfShooter.Raid.ApplyPlayerBullet(Shot(halfShooter, halfVictim))!.RawDamage, 6);
+
+        (ScriptedPlayer zeroShooter, ScriptedPlayer zeroVictim) = Pair(Plugins(new ScalesPlayerDamage(0)));
+        Assert.Equal(0, zeroShooter.Raid.ApplyPlayerBullet(Shot(zeroShooter, zeroVictim))!.RawDamage);
+        Assert.True(zeroVictim.Member.Vitals.IsFullHealth);
+
+        (ScriptedPlayer negShooter, ScriptedPlayer negVictim) = Pair(Plugins(new ScalesPlayerDamage(-1)));
+        Assert.Equal(baseline, negShooter.Raid.ApplyPlayerBullet(Shot(negShooter, negVictim))!.RawDamage, 6);
+
+        (ScriptedPlayer nanShooter, ScriptedPlayer nanVictim) = Pair(Plugins(new ScalesPlayerDamage(double.NaN)));
+        Assert.Equal(baseline, nanShooter.Raid.ApplyPlayerBullet(Shot(nanShooter, nanVictim))!.RawDamage, 6);
+    }
+
+    [Fact]
+    public void Arc_damage_multiplier_scales_bullet_damage_to_arcs_and_zero_skips_the_hit()
+    {
+        double baseline = ShotOnArc(null, out int baseHits);
+        Assert.Equal(1, baseHits);
+        Assert.True(baseline > 0);
+
+        double doubled = ShotOnArc(Plugins(new ScalesArcDamage(2)), out int doubledHits);
+        Assert.Equal(1, doubledHits);
+        Assert.Equal(baseline * 2, doubled, 6);
+
+        double zero = ShotOnArc(Plugins(new ScalesArcDamage(0)), out int zeroHits);
+        Assert.Equal(0, zeroHits);
+        Assert.Equal(0, zero);
+        return;
+
+        static double ShotOnArc(RaidPlugins? plugins, out int hits)
+        {
+            ScriptedPlayer session = new(loadout: Loadout(Incendiary, 60), plugins: plugins);
+            session.Possess();
+            WorldArc arc = session.Raid.Arcs.Spawn(Arcs.Rocketeer, new Vector3D(0, 0, 30000), default)!;
+            double before = session.Raid.Arcs.Health(arc)!.FrameHealth;
+            FiredShot shot = InHand(Armed(Incendiary, 20).Inventory)!;
+            string bone = session.Raid.Arcs.Health(arc)!.Model.Parts[session.Raid.Arcs.Health(arc)!.Model.FramePartId].Bone;
+            session.Raid.Arcs.Shoot(arc, bone, shot, 1000, new Vector3D(0, 0, 30000), checked((uint)session.Player.Pawn));
+            hits = session.Raid.Arcs.DamageCounts.Hits;
+            return before - session.Raid.Arcs.Health(arc)!.FrameHealth;
+        }
+    }
+
+    [Fact]
+    public void Arc_damage_multiplier_scales_blades_and_blasts_and_says_who_attacks()
+    {
+        (double blade, double blast) = Attacks(null);
+        Assert.True(blade > 0);
+        Assert.True(blast > 0);
+
+        ScalesArcDamage doubles = new(2);
+        (double doubledBlade, double doubledBlast) = Attacks(doubles);
+        Assert.Equal(blade * 2, doubledBlade, 6);
+        Assert.Equal(blast * 2, doubledBlast, 6);
+        Assert.Equal([true, false], doubles.ByPlayer);
+
+        Assert.Equal((0, 0), Attacks(new ScalesArcDamage(0)));
+        return;
+
+        // What a player's blade and a blast of nobody's take from a Rocketeer's frame.
+        (double Blade, double Blast) Attacks(ScalesArcDamage? plugin)
+        {
+            ScriptedPlayer session = new(plugins: plugin is null ? null : Plugins(plugin));
+            session.Possess();
+            WorldArcs arcs = session.Raid.Arcs;
+            Vector3D place = new(0, 0, 30000);
+            WorldArc arc = arcs.Spawn(Arcs.Rocketeer, place, default)!;
+            ArcHealth health = arcs.Health(arc)!;
+            double whole = health.FrameHealth;
+            arcs.Strike(arc.Index, 10, session.Member.Skills, place, new RoundShooter(session.Member.Id, checked((uint)session.Player.Pawn), 0, place, false), session.Now,
+                partId: health.Model.FramePartId);
+            double struck = health.FrameHealth;
+            _ = arcs.Explode(new ArcExplosion(0, "Test", [], 0, false, "", 0, 0, "", 0, "", [new ArcAttackDamage(ArcDamageType.Explosive, 20)],
+                new BlastArea("Area", 1000, [], false), []), place, new RoundShooter(0, 0, 0, place, true), session.Now);
+            return (whole - struck, struck - health.FrameHealth);
+        }
+    }
+
+    [Fact]
+    public void Can_arc_target_false_stops_provoke_and_hearing_from_targeting_a_player()
+    {
+        ScriptedPlayer friendly = new(plugins: Plugins(new IgnoresArcTargets(false)));
+        friendly.Possess();
+        WorldArc arc = friendly.Raid.Arcs.Spawn(Arcs.Rocketeer, new Vector3D(0, 0, 30000), default)!;
+        ulong target = friendly.Raid.State.FindPlayer(friendly.Member.Id)!.AiTarget;
+        friendly.Raid.Arcs.Provoke(arc, target, friendly.Member.Spawn.Location, friendly.Now);
+        friendly.Raid.Arcs.HearShot(target, new Vector3D(0, 0, 30000), 10, friendly.Now);
+        Assert.Equal(0UL, friendly.Raid.Arcs.Target(arc));
+
+        ScriptedPlayer hostile = new(plugins: Plugins(new IgnoresArcTargets(true)));
+        hostile.Possess();
+        WorldArc hostileArc = hostile.Raid.Arcs.Spawn(Arcs.Rocketeer, new Vector3D(0, 0, 30000), default)!;
+        ulong hostileTarget = hostile.Raid.State.FindPlayer(hostile.Member.Id)!.AiTarget;
+        hostile.Raid.Arcs.Provoke(hostileArc, hostileTarget, hostile.Member.Spawn.Location, hostile.Now);
+        Assert.Equal(hostileTarget, hostile.Raid.Arcs.Target(hostileArc));
+    }
+
+    [Fact]
+    public void Can_arc_target_arc_lets_an_arc_sense_and_target_another_arc()
+    {
+        ScriptedPlayer infight = new(plugins: Plugins(new ArcsFightEachOther(true)));
+        infight.Possess();
+        WorldArcs arcs = infight.Raid.Arcs;
+        Vector3D origin = new(0, 0, 30000);
+        WorldArc attacker = arcs.Spawn(Arcs.Rocketeer, origin, default)!;
+        WorldArc target = arcs.Spawn(Arcs.Rocketeer, origin with { X = origin.X + 500 }, default)!;
+        arcs.Advance(infight.Now + 1);
+        Assert.Equal(target.Guid, arcs.Target(attacker));
+
+        ScriptedPlayer peaceful = new(plugins: Plugins(new ArcsFightEachOther(false)));
+        peaceful.Possess();
+        WorldArcs peacefulArcs = peaceful.Raid.Arcs;
+        WorldArc calmAttacker = peacefulArcs.Spawn(Arcs.Rocketeer, origin, default)!;
+        _ = peacefulArcs.Spawn(Arcs.Rocketeer, origin with { X = origin.X + 500 }, default)!;
+        peacefulArcs.Advance(peaceful.Now + 1);
+        Assert.Equal(0UL, peacefulArcs.Target(calmAttacker));
+    }
+
+    [Fact]
+    public void Should_arc_flee_is_called_for_ground_arc_in_combat_against_a_player()
+    {
+        ArcClass? roller = TestGameData.Raid.ArcBuilds.Keys.FirstOrDefault(arc => arc.Name.Contains("Pop", StringComparison.OrdinalIgnoreCase)
+            || arc.Name.Contains("Fireball", StringComparison.OrdinalIgnoreCase)
+            || arc.Name.Contains("Roller", StringComparison.OrdinalIgnoreCase));
+        Assert.SkipWhen(roller is null, "The game data has no rolling ARC.");
+
+        ArcsFleeFromPlayers fleePlugin = new(true);
+        ScriptedPlayer session = new(plugins: Plugins(fleePlugin));
+        session.Possess();
+        WorldArcs arcs = session.Raid.Arcs;
+        Vector3D place = session.Member.Spawn.Location with { X = session.Member.Spawn.Location.X + 400 };
+        WorldArc arc = arcs.Spawn(roller, place, default)!;
+        ulong playerTarget = session.Raid.State.FindPlayer(session.Member.Id)!.AiTarget;
+        arcs.Provoke(arc, playerTarget, session.Member.Spawn.Location, session.Now);
+        arcs.Advance(session.Now + 0.1);
+        Assert.Contains(arc.Guid, fleePlugin.AskedFor);
+    }
+
+    [Fact]
+    public void Change_loot_rules_can_disable_world_loot_rolls()
+    {
+        LootSpawnRules rules = LootSpawnRules.Of(TestGameData.Dam, TestGameData.Raid.LootSpawn);
+        RaidWorld looted = new ScriptedPlayer(lootRules: rules, plugins: Plugins(new ScalesPlayerDamage(null))).Raid;
+        Assert.NotEmpty(looted.Loot.Containers);
+        Assert.NotEmpty(looted.LooseLoot.Placements);
+
+        RaidWorld disabled = new ScriptedPlayer(lootRules: rules, plugins: Plugins(new DisablesLoot())).Raid;
+        Assert.Empty(disabled.Loot.Containers);
+        Assert.Empty(disabled.LooseLoot.Placements);
+    }
+
     private RaidPlugins Plugins(params RaidPlugin[] plugins)
     {
         for (int place = 0; place < plugins.Length; place++)
@@ -323,6 +482,18 @@ public sealed class RaidPluginTests : IDisposable
 
         public override bool? CanHurt(RaidWorld raid, RaidPlayer attacker, RaidPlayer victim) => null;
 
+        public override bool? CanArcTarget(RaidWorld raid, WorldArc arc, RaidPlayer player) => null;
+
+        public override bool? CanArcTargetArc(RaidWorld raid, WorldArc attacker, WorldArc target) => null;
+
+        public override bool? ShouldArcFlee(RaidWorld raid, WorldArc arc, RaidPlayer threat) => null;
+
+        public override double? DamageMultiplier(RaidWorld raid, RaidPlayer? attacker, RaidPlayer victim) => null;
+
+        public override double? ArcDamageMultiplier(RaidWorld raid, WorldArc arc, RaidPlayer? attacker) => null;
+
+        public override LootSpawnRules ChangeLootRules(RaidWorld raid, LootSpawnRules rules) => rules;
+
         public override void OnPlayerDied(RaidWorld raid, RaidPlayer player, PlayerDeath death) => Died.Add((player, death));
 
         public override void OnArcDamaged(RaidWorld raid, ArcDamageTaken damage) => Damaged.Add(damage);
@@ -346,11 +517,65 @@ public sealed class RaidPluginTests : IDisposable
         public override bool? CanHurt(RaidWorld raid, RaidPlayer attacker, RaidPlayer victim) => answer;
     }
 
+    private sealed class IgnoresArcTargets(bool? answer) : RaidPlugin
+    {
+        public override bool? CanArcTarget(RaidWorld raid, WorldArc arc, RaidPlayer player) => answer;
+    }
+
+    private sealed class ArcsFightEachOther(bool? answer) : RaidPlugin
+    {
+        public override bool? CanArcTargetArc(RaidWorld raid, WorldArc attacker, WorldArc target) => answer;
+    }
+
+    private sealed class ArcsFleeFromPlayers(bool? answer) : RaidPlugin
+    {
+        public List<ulong> AskedFor { get; } = [];
+
+        public override bool? ShouldArcFlee(RaidWorld raid, WorldArc arc, RaidPlayer threat)
+        {
+            AskedFor.Add(arc.Guid);
+            return answer;
+        }
+    }
+
+    private sealed class ScalesPlayerDamage(double? multiplier) : RaidPlugin
+    {
+        public override double? DamageMultiplier(RaidWorld raid, RaidPlayer? attacker, RaidPlayer victim) => multiplier;
+    }
+
+    private sealed class ScalesArcDamage(double? multiplier) : RaidPlugin
+    {
+        public List<bool> ByPlayer { get; } = [];
+
+        public override double? ArcDamageMultiplier(RaidWorld raid, WorldArc arc, RaidPlayer? attacker)
+        {
+            ByPlayer.Add(attacker is not null);
+            return multiplier;
+        }
+    }
+
+    private sealed class DisablesLoot : RaidPlugin
+    {
+        public override LootSpawnRules ChangeLootRules(RaidWorld raid, LootSpawnRules rules) => rules.WithoutLoot();
+    }
+
     private sealed class Throws : RaidPlugin
     {
         public override void OnStarted(RaidGameData gameData) => throw new InvalidOperationException("on purpose");
 
         public override bool? CanHurt(RaidWorld raid, RaidPlayer attacker, RaidPlayer victim) => throw new InvalidOperationException("on purpose");
+
+        public override bool? CanArcTarget(RaidWorld raid, WorldArc arc, RaidPlayer player) => throw new InvalidOperationException("on purpose");
+
+        public override bool? CanArcTargetArc(RaidWorld raid, WorldArc attacker, WorldArc target) => throw new InvalidOperationException("on purpose");
+
+        public override bool? ShouldArcFlee(RaidWorld raid, WorldArc arc, RaidPlayer threat) => throw new InvalidOperationException("on purpose");
+
+        public override double? DamageMultiplier(RaidWorld raid, RaidPlayer? attacker, RaidPlayer victim) => throw new InvalidOperationException("on purpose");
+
+        public override double? ArcDamageMultiplier(RaidWorld raid, WorldArc arc, RaidPlayer? attacker) => throw new InvalidOperationException("on purpose");
+
+        public override LootSpawnRules ChangeLootRules(RaidWorld raid, LootSpawnRules rules) => throw new InvalidOperationException("on purpose");
 
         public override void OnPlayerDied(RaidWorld raid, RaidPlayer player, PlayerDeath death) => throw new InvalidOperationException("on purpose");
 

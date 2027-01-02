@@ -79,6 +79,12 @@ public sealed partial class WorldArcs
     /// <summary>The players ARCs perceive, read at each look; without, ARCs perceive only hits and shots.</summary>
     public Func<IReadOnlyList<ArcSensedPlayer>>? Players { get; init; }
 
+    /// <summary>Whether an ARC may sense, target, or be provoked by a player component; without, all players may be targeted.</summary>
+    public Func<WorldArc, ulong, bool>? CanTarget { get; init; }
+
+    /// <summary>Whether an ARC may sense and target another live, non-wreck ARC; without, ARCs never target other ARCs.</summary>
+    public Func<WorldArc, WorldArc, bool>? CanTargetArc { get; init; }
+
     /// <summary>The bushes and tree canopies that conceal players from ARCs; without, none does.</summary>
     public VisibilityBlockerIndex? SightBlockers { get; init; }
 
@@ -364,7 +370,33 @@ public sealed partial class WorldArcs
             }
 
             senses.Lures = lures;
-            senses.Look(pose, players, Lines, now, sightScale, hearingScale);
+            IReadOnlyList<ArcSensedPlayer> visible = CanTarget is null ? players : [.. players.Where(player => CanTarget(arc, player.Target))];
+            if (CanTargetArc is not null)
+            {
+                List<ArcSensedPlayer>? hostiles = null;
+                for (int otherIndex = 0; otherIndex < _arcs.Count; otherIndex++)
+                {
+                    WorldArc other = _arcs[otherIndex];
+                    if (otherIndex == index || other.Destroyed || IsWreck(other) || !CanTargetArc(arc, other))
+                    {
+                        continue;
+                    }
+
+                    ArcPose otherPose = Pose(other);
+                    hostiles ??= [.. visible];
+                    hostiles.Add(new ArcSensedPlayer(other.Guid, otherPose.Location, default, CharacterStance.Stand, Crouched: false, LocoMode.Running, SpawnedAt: null)
+                    {
+                        Status = Structs.Game.Characters.PlayerStateStatus.Alive,
+                    });
+                }
+
+                if (hostiles is not null)
+                {
+                    visible = hostiles;
+                }
+            }
+
+            senses.Look(pose, visible, Lines, now, sightScale, hearingScale);
         }
 
         if (players is null)
