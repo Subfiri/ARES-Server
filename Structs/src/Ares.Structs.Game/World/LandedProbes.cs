@@ -1,5 +1,9 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game.Enemies;
+using Ares.Structs.Game.Inventory;
+using Ares.Structs.Game.Physics;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Net.Replication;
 
@@ -37,7 +41,12 @@ public enum LandedProbeState : byte
 /// <param name="Probe">Its class, its breach, what can be searched on it and its alarm, which work as on a crashed one.</param>
 /// <param name="LandingSeconds">Seconds it takes to come down.</param>
 /// <param name="LiftoffSeconds">Seconds it takes to disappear once it takes off.</param>
-public sealed record LandedProbe(CrashedArc Probe, double LandingSeconds, double LiftoffSeconds);
+/// <param name="Landing">What its touchdown does to those below, or null to use <see cref="LandedProbeClasses.DefaultLandingImpact"/>.</param>
+public sealed record LandedProbe(
+    CrashedArc Probe,
+    double LandingSeconds,
+    double LiftoffSeconds,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BeaconImpact? Landing = null);
 
 /// <summary>
 /// The ARC Probes that land on a map one after another. A map has several of these, each for some rounds. They share the places:
@@ -99,6 +108,12 @@ public static class LandedProbeClasses
 
     /// <summary>The same for <see cref="LandedProbeState.Leaving"/>.</summary>
     public const double LeavingSeconds = 20;
+
+    /// <summary>Default damage and knockback when a probe lands on the ground.</summary>
+    public static BeaconImpact DefaultLandingImpact { get; } = new(
+        new BlastArea("", 400, [], Occluded: false),
+        new ArcAttackDamage(ArcDamageType.Explosive, 100),
+        new JumpMinePush(ForceMagnitude.VeryHeavy, ForceMagnitude.Small, Weakens: true));
 
     /// <summary>Session event some of the landings start at: a random moment about the middle of the raid (<c>ESessionEvent.RandomizedMidpoint</c>).</summary>
     public const string MidpointEvent = "RandomizedMidpoint";

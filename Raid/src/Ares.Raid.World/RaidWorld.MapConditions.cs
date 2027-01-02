@@ -148,6 +148,11 @@ public sealed partial class RaidWorld
         }
 
         Extractors.Advance(world, Timer.Elapsed(now));
+        while (Extractors.TryTakeLanding(out LandedExtractor? landed))
+        {
+            Impact(0, "landed extractor", landed.Location, Extractors.Design.Landing ?? ExtractorClasses.DefaultLandingImpact);
+        }
+
         while (Extractors.TryTakeCall(out ExtractorCall call))
         {
             LandedExtractor extractor = Extractors.Get(call.Extractor);

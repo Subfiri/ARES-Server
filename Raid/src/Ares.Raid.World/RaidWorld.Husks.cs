@@ -45,6 +45,12 @@ public sealed partial class RaidWorld
         }
 
         LandedProbes.Advance(world, Timer.Elapsed(now));
+        while (LandedProbes.TryTakeLanding(out int probe))
+        {
+            Vector3D place = LandedProbes.Landing(probe).Place.Location;
+            Impact(0, "landed probe", place, LandedProbes.LandingImpact(probe));
+        }
+
         Raise("landed probe", LandedProbes.Alarms, LandedProbeSalt, now);
     }
 
