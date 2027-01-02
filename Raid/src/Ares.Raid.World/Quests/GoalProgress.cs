@@ -8,9 +8,11 @@ public sealed class GoalProgress(RaidGoal goal, int amount)
     // What already counted: objects used, ARCs destroyed, raiders healed.
     private HashSet<ulong>? _counted;
 
-    // What a single item does comes in blows that are no further apart than this, such as the missiles of a Wolfpack. A guess, and
-    // two of them that a player throws within it count as one.
+    // What a single item does comes in blows that are no further apart than this. A guess, and two of them that a player uses within it count as one.
     private const double SecondsAtOnce = 1.5;
+
+    // What each throwable did so far that is known by a number, such as a Wolfpack, whose missiles may take seconds to arrive.
+    private Dictionary<int, double>? _thrown;
 
     // Damage short of a whole point.
     private double _rest;
@@ -71,7 +73,23 @@ public sealed class GoalProgress(RaidGoal goal, int amount)
     {
         bool same = _atOnce.By == by && now - _atOnce.At <= SecondsAtOnce;
         _atOnce = (by, same ? _atOnce.Amount + amount : amount, now);
-        long best = Math.Max(Total, (long)Math.Floor(Math.Min(_atOnce.Amount, Goal.Amount) + 1e-6)); // Shares of a whole can add up to a little less.
+        return Best(_atOnce.Amount);
+    }
+
+    /// <summary>Adds to what a single throwable did, of which the best one counts.</summary>
+    /// <param name="thrown">Which one.</param>
+    /// <param name="amount">What it did.</param>
+    /// <returns>Whether that changed anything.</returns>
+    internal bool AddOf(int thrown, double amount)
+    {
+        _thrown ??= [];
+        return Best(_thrown[thrown] = _thrown.GetValueOrDefault(thrown) + amount);
+    }
+
+    // What a single item did counts when none did more. Shares of a whole can add up to a little less.
+    private bool Best(double amount)
+    {
+        long best = Math.Max(Total, (long)Math.Floor(Math.Min(amount, Goal.Amount) + 1e-6));
         return Set(best, best);
     }
 

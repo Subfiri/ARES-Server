@@ -34,8 +34,17 @@ public sealed record ArcClass(string Name, ArchetypeClass Class, string EnemyTyp
     /// <summary>The lasers it fires from its head, of which it uses one at a time.</summary>
     public IReadOnlyList<ArcAbility> Lasers { get; init; } = [];
 
-    /// <summary>The dome it shields itself with (<see cref="ArcDome"/>), or null for an ARC without one.</summary>
+    /// <summary>The laser with which it fires once at each of several targets, apart from <see cref="Lasers"/>, or null for an ARC without one.</summary>
+    public ArcAbility? DeadEye { get; init; }
+
+    /// <summary>The capability that puts up the dome it shields itself with (<see cref="ArcDome"/>), or null for an ARC without one.</summary>
     public ArcAbility? Shield { get; init; }
+
+    /// <summary>Whether it has a dome (<see cref="ArcDome"/>) that goes up by itself when it is attacked, without a capability.</summary>
+    public bool ShieldsByItself { get; init; }
+
+    /// <summary>Whether it shields itself with a dome at all (<see cref="ArcDome"/>).</summary>
+    public bool HasDome => Shield is not null || ShieldsByItself;
 
     /// <summary>Its stomp with one foot, or null for an ARC that does not stomp.</summary>
     public ArcAbility? Stomp { get; init; }
@@ -127,6 +136,12 @@ public sealed record ArcClass(string Name, ArchetypeClass Class, string EnemyTyp
     /// <summary>Slot of the angles of its legs (<see cref="ArcLegAngles"/>), for a hovering ARC whose legs turn to the ground; null for any other.</summary>
     public int? LegAnglesSlot { get; init; }
 
+    /// <summary>What it lands with and does on the ground, for an ARC that floats and lands; null for any other.</summary>
+    public ArcLandingClass? Landing { get; init; }
+
+    /// <summary>What it docks at a ship with, for an ARC that carries raiders there; null for any other.</summary>
+    public ArcDockingClass? Docking { get; init; }
+
     /// <summary>The body size whose navigation mesh it finds its ways on (<see cref="GroundAgents"/>), or null for an ARC that does not walk or roll.</summary>
     public string? GroundAgent { get; init; }
 }
@@ -207,17 +222,23 @@ public static class Arcs
     /// <summary>The Matriarch, a giant built like the Queen with a heavier armoured head.</summary>
     public static ArcClass Matriarch => MatriarchArc.Class;
 
-    /// <summary>The Vaporizer, a heavy flying laser drone built like the Rocketeer.</summary>
-    public static ArcClass Vaporizer => VaporizerArc.Class;
-
     /// <summary>The cannon under the Frigate, which shells the ground around the ship.</summary>
     public static ArcClass FrigateCannon => FrigateCannonArc.Class;
+
+    /// <summary>The Vaporizer, a heavy flying drone that burns players with lasers and shields itself.</summary>
+    public static ArcClass Vaporizer => VaporizerArc.Class;
+
+    /// <summary>The Turbine, a tower that floats from place to place, lays mines and lands.</summary>
+    public static ArcClass Turbine => TurbineArc.Class;
+
+    /// <summary>The Reclaimer, an unarmed ferry that lands beside wrecks and docks at the Frigate.</summary>
+    public static ArcClass Reclaimer => ReclaimerArc.Class;
 
     /// <summary>Every ARC the server can spawn.</summary>
     public static IReadOnlyList<ArcClass> All { get; } =
     [
         Wasp, Hornet, Pop, Firefly, Rocketeer, Snitch, Turret, Sentinel, Fireball, Tick, Comet, Surveyor, Shredder, Spotter, Skulker, Leaper, Bastion, Bombardier, Queen, Bully, Matriarch,
-        Vaporizer, FrigateCannon,
+        FrigateCannon, Vaporizer, Turbine, Reclaimer,
     ];
 
     /// <summary>

@@ -45,6 +45,12 @@ public sealed record ArcBodyHit(
 /// <param name="Points">Its corners in that body's space, in centimetres.</param>
 public sealed record ArcBodyShape(int PartId, int BodyPartId, IReadOnlyList<Vector3D> Points);
 
+/// <summary>Points on the surface of a part of a walking ARC, which move with one of its bodies.</summary>
+/// <param name="PartId">The part.</param>
+/// <param name="BodyPartId">The part whose body they move with, which is itself or one it sits on.</param>
+/// <param name="Points">The points in that body's space, in centimetres.</param>
+public sealed record ArcSurfacePoints(int PartId, int BodyPartId, IReadOnlyList<Vector3D> Points);
+
 /// <summary>The class defaults of the script with which walking ARCs hit players they run into, which an ARC takes where its cooked objects set none.</summary>
 public static class ArcBodyHitDefaults
 {

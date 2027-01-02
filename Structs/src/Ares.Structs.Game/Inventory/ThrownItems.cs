@@ -14,6 +14,21 @@ public sealed record ThrownItem(string TechnicalName, string ActorClass, string?
     /// <summary>The call that tells clients that this time started; null for none.</summary>
     public string? TouchCall { get; init; }
 
+    /// <summary>The call that tells clients that it is about to send its missile, at an ARC it found or after <see cref="SecondsToCall"/>; null for one without that.</summary>
+    public string? FoundCall { get; init; }
+
+    /// <summary>Seconds from the throw until <see cref="FoundCall"/>, for one that looks for no ARC; null for any other.</summary>
+    public double? SecondsToCall { get; init; }
+
+    /// <summary>Class whose replication layout its missile uses, for one that knows no target and explodes on whatever it hits; null for missiles that fly at ARCs.</summary>
+    public string? MissileClass { get; init; }
+
+    /// <summary>The call that tells clients that it found none and gives up; null for one that looks for none.</summary>
+    public string? GaveUpCall { get; init; }
+
+    /// <summary>What its <see cref="EndCall"/> names as the reason (<c>EWorldItemTriggerTypes</c>); null for a call that names none.</summary>
+    public ulong? EndReason { get; init; }
+
     /// <summary>The noise its class makes as it goes off, by the tag ARCs hear it with; null for one that its <see cref="ThrowableDefinition"/> tells.</summary>
     public string? Noise { get; init; }
 }
@@ -53,7 +68,25 @@ public static class ThrownItems
     /// <summary>The Lure Grenade, which sticks to what it hits first, calls ARCs and ends by itself (<see cref="LureGrenades"/>).</summary>
     public static ThrownItem Lure { get; } = new("DA_Item_ThrowableDecoy", ClassPaths.WorldItem, null);
 
-    private static readonly ThrownItem[] s_all = [GasGrenade, Smoke, SmallSmoke, Blaze, SnapBlast, Shrapnel, Lure];
+    /// <summary>The Seeker Grenade, which sends a missile at an ARC near it and is gone after that, or after it found none.</summary>
+    public static ThrownItem Seeker { get; } = new("DA_Item_HomingMissileGrenade", ClassPaths.BpWItemHomingMissileGrenadeC, null)
+    {
+        FoundCall = FunctionNames.MulticastPlayTargetFoundEffect,
+        GaveUpCall = FunctionNames.MulticastPlayTimeOutEffect,
+    };
+
+    /// <summary>The Wolfpack, which bursts into missiles for the ARCs around it. Its fuse starts with the throw (<c>Start</c>), and clients show the burst for that.</summary>
+    public static ThrownItem Wolfpack { get; } = new("DA_Item_ScatterMissileGrenade", ClassPaths.WorldItem, FunctionNames.MulticastDestroyReason) { EndReason = 0 };
+
+    /// <summary>The Comet Igniter, which sends a missile straight down.</summary>
+    public static ThrownItem CometIgniter { get; } = new("DA_Item_Salvage_CometPart", ClassPaths.BpWItemCometPartC, null)
+    {
+        FoundCall = FunctionNames.MulticastPlayTargetFoundEffect,
+        SecondsToCall = 0.6,
+        MissileClass = ClassPaths.BpWItemCometPartMissileC,
+    };
+
+    private static readonly ThrownItem[] s_all = [GasGrenade, Smoke, SmallSmoke, Blaze, SnapBlast, Shrapnel, Lure, Seeker, Wolfpack, CometIgniter];
 
     /// <summary>The class and the end of a throwable.</summary>
     /// <param name="technicalName">Its item, by technical name.</param>

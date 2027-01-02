@@ -21,7 +21,7 @@ internal static class ArcProfileContent
 
         return new ArcProfile
         {
-            Movement = Movement(arc.Name, document, invalid),
+            Movement = Movement(arc, arc.Name, document, invalid),
             Pounce = document.Pounce is { } pounce ? ArcCrawlingContent.Pounce(arc.Name, pounce, invalid) : null,
             Shooting = document.Shooting is { } shooting ? ArcShootingContent.Profile(arc.Name, shooting, invalid) : null,
             Flame = document.Flame is { } flame ? ArcFlameContent.Profile(arc.Name, flame, invalid) : null,
@@ -37,22 +37,26 @@ internal static class ArcProfileContent
             Jump = document.Jump is { } jump ? ArcAttackContent.Jump(arc.Name, jump, invalid) : null,
             Lasers = document.Lasers is { } lasers ? ArcLaserContent.Profile(arc, lasers, invalid) : null,
             Shield = document.Shield is { } shield ? ArcShieldContent.Profile(arc, shield, invalid) : null,
+            ReactiveShield = document.ReactiveShield is { } reactive ? ArcShieldContent.Reactive(arc, reactive, invalid) : null,
             Stomp = document.Stomp is { } stomp ? ArcAttackContent.Stomp(arc.Name, stomp, invalid) : null,
             Trample = document.Trample is { } trample ? ArcAttackContent.Trample(arc.Name, trample, invalid) : null,
             ThrowOff = document.ThrowOff is { } throwOff ? ArcThrowOffContent.Profile(arc, throwOff, document.Walking, invalid) : null,
+            Hazards = document.Hazards is { } hazards ? ArcHazardContent.Profile(arc.Name, hazards, invalid) : null,
             Staggers = document.Staggers is { } staggers ? ArcStaggerContent.Profile(arc.Name, staggers, invalid) : [],
             Awareness = ArcAwarenessContent.Profile(arc.Name, document.Awareness, invalid),
             Damage = ArcDamageContent.Profile(arc.Name, document.Damage, invalid),
         };
     }
 
-    private static IArcMovement Movement(string name, ArcDocument document, Func<string, AresContentException> invalid) => document switch
+    private static IArcMovement Movement(ArcClass arc, string name, ArcDocument document, Func<string, AresContentException> invalid) => document switch
     {
         { Movement: { } flying } => ArcContent.Movement(name, flying, invalid),
         { Rolling: { } rolling } => ArcRollingContent.Rolling(name, rolling, invalid),
         { Standing: { } standing } => ArcStandingContent.Profile(name, standing, invalid),
         { Crawling: { } crawling } => ArcCrawlingContent.Crawling(name, crawling, invalid),
         { Walking: { } walking } => ArcWalkingContent.Profile(name, walking, invalid),
+        { Floating: { } floating } when floating.Ferry is null == arc.Docking is null => ArcFloatingContent.Profile(name, floating, invalid),
+        { Floating: not null } => throw invalid(arc.Docking is null ? $"{name} floating: only an ARC that docks can have ferry" : $"{name} floating needs ferry"),
         _ => throw new UnreachableException($"{name} has no way to move"),
     };
 }

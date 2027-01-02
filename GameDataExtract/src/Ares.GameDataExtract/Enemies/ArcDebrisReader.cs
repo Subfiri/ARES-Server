@@ -11,7 +11,9 @@ namespace Ares.GameDataExtract.Enemies;
 /// </summary>
 internal sealed class ArcDebrisReader
 {
-    private const string StyleComponentClass = "/Script/Angelscript.SkeletalMeshStyleComponent";
+    /// <summary>The script class of the component that holds an ARC's parts.</summary>
+    public const string StyleComponentClass = "/Script/Angelscript.SkeletalMeshStyleComponent";
+
     private const string LargestMember = "DebrisCollisionSizeTreshold";
     private const string SetupMember = "DismembermentSetup";
     private const double DefaultLargest = 150;

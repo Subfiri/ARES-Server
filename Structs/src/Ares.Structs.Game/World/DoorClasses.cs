@@ -208,6 +208,13 @@ public static class DoorUnlockEvent
     public const string Delay = "/Script/Engine.KismetSystemLibrary:Delay";
 }
 
+/// <summary>What a door Blueprint may do itself as soon as its door is there: turn a button off (<see cref="DoorUnlockEvent.SetEnabled"/>).</summary>
+public static class DoorStartEvent
+{
+    /// <summary>The event a Blueprint overrides (<c>AActor.BeginPlay</c>).</summary>
+    public const string Started = "ReceiveBeginPlay";
+}
+
 /// <summary>The functions a Blueprint binds to events of its components (<c>UComponentDelegateBinding</c>, an object of the Blueprint's class).</summary>
 public static class ComponentDelegateBindings
 {

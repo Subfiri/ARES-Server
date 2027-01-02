@@ -34,6 +34,22 @@ public sealed record PlayerLoadout(long UserId, long Revision, IReadOnlyList<Inv
 
     /// <summary>The ids of the texts of the Codex the player has yet to unlock and can unlock in a raid.</summary>
     public IReadOnlyList<int> LockedCodexTexts { get; init; } = [];
+
+    /// <summary>What the player's buff gives them in the raid.</summary>
+    public RaidBonuses Bonuses { get; init; } = RaidBonuses.None;
+}
+
+/// <summary>What a player has more of in a raid, from the Expeditions they departed with.</summary>
+/// <param name="Experience">Share of the raid's experience earned on top (0.05 is 5%).</param>
+/// <param name="Repair">Durability a repair restores on top, as a fraction of the item's greatest.</param>
+public sealed record RaidBonuses(double Experience, double Repair)
+{
+    /// <summary>No buff.</summary>
+    public static RaidBonuses None { get; } = new(0, 0);
+
+    internal bool IsValid => Experience is >= 0 and <= Most && Repair is >= 0 and <= Most;
+
+    private const double Most = 100;
 }
 
 /// <summary>Acknowledges the exact player revision and item tree accepted by Raid.</summary>
@@ -203,16 +219,18 @@ public static class InventorySnapshots
             QuestItemsInStash = stashed,
             EquippedItemSkins = equippedItemSkins.AsReadOnly(),
             LockedCodexTexts = CodexTextLists.Valid(loadout.LockedCodexTexts) ? Freeze(loadout.LockedCodexTexts) : throw new InvalidDataException("Invalid Codex texts"),
+            Bonuses = loadout.Bonuses is { IsValid: true } bonuses ? bonuses : throw new InvalidDataException("Invalid bonuses"),
         };
     }
 
-    /// <summary>Compares a retry with the original snapshot, including ordered slot references, skills, recipe unlocks, quests, equipped item skins and Codex texts.</summary>
+    /// <summary>Compares a retry with the original snapshot, including ordered slot references, skills, recipe unlocks, quests, equipped item skins, Codex texts and bonuses.</summary>
     public static bool Same(PlayerLoadout left, PlayerLoadout right)
     {
         if (left.UserId != right.UserId || left.Revision != right.Revision || left.Items.Count != right.Items.Count || !left.Skills.SequenceEqual(right.Skills)
             || !left.RecipeUnlocks.SequenceEqual(right.RecipeUnlocks) || !QuestProgressLists.Same(left.Quests, right.Quests)
             || !left.QuestItemsInStash.SequenceEqual(right.QuestItemsInStash)
             || !left.LockedCodexTexts.SequenceEqual(right.LockedCodexTexts)
+            || left.Bonuses != right.Bonuses
             || left.EquippedItemSkins.Count != right.EquippedItemSkins.Count
             || !left.EquippedItemSkins.All(entry => right.EquippedItemSkins.TryGetValue(entry.Key, out long skin) && skin == entry.Value))
         {

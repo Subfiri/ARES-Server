@@ -166,6 +166,32 @@ public sealed class WalkerBodyTests
     }
 
     [RealDataFact]
+    public void Every_part_of_a_walker_with_a_shape_has_points_on_it()
+    {
+        ArcWalker[] walkers = [.. RealGameData.Data.ArcWalkers.ByClass.Values];
+        if (walkers.All(walker => walker.SurfacePoints.Count == 0))
+        {
+            Assert.Skip("The game data was extracted before it had the points on walking ARCs' parts");
+        }
+
+        Assert.All(walkers, walker =>
+        {
+            ILookup<(int, int), Vector3D> shapes = walker.Shapes.SelectMany(shape => shape.Points, (shape, point) => (Part: (shape.PartId, shape.BodyPartId), point)).ToLookup(corner => corner.Part, corner => corner.point);
+            Assert.Equal(shapes.Select(shape => shape.Key).Order(), walker.SurfacePoints.Select(part => (part.PartId, part.BodyPartId)).Order());
+            Assert.All(walker.SurfacePoints, part =>
+            {
+                Vector3D[] corners = [.. shapes[(part.PartId, part.BodyPartId)]];
+                Assert.InRange(part.Points.Count, 1, 4);
+                foreach (Func<Vector3D, double> axis in (Func<Vector3D, double>[])[point => point.X, point => point.Y, point => point.Z])
+                {
+                    Assert.InRange(part.Points.Min(axis), corners.Min(axis) - 10, corners.Max(axis) + 10);
+                    Assert.InRange(part.Points.Max(axis), corners.Min(axis) - 10, corners.Max(axis) + 10);
+                }
+            });
+        });
+    }
+
+    [RealDataFact]
     public void The_Bully_stands_on_four_legs_and_carries_a_grenade_launcher_on_its_head()
     {
         if (!RealGameData.Data.ArcWalkers.ByClass.TryGetValue(BullyArc.Class.Class.Class, out ArcWalker? bully))

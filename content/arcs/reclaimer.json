@@ -1,0 +1,224 @@
+{
+  "floating": {
+    "bodyRadius": 200,
+    "middleHeight": 150,
+    "mass": 1500,
+    "standHeight": 60,
+    "startHeight": 1000,
+    "drift": {
+      "speed": 1000,
+      "hurtSpeed": 1000,
+      "hurtSeconds": 0,
+      "climbSpeed": 2500,
+      "easeDistance": 400,
+      "response": 2,
+      "maxAcceleration": 2000
+    },
+    "turn": {
+      "idle": 17.2,
+      "alert": 0,
+      "combat": 0,
+      "response": 1.2
+    },
+    "lean": {
+      "upShare": 0.85,
+      "stiffness": 50,
+      "damping": 5,
+      "swayFrequency": 3,
+      "restSway": 0.1,
+      "sway": 30
+    },
+    "roam": {
+      "minHeight": 1000,
+      "maxHeight": 1500,
+      "radius": 8000,
+      "combatRadius": 5000,
+      "arriveDistance": 150,
+      "waitSeconds": 3,
+      "keepAwaySeconds": 0,
+      "keepAwayRadius": 5000,
+      "keepAwayHalfAngle": 80
+    },
+    "landing": {
+      "afterSeconds": 1,
+      "radius": 10000,
+      "openRadius": 500,
+      "maxStep": 100,
+      "legParts": 0,
+      "arriveDistance": 50,
+      "reach": 500,
+      "speed": 500,
+      "settleSeconds": 0,
+      "upShare": 0.8,
+      "maxLean": 8,
+      "brokenLegLean": 0,
+      "stuckSeconds": 3,
+      "curve": [
+        { "seconds": 0, "value": 0, "tangent": 0 },
+        { "seconds": 1.6667, "value": -0.1609, "tangent": -0.2228 },
+        { "seconds": 3.3, "value": -0.7352, "tangent": -0.3056 },
+        { "seconds": 4.3, "value": -0.9656, "tangent": -0.1452 },
+        { "seconds": 5, "value": -1, "tangent": 0 }
+      ]
+    },
+    "takeoff": {
+      "afterSeconds": 30,
+      "damage": 0,
+      "damageSeconds": 0,
+      "touchSeconds": 0,
+      "height": 1000,
+      "speed": 500,
+      "curve": [
+        { "seconds": 0, "value": 0, "tangent": 0 },
+        { "seconds": 4, "value": 2, "tangent": 0 }
+      ]
+    },
+    "ferry": {
+      "docking": {
+        "approachSeconds": 1.5,
+        "speed": 800,
+        "turnSpeed": 120,
+        "behindDistance": 1500,
+        "aboveDistance": 300,
+        "entryDistance": 4000,
+        "awayDistance": 3000,
+        "settledDistance": 30,
+        "settledAngle": 2,
+        "shipRadius": 9000
+      },
+      "habits": {
+        "roamScore": 0.3,
+        "landScore": 0.5,
+        "landSeconds": 24,
+        "shipScore": 0.95,
+        "shipSeconds": 240,
+        "shipCrowd": 3,
+        "shipFull": 5,
+        "standSpread": 10,
+        "fightAirSeconds": 1,
+        "fightStandSeconds": 30,
+        "dockedSeconds": 15,
+        "leastDockedSeconds": 8,
+        "waitSeconds": 30
+      },
+      "touch": {
+        "distance": 200,
+        "height": 50,
+        "standDistance": 300
+      },
+      "throw": {
+        "within": 1500,
+        "speed": 1800,
+        "rise": 240,
+        "turn": 120
+      },
+      "arrivals": {
+        "most": 15,
+        "everySeconds": 30,
+        "distance": 17500,
+        "apart": 2500,
+        "fromPlayers": 7500
+      }
+    }
+  },
+  "hazards": {
+    "alert": {
+      "againSeconds": 5,
+      "awareness": 53
+    }
+  },
+  "reactiveShield": {
+    "hits": 20,
+    "leastHits": 10,
+    "refillSeconds": 1.5,
+    "timeOutHits": 7,
+    "seconds": 7,
+    "hitSeconds": 0.5,
+    "mostSeconds": 17,
+    "cooldownSeconds": 8,
+    "damageShare": 0.08,
+    "damageSeconds": 3,
+    "objectDistance": 350,
+    "objectSpeed": 100,
+    "radius": 360,
+    "height": 150
+  },
+  "awareness": {
+    "sightRange": 0,
+    "sightHalfAngles": {
+      "idle": 0,
+      "alert": 0,
+      "combat": 0
+    },
+    "sight": {
+      "interval": 0.1,
+      "gains": [
+        { "within": 100, "perSecond": 0 }
+      ],
+      "frontHalfAngle": 0,
+      "peripheralFactor": 0,
+      "visibility": {
+        "still": 0,
+        "moving": 0,
+        "stillSpeed": 50,
+        "speedRange": 500,
+        "crouchedStill": 0,
+        "crouchedMoving": 0,
+        "spawnRampSeconds": 0
+      },
+      "concealmentLength": 0,
+      "targetHeights": {
+        "standing": 150,
+        "crouched": 90
+      },
+      "instantIdentifyRadius": 0,
+      "trackRange": 0
+    },
+    "hearing": {
+      "ranges": {
+        "crouchWalk": 0,
+        "walk": 0,
+        "run": 0,
+        "sprint": 0,
+        "slide": 0,
+        "landing": 0,
+        "gunshot": 0
+      },
+      "nearMissRadius": 0,
+      "gunshotTargetRange": 0,
+      "stepInterval": 0.5,
+      "bump": 0,
+      "maxAwareness": 0,
+      "investigateRange": 0,
+      "shotAwareness": 0,
+      "worldNoises": {
+        "elevatorCall": 0,
+        "elevatorDeparture": 0,
+        "doorBreach": 0
+      }
+    },
+    "alertness": {
+      "alertAwareness": 53,
+      "holdSeconds": 30,
+      "decayPerSecond": 255,
+      "targetClearSeconds": 1,
+      "targetInterval": 0.5,
+      "targetStickiness": 1.42
+    },
+    "groupShare": {
+      "interval": 1,
+      "range": 0,
+      "fillPerSecond": 80,
+      "maxAge": 5
+    },
+    "distress": {
+      "range": 0,
+      "awareness": 0
+    }
+  },
+  "damage": {
+    "collisionDamage": { "verySmall": 0, "small": 0, "medium": 0, "heavy": 0, "veryHeavy": 0 },
+    "stuckSelfDestructSeconds": 5,
+    "upsideDownSelfDestructSeconds": 15
+  }
+}

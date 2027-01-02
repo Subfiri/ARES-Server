@@ -5,6 +5,12 @@ using Ares.Structs.Game.World;
 
 namespace Ares.Common.Game.Enemies;
 
+/// <summary>A part of an ARC that the lines of a blast went to or met.</summary>
+/// <param name="PartId">The part.</param>
+/// <param name="Lines">How many of the lines met it; 0 when other parts were in front of it. A line of a part with fewer points than lines counts for more.</param>
+/// <param name="Distance">How far from the blast the nearest of them met it, or how far the part is when none did, in centimetres.</param>
+public readonly record struct ArcBlastedPart(int PartId, double Lines, double Distance);
+
 /// <summary>
 /// Works out what an ARC's explosion does to whom it reaches, without keeping any state. A blast reaches whatever its
 /// sphere touches and deals its damage times a share, which falls off with the distance from its centre. A player takes it
@@ -13,6 +19,10 @@ namespace Ares.Common.Game.Enemies;
 /// </summary>
 public static class ArcExplosionRules
 {
+    // What a part that lines met and one behind others get of what a blast gives every part.
+    private const double FrontShare = 0.1;
+    private const double BehindShare = 0.05;
+
     /// <summary>
     /// The share of a blast's damage a body takes: none when the sphere does not touch it, else what the falloff curve gives
     /// for the distance to the body's centre. A body whose centre lies outside the sphere takes the curve's last value.
@@ -74,9 +84,9 @@ public static class ArcExplosionRules
     }
 
     /// <summary>
-    /// The shares the parts of an ARC take of a round that explodes on it. Every unbroken part of an ARC the blast covers
-    /// takes the whole share. Which parts of a larger one lie in its reach is not known: its frame takes
-    /// <see cref="ArcDamageRules.LargeArcBlastShare"/> of the share for them all.
+    /// The shares the parts of an ARC take of a round that explodes on it when it is not known where they are (see
+    /// <see cref="PartShares"/> for the others). Every unbroken part of an ARC the blast covers takes the whole share. Of a
+    /// larger one the frame takes <see cref="ArcDamageRules.LargeArcBlastShare"/> of the share for them all.
     /// </summary>
     /// <param name="rules">The damage rules.</param>
     /// <param name="model">The ARC's damage model.</param>
@@ -92,15 +102,43 @@ public static class ArcExplosionRules
         return [.. health.Select((left, part) => left <= 0 ? 0 : covered ? share : part == model.FramePartId ? share * rules.LargeArcBlastShare : 0)];
     }
 
-    /// <summary>The shares the parts of an ARC larger than the blast take of a round that explodes on one of them: that part takes the whole share.</summary>
-    /// <param name="health">The current health of every part, by part id.</param>
-    /// <param name="partId">The part the round hit.</param>
-    /// <param name="share">The share of the blast's damage for the ARC's distance (see <see cref="Share"/>).</param>
+    /// <summary>How many lines a blast sends to each ARC it touches, to see which of the parts it reaches.</summary>
+    /// <param name="arcs">How many ARCs it touches.</param>
+    /// <returns>The lines for each.</returns>
+    public static int LinesTo(int arcs) => arcs <= 1 ? 15 : 20 / arcs;
+
+    /// <summary>
+    /// The shares the parts of an ARC take of a blast whose lines met them: each by how many of the lines met it, at most half as
+    /// much again for the nearest and nothing extra for the farthest, and less with the distance. A little more goes to every
+    /// reached part the more of the lines met the ARC at all, which is all that a part behind others takes. However many they
+    /// are, together they take about twice the damage at most.
+    /// </summary>
+    /// <param name="area">The blast's sphere.</param>
+    /// <param name="reached">The parts its lines went to without the world in the way, and those they met.</param>
+    /// <param name="lines">How many lines the ARC gets (see <see cref="LinesTo"/>).</param>
+    /// <param name="met">The share of the lines drawn that met a part of it.</param>
+    /// <param name="parts">How many parts the ARC has.</param>
     /// <returns>The share each part takes, by part id.</returns>
-    public static IReadOnlyList<double> Struck(IReadOnlyList<double> health, int partId, double share)
+    public static IReadOnlyList<double> PartShares(BlastArea area, IReadOnlyCollection<ArcBlastedPart> reached, int lines, double met, int parts)
     {
-        ArgumentNullException.ThrowIfNull(health);
-        return [.. health.Select((left, part) => part == partId && left > 0 ? share : 0)];
+        ArgumentNullException.ThrowIfNull(area);
+        ArgumentNullException.ThrowIfNull(reached);
+        ArcBlastedPart[] front = [.. reached.Where(part => part.Lines > 0).OrderBy(part => part.Distance).ThenBy(part => part.PartId)];
+        double even = 0.8 * met / Math.Max((front.Length * FrontShare) + ((reached.Count - front.Length) * BehindShare), 1);
+        double[] shares = new double[parts];
+        foreach (ArcBlastedPart part in reached.Where(part => part.Lines <= 0))
+        {
+            shares[part.PartId] = BehindShare * even * Share(area, 0, part.Distance);
+        }
+
+        for (int place = 0; place < front.Length; place++)
+        {
+            ArcBlastedPart part = front[place];
+            double own = (1.5 - (0.5 * place / Math.Max(front.Length - 1, 1))) * part.Lines / lines;
+            shares[part.PartId] = Math.Min((FrontShare * even) + own, 1) * Share(area, 0, part.Distance);
+        }
+
+        return shares;
     }
 
     // The most parts of an ARC one application of a spray reaches.

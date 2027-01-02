@@ -44,7 +44,15 @@ public sealed record FrigateArrival(
 
     /// <summary>The doors aboard that open for who comes near them. Null in game data that does not hold them.</summary>
     public IReadOnlyList<FrigateDoor>? Doors { get; init; }
+
+    /// <summary>Where the ARCs that carry raiders aboard dock. Null in game data that does not hold it.</summary>
+    public FrigateDocks? Docks { get; init; }
 }
+
+/// <summary>Where ARCs dock at the Frigate, from the ship.</summary>
+/// <param name="Entry">Where they fly in, behind the ship.</param>
+/// <param name="Points">The places they hang at, one each, in the order the ship holds them.</param>
+public sealed record FrigateDocks(Transform Entry, IReadOnlyList<Transform> Points);
 
 /// <summary>A place of a map the Frigate can stay over (<c>AFrigatePose</c>).</summary>
 /// <param name="Cell">Level it is placed in.</param>
@@ -92,6 +100,12 @@ public static class FrigateMembers
 
     /// <summary><c>AirToGroundSpawnTag</c>: the tag of the place the ship's cannon appears at.</summary>
     public const string CannonTag = "Spawn_AirToGround";
+
+    /// <summary>The tag of the place ARCs fly in at to dock.</summary>
+    public const string DockEntryTag = "DockingEntry";
+
+    /// <summary>The tag of the places they dock at.</summary>
+    public const string DockTag = "DockingPoint";
 
     /// <summary>The actors attached to the ship, by path, in the order <c>GetAttachedActors</c> gives them.</summary>
     public const string Attached = "AttachedActors";

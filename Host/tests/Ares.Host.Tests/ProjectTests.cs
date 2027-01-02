@@ -52,7 +52,7 @@ public sealed class ProjectTests : IDisposable
         ProjectChangeResponse next = Done(store.FinishProjectStep(Of(project) with { StepAssetId = 110 }, s_now));
         Assert.Equal((Quest, QuestStatuses.Accepted), (Assert.Single(next.Changeset.Quests.Created).QuestGameAssetId, next.Changeset.Quests.Created[0].QuestState));
         Assert.Contains(store.QuestsResponse().Quests, quest => quest.GameAssetId == Quest);
-        Assert.Equal(begun.Project.ProjectId, Assert.Single(Reload(store.Catalog).ProjectsResponse().Projects).ProjectId);
+        Assert.Equal(begun.Project.ProjectId, Assert.Single(Reload(store.Catalog).ProjectsResponse(s_now).Projects).ProjectId);
         long revision = store.Inventory.Revision;
         _ = Done(store.FinishProjectStep(Of(project) with { StepAssetId = 110 }, s_now));
         Assert.Equal(revision, store.Inventory.Revision);
@@ -70,9 +70,9 @@ public sealed class ProjectTests : IDisposable
         _ = Done(store.FinishProjectStep(Of(project), s_now));
 
         Raid(store, 1);
-        Assert.DoesNotContain(Assert.Single(store.ProjectsResponse().Projects).Goals, goal => goal.GoalAssetId == Raids);
+        Assert.DoesNotContain(Assert.Single(store.ProjectsResponse(s_now).Projects).Goals, goal => goal.GoalAssetId == Raids);
         Raid(store, 2);
-        Assert.Equal(1, Assert.Single(store.ProjectsResponse().Projects).Goals.Single(goal => goal.GoalAssetId == Raids).Amount);
+        Assert.Equal(1, Assert.Single(store.ProjectsResponse(s_now).Projects).Goals.Single(goal => goal.GoalAssetId == Raids).Amount);
         Assert.Equal(QuestStatuses.Completed, store.QuestsResponse().Quests.Single(quest => quest.GameAssetId == Quest).State);
         Refused("project_not_open", store.StartProject(new ProjectRequest { ProjectAssetId = Second }, s_now));
 
@@ -185,7 +185,7 @@ public sealed class ProjectTests : IDisposable
         string bearer = await host.SignIn();
         ProjectDefinition retreat = host.Catalog.Projects.All[1];
         JsonElement defined = (await HostHarness.Json(await host.Get(ProgressionPaths.GameData, bearer))).GetProperty("projects").GetProperty("projects");
-        Assert.Equal(host.Catalog.Projects.All.Select(project => project.Id), defined.EnumerateArray().Select(project => project.GetProperty("id").GetInt32()));
+        Assert.Equal(host.Catalog.Projects.All.Where(project => !project.IsExpedition).Select(project => project.Id), defined.EnumerateArray().Select(project => project.GetProperty("id").GetInt32()));
         JsonElement words = (await HostHarness.Json(await host.Post(PlatformPaths.Localizations, new LocalizationRequest("pt-BR"), bearer))).GetProperty("entries");
         Assert.Equal("Retiro Protegido", words.EnumerateArray().Single(word => word.GetProperty("key").GetString() == retreat.Description.Title).GetProperty("value").GetString());
 
@@ -203,9 +203,10 @@ public sealed class ProjectTests : IDisposable
         InventoryCatalog catalog = store.Catalog;
         List<OwnedItem> got = [];
 
-        // Each by its own calls, with the items it asks for in the stash and its quests done in raids.
-        DateTimeOffset open = DateTimeOffset.FromUnixTimeSeconds(catalog.Projects.All.Max(project => project.Description.StartDate) + 1);
-        foreach (ProjectDefinition project in catalog.Projects.All)
+        // Each by its own calls, with the items it asks for in the stash and its quests done in raids. The Expeditions have a test of their own.
+        ProjectDefinition[] projects = [.. catalog.Projects.All.Where(project => !project.IsExpedition)];
+        DateTimeOffset open = DateTimeOffset.FromUnixTimeSeconds(projects.Max(project => project.Description.StartDate) + 1);
+        foreach (ProjectDefinition project in projects)
         {
             string id = Done(store.StartProject(new ProjectRequest { ProjectAssetId = project.Id }, open)).Project!.ProjectId;
             foreach (ProjectStep step in project.Steps)
@@ -231,9 +232,9 @@ public sealed class ProjectTests : IDisposable
             }
         }
 
-        Assert.All(store.ProjectsResponse().Projects, project => Assert.Equal(ProjectStates.Completed, project.State));
+        Assert.All(store.ProjectsResponse(s_now).Projects, project => Assert.Equal(ProjectStates.Completed, project.State));
         HashSet<long> had = [.. got.Select(item => catalog.AssetId(item.Type)), .. store.Inventory.Unlocks, .. store.Inventory.Cosmetics!.Owned, .. store.Inventory.Wallet.Select(item => catalog.AssetId(item.Type))];
-        long[] promised = [.. catalog.Projects.All.SelectMany(project => project.Rewards).SelectMany(package => package.RewardedItems ?? []).Select(reward => reward.GameAssetId).Distinct()];
+        long[] promised = [.. projects.SelectMany(project => project.Rewards).SelectMany(package => package.RewardedItems ?? []).Select(reward => reward.GameAssetId).Distinct()];
         Assert.Equal(5, got.Count(item => item.Skin is not null));
         Assert.DoesNotContain(promised, asset => !had.Contains(asset) && !catalog.IsSkin(asset));
         Assert.DoesNotContain(store.Inventory.Unlocks, asset => store.Snapshot.Items.All(item => item.GameAssetId != asset));

@@ -22,7 +22,7 @@ internal static partial class SharedLogVocabulary
         arguments armor around arrange array arrays arrived artifact as ascii ask asked asks asset assigned assignment at atomic attempts attributes
         audience audio augment auth authentication auto autoclaim auxiliary back backend backpack backward ban banned batch battle battlepass battlepasses
         be bearer become becomes been before belong belongs below bends between bind bit bits bitswap blackboard bleed block blocked blocker blockers blocks
-        blunt body bone bonus bonuses bools both bottom bought bounce bound boundary bounds branch branches breaching break bricks brings broke broken
+        blunt body bone bonus bonuses bools both bottom bought bounce bound boundary bounds branch branches breached breaching break bricks brings broke broken
         buffer build built bunch bunches bunker buried bursts busy but button by byte bytes call calls can cancel cancelled cannon cannot canonical capability
         capacity carried carries carry case catalogue category cell chain challenge chances changed changes channel channels character characters charset
         chat check checksum city claim claims class classes cleanup clear client clients clip clips close closed closing code codec coded codex coin coins
@@ -32,7 +32,7 @@ internal static partial class SharedLogVocabulary
         country crafting create created credential credentials critical crossplay ctrl cull culture currencies currency current cursor custom customization
         cycle cycles cyclic cycling dam damage data database datacenters datagram date days db dead deal death decryption deep deeply default defines
         degrees delete deleted delivering delivery delta departed dependencies deployment deserialization despawn despawned destination detail details
-        device deviceid did different digits dir direct direction directory disconnected display dist distance distinct dns do document does done door doubles
+        device deviceid did different digits dir direct direction directory disconnected display dist distance distinct dns do docked docking docks document does done door doubles
         down downed downloaded dtls dumb duplicate duration dynamic each earlier early edges edit effect effects either elapsed element elements elevator
         eligible embark embedded emote empty emulation emulator enable enabled encoded encoding encrypted encryption end endian endpoint ends enemy engine
         enough entrance entries entry enum enums environment envoy equipment equipped error etag even event every exactly exceeded except exception
@@ -44,7 +44,7 @@ internal static partial class SharedLogVocabulary
         head header heading heal healed healing health heartbeat height held hello help hex hide highest his history hit hold holding holds homing host http
         https hud hurt hurts hyphensice id ide identity idle ids if ignoring implemented import imported imports in inbox include incoming incompatible index
         infinite info initial initialization input install installed instance integer integers interaction interactive interval into invalid invariant
-        inventory invite ip is issuer it item items its join joinable json jump keep keepalive key keys kill kind knee knockback known lacks landing
+        inventory invite ip is issuer it item items its join joinable json jump keep keepalive key keys kill kind knee knockback known lacks landed landing lands
         language large larger last latest launch launched launcher launches lay layer layers layout leader leaderboard league least leave left leg length
         less let lethal letters level levels lifetime lift lifted lighting limit limited limiter limits line link linked list listed listening lists little live
         load loaded loadout loadouts loads local locale localizations localized log login logs lonewolf long longer look lookup loopback loot looting lost
@@ -68,7 +68,7 @@ internal static partial class SharedLogVocabulary
         revision revive revived revoked reward rewards right riven role room rooms root roots rotation round rounds route routed routes routing row rows rpc
         rtcp rtp run running runs safe same sample save scenario scenarios schema scopes scrap scrappy screen script searching seasonal seconds secret
         section see seen select selected selection selections selects self send sender sending sent separated sequence serialized serializer served server
-        service session set setting settings settlement several sha shape shapes share shared shares shells shield shields shift shipped shoot show shows
+        service session set setting settings settlement several sha shape shapes share shared shares shells shield shields shift ship shipped shoot show shows
         sign signature signed since sits size skill skills skin skip slot slowdown social something sound source spaceport spaces sparse spawn spawned
         spawner spawners spend spent split spot squad squads srtp ssrc stable stably stack stacks stand standing stands start started starter starting
         starts stash state stateful stateless states static station stations stats status stay stays steam step still stock stop stopping store stored
@@ -80,7 +80,7 @@ internal static partial class SharedLogVocabulary
         unbreakable unclosed undefined underscores unexpected unimplemented unique unknown unless unlimited unlock unlocks unmapped unordered unreliable
         unreliably unsupported unterminated until up update updated updates upgrade upgrades uptime uri url urlencoded usable usage use used user userid
         using utc utf valid value values vanish vanished variant vc vector vectors velocity verified version vertices video view viewport visibility
-        visible voice wait walk wallet warning was way ways weapon wear welcome went were what when where whether which while who whole width window wire
+        visible voice wait waiting walk wallet warning was way ways weapon wear welcome went were what when where whether which while who whole width window wire
         with within without won word words work workshop world would wrapper wreck wrecked write writes written wrong ws www yaw yet your zero zones
         ammo animations anybrain areas assets attack attacks augments beacons bodies boolean bull burst capsules carryable carryables carrying cells contents
         curve defaults definitions distant dodge emotes emperor explosions firearms flames gadgets grappling groups harvesters heavy impacts including

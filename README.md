@@ -85,6 +85,7 @@ flowchart LR
 | [Structs](Structs/) | Standalone library of decoded ARC Raiders structures, wire formats and protocol, for any community project. |
 | [GameDataExtract](GameDataExtract/) | ARES-GameDataExtract: pulls the game data ARES needs out of an installed game. |
 | [SamplePlugins](SamplePlugins/) | Example [plugins](docs/plugins.md) to read and copy. No server loads them by itself. |
+| [WalkTraining](WalkTraining/) | Teaches an ARC to walk, measures how it walks and makes videos of it. No server uses it. |
 
 ## Status
 

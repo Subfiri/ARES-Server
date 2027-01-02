@@ -81,7 +81,7 @@ public sealed class TrialContentTests : IDisposable
     [InlineData("""{"de": {}}""", "must have the language en")]
     [InlineData("""{"en": {"trials": {"7": {"description": "Win"}}}}""", "a Trial or rank")]
     [InlineData("""{"en": {}, "EN": {}}""", "language EN twice")]
-    [InlineData("""{"en": {}, "de": null}""", "no texts for de")]
+    [InlineData("""{"en": {}, "de": null}""", "de must not be null")]
     [InlineData("""{"en": {"trials": {"8100010": null}}}""", "no texts for en")]
     [InlineData("""{"en": {"ranks": {"810": null}}}""", "no texts for en")]
     public void Contradictory_words_are_refused(string texts, string problem)

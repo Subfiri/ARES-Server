@@ -226,6 +226,22 @@ public sealed partial class ArcWreckLootTests
     }
 
     [Fact]
+    public void Only_the_frame_of_a_Reclaimer_s_wreck_is_searched()
+    {
+        Assert.SkipUnless(TestGameData.Raid.ArcBuilds.ContainsKey(Arcs.Reclaimer), "The game data was extracted before it had the Reclaimer");
+        Scene scene = new(Arcs.Reclaimer);
+        ChannelBunch naming = scene.Arcs.WreckExportBunch(scene.Arc);
+        ObjectExports exports = ObjectExports.Read(new BitReader(naming.Payload, naming.PayloadBits)).Exports;
+        Assert.Equal(1, WorldArcs.SearchedParts(scene.Arc));
+        Assert.Equal("C_Courier_C_Part_Frame_0", Assert.IsType<StableSubobjectExport>(exports.Records[scene.Arc.FrameInteraction]).Path);
+
+        scene.Run(8);
+        scene.Press(scene.First, scene.Arc.FrameInteraction);
+        scene.RunUntil(() => scene.First.Member.Inventory.OpenLoot is not null, 5);
+        Assert.NotNull(scene.First.Member.Inventory.OpenLoot);
+    }
+
+    [Fact]
     public void A_thruster_shot_off_a_living_Rocketeer_is_searched_where_it_fell()
     {
         Scene scene = new(Arcs.Rocketeer, dies: false);

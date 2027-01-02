@@ -29,7 +29,8 @@ These files use the game backend's own format, so items appear as numeric asset 
   `"player_data":"unknown_stash_container"`.
 - What a player extracts with from a free loadout is lost when it doesn't fit into a full stash. Host logs
   `"player_data":"loot_without_room"` with the number of stacks.
-- Bonus stash slots count as stash slots.
+- Bonus stash slots count as stash slots, and so do the 12 that come with every departure of an [Expedition](expeditions.md):
+  `expeditionContainers` lists their containers, from the first departure on.
 - Both overrides take one price per upgrade in the file.
 
 ### Paying in scrap value

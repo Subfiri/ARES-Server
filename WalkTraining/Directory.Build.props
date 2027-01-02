@@ -1,0 +1,10 @@
+<Project>
+  <!-- For teaching ARCs to walk and for measuring how they do. No server needs it, and no component may reference it. -->
+  <PropertyGroup>
+    <AresComponent>WalkTraining</AresComponent>
+    <!-- Components this one may depend on (semicolon-separated). -->
+    <AresAllowedComponents>Structs;Common;Raid</AresAllowedComponents>
+    <AresAllowPackages>false</AresAllowPackages>
+  </PropertyGroup>
+  <Import Project="../Directory.Build.props" />
+</Project>

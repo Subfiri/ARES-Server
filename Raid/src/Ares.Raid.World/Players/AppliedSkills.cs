@@ -65,6 +65,7 @@ public sealed class AppliedSkills
         GameNames.SkillTags.EncumberedSprinting,
         GameNames.SkillTags.EncumberedMoveSpeed,
         GameNames.SkillTags.SprintBoostDuration,
+        GameNames.SkillTags.ScrambleDuration,
         GameNames.SkillTags.SlideFriction,
         GameNames.SkillTags.ClimbSpeed,
         GameNames.SkillTags.DownedMovementSpeed,

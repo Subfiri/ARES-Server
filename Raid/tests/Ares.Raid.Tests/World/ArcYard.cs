@@ -78,6 +78,9 @@ internal sealed class ArcYard
 
     public Action<ArcThrowLanding>? ThrowLanded { get; init; }
 
+    /// <summary>What players threw or launched that flies, and how fast; nothing by default.</summary>
+    public Func<IReadOnlyList<(Vector3D Place, double Speed)>>? Thrown { get; init; }
+
     /// <summary>Called for each damage an ARC takes.</summary>
     public Action<ArcDamageTaken>? Damaged { get; init; }
 
@@ -110,6 +113,7 @@ internal sealed class ArcYard
             Grabs = Grabs,
             WreckLoot = WreckLoot,
             Damaged = Damaged,
+            Thrown = Thrown,
         };
     }
 

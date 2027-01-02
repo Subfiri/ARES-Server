@@ -40,12 +40,13 @@ public sealed record ArcTargetLocationMessage(double Time, byte CapabilityId, Ve
 /// <param name="Location">The place, in world centimetres.</param>
 public sealed record ArcEffectCentreMessage(double Time, byte CapabilityId, Vector3D Location) : ArcFireMessage(Time);
 
-/// <summary>What a capability that shoots at several places does at one of them.</summary>
+/// <summary>What a capability that shoots at several places or targets does at one of them.</summary>
 /// <param name="Time">Raid clock, in seconds.</param>
 /// <param name="CapabilityId">The capability.</param>
 /// <param name="Type">What it does.</param>
-/// <param name="Location">The place, in world centimetres.</param>
-public sealed record ArcTargetEventMessage(double Time, byte CapabilityId, CapabilityTargetEventType Type, Vector3D Location) : ArcFireMessage(Time);
+/// <param name="Target">The target's <see cref="ArcAiState.TargetComponentName"/> component; 0 for a place that is no target's.</param>
+/// <param name="Location">The place, in world centimetres; null for a target that is enough by itself.</param>
+public sealed record ArcTargetEventMessage(double Time, byte CapabilityId, CapabilityTargetEventType Type, ulong Target, Vector3D? Location) : ArcFireMessage(Time);
 
 /// <summary>A capability that shoots at several places warned of the last of them.</summary>
 /// <param name="Time">Raid clock, in seconds.</param>

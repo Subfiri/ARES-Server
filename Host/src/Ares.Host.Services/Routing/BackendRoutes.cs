@@ -58,10 +58,19 @@ public sealed partial class BackendRoutes
     /// <summary>Registers all routes against the services.</summary>
     public BackendRoutes(HostSettings settings, IdentityService identity, PlayerRegistry players, SocialService social, SignInService signIn,
         LauncherTokens launcherTokens, RaidScenarios scenarios, JsonEventLog log, TimeProvider time, VoiceServer? voice = null,
-        RegistrationService? registration = null)
+        RegistrationService? registration = null, Func<CancellationToken, Task<bool>>? mongoPing = null)
     {
         // ARES endpoints.
         Open(Get, PublicStatus.Path, (_, _) => Task.FromResult(ServiceReply.Ok(PublicStatus.Current(settings, players))));
+        if (mongoPing is not null)
+        {
+            Open(Get, ReadinessStatus.Path, async (_, token) =>
+            {
+                ReadinessStatus readiness = await ReadinessStatus.EvaluateAsync(
+                    mongoPing, players.HasAllocator, settings.Registration, cancellationToken: token).ConfigureAwait(false);
+                return new ServiceReply(readiness.Ready ? 200 : 503, readiness);
+            });
+        }
         Open(Get, ArchiveKeysEndpoint.Path, (_, _) => Task.FromResult(ServiceReply.Ok(settings.ArchiveKeys.ToDocument(settings.GameBuild))));
         Open(Post, SignInService.StartPath, (request, _) => Task.FromResult(signIn.Start(request.Read<SignInStartRequest>())));
         Open(Post, SignInService.FinishPath, (request, _) => Task.FromResult(signIn.Finish(request.Read<SignInFinishRequest>())));
@@ -245,6 +254,7 @@ public sealed partial class BackendRoutes
         Player(Get, ProgressionPaths.RoundStats, async (_, player, token) =>
             ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).RoundStats(time.GetUtcNow())));
         AddProjects(log, time);
+        AddExpeditions(log, time);
 
         // The Trials. A raid's result gives points, so it is settled first.
         Trials(Get, ProgressionPaths.MasteryObjectives, (inventory, _) => inventory.Trials(time.GetUtcNow()));
@@ -307,12 +317,14 @@ public sealed partial class BackendRoutes
 
     /// <summary>
     /// The route for <paramref name="method"/> and <paramref name="path"/>, or one registered for any
-    /// method on that path, or null. Every path below the quests' has one, and what is sent to any below the compensations' claims them.
+    /// method on that path, or null. Every path below the quests' and the Expeditions' has one, and what is sent to any below the compensations'
+    /// claims them.
     /// </summary>
     public BackendRoute? Find(string method, string path)
     {
         return _routes.GetValueOrDefault(Key(method, path)) ?? _routes.GetValueOrDefault(Key(AnyMethod, path))
-            ?? (path.StartsWith(OtherQuestPaths, StringComparison.Ordinal) ? _otherQuests : null)
+            ?? (path.StartsWith(OtherQuestPaths, StringComparison.Ordinal) ? _otherQuests
+                : path.StartsWith(ProgressionPaths.OtherExpeditions, StringComparison.Ordinal) ? _otherExpeditions : null)
             ?? (method == Post && path.StartsWith(OtherCompensationPaths, StringComparison.Ordinal) ? _routes[Key(Post, ProgressionPaths.ClaimCompensations)] : null);
     }
 
@@ -323,9 +335,6 @@ public sealed partial class BackendRoutes
         (Post, IdentityPaths.TenancyUserSync),
         (Get, PlatformPaths.Proxy),
         (Get, PlatformPaths.Quilkin),
-        (Get, ProgressionPaths.Expeditions),
-        (Get, ProgressionPaths.ExpeditionsCatchUp),
-        (Get, ProgressionPaths.Bonuses),
         (Get, ProgressionPaths.CommunityEvent),
         (Post, PlatformPaths.Announcements),
         (Get, ProgressionPaths.MicrosoftStoreAccessToken),

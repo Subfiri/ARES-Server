@@ -160,8 +160,8 @@ skill-reset-coins = 2000
 # HUD's warning for a load far above the carrying limit. Repairs during a raid are on; !field_repair
 # takes them off the players' screens. Weapon skins are on too; !enable_weapon_skins turns them off. Empty: the game's own
 # defaults.
-# enable_skilltree_revamp, turbulence_variable_wind_intensity and extractor_cycle_exposure stay on whatever is set here:
-# the raids count on them.
+# enable_skilltree_revamp, turbulence_variable_wind_intensity, extractor_cycle_exposure and sprint_sustained_scramble stay on
+# whatever is set here: the raids count on them.
 client-feature-flags = periodic_sync_of_inventory, super_over_encumbered
 
 # UDP port of Host's voice server, which carries the players' voice audio (open it like the raid ports): 1-65535;

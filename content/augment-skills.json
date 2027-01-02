@@ -3,6 +3,7 @@
   "emergencyAdrenalineStamina": 25.5,
   "emergencyAdrenalineSeconds": 5,
   "emergencyAdrenalineCooldownSeconds": 15,
+  "emergencySmokeCooldownSeconds": 15,
   "revivalTopUpDurationSeconds": 3,
   "revivalTopUpMaxEffectDurationSeconds": 3.1,
   "revivalTopUpHealthPerSecond": 15,

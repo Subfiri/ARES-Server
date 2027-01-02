@@ -10,6 +10,10 @@ namespace Ares.Raid.World.Enemies.Movement;
 /// <param name="Shapes">The shapes, each with the part it belongs to.</param>
 internal sealed record ArcBodyPart(int BodyPartId, Double3 Middle, double Reach, IReadOnlyList<(int PartId, CornersShape Shape)> Shapes)
 {
+    /// <summary>The middle of the shapes of each part, by its id.</summary>
+    public IReadOnlyDictionary<int, Double3> PartMiddles { get; } = Shapes.GroupBy(shape => shape.PartId, shape => shape.Shape.Points)
+        .ToDictionary(part => part.Key, part => part.SelectMany(points => points).Aggregate((one, other) => one + other) * (1.0 / part.Sum(points => points.Length)));
+
     /// <summary>Sorts shapes by the body they move with.</summary>
     /// <param name="shapes">The shapes.</param>
     /// <returns>The bodies that have any.</returns>

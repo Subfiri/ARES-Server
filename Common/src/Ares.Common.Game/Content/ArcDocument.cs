@@ -32,6 +32,9 @@ namespace Ares.Common.Game.Content;
 /// <param name="Lasers">When it fires which of its lasers, for an ARC with any.</param>
 /// <param name="Shield">When it puts up its shield, for an ARC with one.</param>
 /// <param name="Barrage">Its barrage, for a standing ARC that shells the ground instead of shooting at a target.</param>
+/// <param name="ReactiveShield">How its shield works, for an ARC with one that goes up by itself.</param>
+/// <param name="Floating">How it floats and lands, for an ARC that does.</param>
+/// <param name="Hazards">When it uses its mines, lightning trails, shock and hot hull, for an ARC that floats.</param>
 internal sealed record ArcDocument(
     [property: JsonPropertyName("awareness")] ArcAwarenessDocument Awareness,
     [property: JsonPropertyName("damage")] ArcDamageProfileDocument Damage,
@@ -58,13 +61,19 @@ internal sealed record ArcDocument(
     [property: JsonPropertyName("staggers")] IReadOnlyList<ArcStaggerDocument>? Staggers = null,
     [property: JsonPropertyName("lasers")] ArcLaserDocument? Lasers = null,
     [property: JsonPropertyName("shield")] ArcShieldDocument? Shield = null,
-    [property: JsonPropertyName("barrage")] ArcBarrageDocument? Barrage = null)
+    [property: JsonPropertyName("barrage")] ArcBarrageDocument? Barrage = null,
+    [property: JsonPropertyName("reactiveShield")] ArcReactiveShieldDocument? ReactiveShield = null,
+    [property: JsonPropertyName("floating")] ArcFloatingDocument? Floating = null,
+    [property: JsonPropertyName("hazards")] ArcHazardDocument? Hazards = null)
 {
     /// <summary>What is wrong with the sections it has, or null when they go together.</summary>
     [JsonIgnore]
     public string? Problem => this switch
     {
-        _ when Ways != 1 => "needs exactly one of movement, rolling, standing, crawling and walking",
+        _ when Ways != 1 => "needs exactly one of movement, rolling, standing, crawling, walking and floating",
+        { Floating: null, Hazards: not null } or { Floating: not null, Hazards: null } => "has one of floating and hazards, which need each other",
+        { Floating: not null } and ({ Shooting: not null } or { Flame: not null } or { SelfDestruct: not null } or { Shockwaves: not null }) => "has floating, which goes with no weapon but hazards",
+        { Floating: not null, Pounce: null, Ram: null, Shrapnel: null, Jump: null, Stomp: null, Trample: null, Barrage: null, Reinforcement: null, Lasers: null, BodyHits: null, Staggers: null } => null,
         { Pounce: not null, Crawling: null } => "has pounce, which needs crawling",
         { Crawling: not null } and ({ Flame: not null } or { SelfDestruct: not null } or { Reinforcement: not null }) => "has crawling, which goes with no weapon but pounce, shrapnel and shooting",
         { Crawling.Skirmish: null, Shooting: not null } => "has crawling with shooting, which needs a skirmish",
@@ -76,7 +85,8 @@ internal sealed record ArcDocument(
         { Walking.Trained: true } and ({ Stomp: not null } or { Trample: not null }) => "has walking with trained, which goes with neither stomp nor trample",
         { Jump: not null, Walking: null } => "has jump, which needs walking",
         { Stomp: not null, Walking: null } => "has stomp, which needs walking",
-        { Lasers: not null } and ({ Walking: null } or { Walking.Head: null } or { Shooting: null }) => "has lasers, which need walking with a head, and shooting",
+        { Lasers: not null, Shooting: null } or { Lasers: not null, Movement: null, Walking: null } or { Lasers: not null, Walking.Head: null } =>
+            "has lasers, which need shooting, and movement or walking with a head",
         { Trample: not null, Walking: null } => "has trample, which needs walking",
         { Shooting: not null, Flame: not null } => "has both shooting and flame, but an ARC uses one weapon",
         { BodyHits: not null, Walking: null } => "has bodyHits, which need walking",
@@ -95,5 +105,6 @@ internal sealed record ArcDocument(
     };
 
     // How many ways to move it names.
-    private int Ways => (Movement is null ? 0 : 1) + (Rolling is null ? 0 : 1) + (Standing is null ? 0 : 1) + (Crawling is null ? 0 : 1) + (Walking is null ? 0 : 1);
+    private int Ways => (Movement is null ? 0 : 1) + (Rolling is null ? 0 : 1) + (Standing is null ? 0 : 1) + (Crawling is null ? 0 : 1) + (Walking is null ? 0 : 1)
+        + (Floating is null ? 0 : 1);
 }

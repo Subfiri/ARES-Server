@@ -18,6 +18,9 @@ public sealed partial class RaidWorld
     // Keeps what the consoles draw apart from the antennas.
     private const int ConsoleSalt = 0x100;
 
+    // Keeps where the Reclaimers come apart from the raid's other draws.
+    private const int FerrySalt = 0x46657272;
+
     // Keeps what the extractors draw apart from the bunker's.
     private const int ExtractorSalt = 0x200;
 
@@ -65,6 +68,15 @@ public sealed partial class RaidWorld
         {
             FrigateCannon = Arcs.SpawnMounted(FrigateCannonArc.Class, mount.Location, mount.Rotation);
         }
+
+        // Reclaimers come to it from then on, whoever brings them: one the operator spawned docks there too.
+        if (Frigate is not { Down: true, Docks: { } docks })
+        {
+            return;
+        }
+
+        Arcs.Docks = docks;
+        Arcs.BringFerries(ReclaimerArc.Class, now, unchecked((Seed * 397) ^ FerrySalt));
     }
 
     // Whether the capsule of a player who is alive and still in the raid touches a sphere.

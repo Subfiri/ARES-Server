@@ -279,7 +279,48 @@
         { "item": "DA_Item_EnergyAmmo", "amount": { "min": 1, "max": 3 } },
         { "item": "DA_Item_Salvage_Mat_HeavyGunParts" },
         { "item": "DA_Item_Salvage_ARCMemoryCard", "weight": 0.1 }
-      ]
+      ],
+      "otherParts": {
+        "guaranteed": [],
+        "extraStacks": { "min": 1, "max": 2 },
+        "extra": [
+          { "item": "DA_Item_Salvage_Mat_ARC_Metal", "amount": { "min": 1, "max": 3 } },
+          { "item": "DA_Item_Salvage_ElectricalComponents", "amount": { "min": 1, "max": 2 } },
+          { "item": "DA_Item_Salvage_AdvancedARCPowercell" },
+          { "item": "DA_Item_Salvage_Mat_ArcCircuitBoard" },
+          { "item": "DA_Item_Salvage_Mat_Intact_Baron_Rubber" }
+        ]
+      }
+    },
+    "DA_EnemyType_Monolith": {
+      "guaranteed": [
+        { "item": "DA_Item_Salvage_Mat_ARC_Core" },
+        { "item": "DA_Item_Salvage_Monolith_Part" }
+      ],
+      "extraStacks": { "min": 2, "max": 3 },
+      "extra": [
+        { "item": "DA_Item_Salvage_Mat_ARC_Metal", "amount": { "min": 2, "max": 4 } },
+        { "item": "DA_Item_Salvage_AdvancedARCPowercell" },
+        { "item": "DA_Item_Salvage_Mat_ArcCircuitBoard" },
+        { "item": "DA_Item_Salvage_Mat_ArcMechanism" },
+        { "item": "DA_Item_Salvage_MediumGunParts" },
+        { "item": "DA_Item_LauncherAmmo", "amount": { "min": 1, "max": 3 } },
+        { "item": "DA_Item_Salvage_ARCMemoryCard", "weight": 0.1 }
+      ],
+      "otherParts": {
+        "guaranteed": [],
+        "extraStacks": { "min": 1, "max": 1 },
+        "extra": [
+          { "item": "DA_Item_Salvage_Mat_ARC_Metal", "weight": 4, "amount": { "min": 1, "max": 2 } },
+          { "item": "DA_Item_Salvage_Mat_Intact_Baron_Ingot" },
+          { "item": "DA_Item_Salvage_Mat_Intact_Baron_Oil" },
+          { "item": "DA_Item_Salvage_Mat_Intact_Baron_Rubber" },
+          { "item": "DA_Item_Salvage_Mat_Intact_Baron_Cloth" },
+          { "item": "DA_Item_Salvage_ArcCoolant_01" },
+          { "item": "DA_Item_Salvage_Mat_ArcCircuitBoard" },
+          { "item": "DA_Item_Salvage_AdvancedARCPowercell", "weight": 0.5 }
+        ]
+      }
     },
     "DA_EnemyType_RollBot_Flamethrower": {
       "guaranteed": [

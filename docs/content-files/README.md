@@ -45,6 +45,7 @@ the values that differ in [`my-changes/`](my-changes.md), a folder of your own t
 | What Trials and ranks are called, in each language | `trial-texts.json` | [Trials](trials.md#texts) |
 | Projects: their steps, quests and rewards | `projects.json` | [Projects](projects.md) |
 | Live events: when each is on, and its passes and projects | `events.json` | [Live events](events.md) |
+| Expeditions: when players can leave, what it takes and what it gives | `expeditions.json` | [Expeditions](expeditions.md) |
 | What projects and their steps are called, in each language | `project-texts.json` | [Projects](projects.md#texts) |
 | What quests, feats and their goals are called, in each language | `quest-texts.json` | [Quests](quests.md#texts) |
 | Codex entries and what unlocks them | `codex.json` | [Codex](codex.md) |
@@ -56,6 +57,7 @@ the values that differ in [`my-changes/`](my-changes.md), a folder of your own t
 | How hard the Bull Rush skill pushes | `bull-rush.json` | [Players](players.md#bull-rush) |
 | What the skills of some augments do | `augment-skills.json` | [Players](players.md#augment-skills) |
 | What using the Grappling Hook costs | `grappling-hook.json` | [Players](players.md#grappling-hook) |
+| How the missiles of the Seeker Grenade, the Wolfpack and the Comet Igniter fly | `thrown-missiles.json` | [Players](players.md#missiles-of-throwables) |
 | Where ARCs spawn on a map | `maps/<map>/arc-spawners.json` | [ARC movement](arc-movement.md#spawners) |
 | How many ARCs a raid has, and whether they come back | `arc-population.json` | [ARC population](arc-population.md) |
 | Which map conditions (Night Raid…) a map offers, and when | `map-conditions.json` | [Map conditions](map-conditions.md) |
@@ -100,7 +102,8 @@ the values that differ in [`my-changes/`](my-changes.md), a folder of your own t
 Each ARC has its own file in `content/arcs/`: `wasp.json`, `hornet.json`, `pop.json`, `firefly.json`,
 `rocketeer.json`, `snitch.json`, `turret.json`, `sentinel.json`, `fireball.json`, `tick.json`, `comet.json`, `surveyor.json`,
 `shredder.json`, `spotter.json`, `skulker.json`, `leaper.json`, `bastion.json`,
-`bombardier.json`, `queen.json`, `bully.json`, `matriarch.json` and `frigatecannon.json`.
+`bombardier.json`, `queen.json`, `bully.json`, `matriarch.json`, `vaporizer.json`, `turbine.json`,
+`reclaimer.json` and `frigatecannon.json`.
 
 Each map has its own folder in `content/maps/`, by its world name:
 

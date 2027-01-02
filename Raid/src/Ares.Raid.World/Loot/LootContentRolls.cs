@@ -25,7 +25,7 @@ public sealed record LootContents(string? Pool, IReadOnlyList<LootStack> Stacks)
 /// gets 2 or 3 stacks (the content's weighted targets, or the pool's own range), at most one per slot: one of the first
 /// stack's tier first when there is one, then by tier weight (scaled by the loot value of the area), each item at most
 /// once and never next to an item of a group either one avoids. Some containers then get the extra stack. A type pool
-/// draws its stacks from its entries. Only the plain items loot may give qualify (see <see cref="LoadoutDefinitions.LootItems"/>),
+/// draws its stacks from its entries. Only plain items qualify (see <see cref="LoadoutDefinitions.PlainItems"/>),
 /// and for the entries of a type pool also weapons, which may bring their ammunition.
 /// The container's contents profile (<see cref="MergedLootProfile"/>) shapes both: it filters and weights the items, adds
 /// items whatever their placement lists, and may set the stacks, the first stack's tier, the tier weights and the extra
@@ -70,12 +70,12 @@ public sealed class LootContentRolls
     private readonly ConcurrentDictionary<ItemDefinition, HashSet<ItemDefinition>> _avoided = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Prepares the pools from the game data and the loot settings.</summary>
-    /// <param name="definitions">The shared item definitions: their loot items are the items a container may hold.</param>
+    /// <param name="definitions">The shared item definitions: their plain items are the items a container may hold.</param>
     /// <param name="loot">The loot definitions: container types, value loot tables and the container defaults.</param>
     /// <param name="settings">The loot content settings.</param>
     /// <param name="ammunition">The ammunition a weapon loads, or null for an item that loads none.</param>
     public LootContentRolls(LoadoutDefinitions definitions, LootData loot, LootContentSettings settings, Func<ItemDefinition, ItemDefinition?> ammunition)
-        : this((definitions ?? throw new ArgumentNullException(nameof(definitions))).LootItems, loot, settings, definitions.ContainerItems, ammunition)
+        : this((definitions ?? throw new ArgumentNullException(nameof(definitions))).PlainItems, loot, settings, definitions.ContainerItems, ammunition)
     {
     }
 
@@ -276,7 +276,8 @@ public sealed class LootContentRolls
 
     /// <summary>
     /// Draws the one item a table gives: one of its entries that select an item, then one of that entry's items, each as likely
-    /// as the others.
+    /// as the others. Items with a share of their own (<see cref="LootContentSettings.SingleItemShares"/>) come that often
+    /// instead.
     /// </summary>
     /// <param name="table">Name of the table.</param>
     /// <param name="random">The raid's random numbers for contents.</param>
@@ -290,6 +291,19 @@ public sealed class LootContentRolls
             .. _loot.StaticValueTables.Where(candidate => string.Equals(candidate.Name, table, StringComparison.OrdinalIgnoreCase)).SelectMany(candidate => candidate.Entries)
                 .Select(entry => (Entry: entry, Items: _singleItems.Where(item => entry.Selects(item.TechnicalName, item.DropTags)).ToArray())).Where(entry => entry.Items.Length > 0),
         ];
+        if (_settings.SingleItemShares.GetValueOrDefault(table) is { Count: > 0 } shares)
+        {
+            string? shared = Shared(shares, random);
+            (StaticValueLootTableEntry Entry, ItemDefinition[] Items)[] left =
+            [
+                .. entries.Select(entry => entry with { Items = [.. entry.Items.Where(item => shared is null ? !shares.ContainsKey(item.TechnicalName) : item.TechnicalName == shared)] })
+                    .Where(entry => entry.Items.Length > 0),
+            ];
+
+            // A table whose every item has a share has nothing else to give.
+            entries = left.Length > 0 ? left : entries;
+        }
+
         if (entries.Length == 0)
         {
             return new LootContents(null, []);
@@ -298,6 +312,23 @@ public sealed class LootContentRolls
         (StaticValueLootTableEntry drawn, ItemDefinition[] items) = entries[random.Next(entries.Length)];
         ItemDefinition item = items[random.Next(items.Length)];
         return new LootContents(table, [new LootStack(item, Amount(item, drawn.StackSize, random), Uniform(drawn.Durability, random) / 100.0)]);
+    }
+
+    // The item whose share comes up, or null for one of the others.
+    private static string? Shared(IReadOnlyDictionary<string, double> shares, Random random)
+    {
+        double roll = random.NextDouble();
+        foreach ((string item, double share) in shares)
+        {
+            if (roll < share)
+            {
+                return item;
+            }
+
+            roll -= share;
+        }
+
+        return null;
     }
 
     // A type pool's stacks from the kind's entries; then the extra stack when a profile sets it.

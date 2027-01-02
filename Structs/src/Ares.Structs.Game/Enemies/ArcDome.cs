@@ -33,7 +33,10 @@ public static class ArcDome
     /// <summary>The member that says for how long it is up, in seconds.</summary>
     public const string Duration = $"{PropertyNames.LatestData}.{PropertyNames.ShieldDuration}";
 
-    /// <summary>How many hits a dome takes (<c>MaxBuffer</c>), which is only shown: nothing breaks one.</summary>
+    /// <summary>The member that says whether it went down because hits broke it, which looks different.</summary>
+    public const string Broke = $"{PropertyNames.LatestData}.{PropertyNames.WasDeactivatedFromBreaking}";
+
+    /// <summary>How many hits a dome takes (<c>MaxBuffer</c>) that nothing breaks, which is only shown.</summary>
     public const double MostHits = 10;
 
     /// <summary>The parameters of <see cref="Deflected"/>.</summary>

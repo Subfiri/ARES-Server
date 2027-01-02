@@ -24,6 +24,7 @@ public static class ClassPaths
     public const string BpMultiPowerStationC = "/Game/Pioneer/Environment/Props/Interactables/MultiPowerStation_01/BP_MultiPowerStation.BP_MultiPowerStation_C";
     public const string BpPowerStationC = "/Game/Pioneer/Environment/Props/Interactables/PowerStation_01/BP_PowerStation.BP_PowerStation_C";
     public const string BpPowerStationCleanC = "/Game/Pioneer/Environment/Props/Interactables/PowerStation_01/BP_PowerStation_Clean.BP_PowerStation_Clean_C";
+    public const string BpBlizzardLightC = "/Game/Pioneer/GameMode/DynamicEvents/BP_BlizzardLight.BP_BlizzardLight_C";
     public const string BpFlashFreezeLightC = "/Game/Pioneer/GameMode/DynamicEvents/BP_FlashFreezeLight.BP_FlashFreezeLight_C";
     public const string BpSignalButtonC = "/Game/Pioneer/Interactables/Puzzles/BP_SignalButton.BP_SignalButton_C";
     public const string BpSignalDropzoneC = "/Game/Pioneer/Interactables/Puzzles/BP_SignalDropzone.BP_SignalDropzone_C";
@@ -37,6 +38,9 @@ public static class ClassPaths
     public const string BpUnarmedItemC = "/Game/Pioneer/Items/Misc/Unarmed/BP_UnarmedItem.BP_UnarmedItem_C";
     public const string BpMobilityGadgetSnapHookC = "/Game/Pioneer/Items/MobilityGadgets/SnapHook/BP_MobilityGadget_SnapHook.BP_MobilityGadget_SnapHook_C";
     public const string BpWItemDeployableJumpMineBaseC = "/Game/Pioneer/Items/TemplateDefaults/Deployable/Mine/BP_WItem_DeployableJumpMine_Base.BP_WItem_DeployableJumpMine_Base_C";
+    public const string BpWItemCometPartC = "/Game/Pioneer/Items/Throwable/CometPart_01/BP_WItem_CometPart.BP_WItem_CometPart_C";
+    public const string BpWItemCometPartMissileC = "/Game/Pioneer/Items/Throwable/CometPart_01/BP_WItem_CometPart_Missile.BP_WItem_CometPart_Missile_C";
+    public const string BpWItemHomingMissileGrenadeC = "/Game/Pioneer/Items/Throwable/HomingMissileGrenade_01/BP_WItem_HomingMissileGrenade.BP_WItem_HomingMissileGrenade_C";
     public const string BpItemBasicMeleeWeaponC = "/Game/Pioneer/Items/_GENERATED_/P2Prototype/BasicMeleeWeapon/BP_Item_BasicMeleeWeapon.BP_Item_BasicMeleeWeapon_C";
     public const string ActivatableStaticZipline = "/Script/Angelscript.ActivatableStaticZipline";
     public const string ActorAudioDataComponent = "/Script/Angelscript.ActorAudioDataComponent";
@@ -142,6 +146,7 @@ public static class ClassPaths
     public const string MeleeWeaponItem = "/Script/Angelscript.MeleeWeaponItem";
     public const string MineBase = "/Script/Angelscript.MineBase";
     public const string ModifiableItemBase = "/Script/Angelscript.ModifiableItemBase";
+    public const string MotionDetectionWorldItemComponent = "/Script/Angelscript.MotionDetectionWorldItemComponent";
     public const string MovablePlatform = "/Script/Angelscript.MovablePlatform";
     public const string MultiPowerStation = "/Script/Angelscript.MultiPowerStation";
     public const string MultiStageSpawnOrchestrator = "/Script/Angelscript.MultiStageSpawnOrchestrator";
@@ -551,6 +556,7 @@ public static class EnumPaths
     public const string ELoadoutSlot = "/Script/Angelscript.ELoadoutSlot";
     public const string ELockedRoomExploitPreventionAreaState = "/Script/Angelscript.ELockedRoomExploitPreventionAreaState";
     public const string EMasteryObjectiveAnnouncementType = "/Script/Angelscript.EMasteryObjectiveAnnouncementType";
+    public const string EMotionDetectionState = "/Script/Angelscript.EMotionDetectionState";
     public const string EMovablePlatformState = "/Script/Angelscript.EMovablePlatformState";
     public const string EMultiProbeContainerState = "/Script/Angelscript.EMultiProbeContainerState";
     public const string EMultiProbeDoorAnimation = "/Script/Angelscript.EMultiProbeDoorAnimation";

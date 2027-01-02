@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using Ares.Common.Game.Codex;
 using Ares.Common.Game.Enemies;
 using Ares.Common.Game.Events;
+using Ares.Common.Game.Expeditions;
 using Ares.Common.Game.Experience;
 using Ares.Common.Game.Inventory;
 using Ares.Common.Game.Loot;
@@ -136,6 +137,9 @@ public sealed class AresContent
     /// <summary>What using the Grappling Hook costs.</summary>
     public const string GrapplingHookFile = "grappling-hook.json";
 
+    /// <summary>What the game's files leave open about the missiles throwables send at ARCs.</summary>
+    public const string ThrownMissilesFile = "thrown-missiles.json";
+
     /// <summary>The big landings of a raid's last minutes, the lights in its sky and the smoke on its horizon.</summary>
     public const string DistantLandingsFile = "distant-landings.json";
 
@@ -208,6 +212,9 @@ public sealed class AresContent
     /// <summary>The projects: their steps, quests and rewards.</summary>
     public const string ProjectsFile = "projects.json";
 
+    /// <summary>The Expeditions: when they depart, and what a departure gives and takes.</summary>
+    public const string ExpeditionsFile = "expeditions.json";
+
     /// <summary>The live events: when each is on, and which Reward Passes and projects belong to it.</summary>
     public const string EventsFile = "events.json";
 
@@ -265,6 +272,7 @@ public sealed class AresContent
         StoreTexts = new StoreTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<long, string>?>>(StoreTextsFile), Store, problem => Invalid(StoreTextsFile, problem));
         ProjectTexts = new ProjectTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, ProjectText?>?>>(ProjectTextsFile), problem => Invalid(ProjectTextsFile, problem));
         Projects = new ProjectContent(Read<ProjectsDocument>(ProjectsFile), QuestTexts, [.. Quests, .. Feats.All], problem => Invalid(ProjectsFile, problem));
+        Expeditions = new ExpeditionContent(Read<ExpeditionsDocument>(ExpeditionsFile), problem => Invalid(ExpeditionsFile, problem));
         Events = new EventContent(Read<EventsDocument>(EventsFile), RewardPasses, Projects, problem => Invalid(EventsFile, problem));
         Trials = new TrialContent(Read<TrialsDocument>(TrialsFile), problem => Invalid(TrialsFile, problem));
         TrialTexts = new TrialTexts(Read<IReadOnlyDictionary<string, TrialLanguage?>>(TrialTextsFile), Trials, problem => Invalid(TrialTextsFile, problem));
@@ -292,6 +300,7 @@ public sealed class AresContent
         BullRush = BullRushContent.Rules(Read<BullRushDocument>(BullRushFile), problem => Invalid(BullRushFile, problem));
         AugmentSkills = AugmentSkillContent.Rules(Read<AugmentSkillDocument>(AugmentSkillsFile), problem => Invalid(AugmentSkillsFile, problem));
         GrapplingHook = GrapplingHookContent.Rules(Read<GrapplingHookDocument>(GrapplingHookFile), problem => Invalid(GrapplingHookFile, problem));
+        ThrownMissiles = ThrownMissileContent.Rules(Read<ThrownMissileDocument>(ThrownMissilesFile), problem => Invalid(ThrownMissilesFile, problem));
         DistantLandings = DistantLandingContent.Rules(Read<DistantLandingDocument>(DistantLandingsFile), problem => Invalid(DistantLandingsFile, problem));
         ExtractionCapsules = ExtractionCapsuleContent.Rules(Read<ExtractionCapsuleDocument>(ExtractionCapsulesFile), problem => Invalid(ExtractionCapsulesFile, problem));
         HiddenBunker = HiddenBunkerContent.Rules(Read<HiddenBunkerDocument>(HiddenBunkerFile), problem => Invalid(HiddenBunkerFile, problem));
@@ -466,9 +475,9 @@ public sealed class AresContent
     /// <summary>Every content file, by its path in the content folder.</summary>
     public static IReadOnlyList<string> FileNames { get; } = [StashFile, LoadoutFile, FreeLoadoutFile, RecyclingFile, TraderOffersFile, EnvoyOffersFile, UnlockItemsFile, WorkshopFile, WorkshopOffersFile, OutpostFile, OutpostOffersFile, SkinOffersFile, RecipeUnlocksFile, ScrappyFile, FieldCraftingFile, FieldSalvageFile, ItemUpgradesFile, ItemRepairsFile,
         QualityLevelsFile, LootSpawnFile, LootContentsFile,
-        LootRulesFile, ArcLootFile, BreachItemsFile, ArcPopulationFile, BulletImpactsFile, ArcDamageFile, PlayerDamageFile, DownedFlareFile, CarryingFile, MinesFile, BullRushFile, AugmentSkillsFile, GrapplingHookFile,
+        LootRulesFile, ArcLootFile, BreachItemsFile, ArcPopulationFile, BulletImpactsFile, ArcDamageFile, PlayerDamageFile, DownedFlareFile, CarryingFile, MinesFile, BullRushFile, AugmentSkillsFile, GrapplingHookFile, ThrownMissilesFile,
         DistantLandingsFile, ExtractionCapsulesFile, HiddenBunkerFile, LandedExtractorsFile, ArcProbesFile, EmperorBeaconsFile, FlashFreezesFile, BridgesFile, OnboardingFile, MapConditionsFile, VisibilityBlockersFile, CosmeticSeedFile, ExperienceFile,
-        SkillTreeFile, QuestsFile, FeatsFile, RewardPassesFile, StoreFile, StoreTextsFile, TrialsFile, TrialTextsFile, ProjectsFile, EventsFile, ProjectTextsFile, QuestTextsFile, CodexFile, CodexTextsFile, .. Arcs.All.Select(ArcFile),
+        SkillTreeFile, QuestsFile, FeatsFile, RewardPassesFile, StoreFile, StoreTextsFile, TrialsFile, TrialTextsFile, ProjectsFile, ExpeditionsFile, EventsFile, ProjectTextsFile, QuestTextsFile, CodexFile, CodexTextsFile, .. Arcs.All.Select(ArcFile),
         .. GameNames.Maps.All.Select(ArcSpawnersFile)];
 
     /// <summary>The file of an ARC: how it moves, perceives players, takes damage and fires.</summary>
@@ -597,6 +606,9 @@ public sealed class AresContent
     /// <summary>What using the Grappling Hook costs: the server decides it, and no game file holds it.</summary>
     public GrapplingHookRules GrapplingHook { get; }
 
+    /// <summary>What the game's files leave open about the missiles throwables send at ARCs.</summary>
+    public ThrownMissileRules ThrownMissiles { get; }
+
     /// <summary>What a raid shows of the distant ARC activity.</summary>
     public DistantLandingRules DistantLandings { get; }
 
@@ -659,6 +671,9 @@ public sealed class AresContent
 
     /// <summary>The projects.</summary>
     public ProjectContent Projects { get; }
+
+    /// <summary>The Expeditions.</summary>
+    public ExpeditionContent Expeditions { get; }
 
     /// <summary>The words of the projects, by language.</summary>
     public ProjectTexts ProjectTexts { get; }
@@ -729,7 +744,7 @@ public sealed class AresContent
         return new BackendItemContent(Stash.Definitions, Loadout.Definitions, Loadout.FrameSlotAssetId, Loadout.StandardFrameAssetId, RecycleOutputs,
             qualityLevels.AsReadOnly())
         {
-            Currencies = [.. Workshop.Currencies, .. Feats.Currencies.Union(RewardPasses.Currencies)],
+            Currencies = [.. Workshop.Currencies, .. Feats.Currencies.Union(RewardPasses.Currencies).Union(Expeditions.Currencies)],
         };
     }
 

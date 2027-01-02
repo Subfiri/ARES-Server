@@ -60,7 +60,7 @@ public sealed class RequestDispatcher(HostSettings settings, BackendRoutes route
             backend = new BackendRequest(method, path, backend.Authorization, body, form, clientAddress, requestId);
         }
 
-        if (path != PublicStatus.Path)
+        if (path != PublicStatus.Path && path != ReadinessStatus.Path)
         {
             log.Write(RequestEvent(request, method, path, body.Length, declared, backend.Json, form, backend.Authorization));
         }

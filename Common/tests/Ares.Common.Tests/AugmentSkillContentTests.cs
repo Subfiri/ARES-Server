@@ -21,13 +21,14 @@ public sealed class AugmentSkillContentTests : IDisposable
     public void The_shipped_file_holds_every_value()
     {
         Assert.Contains(AresContent.AugmentSkillsFile, AresContent.FileNames);
-        Assert.Equal(new AugmentSkillRules(1, 25.5, 5, 15, 3, 3.1, 15, 0.1, 150, 45), ShippedContent.Value.AugmentSkills);
+        Assert.Equal(new AugmentSkillRules(1, 25.5, 5, 15, 15, 3, 3.1, 15, 0.1, 150, 45), ShippedContent.Value.AugmentSkills);
     }
 
     [Theory]
     [InlineData("\"antiTickDetachDelaySeconds\": 1", "\"antiTickDetachDelaySeconds\": 0", "antiTickDetachDelaySeconds: must be a positive number")]
     [InlineData("\"emergencyAdrenalineStamina\": 25.5,", "", "")]
     [InlineData("\"emergencyAdrenalineSeconds\"", "\"emergencyAdrenalineTime\"", "")]
+    [InlineData("\"emergencySmokeCooldownSeconds\": 15", "\"emergencySmokeCooldownSeconds\": 0", "emergencySmokeCooldownSeconds: must be a positive number")]
     [InlineData("\"revivalTopUpDurationSeconds\": 3", "\"revivalTopUpDurationSeconds\": -1", "revivalTopUpDurationSeconds: must be a positive number")]
     [InlineData("\"revivalTopUpMaxEffectDurationSeconds\": 3.1", "\"revivalTopUpMaxEffectDurationSeconds\": 0", "revivalTopUpMaxEffectDurationSeconds: must be a positive number")]
     [InlineData("\"revivalTopUpHealthPerSecond\": 15,", "", "")]
@@ -50,7 +51,7 @@ public sealed class AugmentSkillContentTests : IDisposable
     [Fact]
     public void Null_document_or_invalid_callback_is_refused()
     {
-        AugmentSkillDocument valid = new(1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+        AugmentSkillDocument valid = new(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
         Assert.Throws<ArgumentNullException>(() => AugmentSkillContent.Rules(null!, message => new AresContentException(message)));
         Assert.Throws<ArgumentNullException>(() => AugmentSkillContent.Rules(valid, null!));
     }

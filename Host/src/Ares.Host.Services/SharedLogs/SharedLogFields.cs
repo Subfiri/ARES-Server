@@ -57,6 +57,7 @@ internal static class SharedLogFields
         dtls_started elevator_calls elevator_changes elevator_departures elevator_descents elevator_requests elevator_states elevators_ready
         emote_activations engaged error_code error_view experience explore extension_profile extraction_calls extraction_departures
         extraction_point_changes extraction_point_states extraction_points_ready extraction_requests extractor_version file fill_seconds finds
+        expedition expedition_worth expeditions_departed quests_reset
         fingerprint_matches first_byte flash_freezes food forced free_standing frigate_containers frigate_cores frigate_weak_points from from_target game_build game_data game_sign_in
         gc gen0 gen1 gen2 grab_removals grounded harvester_core harvester_lockers hatch_exits hatch_states hatch_unlocks hatches_ready header_bytes height
         height_fields held_back hidden_fields hidden_line hidden_lines high hits hook hook_throws http_error husks ice_walls identity_tokens ignored_door_requests input
@@ -73,11 +74,11 @@ internal static class SharedLogFields
         plugins_off plugins_with_code
         position_jump position_jumps position_reseed_detail position_reseed_kinds position_reseed_last position_reseed_worst position_reseeds
         power_circuits power_generators previous_navigation probe_states probe_use probes_ready problem purpose quest_goals quest_objects quick_item_frame_holds
-        quick_item_last_hold quick_item_requests raid_appearance raid_arc_alertness raid_arc_back_out raid_arc_barrage raid_arc_call raid_arc_damage raid_arc_died
-        raid_arc_ground_fire raid_arc_inside raid_arc_jump raid_arc_laser raid_arc_leap raid_arc_missile raid_arc_part_destroyed raid_arc_ram raid_arc_shield
-        raid_arc_shockwave raid_arc_shot raid_arc_shotgun raid_arc_shrapnel raid_arc_spawned raid_arc_staggered raid_arc_stomp raid_arc_throw_off raid_arc_wreck_opened raid_arc_wreck_press_rejected raid_bullet_hit raid_capacity raid_carry raid_clock_pause raid_event raid_landing raid_launcher_round raid_level_copies raid_loot
+        quick_item_last_hold quick_item_requests raid_appearance raid_arc_alertness raid_arc_back_out raid_arc_barrage raid_arc_breached raid_arc_call raid_arc_damage raid_arc_died
+        raid_arc_ferry raid_arc_ground_fire raid_arc_hazard raid_arc_inside raid_arc_jump raid_arc_laser raid_arc_leap raid_arc_mines raid_arc_missile raid_arc_network_alert raid_arc_part_destroyed raid_arc_ram raid_arc_shield
+        raid_arc_shockwave raid_arc_shot raid_arc_shotgun raid_arc_shrapnel raid_arc_spawned raid_arc_staggered raid_arc_stomp raid_arc_strike raid_arc_takeoff raid_arc_throw_off raid_arc_thump raid_arc_wreck_opened raid_arc_wreck_press_rejected raid_bullet_hit raid_capacity raid_carry raid_clock_pause raid_event raid_landing raid_launcher_round raid_level_copies raid_loot
         raid_loot_open raid_photo raid_pickup raid_player_damage raid_player_heal raid_player_life raid_players raid_results_unsettled raid_server raid_sky_lights
-        raid_slot raid_weather receive refused_downed_interactions refused_interaction_requests refused_project_change refused_purchase refused_quest_change refused_skill_change refused_upgrade
+        raid_slot raid_thrown_missile raid_weather receive refused_downed_interactions refused_interaction_requests refused_project_change refused_purchase refused_quest_change refused_skill_change refused_upgrade
         rejected_emote_calls rejected_inventory_log rejected_inventory_requests reload_log reloads_completed reported_speed requested roof_raider round
         rtcp_received rtp_forwarded rtp_received rtp_rejected run runs scavenge scenario scrappy seed sequence service session_state shots shots_fired
         shoulder_swap_requests sideways simulated_airborne simulated_flashlight simulated_locomotion simulated_missing_frames simulated_shoulder_swap
@@ -94,7 +95,7 @@ internal static class SharedLogFields
         admin_command arguments auth_scheme body_keys client_close console_error content_type database_error error event game_server grant host_admin
         local_matchmaking_cancel_error local_party message method party party_max_size path proximity query_keys raid raid_admin raid_error reason
         quest received refused_compensation refused_offer repeated_request request_id response result retry_attempt rich_presence room shared_log_failed squad type unimplemented_local_route
-        unknown_level unknown_quest_request warning
+        expedition_departure unknown_expedition_request unknown_level unknown_quest_request warning
         """;
 
     private static readonly FrozenDictionary<string, SharedLogField> s_fields = new (SharedLogField Field, string Names)[]
@@ -102,7 +103,7 @@ internal static class SharedLogFields
         (SharedLogField.Text, Text),
         (SharedLogField.Words, Words),
         (SharedLogField.Name, "name other"),
-        (SharedLogField.Person, "account addressee by ignored_member_attributes invited joined kicked left left_offline player players social_presence ticket_user user user_id users"),
+        (SharedLogField.Person, "account addressee by ignored_member_attributes invited joined kicked left left_offline player players refused_departure social_presence ticket_user user user_id users"),
         (SharedLogField.Address, "admin_api advertised allocation_api bind endpoint game_port host ice listening media public_origin remote sign_in_address signalling"),
         (SharedLogField.Folder, "configuration_file content directory shared_log"),
         (SharedLogField.Refusal, "detail"),
@@ -110,7 +111,7 @@ internal static class SharedLogFields
         (SharedLogField.Trace, "exception"),
         (SharedLogField.Members, "not_sent placeholder_classes raid_traffic sections_ms unhandled_calls unreliable_not_sent"),
         (SharedLogField.SentMembers, "body_types nested_keys string_lengths"),
-        (SharedLogField.Hidden, "extension_hex mongodb_database plugin_exception plugin_message project_request_body quest_request_body raid_bullet_call_hex refused_batch_operations undecoded_batch_operation undecoded_pings"),
+        (SharedLogField.Hidden, "expedition_request_body extension_hex mongodb_database plugin_exception plugin_message project_request_body quest_request_body raid_bullet_call_hex refused_batch_operations undecoded_batch_operation undecoded_pings"),
     }.SelectMany(group => group.Names.Split([' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries), (group, name) => KeyValuePair.Create(name, group.Field)).ToFrozenDictionary();
 
     /// <summary>The names of all fields.</summary>

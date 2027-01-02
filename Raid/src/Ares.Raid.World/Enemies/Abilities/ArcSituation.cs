@@ -20,6 +20,9 @@ public readonly record struct ArcSituation(bool Dead, IReadOnlyList<double> Heal
     /// <summary>Whether an electric shock stuns it or it staggers: it is held then, has no target, and all its parts count as broken.</summary>
     public bool Stunned { get; init; }
 
+    /// <summary>Whether its own shield is up and keeps its lasers from firing (<see cref="IArcShield.Silences"/>).</summary>
+    public bool Silenced { get; init; }
+
     /// <summary>Whether an operator has it carried up and back, away from where its own body stands meanwhile.</summary>
     public bool Lifted { get; init; }
 

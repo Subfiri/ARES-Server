@@ -32,11 +32,21 @@ public sealed class VaporizerArcTests
         Assert.Equal("/Game/Pioneer/Enemies/HeavyDrone/HeavyDroneLaser/C_HeavyDrone_Laser.C_HeavyDrone_Laser_C", arc.Class.Class);
         Assert.Equal("/Game/Pioneer/Enemies/HeavyDrone/HeavyDroneLaser/C_HeavyDrone_Laser.Default__C_HeavyDrone_Laser_C", arc.Class.Archetype);
         Assert.Equal("DA_EnemyType_HeavyDrone_Laser", arc.EnemyType);
-        Assert.Same(RocketeerArc.Class.Blackboard, arc.Blackboard);
+        ArcBlackboard expected = RocketeerArc.Class.Blackboard;
+        Assert.Equal(expected.Field, arc.Blackboard.Field);
+        Assert.Equal(expected.FieldCount, arc.Blackboard.FieldCount);
+        Assert.Equal(expected.TransformSlot, arc.Blackboard.TransformSlot);
+        Assert.Equal(expected.AiStateSlot, arc.Blackboard.AiStateSlot);
+        Assert.Equal(expected.CombatRecordSlot, arc.Blackboard.CombatRecordSlot);
+        Assert.Equal(expected.DamageSlot, arc.Blackboard.DamageSlot);
+        Assert.Equal(expected.DebrisSlot, arc.Blackboard.DebrisSlot);
+        Assert.Equal(expected.TurretAimSlot, arc.Blackboard.TurretAimSlot);
+        Assert.Equal(expected.Thrusters, arc.Blackboard.Thrusters);
+        Assert.Equal(expected.InitialState.Count, arc.Blackboard.InitialState.Count);
         Assert.Same(ArcAttributeSets.TwoPartSets, arc.AttributeSets);
         Assert.Equal(60000, arc.NetCullDistance);
         Assert.Equal(RocketeerArc.AnimationsSlot, VaporizerArc.AnimationsSlot);
-        Assert.Equal(RocketeerArc.AnimationCount, VaporizerArc.AnimationCount);
+        Assert.Equal(4, VaporizerArc.AnimationCount);
     }
 
     [Fact]
@@ -56,13 +66,12 @@ public sealed class VaporizerArcTests
         ArcProfile profile = baseProfile with
         {
             Lasers = new ArcLaserProfile(
-                LeastScore: 0.05,
                 CombatSeconds: 0.1,
                 AgainSeconds: 1,
                 AimDegrees: 60,
                 SpreadDegrees: 0,
                 Grenades: [],
-                Choices: [new ArcLaserChoice(LaserCapabilityId, [new ArcAttackScore(0, 1), new ArcAttackScore(10000, 1)], MaxUpAngle: null)]),
+                Choices: [new ArcLaserChoice(LaserCapabilityId, [new ArcAttackScore(0, 1), new ArcAttackScore(10000, 1)], MaxUpAngle: null, LeastScore: 0.05)]),
         };
         ArcAbility ability = new(
             LaserCapabilityId,
@@ -104,7 +113,7 @@ public sealed class VaporizerArcTests
             "/Game/Test/CSM_VaporizerLaserTest.CSM_VaporizerLaserTest_C",
             WindUpSeconds: 0.2,
             WindDownSeconds: 0.2,
-            Beams: 3,
+            Beams: 1,
             BeamGapSeconds: 0.25,
             BeamSeconds: 0.1,
             "/Game/Test/GA_VaporizerLaserTest.GA_VaporizerLaserTest_C",

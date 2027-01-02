@@ -298,22 +298,24 @@ public sealed class SkillTests : IDisposable
         const string Revamp = "gameflags.enable_skilltree_revamp";
         const string Wind = "gameflags.turbulence_variable_wind_intensity";
         const string Hatches = "gameflags.extractor_cycle_exposure";
+        const string Scramble = "gameflags.sprint_sustained_scramble";
         const string Resets = "gameflags.enable_skilltree_reset_ui";
         const string Repairs = "gameflags.field_repair";
         const string Skins = "gameflags.enable_weapon_skins";
-        Assert.Equal(("true", "true", "true", "true", "true", "true"), Flags([]));
-        Assert.Equal(("true", "true", "true", "false", "false", "false"), Flags(new Dictionary<string, bool>
+        Assert.Equal(("true", "true", "true", "true", "true", "true", "true"), Flags([]));
+        Assert.Equal(("true", "true", "true", "true", "false", "false", "false"), Flags(new Dictionary<string, bool>
         {
             ["enable_skilltree_revamp"] = false,
             ["turbulence_variable_wind_intensity"] = false,
             ["extractor_cycle_exposure"] = false,
+            ["sprint_sustained_scramble"] = false,
             ["enable_skilltree_reset_ui"] = false,
             ["field_repair"] = false,
             ["enable_weapon_skins"] = false,
         }));
         return;
 
-        (string Revamp, string Wind, string Hatches, string Resets, string Repairs, string Skins) Flags(Dictionary<string, bool> operatorFlags)
+        (string Revamp, string Wind, string Hatches, string Scramble, string Resets, string Repairs, string Skins) Flags(Dictionary<string, bool> operatorFlags)
         {
             HostSettings settings = new()
             {
@@ -326,7 +328,7 @@ public sealed class SkillTests : IDisposable
             };
             IdentityService identity = new(settings, new AccountDirectory(_database.Store, TimeProvider.System), TimeProvider.System);
             IReadOnlyDictionary<string, string> body = identity.Manifest(new ManifestRequest(null, null, null, null, null, null), "").NonPartitioningBody;
-            return (body[Revamp], body[Wind], body[Hatches], body[Resets], body[Repairs], body[Skins]);
+            return (body[Revamp], body[Wind], body[Hatches], body[Scramble], body[Resets], body[Repairs], body[Skins]);
         }
     }
 

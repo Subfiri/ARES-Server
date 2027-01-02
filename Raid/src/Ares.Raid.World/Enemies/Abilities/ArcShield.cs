@@ -12,7 +12,7 @@ namespace Ares.Raid.World.Enemies.Abilities;
 /// <param name="profile">When it puts it up.</param>
 /// <param name="sequence">The ARC's sequence.</param>
 /// <param name="log">The ARC's log.</param>
-internal sealed class ArcShield(ArcAbility ability, ArcShieldProfile profile, ArcCapabilitySequence sequence, ArcFireLog log) : IArcAbility
+internal sealed class ArcShield(ArcAbility ability, ArcShieldProfile profile, ArcCapabilitySequence sequence, ArcFireLog log) : IArcShield
 {
     // Name of the log line of each time a dome goes up or down.
     private const string EventName = "raid_arc_shield";
@@ -21,11 +21,26 @@ internal sealed class ArcShield(ArcAbility ability, ArcShieldProfile profile, Ar
     private double? _fightsSince;
     private double _upSince;
 
-    /// <summary>How large its dome is and when it is up.</summary>
-    public ArcShieldProfile Profile => profile;
-
-    /// <summary>The dome as clients see it.</summary>
+    /// <inheritdoc/>
     public ArcShieldView View { get; private set; } = new(false, ArcDome.MostHits);
+
+    /// <inheritdoc/>
+    public double Radius => profile.Radius;
+
+    /// <inheritdoc/>
+    public double Height => profile.Height;
+
+    /// <inheritdoc/>
+    public double Seconds => profile.Seconds;
+
+    /// <summary>Never: nothing breaks it.</summary>
+    public double BrokeAt => double.NegativeInfinity;
+
+    /// <summary>Never: the ARC goes on attacking.</summary>
+    public bool Silences => false;
+
+    /// <summary>Not known of this one.</summary>
+    public bool StopsThrown => false;
 
     /// <inheritdoc/>
     public ArcAbilityKind Kind => ArcAbilityKind.Shield;
@@ -86,6 +101,13 @@ internal sealed class ArcShield(ArcAbility ability, ArcShieldProfile profile, Ar
         world.Log(EventName, arc, string.Create(CultureInfo.InvariantCulture, $"put up its shield for {profile.Seconds:0.#} s"), now);
     }
 
+    /// <summary>Nothing breaks it.</summary>
+    /// <param name="now">Raid clock, in seconds.</param>
+    public void Struck(double now)
+    {
+        // Its hits are only shown.
+    }
+
     /// <inheritdoc/>
     public void Abandon(double now, WorldArc arc, IArcSurroundings world) => View = View with { Up = false };
 
@@ -100,8 +122,3 @@ internal sealed class ArcShield(ArcAbility ability, ArcShieldProfile profile, Ar
         world.Log(EventName, arc, string.Create(CultureInfo.InvariantCulture, $"lost its shield after {now - _upSince:0.0} s"), now);
     }
 }
-
-/// <summary>The dome of an ARC as its clients see it.</summary>
-/// <param name="Up">Whether it is up.</param>
-/// <param name="Hits">How many hits it has left, which is only shown.</param>
-public readonly record struct ArcShieldView(bool Up, double Hits);

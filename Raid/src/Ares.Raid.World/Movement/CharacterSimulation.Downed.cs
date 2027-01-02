@@ -75,12 +75,13 @@ public sealed partial class CharacterSimulation
         bool entering = before is null && ticks == 0;
         Vector3D velocity;
         LocoMode locomotion = LocoMode.Still;
+        ScrambleStatus? scramble = null;
         if (down.Stage == DownedStage.Dying)
         {
-            // The animation's root motion along its heading takes over from the movement it leaves during the blend.
+            // The animation's root motion along its heading, or its tumble on steep ground, takes over from the movement it leaves during the blend.
             DeathClipStep step = DeathMovement.Step(ClipOf(down.Clip.Animation), down.Clip, seconds);
             Vector3D leaving = State.Velocity with { Z = 0 };
-            Vector3D animated = InShipWind(step.Velocity, body is { Airborne: true }, seconds);
+            Vector3D animated = MoveAnimated(step.Velocity, !nearGround, seconds, rolls: false, out scramble);
             velocity = new Vector3D(leaving.X + ((animated.X - leaving.X) * share), leaving.Y + ((animated.Y - leaving.Y) * share), 0);
             bool finished = down.ClipFinished || step.Finished;
             down = down with
@@ -89,7 +90,7 @@ public sealed partial class CharacterSimulation
                 ClipFinished = finished,
                 Facing = Turn(down.BlendFrom, down.Clip.Heading, share),
                 Tags = ticks == 0 ? 0 : _data.Names.GraphFlags.DeathNodeTags | (finished ? 0 : _data.Names.GraphFlags.DeathClipTags),
-                InAir = !nearGround,
+                InAir = !nearGround || scramble is { Tumbling: true },
                 Crouched = false,
                 ClipFlag = ticks > 0,
             };
@@ -108,8 +109,10 @@ public sealed partial class CharacterSimulation
             {
                 ShipWind = ShipWindNow,
             };
-            DownedStep step = DownedMovement.Step(_data, down.Node, read, down.NodeVelocity, seconds, steerAboveMaximum, fixBrakingOvershoot);
+            // A tumble goes on from the movement before.
+            DownedStep step = DownedMovement.Step(_data, down.Node with { Scramble = State.Scramble }, read, down.NodeVelocity, seconds, steerAboveMaximum, fixBrakingOvershoot);
             velocity = step.Velocity;
+            scramble = step.State.Scramble;
             locomotion = step.ActionLocomotion;
             down = down with
             {
@@ -144,6 +147,7 @@ public sealed partial class CharacterSimulation
         State = State with
         {
             Body = body,
+            LastScramble = scramble is { } steep ? (steep, frame) : State.LastScramble,
             Velocity = moved,
             Yaw = down.Facing,
             SimulationSeconds = State.SimulationSeconds + seconds,
@@ -253,7 +257,7 @@ public sealed partial class CharacterSimulation
 
         Vector3D normal = new(current.Ground.Normal.X, current.Ground.Normal.Y, current.Ground.Normal.Z);
         bool near = current.Position.Z - current.Ground.Height <= DeathMovementParameters.NearGroundDistance;
-        return (normal, near && normal.Z >= DownedMovementParameters.WalkableNormalZ, near);
+        return (normal, near && normal.Z >= GroundContactParameters.WalkableNormalZ, near);
     }
 
     // A horizontal crawl velocity whose speed the character keeps along the slope it crawls on: the horizontal part of

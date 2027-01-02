@@ -118,6 +118,8 @@ public sealed class MatriarchSpecialAttacksTests
         public void Launch(WorldArc arc, ArcWeapon weapon, Vector3D muzzle, double now, ArcBulletFlight flight) => throw new NotSupportedException();
         public WorldMissile LaunchMissile(WorldArc arc, ArcWeapon weapon, Vector3D muzzle, Vector3 velocity, double now, ArcBulletFlight flight, Vector3D target = default) => throw new NotSupportedException();
         public void Kick(WorldArc arc, int muzzle) => throw new NotSupportedException();
+        public void Recoil(WorldArc arc, Double3 muzzle, Double3 place, double speed) => throw new NotSupportedException();
+        public bool ThrownNear(WorldArc arc, double distance, double speed) => false;
         public void LaunchHoming(WorldArc arc, ArcWeapon weapon, Vector3D muzzle, double now, ArcHomingFlight flight) => throw new NotSupportedException();
         public ArcBlastHits Reach(WorldArc arc, ArcExplosion explosion, Vector3D origin) => throw new NotSupportedException();
         public ArcBlastHits WouldReach(WorldArc arc, ArcExplosion explosion, Vector3D origin) => throw new NotSupportedException();
@@ -132,6 +134,11 @@ public sealed class MatriarchSpecialAttacksTests
         public void Land(ArcBurnLanding landing) => throw new NotSupportedException();
         public void Land(ArcThrowLanding landing) => throw new NotSupportedException();
         public int Alert(WorldArc sender, ulong target, Vector3D place, ArcAlertSignalProfile profile, double now) => throw new NotSupportedException();
+        public int Tell(WorldArc sender, ulong target, Vector3D place, double range, double awareness, double now) => throw new NotSupportedException();
+        public IReadOnlyList<ReachedPlayer> Near(Vector3D origin, double radius) => [];
+        public double? LayMine(WorldArc arc, ArcMineLayer layer, Vector3D from, Vector3 velocity, double now) => throw new NotSupportedException();
+        public void TimeOutMines(WorldArc arc, double now) => throw new NotSupportedException();
+        public void ThrowPod(WorldArc arc, ArcTrailStrike strike, Vector3D from, Vector3D velocity, ulong target, Vector3D targetAt, double now) => throw new NotSupportedException();
         public void CallIn(WorldArc caller, ArcArrivalProfile arrival, double roamRadius, ulong target, Vector3D targetPlace, double now, bool toItsSide) => throw new NotSupportedException();
         public void TakeOut(WorldArc arc, double now) => throw new NotSupportedException();
         public void LogPattern(WorldArc arc, ArcPatternSummary pattern) => throw new NotSupportedException();

@@ -30,6 +30,9 @@ public static partial class GameNames
         /// <summary>The stun of a Queen's shockwave.</summary>
         public const string GiantStun = "/Game/Pioneer/Enemies/MintType/Shared/Capabilities/GE_MintType_Stun.GE_MintType_Stun_C";
 
+        /// <summary>The stun of the lightning of a Turbine's trails.</summary>
+        public const string TrailStun = "/Game/Pioneer/Enemies/Monolith/Monolith/Capabilities/ScatterAttack_Prototype/GE_Monolith_StunPlayer.GE_Monolith_StunPlayer_C";
+
         /// <summary>The strong stun of an ARC, which a Jolt Mine and a Showstopper apply too.</summary>
         public const string StrongArcStun = "/Game/Pioneer/Enemies/Shared/Effects/StunHitGameplayEffects/GE_ArcStunHit_High.GE_ArcStunHit_High_C";
 

@@ -266,10 +266,23 @@ public sealed class BuriedLootTests
         Assert.Contains(drawn, stack => stack.Item.TechnicalName == "DA_Item_Salvage_RedCoralJewelry_01");
         Assert.Contains(drawn, stack => TestGameData.Data.Items.Firearms.Any(gun => gun.ItemClass == stack.Item.ItemClass) && stack.Durability is >= 0.2 and <= 0.6);
         Assert.Empty(TestGameData.Raid.LootRolls.RollItem("StaticValueLootTable_Nope", random).Stacks);
+    }
 
-        // Loot never gives the key of the Storm Huts, which opens nothing yet.
-        Assert.All(loot.Containers.Where(container => container.ItemTable?.EndsWith("_BlizzardKey", StringComparison.Ordinal) == true),
-            container => Assert.Empty(TestGameData.Raid.LootRolls.RollItem(container.ItemTable!, random).Stacks));
+    [Fact]
+    public void The_code_of_the_Storm_Huts_is_all_its_own_places_give_and_rare_in_the_other_ones_of_Snowblind()
+    {
+        BuriedLoot? loot = TestGameData.Data.BuriedLoot;
+        Assert.SkipWhen(loot is null, "the game data is older than the buried loot");
+        string[] tables = [.. loot.Containers.Select(container => container.ItemTable).OfType<string>().Distinct()];
+        Random random = new(1);
+
+        Assert.Equal(1000, Codes(tables.Single(table => table.EndsWith("_BlizzardKey", StringComparison.Ordinal))));
+        Assert.InRange(Codes(tables.Single(table => table.EndsWith("_Blizzard", StringComparison.Ordinal))), 15, 50);
+        Assert.Equal(0, tables.Where(table => !table.Contains("_Blizzard", StringComparison.Ordinal)).Sum(Codes));
+        return;
+
+        int Codes(string table) => Enumerable.Range(0, 1000).Select(_ => Assert.Single(TestGameData.Raid.LootRolls.RollItem(table, random).Stacks))
+            .Count(stack => stack is { Item.TechnicalName: "DA_Item_Salvage_BlizzardKeyItem", Amount: 1 });
     }
 
     private static LootSpawnRules Rules() => LootSpawnRules.EverySocket with { FreeStanding = FreeStandingLoot.Of(s_raid.Value.Map, s_raid.Value.LootSpawn) };

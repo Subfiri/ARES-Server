@@ -4,44 +4,49 @@ using Ares.Host.Services.Accounts;
 namespace Ares.Host.Services.Status;
 
 /// <summary>
-/// Non-sensitive readiness payload reporting MongoDB connectivity, game data load state, and safe configuration flags.
+/// Non-sensitive readiness payload reporting MongoDB connectivity and safe configuration flags.
 /// Never includes tokens, credentials, connection URIs, file paths, or exception messages.
 /// </summary>
 public sealed record ReadinessStatus(
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("ready")] bool Ready,
     [property: JsonPropertyName("mongo_reachable")] bool MongoReachable,
-    [property: JsonPropertyName("game_data_loaded")] bool GameDataLoaded,
     [property: JsonPropertyName("config")] ReadinessFlags Config)
 {
     /// <summary>Readiness check endpoint path.</summary>
     public const string Path = "/ares/v1/ready";
 
-    /// <summary>Evaluates Host readiness without throwing or leaking probe error details.</summary>
-    public static ReadinessStatus Evaluate(
-        Func<bool> mongoPing,
-        bool gameDataLoaded,
+    /// <summary>Default timeout for the MongoDB ping probe so readiness never hangs when MongoDB is gone.</summary>
+    private static readonly TimeSpan s_defaultPingTimeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>Asynchronously evaluates Host readiness with a short ping timeout, without throwing or leaking error details.</summary>
+    public static async Task<ReadinessStatus> EvaluateAsync(
+        Func<CancellationToken, Task<bool>> mongoPing,
         bool matchmakingEnabled,
-        RegistrationMode registration)
+        RegistrationMode registration,
+        TimeSpan? pingTimeout = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mongoPing);
+
+        TimeSpan effectiveTimeout = pingTimeout ?? s_defaultPingTimeout;
+        using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(effectiveTimeout);
 
         bool mongoReachable;
         try
         {
-            mongoReachable = mongoPing();
+            mongoReachable = await mongoPing(timeoutCts.Token).WaitAsync(timeoutCts.Token).ConfigureAwait(false);
         }
         catch (Exception)
         {
             mongoReachable = false;
         }
 
-        bool ready = mongoReachable && gameDataLoaded;
         return new ReadinessStatus(
-            ready ? "ready" : "not_ready",
-            ready,
+            mongoReachable ? "ready" : "not_ready",
             mongoReachable,
-            gameDataLoaded,
+            mongoReachable,
             new ReadinessFlags(matchmakingEnabled, registration.ToWireValue()));
     }
 }

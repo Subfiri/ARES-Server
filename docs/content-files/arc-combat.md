@@ -13,8 +13,9 @@
 - [Throwing players off](#throwing-players-off): how some ARCs get rid of players who stand on them
 - [Jumping at players](#jumping-at-players): when a Tick jumps, and how it holds on
 - [Shockwaves and long jumps](#shockwaves-and-long-jumps): how a Leaper attacks
-- [Lasers](#lasers): which laser a Queen fires, and when
-- [Shield](#shield): when a Matriarch puts up her dome
+- [Lasers](#lasers): which laser a Queen or a Vaporizer fires, and when
+- [Shield](#shield): when a Matriarch or a Vaporizer puts up a dome
+- [Mines, lightning and a hot hull](#mines-lightning-and-a-hot-hull): what a Turbine does to players
 - [Stomping](#stomping): when a Queen or a Matriarch stomps at a player
 - [Trampling](#trampling): how the feet of a Queen and a Matriarch hurt
 - [Calling others in](#calling-others-in): how a Snitch scans, alerts and calls, how a Spotter alerts, and whom a Bombardier and a Matriarch call
@@ -28,8 +29,9 @@ a Comet [charges](#charging) first, a Surveyor only charges, a Shredder [throws 
 [jumps at players](#jumping-at-players), a Leaper [jumps and lets out shockwaves](#shockwaves-and-long-jumps), a Snitch
 [calls others in](#calling-others-in) and a Spotter alerts them. A Queen and a Matriarch also [stomp](#stomping) at players and
 [trample](#trampling) whoever is near their feet, a Queen [lets out a shockwave](#shockwaves-and-long-jumps)
-and fires [lasers](#lasers), and a Matriarch [shields herself](#shield). Her gas, flashbangs and smoke are not in yet. The Frigate's cannon
-[shells the ground](#barrage) below the ship.
+and fires [lasers](#lasers), and a Matriarch [shields herself](#shield). Her gas, flashbangs and smoke are not in yet. A Vaporizer
+only fires [lasers](#lasers), and [shields itself](#shield) when it is hurt. A Turbine [lays mines and throws lightning](#mines-lightning-and-a-hot-hull). The
+Frigate's cannon [shells the ground](#barrage) below the ship.
 
 ## Shooting
 
@@ -45,8 +47,8 @@ speed and range) comes from the game data. To change how much damage players tak
 | `start.reengageSeconds` | Wait between bursts. |
 | `start.sightRequired` | `true`: only starts a burst while it sees its target. |
 | `start.maxTiltDegrees` | Doesn't start a burst while tilted more than this. |
-| `start.maxFacingDegrees` | Only for a Wasp, a Hornet or a Rocketeer: doesn't fire while it faces further away from its target than this, to either side. 180, any direction, when left out. |
-| `start.minPitchDegrees`, `start.maxPitchDegrees` | Only for a Wasp, a Hornet or a Rocketeer: how far down and up its gun reaches, in degrees from its body; negative is down. Doesn't fire at a target outside this. -90 and 90, any height, when left out. The Rocketeer's launcher hangs below it and reaches from 60 down to 10 up. |
+| `start.maxFacingDegrees` | Only for a Wasp, a Hornet, a Rocketeer or a Vaporizer: doesn't fire while it faces further away from its target than this, to either side. 180, any direction, when left out. |
+| `start.minPitchDegrees`, `start.maxPitchDegrees` | Only for a Wasp, a Hornet, a Rocketeer or a Vaporizer: how far down and up its gun reaches, in degrees from its body; negative is down. Doesn't fire at a target outside this. -90 and 90, any height, when left out. The Rocketeer's launcher hangs below it and reaches from 60 down to 10 up. That of a Vaporizer, 60 down to 30 up, is a guess. |
 | `start.minDistance`, `start.maxDistance` | Only starts a burst on a target in this range. The nearest is 0 when left out. |
 | `start.holdsPosition` | `true`: stops where it can fire at its target and stays there until it no longer can, instead of going nearer between its bursts. `false` when left out. |
 | `timing.windUpExtraSeconds` | Added to the weapon's wind-up. |
@@ -375,19 +377,33 @@ Aiming, damage, width, reach and speed come from the game data, and so does [whe
 `arcs/queen.json`, only `aimDegrees`, `spreadDegrees` and which lasers are in `choices` count. The scores and the seconds are for
 game data from an older version, which lacks that: each laser and her grenades then get a score, and the highest wins.
 
-**To take one of her lasers away:** delete its entry in `choices`.
+A Vaporizer has one barrel under its nose and fires three lasers from it, one at a time, while it flies on:
+
+- one that goes after its target for five seconds, hurts ten times a second and leaves the ground burning,
+- a few short beams, a different number each time, at a target that is far away,
+- Dead Eye: with two or more players ahead of it, it marks up to nine of them one after the other and then fires once at each, in
+  the same order. It misses who runs, slides or rolls across its line of fire.
+
+Damage, width, times and distances come from the game data, and the scores and seconds of `lasers` in `arcs/vaporizer.json` from the
+game. Guesses are how hard a beam pushes it back, and that the speed of the two doesn't matter for which laser it picks.
+
+**To take one of her or its lasers away:** delete its entry in `choices`, or `deadEye`.
 
 | Field | Meaning |
 | --- | --- |
-| `leastScore` | She fires no laser with a lower score. A guess. |
-| `combatSeconds` | The scores reach their full height once she has fought for this long. |
-| `againSeconds` | The score of an attack reaches its full height this long after she last used it. |
-| `aimDegrees` | She only starts a laser while her head points this near to her target. A guess. |
-| `spreadDegrees` | How far off its target each of the eight short beams may go. A guess. |
-| `grenades` | The score of her grenades by the distance of her target: a list of `distance` and `score`, from 0 to 1. Between two entries it changes evenly. |
-| `choices.….capability` | The game's number for the laser: 0 follows, 3 sweeps, 5 is the one with eight beams. |
+| `leastScore` | It fires no laser with a lower score. A guess for the Queen. |
+| `combatSeconds` | The scores reach their full height once it has fought for this long. |
+| `startSeconds` | Optional: it fires no laser before it has fought for this long. |
+| `againSeconds` | The score of an attack reaches its full height this long after it was last used. |
+| `aimDegrees` | The Queen only starts a laser while her head points this near to her target. A guess. A Vaporizer goes by `start.maxFacingDegrees` of its [`shooting`](#shooting). |
+| `spreadDegrees` | How far off its target each of several short beams may go. A guess. |
+| `grenades` | Optional: the score of her grenades by the distance of her target: a list of `distance` and `score`, from 0 to 1. Between two entries it changes evenly. |
+| `choices.….capability` | The game's number for the laser. Queen: 0 follows, 3 sweeps, 5 is the one with eight beams. Vaporizer: 0 follows, 1 is the one with short beams. |
 | `choices.….scores` | Its score by distance, as for the grenades. |
-| `choices.….maxUpAngle` | Optional: she doesn't use it on a target this far above her head, in degrees. |
+| `choices.….maxUpAngle` | Optional: it isn't used on a target this far above the head, in degrees. |
+| `choices.….leastScore` | Optional: another `leastScore` for this laser. |
+| `deadEye` | Optional, only for a Vaporizer: `againSeconds`, `scores` and `leastScore` of Dead Eye. How many players it takes comes from the game data. |
+| `recoilSpeed` | Optional, only for a Vaporizer: how fast each short beam pushes it back, in centimetres per second. A guess. |
 
 Raid logs each laser as a `raid_arc_laser` event.
 
@@ -412,7 +428,64 @@ does a leg that breaks.
 | `sensedSeconds` | Only while she sensed her target at most this long ago. |
 | `radius`, `height` | Size of the dome, and how far above her body its middle is, in centimetres. Players see the original size whatever is set here. |
 
+A Vaporizer puts its dome up by itself, when it loses much health at once or when something thrown or launched comes near. It stops
+shots, launched rounds and grenades, takes twenty of them, and each makes it last a little longer. No laser is fired while it is up, and
+it doesn't go up during Dead Eye. So either wait for it to end, or break it with many quick hits.
+
+`reactiveShield` in `arcs/vaporizer.json` sets how it works. All of it comes from the game except `objectDistance`. That
+`damageShare` is a share of the health of its body is a guess too.
+
+A Reclaimer has one too, in `arcs/reclaimer.json`. It also goes up when somebody [breaches it](arc-movement.md#docking-at-the-frigate) or
+it takes off in a hurry.
+
+**To fight it without a dome:** leave `reactiveShield` out.
+
+| Field | Meaning |
+| --- | --- |
+| `hits` | How many hits it takes. |
+| `leastHits` | It only goes up with at least this many left. |
+| `refillSeconds` | While it is down, one hit comes back in this time. |
+| `seconds`, `hitSeconds`, `mostSeconds` | How long it stays, how much longer for each hit, and how long at most. |
+| `timeOutHits` | How many hits it loses when its time is over. |
+| `cooldownSeconds` | Time after it went down before it can go up again. |
+| `damageShare`, `damageSeconds` | It goes up after losing this share of its health, from 0 to 1, within that time. |
+| `objectDistance`, `objectSpeed` | It goes up when something thrown or launched is this near to the dome, in centimetres, and at least this fast, in centimetres per second. |
+| `radius` | Size of the dome, in centimetres. Players see the original size whatever is set here. |
+| `height` | How far its middle is above the ARC's own place, in centimetres. Left out, 0. |
+
 Raid logs each time it goes up or down as a `raid_arc_shield` event.
+
+## Mines, lightning and a hot hull
+
+A Turbine has no gun. It has these instead:
+
+- **Lightning.** At a target 15 to 150 metres away it throws a pod up from its head, after two seconds of warning. The pod bursts
+  into four seekers that fly to its target and around it. Each leaves a trail, and two and a half seconds later lightning runs along
+  all of it: 50 shock damage and a short stun, half as much again at its end. So don't stand still, and keep off the trails.
+- **Mines.** Before it lands it lays thirty around itself. A mine feels who moves fast within 11 metres and blows up a second after it
+  has had enough, so crouch past it, or shoot it. What is left blows up 20 to 40 seconds after the Turbine took off or died.
+- **Shock.** While it stands it pushes away everybody within 20 metres, every 21 seconds, after ten seconds of warning. That hurts no one.
+- **Hot hull.** Whoever stands on top of it burns after three seconds, for twenty seconds. It also takes off at once then.
+- **Alert.** It tells the ARCs within 250 metres whom it knows of.
+
+Damage, numbers, distances and times come from the game data. `hazards` in `arcs/turbine.json` sets the little that is left.
+An ARC without lightning, such as the Reclaimer, leaves `strike` and the two ranges out:
+
+| Field | Meaning |
+| --- | --- |
+| `strike.sensedSeconds` | It only throws a pod at a target it sensed at most this long ago. |
+| `strike.podRadius`, `strike.seekerRadius` | Size of the pod and the seekers when they hit something, in centimetres. A guess. |
+| `strike.avoidDistance` | A seeker steers around what is less than this ahead. |
+| `strike.reachedDistance`, `strike.stopDistance` | It only falls once it was this near to where it goes, and stays where it hits something this near to it. |
+| `strike.targetHeight` | How far above a target's feet it aims. |
+| `alert.againSeconds`, `alert.awareness` | It alerts others at most this often, and how much they then know, as in [ARC awareness](arc-awareness.md). |
+| `bulletEffectRange`, `impactEffectRange` | How far away players are sent the mines it throws and where they land, in centimetres. |
+
+Guesses are how sharply a seeker turns, how high a pod bounces, that the stun of the lightning lasts as long for other ARCs as that of a
+Jolt Mine, that walls stop the shock, and that other ARCs set the mines off when they touch them.
+
+Raid logs each pod as `raid_arc_strike`, each time it lays mines as `raid_arc_mines`, each mine that blows up and each trail as
+`raid_arc_hazard`, each shock as `raid_arc_thump`, each take-off as `raid_arc_takeoff`, and each alert as `raid_arc_network_alert`.
 
 ## Stomping
 
@@ -550,7 +623,7 @@ alert, call and arrival as a `raid_arc_call` event.
 | `preferParentPropagation` | The same, for parts the game marks as preferring their parent. Armor keeps its own values. |
 | `ineffectiveShare` | A hit counts as ineffective when at most this share of its damage gets through. |
 | `maxFalloff` | Highest multiplier a firearm's distance curve can give. |
-| `largeArcBlastShare` | Share of a launcher round's damage that an ARC larger than the blast takes, on its frame. An estimate: at 0.7, a Rocketeer takes 10 Hullcracker rounds. Smaller ARCs take the full damage on every part. On a walking ARC the part the round hits takes its full damage instead. |
+| `largeArcBlastShare` | Share of an explosion's damage that an ARC larger than the blast takes, on its frame. An estimate: at 0.7, a Rocketeer takes 10 Hullcracker rounds. A Turbine counts as larger than every blast up to 9 m. Smaller ARCs take the full damage on every part. Large walking ARCs don't use it: see [Explosions on large walking ARCs](#explosions-on-large-walking-arcs). |
 | `meleeFrameShare` | Share of a melee hit's damage that an ARC's frame takes, before its `melee` resistance. An estimate: the server does not know which part the weapon struck. |
 
 Per ARC, `damage` in its own file:
@@ -560,6 +633,22 @@ Per ARC, `damage` in its own file:
 | `collisionDamage` | Frame damage from crashing, by how hard: `verySmall` to `veryHeavy`. |
 | `stuckSelfDestructSeconds` | A broken ARC stuck on the ground destroys itself after this long. |
 | `upsideDownSelfDestructSeconds` | The same for an ARC lying upside down. |
+
+### Explosions on large walking ARCs
+
+A grenade, a mine, a launcher round or a lightning strike hurts a Leaper, Bastion, Bombardier, Bully, Queen or Matriarch where
+it goes off, not everywhere at once. This comes from the game's own files and has no settings:
+
+- The blast sends 15 lines to points on the parts within its radius, more of them to the nearer parts. Several ARCs in the same
+  blast share 20 lines.
+- The first part a line meets takes its share of the damage. So a part shields the ones behind it, which take very little, and a
+  wall shields them all.
+- The nearest part takes up to half as much again for its lines, but never more than the full damage. All parts together take
+  about one to two times the damage, however many there are.
+- Parts out of the radius take nothing themselves. Hurt parts still pass damage on, as `propagation` says.
+
+With game data extracted before it had those points, each part's middle stands in for them. What ARCs do to each other with their
+own explosions still counts for the whole ARC.
 
 ## Staggering
 

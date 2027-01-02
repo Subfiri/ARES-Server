@@ -85,9 +85,7 @@ public sealed class RaidPlayer
         ShieldBreakBoost = Skills.Has(GameNames.SkillTags.ArmorBreakAdrenalineShot)
             ? new ShieldBreakStaminaBoost(Vitals, gameData.AugmentSkills, () => StaminaLeft is { RechargeBlockedByFumes: true })
             : null;
-        ShieldBreakSmoke = Skills.Has(GameNames.SkillTags.EmergencySmoke)
-            ? new ShieldBreakSmoke(Vitals)
-            : null;
+        ShieldBreakSmoke = Skills.Has(GameNames.SkillTags.EmergencySmoke) ? new ShieldBreakSmoke(Vitals, gameData.AugmentSkills) : null;
         RevivalCloud = Skills.Has(GameNames.SkillTags.RevivalTopUp)
             ? new RevivalHealingCloud(gameData.AugmentSkills)
             : null;
@@ -118,7 +116,7 @@ public sealed class RaidPlayer
             Struck = last.Struck,
             Launched = last.Launched,
         };
-        Experience = new PlayerExperience(gameData.Experience) { Earns = gameData.Map.Onboarding is null };
+        Experience = new PlayerExperience(gameData.Experience) { Earns = gameData.Map.Onboarding is null, ExpeditionBonus = loadout.Bonuses.Experience };
         Quests = PlayerQuests.Of(gameData.Quests, loadout.Quests, item => Owned(item).Total, gameData.QuestMap, mapCondition);
         Trials = [.. Quests.Trees.Where(tree => gameData.Trials.Find(tree.Quest) is not null).SelectMany(tree => tree.Goals)];
         Codex = new PlayerCodex(gameData.Codex, loadout.LockedCodexTexts);
@@ -188,10 +186,10 @@ public sealed class RaidPlayer
     /// <summary>How many times the character took damage in the raid; the raid's game loop counts them.</summary>
     public int DamageTaken { get; private set; }
 
-    /// <summary>Whether the character has the fall-damage armor modifier effect active.</summary>
+    /// <summary>Whether the player currently has a fall-damage armor modifier active.</summary>
     public bool FallDamageArmorModifier { get; set; }
 
-    /// <summary>Whether the character is currently landing on a crash pad.</summary>
+    /// <summary>Whether the player landed on a crash pad.</summary>
     public bool OnCrashPad { get; set; }
 
     /// <summary>Runs for some seconds after every hit, for operators to see what went on around the character.</summary>
@@ -271,7 +269,7 @@ public sealed class RaidPlayer
     /// <summary>The stamina a character gets when its shield breaks (Emergency Adrenaline); null without the skill for it.</summary>
     public ShieldBreakStaminaBoost? ShieldBreakBoost { get; }
 
-    /// <summary>The small smoke cloud a character drops when its shield breaks (Emergency Smoke); null without the skill for it.</summary>
+    /// <summary>The smoke grenades a character lets fall when its shield breaks (Emergency Smoke); null without the skill for it.</summary>
     public ShieldBreakSmoke? ShieldBreakSmoke { get; }
 
     /// <summary>The healing cloud a character releases when it is revived (Cloud of Renewal); null without the skill for it.</summary>

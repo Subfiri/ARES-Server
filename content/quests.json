@@ -127,7 +127,7 @@
       {"gameAssetId": 527060816, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 1, "mapIds": [], "parameters": [{"name": "POIVolume", "value": "-803841800"}, {"name": "ExtractionRequired", "value": "false"}, {"name": "SquadMatesCount", "value": "true"}], "type": "VisitPOI"}},
       {"gameAssetId": 737198432, "kind": "ALL_OF", "childGameAssetIds": [514589778, 726475207, 462003205]},
       {"gameAssetId": 514589778, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"amount": 100, "mapIds": [], "parameters": [{"name": "Target", "value": "1895600671"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "POIVolume", "value": "-803841800"}, {"name": "ExcludeSquadDamage", "value": "false"}], "type": "Damage"}},
-      {"gameAssetId": 726475207, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"amount": 100, "mapIds": [], "parameters": [{"name": "Target", "value": "1639912088"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "POIVolume", "value": "-803841800"}, {"name": "ExcludeSquadDamage", "value": "false"}], "type": "Damage"}},
+      {"gameAssetId": 726475207, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 100, "mapIds": [], "parameters": [{"name": "Target", "value": "1639912088"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "POIVolume", "value": "-803841800"}, {"name": "ExcludeSquadDamage", "value": "false"}], "type": "Damage"}},
       {"gameAssetId": 462003205, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 100, "mapIds": [], "parameters": [{"name": "Target", "value": "903845622"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "POIVolume", "value": "-803841800"}, {"name": "ExcludeSquadDamage", "value": "false"}], "type": "Damage"}}
     ]
   },
@@ -820,7 +820,7 @@
       {"gameAssetId": 279526734, "kind": "ALL_OF", "childGameAssetIds": [734565768, 721123772, 557838337]},
       {"gameAssetId": 734565768, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"amount": 3, "mapIds": [], "parameters": [{"name": "Target", "value": "1895600671"}, {"name": "POIVolume", "value": "-803841800"}], "type": "KillEnemy"}},
       {"gameAssetId": 721123772, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 2, "mapIds": [], "parameters": [{"name": "Target", "value": "903845622"}, {"name": "POIVolume", "value": "-803841800"}], "type": "KillEnemy"}},
-      {"gameAssetId": 557838337, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"amount": 2, "mapIds": [], "parameters": [{"name": "Target", "value": "1639912088"}, {"name": "POIVolume", "value": "-803841800"}], "type": "KillEnemy"}}
+      {"gameAssetId": 557838337, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 2, "mapIds": [], "parameters": [{"name": "Target", "value": "1639912088"}, {"name": "POIVolume", "value": "-803841800"}], "type": "KillEnemy"}}
     ]
   },
   {
@@ -2323,7 +2323,7 @@
     "rootObjectiveGameAssetId": 600327202,
     "questObjectiveNodes": [
       {"gameAssetId": 600327202, "kind": "ALL_OF", "childGameAssetIds": [514323988], "roundConstraint": "IN_ONE_ROUND"},
-      {"gameAssetId": 514323988, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"amount": 1500, "mapIds": [], "parameters": [{"name": "Target", "value": "1639912088"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": "879898612"}, {"name": "ExcludeSquadDamage", "value": "false"}], "type": "Damage"}}
+      {"gameAssetId": 514323988, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 1500, "mapIds": [], "parameters": [{"name": "Target", "value": "1639912088"}, {"name": "EnemyTargetType", "value": "1"}, {"name": "Item", "value": "879898612"}, {"name": "ExcludeSquadDamage", "value": "false"}], "type": "Damage"}}
     ]
   },
   {
@@ -2396,7 +2396,7 @@
     "rootObjectiveGameAssetId": 748779371,
     "questObjectiveNodes": [
       {"gameAssetId": 748779371, "kind": "ALL_OF", "childGameAssetIds": [302356188]},
-      {"gameAssetId": 302356188, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"amount": 5, "mapIds": [], "parameters": [{"name": "Target", "value": "-400146311"}], "type": "KillEnemy"}}
+      {"gameAssetId": 302356188, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"amount": 5, "mapIds": [], "parameters": [{"name": "Target", "value": "-400146311"}], "type": "KillEnemy"}}
     ]
   },
   {

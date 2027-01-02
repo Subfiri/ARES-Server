@@ -275,7 +275,8 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
     /// <param name="request">The request that asks for it, carried out once (<see cref="InventoryStore.Once"/>).</param>
     /// <param name="change">The change.</param>
     /// <param name="cancellationToken">Ends the wait.</param>
-    public async Task<ServiceReply> ChangeInventoryAsync(RequestKey? request, Func<InventoryStore, ServiceReply> change, CancellationToken cancellationToken)
+    /// <param name="whenIdle">Refuse it while the player is queued for a raid or in one.</param>
+    public async Task<ServiceReply> ChangeInventoryAsync(RequestKey? request, Func<InventoryStore, ServiceReply> change, CancellationToken cancellationToken, bool whenIdle = false)
     {
         ArgumentNullException.ThrowIfNull(change);
         using BackendGate.Releaser held = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
@@ -290,7 +291,8 @@ public sealed partial class MatchmakingService(BackendGate gate, PartyService pa
             return ServiceReply.Error(503, "session_allocation_unavailable");
         }
 
-        ServiceReply reply = inventory.Once(request, () => change(inventory));
+        bool busy = whenIdle && !_assignmentExpired && (_ticket is not null || _match is not null);
+        ServiceReply reply = inventory.Once(request, () => busy ? ServiceReply.Error(409, "player_in_matchmaking") : change(inventory));
         Task pushes;
         lock (_looks)
         {

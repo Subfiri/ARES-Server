@@ -36,6 +36,10 @@ public static class ElectrifiedEffects
     public static GameplayEffectDefinition GiantStun { get; } = Timed(GameNames.ElectrifiedEffects.GiantStun, 3, 0.1, [], [],
         GameNames.ElectrifiedTags.StunGrantedTags);
 
+    /// <summary>The stun of the lightning of a Turbine's trails, which comes with damage of its own.</summary>
+    public static GameplayEffectDefinition TrailStun { get; } = Timed(GameNames.ElectrifiedEffects.TrailStun, 1.5, 0.1, [], [],
+        GameNames.ElectrifiedTags.StunGrantedTags);
+
     /// <summary>The slow the stun applies with itself.</summary>
     public static GameplayEffectDefinition Slow { get; } = Timed(GameNames.ElectrifiedEffects.Slow, 3, 0,
         [

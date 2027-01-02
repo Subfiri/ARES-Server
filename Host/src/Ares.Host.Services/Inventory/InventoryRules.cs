@@ -265,6 +265,16 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
             return null;
         }
 
+        foreach (OfferRewardedItem drawn in Drawn(offer.RewardPackage.RandomRewards, purchase.Times))
+        {
+            if (Give(given, new OfferRewardPackage([drawn]), 1, etag, updatedAt) is not { } more)
+            {
+                return null;
+            }
+
+            given = more;
+        }
+
         CosmeticRules rules = catalog.CosmeticRules;
         return given with
         {
@@ -273,6 +283,21 @@ internal sealed partial class InventoryRules(InventoryCatalog catalog, HostPlugi
             Cosmetics = cosmetics.Length == 0 ? given.Cosmetics
                 : rules.Grant(given.Cosmetics ?? rules.Initial, cosmetics.Select(reward => catalog.CosmeticReward(reward.GameAssetId)!), out _),
         };
+    }
+
+    // What an offer's pools give for that many purchases: each item on its own, drawn by the weights of its pool.
+    private static IEnumerable<OfferRewardedItem> Drawn(QuestRandomRewards? random, long times)
+    {
+        foreach (RewardPool pool in random?.Pools ?? [])
+        {
+            double weights = pool.Items.Sum(item => item.Weight);
+            for (long draw = 0; draw < checked(times * pool.Amount); draw++)
+            {
+                double left = Random.Shared.NextDouble() * weights;
+                RewardPoolItem item = pool.Items.FirstOrDefault(item => (left -= item.Weight) < 0) ?? pool.Items[^1];
+                yield return new OfferRewardedItem(item.GameAssetId, item.Amount, item.Durability, [], "", MaxAmount: 0, HideInUi: false);
+            }
+        }
     }
 
     // The player statistics after crafting items that many times over. Research points are made at a station too, but are no items.

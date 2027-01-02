@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Ares.WalkTraining.Tool</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ARES-WalkTraining</AssemblyName>
+    <Description>ARES-WalkTraining measures how ARCs walk, and makes videos of it.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Ares.WalkTraining/Ares.WalkTraining.csproj" />
+  </ItemGroup>
+
+  <!-- The content the repository ships, and what draws the videos. -->
+  <ItemGroup>
+    <None Include="../../../content/**/*.json" Link="content/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="../../video/render_walk.py" Link="render_walk.py" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

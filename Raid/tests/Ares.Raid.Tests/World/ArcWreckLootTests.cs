@@ -489,6 +489,25 @@ public sealed partial class ArcWreckLootTests
         Assert.Equal((uint)ArcWreckLoot.ContainerId(scene.Arc.Index, 45) ^ 0x80000000UL, OpenContainerId(scene.Second.Member.Inventory));
     }
 
+    [Fact]
+    public void The_frame_plates_head_and_spinner_of_a_turbine_s_wreck_are_searched_under_the_names_the_client_gives_them()
+    {
+        Assert.SkipUnless(TestGameData.Raid.ArcBuilds.ContainsKey(Arcs.Turbine), "The game data was extracted before it had the Turbine");
+        Scene scene = new(Arcs.Turbine);
+        scene.Run(8);
+        Assert.Equal([0, 18, 23, 31, 36, 44, 49, 57, 62, TurbineArc.HeadPartId, TurbineArc.SpinnerPartId],
+            Enumerable.Range(0, WorldArcs.SearchedParts(scene.Arc)).Select(index => scene.Arcs.SearchedPartId(scene.Arc, index)));
+        ChannelBunch naming = scene.Arcs.WreckExportBunch(scene.Arc);
+        ObjectExports exports = ObjectExports.Read(new BitReader(naming.Payload, naming.PayloadBits)).Exports;
+        string[] names = [.. Enumerable.Range(0, 11).Select(index => Assert.IsType<StableSubobjectExport>(exports.Records[scene.Arc.PartInteraction(index)]).Path)];
+        Assert.Equal(("C_Monolith_C_Part_Scavenge Armor_18", "C_Monolith_C_Part_Scavengeable Head_11", "C_Monolith_C_Part_Spinner_1"), (names[1], names[9], names[10]));
+
+        scene.Offset = default;
+        scene.Press(scene.First, scene.Arc.PartInteraction(0));
+        scene.RunUntil(() => scene.First.Member.Inventory.OpenLoot is not null, 5);
+        Assert.NotNull(scene.First.Member.Inventory.OpenLoot);
+    }
+
     /// <summary>The two giants' game files describe the same leg parts in different words.</summary>
     [Theory]
     [InlineData("queen", "C_Peppermint_C_Part_Scavengeable Part - LEG")]

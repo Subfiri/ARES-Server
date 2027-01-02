@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Ares.Host.Services.Persistence;
 using Ares.Structs.Backend;
 
 namespace Ares.Host.Services.Inventory;
@@ -66,7 +67,7 @@ public sealed partial class InventoryStore
                     {
                         OperationReceipts = WithReceipt(_state.OperationReceipts,
                             new InventoryOperationReceipt(request.Id, request.Sha256) { Reply = body.Length <= MaximumReply ? body : null }),
-                    }, _projection);
+                    }, _projection, copy: held.Copy);
                     saved = true;
                 }
             }
@@ -136,5 +137,8 @@ public sealed partial class InventoryStore
         public bool HasSaved { get; set; }
 
         public ReservedLook? Look { get; set; }
+
+        /// <summary>A copy of the account that is kept with the change.</summary>
+        public ExpeditionCopy? Copy { get; set; }
     }
 }

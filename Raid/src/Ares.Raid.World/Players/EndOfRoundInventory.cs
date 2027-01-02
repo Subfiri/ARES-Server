@@ -153,7 +153,8 @@ internal sealed class EndOfRoundInventory
 
         object? Single(string place) => Placed(place, 1)[0];
 
-        object?[] Listed(string place, int container) => Placed(place, _inventory.Containers[container].Items.Count);
+        // The client adds the items built into the augment itself.
+        object?[] Listed(string place, int container) => Placed(place, _inventory.Containers[container].Items.Count(item => item is null || !_inventory.IsBuiltIn(item.Id)));
 
         object?[] Placed(string place, int slots)
         {

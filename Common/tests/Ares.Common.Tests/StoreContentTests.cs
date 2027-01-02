@@ -104,7 +104,7 @@ public sealed class StoreContentTests : IDisposable
     [InlineData("""{"en": {"7": "Hats"}}""", "section 7")]
     [InlineData("""{"en": {}, "de": {"1": "Vorn"}}""", "English title for section 1")]
     [InlineData("""{"en": {}, "EN": {}}""", "language EN twice")]
-    [InlineData("""{"en": {}, "de": null}""", "no titles for the language de")]
+    [InlineData("""{"en": {}, "de": null}""", "de must not be null")]
     public void Contradictory_titles_are_refused(string texts, string problem)
     {
         _ = Load([s_product], []);

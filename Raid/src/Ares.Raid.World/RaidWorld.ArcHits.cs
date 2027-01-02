@@ -124,10 +124,16 @@ public sealed partial class RaidWorld
             return null;
         }
 
+        if (hit.Stun == ElectrifiedEffects.TrailStun.EffectClass)
+        {
+            player.Electrification.Electrify(WorldSeconds(Clock()), ElectrifiedEffects.TrailStun);
+        }
+
         Vector3D toward = hit.Player.Direction;
         bool blunt = hit.Player.Hit.Damage.All(part => part.Type == ArcDamageType.Blunt);
+        bool electric = hit.Player.Hit.Damage.All(part => part.Type == ArcDamageType.Shock);
         PlayerHitSource shown = new(hit.Arc.Guid, hit.Arc.Index, null, hit.Origin, hit.Origin, new Vector3D(-toward.X, -toward.Y, -toward.Z),
-            blunt ? GameData.Data.Names.BluntDamageTag : GameData.Data.Names.ExplosiveDamageTag);
+            blunt ? GameData.Data.Names.BluntDamageTag : electric ? GameData.Data.Names.ElectricDamageTag : GameData.Data.Names.ExplosiveDamageTag);
         return PlayerDamage.Apply(player, hit.Player.Hit, string.Create(CultureInfo.InvariantCulture, $"{hit.Arc.Class.Name} {hit.Arc.Index} explosion"), shown);
     }
 

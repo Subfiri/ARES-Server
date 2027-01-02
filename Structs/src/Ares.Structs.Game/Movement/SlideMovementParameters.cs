@@ -129,6 +129,9 @@ public readonly record struct SlideMovementParameters(double MaximumSpeed, doubl
     /// <summary>Speed at or below which a cancelling slide ends immediately.</summary>
     public const double CancelSpeed = 412.5;
 
+    /// <summary>Speed above which nothing ends a slide on ground steeper than <see cref="ScrambleParameters.TriggerDegrees"/>.</summary>
+    public const double SteepSlideSpeed = 100;
+
     /// <summary>A slide in the air ends at once when the character falls more than this many times as fast as it moves ahead.</summary>
     public const double CancelFallRatio = 3;
 

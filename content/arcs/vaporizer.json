@@ -4,12 +4,12 @@
     "acceleration": 60,
     "deceleration": 60,
     "velocityBlend": 0.3,
-    "turnRate": 0.52,
+    "turnRate": 0.7,
     "pitchPerSpeed": 4.9,
     "bankPerTurnRate": 0.2,
     "maxBank": 12,
     "hoverHeight": 1000,
-    "bodyRadius": 265,
+    "bodyRadius": 250,
     "homePointSpacing": 1.4,
     "minHomePointSpacing": 2000,
     "replanSeconds": 10,
@@ -21,39 +21,39 @@
     "turnBackChance": 0.15,
     "arriveDistance": 400,
     "physics": {
-      "mass": 2086,
-      "centerOfMass": [31.7, 0, 9.5],
-      "inertia": [58135500, 29716500, 76175700],
+      "mass": 1436,
+      "centerOfMass": [31.5, -0.3, -15.3],
+      "inertia": [19066300, 29450000, 44109200],
       "corners": [
-        [-138, 224, 97], [-138, -224, 97], [-81, 265, 90], [-81, -265, 90], [221, 243, 90],
-        [221, -243, 90], [248, -185, 61], [-138, 231, 24], [-138, -231, 24], [203, 257, 21],
-        [203, -257, 21], [-100, 260, 20], [-100, -260, 20], [222, 218, 1], [189, -103, -47],
-        [-85, 97, -126], [44, 97, -126], [-85, -97, -126], [44, -97, -126], [-11, 9, -146]
+        [118, 177, 75], [118, -177, 75], [-105, 156, 61], [-105, -156, 61], [-192, 15, 23],
+        [-192, -15, 23], [-112, 190, 5], [-112, -190, 5], [80, 224, -6], [80, -224, -6],
+        [-37, 245, -13], [-37, -245, -13], [236, 30, -17], [236, -30, -17], [183, 153, -24],
+        [183, -153, -24], [-160, 32, -50], [-160, -32, -50], [-49, 33, -106], [-49, -33, -106]
       ],
       "wreckCorners": [
-        [-118, 144, 43], [-118, -144, 43], [144, 138, 28], [144, -138, 28], [-118, 144, 10],
-        [-118, -144, 10], [136, 167, 9], [136, -167, 9], [189, 103, -47], [189, -103, -47],
-        [-90, 69, -44], [-90, -69, -44], [93, 119, -54], [93, -119, -54], [-30, 100, -57],
-        [-30, -100, -57], [-24, 49, -74], [-24, -49, -74], [12, 49, -74], [12, -49, -74]
+        [-50, 132, 38], [-50, -132, 38], [129, 131, 36], [129, -131, 36], [-192, 15, 23],
+        [-192, -15, 23], [233, 24, -15], [233, -24, -15], [-152, 60, -32], [-152, -60, -32],
+        [22, 109, -35], [22, -109, -35], [206, 64, -37], [206, -64, -37], [87, 107, -42],
+        [87, -107, -42], [102, 33, -85], [102, -33, -85], [-49, 33, -106], [-49, -33, -106]
       ],
       "linearDamping": 1,
       "angularDamping": 4,
       "thrusters": [
-        [145.6, -160.3, 17.1],
-        [145.6, 160.3, 17.1],
-        [-87.9, -148.3, 26.1],
-        [-87.9, 150.0, 26.1]
+        [129.2, -144.3, 26.7],
+        [129.2, 144.3, 26.7],
+        [-80.8, -135, 16.5],
+        [-80.8, 135, 16.5]
       ],
       "speeds": {
-        "verySlow": { "maxLean": 16, "rotationSpeed": 0.6, "additionalForce": 300 },
-        "slow": { "maxLean": 24, "rotationSpeed": 1.4, "additionalForce": 500 },
-        "normal": { "maxLean": 30, "rotationSpeed": 2.2, "additionalForce": 800 },
-        "fast": { "maxLean": 36, "rotationSpeed": 5, "additionalForce": 3000 },
-        "veryFast": { "maxLean": 42, "rotationSpeed": 7, "additionalForce": 4800 }
+        "verySlow": { "maxLean": 16, "rotationSpeed": 0.8, "additionalForce": 400 },
+        "slow": { "maxLean": 24, "rotationSpeed": 1.6, "additionalForce": 800 },
+        "normal": { "maxLean": 30, "rotationSpeed": 2.6, "additionalForce": 1400 },
+        "fast": { "maxLean": 33.5, "rotationSpeed": 5.3, "additionalForce": 2700 },
+        "veryFast": { "maxLean": 37.5, "rotationSpeed": 6.5, "additionalForce": 3600 }
       },
       "recoverySpeed": "normal",
       "recoveryPush": true,
-      "hitMultipliers": { "verySmall": 28, "small": 20, "medium": 14, "heavy": 10, "veryHeavy": 7 },
+      "hitMultipliers": { "verySmall": 18, "small": 13, "medium": 9.5, "heavy": 7, "veryHeavy": 5 },
       "hitsPerSecond": { "verySmall": 4, "small": 2, "medium": 2, "heavy": 1, "veryHeavy": 1 },
       "calmSeconds": 8,
       "settledSpin": 20,
@@ -64,20 +64,20 @@
       "minLiftShare": 0.5,
       "thrusterResponse": 4,
       "minLookAhead": 400,
-      "thrusterBones": ["Thruster_L_01", "Thruster_R_01", "Thruster_L_02", "Thruster_R_02"],
-      "maxThrusterForce": 1124000,
+      "thrusterBones": ["ThrusterRoot_L_01", "ThrusterRoot_R_01", "ThrusterRoot_L_02", "ThrusterRoot_R_02"],
+      "maxThrusterForce": 774000,
       "downforceFactorAllow": 1,
       "destroyedThrusterUnstableFactor": 0.2,
       "keptThrustShare": 0.6,
       "omniDirectional": false,
       "brokenThrusterSpeedMultipliers": [
         { "maxLean": 0.95, "rotationSpeed": 0.95, "additionalForce": 0.95 },
-        { "maxLean": 0.85, "rotationSpeed": 0.85, "additionalForce": 0 }
+        { "maxLean": 0.9, "rotationSpeed": 0.9, "additionalForce": 0 }
       ]
     },
     "contact": {
-      "radius": 290,
-      "avoidRadius": 340,
+      "radius": 270,
+      "avoidRadius": 320,
       "avoidLookAhead": 900,
       "avoidSeconds": 1.5,
       "upBias": 0.42,
@@ -107,9 +107,9 @@
       "transitSpeed": 1330,
       "transitDistance": 4000,
       "standOffDistance": 3300,
-      "standOffSpread": 1200,
-      "minHeight": 400,
-      "maxHeight": 2100,
+      "standOffSpread": 1000,
+      "minHeight": 500,
+      "maxHeight": 700,
       "probeAngles": [0, 15, -15],
       "repositionSeconds": 0.5,
       "repositionSpeed": 350,
@@ -127,8 +127,8 @@
       "reactionSeconds": 0.3,
       "lookAroundSeconds": 4,
       "lookAroundAngle": 60,
-      "vantageRadii": [1200, 2000, 2800, 3600, 4500],
-      "vantageHeights": [400, 800, 1300, 2000],
+      "vantageRadii": [1200, 2000, 2800, 3600],
+      "vantageHeights": [500, 700, 1200],
       "vantageBearings": 24,
       "vantageChecksPerStep": 12,
       "vantageTravelWeight": 0.15,
@@ -146,6 +146,39 @@
       "stopToShoot": false,
       "shotMoveAngle": 0
     }
+  },
+  "lasers": {
+    "leastScore": 0.24,
+    "combatSeconds": 0,
+    "startSeconds": 1.9,
+    "againSeconds": 1,
+    "aimDegrees": 45,
+    "spreadDegrees": 0,
+    "recoilSpeed": 30,
+    "choices": [
+      { "capability": 0, "scores": [{ "distance": 0, "score": 0.1 }, { "distance": 2500, "score": 1 }, { "distance": 4000, "score": 0.25 }, { "distance": 4500, "score": 0 }] },
+      { "capability": 1, "scores": [{ "distance": 0, "score": 0 }, { "distance": 8000, "score": 1 }], "leastScore": 0.4 }
+    ],
+    "deadEye": {
+      "againSeconds": 1,
+      "scores": [{ "distance": 0, "score": 0 }, { "distance": 1000, "score": 0.5 }],
+      "leastScore": 0.4
+    }
+  },
+  "reactiveShield": {
+    "hits": 20,
+    "leastHits": 10,
+    "refillSeconds": 2,
+    "timeOutHits": 7,
+    "seconds": 7,
+    "hitSeconds": 0.5,
+    "mostSeconds": 10.5,
+    "cooldownSeconds": 8,
+    "damageShare": 0.08,
+    "damageSeconds": 3,
+    "objectDistance": 350,
+    "objectSpeed": 100,
+    "radius": 360
   },
   "awareness": {
     "sightRange": 1818,
@@ -237,11 +270,11 @@
       "maxTiltDegrees": 45,
       "maxFacingDegrees": 45,
       "minPitchDegrees": -60,
-      "maxPitchDegrees": 10
+      "maxPitchDegrees": 30
     },
     "timing": {
-      "windUpExtraSeconds": 0.23,
-      "windDownExtraSeconds": 0.3
+      "windUpExtraSeconds": 0,
+      "windDownExtraSeconds": 0
     },
     "interrupt": {
       "onSightLossInWindUp": false,
@@ -250,7 +283,7 @@
     },
     "aim": {
       "height": 100,
-      "spreadDegrees": 1,
+      "spreadDegrees": 0,
       "trackInBurst": false,
       "stampPerSecond": 30
     },

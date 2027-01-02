@@ -136,11 +136,11 @@ public sealed class QuestContentTests : IDisposable
     }
 
     [Theory]
-    [InlineData("list of quests, at quest number 2", "null")]
-    [InlineData("questObjectiveNodes", """{"questObjectiveNodes":[null]}""")]
-    [InlineData("parameters", """{"questObjectiveNodes":[{"gameAssetId":20,"kind":"ATOMIC","childGameAssetIds":[],"action":{"type":"Ping","amount":1,"mapIds":[],"parameters":[null]}}]}""")]
-    [InlineData("questEdges", """{"questEdges":[null]}""")]
-    [InlineData("rewardedItems", """{"completeRewardPackage":{"rewardedItems":[null]}}""")]
+    [InlineData("[1] must not be null", "null")]
+    [InlineData("questObjectiveNodes[0] must not be null", """{"questObjectiveNodes":[null]}""")]
+    [InlineData("parameters[0] must not be null", """{"questObjectiveNodes":[{"gameAssetId":20,"kind":"ATOMIC","childGameAssetIds":[],"action":{"type":"Ping","amount":1,"mapIds":[],"parameters":[null]}}]}""")]
+    [InlineData("questEdges[0] must not be null", """{"questEdges":[null]}""")]
+    [InlineData("rewardedItems[0] must not be null", """{"completeRewardPackage":{"rewardedItems":[null]}}""")]
     public void A_null_in_a_list_is_refused(string problem, string changes)
     {
         ShippedContent.CopyTo(_directory);
@@ -162,7 +162,7 @@ public sealed class QuestContentTests : IDisposable
         File.WriteAllText(path, quests.ToJsonString());
 
         AresContentException error = Assert.Throws<AresContentException>(() => AresContent.Load(_directory));
-        Assert.Contains("a null in the " + problem, error.Message, StringComparison.Ordinal);
+        Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public sealed class QuestContentTests : IDisposable
         RefusedTexts("language en", "{}");
         RefusedTexts("texts for quest 2", """{"en":{"2":{}}}""");
         RefusedTexts("text for goal 11", """{"en":{},"fr":{"1":{"goals":{"11":{}}}}}""");
-        RefusedTexts("fr must have", """{"en":{},"fr":null}""");
+        RefusedTexts("fr must not be null", """{"en":{},"fr":null}""");
         RefusedTexts("the language en twice", """{"en":{},"EN":{}}""");
     }
 

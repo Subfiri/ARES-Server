@@ -67,6 +67,12 @@ public sealed class ArcWalkers
             throw new GameDataException($"A shape of the part {loose.PartId} of the ARC walker {walker.ArcClass} has no corners, or is not a part of it or sits on no body");
         }
 
+        HashSet<int> seen = [];
+        if (walker.SurfacePoints.FirstOrDefault(part => part.PartId < 0 || part.PartId >= model.Parts.Count || !known.Contains(part.BodyPartId) || part.Points.Count == 0 || !seen.Add(part.PartId)) is { } bare)
+        {
+            throw new GameDataException($"The surface of the part {bare.PartId} of the ARC walker {walker.ArcClass} has no points, or comes twice, is not a part of it or sits on no body");
+        }
+
         if (walker.BodyHit is { } hit && (hit.Shares.Count == 0 || hit.Shapes.Count == 0 || !(hit.Damage.Amount >= 0) || !(hit.ImmuneSeconds > 0) || !Enum.IsDefined(hit.Push) || !Enum.IsDefined(hit.HardPush)
             || hit.Shapes.Any(IsStray)))
         {

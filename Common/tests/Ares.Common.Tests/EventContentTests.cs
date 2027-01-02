@@ -24,8 +24,12 @@ public sealed class EventContentTests : IDisposable
     {
         AresContent content = ShippedContent.Value;
 
-        LiveEvent live = Assert.Single(content.Events.All);
+        Assert.Equal(2, content.Events.All.Count);
+        LiveEvent live = content.Events.All[0];
+        LiveEvent expeditions = content.Events.All[1];
 
+        Assert.Equal(("Expeditions", LiveEventStates.Off), (expeditions.Name, expeditions.State));
+        Assert.Equal(expeditions.Projects, content.Projects.All.Where(project => project.IsExpedition).Select(project => project.Id));
         Assert.Equal(("Flickering Flames", LiveEventStates.Dates, null, null), (live.Name, live.State, live.StartAt, live.EndAt));
         Assert.Equal(["Flickering Flames"], content.RewardPasses.Passes.Where(pass => live.RewardPasses.Contains(pass.BattlePassId)).Select(pass => pass.Name));
         Assert.Equal(live.Projects, content.Projects.All.Where(project => project.Description.ProjectType == "SEASONAL").Select(project => project.Id));
@@ -76,7 +80,7 @@ public sealed class EventContentTests : IDisposable
         ShippedContent.CopyTo(_directory);
         TestRewardPasses.Write(_directory, "points");
 
-        Assert.Equal([Pass], Assert.Single(AresContent.Load(_directory).Events.All).RewardPasses);
+        Assert.Equal([Pass], AresContent.Load(_directory).Events.All[0].RewardPasses);
     }
 
     private void Refused(string problem, params IReadOnlyList<LiveEvent> events)

@@ -41,7 +41,7 @@ Each small cell is one content piece, coloured by [status](../README.md#statuses
 | <a id="content-root-12-1-0-9"></a>Harvester | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
 | <a id="content-root-12-1-0-10"></a>Hornet | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
 | <a id="content-root-12-1-0-11"></a>Hydra | Not implemented | Its texts unlock from meeting it, and raids don't have it yet. Unlock it with the codex command. |
-| <a id="content-root-12-1-0-12"></a>Vaporizer | Not implemented | Its texts unlock from meeting it, and raids don't have it yet. Unlock it with the codex command. |
+| <a id="content-root-12-1-0-12"></a>Vaporizer | Present | Its three texts unlock from damaging, pinging and destroying one. Not yet shown in a live run. |
 | <a id="content-root-12-1-0-13"></a>Leaper | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
 | <a id="content-root-12-1-0-14"></a>Matriarch | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |
 | <a id="content-root-12-1-0-15"></a>Skulker | Present | Unlocks from quests and from what players do in raids, except for texts whose trigger is not known or not in raids yet. Not yet shown in a live run. |

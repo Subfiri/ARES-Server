@@ -49,6 +49,7 @@ internal sealed class FrigateReader(MapRuleSources sources, SceneResolver scenes
             Devices = devices with { WeakPoints = weakPoints, Panels = panels },
             Containers = FrigateContainerReader.Read(sources, level),
             Doors = doors,
+            Docks = Docks(sources, places),
         };
     }
 
@@ -90,15 +91,30 @@ internal sealed class FrigateReader(MapRuleSources sources, SceneResolver scenes
     // Where the ship's cannon hangs, from the ship: the one place aboard with its tag.
     private static Transform CannonMount(MapRuleSources sources, ExportRef component)
     {
-        PropertyBag[] places =
-        [
-            .. sources.Members(component, FrigateMembers.SpawnPlaces).Get<object[]>(FrigateMembers.SpawnPlaces).Cast<PropertyBag>()
-                .Where(place => place.Get(FrigateMembers.SpawnPlaceTag, CookedPackage.NoneName) == FrigateMembers.CannonTag),
-        ];
-        return places is [var only]
-            ? TransformMath.Read(only.Get<PropertyBag>(FrigateMembers.SpawnPlaceTransform))
-            : throw new InvalidDataException($"The ship of {component.Package.Name} has {places.Length} places for its cannon");
+        Transform[] places = Places(sources, component, FrigateMembers.CannonTag);
+        return places is [var only] ? only : throw new InvalidDataException($"The ship of {component.Package.Name} has {places.Length} places for its cannon");
     }
+
+    // Where ARCs dock at the ship, from the ship; null for a ship without places for it.
+    private static FrigateDocks? Docks(MapRuleSources sources, ExportRef component)
+    {
+        Transform[] entries = Places(sources, component, FrigateMembers.DockEntryTag);
+        Transform[] points = Places(sources, component, FrigateMembers.DockTag);
+        return (entries, points) switch
+        {
+            ([], []) => null,
+            ([var entry], [_, ..]) => new FrigateDocks(entry, points),
+            _ => throw new InvalidDataException($"The ship of {component.Package.Name} has {points.Length} places to dock at and {entries.Length} ways to them"),
+        };
+    }
+
+    // The places aboard with a tag, from the ship.
+    private static Transform[] Places(MapRuleSources sources, ExportRef component, string tag) =>
+    [
+        .. sources.Members(component, FrigateMembers.SpawnPlaces).Get<object[]>(FrigateMembers.SpawnPlaces).Cast<PropertyBag>()
+            .Where(place => place.Get(FrigateMembers.SpawnPlaceTag, CookedPackage.NoneName) == tag)
+            .Select(place => TransformMath.Read(place.Get<PropertyBag>(FrigateMembers.SpawnPlaceTransform))),
+    ];
 
     // The ship's actor in its level. It must be at the level's origin: clients put the level where the ship comes down, and
     // one that joins later never sees the ship moved there on its own.

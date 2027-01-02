@@ -24,6 +24,10 @@ public sealed record GameDataResponse(
     /// <summary>The seasons of the Trials; null for none.</summary>
     [JsonPropertyName("seasons"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SeasonTable? Seasons { get; init; }
+
+    /// <summary>What departures of an Expedition give; null for no Expeditions.</summary>
+    [JsonPropertyName("expeditions-config"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ExpeditionsConfig? Expeditions { get; init; }
 }
 
 public sealed record OfferDescriptionTable(
@@ -122,7 +126,12 @@ public sealed record ItemAssetAmount(
     [property: JsonPropertyName("amount")] long Amount);
 
 /// <summary>The items one purchase of an offer, or reaching a level, gives.</summary>
-public sealed record OfferRewardPackage([property: JsonPropertyName("rewardedItems")] IReadOnlyList<OfferRewardedItem> RewardedItems);
+public sealed record OfferRewardPackage([property: JsonPropertyName("rewardedItems")] IReadOnlyList<OfferRewardedItem> RewardedItems)
+{
+    /// <summary>What it gives at random on top; null for nothing.</summary>
+    [JsonPropertyName("randomRewards"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public QuestRandomRewards? RandomRewards { get; init; }
+}
 
 /// <summary>
 /// An item an offer gives. An item whose <paramref name="AliasInstanceId"/> appears in another rewarded item's

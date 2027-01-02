@@ -311,6 +311,9 @@ internal sealed class ArcWalking : ArcGround, IArcCharger
     public override bool NeverSettles => Choice is not null && !Dead;
 
     /// <inheritdoc/>
+    public override void Hurt(double now, double damage) => Choice?.Hurt(now, damage);
+
+    /// <inheritdoc/>
     public override bool Settled => Lie() && (Dead ? Stride.AtRest : Stride.Still && _head is not { Still: false });
 
     /// <inheritdoc/>

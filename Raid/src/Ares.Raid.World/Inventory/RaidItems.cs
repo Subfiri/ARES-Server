@@ -102,6 +102,8 @@ public sealed class RaidItems
             .GroupBy(item => data.Items.WeaponModsByClass[item.ItemClass].ModSlot)
             .SelectMany(slot => slot.OrderBy(item => item.UsableIndex).Select((item, position) => (item.UsableIndex, Position: position)))
             .ToDictionary(entry => checked((ushort)entry.UsableIndex), entry => checked((byte)entry.Position));
+        IntegratedItems = data.Items.Augments.Where(augment => augment.IntegratedItemAssetIds.Count > 0).ToDictionary(augment => augment.AssetId,
+            IReadOnlyList<ushort> (augment) => [.. augment.IntegratedItemAssetIds.Select(item => checked((ushort)Definitions.UsableIndex(item)))]);
         _brokenOnExtraction = Transforms(data.PlayerDowned.ExtractionBrokenItemTransforms);
         _onExtraction = Transforms(data.PlayerDowned.ExtractionDirectItemTransforms);
         return;
@@ -148,6 +150,9 @@ public sealed class RaidItems
 
     /// <summary>The shield class of each shield item, by usable index.</summary>
     public IReadOnlyDictionary<ushort, ShieldDefinition> Shields { get; }
+
+    /// <summary>Usable indexes of the items built into an augment, by its asset id; only augments that have any.</summary>
+    public IReadOnlyDictionary<long, IReadOnlyList<ushort>> IntegratedItems { get; }
 
     /// <summary>Supported server-side gadgets, by usable index.</summary>
     public IReadOnlyDictionary<ushort, GadgetDefinition> Gadgets { get; }

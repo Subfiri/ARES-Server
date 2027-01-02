@@ -115,7 +115,7 @@ internal sealed class ArcBarraging(ArcWeapon weapon, ArcBarrage barrage, ArcAbil
     {
         while (_warned < _places.Length && now >= _nextAt - TimeTolerance)
         {
-            log.Add(new ArcTargetEventMessage(now, ability.CapabilityId, CapabilityTargetEventType.Warning, _places[_warned]));
+            log.Add(new ArcTargetEventMessage(now, ability.CapabilityId, CapabilityTargetEventType.Warning, 0, _places[_warned]));
             if (++_warned == _places.Length)
             {
                 log.Add(new ArcWarningsOverMessage(now, ability.CapabilityId));
@@ -138,7 +138,7 @@ internal sealed class ArcBarraging(ArcWeapon weapon, ArcBarrage barrage, ArcAbil
             if (MuzzleFor(_fired, health) is { } muzzle)
             {
                 Shoot(now, arc, muzzle, place, world);
-                log.Add(new ArcTargetEventMessage(now, ability.CapabilityId, CapabilityTargetEventType.Shot, place));
+                log.Add(new ArcTargetEventMessage(now, ability.CapabilityId, CapabilityTargetEventType.Shot, 0, place));
             }
 
             _fired++;

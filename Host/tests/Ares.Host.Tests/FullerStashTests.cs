@@ -124,6 +124,7 @@ public sealed class FullerStashTests : IDisposable
         int largest = TestCatalog.Real.StashCapacity(new PlayerStash(TestCatalog.Content.Stash.Tiers[^1].GameAssetId, [])
         {
             BonusContainerAssetId = TestCatalog.Content.Stash.BonusTiers[^1].GameAssetId,
+            ExpeditionContainerAssetId = TestCatalog.Content.Stash.ExpeditionTiers[^1].GameAssetId,
         });
         _ = Overfill();
         InventoryStore store = Open();

@@ -21,6 +21,9 @@ public readonly record struct ArcSensedPlayer(ulong Target, Vector3D Location, V
     /// <summary>Whether it came down from the air since the ARCs last sensed it.</summary>
     public bool Landed { get; init; }
 
+    /// <summary>Whether it is in a dodge roll.</summary>
+    public bool Rolls { get; init; }
+
     /// <summary>Its life state: up, downed or dead.</summary>
     public PlayerStateStatus Status { get; init; }
 

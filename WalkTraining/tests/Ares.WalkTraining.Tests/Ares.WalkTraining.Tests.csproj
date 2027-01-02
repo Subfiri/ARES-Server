@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Ares.WalkTraining/Ares.WalkTraining.csproj" />
+    <ProjectReference Include="../../../Common/tests/Ares.Common.Testing/Ares.Common.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -4,6 +4,11 @@ using Ares.Structs.Core.Geometry;
 
 namespace Ares.Raid.World.Enemies.Movement.Trained;
 
+/// <summary>Takes what an ARC that is still learning sees and feels.</summary>
+/// <param name="points">What it sees, point after point.</param>
+/// <param name="features">What it feels.</param>
+internal delegate void ArcWalkLearning(ReadOnlySpan<float> points, ReadOnlySpan<float> features);
+
 /// <summary>
 /// An ARC that walks by itself: each step of the physics its body moves and it feels what happens, and every few steps its
 /// network decides where its joints turn and how its body twists.
@@ -47,6 +52,12 @@ internal sealed class ArcTrainedWalker
 
     /// <summary>Whether it has no strength: nothing turns its joints or its body, and it falls.</summary>
     public bool Limp { get; set; }
+
+    /// <summary>Gets what it sees and feels instead of its network, for an ARC that is still learning: who teaches it sets its <see cref="Actions"/> before the next step.</summary>
+    public ArcWalkLearning? Learns { get; set; }
+
+    /// <summary>What it decided last.</summary>
+    public Span<float> Actions => _actions;
 
     /// <summary>The way it would walk now.</summary>
     /// <param name="gait">How it is to move.</param>
@@ -100,6 +111,12 @@ internal sealed class ArcTrainedWalker
         (Memory<float> points, Memory<float> features) = _scratch.Input(_step.Network);
         Span<float> actions = _actions.AsSpan(0, walk.Actions);
         _senses.Write(walk, goal, actions, seconds, features.Span, points.Span);
+        if (Learns is { } learns)
+        {
+            learns(points.Span, features.Span);
+            return;
+        }
+
         _step.Network.Decide(points.Span, features.Span, actions, _scratch);
     }
 

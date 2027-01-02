@@ -1,3 +1,4 @@
+using Ares.Common.Game.Enemies;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
@@ -45,6 +46,32 @@ public static class ArcGunnery
     {
         Vector3D toward = new Rotator(pose.Pitch / ToRadians, pose.Yaw / ToRadians, pose.Roll / ToRadians).Unrotate(Sub(place, muzzle));
         return Math.Atan2(toward.Z, Math.Sqrt((toward.X * toward.X) + (toward.Y * toward.Y))) / ToRadians;
+    }
+
+    /// <summary>Whether an ARC that flies faces a place near enough to fire at it, and its gun reaches that far up or down from its body.</summary>
+    /// <param name="pose">The ARC's pose.</param>
+    /// <param name="muzzle">The muzzle, in world centimetres.</param>
+    /// <param name="place">The place, in world centimetres.</param>
+    /// <param name="profile">How far up and down it reaches.</param>
+    /// <param name="degrees">How far its heading may be off.</param>
+    /// <returns>True when it may fire.</returns>
+    public static bool Faces(ArcPose pose, Vector3D muzzle, Vector3D place, ArcShootingProfile profile, double degrees)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        double pitch = PitchTo(pose, muzzle, place);
+        return pitch >= profile.MinPitchDegrees && pitch <= profile.MaxPitchDegrees && YawTo(pose, muzzle, place) <= degrees;
+    }
+
+    /// <summary>How far an ARC's heading is off the way to a place, as seen from above.</summary>
+    /// <param name="pose">The ARC's pose.</param>
+    /// <param name="from">Where the way starts, in world centimetres.</param>
+    /// <param name="place">The place, in world centimetres.</param>
+    /// <returns>The angle in degrees, 0 to 180; 0 for a place right above or below.</returns>
+    public static double YawTo(ArcPose pose, Vector3D from, Vector3D place)
+    {
+        double dx = place.X - from.X;
+        double dy = place.Y - from.Y;
+        return (dx * dx) + (dy * dy) <= 1e-4 ? 0 : Math.Abs(Math.IEEERemainder(pose.Yaw - Math.Atan2(dy, dx), 2 * Math.PI)) / ToRadians;
     }
 
     /// <summary>

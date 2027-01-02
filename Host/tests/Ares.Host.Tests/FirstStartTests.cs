@@ -52,7 +52,7 @@ public sealed class FirstStartTests : IAsyncLifetime
             {"key":"UI.PersistentPlayerKey.FTUE.FirstStartup.Video1bSeen","value":"true","etag":"ares-host-initial"},
             {"key":"UI.PersistentPlayerKey.FTUE.Graduated","value":"true","etag":"ares-host-initial"}]}
             """.ReplaceLineEndings(""), keys);
-        const string Flags = """{"gameflags.enable_skilltree_reset_ui":"true","gameflags.field_repair":"true","gameflags.enable_weapon_skins":"true","gameflags.enable_skilltree_revamp":"true","gameflags.turbulence_variable_wind_intensity":"true","gameflags.extractor_cycle_exposure":"true"}""";
+        const string Flags = """{"gameflags.enable_skilltree_reset_ui":"true","gameflags.field_repair":"true","gameflags.enable_weapon_skins":"true","gameflags.enable_skilltree_revamp":"true","gameflags.turbulence_variable_wind_intensity":"true","gameflags.extractor_cycle_exposure":"true","gameflags.sprint_sustained_scramble":"true"}""";
         Assert.Equal((Flags, Flags), (manifest.GetProperty("partitioningBody").GetRawText(), manifest.GetProperty("nonPartitioningBody").GetRawText()));
         Assert.Equal(settings, _host.Database.Account["settings"]);
         await Text(AccountPaths.SetPersistentPlayerKeys, new { persistentPlayerKeys = new[] { new { key = MenuIntroduction, value = "2" } } });

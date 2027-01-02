@@ -145,9 +145,10 @@ internal sealed partial class InventoryRules
             return null;
         }
 
+        double restored = description.DurabilityReward + (catalog.ExpeditionBook.Buff(inventory.Expeditions, updatedAt / 1000) is { } buff ? ExpeditionBook.More(buff.Repair) : 0);
         return Replace(paid, area, damaged.InstanceId, damaged with
         {
-            Durability = Math.Min(damaged.MaxDurability, Math.Max(0, damaged.Durability) + description.DurabilityReward * repair.Times),
+            Durability = Math.Min(damaged.MaxDurability, Math.Max(0, damaged.Durability) + restored * repair.Times),
             ETag = etag,
             UpdatedAt = updatedAt,
         });

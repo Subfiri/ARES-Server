@@ -57,6 +57,7 @@ public static class SkilledCharacter
             EncumberedSprinting = skills.Has(GameNames.SkillTags.EncumberedSprinting),
             EncumberedMoveSpeedMultiplier = skills.Value(GameNames.SkillTags.EncumberedMoveSpeed) ?? none.EncumberedMoveSpeedMultiplier,
             SprintBurstSeconds = skills.Value(GameNames.SkillTags.SprintBoostDuration) ?? none.SprintBurstSeconds,
+            ScrambleSeconds = skills.Value(GameNames.SkillTags.ScrambleDuration) ?? none.ScrambleSeconds,
             SlideFrictionMultiplier = skills.Value(GameNames.SkillTags.SlideFriction) ?? none.SlideFrictionMultiplier,
             ClimbSpeedMultiplier = skills.Value(GameNames.SkillTags.ClimbSpeed) ?? none.ClimbSpeedMultiplier,
             CrawlSpeedMultiplier = skills.Value(GameNames.SkillTags.DownedMovementSpeed) ?? none.CrawlSpeedMultiplier,

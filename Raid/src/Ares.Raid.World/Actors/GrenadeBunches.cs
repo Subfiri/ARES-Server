@@ -167,6 +167,18 @@ public sealed class GrenadeBunches
         return ThrownItems.Of(grenade.Definition.TechnicalName) is { TouchCall: { } call } own ? CallBunch(channel, own.ActorClass, call) : null;
     }
 
+    /// <summary>Tells a client how the search for an ARC ended, of a throwable that looks for one.</summary>
+    /// <param name="grenade">The throwable, which found one or gave up.</param>
+    /// <param name="channel">Channel index.</param>
+    /// <returns>The bunch; null for one that shows nothing then.</returns>
+    public ChannelBunch? SearchBunch(RaidGrenade grenade, int channel)
+    {
+        ArgumentNullException.ThrowIfNull(grenade);
+        return ThrownItems.Of(grenade.Definition.TechnicalName) is { } own && (grenade.FoundAt is null ? own.GaveUpCall : own.FoundCall) is { } call
+            ? CallBunch(channel, own.ActorClass, call)
+            : null;
+    }
+
     /// <summary>Tells a client that a grenade went off, the way its class does.</summary>
     /// <param name="grenade">The grenade.</param>
     /// <param name="channel">Channel index.</param>
@@ -175,7 +187,7 @@ public sealed class GrenadeBunches
     {
         ArgumentNullException.ThrowIfNull(grenade);
         return ThrownItems.Of(grenade.Definition.TechnicalName) is not { } own ? ExplodeBunch(channel, grenade.DetonateOnImpact)
-            : own.EndCall is { } call ? CallBunch(channel, own.ActorClass, call)
+            : own.EndCall is { } call ? CallBunch(channel, own.ActorClass, call, own.EndReason)
             : null;
     }
 
@@ -199,9 +211,12 @@ public sealed class GrenadeBunches
             new Dictionary<string, object?> { [PropertyNames.DestructionTriggerType] = impact ? ArcGrenades.Impact : ArcGrenades.Exploded },
             RpcDirection.Multicast));
 
-    // A call without parameters.
-    private ChannelBunch CallBunch(int channel, string actorClass, string call) =>
-        Bunches.Actor(channel, _replication.Calls().Call(actorClass, call, new Dictionary<string, object?>(), RpcDirection.Multicast));
+    // A call without parameters, or with only why the throwable is gone.
+    private ChannelBunch CallBunch(int channel, string actorClass, string call, ulong? reason = null)
+    {
+        Dictionary<string, object?> parameters = reason is { } why ? new Dictionary<string, object?> { [PropertyNames.DestructionTriggerType] = why } : [];
+        return Bunches.Actor(channel, _replication.Calls().Call(actorClass, call, parameters, RpcDirection.Multicast));
+    }
 
     // A lure stays solid where it sticks, so that shots hit it.
     private static ulong Collision(RaidGrenade grenade) => grenade.StuckAt is null || grenade.IsLure ? ArcGrenades.CollisionEnabled : NoCollision;

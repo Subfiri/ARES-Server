@@ -163,18 +163,26 @@ public sealed partial class CharacterSimulation
 
         int heavyLanding = landing is not null ? 1 : 0;
 
-        // A crouch press in the air starts a slide as well.
+        // A crouch press in the air starts a slide as well, and a tumble down steep ground that has lasted its time turns into one by itself.
         double? slideStarted = State.SlideStartedAt;
         SlideState? slideState = null;
-        if (slideStarted is null && slide is not null && sprint is not null && heavyLanding == 0 && !rollRunning
-            && SlideMovement.CanStart(movement, current, runScale) && !DescenderKeepsUp(heldItem, input.Frame))
+        bool spent = State.Scramble.TumbleSpent;
+        if (slideStarted is null && slide is not null && heavyLanding == 0 && !rollRunning && !DescenderKeepsUp(heldItem, input.Frame)
+            && (spent ? ScrambleMovement.BecomesSlide(State.Velocity) : sprint is not null && SlideMovement.CanStart(movement, current, runScale)))
         {
             slideStarted = time;
-            slideState = new SlideState(default, 0) { StartFrame = input.Frame };
+            slideState = new SlideState(default, 0) { StartFrame = input.Frame, FromTumble = spent };
         }
 
+        // Under a slide the ground movement only runs while the slide takes over from it. Rolls and landings scramble in their own way.
+        ScrambleStatus? scramble = null;
+        Vector3D? leftAnimation = rollRunning || landing is not null ? null : MoveLeftAnimation(airborne, seconds, out scramble);
+        scramble = rollRunning || landing is not null || State.Slide is { Ticks: >= SlideMovementParameters.BlendTicks - 1 } ? scramble : ScrambleOnGround(movement, scramble);
+        bool tumbling = scramble is { Tumbling: true };
+        double runningSpeed = parameters.MaximumSpeed;
+
         // The press tick still sprints, and the first slide tick's ground movement is still that sprint.
-        bool leavingSprint = slideStarted is not null && State.Slide is not { Ticks: > 0 };
+        bool leavingSprint = slideStarted is not null && State.Slide is not { Ticks: > 0 } && (slideState ?? State.Slide) is not { FromTumble: true };
         // Releasing crouch stands the character up only where there is room to stand.
         bool crouchHeld = movement.Buttons.HasFlag(MovementButtons.Crouch);
         bool crouching = !leavingSprint && (crouchHeld || (wasCrouched && !airborne && !CanStand(position)));
@@ -207,7 +215,7 @@ public sealed partial class CharacterSimulation
         {
             actual = actual with { MaximumSpeed = walk };
         }
-        else if (sprinting && sprint is { } sprintParameters)
+        else if (sprinting && !tumbling && sprint is { } sprintParameters)
         {
             if (sprintStarted is null || (State.Locomotion != LocoMode.Sprinting && State is not { Nodes.GroundAdded: true, GroundNode.SprintGoesOn: true }))
             {
@@ -227,9 +235,12 @@ public sealed partial class CharacterSimulation
             held = heldNow with
             {
                 ReloadBlocked = heldNow.ReloadBlocksSprint
-                    && HeldItemMovement.BlocksReload(sprinting && forcedWalk is null && sprintStarted is { } since ? time - since : 0, heldNow.Reloading),
+                    && HeldItemMovement.BlocksReload(sprinting && !tumbling && forcedWalk is null && sprintStarted is { } since ? time - since : 0, heldNow.Reloading),
             };
         }
+
+        bool boosted = sprinting && !tumbling && forcedWalk is null && sprint is { } sustained && slideStarted is null && actual.MaximumSpeed > sustained.BaseSpeed;
+        actual = ScrambleMovement.Ground(scramble ?? default, actual, runningSpeed);
 
         double expectedStrength = Math.Abs(1 - strength) < GroundMovementParameters.InputStrengthSnapTolerance ? 1 : strength;
         double expected = actual.MaximumSpeed * expectedStrength;
@@ -243,13 +254,15 @@ public sealed partial class CharacterSimulation
         (Vector3D slopeInput, double? slopeScalar) = FlatGroundMovement.SlopeInput(FlatGroundMovement.Direction(movement, yaw), underfoot);
         Vector3D wind = State.Wind?.Push ?? default;
         GroundMovementParameters blown = wind == default ? actual : actual with { MaximumSpeed = StormWind.GroundSpeed(actual.MaximumSpeed, State.Velocity, wind) };
+        // A jump off ground the character scrambles on pushes it away from the slope.
+        Vector3D leaping = scramble is { } left && body is { Jumping: true } ? ScrambleMovement.TakeOff(left, Floor(body).Normal, State.Velocity) : State.Velocity;
         Vector3D aloft = airborne
-            ? ShipWindMovement.InAir(StormWind.InAir(FlatGroundMovement.CalculateVelocity(State.Velocity, FlatGroundMovement.Direction(movement, yaw), seconds,
+            ? ShipWindMovement.InAir(StormWind.InAir(FlatGroundMovement.CalculateVelocity(leaping, FlatGroundMovement.Direction(movement, yaw), seconds,
                 AirMovementParameters.Horizontal(actual.MaximumSpeed), steerAboveMaximum, fixBrakingOvershoot), wind, seconds), ShipWindNow, seconds)
             : default;
         Vector3D velocity = airborne
             ? aloft
-            : ShipWindMovement.OnGround(State.Velocity, slopeInput, underfoot, seconds, blown, steerAboveMaximum, fixBrakingOvershoot, ShipWindNow);
+            : MoveOnGround(ScrambleMovement.Input(scramble ?? default, slopeInput), underfoot, seconds, blown, steerAboveMaximum, fixBrakingOvershoot, ref scramble);
         int exitTicks = 0;
         CharacterStance stance = crouching ? CharacterStance.Crouch : CharacterStance.Stand;
         (CharacterStance actionStance, LocoMode actionLocomotion) = (stance, locomotion);
@@ -316,10 +329,10 @@ public sealed partial class CharacterSimulation
                 // The roll's animation drives the horizontal velocity; the movement state under the action is left as it was.
                 DodgeRollStep step = DodgeRollMovement.Step(_data, running, State.Velocity, !airborne, -AirMovementParameters.FallAcceleration, seconds,
                     movement.Buttons.HasFlag(MovementButtons.Crouch) && !State.RollFinished);
-                velocity = InShipWind(step.Velocity with { Z = 0 }, airborne, seconds);
+                velocity = MoveAnimated(step.Velocity, airborne, seconds, rolls: true, out scramble);
                 (actionStance, actionLocomotion) = (step.ActionStance, step.ActionLocomotion);
                 (stance, locomotion) = (State.MovementStance, State.MovementLocomotion);
-                roll = step.State;
+                roll = scramble is { Tumbling: true } ? step.State with { Direction = ScrambleMovement.RollDirection(step.State.Direction, Floor(State.Body).Normal) } : step.State;
                 rollFinished = !State.RollFinished && step.Finished;
                 rollExit = State.RollFinished ? 1 : 0;
                 rollNode = State.RollFinished ? RollNodeStep.Exit : RollNodeStep.Rolling;
@@ -327,8 +340,7 @@ public sealed partial class CharacterSimulation
                 break;
             case { Roll: { } ending, RollExitTicks: > 0 and < DodgeRollParameters.ExitBlendTicks }:
                 // After the roll's last animated tick, ground movement takes over from that tick's velocity in equal steps.
-                Vector3D animated = DodgeRollMovement.Step(_data, ending with { Ticks = ending.Ticks - 1 }, State.Velocity, true, 0, seconds).Velocity;
-                velocity = Blend(InShipWind(animated, airborne, seconds), velocity, State.RollExitTicks / (double)DodgeRollParameters.ExitBlendTicks);
+                velocity = Blend(leftAnimation ?? velocity, velocity, State.RollExitTicks / (double)DodgeRollParameters.ExitBlendTicks);
                 rollExit = State.RollExitTicks + 1 < DodgeRollParameters.ExitBlendTicks ? State.RollExitTicks + 1 : 0;
                 roll = rollExit > 0 ? ending : null;
                 break;
@@ -361,7 +373,7 @@ public sealed partial class CharacterSimulation
             // The landing's animation moves the character and ignores the movement input; the movement state shows the
             // landing a tick later and keeps its locomotion.
             HeavyLandingStep step = HeavyLandingMovement.Step(landingState, State.Velocity, !airborne, -AirMovementParameters.FallAcceleration, seconds);
-            velocity = InShipWind(step.Velocity with { Z = 0 }, airborne, seconds);
+            velocity = MoveAnimated(step.Velocity, airborne, seconds, rolls: false, out scramble);
             // A fatal landing shows the character down for the whole landing.
             (actionStance, actionLocomotion) = (landingState.Fatal ? CharacterStance.Dbno : step.ActionStance, step.ActionLocomotion);
             (stance, locomotion) = (landingState.Ticks == 0 ? State.MovementStance : CharacterStance.Stand, State.MovementLocomotion);
@@ -373,8 +385,7 @@ public sealed partial class CharacterSimulation
         else if (State is { Landing: { } ending, LandingBlend: { Total: > 0 } blend })
         {
             // After the last step, ground movement takes over from the animation's velocity in equal steps.
-            Vector3D animated = HeavyLandingMovement.Step(ending, State.Velocity, !airborne, -AirMovementParameters.FallAcceleration, seconds).Velocity;
-            velocity = Blend(InShipWind(animated, airborne, seconds), velocity, blend.Taken / (double)blend.Total);
+            velocity = Blend(leftAnimation ?? velocity, velocity, blend.Taken / (double)blend.Total);
             landingBlend = blend.Taken + 1 < blend.Total ? (blend.Taken + 1, blend.Total) : default;
             landing = landingBlend.Total > 0 ? ending with { Ticks = ending.Ticks + 1 } : null;
         }
@@ -413,6 +424,8 @@ public sealed partial class CharacterSimulation
             SimulationSeconds = time,
             MovementStartedAt = started,
             SprintStartedAt = sprintedFor is { } sprinted ? time - sprinted : sprintStarted,
+            // A slide ends a scramble with its press.
+            LastScramble = slideState is { Ticks: 0 } ? (default, input.Frame) : scramble is { } climbing ? (climbing, input.Frame) : State.LastScramble,
             MovementSpeed = blown.MaximumSpeed,
             Stance = actionStance,
             Locomotion = actionLocomotion,
@@ -453,8 +466,7 @@ public sealed partial class CharacterSimulation
                 ? GroundNodeState.Fresh(input.Frame, movement, sprintedFor)
                 : State.GroundNode.Next(input.Frame, movement, slideState is { Ticks: > 0 } && shuffling ? parameters.MaximumSpeed : actual.MaximumSpeed, sprinting,
                     sprinting && Nullable.Equals(sprintStarted, time),
-                    sprinting && forcedWalk is null && sprint is { } sustained && slideStarted is null && actual.MaximumSpeed > sustained.BaseSpeed,
-                    locomotion, stance, shuffling && slideState is not { Ticks: > 0 }, slideState is { Ticks: > 0 },
+                    boosted, locomotion, stance, shuffling && slideState is not { Ticks: > 0 }, slideState is { Ticks: > 0 },
                     slideState is { Ticks: > 0 } ? null : slopeScalar),
         };
         return State;
@@ -846,14 +858,16 @@ public sealed partial class CharacterSimulation
         bool sprintsOn = AdvanceNodes(movement, State.SimulationSeconds + seconds, runScale,
             started is not null ? VaultNodeStep.Start : step.Finished ? VaultNodeStep.Exit : VaultNodeStep.Vaulting, started);
         VaultJumpRequest? asked = AskedOff(step.State, movement, yaw);
+        ScrambleStatus? held = ScrambleInVault(movement, over, seconds);
         State = WithoutOtherMoves(State) with
         {
+            LastScramble = held is { } scramble ? (scramble, input.Frame) : State.LastScramble,
             Body = moved,
             Velocity = step.Velocity,
             Yaw = yaw,
             SimulationSeconds = State.SimulationSeconds + seconds,
             Stance = step.ActionStance,
-            Locomotion = step.ActionLocomotion,
+            Locomotion = held is { Active: true } ? State.Locomotion : step.ActionLocomotion,
             MovementStance = over ? CharacterStance.InAir : CharacterStance.Crouch,
             MovementLocomotion = sprintsOn ? LocoMode.Sprinting : over ? VaultParameters.ActionLocomotion : State.MovementLocomotion,
             CrouchBlockTicks = vault.Asked is null && asked is { Drops: true } ? s_dropBlockTicks : Math.Max(0, State.CrouchBlockTicks - 1),

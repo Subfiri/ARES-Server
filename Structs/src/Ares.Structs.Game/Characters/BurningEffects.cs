@@ -26,6 +26,9 @@ public static class BurningEffects
     /// <summary>The burn of ground a Queen's laser scorched.</summary>
     public static BurningEffect LaserScorch { get; } = Burn(GameNames.BurningEffects.LaserScorch, 1.5, 4.5);
 
+    /// <summary>The burn of ground a Vaporizer's laser scorched.</summary>
+    public static BurningEffect VaporizerScorch { get; } = Burn(GameNames.BurningEffects.VaporizerScorch, 1.5, 0.75);
+
     /// <summary>The burn of a closed room, which lasts until it is removed.</summary>
     public static BurningEffect ExploitArea { get; } = Burn(GameNames.BurningEffects.ExploitArea, null, 3);
 
@@ -33,7 +36,7 @@ public static class BurningEffects
     public static BurningEffect HarvesterVenting { get; } = Burn(GameNames.BurningEffects.HarvesterVenting, null, 1.5);
 
     /// <summary>The burning effects every raid can have.</summary>
-    public static IReadOnlyList<BurningEffect> All { get; } = [FireflyFlame, Fire, BullyCharge, IncendiaryRounds, LaserScorch, ExploitArea];
+    public static IReadOnlyList<BurningEffect> All { get; } = [FireflyFlame, Fire, BullyCharge, IncendiaryRounds, LaserScorch, ExploitArea, VaporizerScorch];
 
     private static BurningEffect Burn(string effectClass, double? seconds, double damage) => new(
         new GameplayEffectDefinition(effectClass, seconds is null ? GameplayEffectDurationPolicy.Infinite : GameplayEffectDurationPolicy.HasDuration, seconds, 0.1, false,

@@ -53,7 +53,7 @@ public sealed class RaidGameData
         LootContentSettings contents = content.LootContents(data);
         LootRolls = new LootContentRolls(Items.Definitions, data.Loot, contents,
             weapon => Items.Traits.Of(weapon.UsableIndex).Ammunition is { } rounds ? Items.Carried.GetValueOrDefault(checked((ushort)rounds)) : null);
-        LooseRolls = new LooseItemRolls(Items.Definitions.LootItems.Where(item => Items.Carried.ContainsKey(checked((ushort)item.UsableIndex))), data.Loot, contents);
+        LooseRolls = new LooseItemRolls(Items.Definitions.PlainItems.Where(item => Items.Carried.ContainsKey(checked((ushort)item.UsableIndex))), data.Loot, contents);
         LootRules = content.LootRules(data, Items.Definitions);
         ArcLoot = content.ArcLoot(data, Items.Definitions);
         BreachItems = content.BreachItems;
@@ -65,9 +65,9 @@ public sealed class RaidGameData
         QuestPlaces = QuestPlaces.Of(QuestTargets, map);
         PhotoTargets = PhotoTargets.Of(QuestTargets, map);
         ArcSpawners = content.ArcSpawners(data)[Map.WorldName];
-        // Game data from before ARES read the Frigate's cannon or the Vaporizer does not know those ARCs. Raids do without them.
-        IEnumerable<KeyValuePair<ArcClass, ArcProfile>> known = content.ArcProfiles
-            .Where(pair => (pair.Key != FrigateCannonArc.Class && pair.Key != Arcs.Vaporizer) || data.ArcDamage.ByClass.ContainsKey(pair.Key.Class.Class));
+        // Game data from before ARES read the Frigate's cannon, the Vaporizer, the Turbine or the Reclaimer does not know that ARC. Raids do without it.
+        ArcClass[] later = [FrigateCannonArc.Class, Arcs.Vaporizer, TurbineArc.Class, ReclaimerArc.Class];
+        IEnumerable<KeyValuePair<ArcClass, ArcProfile>> known = content.ArcProfiles.Where(pair => !later.Contains(pair.Key) || data.ArcDamage.ByClass.ContainsKey(pair.Key.Class.Class));
         Dictionary<ArcClass, ArcProfile> arcs = known.ToDictionary(pair => pair.Key,
             pair => pair.Value.Movement is ArcWalkingProfile walking && !CanWalk(data, map, pair.Key, walking) ? pair.Value with { Movement = null } : pair.Value);
         OnboardingArcs.Adapt(map.Onboarding, data.EnemyTables, arcs);
@@ -92,6 +92,7 @@ public sealed class RaidGameData
         BullRush = content.BullRush;
         AugmentSkills = content.AugmentSkills;
         GrapplingHook = content.GrapplingHook;
+        ThrownMissiles = content.ThrownMissiles;
         DistantLandings = content.DistantLandings;
         ExtractionCapsules = content.ExtractionCapsules;
         HiddenBunker = content.HiddenBunker;
@@ -198,6 +199,19 @@ public sealed class RaidGameData
             IGroundPaths (mesh) => new GroundNavigation(mesh.Value) { Bridges = isFlat is not null && decks?.GetValueOrDefault(mesh.Key) is { } on ? (on, isFlat) : null },
             StringComparer.Ordinal);
 
+    /// <summary>
+    /// Whether the map has Storm Huts whose shelters keep their own doors, which block the way in, because the game data is older
+    /// than what belongs to a hut.
+    /// </summary>
+    /// <param name="condition">The map condition, or null for regular raids.</param>
+    /// <returns>True when raids under the condition have such huts.</returns>
+    public bool LacksStormHuts(RoundConfiguration? condition)
+    {
+        HashSet<string> layers = [.. Map.Doors.Where(door => door.Hut is null && door.UnlockItems.Any(item => item.ItemClass == StormHutClasses.CodeClass)).Select(door => door.DataLayer).OfType<string>()];
+        return condition is not null && Map.DataLayers.Any(layer => layers.Contains(layer.Name)
+            && condition.DataLayers.Any(brought => layer.Asset.StartsWith(brought.Package + '.', StringComparison.Ordinal)));
+    }
+
     /// <summary>Whether raids under a map condition have launch towers to power but no boxes on their roofs, because the game data is older than those.</summary>
     /// <param name="condition">The map condition, or null for regular raids.</param>
     /// <returns>True when the boxes are missing.</returns>
@@ -210,6 +224,11 @@ public sealed class RaidGameData
     /// <returns>True when the cannon is missing.</returns>
     public bool LacksFrigateCannon(RoundConfiguration? condition) => condition?.Frigate is { } ship && !Map.FrigatePoses.IsEmpty
         && (ship.CannonMount is null || ArcBuilds.GetValueOrDefault(FrigateCannonArc.Class)?.Barrage is null);
+
+    /// <summary>Whether raids under a map condition have a Frigate but no Reclaimers that dock at it, because the game data is older than those.</summary>
+    /// <param name="condition">The map condition, or null for regular raids.</param>
+    /// <returns>True when they are missing.</returns>
+    public bool LacksReclaimers(RoundConfiguration? condition) => condition?.Frigate is { } ship && !Map.FrigatePoses.IsEmpty && (ship.Docks is null || !ArcBuilds.ContainsKey(ReclaimerArc.Class));
 
     /// <summary>Whether the map is the one with flash freezes and the operator wants them, but the game data is older than those.</summary>
     public bool LacksFlashFreezes => FlashFreezes.Enabled && Map is { WorldName: GameNames.Maps.PendolaPass, FlashFreezes: null };
@@ -314,6 +333,9 @@ public sealed class RaidGameData
 
     /// <summary>What using the Grappling Hook costs (operator content).</summary>
     public GrapplingHookRules GrapplingHook { get; }
+
+    /// <summary>What the game's files leave open about the missiles throwables send at ARCs (operator content).</summary>
+    public ThrownMissileRules ThrownMissiles { get; }
 
     /// <summary>What the raids show of the distant ARC activity (operator content).</summary>
     public DistantLandingRules DistantLandings { get; }

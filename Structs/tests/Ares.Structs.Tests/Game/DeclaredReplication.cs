@@ -147,6 +147,7 @@ internal static class DeclaredReplication
         ["/Script/Angelscript.MapMarkerComponentInterface"] = [],
         ["/Script/Angelscript.MasteryObjectiveAnnouncementInfoData"] = ["ObjectiveLocalizationKey string", "Type enum:EMasteryObjectiveAnnouncementType", "PreviousHighscore int32", "MilestoneReached int32"],
         ["/Script/Angelscript.MineBase"] = ["MulticastDetonate()"],
+        ["/Script/Angelscript.MotionDetectionWorldItemComponent"] = ["MotionDetectionState enum:EMotionDetectionState"],
         ["/Script/Angelscript.MovablePlatform"] = ["PlatformStateSnapshot struct:FMovablePlatformStateSnapshot"],
         ["/Script/Angelscript.MovablePlatformStateSnapshot"] = ["State enum:EMovablePlatformState", "ServerStateChangeTime double", "ServerPlatformProgressOnChange double"],
         ["/Script/Angelscript.MultiPowerStation"] = ["Drops int32", "StateChangeTimeStamp double"],

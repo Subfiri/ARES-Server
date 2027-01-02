@@ -111,10 +111,13 @@ internal sealed class PlayerGrenades : IPlayerFamily
     private static bool Relevant(IPlayerChannelsContext player, RaidGrenade grenade) =>
         ArcRoutes.Distance(grenade.Location, player.RelevancePosition) <= CullDistance;
 
-    // A throwable's channel on this connection. Stuck: whether the client was told that it stuck to something.
+    // A throwable's channel on this connection. Stuck: whether the client was told that it stuck to something. Searched: whether its
+    // search for an ARC is over for the client.
     private readonly record struct GrenadeLink(ActorChannelStage Stage, int Channel, ReliableKey? Key, double SentAt) : IActorChannelLink
     {
         public bool Stuck { get; init; }
+
+        public bool Searched { get; init; }
     }
 
     private readonly struct GrenadeSteps(PlayerGrenades grenades, IPlayerChannelsContext player, double now) : IActorChannelSteps<GrenadeLink>
@@ -180,6 +183,17 @@ internal sealed class PlayerGrenades : IPlayerFamily
                 }
 
                 return link with { Stuck = true, SentAt = now };
+            }
+
+            if ((grenade.FoundAt ?? grenade.GaveUpAt) is { } searched && !link.Searched)
+            {
+                link = link with { Searched = true };
+
+                // Who comes later than that only sees it lie there.
+                if (player.Raid.WorldSeconds(now) - searched <= LateCountdownSeconds && Bunch.SearchBunch(grenade, link.Channel) is { } search)
+                {
+                    sender.Queue(search);
+                }
             }
 
             // One that stuck to the map does not move any more.

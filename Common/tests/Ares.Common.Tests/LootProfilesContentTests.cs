@@ -93,7 +93,7 @@ public sealed class LootProfilesContentTests : IDisposable
     }
 
     [Theory]
-    [InlineData("null", "profiles must not hold null")]
+    [InlineData("null", "profiles[0] must not be null")]
     [InlineData($$"""{ "name": "A", {{Container}} }, { "name": "A", {{Loose}} }""", "profiles list A twice")]
     [InlineData("""{ "name": "A" }""", "profile A must set exactly one of tag and class")]
     [InlineData($$"""{ "name": "A", {{Container}}, "class": "{{SyntheticGameData.ContainerClass}}" }""", "profile A must set exactly one of tag and class")]
@@ -103,7 +103,7 @@ public sealed class LootProfilesContentTests : IDisposable
     [InlineData("""{ "name": "A", "tag": "Socket.Loot.Nope" }""", "profile A: no loose item socket has the tag Socket.Loot.Nope or a tag below it")]
     [InlineData("""{ "name": "A", "tag": "Socket" }""", "profile A: the tag Socket covers both containers and loose item sockets")]
     [InlineData("""{ "name": "A", "class": "/Game/Nope.Nope_C" }""", "profile A: ARES serves no container class /Game/Nope.Nope_C")]
-    [InlineData($$"""{ "name": "A", {{Container}}, "only": [ null ] }""", "profile A only must not hold null")]
+    [InlineData($$"""{ "name": "A", {{Container}}, "only": [ null ] }""", "profiles[0].only[0] must not be null")]
     [InlineData($$"""{ "name": "A", {{Container}}, "only": [ { } ] }""", "profile A: a match must set exactly one of dropTag and item")]
     [InlineData($$"""{ "name": "A", {{Container}}, "only": [ { "dropTag": "{{Salvage}}", "item": "{{Fabric}}" } ] }""", "profile A: a match must set exactly one of dropTag and item")]
     [InlineData($$"""{ "name": "A", {{Container}}, "only": [ { "item": "DA_Item_Nope" } ] }""", "profile A: the game data has no item DA_Item_Nope")]

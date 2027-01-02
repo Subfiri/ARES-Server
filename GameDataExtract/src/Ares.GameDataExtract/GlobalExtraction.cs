@@ -114,6 +114,7 @@ internal sealed record GlobalExtraction
         writer.WriteTable(GameTables.ArcRams, assets.ArcRams.Sets, json.ArcRamSet);
         writer.WriteTable(GameTables.ArcJumps, assets.ArcJumps.Sets, json.ArcJumpSet);
         writer.WriteTable(GameTables.ArcShrapnel, assets.ArcShrapnel.Sets, json.ArcShrapnelSet);
+        writer.WriteTable(GameTables.ArcHazards, assets.ArcHazards.Sets, json.ArcHazardSet);
         writer.WriteTable(GameTables.EnemyTables, assets.EnemyTables, json.EnemyTable);
         writer.WriteTable(GameTables.ArcWalkers, assets.ArcWalkers, json.ArcWalker);
         writer.WriteTable(GameTables.ArcSpawnCosts, assets.ArcSpawnCosts, json.ArcSpawnCost);
@@ -152,7 +153,8 @@ internal sealed record GlobalExtraction
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                 $"ARC tables: {Assets.ArcDamage.Length:N0} damage models, {Assets.ArcWeapons.Sets.Length:N0} weapon sets, {Assets.EnemyTables.Length:N0} enemy tables, {Assets.ArcSpawnCosts.Length:N0} spawn costs"));
             foreach (SkippedArcCapability skipped in Assets.ArcWeapons.Skipped.Concat(Assets.ArcExplosions.Skipped).Concat(Assets.ArcFlames.Skipped)
-                .Concat(Assets.ArcLasers.Skipped).Concat(Assets.ArcRams.Skipped).Concat(Assets.ArcShrapnel.Skipped).Concat(Assets.ArcJumps.Skipped))
+                .Concat(Assets.ArcLasers.Skipped).Concat(Assets.ArcRams.Skipped).Concat(Assets.ArcShrapnel.Skipped).Concat(Assets.ArcJumps.Skipped)
+                .Concat(Assets.ArcHazards.Skipped))
             {
                 output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"ARC capability not extracted: {skipped.ArcClass} capability {skipped.Id} ({skipped.Name}): {skipped.Reason}"));
             }
@@ -194,6 +196,7 @@ internal sealed record GlobalExtraction
             Table(GameTables.ArcRams, () => new ArcRamReader(sources).Read(arcs, damageByArc)),
             Table(GameTables.ArcJumps, () => new ArcJumpReader(sources).Read(arcs, damageByArc)),
             Table(GameTables.ArcShrapnel, () => new ArcShrapnelReader(sources).Read(arcs, damageByArc)),
+            Table(GameTables.ArcHazards, () => new ArcHazardReader(sources).Read(arcs, damageByArc)),
             Table(GameTables.ArcWalkers, () => new ArcWalkerReader(sources).Read(arcs, damageByArc)),
             Table(GameTables.EnemyTables, () => EnemyTableReader.Read(sources)),
             Table(GameTables.ArcSpawnCosts, () => ArcSpawnCostReader.Read(new ArcBlueprints(sources), arcs)),
@@ -304,6 +307,7 @@ internal sealed record GlobalExtraction
         ArcRamData ArcRams,
         ArcJumpData ArcJumps,
         ArcShrapnelData ArcShrapnel,
+        ArcHazardData ArcHazards,
         ImmutableArray<ArcWalker> ArcWalkers,
         ImmutableArray<EnemyTable> EnemyTables,
         ImmutableArray<ArcSpawnCost> ArcSpawnCosts,

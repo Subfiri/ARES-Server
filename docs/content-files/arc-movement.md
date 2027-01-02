@@ -8,6 +8,7 @@
 - [Crawling](#crawling): how Ticks walk and climb, and how Shredders and Skulkers hover over the ground
 - [Walking](#walking): how Leapers, Bastions, Bombardiers, Queens, Bullies and Matriarchs walk on their legs
 - [Standing](#standing): how Turrets and Sentinels look around
+- [Floating](#floating): how a Turbine drifts through the sky, lands and takes off
 
 ## Spawners
 
@@ -203,6 +204,10 @@ A crash damages an ARC that is fighting or already hit, by its
 
 Its body, and the controller that keeps it in the air (`physics`). This takes over from idle flight when it's hit. The values
 depend on each other, so change one at a time.
+
+The Vaporizer's shape, its thrusters, its `speeds`, its `hitMultipliers` and how broken thrusters slow it down come from the game.
+Its weight is worked out from its shape. The force of its thrusters and its `turnRate` are guesses, and what isn't known of how it steadies
+itself is the Rocketeer's, as are its senses.
 
 ### Reaction to hits
 
@@ -532,3 +537,89 @@ its weapon allows, so a player who runs around it fast enough stays ahead of its
 | `guard.seconds` | How long it looks at a guard point before it goes on to the next. |
 | `gunHeight` | Height of its gun and eye over the surface it stands on. |
 | `bodyRadius`, `mass` | Size of the ball other ARCs bump into, and its mass in kg. Nothing moves it. |
+
+## Floating
+
+`floating` in `arcs/turbine.json`: how a Turbine moves. It comes in 80 metres above the ground, drifts from place to place 20 to
+30 metres up, and leans and sways as it goes. After a while without a fight it looks for a wide, flat place under the open sky,
+[lays its mines](arc-combat.md#mines-lightning-and-a-hot-hull) around it, comes down and stands on its four legs for three
+minutes, or until somebody hurts it enough or touches it. In a fight it stays in the air. Who hurts it makes it faster, and it
+keeps away from them for a while.
+
+Its speeds, times, heights, distances, how it leans and the curves it comes down and takes off along are the game's. Guesses are
+`bodyRadius`, `mass`, `landing.maxStep`, that the sway works like a spring, and that it goes toward its target in a fight.
+
+**The useful ones for difficulty** are `takeoff.afterSeconds` and `takeoff.damage`: on the ground its cores are open.
+
+| Field | Meaning |
+| --- | --- |
+| `bodyRadius`, `mass` | Size of the ball that collides with the map and other ARCs, in centimetres, and its mass in kg. |
+| `standHeight` | How high its middle is above the ground it stands on, in centimetres. |
+| `startHeight` | How high above the ground it comes into the raid, in centimetres. |
+| `drift.speed`, `drift.hurtSpeed`, `drift.climbSpeed` | Its speed, its speed for `drift.hurtSeconds` after it was hurt, and its speed up and down, in centimetres per second. |
+| `drift.easeDistance` | It slows down this near to where it goes. |
+| `drift.response`, `drift.maxAcceleration` | How quickly its speed follows what it wants, and the most it changes by, in centimetres per second per second. Lower makes it heavier. |
+| `turn.idle`, `turn.alert`, `turn.combat` | How fast it turns about itself, in degrees per second. Below zero is the other way round. |
+| `turn.response` | How quickly it takes up another turn. |
+| `lean.upShare` | How upright it stays at full speed, from 0 to 1. |
+| `lean.stiffness`, `lean.damping` | How hard it is pulled back upright, and how soon it stops swinging. |
+| `lean.swayFrequency`, `lean.restSway`, `lean.sway` | How fast it sways, and how hard while it hovers and at full speed. |
+| `roam.minHeight`, `roam.maxHeight` | How high above the ground it floats. |
+| `roam.radius`, `roam.combatRadius` | How far away the next place is at most, and in a fight. |
+| `roam.arriveDistance`, `roam.waitSeconds` | It has arrived this near to a place, and waits there for so long. |
+| `roam.keepAwaySeconds`, `roam.keepAwayRadius`, `roam.keepAwayHalfAngle` | For how long after it was hurt it keeps away from its target, how far from them the places lie, and how far to the side of the straight way, in degrees. |
+| `landing.afterSeconds` | How long it is in the air before it lands. |
+| `landing.radius`, `landing.openRadius`, `landing.maxStep` | How far away it looks for a place to land, how wide the place has to be, and how uneven at most. |
+| `landing.legParts` | It only lands with this many of the eight upper and lower parts of its legs. |
+| `landing.arriveDistance` | It starts to lay its mines and come down this near to being above the place. |
+| `landing.speed`, `landing.curve` | How fast it comes down, and along which curve: the share of the way it is down after so many `seconds`. |
+| `landing.reach`, `landing.settleSeconds` | It feels the ground from this far above, and sets down on it in this time. |
+| `landing.upShare`, `landing.maxLean`, `landing.brokenLegLean` | How much it stays upright on a slope, how far it leans at most, and how far toward a broken leg, in degrees. |
+| `landing.stuckSeconds` | It takes off again when something holds it up for this long. |
+| `takeoff.afterSeconds` | How long it stands. |
+| `takeoff.damage`, `takeoff.damageSeconds` | It leaves early after this much damage within that time. |
+| `takeoff.touchSeconds` | It leaves early while somebody has touched it at most this long ago. |
+| `takeoff.height`, `takeoff.speed`, `takeoff.curve` | How far up it goes at least, how fast, and along which curve: a multiple of the height after so many `seconds`. |
+| `middleHeight` | How far the ball that collides is above the place the ARC is at, in centimetres. Left out, 0. |
+| `ferry` | Only for a Reclaimer: [its way to the ship](#docking-at-the-frigate). |
+
+### Docking at the Frigate
+
+`floating` in `arcs/reclaimer.json` is how a Reclaimer moves. It has no legs: with `landing.settleSeconds` at 0 it sinks the last
+bit to the ground by itself. It stands there for about half a minute. Up at the [ARC Frigate](map-conditions.md#arc-frigate) it takes
+one of five places at the stern, hangs there for 15 seconds and leaves again.
+
+A raider who holds **Disrupt** on one for three seconds turns it around: one on the ground puts up its
+[shield](arc-combat.md#shield), takes off and carries everybody on it up to the ship, and one at the ship leaves. That can be done
+again after 20 seconds. Without the hold it goes up and down by itself.
+
+It has no weapon and sees nobody. It only notices who hurts it, touches it or stands on it. Then it alerts the ARCs within 100 metres,
+lands, and takes off in a hurry for the ship after half a minute.
+
+Its speeds, times and scores, the places and the way to them come from the game. Guesses are `mass`, `standHeight`, `bodyRadius`, `middleHeight`, the
+heights and distances of `roam`, `landing.radius`, `landing.maxStep`, and in `ferry` the fields marked below. How it steers to its
+place is built from the game's numbers, since the game files don't hold the steering itself.
+
+**The useful ones for difficulty** are `ferry.arrivals.most` and `ferry.arrivals.everySeconds`: with `most` at 0 none come.
+
+| Field of `ferry` | Meaning |
+| --- | --- |
+| `docking.approachSeconds`, `docking.speed`, `docking.turnSpeed` | It flies so fast that it would reach its place in this time, but no faster than this, and turns at most this many degrees per second. |
+| `docking.behindDistance`, `docking.aboveDistance` | It first flies to this far behind and above its place, in centimetres. |
+| `docking.entryDistance` | It asks for a place when it is this near to where ARCs fly in, in centimetres. |
+| `docking.awayDistance`, `docking.shipRadius` | How far behind that it flies around the ship, and how far from the middle of the ship it lands and roams at least. Guesses. |
+| `docking.settledDistance`, `docking.settledAngle` | It hangs at its place once it is this near to it, and turned this well, in degrees. |
+| `habits.roamScore`, `habits.landScore`, `habits.shipScore` | How much it likes to float about, to land and to go to the ship. It does what it likes best. |
+| `habits.landSeconds`, `habits.shipSeconds` | It likes landing and the ship fully again after so long. |
+| `habits.shipCrowd`, `habits.shipFull` | From more than this many at the ship on it likes going there less, and not at all with this many. |
+| `habits.standSpread` | It stands up to this much longer or shorter than `takeoff.afterSeconds`. |
+| `habits.fightAirSeconds`, `habits.fightStandSeconds` | In a fight it lands after so long in the air, and takes off in a hurry after standing for so long. |
+| `habits.dockedSeconds`, `habits.leastDockedSeconds` | How long it stays at the ship, and how long at least when it is breached there. |
+| `habits.waitSeconds` | It gives up when it finds no place, or gets no farther on its way there, for this long. A guess. |
+| `touch.distance`, `touch.height`, `touch.standDistance` | It feels a player this near to the point this high above it, and one who stands on it this near. `height` and `standDistance` are guesses. |
+| `throw.within`, `throw.speed`, `throw.rise`, `throw.turn` | Destroyed this near to its place at the ship, it is thrown away from it this fast, this fast upward, and topples this fast, in degrees per second. |
+| `arrivals.most`, `arrivals.everySeconds` | How many there are at most, and how long it takes until the next one comes. That one comes each time is a guess. |
+| `arrivals.distance`, `arrivals.apart` | How far from the ship and from each other they come. |
+| `arrivals.fromPlayers` | How far from every player they come at least. A guess. |
+
+Raid logs each landing and docking as `raid_arc_ferry`, each take-off as `raid_arc_takeoff` and each breach as `raid_arc_breached`.

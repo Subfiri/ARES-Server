@@ -2144,6 +2144,11 @@
       ]
     }
   ],
+  "singleItemShares": {
+    "StaticValueLootTable_BuriedTresureSingleItems_Blizzard": {
+      "DA_Item_Salvage_BlizzardKeyItem": 0.03
+    }
+  },
   "looseItems": {
     "tables": [
       "StaticValueLootTable_ElectricalTechMixedMaterialsAll",

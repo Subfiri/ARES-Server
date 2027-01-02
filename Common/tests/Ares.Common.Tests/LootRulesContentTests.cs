@@ -323,10 +323,8 @@ public sealed class LootRulesContentTests : IDisposable
     [InlineData("""{ "rules": [{ "loot": { "items": [null] } }] }""")]
     public void A_null_rule_tag_container_or_item_is_refused_as_invalid_content(string text)
     {
-        // Null list elements pass the JSON reader (nullable annotations do not reach list elements), so the rules must refuse them.
-        AresContent content = Load(text);
-
-        AresContentException error = Assert.IsType<AresContentException>(Record.Exception(() => content.LootRules(Data, Definitions)));
+        // A null rule is refused by AresContentReader; nullable tags, containers and items are refused by the rules.
+        AresContentException error = Assert.IsType<AresContentException>(Record.Exception(() => Load(text).LootRules(Data, Definitions)));
         Assert.Contains(AresContent.LootRulesFile, error.Message, StringComparison.Ordinal);
     }
 

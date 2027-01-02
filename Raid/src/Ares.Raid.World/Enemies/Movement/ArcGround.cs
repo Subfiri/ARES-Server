@@ -139,6 +139,13 @@ internal abstract class ArcGround
     {
     }
 
+    /// <summary>Tells it that it was hurt. Most ARCs do nothing about it by themselves.</summary>
+    /// <param name="now">Raid clock, in seconds.</param>
+    /// <param name="damage">How much health its parts lost, without what went along with the part they sat on.</param>
+    public virtual void Hurt(double now, double damage)
+    {
+    }
+
     /// <summary>Makes it a wreck: it no longer moves by itself.</summary>
     /// <param name="now">Raid clock, in seconds: it may have slept until then.</param>
     public virtual void Die(double now) => Dead = true;

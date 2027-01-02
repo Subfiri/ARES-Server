@@ -165,25 +165,19 @@ public sealed class HostServicesEdgeTests
     }
 
     [Fact]
-    public void Readiness_status_evaluates_flags_and_swallows_mongo_probe_exceptions()
+    public async Task Readiness_status_evaluates_flags_and_swallows_mongo_probe_exceptions()
     {
-        Assert.Throws<ArgumentNullException>(() => ReadinessStatus.Evaluate(null!, true, true, RegistrationMode.Open));
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await Assert.ThrowsAsync<ArgumentNullException>(() => ReadinessStatus.EvaluateAsync(null!, true, RegistrationMode.Open, cancellationToken: ct));
 
-        ReadinessStatus ready = ReadinessStatus.Evaluate(() => true, true, true, RegistrationMode.Invite);
+        ReadinessStatus ready = await ReadinessStatus.EvaluateAsync(_ => Task.FromResult(true), true, RegistrationMode.Invite, cancellationToken: ct);
         Assert.True(ready.Ready);
         Assert.Equal("ready", ready.Status);
         Assert.True(ready.MongoReachable);
-        Assert.True(ready.GameDataLoaded);
         Assert.True(ready.Config.MatchmakingEnabled);
         Assert.Equal("invite", ready.Config.Registration);
 
-        ReadinessStatus noData = ReadinessStatus.Evaluate(() => true, false, false, RegistrationMode.Off);
-        Assert.False(noData.Ready);
-        Assert.Equal("not_ready", noData.Status);
-        Assert.True(noData.MongoReachable);
-        Assert.False(noData.GameDataLoaded);
-
-        ReadinessStatus mongoDown = ReadinessStatus.Evaluate(() => throw new InvalidOperationException("secret-uri"), true, false, RegistrationMode.Open);
+        ReadinessStatus mongoDown = await ReadinessStatus.EvaluateAsync(_ => Task.FromException<bool>(new InvalidOperationException("secret-uri")), false, RegistrationMode.Open, cancellationToken: ct);
         Assert.False(mongoDown.Ready);
         Assert.Equal("not_ready", mongoDown.Status);
         Assert.False(mongoDown.MongoReachable);

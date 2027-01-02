@@ -46,7 +46,11 @@ public sealed record ArcBlastArcHit(int Index, double Share, Vector3D Direction)
 /// <summary>Whom a blast hits.</summary>
 /// <param name="Players">The players, up or downed.</param>
 /// <param name="Arcs">The ARCs.</param>
-public sealed record ArcBlastHits(IReadOnlyList<ArcBlastPlayerHit> Players, IReadOnlyList<ArcBlastArcHit> Arcs);
+public sealed record ArcBlastHits(IReadOnlyList<ArcBlastPlayerHit> Players, IReadOnlyList<ArcBlastArcHit> Arcs)
+{
+    /// <summary>How many ARCs its sphere touches, with those the world stands in front of.</summary>
+    public int Touched { get; init; } = Arcs.Count;
+}
 
 /// <summary>A player a wave without damage reaches.</summary>
 /// <param name="Target">The character's <see cref="ArcAiState.TargetComponentName"/> component (see <see cref="ArcSensedPlayer"/>).</param>
@@ -86,6 +90,9 @@ public sealed class ArcBlast(CollisionWorld? collision, PlayerStartCapsule stand
     // The share of a body's radius the lines from a blast that starts from a ball go to.
     private const double LooksWithin = 0.92;
 
+    // How far past a point on a part the line to it goes on, in centimetres.
+    private const double PastPoint = 5;
+
     /// <summary>Whom an explosion hits.</summary>
     /// <param name="explosion">The explosion.</param>
     /// <param name="origin">Where it goes off, in world centimetres.</param>
@@ -121,7 +128,8 @@ public sealed class ArcBlast(CollisionWorld? collision, PlayerStartCapsule stand
             }
         }
 
-        return new ArcBlastHits(playerHits, [.. arcs.Select(arc => ArcHit(explosion, from, arc)).OfType<ArcBlastArcHit>()]);
+        ArcBlastBody[] touched = [.. arcs.Where(arc => Near(from, from, arc, explosion.Area.Radius, throughWalls: true) is not null)];
+        return new ArcBlastHits(playerHits, [.. touched.Select(arc => ArcHit(explosion, from, arc)).OfType<ArcBlastArcHit>()]) { Touched = touched.Length };
     }
 
     // How a blast pushes a player it reaches. One that goes by how much of them is exposed counts them further away the less
@@ -168,6 +176,54 @@ public sealed class ArcBlast(CollisionWorld? collision, PlayerStartCapsule stand
             && (throughWalls || collision is null || parts.Any(part => Clear(sight, part.Point, ArcExplosionDefaults.PartOcclusionTraceChannel, CollisionComplexity.Simple)))
                 ? parts.Min(part => part.Distance)
                 : null;
+    }
+
+    /// <summary>
+    /// The shares the parts of an ARC take of a blast: it sends lines to points on the parts its sphere touches, more to the
+    /// nearer ones, and what a line meets first takes it. So a part shields those behind it, and the world shields them all.
+    /// </summary>
+    /// <param name="explosion">The explosion.</param>
+    /// <param name="origin">Where it goes off, in world centimetres.</param>
+    /// <param name="hull">The shapes of the ARC's parts.</param>
+    /// <param name="parts">How many parts the ARC has.</param>
+    /// <param name="arcs">How many ARCs the blast touches (<see cref="ArcBlastHits.Touched"/>), which share its lines.</param>
+    /// <returns>The share each part takes, by part id; all 0 when the world stands in front of every one.</returns>
+    internal IReadOnlyList<double> PartShares(ArcExplosion explosion, Vector3D origin, ArcHull hull, int parts, int arcs)
+    {
+        Double3 from = Double3.From(origin);
+        Double3 sight = from + (ArcHoverMath.Up * explosion.RaisedBy);
+        ArcHullPart[] near = [.. hull.Within(from, explosion.Area.Radius).OrderBy(part => part.Distance).ThenBy(part => part.PartId)];
+        int lines = ArcExplosionRules.LinesTo(arcs);
+        Dictionary<int, ArcBlastedPart> reached = [];
+        (int drawn, int met) = (0, 0);
+        for (int place = 0; place < Math.Min(near.Length, lines); place++)
+        {
+            int own = (lines / near.Length) + (place < lines % near.Length ? 1 : 0);
+            Double3[] points = [.. hull.Surface(near[place].PartId).OrderBy(point => (point - sight).LengthSquared()).Take(own)];
+            int before = met;
+            foreach (Double3 point in points)
+            {
+                drawn++;
+                Double3 end = point + (ArcHoverMath.SafeNormal(point - sight) * PastPoint);
+                if (hull.Meet(sight.ToVector3D(), end.ToVector3D(), 0) is not { } entry
+                    || (collision is not null && !Clear(sight, entry.Point, ArcExplosionDefaults.PartOcclusionTraceChannel, CollisionComplexity.Simple)))
+                {
+                    continue;
+                }
+
+                met++;
+                ArcBlastedPart known = reached.GetValueOrDefault(entry.PartId) is { Lines: > 0 } hit ? hit : new ArcBlastedPart(entry.PartId, 0, double.MaxValue);
+                reached[entry.PartId] = known with { Lines = known.Lines + ((double)own / points.Length), Distance = Math.Min(known.Distance, (entry.Point - sight).Length()) };
+            }
+
+            // Only other parts stand in front of it.
+            if (met > before)
+            {
+                _ = reached.TryAdd(near[place].PartId, new ArcBlastedPart(near[place].PartId, 0, near[place].Distance));
+            }
+        }
+
+        return ArcExplosionRules.PartShares(explosion.Area, reached.Values, lines, drawn > 0 ? (double)met / drawn : 0, parts);
     }
 
     /// <summary>The players a shock reaches: those whose body its sphere touches, unless the world stands between.</summary>

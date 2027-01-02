@@ -40,8 +40,11 @@ public static class GroundContactParameters
     /// <summary>Greatest height of the feet above the ground a character's state can hold.</summary>
     public const double GroundDistanceMaximum = 2000;
 
-    /// <summary>Smallest vertical component of the ground plane's unit normal a character can stand on (about 45 degrees).</summary>
-    public const double WalkableNormalZ = 0.70723;
+    /// <summary>
+    /// Smallest vertical component of the ground plane's unit normal that carries a character (65 degrees,
+    /// <c>MaxSlopeTraversalAngle</c>). On ground steeper than <see cref="ScrambleParameters.TriggerDegrees"/> it scrambles or tumbles.
+    /// </summary>
+    public const double WalkableNormalZ = 0.42262;
 
     /// <summary>
     /// Time a moving character's feet take to settle on the ground: each tick they advance along the smoothest path

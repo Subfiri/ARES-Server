@@ -46,6 +46,22 @@ public sealed class FrigateDevicesDataTests
         Assert.All(devices.Cores, core => Assert.All(core.Shields, shield => Assert.Contains(devices.Shields, known => known.Actor == shield)));
     }
 
+    [RealDataFact]
+    public void Five_ARCs_can_dock_side_by_side_at_the_stern_of_the_Frigate()
+    {
+        if (RealGameData.Data.MapConditions["Frigate"].Frigate!.Docks is not { } docks)
+        {
+            Assert.Skip("The game data was extracted before it had the docks of the Frigate");
+            return;
+        }
+
+        Assert.Equal(5, docks.Points.Count);
+        Assert.All(docks.Points, point => Assert.Equal(-2850, point.Translation.Z, 6));
+        Assert.All(docks.Points, point => Assert.InRange(point.Translation.X, docks.Entry.Translation.X + 4000, -4000));
+        double[] aside = [.. docks.Points.Select(point => point.Translation.Y).Order()];
+        Assert.All(aside.Zip(aside.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 600, 660));
+    }
+
     /// <summary>It is the sixth the relay needs, and what the relay powers is the gate to the cargo hold.</summary>
     [RealDataFact]
     public void Three_controls_raise_the_central_core_with_four_shields()

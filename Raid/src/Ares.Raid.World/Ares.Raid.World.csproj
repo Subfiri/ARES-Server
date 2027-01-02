@@ -4,8 +4,10 @@
     <RootNamespace>Ares.Raid.World</RootNamespace>
   </PropertyGroup>
 
+  <!-- The tests, and what measures how ARCs walk. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Ares.Raid.Tests" />
+    <InternalsVisibleTo Include="Ares.WalkTraining;Ares.WalkTraining.Tests" />
   </ItemGroup>
 
   <ItemGroup>

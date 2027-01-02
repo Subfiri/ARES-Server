@@ -458,6 +458,20 @@ public sealed class FieldWorkTests
     }
 
     [Fact]
+    public void A_players_Expeditions_restore_more_with_every_repair()
+    {
+        (ScriptedPlayer session, Guid id, FieldRepair repair) = Worn(0.01, new RaidBonuses(0, 0.1), GameNames.FieldWorkTags.FieldRepair);
+        Give(session, repair.Cost);
+        long asset = TestGameData.Items.AssetId(session.Member.Inventory.Containers.SelectMany(container => container.Items).OfType<ContainerItem>().Single(item => item.Id == id))!.Value;
+        double whole = ShippedContent.Value.ItemRepairs[asset].Durability;
+
+        Repair(session, SlotOf(session, id));
+
+        // The buff counts before a repair in the field takes its share, as it does for the repair itself.
+        Assert.Equal(Math.Min(1, 0.01 + (repair.Durability * (whole + 0.1) / whole)), Durability(session, id), 9);
+    }
+
+    [Fact]
     public void A_repair_needs_the_skill_and_an_item_that_is_worn_and_never_goes_past_new()
     {
         (ScriptedPlayer unskilled, Guid id, FieldRepair repair) = Worn(0.1);
@@ -715,9 +729,11 @@ public sealed class FieldWorkTests
         .Where(entry => TestGameData.Items.Definitions.SupportsCarriedItem(entry.Key) && entry.Value.All(output => output.GameAssetId != entry.Key)).Select(entry => (entry.Key, entry.Value));
 
     // A raider who carries one worn item that can be repaired.
-    private static (ScriptedPlayer Session, Guid Id, FieldRepair Repair) Worn(double durability, params string[] skills)
+    private static (ScriptedPlayer Session, Guid Id, FieldRepair Repair) Worn(double durability, params string[] skills) => Worn(durability, RaidBonuses.None, skills);
+
+    private static (ScriptedPlayer Session, Guid Id, FieldRepair Repair) Worn(double durability, RaidBonuses bonuses, params string[] skills)
     {
-        ScriptedPlayer session = Ready(skills);
+        ScriptedPlayer session = Ready([], skills, InventoryTests.StandardLoadout() with { Bonuses = bonuses });
         long asset = ShippedContent.Value.ItemRepairs.Keys.First(key => TestGameData.Items.Definitions.SupportsCarriedItem(key) && Stack(key) == 1
             && Rules.Repair(key)!.Cost.All(cost => cost.GameAssetId != key));
         Guid id = Guid.NewGuid();

@@ -63,6 +63,7 @@ internal sealed class ArcWalkerReader
     private readonly ArcTrampleReader _trample;
     private readonly ArcBodyHitReader _bodyHits;
     private readonly ArcDebrisReader _debris;
+    private readonly ArcSurfaceReader _surfaces;
     private readonly ArcGaitReader _gaits;
     private readonly ArcMoveReader _moves;
     private readonly ArcCapabilityReader _capabilities;
@@ -75,6 +76,7 @@ internal sealed class ArcWalkerReader
         _trample = new ArcTrampleReader(sources);
         _bodyHits = new ArcBodyHitReader(sources);
         _debris = new ArcDebrisReader(sources);
+        _surfaces = new ArcSurfaceReader(sources);
         _gaits = new ArcGaitReader(sources);
         _moves = new ArcMoveReader(sources);
         _capabilities = new ArcCapabilityReader(sources);
@@ -161,6 +163,7 @@ internal sealed class ArcWalkerReader
             Trample = _trample.Read(classExport),
             BodyHit = _bodyHits.Read(classExport, model, [.. setups.SelectMany(body => Shapes(skeleton, simulated, body))]),
             Shapes = [.. setups.SelectMany(body => Shapes(skeleton, simulated, body, traced: true))],
+            SurfacePoints = [.. _surfaces.Read(styleClass).SelectMany(part => Surface(skeleton, simulated, part.PartId, part.Points))],
             Gait = gait,
             Moves = gait is null ? null : _moves.Read(classExport, gait.Speeds, _capabilities.Read(model)),
         };
@@ -215,9 +218,19 @@ internal sealed class ArcWalkerReader
         }
 
         Transform place = Relative(skeleton, bone, body);
-        return ArcBodyHitReader.Shapes(setup, traced: traced).Select(points => new ArcBodyShape(bone, body,
-            [.. points.Select(point => TransformMath.Compose(new Transform(Quaternion.Identity, point, new Vector3D(1, 1, 1)), place).Translation)]));
+        return ArcBodyHitReader.Shapes(setup, traced: traced).Select(points => new ArcBodyShape(bone, body, OnBody(points, place)));
     }
+
+    // The points on the surface of a part, which move like its shapes; none for a part that hangs from no moving body.
+    private static IEnumerable<ArcSurfacePoints> Surface(IReadOnlyList<SkeletonBone> skeleton, HashSet<string> simulated, int bone, Vector3D[] points) =>
+        bone >= skeleton.Count ? []
+        : simulated.Contains(skeleton[bone].Name) ? [new ArcSurfacePoints(bone, bone, points)]
+        : Above(skeleton, simulated, bone) is { } body ? [new ArcSurfacePoints(bone, body, OnBody(points, Relative(skeleton, bone, body)))]
+        : [];
+
+    // Points of a bone in the space of the body it sits on.
+    private static Vector3D[] OnBody(Vector3D[] points, Transform place) =>
+        [.. points.Select(point => TransformMath.Compose(new Transform(Quaternion.Identity, point, new Vector3D(1, 1, 1)), place).Translation)];
 
     private static ArcWalkerBody Body(CookedPackage asset, IReadOnlyList<SkeletonBone> skeleton, HashSet<string> footBones, int bone, PropertyBag? joint, HashSet<string> simulated)
     {

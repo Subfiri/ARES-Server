@@ -111,7 +111,7 @@ public sealed class LooseLootRuleTests
 
     // The items a loose item socket may hold: loot items players can carry.
     private static IEnumerable<ItemDefinition> Pickups() =>
-        TestGameData.Items.Definitions.LootItems.Where(item => TestGameData.Items.Carried.ContainsKey(checked((ushort)item.UsableIndex)));
+        TestGameData.Items.Definitions.PlainItems.Where(item => TestGameData.Items.Carried.ContainsKey(checked((ushort)item.UsableIndex)));
 
     // The sockets of a raid without data layers that hold an item by default.
     private static LooseItemSocket[] Servable() =>

@@ -334,6 +334,7 @@ internal static class SyntheticHost
         TestRewardPasses.Write(directory, ItemTechnicalNames.Coins);
         TestStore.Write(directory, ItemTechnicalNames.Coins);
         TestEvents.Write(directory);
+        TestExpeditions.Write(directory);
         TestTrials.Write(directory, Asset(ItemTechnicalNames.MetalParts), enabled: false);
         TestCodex.Write(directory, TestCodex.After(1, 1), TestCodex.Find(2, CodexObjectiveTypes.Extract));
         Write(directory, AresContent.CosmeticSeedFile, new
@@ -359,6 +360,7 @@ internal static class SyntheticHost
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.BullRushFile), Path.Combine(directory, AresContent.BullRushFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.AugmentSkillsFile), Path.Combine(directory, AresContent.AugmentSkillsFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.GrapplingHookFile), Path.Combine(directory, AresContent.GrapplingHookFile), overwrite: true);
+        File.Copy(Path.Combine(ShippedContent.Directory, AresContent.ThrownMissilesFile), Path.Combine(directory, AresContent.ThrownMissilesFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.FlashFreezesFile), Path.Combine(directory, AresContent.FlashFreezesFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.BridgesFile), Path.Combine(directory, AresContent.BridgesFile), overwrite: true);
         File.Copy(Path.Combine(ShippedContent.Directory, AresContent.OnboardingFile), Path.Combine(directory, AresContent.OnboardingFile), overwrite: true);
@@ -443,7 +445,8 @@ internal static class SyntheticHost
         }
     }
 
-    private static ItemDescription Structure(long assetId, ItemSlotConfiguration slots) =>
+    /// <summary>A structure node, as the content files define them.</summary>
+    internal static ItemDescription Structure(long assetId, ItemSlotConfiguration slots) =>
         new(assetId, "InventoryStructure", 1, false, true, [], []) { SlotConfig = slots };
 
     private static void Write<T>(string directory, string file, T value) =>

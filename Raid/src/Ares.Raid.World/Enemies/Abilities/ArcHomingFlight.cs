@@ -1,6 +1,7 @@
 using Ares.Common.Game.Enemies;
 using Ares.Common.GameData;
 using Ares.Common.Maps;
+using Ares.Raid.World.Actors;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
 using Ares.Structs.Core.Geometry;
@@ -15,19 +16,18 @@ namespace Ares.Raid.World.Enemies.Abilities;
 /// </summary>
 internal sealed class ArcHomingFlight : IArcMissileFlight
 {
-    private const double StepSeconds = 1.0 / 60;
+    private const double StepSeconds = MissileSteering.StepSeconds;
 
     private readonly ArcHoming _homing;
     private readonly ArcTargetBody _body;
     private readonly CollisionWorld? _collision;
     private readonly ulong _target;
-    private readonly double _gravityZ;
+    private readonly MissileSteering _steering;
 
     // Where its target was when it was last perceivable, and where it was last seen when the missile was fired.
     private Double3 _known;
     private readonly Double3 _lastSeen;
     private Double3 _at;
-    private Double3 _velocity;
     private int _steps;
 
     // Time since its highest point, since it last looked for a free way, and since it locked on.
@@ -37,9 +37,6 @@ internal sealed class ArcHomingFlight : IArcMissileFlight
 
     // Where it homes in on once it no longer follows its target; null while it does.
     private Double3? _place;
-    private bool _hasTarget;
-    private bool _turnsBack = true;
-    private double _push;
     private bool _shot;
 
     /// <summary>Launches a missile.</summary>
@@ -55,22 +52,25 @@ internal sealed class ArcHomingFlight : IArcMissileFlight
     public ArcHomingFlight(ArcHoming homing, double speed, double gravityScale, ArcTargetBody body, Vector3D start, Vector3D direction, ulong target, Vector3D lastSeen, CollisionWorld? collision)
     {
         (_homing, _body, _target, _collision) = (homing, body, target, collision);
-        _gravityZ = ArcHoverTuning.GravityZ * gravityScale;
         _at = Double3.From(start);
-        _velocity = Double3.From(direction) * speed;
         _known = _lastSeen = Double3.From(lastSeen);
-        _push = homing.Acceleration;
-        MaxSpeed = speed;
+        _steering = new MissileSteering(ArcHoverTuning.GravityZ * gravityScale, homing.ReachedDistance)
+        {
+            Push = homing.Acceleration,
+            Correction = homing.Acceleration * ArcHomingDefaults.CorrectionShare,
+            MaxSpeed = speed,
+        };
+        _steering.Launch(Double3.From(direction) * speed);
     }
 
     /// <inheritdoc />
     public Vector3D Location => _at.ToVector3D();
 
     /// <inheritdoc />
-    public Vector3D Velocity => _velocity.ToVector3D();
+    public Vector3D Velocity => _steering.Velocity.ToVector3D();
 
     /// <summary>The fastest it flies now, in centimetres per second.</summary>
-    public double MaxSpeed { get; private set; }
+    public double MaxSpeed => _steering.MaxSpeed;
 
     /// <summary>Whether it locked on to its target.</summary>
     public bool Locked { get; private set; }
@@ -95,7 +95,7 @@ internal sealed class ArcHomingFlight : IArcMissileFlight
         for (; _steps < due; _steps++)
         {
             Steer();
-            Double3 next = _at + (_velocity * StepSeconds);
+            Double3 next = _at + (_steering.Velocity * StepSeconds);
             if (Met(next, players) is { } met)
             {
                 double length = (next - _at).Length();
@@ -117,46 +117,18 @@ internal sealed class ArcHomingFlight : IArcMissileFlight
         {
             Follow();
         }
-        else if (_velocity.Z <= 0)
+        else if (_steering.Velocity.Z <= 0)
         {
             _falling += StepSeconds;
             _looksIn -= StepSeconds;
             LockOn();
         }
 
-        if (_hasTarget)
-        {
-            Double3 way = (_place ?? _known) - _at;
-            double distance = way.Length();
-            Double3 toward = way.Normalized();
-            if (distance < _homing.ReachedDistance)
-            {
-                _turnsBack = false;
-            }
-
-            if (_turnsBack || Double3.Dot(toward, _velocity) >= 0)
-            {
-                // What does not lead to its target it takes back, but only so much at a time.
-                Double3 aside = _velocity - (toward * Double3.Dot(toward, _velocity));
-                double off = aside.Length();
-                double back = Math.Min(off, _push * ArcHomingDefaults.CorrectionShare * StepSeconds);
-                _velocity = _velocity + (toward * (_push * StepSeconds)) - (off > 0 ? aside * (back / off) : default);
-                Limit();
-                return;
-            }
-
-            _hasTarget = false;
-        }
-
-        _velocity = _velocity + (_velocity.Normalized() * (_push * StepSeconds)) + new Double3(0, 0, _gravityZ * StepSeconds);
-        Limit();
+        _steering.Step(_at, _place ?? _known);
     }
 
-    private void Limit()
-    {
-        double speed = _velocity.Length();
-        _velocity = speed > MaxSpeed ? _velocity * (MaxSpeed / speed) : _velocity;
-    }
+    // What pushes it, and how much of what does not lead to its target it takes back with that.
+    private void Drive(double push) => (_steering.Push, _steering.Correction) = (push, push * ArcHomingDefaults.CorrectionShare);
 
     // Past its highest point it locks on when it is low, to where its target was last seen, or once it has a free way.
     private void LockOn()
@@ -189,7 +161,8 @@ internal sealed class ArcHomingFlight : IArcMissileFlight
             }
         }
 
-        (Locked, _hasTarget, MaxSpeed, _push) = (true, true, _homing.LockSpeed, _homing.LockAcceleration);
+        (Locked, _steering.HasTarget, _steering.MaxSpeed) = (true, true, _homing.LockSpeed);
+        Drive(_homing.LockAcceleration);
     }
 
     // Shortly before it arrives it no longer follows its target; after a while it no longer turns back and its push fades.
@@ -199,21 +172,21 @@ internal sealed class ArcHomingFlight : IArcMissileFlight
         if (_place is null && _locked > ArcHomingDefaults.FollowSeconds)
         {
             Double3 way = _known - _at;
-            if (way.Length() / Math.Max(Math.Abs(Double3.Dot(way.Normalized(), _velocity)), 1) < _homing.FinalSeconds)
+            if (way.Length() / Math.Max(Math.Abs(Double3.Dot(way.Normalized(), _steering.Velocity)), 1) < _homing.FinalSeconds)
             {
                 _place = _known;
             }
         }
 
-        _turnsBack &= _locked <= ArcHomingDefaults.TurnBackSeconds;
+        _steering.TurnsBack &= _locked <= ArcHomingDefaults.TurnBackSeconds;
         if (_locked <= ArcHomingDefaults.FadeAfterSeconds)
         {
             return;
         }
 
         double faded = Math.Min((_locked - ArcHomingDefaults.FadeAfterSeconds) / ArcHomingDefaults.FadeSeconds, 1);
-        _push = _homing.LockAcceleration * (1 - faded);
-        _hasTarget &= faded < 1;
+        Drive(_homing.LockAcceleration * (1 - faded));
+        _steering.HasTarget &= faded < 1;
     }
 
     // The first thing or player on its way to a place.

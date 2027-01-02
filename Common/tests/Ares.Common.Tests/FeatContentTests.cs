@@ -43,7 +43,7 @@ public sealed class FeatContentTests : IDisposable
         FeatContent feats = ShippedContent.Value.Feats;
 
         Assert.True(feats.Enabled);
-        Assert.Equal([("Easy", 13), ("Medium", 13), ("Hard", 8)], feats.Tiers.Select(tier => (tier[0].Description.Tags![0], tier.Count)));
+        Assert.Equal([("Easy", 13), ("Medium", 13), ("Hard", 10)], feats.Tiers.Select(tier => (tier[0].Description.Tags![0], tier.Count)));
         Assert.Equal([4, 8, 12], feats.Milestones.Select(milestone => milestone.Root.Action!.Amount));
         Assert.Equal((36, 1), (feats.Daily.Count, feats.WeeklyItems.Count));
         // The menu shows the first reward as the points of the pass, and the amount of the second as stars.

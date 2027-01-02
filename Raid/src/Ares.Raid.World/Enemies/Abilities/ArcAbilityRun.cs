@@ -69,6 +69,9 @@ internal sealed class ArcAbilityRun(ArcAbility ability, double windUpSeconds, do
     /// </summary>
     public bool StaysDecided { get; init; }
 
+    /// <summary>Seconds it waits wound up before its ability starts; its owner may change that while it does not run or waits.</summary>
+    public double ReadySeconds { get; set; } = readySeconds;
+
     /// <summary>Whether it is wound up and its ability starts on its next update, or once it has waited.</summary>
     public bool Primed => Phase == ArcAbilityPhase.Ready;
 
@@ -129,7 +132,7 @@ internal sealed class ArcAbilityRun(ArcAbility ability, double windUpSeconds, do
             case ArcAbilityPhase.WindingUp when Passed(now, windUpSeconds):
                 Enter(now, ArcAbilityPhase.Ready, ability.States.Ready);
                 break;
-            case ArcAbilityPhase.Ready when Passed(now, readySeconds):
+            case ArcAbilityPhase.Ready when Due(now):
                 Enter(now, ArcAbilityPhase.Active, ability.States.Active);
                 return true;
             case ArcAbilityPhase.Active:
@@ -148,6 +151,11 @@ internal sealed class ArcAbilityRun(ArcAbility ability, double windUpSeconds, do
 
         return false;
     }
+
+    /// <summary>Whether it is wound up and has waited: its ability starts when it is moved on.</summary>
+    /// <param name="now">Raid clock, in seconds.</param>
+    /// <returns>True when it starts now.</returns>
+    public bool Due(double now) => Primed && Passed(now, ReadySeconds);
 
     /// <summary>Starts its ability once more, for one that runs several times in a row.</summary>
     /// <param name="now">Raid clock, in seconds.</param>

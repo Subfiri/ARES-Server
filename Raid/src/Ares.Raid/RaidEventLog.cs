@@ -100,6 +100,12 @@ internal sealed class RaidEventLog(JsonEventLog log, Func<RaidWorld?> currentRai
             log.Write("raid_launcher_round", entry);
         }
 
+        // Where the missiles of throwables ended.
+        foreach (string entry in raid.ThrownMissiles.Events.Take())
+        {
+            log.Write("raid_thrown_missile", entry);
+        }
+
         // ARC damage, broken parts and deaths.
         foreach (ArcDamageLogEntry entry in raid.Arcs.DamageEvents.Take())
         {

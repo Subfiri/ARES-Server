@@ -40,7 +40,7 @@ public sealed class WorldScorch : WorldArcFire
     public override double EndsAt => _over ? _places[^1].At + _scorch.Seconds : double.PositiveInfinity;
 
     /// <inheritdoc/>
-    public override ArcFireLook Look => ArcFireLook.Scorch;
+    public override ArcFireLook Look => Burn == BurningEffects.VaporizerScorch ? ArcFireLook.VaporizerScorch : ArcFireLook.Scorch;
 
     /// <inheritdoc/>
     public override BurningEffect Burn { get; }

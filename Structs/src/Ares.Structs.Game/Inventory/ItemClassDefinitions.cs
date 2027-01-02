@@ -325,6 +325,12 @@ public sealed record AugmentDefinition(string TechnicalName, long AssetId, long 
 {
     /// <summary>Asset ids of the character skills this augment attaches (<c>AttachedSkills</c>).</summary>
     public IReadOnlyList<long> AttachedSkillAssetIds { get; init; } = [];
+
+    /// <summary>
+    /// Menu asset ids of the items built into this augment (<c>IntegratedItems</c>): a raid adds one of each to the auxiliary
+    /// slots, in this order.
+    /// </summary>
+    public IReadOnlyList<long> IntegratedItemAssetIds { get; init; } = [];
 }
 
 /// <summary>A loadout frame: the container slots of a raider's equipment, one per container type.</summary>

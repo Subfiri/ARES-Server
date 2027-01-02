@@ -73,14 +73,19 @@ public sealed partial class InventoryStore
         }
     }
 
-    /// <summary>What raids and the stations counted about the player (<c>POST /v1/pioneer/stats/player-v2</c>), for the account and for its raider, which it has one of.</summary>
+    /// <summary>
+    /// What raids and the stations counted about the player (<c>POST /v1/pioneer/stats/player-v2</c>), for the account and for its raider: what
+    /// came since the last departure of an Expedition.
+    /// </summary>
     public PlayerStatsResponse PlayerStats()
     {
-        IReadOnlyList<PlayerStat> stats = Inventory.Stats;
+        PlayerInventory inventory = Inventory;
+        IReadOnlyList<PlayerStat> raider = inventory.StatsOfEarlierRaiders is { } earlier
+            ? PlayerStatLists.Sum(inventory.Stats, [.. earlier.Select(stat => stat with { Amount = -stat.Amount })]) : inventory.Stats;
         return new PlayerStatsResponse(
         [
-            new ScopedPlayerStats(new PlayerStatScope(PlayerStatScopeKinds.Global), stats),
-            new ScopedPlayerStats(new PlayerStatScope(PlayerStatScopeKinds.Raider) { RaiderId = PlayerDefaults.RaiderId(_userId) }, stats),
+            new ScopedPlayerStats(new PlayerStatScope(PlayerStatScopeKinds.Global), inventory.Stats),
+            new ScopedPlayerStats(new PlayerStatScope(PlayerStatScopeKinds.Raider) { RaiderId = PlayerDefaults.RaiderId(_userId) }, raider),
         ]);
     }
 

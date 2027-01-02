@@ -57,7 +57,7 @@ public sealed class FrigateCannonTests
         sky.Player(1, Ahead);
         sky.Run(5);
 
-        Vector3D[] places = [.. sky.Events(CapabilityTargetEventType.Warning).Select(warning => warning.Location)];
+        Vector3D[] places = [.. sky.Events(CapabilityTargetEventType.Warning).Select(warning => warning.Location!.Value)];
         Assert.All(places, place => Assert.InRange(place.Z, GroundHeight - 1, GroundHeight + 1));
 
         // Four rows of four, 16 m apart, each place up to 0.96 m off; the middle at most 5 m from the player. Away from the
@@ -77,7 +77,7 @@ public sealed class FrigateCannonTests
         sky.Run(20);
 
         WorldMissile[] shells = [.. sky.Shells.Values];
-        Vector3D[] places = [.. sky.Events(CapabilityTargetEventType.Shot).Select(shot => shot.Location)];
+        Vector3D[] places = [.. sky.Events(CapabilityTargetEventType.Shot).Select(shot => shot.Location!.Value)];
         Assert.Equal(16, shells.Length);
         Assert.All(shells.Zip(places), pair =>
         {
@@ -95,7 +95,7 @@ public sealed class FrigateCannonTests
         sky.Until(() => sky.Messages.OfType<ArcWarningsOverMessage>().Any(), 6);
 
         // One on a mark, one a few metres beside another, one behind the last row.
-        Vector3D[] places = [.. sky.Events(CapabilityTargetEventType.Warning).Select(warning => warning.Location)];
+        Vector3D[] places = [.. sky.Events(CapabilityTargetEventType.Warning).Select(warning => warning.Location!.Value)];
         sky.Players.Clear();
         sky.Players.AddRange([Sky.At(1, places[5]), Sky.At(2, places[13] with { X = places[13].X + 500 }), Sky.At(3, places[13] with { X = places[13].X + 1000 })]);
         sky.Until(() => sky.Shells.Count == 16, 10);
@@ -216,7 +216,7 @@ public sealed class FrigateCannonTests
         sky.Until(() => sky.Events(CapabilityTargetEventType.Warning).Any(), 2);
         ArcGunAim aim = Assert.Single(sky.Aim.Guns);
         Assert.Equal((FrigateCannonArc.EyePartId, ArcTurretAim.Locked, 0UL), (aim.PartId, aim.Mode, aim.Target));
-        Assert.InRange(ArcRoutes.Distance(aim.AimPoint, sky.Events(CapabilityTargetEventType.Warning).First().Location), 0, 1);
+        Assert.InRange(ArcRoutes.Distance(aim.AimPoint, sky.Events(CapabilityTargetEventType.Warning).First().Location!.Value), 0, 1);
 
         // It turns 25 degrees a second and starts straight ahead, about 30 degrees too high: by the first shot the barrels, which
         // are 2.4 m below the mount before, came down.

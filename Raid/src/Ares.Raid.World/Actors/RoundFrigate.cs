@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Movement;
+using Ares.Raid.World.Enemies.Movement.Floating;
 using Ares.Raid.World.Movement;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Replication;
@@ -35,6 +36,7 @@ public sealed class RoundFrigate
         CloudHole = arrival.CloudHole is { } hole ? CloudHole.Of(hole, pose, cloudBottom) : null;
         Devices = arrival.Devices is { } devices ? new FrigateDeviceStates(devices, [.. (arrival.Winds ?? []).Select(wind => wind.Actor)], InWorld) : null;
         WeakPoints = Devices is { Design.WeakPoints: not null } ? new FrigateWeakPoints(Devices.Design, InWorld, Devices.ShowPanel) : null;
+        Docks = arrival.Docks is { } docks ? DocksOf(docks) : null;
     }
 
     /// <summary>The place the ship stays over.</summary>
@@ -98,6 +100,9 @@ public sealed class RoundFrigate
             return (InWorld(mount.Translation), ArcHoverMath.ToRotator(ArcHoverMath.Multiply(ArcHoverMath.FromRotator(Arrival.Rotation), mount.Rotation)));
         }
     }
+
+    /// <summary>Where ARCs dock at the ship once it has come down, and which of them does; null with game data that does not hold it.</summary>
+    public ArcDocks? Docks { get; }
 
     /// <summary>Where a place aboard is in the world once the ship has come down.</summary>
     /// <param name="aboard">The place, from the ship.</param>
@@ -210,6 +215,13 @@ public sealed class RoundFrigate
     /// <param name="stopped">The winds that blow no more for the character's client, a bit for each by its index: it stops them when it learns of it.</param>
     /// <returns>The wind's velocity, zero where none blows; null before the ship has come down, and with game data that does not hold its wind.</returns>
     public Vector3D? WindOn(Vector3D point, double world, CollisionWorld? collision, uint stopped = 0) => Landed(world) ? _wind?.At(point, world, collision, stopped) : null;
+
+    private ArcDocks DocksOf(FrigateDocks docks)
+    {
+        Quaternion turned = ArcHoverMath.FromRotator(Arrival.Rotation);
+        return new ArcDocks(Pose.Location, ArcHoverMath.Rotate(turned, new Double3(1, 0, 0)).ToVector3D(), InWorld(docks.Entry.Translation),
+            [.. docks.Points.Select(point => (InWorld(point.Translation), ArcHoverMath.Multiply(turned, point.Rotation)))]);
+    }
 
     private static string Last(string path, char separator) => path[(path.LastIndexOf(separator) + 1)..];
 }

@@ -231,7 +231,7 @@ internal sealed partial class PlayerDeparture
     private static void LogLife(IPlayerChannelsContext player, string step, double at) => player.Raid.LifeLog.Add(player.Member.Id, step, at);
 
     // The experience the player earned in the raid, for the client's end-of-round screen: the experience of each category,
-    // then the extraction bonus as a share of their sum, which only an extracted player gets.
+    // then the extraction bonus as a share of their sum, which only an extracted player gets, and the one of the player's Expeditions.
     private static void QueueExperience(IPlayerChannelsContext player, ReliableSender sender)
     {
         ExperienceReport report = player.Member.Experience.Report;
@@ -240,17 +240,20 @@ internal sealed partial class PlayerDeparture
             [PropertyNames.CategoryId] = entry.CategoryId,
             [PropertyNames.XpAmount] = entry.Amount,
         })];
-        object?[] rewards = report.ExtractionBonus is not { } bonus ? [] :
+        object?[] rewards =
         [
-            new Dictionary<string, object?>
+            .. new (ExperienceRewardSource Source, double? Bonus)[]
             {
-                [PropertyNames.Reason] = (ulong)ExperienceRewardSource.ExtractionBoost,
-                [PropertyNames.XpMultiplier] = bonus,
+                (ExperienceRewardSource.ExtractionBoost, report.ExtractionBonus), (ExperienceRewardSource.ExpeditionBoost, report.ExpeditionBonus),
+            }.Where(reward => reward.Bonus is not null).Select(reward => new Dictionary<string, object?>
+            {
+                [PropertyNames.Reason] = (ulong)reward.Source,
+                [PropertyNames.XpMultiplier] = reward.Bonus,
                 [PropertyNames.ItemAssetId] = player.Raid.GameData.Experience.ItemAssetId,
                 [PropertyNames.ItemAmountGrantedByServer] = 0L,
                 // No cap.
                 [PropertyNames.SoftCapAmount] = -1L,
-            },
+            }),
         ];
         player.QueueControllerCall(sender, FunctionNames.ReceiveXpData, new Dictionary<string, object?>
         {

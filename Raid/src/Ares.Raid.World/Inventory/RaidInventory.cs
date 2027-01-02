@@ -18,6 +18,7 @@ public sealed partial class RaidInventory
     private readonly Dictionary<ushort, double> _unitWeights = [];
     private readonly Queue<ContainerItem> _dropped = new();
     private readonly Dictionary<Guid, InventoryItem> _brought = [];
+    private readonly HashSet<Guid> _builtIn = [];
     private readonly ContainerItem? _augment;
     private readonly IReadOnlyDictionary<long, long> _equippedItemSkins;
     private readonly bool _lighterWeapons;
@@ -95,6 +96,7 @@ public sealed partial class RaidInventory
         // The Auxiliary slot of the augment tiers above 1 is sized and allowed like the frame has it.
         IReadOnlyList<long> extra = rules.ExtraBranches(FrameAssetId);
         Add(nameof(Auxiliary), extra.Count > 0 ? Branch(extra[0]) : [], extra.Count > 0 ? extra[0] : null);
+        BuildIn();
         for (int container = 0, count = containers.Count; container < count; container++)
         {
             ContainerItem?[] contents = [.. containers[container].Items.Select(item => item is null ? null : Equip(item))];
@@ -148,6 +150,24 @@ public sealed partial class RaidInventory
             {
                 Allow(handle, index, asset);
             }
+        }
+
+        // The items built into the augment get auxiliary slots of their own after the frame's, which take nothing else.
+        void BuildIn()
+        {
+            if (AugmentAssetId is not { } id || !items.IntegratedItems.TryGetValue(id, out IReadOnlyList<ushort>? builtIn))
+            {
+                return;
+            }
+
+            ContainerItem[] made = [.. builtIn.Select(index => new ContainerItem(index, Guid.NewGuid(), 1, 1))];
+            foreach (ContainerItem item in made)
+            {
+                _builtIn.Add(item.Id);
+                _unitWeights.TryAdd(item.AssetIndex, items.UnitWeights[item.AssetIndex]);
+            }
+
+            containers[Auxiliary] = containers[Auxiliary] with { Items = Array.AsReadOnly([.. containers[Auxiliary].Items, .. made]) };
         }
 
         // A slot holds the carried items its equipment branch's content slots allow.
@@ -345,6 +365,7 @@ public sealed partial class RaidInventory
         ContainerItem? offered = world is { } there && Valid(there) ? Containers[there.Parent.Id].Items[there.Index] : null;
         rejection = command.Type switch
         {
+            _ when HoldsBuiltIn(command.From) || HoldsBuiltIn(command.To) => "built into the augment",
             InventoryCommandType.SwapItems => Swap(command),
             InventoryCommandType.SplitItems => Split(command),
             InventoryCommandType.DropItem or InventoryCommandType.DropPartialItem => Drop(command),
@@ -460,7 +481,7 @@ public sealed partial class RaidInventory
     /// <summary>Lists what the player carries home at the end of the raid, as Host item records placed in Host's loadout.</summary>
     /// <remarks>
     /// Only the player's own containers count: items in an open world container or dropped into the world stay behind,
-    /// and the raid's hand items are not kept. An extraction unloads the rounds in carried weapons onto carried stacks
+    /// and the raid's hand items and those built into the augment are not kept. An extraction unloads the rounds in carried weapons onto carried stacks
     /// of that ammunition (backpack, quick-use, then safe pocket slots), then into new stacks in empty backpack and
     /// quick-use slots. A magazine that one round fills cannot be unloaded. Items that are only good for their raid, such as
     /// security codes, become others then (<see cref="RaidItems.OnExtraction"/>), which find a place as the rounds do when the
@@ -525,7 +546,7 @@ public sealed partial class RaidInventory
             IReadOnlyList<ContainerItem?> items = Containers[container].Items;
             for (int slot = 0; slot < items.Count; slot++)
             {
-                if (items[slot] is { Amount: > 0 } item && (outcome == RaidOutcomes.Extracted ? Extracted(item, container, slot, unloaded) : item) is { } home)
+                if (items[slot] is { Amount: > 0 } item && !IsBuiltIn(item.Id) && (outcome == RaidOutcomes.Extracted ? Extracted(item, container, slot, unloaded) : item) is { } home)
                 {
                     Carry(place, slot, home);
                 }
@@ -877,6 +898,13 @@ public sealed partial class RaidInventory
 
     private bool Valid(ItemContainerSlot slot) => slot.Parent is { Revision: 0, Id: >= 0 }
         && slot.Parent.Id < Containers.Count && slot.Index < Containers[slot.Parent.Id].Items.Count && Accessible(slot.Parent.Id);
+
+    /// <summary>Whether an item is built into the equipped augment: it stays in its slot, belongs to the raid only and is not on the body.</summary>
+    /// <param name="item">Inventory identity of the item.</param>
+    /// <returns>Whether it is.</returns>
+    public bool IsBuiltIn(Guid item) => _builtIn.Contains(item);
+
+    private bool HoldsBuiltIn(ItemContainerSlot slot) => Valid(slot) && Containers[slot.Parent.Id].Items[slot.Index] is { } item && IsBuiltIn(item.Id);
 
     // An empty stack that waits for its remote only moves between the slots it can be drawn from.
     private bool Allows(ItemContainerSlot slot, ContainerItem item) => (item.Amount > 0 || slot.Parent.Id == Belt || slot.Parent.Id == Auxiliary)

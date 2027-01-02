@@ -31,7 +31,7 @@ public sealed class FruitTreeTests
         ScriptedPlayer first = raiders.First;
         RaidWorld raid = first.Raid;
         ContainerItem held = Assert.Single(raid.LootStates.Items(tree.Index).OfType<ContainerItem>());
-        Assert.Equal(fruit, TestGameData.Items.Definitions.LootItems.Single(item => item.UsableIndex == held.AssetIndex).TechnicalName);
+        Assert.Equal(fruit, TestGameData.Items.Definitions.PlainItems.Single(item => item.UsableIndex == held.AssetIndex).TechnicalName);
         raid.LootStates.Store(tree.Index, [held with { Amount = 5 }]);
         (int, int) before = (Carried(first, held), Carried(other, held));
         int pickups = raid.Pickups.All.Count;
@@ -108,7 +108,7 @@ public sealed class FruitTreeTests
         string[] tags = [.. TestGameData.Data.Maps.SelectMany(map => map.LootSockets).Select(socket => socket.ContainerTag).Where(IsFruit).Distinct().Order(StringComparer.Ordinal)];
         Assert.Equal([FruitTag + "Apricot", FruitTag + "Lemon", FruitTag + "Olive"], tags);
         Assert.All(tags, tag => Assert.InRange(data.LootSpawn.Chance(tag), 0.01, 0.99));
-        IReadOnlyList<ItemDefinition> items = TestGameData.Items.Definitions.LootItems;
+        IReadOnlyList<ItemDefinition> items = TestGameData.Items.Definitions.PlainItems;
         Assert.All((string[])[Apricot, Lemon, Olive], type =>
         {
             string path = Class(TestGameData.Loot, type).Container.Class;

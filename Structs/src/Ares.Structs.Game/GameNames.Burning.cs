@@ -22,6 +22,10 @@ public static partial class GameNames
         /// <summary>The burn of ground a Queen's laser scorched.</summary>
         public const string LaserScorch = "/Game/Pioneer/Enemies/Shared/GE_LaserScorchDamage.GE_LaserScorchDamage_C";
 
+        /// <summary>The burn of ground a Vaporizer's laser scorched.</summary>
+        public const string VaporizerScorch =
+            "/Game/Pioneer/Enemies/HeavyDrone/HeavyDroneLaser/Capabilities/GE_HeavyDrone_LaserScorchDamage.GE_HeavyDrone_LaserScorchDamage_C";
+
         /// <summary>The burn of a room closed to a raider who glitched into it.</summary>
         public const string ExploitArea = "/Game/Pioneer/Core/Gameplay/StatusEffects/GE_ExploitingPlayerKiller.GE_ExploitingPlayerKiller_C";
 

@@ -38,6 +38,12 @@ internal sealed class InventoryProjection
             BuildNode(catalog.BonusStashSlotAssetId, "bonus-stash", new InventoryPosition(InventoryArea.Stash, catalog.MainStashCapacity(inventory.Stash)));
         }
 
+        // And the Expedition stash's the ones past those.
+        if (inventory.Stash.ExpeditionContainerAssetId != 0)
+        {
+            BuildNode(catalog.ExpeditionStashSlotAssetId, "expedition-stash", new InventoryPosition(InventoryArea.Stash, catalog.BoughtStashCapacity(inventory.Stash)));
+        }
+
         // An item past the slots is in none, which the menu shows with the stash and a warning until the player makes room.
         foreach (OwnedItem overflowing in stashItems.Skip(catalog.StashCapacity(inventory.Stash)))
         {
@@ -115,7 +121,14 @@ internal sealed class InventoryProjection
             items.Add(new InventoryItem(UnlockInstanceId(userId, trials), trials, 1, [], OwnedItem.FullDurability, OwnedItem.FullDurability, "", UnlockETag, 0));
         }
 
-        items.AddRange(catalog.Skills.Items(userId, catalog.SkillPointsEarned(inventory.Experience), inventory.Skills));
+        // The same for the Expeditions.
+        if (catalog.OpensExpeditions(inventory))
+        {
+            long expeditions = catalog.Expeditions.UnlockItem.GameAssetId;
+            items.Add(new InventoryItem(UnlockInstanceId(userId, expeditions), expeditions, 1, [], OwnedItem.FullDurability, OwnedItem.FullDurability, "", UnlockETag, 0));
+        }
+
+        items.AddRange(catalog.Skills.Items(userId, catalog.SkillPointsEarned(inventory), inventory.Skills));
         Cosmetics = new CosmeticBranches(catalog.CosmeticRules, inventory.Cosmetics, Structure);
         items.AddRange(Cosmetics.Items);
         ItemSkins = new ItemSkinBranches(catalog.ItemSkins, inventory.ItemSkins, inventory.EquippedItemSkins, Structure);
@@ -226,6 +239,9 @@ internal sealed class InventoryProjection
             List<string> children = [];
             switch (definition.SlotConfig)
             {
+                case SingleItemSlot when asset == catalog.ExpeditionStashSlotAssetId:
+                    children.Add(BuildNode(inventory.Stash.ExpeditionContainerAssetId, path + "/container", position));
+                    break;
                 case SingleItemSlot { DefaultSlotAssetId: not 0, IsRequired: true } single:
                     // A stash slot holds the owned container tier; its structural id stays the same across upgrades.
                     children.Add(BuildNode(asset == catalog.StashSlotAssetId ? inventory.Stash.ContainerAssetId
@@ -453,6 +469,11 @@ internal sealed class InventoryProjection
                 || project.Steps.Distinct().Count() != project.Steps.Count)))
         {
             throw new InvalidDataException("Invalid projects");
+        }
+
+        if (inventory.Expeditions is { } expeditions and not { Departed: >= 0, Tier: >= 0, SkillPoints: >= 0, DepartedAt: >= 0 })
+        {
+            throw new InvalidDataException($"Invalid Expeditions: {expeditions}");
         }
 
         // Ranks the tree no longer has are dropped when the inventory is opened for the player, not refused here.

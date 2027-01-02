@@ -73,6 +73,7 @@ public sealed partial class RaidWorld
         }
 
         HitMine(hit);
+        HitArcMine(hit);
         HitTrap(hit);
         HurtBarricade(hit);
         HurtLure(hit);
@@ -199,7 +200,7 @@ public sealed partial class RaidWorld
             BulletHitTarget? body = arc is not null ? BulletHitTarget.Arc
                 : victim != 0 ? BulletHitTarget.Player
                 : IsWeakPoint(target.Actor) || IsIceWall(target.Actor) || IsShipShield(target.Actor) || IsShipWeakPoint(target.Actor) || IsRoofRaider(target.Actor)
-                    || BarricadeOf(target.Actor) is not null || TrapOf(target.Actor, interaction: false) is not null || Arcs.ShootableMissile(target.Actor) is not null ? BulletHitTarget.World
+                    || BarricadeOf(target.Actor) is not null || TrapOf(target.Actor, interaction: false) is not null || Arcs.ShootableMissile(target.Actor) is not null || Arcs.MineOf(target.Actor) is not null ? BulletHitTarget.World
                 : null;
             if (body is not { } struck || strike.Shot.Together(target.Pellets, before) is not { } shot)
             {

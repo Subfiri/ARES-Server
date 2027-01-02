@@ -622,6 +622,41 @@ public sealed class GrenadeTests
     }
 
     [Fact]
+    public void The_shield_of_an_arc_takes_a_throwable_that_flies_into_it_without_an_explosion()
+    {
+        List<RaidGrenade> detonated = [];
+        WorldGrenades grenades = new(collision: null, detonated.Add, stopped: static (from, to) => from.X < 300 && to.X >= 300);
+        RaidGrenade thrown = grenades.Throw(s_owner, HeGrenade(), new Vector3D(0, 0, 200), new Vector3D(1, 0, 0), radius: 7, now: 1.0);
+        for (int step = 1; step <= 300; step++)
+        {
+            grenades.Tick(1.0 + (step / 30.0));
+        }
+
+        Assert.True(thrown.Expired);
+        Assert.InRange(thrown.Location.X, 300, 400);
+        Assert.Empty(detonated);
+    }
+
+    [Fact]
+    public void A_shield_that_moves_over_a_throwable_in_flight_takes_it_too()
+    {
+        // Only asked where it is, not about the way it flew: the shield came over it.
+        List<(Vector3D From, Vector3D To)> asked = [];
+        WorldGrenades grenades = new(collision: null, static _ => Assert.Fail("It went off."), stopped: (from, to) =>
+        {
+            asked.Add((from, to));
+            return from == to;
+        });
+        RaidGrenade thrown = grenades.Throw(s_owner, HeGrenade(), new Vector3D(0, 0, 200), new Vector3D(1, 0, 0), radius: 7, now: 1.0);
+        grenades.Tick(1.0 + (1.0 / 30));
+        Assert.False(thrown.Expired);
+        Assert.NotEqual(asked[0].From, asked[0].To);
+        grenades.Tick(1.0 + (2.0 / 30));
+        Assert.True(thrown.Expired);
+        Assert.Equal(2, asked.Count);
+    }
+
+    [Fact]
     public void Impact_throwable_uses_capsule_entry_for_first_contact_with_body()
     {
         Vector3D centre = new(100, 0, 100);

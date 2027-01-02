@@ -88,6 +88,14 @@ internal sealed class TurretStateMachineReader
     public TimedStateMachine ReadStart(ExportRef machineClass) => Start(machineClass, s_timedMembers);
 
     /// <summary>
+    /// The state machine <paramref name="machineClass"/> starts in, as <see cref="ReadStart"/> gives it, or the class's own when
+    /// it is the game's plain one, which winds up and down in no time.
+    /// </summary>
+    /// <exception cref="UnsupportedCapabilityException">The class does not start in one state machine that winds up and down, and is none itself.</exception>
+    /// <exception cref="InvalidDataException">The state machine's data is malformed.</exception>
+    public TimedStateMachine ReadStartOrPlain(ExportRef machineClass) => Start(machineClass, s_timedMembers, orPlain: true);
+
+    /// <summary>
     /// The timing of the turret state machine <paramref name="machineClass"/> starts in: one that winds up and down, or one
     /// that prepares, gets ready and cools down.
     /// </summary>
@@ -111,9 +119,9 @@ internal sealed class TurretStateMachineReader
     }
 
     // The state machine a class starts in, which must declare all of some members.
-    private TimedStateMachine Start(ExportRef machineClass, string[] required)
+    private TimedStateMachine Start(ExportRef machineClass, string[] required, bool orPlain = false)
     {
-        ExportRef? starting = StartingTemplate(machineClass);
+        ExportRef? starting = StartingTemplate(machineClass, orPlain);
         ExportRef template = starting ?? ArcBlueprints.ClassDefault(machineClass);
         if ((starting is null ? machineClass : _sources.Packages.Resolve(template.Package, template.Export.Class)) is not { } type
             || _sources.Layouts.NameOf(_blueprints.ScriptClass(type), "U") is not { } script || !_sources.Derives(script, CapabilityStateMachine))
@@ -160,20 +168,18 @@ internal sealed class TurretStateMachineReader
 
     /// <summary>
     /// The template of the one referenced state machine the graph of <paramref name="machineClass"/> starts in; null for a
-    /// class that refers to none, whose graph has the states of a turret itself.
+    /// class that refers to none, whose graph has the states of a turret itself, or with <paramref name="orPlain"/> those of
+    /// any state machine that winds down, even in no time.
     /// </summary>
-    private ExportRef? StartingTemplate(ExportRef machineClass)
+    private ExportRef? StartingTemplate(ExportRef machineClass, bool orPlain)
     {
         PropertyBag graph = _blueprints.OwnScriptMembers(ArcBlueprints.ClassDefault(machineClass));
         PropertyBag[] machines =
         [
             .. graph.Names.Select(name => graph.Get<object>(name)).OfType<PropertyBag>().Where(node => node.Contains(StateMachineStructs.ReferencedTemplateName)),
         ];
-        string[] starting =
-        [
-            .. machines.Where(node => node.Get(StateMachineStructs.IsRootNode, false)).Select(node => node.Get<string>(StateMachineStructs.ReferencedTemplateName)),
-        ];
-        if (machines.Length == 0 && graph.Names.Contains(WindDownTime))
+        PropertyBag[] starting = [.. machines.Where(node => node.Get(StateMachineStructs.IsRootNode, false))];
+        if (machines.Length == 0 && (graph.Names.Contains(WindDownTime) || (orPlain && graph.Declares(WindDownTime))))
         {
             return null;
         }
@@ -183,8 +189,17 @@ internal sealed class TurretStateMachineReader
             throw new UnsupportedCapabilityException($"{machineClass.Path} starts in {starting.Length} referenced state machines, expected one");
         }
 
-        ZenExport template = machineClass.Package.ChildrenOf(machineClass.Export.Index).SingleOrDefault(export => export.Name == starting[0])
-            ?? throw new InvalidDataException($"{machineClass.Path} has no state machine template {starting[0]}");
+        string name = starting[0].Get<string>(StateMachineStructs.ReferencedTemplateName);
+        if (name == CookedPackage.NoneName)
+        {
+            // A reference that changes nothing has no template: it runs with the values of its class.
+            return _sources.Packages.Reference(machineClass.Package, starting[0].Get<ObjectReference>(StateMachineStructs.ReferencedClass).Value) is { } referenced
+                ? ArcBlueprints.ClassDefault(referenced)
+                : throw new InvalidDataException($"{machineClass.Path} starts in a state machine without a template or a class");
+        }
+
+        ZenExport template = machineClass.Package.ChildrenOf(machineClass.Export.Index).SingleOrDefault(export => export.Name == name)
+            ?? throw new InvalidDataException($"{machineClass.Path} has no state machine template {name}");
         return new ExportRef(machineClass.Package, template);
     }
 }

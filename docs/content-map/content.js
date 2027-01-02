@@ -192,7 +192,7 @@ globalThis.AresContent = {
             {
               "name": "Snowblind",
               "status": "present",
-              "note": "The cold of the storm, the sight and sound of its wind, and snow piles to search. What the snow piles hold is a guess. The Storm Huts are there with their loot but stay closed: nothing opens them yet. The wind's push on raiders and the Queen are missing."
+              "note": "The cold of the storm, the sight and sound of its wind, and snow piles to search. What the snow piles hold is a guess. The nine Storm Huts open with an override code, which is not yet shown in a live run. The ARCs a hut's alarm calls, the wind's push on raiders and the Queen are missing."
             },
             {
               "name": "Lush Blooms",
@@ -217,7 +217,7 @@ globalThis.AresContent = {
             {
               "name": "ARC Frigate",
               "status": "working",
-              "note": "Its length, ARCs and open rooms, without the raider containers of a regular raid. The Dam, Buried City and Pendola Pass have wrecks to search. The Frigate comes down over one of the map's places a minute into the raid and stays there. On its way it opens a hole in the clouds, with a sound and a shake of the camera; that the hole opens a second before the ship reaches the underside of the clouds is inferred. Once it has come down, its cannon shells raiders in the open below it, raiders can stand and walk on it and inside it, and the wind that comes and goes behind its eight exhausts pushes them. Not yet seen in a live run: that it stops ARCs and shots, and that Snitches under it call no other ARCs. That raiders feel the wind from when the ship has come down is a guess. Raiders aboard breach the shields of its power cores and destroy them with shots, blows and explosions; a core that goes out opens the hatches it is wired to and shuts down the exhaust it feeds, if any. None of that is yet seen in a live run, and how far the noise of it carries is a guess. The shells that turn around fourteen of the shields stand still for ARC shots, for energy shotguns and for raiders who walk into them. The loot containers aboard can be searched and the eleven inner doors open for raiders, four of them once their weak points are destroyed, not yet seen in a live run either. Three raiders at its controls at once raise the central core with its four shields; once all six cores are out, the gate to the cargo hold opens. Not yet seen in a live run; how far the controls get while only one or two raiders are at them, and that those shields take damage before the core is up, are guesses. While it rises, only raiders' bullets hurt them. The turrets that come up with the core, the bridge switches, what is in the cargo hold, the vents, its crew and the Couriers that carry raiders aboard are missing."
+              "note": "Its length, ARCs and open rooms, without the raider containers of a regular raid. The Dam, Buried City and Pendola Pass have wrecks to search. The Frigate comes down over one of the map's places a minute into the raid and stays there. On its way it opens a hole in the clouds, with a sound and a shake of the camera; that the hole opens a second before the ship reaches the underside of the clouds is inferred. Once it has come down, its cannon shells raiders in the open below it, raiders can stand and walk on it and inside it, and the wind that comes and goes behind its eight exhausts pushes them. Not yet seen in a live run: that it stops ARCs and shots, and that Snitches under it call no other ARCs. That raiders feel the wind from when the ship has come down is a guess. Raiders aboard breach the shields of its power cores and destroy them with shots, blows and explosions; a core that goes out opens the hatches it is wired to and shuts down the exhaust it feeds, if any. None of that is yet seen in a live run, and how far the noise of it carries is a guess. The shells that turn around fourteen of the shields stand still for ARC shots, for energy shotguns and for raiders who walk into them. The loot containers aboard can be searched and the eleven inner doors open for raiders, four of them once their weak points are destroyed, not yet seen in a live run either. Three raiders at its controls at once raise the central core with its four shields; once all six cores are out, the gate to the cargo hold opens. Not yet seen in a live run; how far the controls get while only one or two raiders are at them, and that those shields take damage before the core is up, are guesses. While it rises, only raiders' bullets hurt them. The turrets that come up with the core, the bridge switches, what is in the cargo hold, the vents and its crew are missing. Reclaimers carry raiders aboard, not yet seen in a live run."
             },
             {
               "name": "Hurricane",
@@ -247,7 +247,7 @@ globalThis.AresContent = {
             {
               "name": "Close Scrutiny",
               "status": "present",
-              "note": "Open rooms, Surveyors and its loot. ARCs bring extractors down one after another, whose hatches open in turn. Breaching one calls ARCs, stops its rocket and gives loot. The place each lands at, the order of the hatches, when the ARCs come, what is behind a hatch and how long the extractor takes to shut down are inferred. Landing hurts nobody yet, and the Vaporizers are missing. An extractor stops bullets, sight and ARCs, flying or walking; walking ones are not yet shown in a live run."
+              "note": "Open rooms, Surveyors and its loot. ARCs bring extractors down one after another, whose hatches open in turn. Breaching one calls ARCs, stops its rocket and gives loot. The place each lands at, the order of the hatches, when the ARCs come, what is behind a hatch and how long the extractor takes to shut down are inferred. Landing hurts nobody yet. An extractor stops bullets, sight and ARCs, flying or walking; walking ones are not yet shown in a live run."
             },
             {
               "name": "Redirection",
@@ -302,7 +302,7 @@ globalThis.AresContent = {
               "name": "Damaging ARCs",
               "id": "arc-damage",
               "status": "working",
-              "note": "Shown live on Wasp, Hornet, Firefly, Snitch, Rocketeer, Pop, Turret, Sentinel, Fireball, Tick, Comet, Shredder, Skulker, Leaper, Bully and Matriarch; the other ARCs take damage too, not yet shown in a live run. Launcher rounds hurt the legs and every other part of walking ARCs; that their explosions show is fixed, but not yet shown in a live run. How far bullets push the flying ones still needs tuning."
+              "note": "Shown live on Wasp, Hornet, Firefly, Snitch, Rocketeer, Pop, Turret, Sentinel, Fireball, Tick, Comet, Shredder, Skulker, Leaper, Bully and Matriarch; the other ARCs take damage too, not yet shown in a live run. Launcher rounds hurt the legs and every other part of walking ARCs; that their explosions show is fixed, but not yet shown in a live run. An explosion hurts the parts of a walking ARC near it, not all of them at once, which is not yet shown in a live run. How far bullets push the flying ones still needs tuning."
             },
             {
               "name": "ARC attacks on players",
@@ -344,7 +344,7 @@ globalThis.AresContent = {
               "name": "Throwables",
               "id": "throwables",
               "status": "working",
-              "note": "The Heavy Fuze Grenade can be thrown, bounces, rolls on after it lands and goes off after its time. The Light Impact Grenade, the Crude Explosives, the Snowball and the Volcanic Rock go off at what they hit first. The Showstopper stuns raiders and ARCs. Not yet shown in a live run: the Showstopper, the ones that go off at once, that a throw can be cancelled, and that they hurt players and ARCs, push them away and count for quests. The Gas Grenade and both Smoke Grenades turn into their clouds where they hit, the Blaze Grenade sets fire there, the Lure Grenade sticks there and draws ARCs, and the Snap Blast Grenade sticks there and goes off later. The Shrapnel Grenade goes off after its time. These are not yet shown in a live run, and neither is that ARCs hear throwables go off. Every other throwable can be carried, but not thrown."
+              "note": "The Heavy Fuze Grenade can be thrown, bounces, rolls on after it lands and goes off after its time. The Light Impact Grenade, the Crude Explosives, the Snowball and the Volcanic Rock go off at what they hit first. The Showstopper stuns raiders and ARCs. Not yet shown in a live run: the Showstopper, the ones that go off at once, that a throw can be cancelled, and that they hurt players and ARCs, push them away and count for quests. The Gas Grenade and both Smoke Grenades turn into their clouds where they hit, the Blaze Grenade sets fire there, the Lure Grenade sticks there and draws ARCs, and the Snap Blast Grenade sticks there and goes off later. The Shrapnel Grenade goes off after its time. The Seeker Grenade and the Wolfpack send missiles at ARCs, and the Comet Igniter sends one straight down. These are not yet shown in a live run, and neither is that ARCs hear throwables go off. Every other throwable can be carried, but not thrown."
             },
             {
               "name": "Deployables and traps",
@@ -383,7 +383,7 @@ globalThis.AresContent = {
               "name": "Augment skills",
               "id": "augment-skills",
               "status": "present",
-              "note": "The skill of the worn augment works in raids for Health Regen, Health Regen++, Emergency Tourniquet, Anti-Tick Field, Emergency Adrenaline, Quickdraw and Cloud of Renewal, not yet shown in a live run. The others do nothing yet."
+              "note": "The skills of all augments work in raids: Health Regen, Health Regen++, Emergency Tourniquet, Anti-Tick Field, Emergency Adrenaline, Emergency Smoke, Quickdraw, Running Repair and Cloud of Renewal. Not yet shown in a live run."
             }
           ]
         },
@@ -481,7 +481,7 @@ globalThis.AresContent = {
               "name": "Stash upgrades",
               "id": "stash-upgrades",
               "status": "working",
-              "note": "The expedition and secret stashes are missing."
+              "note": "The secret stash is missing."
             },
             {
               "name": "Upgrading weapons",
@@ -503,7 +503,7 @@ globalThis.AresContent = {
               "name": "Skill tree",
               "id": "skill-tree",
               "status": "working",
-              "note": "Points can be spent in the menu and taken back for coins, and skills go into raids. The effects in raids are not yet shown in a live run. In raids 46 of the tree's 48 skills have an effect; Sure-Footed Scrambler can be unlocked but does nothing yet, and the game itself no longer applies Ready To Roll."
+              "note": "Points can be spent in the menu and taken back for coins, and skills go into raids. The effects in raids are not yet shown in a live run. In raids 47 of the tree's 48 skills have an effect; the game itself no longer applies the last one, Ready To Roll."
             },
             {
               "name": "Quests",
@@ -515,7 +515,7 @@ globalThis.AresContent = {
               "name": "Feats",
               "id": "feats",
               "status": "present",
-              "note": "Not yet shown in a live run. Every player gets an Easy, a Medium and a Hard feat for a day, and the three milestones of the week. Raids count them, whether the player gets out or not, and once the raid is over they pay pass points and milestone points on their own. Three feats a day can be swapped. Guesses: that feats change at 00:00 UTC and milestones on Mondays, that the milestone points go with the week, the three swaps, which feats a player gets, and that damage to raiders counts what it takes from their shield too. The two feats raids can't count yet, destroying a Vaporizer and several ARCs with one Wolfpack, are not given out. The pass points go into the Reward Pass."
+              "note": "Not yet shown in a live run. Every player gets an Easy, a Medium and a Hard feat for a day, and the three milestones of the week. Raids count them, whether the player gets out or not, and once the raid is over they pay pass points and milestone points on their own. Three feats a day can be swapped. Guesses: that feats change at 00:00 UTC and milestones on Mondays, that the milestone points go with the week, the three swaps, which feats a player gets, and that damage to raiders counts what it takes from their shield too. The pass points go into the Reward Pass."
             },
             {
               "name": "Amplified research",
@@ -526,7 +526,8 @@ globalThis.AresContent = {
             {
               "name": "Expeditions",
               "id": "expeditions",
-              "status": "missing"
+              "status": "present",
+              "note": "From level 20 a player can build the caravan, sign up and leave: a new Raider starts from scratch, with the skill points, the buff and the rewards of the departure. The console opens the departure at any time, keeps a copy of the account from before each one, and can put it back. Off until an operator switches them on, as the official game has them on a pause. Catching up on skill points and leaving after a missed sign-up are missing. What becomes of the bonus stash, the Outpost, limited offers and researched upgrades is a guess. Covered by server-side tests only; not yet shown in a live run."
             },
             {
               "name": "Outpost",
@@ -543,8 +544,8 @@ globalThis.AresContent = {
             {
               "name": "Trials",
               "id": "trials",
-              "status": "present",
-              "note": "Five Trials a week from player level 15 on, with the official weeks, stars, rewards, ranks and seasons. Raids count them for whoever extracts, the best raid of the week stands, and the client is told what counts. Everybody with the same rank is in one table, which moves ranks when the week ends. 40 of the 295 Trials ask for something raids don't have yet, such as Wolfpacks and Supply Drops. The console gives points and ends a week. Not yet shown in a live run."
+              "status": "working",
+              "note": "Five Trials a week from player level 15 on, with the official weeks, stars, rewards, ranks and seasons. Raids count them for whoever extracts, the best raid of the week stands, and the client is told what counts. Everybody with the same rank is in one table, which moves ranks when the week ends. 27 of the 295 Trials ask for something raids don't have yet, such as Trailblazers and Supply Drops. The console gives points and ends a week. How a week ends is not yet shown in a live run."
             }
           ]
         },
@@ -1540,18 +1541,20 @@ globalThis.AresContent = {
             {
               "name": "Vaporizer",
               "technical": "DA_EnemyType_HeavyDrone_Laser",
-              "status": "missing"
+              "status": "present",
+              "note": "Built, but not yet seen in a live run: flies and fights like the Rocketeer, with three lasers instead of missiles. One goes after its target and burns the ground, one fires short beams at a far target, and Dead Eye fires once at each of several players. Its dome goes up by itself when it loses much health at once or something is thrown at it, and takes twenty hits. Its parts break off, and its body, two plates and two flaps can be searched. Guesses: how strong its thrusters are, how hard its beams push it back, how near something thrown has to be, and what its plates and flaps hold."
             },
             {
               "name": "ARC Reclaimer",
               "technical": "DA_EnemyType_Courier",
-              "status": "missing",
-              "note": "Comes with the ARC Frigate, which has no ARCs of its own yet."
+              "status": "present",
+              "note": "Built, but not yet seen in a live run: once the ARC Frigate has come down, one comes every half minute until there are fifteen. Each floats about, lands for half a minute, and docks at one of five places at the stern of the ship. Raiders ride on it, and breaching it sends it up to the ship behind its shield, or away from it. It has no weapon and sees nobody, but alerts other ARCs when it is hurt or touched. Its frame can be searched. It does not look for wrecks to land at yet. Guesses: how it steers to its place, how often one comes, how far it roams, what its frame holds and its experience."
             },
             {
               "name": "ARC Turbine",
               "technical": "DA_EnemyType_Monolith",
-              "status": "missing"
+              "status": "present",
+              "note": "Built, but not yet seen in a live run: comes in high above five of the maps, drifts through the sky, lands on its four legs for three minutes and takes off again, early when it is hurt or touched. It throws pods whose seekers leave trails of lightning, lays thirty mines before it lands, pushes players away while it stands, burns who climbs on it and alerts other ARCs. Its parts break off, and its frame, head, spinner and eight plates can be searched. Its own way down from orbit is missing: it arrives with the smoke trail of other heavy ARCs. Guesses: how its seekers steer, how it sways, where it goes in a fight, what sets its mines off besides players, and what its parts hold."
             }
           ]
         },
@@ -3188,7 +3191,7 @@ globalThis.AresContent = {
               "name": "Integrated Defibrillator",
               "technical": "DA_Item_IntegratedDefibrillator",
               "status": "present",
-              "note": "Part of an augment. Revives the nearest downed raider within reach. Not yet shown in a live run.",
+              "note": "Comes with the augment Tactical Mk. 3 (Revival), in a slot of its own that it can't leave. Revives the nearest downed raider within reach, as often as its cooldown allows. Not yet shown in a live run.",
               "waitingOn": [
                 "downed-revive",
                 "augment-skills"
@@ -3197,7 +3200,8 @@ globalThis.AresContent = {
             {
               "name": "Integrated Shield Recharger",
               "technical": "DA_Item_IntegratedShieldRepair",
-              "status": "almost",
+              "status": "present",
+              "note": "Comes with the augment Tactical Mk. 3 (Defensive), in a slot of its own that it can't leave. Recharges the shield as often as its cooldown allows. Not yet shown in a live run.",
               "waitingOn": [
                 "augment-skills"
               ]
@@ -3225,8 +3229,8 @@ globalThis.AresContent = {
             {
               "name": "Blaze Grenade",
               "technical": "DA_Item_DoTGrenade",
-              "status": "present",
-              "note": "Can be thrown and sets fire to where it hits first, as the Flame Spray does. The fire burns raiders, who threw it too, and ARCs for ten seconds, and what it does counts for who threw it. The fire does not harm objects such as barricades. Not yet shown in a live run."
+              "status": "working",
+              "note": "Can be thrown and sets fire to where it hits first, as the Flame Spray does. The fire burns raiders, who threw it too, and ARCs for ten seconds, and what it does counts for who threw it. The fire does not harm objects such as barricades."
             },
             {
               "name": "Firecracker",
@@ -3252,26 +3256,20 @@ globalThis.AresContent = {
             {
               "name": "Seeker Grenade",
               "technical": "DA_Item_HomingMissileGrenade",
-              "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "status": "working",
+              "note": "Can be thrown and looks for ARCs within 50 meters. Its missile flies at the nearest one it found and explodes at the first thing in its way, which also hurts who threw it. It gives up after three seconds when it finds none. A missile without a target does no harm. The dome of an ARC that stops throwables takes the missile too. That it knows its target from the start is a guess."
             },
             {
               "name": "Wolfpack",
               "technical": "DA_Item_ScatterMissileGrenade",
               "status": "present",
-              "note": "Can be carried, but not thrown yet.",
-              "waitingOn": [
-                "throwables"
-              ]
+              "note": "Can be thrown and bursts after a second into twelve missiles, which scatter and then turn to the ARCs within 100 meters that are in sight. Small ARCs get one in turn and big ones four, each for another part. On ARCs that fly, all go for the middle. Missiles without a target do no harm. How fast the missiles fly is a guess. Not yet shown in a live run."
             },
             {
               "name": "Smoke Grenade",
               "technical": "DA_Item_SmokeGrenade",
-              "status": "present",
-              "note": "Can be thrown and turns into a cloud of smoke, 3.5 metres in radius, at what it hits first. For 20 seconds ARCs can't see into it or through it. Everyone near sees the cloud, whoever comes later too. Not yet shown in a live run."
+              "status": "working",
+              "note": "Can be thrown and turns into a cloud of smoke, 3.5 metres in radius, at what it hits first. For 20 seconds ARCs can't see into it or through it. Everyone near sees the cloud; that whoever comes later sees it too is not yet shown in a live run."
             },
             {
               "name": "Showstopper",
@@ -3330,8 +3328,8 @@ globalThis.AresContent = {
             {
               "name": "Li'l Smoke Grenade",
               "technical": "DA_Item_Throwable_SmokeGrenade_Small",
-              "status": "present",
-              "note": "Can be thrown and turns into a cloud of smoke, 2.5 metres in radius, at what it hits first. For 6 seconds ARCs can't see into it or through it. Not yet shown in a live run."
+              "status": "working",
+              "note": "Can be thrown and turns into a cloud of smoke, 2.5 metres in radius, at what it hits first. For 6 seconds ARCs can't see into it or through it."
             },
             {
               "name": "Gas Grenade",
@@ -3610,7 +3608,7 @@ globalThis.AresContent = {
               "name": "Integrated Binoculars",
               "technical": "DA_Item_IntegratedBinoculars",
               "status": "present",
-              "note": "Part of an augment. They work like the normal binoculars. Not tried in a raid yet.",
+              "note": "They come with the augment Looting Mk. 3 (Cautious), in a slot of their own that they can't leave, and work like the normal binoculars. Not yet shown in a live run.",
               "waitingOn": [
                 "gadgets",
                 "augment-skills"
@@ -4019,8 +4017,8 @@ globalThis.AresContent = {
             {
               "name": "Storm Hut Override Code",
               "technical": "DA_Item_Salvage_BlizzardKeyItem",
-              "status": "missing",
-              "note": "Lies buried in Snowblind raids and opens a Storm Hut. The places where it lies give nothing yet, and no hut opens."
+              "status": "present",
+              "note": "Lies buried in Snowblind raids. It opens one Storm Hut, which uses it up and sets off the hut's alarm. Who extracts with it is left with an expired one. How often it lies in places that give other things too is a guess. The ARCs the alarm calls are missing. Not yet shown in a live run."
             }
           ]
         },
@@ -4797,6 +4795,7 @@ globalThis.AresContent = {
               "name": "Comet Igniter",
               "technical": "DA_Item_Salvage_CometPart",
               "status": "almost",
+              "note": "Can be thrown, and sends a missile straight down after a moment that explodes on whatever it hits. Not yet shown in a live run.",
               "waitingOn": [
                 "crafting",
                 "recycling",
@@ -9862,8 +9861,8 @@ globalThis.AresContent = {
             {
               "name": "Sure-Footed Scrambler",
               "technical": "DA_CharacterSkill_ScrambleStateDuration",
-              "status": "missing",
-              "note": "Can be unlocked, but scrambling up steep slopes is not simulated yet."
+              "status": "present",
+              "note": "A sprint up ground steeper than 45 degrees lasts up to two seconds longer before the raider slips; not yet shown in a live run."
             },
             {
               "name": "Slip and Slide",
@@ -9963,11 +9962,8 @@ globalThis.AresContent = {
             {
               "name": "Emergency Smoke",
               "technical": "DA_CharacterSkill_EmergencySmoke",
-              "status": "missing",
-              "note": "Not in the skill tree: it comes with an augment. It does nothing in raids yet.",
-              "waitingOn": [
-                "augment-skills"
-              ]
+              "status": "present",
+              "note": "Not in the skill tree: it comes with the augments Tactical Mk. 2 and Tactical Mk. 3 (Smoke). A Li'l Smoke Grenade falls from the raider when their shield breaks. How long it takes before another break does so is a guess; not yet shown in a live run."
             },
             {
               "name": "Health Regen",
@@ -10018,19 +10014,20 @@ globalThis.AresContent = {
             {
               "name": "Expedition project",
               "technical": "Project_Expedition",
-              "status": "missing",
-              "note": "There are no expeditions yet."
+              "status": "present",
+              "note": "Five caravans with the steps of the official ones; the Load Stage takes items by their worth, and which items count for its four kinds is a guess. The last step signs the player up for the departure. Covered by server-side tests only; not yet shown in a live run."
             },
             {
               "name": "Expedition reward",
               "technical": "DA_Item_Currency_ExpeditionReward",
-              "status": "missing",
-              "note": "There are no expeditions yet."
+              "status": "present",
+              "note": "One for each part of the departure challenge that is done, and its offer gives Raider Tokens and a random blueprint for it. Covered by server-side tests only; not yet shown in a live run."
             },
             {
               "name": "Expedition stash",
               "technical": "DA_Inventory_ExpeditionStashContainer",
-              "status": "missing"
+              "status": "present",
+              "note": "Every departure adds 12 slots to the stash, up to 60, and they stay. Covered by server-side tests only; not yet shown in a live run."
             }
           ]
         }
@@ -11751,8 +11748,8 @@ globalThis.AresContent = {
                 {
                   "name": "Vaporizer",
                   "technical": "ARC_Vaporizer",
-                  "status": "missing",
-                  "note": "Its texts unlock from meeting it, and raids don't have it yet. Unlock it with the codex command."
+                  "status": "present",
+                  "note": "Its three texts unlock from damaging, pinging and destroying one. Not yet shown in a live run."
                 },
                 {
                   "name": "Leaper",
@@ -13272,7 +13269,7 @@ globalThis.AresContent = {
               "name": "Buried loot",
               "technical": "BP_BuriedDetectableItemBase",
               "status": "present",
-              "note": "Ammo boxes, medical bags, weapon cases, suitcases and single items under the ground of every map but Stella Montis. Raiders find them with a metal detector and dig them up; some bring up a Tick or a mine that goes off under who steps off it. What a suitcase holds is a guess, and the places with the key of the Storm Huts give nothing yet. Not yet shown in a live run.",
+              "note": "Ammo boxes, medical bags, weapon cases, suitcases and single items under the ground of every map but Stella Montis. Raiders find them with a metal detector and dig them up; some bring up a Tick or a mine that goes off under who steps off it. What a suitcase holds is a guess. Not yet shown in a live run.",
               "waitingOn": [
                 "gadgets"
               ]
@@ -13316,7 +13313,7 @@ globalThis.AresContent = {
               "name": "Regular doors",
               "technical": "BreachableDoorActor",
               "status": "working",
-              "note": "Six locked doors stay closed because the game files name no key for them: one on the Dam, one on Stella Montis and four on Riven Tides."
+              "note": "Six locked doors stay closed because the game files name no key for them: one on the Dam, one on Stella Montis and four on Riven Tides. Windows and the hatches of Pendola Pass's shelters open only from inside, as the game files say; that is not yet shown in a live run."
             },
             {
               "name": "ARC Frigate doors",

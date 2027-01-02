@@ -52,6 +52,9 @@ internal enum ArcAbilityKind
     /// <summary>A dome around itself (<see cref="ArcShield"/>).</summary>
     Shield,
 
+    /// <summary>What an ARC that lands does: its mines, its trails, its shock, its take-offs and its hot hull (<see cref="Hazards.ArcMineLaying"/> and the others there).</summary>
+    Hazard,
+
     /// <summary>Alerting other ARCs and calling more in (<see cref="ArcBackup"/>, <see cref="ArcCaller"/>).</summary>
     Call,
 }

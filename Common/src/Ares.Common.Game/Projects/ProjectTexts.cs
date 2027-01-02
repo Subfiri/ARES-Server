@@ -13,6 +13,7 @@ namespace Ares.Common.Game.Projects;
 /// <param name="CompletedDescription">The text once it is done.</param>
 /// <param name="About">The page behind its question mark.</param>
 /// <param name="Steps">The words of its steps, by id.</param>
+/// <param name="Goals">What its goals that take items by their worth take, by id.</param>
 public sealed record ProjectText(
     [property: JsonPropertyName("title")] string? Title = null,
     [property: JsonPropertyName("description")] string? Description = null,
@@ -20,7 +21,8 @@ public sealed record ProjectText(
     [property: JsonPropertyName("completedTitle")] string? CompletedTitle = null,
     [property: JsonPropertyName("completedDescription")] string? CompletedDescription = null,
     [property: JsonPropertyName("about")] ProjectTextPart? About = null,
-    [property: JsonPropertyName("steps")] IReadOnlyDictionary<int, ProjectTextPart?>? Steps = null);
+    [property: JsonPropertyName("steps")] IReadOnlyDictionary<int, ProjectTextPart?>? Steps = null,
+    [property: JsonPropertyName("goals")] IReadOnlyDictionary<int, string>? Goals = null);
 
 /// <summary>The words of a step, or of the page about a project.</summary>
 public sealed record ProjectTextPart(
@@ -82,30 +84,51 @@ public sealed class ProjectTexts
         CompletedTitle = Key(project.Id, "done_title"),
         CompletedDescription = Key(project.Id, "done"),
         AboutInfo = new ProjectAbout([new ProjectAboutPage(Key(project.Id, "about_title"), Key(project.Id, "about"))]),
-        Phases = [.. project.Phases.Select(phase => phase with { Steps = [.. phase.Steps.Select(step => step with { Title = Key(step.Id, "title"), Description = Key(step.Id, "description") })] })],
+        Phases =
+        [
+            .. project.Phases.Select(phase => phase with
+            {
+                Steps =
+                [
+                    .. phase.Steps.Select(step => step with
+                    {
+                        Title = Key(step.Id, "title"),
+                        Description = Key(step.Id, "description"),
+                        Goals = [.. step.Goals.Select(goal => goal.GoalType == ProjectGoalTypes.ContributeValue ? goal with { Title = Key(goal.Id, "goal") } : goal)],
+                    }),
+                ],
+            }),
+        ],
     };
 
-    /// <summary>Checks that every project has its English texts, and that every text belongs to a project and step there is.</summary>
-    /// <exception cref="AresContentException">A text is missing or names an unknown project or step.</exception>
+    /// <summary>Checks that every project has its English texts, and that every text belongs to a project, step and goal there is.</summary>
+    /// <exception cref="AresContentException">A text is missing or names an unknown project, step or goal.</exception>
     internal void Check(IReadOnlyList<ProjectDefinition> projects, Func<string, AresContentException> invalid)
     {
-        Dictionary<int, HashSet<int>> steps = projects.ToDictionary(project => project.Id, project => project.Steps.Select(step => step.Id).ToHashSet());
+        Dictionary<int, (HashSet<int> Steps, HashSet<int> Goals)> known = projects.ToDictionary(project => project.Id,
+            project => (project.Steps.Select(step => step.Id).ToHashSet(), TakingWorth(project).ToHashSet()));
         foreach ((string language, IReadOnlyDictionary<int, ProjectText?> texts) in _languages)
         {
             foreach ((int id, ProjectText? text) in texts)
             {
-                if (!steps.TryGetValue(id, out HashSet<int>? known) || text?.Steps?.Keys.Any(step => !known.Contains(step)) == true)
+                if (!known.TryGetValue(id, out (HashSet<int> Steps, HashSet<int> Goals) of) || text?.Steps?.Keys.Any(step => !of.Steps.Contains(step)) == true
+                    || text?.Goals?.Keys.Any(goal => !of.Goals.Contains(goal)) == true)
                 {
-                    throw invalid($"{language} has texts for project {id}, but {AresContent.ProjectsFile} does not have it or one of the steps");
+                    throw invalid($"{language} has texts for project {id}, but {AresContent.ProjectsFile} does not have it, one of the steps, or one of the goals as one that takes items by their worth");
                 }
             }
         }
 
         if (projects.FirstOrDefault(project => _languages[English].GetValueOrDefault(project.Id) is not { Title.Length: > 0 } text
-                || project.Steps.Any(step => text.Steps?.GetValueOrDefault(step.Id) is not { Title.Length: > 0 })) is { } nameless)
+                || project.Steps.Any(step => text.Steps?.GetValueOrDefault(step.Id) is not { Title.Length: > 0 })
+                || TakingWorth(project).Any(goal => text.Goals?.GetValueOrDefault(goal) is not { Length: > 0 })) is { } nameless)
         {
-            throw invalid($"must have an English title for project {nameless.Id} and each of its steps");
+            throw invalid($"must have an English title for project {nameless.Id}, each of its steps and each goal that takes items by their worth");
         }
+
+        return;
+
+        static IEnumerable<int> TakingWorth(ProjectDefinition project) => project.Goals.Where(goal => goal.GoalType == ProjectGoalTypes.ContributeValue).Select(goal => goal.Id);
     }
 
     private static IEnumerable<(string Key, string Text)> Words(int project, ProjectText? text)
@@ -120,6 +143,7 @@ public sealed class ProjectTexts
             (Key(project, "about_title"), text?.About?.Title),
             (Key(project, "about"), text?.About?.Description),
             .. (text?.Steps ?? new Dictionary<int, ProjectTextPart?>()).SelectMany(step => ((string, string?)[])[(Key(step.Key, "title"), step.Value?.Title), (Key(step.Key, "description"), step.Value?.Description)]),
+            .. (text?.Goals ?? new Dictionary<int, string>()).Select(goal => (Key(goal.Key, "goal"), (string?)goal.Value)),
         ];
         return words.Where(word => !string.IsNullOrEmpty(word.Text)).Select(word => (word.Key, word.Text!));
     }

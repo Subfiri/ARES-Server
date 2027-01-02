@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Ares.Host.Services.Inventory;
 
 /// <summary>What a player has of the projects.</summary>
@@ -22,6 +24,10 @@ public sealed record PlayerProjects(IReadOnlyList<PlayerProjectState> Projects, 
 /// <param name="Completed">Every step is finished.</param>
 public sealed record PlayerProjectState(int ProjectId, IReadOnlyList<ProjectGoalAmount> Goals, IReadOnlyList<int> Steps, bool Completed)
 {
+    /// <summary>It is an Expedition the player departed with.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Departed { get; init; }
+
     internal long Amount(int goal) => Goals.FirstOrDefault(amount => amount.GoalId == goal)?.Amount ?? 0;
 
     internal PlayerProjectState With(int goal, long amount) => this with { Goals = [.. Goals.Where(other => other.GoalId != goal), new ProjectGoalAmount(goal, amount)] };

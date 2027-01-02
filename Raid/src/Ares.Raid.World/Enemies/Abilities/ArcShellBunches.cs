@@ -96,10 +96,19 @@ public static class ArcShellBunches
     /// <returns>The bunch.</returns>
     public static ChannelBunch HitBunch(ReplicationContext replication, WorldMissile shell, int channel)
     {
-        ArgumentNullException.ThrowIfNull(replication);
         ArgumentNullException.ThrowIfNull(shell);
-        Vector3D at = shell.Location;
-        Vector3D normal = shell.HitNormal;
+        return HitBunch(replication, shell.Location, shell.HitNormal, channel);
+    }
+
+    /// <summary>Tells a client where a world item that flew hit something, for it to show what comes of that.</summary>
+    /// <param name="replication">Replication context.</param>
+    /// <param name="at">Where, in world centimetres.</param>
+    /// <param name="normal">The normal of what it hit (unit).</param>
+    /// <param name="channel">Channel index.</param>
+    /// <returns>The bunch.</returns>
+    public static ChannelBunch HitBunch(ReplicationContext replication, Vector3D at, Vector3D normal, int channel)
+    {
+        ArgumentNullException.ThrowIfNull(replication);
         HitResult hit = new()
         {
             BlockingHit = true,

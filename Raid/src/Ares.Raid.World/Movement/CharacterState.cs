@@ -170,6 +170,15 @@ public readonly record struct CharacterState(uint Frame, Vector3D Position, bool
     /// </summary>
     public DownedCharacter? Downed { get; init; }
 
+    /// <summary>The scramble state a tick last ran, and that tick.</summary>
+    public (ScrambleStatus Status, uint Frame) LastScramble { get; init; }
+
+    /// <summary>
+    /// Whether the character scrambles up or tumbles down steep ground. A move that doesn't run the state leaves it for
+    /// <see cref="ScrambleParameters.KeptTicks"/>.
+    /// </summary>
+    public ScrambleStatus Scramble => Frame - LastScramble.Frame <= ScrambleParameters.KeptTicks ? LastScramble.Status : default;
+
     /// <summary>The wind the tick moved the character in, or null in a raid without a wind storm.</summary>
     public CharacterWind? Wind { get; init; }
 
@@ -234,6 +243,7 @@ public readonly record struct CharacterState(uint Frame, Vector3D Position, bool
                 | (sliding.Ticks >= GraphStateFlags.SlideSprintInputBlockedFirstTick ? tags.AbilityBlockInputSprintPendulumMove.Mask : 0);
         }
 
+        flags |= (Scramble.Active ? groups.Scrambling : 0) | (Scramble.Tumbling ? groups.Tumbling : 0);
         flags |= Rolling ? groups.DodgeRolling : 0;
         flags |= Ramming ? groups.Ramming : 0;
         flags |= HeavyLandingTicks > 0 ? groups.HeavyLandingRecovery : 0;

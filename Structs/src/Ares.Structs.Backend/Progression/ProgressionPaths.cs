@@ -111,11 +111,20 @@ public static class ProgressionPaths
     /// <summary><c>POST</c>; body <see cref="SetActiveBattlePassRequest"/>, reply <see cref="BattlePassReconcileResponse"/>.</summary>
     public const string SetActiveBattlePass = "/v1/pioneer/battlepass/set-active";
 
-    /// <summary><c>GET</c>; reply format not decoded yet.</summary>
+    /// <summary><c>GET</c>; reply <see cref="ExpeditionsResponse"/>.</summary>
     public const string Expeditions = "/v1/pioneer/expeditions";
 
-    /// <summary><c>GET</c>; reply format not decoded yet.</summary>
-    public const string ExpeditionsCatchUp = "/v1/pioneer/expeditions/catch-up";
+    /// <summary>
+    /// What the paths of the other requests about Expeditions start with. The one of the departure (<c>POST</c> <see cref="DepartRequest"/>,
+    /// reply an empty object) is not known, so it is told by its body.
+    /// </summary>
+    public const string OtherExpeditions = Expeditions + "/";
+
+    /// <summary><c>GET</c>; reply <see cref="ExpeditionCatchUpResponse"/>.</summary>
+    public const string ExpeditionsCatchUp = OtherExpeditions + "catch-up";
+
+    /// <summary><c>POST</c> <see cref="DepartedCountsRequest"/>; reply <see cref="DepartedCountsResponse"/>.</summary>
+    public const string ExpeditionsDepartedCounts = OtherExpeditions + "departed-counts";
 
     /// <summary><c>GET</c>; reply <see cref="CompensationsResponse"/>.</summary>
     public const string Compensations = "/v1/pioneer/compensations";
@@ -144,7 +153,7 @@ public static class ProgressionPaths
     /// <summary><c>GET</c>; reply <see cref="SeasonalRewardsResponse"/>.</summary>
     public const string SeasonalRewards = "/v1/pioneer/seasonal-rewards";
 
-    /// <summary><c>GET</c>; reply format not decoded yet.</summary>
+    /// <summary><c>GET</c>; reply <see cref="BonusesResponse"/>.</summary>
     public const string Bonuses = "/v1/pioneer/bonuses";
 
     /// <summary><c>GET</c>; reply format not decoded yet.</summary>

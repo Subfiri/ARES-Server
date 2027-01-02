@@ -1,0 +1,1630 @@
+{
+ "name": "Round aims for the calm walk of a Leaper, set by hand from how one walks in the game",
+ "places": {
+  "flat": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 10
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "step cycle",
+     "unit": "s",
+     "topic": "Rhythm",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 1.3,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "evenness of the cycle",
+     "unit": "share",
+     "topic": "Rhythm",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0.9,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back left steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back left",
+     "cyclic": true
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front right steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front right",
+     "cyclic": true
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back right steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back right",
+     "cyclic": true
+    },
+    "value": 0.0,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front left foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "front left foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front left foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 85,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "back left foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "back left foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back left foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 15,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "front right foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "front right foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front right foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 50,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "back right foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "back right foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back right foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 25,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "feet that stand",
+     "unit": "",
+     "topic": "Feet",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 1.9,
+    "spread": 0.1
+   },
+   {
+    "measure": {
+     "name": "body over its lowest foot",
+     "unit": "cm",
+     "topic": "Body",
+     "fine": 4,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 150,
+    "spread": 4
+   },
+   {
+    "measure": {
+     "name": "body over its lowest foot, up and down",
+     "unit": "cm",
+     "topic": "Body",
+     "fine": 1.5,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 10,
+    "spread": 2
+   },
+   {
+    "measure": {
+     "name": "tilt",
+     "unit": "\u00b0",
+     "topic": "Body",
+     "fine": 0.7,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 5,
+    "spread": 1
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "curve left": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 10
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "step cycle",
+     "unit": "s",
+     "topic": "Rhythm",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 1.3,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "evenness of the cycle",
+     "unit": "share",
+     "topic": "Rhythm",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0.9,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back left steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back left",
+     "cyclic": true
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front right steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front right",
+     "cyclic": true
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back right steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back right",
+     "cyclic": true
+    },
+    "value": 0.0,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front left foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "front left foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front left foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 85,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "back left foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "back left foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back left foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 15,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "front right foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "front right foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front right foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 50,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "back right foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "back right foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back right foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 25,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "feet that stand",
+     "unit": "",
+     "topic": "Feet",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 1.9,
+    "spread": 0.1
+   },
+   {
+    "measure": {
+     "name": "body over its lowest foot",
+     "unit": "cm",
+     "topic": "Body",
+     "fine": 4,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 150,
+    "spread": 4
+   },
+   {
+    "measure": {
+     "name": "body over its lowest foot, up and down",
+     "unit": "cm",
+     "topic": "Body",
+     "fine": 1.5,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 10,
+    "spread": 2
+   },
+   {
+    "measure": {
+     "name": "tilt",
+     "unit": "\u00b0",
+     "topic": "Body",
+     "fine": 0.7,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 5,
+    "spread": 1
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "curve right": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 10
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "step cycle",
+     "unit": "s",
+     "topic": "Rhythm",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 1.3,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "evenness of the cycle",
+     "unit": "share",
+     "topic": "Rhythm",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0.9,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back left steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back left",
+     "cyclic": true
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front right steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front right",
+     "cyclic": true
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back right steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back right",
+     "cyclic": true
+    },
+    "value": 0.0,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front left foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "front left foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front left foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 85,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "back left foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "back left foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back left foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 15,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "front right foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "front right foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front right foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 50,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "back right foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "back right foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back right foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 25,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "feet that stand",
+     "unit": "",
+     "topic": "Feet",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 1.9,
+    "spread": 0.1
+   },
+   {
+    "measure": {
+     "name": "body over its lowest foot",
+     "unit": "cm",
+     "topic": "Body",
+     "fine": 4,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 150,
+    "spread": 4
+   },
+   {
+    "measure": {
+     "name": "body over its lowest foot, up and down",
+     "unit": "cm",
+     "topic": "Body",
+     "fine": 1.5,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 10,
+    "spread": 2
+   },
+   {
+    "measure": {
+     "name": "tilt",
+     "unit": "\u00b0",
+     "topic": "Body",
+     "fine": 0.7,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 5,
+    "spread": 1
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "up 10": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "up 20": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "down 10": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "down 20": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "across 10": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "across 20": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "steps": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "rubble": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "push": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ],
+  "ten minutes": [
+   {
+    "measure": {
+     "name": "speed",
+     "unit": "cm/s",
+     "topic": "Pace",
+     "fine": 10,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 300,
+    "spread": 10
+   },
+   {
+    "measure": {
+     "name": "stuck",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   },
+   {
+    "measure": {
+     "name": "step cycle",
+     "unit": "s",
+     "topic": "Rhythm",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 1.3,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "evenness of the cycle",
+     "unit": "share",
+     "topic": "Rhythm",
+     "fine": 0.05,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0.9,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back left steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back left",
+     "cyclic": true
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front right steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front right",
+     "cyclic": true
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back right steps after front left",
+     "unit": "cycle",
+     "topic": "Rhythm",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back right",
+     "cyclic": true
+    },
+    "value": 0.0,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front left foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "front left foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front left foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "front left",
+     "cyclic": false
+    },
+    "value": 85,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "back left foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "back left foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 0.5,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back left foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "back left",
+     "cyclic": false
+    },
+    "value": 15,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "front right foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "front right foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "front right foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "front right",
+     "cyclic": false
+    },
+    "value": 50,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "back right foot strides",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 20,
+     "fineShare": 0.05,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 390,
+    "spread": 20
+   },
+   {
+    "measure": {
+     "name": "back right foot stands",
+     "unit": "share",
+     "topic": "Feet",
+     "fine": 0.04,
+     "fineShare": 0,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 0.45,
+    "spread": 0.05
+   },
+   {
+    "measure": {
+     "name": "back right foot lifts",
+     "unit": "cm",
+     "topic": "Feet",
+     "fine": 4,
+     "fineShare": 0.1,
+     "leg": "back right",
+     "cyclic": false
+    },
+    "value": 25,
+    "spread": 8
+   },
+   {
+    "measure": {
+     "name": "feet that stand",
+     "unit": "",
+     "topic": "Feet",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 1.9,
+    "spread": 0.1
+   },
+   {
+    "measure": {
+     "name": "body over its lowest foot",
+     "unit": "cm",
+     "topic": "Body",
+     "fine": 4,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 150,
+    "spread": 4
+   },
+   {
+    "measure": {
+     "name": "body over its lowest foot, up and down",
+     "unit": "cm",
+     "topic": "Body",
+     "fine": 1.5,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 10,
+    "spread": 2
+   },
+   {
+    "measure": {
+     "name": "tilt",
+     "unit": "\u00b0",
+     "topic": "Body",
+     "fine": 0.7,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 5,
+    "spread": 1
+   },
+   {
+    "measure": {
+     "name": "fell",
+     "unit": "share",
+     "topic": "Outcome",
+     "fine": 0.1,
+     "fineShare": 0,
+     "leg": null,
+     "cyclic": false
+    },
+    "value": 0,
+    "spread": 0
+   }
+  ]
+ }
+}

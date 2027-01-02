@@ -40,7 +40,7 @@ public static class ArcArrivals
     /// <summary>The trail an ARC arrives with.</summary>
     /// <param name="arc">The ARC.</param>
     /// <returns>Its class default, <see cref="Trail"/> or <see cref="HeavyTrail"/>.</returns>
-    public static string TrailOf(ArcClass arc) => arc == Arcs.Rocketeer ? HeavyTrail : Trail;
+    public static string TrailOf(ArcClass arc) => arc == Arcs.Rocketeer || arc == Arcs.Vaporizer || arc == Arcs.Turbine ? HeavyTrail : Trail;
 
     /// <summary>What a trail's component opens with: where it falls to.</summary>
     /// <param name="place">The place, in world centimetres.</param>

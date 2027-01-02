@@ -128,9 +128,20 @@ public sealed class CapabilityServiceTests
     [InlineData(5, CapabilityTargetEventType.Shot, 207)]
     public void A_target_event_names_its_capability_what_happens_and_the_whole_place(byte capability, CapabilityTargetEventType type, int bits)
     {
-        ActorFieldPayload call = CapabilityService.TargetEvent(capability, type, s_targetLocation);
+        ActorFieldPayload call = CapabilityService.TargetEvent(capability, type, 0, s_targetLocation);
         Assert.Equal((CapabilityService.TargetEventField, bits), (call.Index, call.PayloadBits));
-        Assert.Equal((capability, type, s_targetLocation), CapabilityService.ReadTargetEvent(call));
+        Assert.Equal((capability, type, 0UL, s_targetLocation), CapabilityService.ReadTargetEvent(call));
+    }
+
+    [Theory]
+    [InlineData(CapabilityTargetEventType.Shot, true)]
+    [InlineData(CapabilityTargetEventType.UseTarget, false)]
+    public void A_target_event_can_name_a_target_with_a_place_or_without(CapabilityTargetEventType type, bool placed)
+    {
+        Vector3D? place = placed ? s_targetLocation : null;
+        ActorFieldPayload call = CapabilityService.TargetEvent(2, type, 15870, place);
+        Assert.Equal(placed ? CapabilityService.TargetEventField : CapabilityService.PlacelessTargetEventField, call.Index);
+        Assert.Equal(((byte)2, type, 15870UL, place), CapabilityService.ReadTargetEvent(call));
     }
 
     [Fact]
@@ -155,9 +166,9 @@ public sealed class CapabilityServiceTests
 
         string[] sorted = [.. calls.Select(call => call.ToLowerInvariant()).Order(StringComparer.Ordinal)];
         Assert.Equal(
-            [CapabilityService.CustomActivationField, CapabilityService.EffectCentreField, CapabilityService.TargetEventField, CapabilityService.WarningsOverField,
-                CapabilityService.ProceduralActivationField],
-            new[] { calls[3], calls[5], calls[4], calls[0], calls[1] }.Select(call => CapabilityService.CustomActivationField + Array.IndexOf(sorted, call.ToLowerInvariant())));
+            [CapabilityService.CustomActivationField, CapabilityService.EffectCentreField, CapabilityService.PlacelessTargetEventField, CapabilityService.TargetEventField,
+                CapabilityService.WarningsOverField, CapabilityService.ProceduralActivationField],
+            new[] { calls[3], calls[5], calls[2], calls[4], calls[0], calls[1] }.Select(call => CapabilityService.CustomActivationField + Array.IndexOf(sorted, call.ToLowerInvariant())));
     }
 
     [Fact]

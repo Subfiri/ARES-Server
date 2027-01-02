@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using Ares.Common.Game.Content;
+using Ares.Common.Game.Inventory;
 using Ares.Common.GameData;
 using Ares.Structs.Backend.Progression;
 using Ares.Structs.Game;
@@ -60,7 +61,9 @@ public sealed class FieldWorkRules
 
     /// <summary>What repairing an item costs and restores, or null for an item that cannot be repaired.</summary>
     /// <param name="assetId">Asset id of the item.</param>
-    public FieldRepair? Repair(long assetId) => _repairs.TryGetValue(assetId, out ItemRepairRow? row) ? new FieldRepair(row.Cost, row.Durability * _repairMultiplier) : null;
+    /// <param name="bonus">The raider's <see cref="RaidBonuses.Repair"/>.</param>
+    public FieldRepair? Repair(long assetId, double bonus = 0) =>
+        _repairs.TryGetValue(assetId, out ItemRepairRow? row) ? new FieldRepair(row.Cost, (row.Durability + bonus) * _repairMultiplier) : null;
 }
 
 /// <summary>Something a raider can craft during a raid.</summary>

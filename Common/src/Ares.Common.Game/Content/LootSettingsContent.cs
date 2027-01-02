@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Ares.Common.Game.Loot;
 using Ares.Common.GameData;
+using Ares.Structs.Game.Inventory;
 using Ares.Structs.Game.Loot;
 using Ares.Structs.Game.World;
 
@@ -39,7 +40,8 @@ internal sealed record LootContentsDocument(
     [property: JsonPropertyName("extraStack")] LootExtraStackDocument ExtraStack,
     [property: JsonPropertyName("typePools")] IReadOnlyList<LootTypePoolDocument> TypePools,
     [property: JsonPropertyName("looseItems")] LooseItemsDocument LooseItems,
-    [property: JsonPropertyName("profiles")] IReadOnlyList<LootProfileDocument>? Profiles = null);
+    [property: JsonPropertyName("profiles")] IReadOnlyList<LootProfileDocument>? Profiles = null,
+    [property: JsonPropertyName("singleItemShares")] IReadOnlyDictionary<string, IReadOnlyDictionary<string, double>>? SingleItemShares = null);
 
 /// <summary>A weighted number of stacks, in <c>loot-contents.json</c>.</summary>
 internal sealed record LootTargetStacksDocument(
@@ -299,7 +301,40 @@ internal static class LootSettingsContent
         }
 
         return new LootContentSettings(document.ExcludedDropTags, tiers, document.FirstStackTier, TargetStacks(document.TargetStacks, names, invalid), tablePools, extra, typePools,
-            Profiles(document.Profiles ?? [], tiers, names, invalid), LooseItems(document.LooseItems, names, invalid));
+            Profiles(document.Profiles ?? [], tiers, names, invalid), LooseItems(document.LooseItems, names, invalid), SingleItemShares(document.SingleItemShares, names, invalid));
+    }
+
+    private static FrozenDictionary<string, IReadOnlyDictionary<string, double>> SingleItemShares(
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, double>>? listed, Names names, Func<string, AresContentException> invalid)
+    {
+        Dictionary<string, IReadOnlyDictionary<string, double>> tables = new(StringComparer.OrdinalIgnoreCase);
+        foreach ((string table, IReadOnlyDictionary<string, double>? shares) in listed ?? new Dictionary<string, IReadOnlyDictionary<string, double>>())
+        {
+            const string Where = "singleItemShares";
+            names.Table(table, Where);
+            if (shares is null)
+            {
+                throw invalid($"{Where}: {table} needs items");
+            }
+
+            foreach ((string item, double share) in shares)
+            {
+                names.TableItem(table, item, Where);
+                names.Fraction(share, $"the share of {item}");
+            }
+
+            if (shares.Values.Sum() > 1)
+            {
+                throw invalid($"{Where}: the shares of {table} must add up to 1 at most");
+            }
+
+            if (!tables.TryAdd(table, shares))
+            {
+                throw invalid($"{Where} lists {table} twice");
+            }
+        }
+
+        return tables.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
     }
 
     private static LootLimiterDefaults LimiterDefaults(LootLimiterDefaultsDocument document, Func<string, AresContentException> invalid)
@@ -569,6 +604,16 @@ internal static class LootSettingsContent
             if (!data.Loot.StaticValueTables.Any(known => string.Equals(known.Name, table, StringComparison.OrdinalIgnoreCase)))
             {
                 throw invalid($"{where}: the game data has no loot table {table}");
+            }
+        }
+
+        public void TableItem(string table, string item, string where)
+        {
+            if (!data.Items.ByTechnicalName.TryGetValue(item, out ItemDefinition? known)
+                || !data.Loot.StaticValueTables.Any(candidate =>
+                    string.Equals(candidate.Name, table, StringComparison.OrdinalIgnoreCase) && candidate.Entries.Any(entry => entry.Selects(known.TechnicalName, known.DropTags))))
+            {
+                throw invalid($"{where}: the loot table {table} has no item {item}");
             }
         }
 

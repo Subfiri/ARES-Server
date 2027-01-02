@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Reflection;
 using Ares.Structs.Game.Characters;
+using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Replication;
 using Ares.Structs.Game.Scripts;
 using Ares.Structs.Net.Replication;
@@ -14,9 +15,9 @@ public sealed class ReplicationCatalogTests
     [Fact]
     public void Catalog_holds_every_class_and_property()
     {
-        // 293 classes with replication data plus the package, world and level classes.
-        Assert.Equal(297, Catalog.Classes.Count);
-        Assert.Equal(2032, Catalog.Properties.Count);
+        // 298 classes with replication data plus the package, world and level classes.
+        Assert.Equal(302, Catalog.Classes.Count);
+        Assert.Equal(2035, Catalog.Properties.Count);
         Assert.Equal(30, Catalog.ReferenceClasses.Count);
     }
 
@@ -69,6 +70,19 @@ public sealed class ReplicationCatalogTests
         Assert.Equal(last + 1, opening.Command(PropertyNames.GrowthFrame).Handle);
         Assert.Equal(Catalog.Records(ClassPaths.EmbarkActor).Count + 2, Catalog.Records(ClassPaths.ReplicatedCloudDispersionActor).Count);
         Assert.Equal("float", Catalog.Properties[$"{ClassPaths.ReplicatedCloudDispersionActor}.{PropertyNames.StartTimestamp}"].CppType);
+    }
+
+    [Fact]
+    public void The_sensor_of_an_arcs_mine_and_the_trail_of_its_seeker_replicate_after_their_parents_members()
+    {
+        PropertyLayout sensor = new(Catalog, ArcWorldHazards.MineSensorClass);
+        Assert.Equal(3, sensor.Command(PropertyNames.MotionDetectionState).Handle);
+        Assert.Equal(Catalog.Records(ClassPaths.ActorComponent).Count + 1, Catalog.Records(ArcWorldHazards.MineSensorClass).Count);
+
+        PropertyLayout trail = new(Catalog, ClassPaths.TrailblazerWorldItem);
+        int[] own = [trail.Command(ArcWorldHazards.TrailPoints).Handle, trail.Command(ArcWorldHazards.IgnitionTime).Handle];
+        Assert.Equal(2, own.Distinct().Count());
+        Assert.All(own, handle => Assert.True(handle > trail.Command(PropertyNames.MyRepSimulatePhysics).Handle));
     }
 
     [Fact]

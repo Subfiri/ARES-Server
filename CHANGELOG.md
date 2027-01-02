@@ -15,6 +15,16 @@ The first packaged release of ARES-Server. Until now you had to build it yoursel
   `session-control-token-file` can stay empty.
 - ARES-Host also finds the `ares-host.conf` next to it when you start it from another folder, and looks for the game data in
   `gamedata` next to that file.
+- **Expeditions:** players build a caravan, leave with everything they have and start over with a new Raider and lasting rewards.
+  They are off, as in the official game: `event on Expeditions` in the console opens them, and
+  [the docs](docs/content-files/expeditions.md) say what a departure takes.
+- **Seeker Grenade, Wolfpack and Comet Igniter:** raiders can throw them, and their missiles fly. They need game data extracted
+  with this version. [`thrown-missiles.json`](docs/content-files/players.md#missiles-of-throwables) sets what the game leaves open.
+- **The ARC Turbine** floats over five of the maps, lands, lays mines and throws lightning. It needs game data extracted with this
+  version; without, raids do without it. [`arcs/turbine.json`](docs/content-files/arc-movement.md#floating) sets how it moves.
+- **The ARC Reclaimer** comes with the ARC Frigate, flies between the ground and the ship and takes raiders along. It needs game data
+  extracted with this version. [`arcs/reclaimer.json`](docs/content-files/arc-movement.md#docking-at-the-frigate) sets how many come and
+  how they fly.
 
 ### Changed
 
@@ -22,6 +32,8 @@ The first packaged release of ARES-Server. Until now you had to build it yoursel
   raids, friends and parties failed later.
 - When ARES-Host can't start, its reason stays on the screen. In a terminal it vanished before, for example when MongoDB
   wasn't running.
+- Security lockers have a [loot pool](docs/content-files/loot.md) of their own, `SecurityLockers`. What you changed in
+  `RaiderWeapons` no longer reaches them: put it into `SecurityLockers` too.
 
 ### Good to know
 

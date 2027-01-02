@@ -1,0 +1,24 @@
+{
+  "currencies": ["DA_Item_Currency_ExpeditionReward"],
+  "level": 20,
+  "unlockItem": {"gameAssetId": 1252663424, "itemType": "OnlineItem", "maxAmount": 1, "stackable": false, "unique": true, "tags": ["Item.Flag.Persistent", "Item.Flag.Unique", "Item.Flag.Unlock", "Online.Release.1.7"], "groupIDs": [], "baseGameAssetId": 1252663424, "qualityLevel": 0},
+  "windows": [
+    {"id": 1, "startAt": 1765929600, "endAt": 1766448000},
+    {"id": 2, "startAt": 1771891200, "endAt": 1772496000},
+    {"id": 3, "startAt": 1777420800, "endAt": 1778544000},
+    {"id": 4, "startAt": 1783382400, "endAt": 1784678400},
+    {"id": 5, "startAt": 1788825600, "endAt": 1790726400}
+  ],
+  "skillPoints": {"worth": 600000, "most": 5, "mostInAll": 15},
+  "buffs": [
+    {"experience": 1.05, "repair": 1.1, "scrappy": 1.06},
+    {"experience": 1.1, "repair": 1.2, "scrappy": 1.12},
+    {"experience": 1.15, "repair": 1.3, "scrappy": 1.18}
+  ],
+  "takes": {
+    "currencies": [-898439395],
+    "bonusStash": false,
+    "outpost": false,
+    "limitedOffers": false
+  }
+}

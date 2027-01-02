@@ -97,6 +97,20 @@ public readonly record struct DoorPlacement(string Cell, string Actor)
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DoorBlockerPlaces? BlockerPlaces { get; init; }
+
+    /// <summary>
+    /// Whether only the button inside opens and closes the door: its Blueprint turns the one outside off as soon as the door is
+    /// there (<see cref="DoorStartEvent"/>). Left out of the table for any other door.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OnlyFromInside { get; init; }
+
+    /// <summary>
+    /// What belongs to the locked door of a Storm Hut, which opens by itself once it is unlocked; <see langword="null"/> (left
+    /// out of the table) for any other door, and in game data older than this.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StormHut? Hut { get; init; }
 }
 
 /// <summary>The two places a Door Blocker can hang on a door: the one nearer to who puts it up is taken.</summary>

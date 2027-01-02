@@ -317,6 +317,22 @@ public sealed class ExperienceTests
     }
 
     [Fact]
+    public void The_buff_of_a_players_Expeditions_is_a_bonus_of_its_own()
+    {
+        (ScriptedPlayer session, double leaves) = DepartureTests.Departing(InventoryTests.StandardLoadout() with { Bonuses = new RaidBonuses(0.05, 0) });
+        session.Member.Experience.Earn(ExperienceCategory.Scavenge, 1000, popup: false);
+
+        session.Sent.Clear();
+        session.Service(leaves + 0.05);
+        session.Service(leaves + 0.1);
+
+        (Dictionary<string, object?>[] entries, Dictionary<string, object?>[] rewards) = SentReport(session);
+        Assert.Equal([(0UL, Rules.ExtractionBonus), (1UL, 0.05)], rewards.Select(reward => ((ulong)reward[PropertyNames.Reason]!, (double)reward[PropertyNames.XpMultiplier]!)));
+        int sum = entries.Sum(entry => (int)entry[PropertyNames.XpAmount]!);
+        Assert.Equal(sum + (long)Math.Floor((sum * (Rules.ExtractionBonus + 0.05)) + 0.5), session.Member.End!.Experience);
+    }
+
+    [Fact]
     public void A_dead_player_keeps_their_experience_without_the_bonus_and_sees_the_time_survived()
     {
         (ScriptedPlayer dead, ScriptedPlayer other, double at) = PlayerDeathTests.Two();

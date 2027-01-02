@@ -16,7 +16,7 @@ public sealed partial class InventoryStore
         get
         {
             PlayerInventory state = Inventory;
-            return new PlayerSkillState(state.Skills, SkillTree.PointsLeft(Catalog.SkillPointsEarned(state.Experience), state.Skills));
+            return new PlayerSkillState(state.Skills, SkillTree.PointsLeft(Catalog.SkillPointsEarned(state), state.Skills));
         }
     }
 
@@ -35,7 +35,7 @@ public sealed partial class InventoryStore
             }
 
             SkillTree tree = Catalog.Skills.Tree;
-            return tree.Refusal(Catalog.SkillPointsEarned(_state.Experience), _state.Skills, nodeId) is { } refusal
+            return tree.Refusal(Catalog.SkillPointsEarned(_state), _state.Skills, nodeId) is { } refusal
                 ? ServiceReply.Error(400, refusal switch
                 {
                     SkillPointRefusal.UnknownNode => "unknown_skill",

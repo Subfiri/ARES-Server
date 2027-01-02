@@ -36,6 +36,7 @@ internal sealed class DoorReader
     private readonly MapRuleSources _sources;
     private readonly ComponentReader _components;
     private readonly DoorUnlockEventReader _unlockEvents;
+    private readonly StormHutReader _huts;
     private readonly Dictionary<string, string?> _scriptClasses = new(StringComparer.Ordinal);
     private readonly List<DoorPlacement> _doors = [];
     private readonly HashSet<(string Cell, string Actor)> _puzzleDoors = [];
@@ -47,6 +48,7 @@ internal sealed class DoorReader
         _sources = sources;
         _components = components;
         _unlockEvents = new DoorUnlockEventReader(sources.Packages);
+        _huts = new StormHutReader(sources);
         sources.CheckEnum(DoorClasses.InteractionState);
     }
 
@@ -86,9 +88,11 @@ internal sealed class DoorReader
             DoorStop? stopsClosing;
             HeldDoor? held;
             bool opensForGood;
+            bool onlyFromInside;
             DoorBlockerPlaces? blockers;
             try
             {
+                _huts.ReadDoor(package, actor);
                 stopsClosing = package.Child(actor.Index, DoorClasses.StopClosingComponent) is { } trigger ? Stop(_components, package, trigger) : null;
                 seconds = DoorPartReader.MoveSeconds(_sources, package, actor);
                 places = ButtonPlaces(package, actor, holds);
@@ -99,7 +103,9 @@ internal sealed class DoorReader
                 unlockItems = UnlockItems(package, actor);
                 area = ExploitPreventionArea(package, actor);
                 blockers = Flag(flags, DoorStartFlagMembers.SealableWithDoorBlocker) ? BlockerPlaces(package, actor) : null;
-                opensForGood = scriptClass == DoorClasses.ActorClass && Flag(flags, DoorStartFlagMembers.StartAsLocked) && _sources.Packages.Resolve(package, actor.Class) is { } type && _unlockEvents.OpensForGood(type);
+                ExportRef? type = scriptClass == DoorClasses.ActorClass ? _sources.Packages.Resolve(package, actor.Class) : null;
+                opensForGood = type is { } locked && Flag(flags, DoorStartFlagMembers.StartAsLocked) && _unlockEvents.OpensForGood(locked);
+                onlyFromInside = type is { } blueprint && _unlockEvents.OnlyFromInside(blueprint);
             }
             catch (InvalidDataException error)
             {
@@ -125,6 +131,7 @@ internal sealed class DoorReader
                 Held = held,
                 OpensForGood = opensForGood,
                 Class = _sources.Packages.Resolve(package, actor.Class)?.Path,
+                OnlyFromInside = onlyFromInside,
                 BlockerPlaces = blockers,
             });
         }
@@ -133,11 +140,11 @@ internal sealed class DoorReader
     /// <summary>The doors, ordered by cell and actor name (ordinal).</summary>
     /// <param name="areas">The map's exploit prevention areas.</param>
     /// <param name="powered">The doors the devices of the map's tables power; the other doors of puzzles are left out, as nothing in the tables opens them.</param>
-    /// <exception cref="InvalidDataException">A door names an area the map does not place.</exception>
+    /// <exception cref="InvalidDataException">A door names an area the map does not place, or a Storm Hut is not where a shelter is.</exception>
     public ImmutableArray<DoorPlacement> Build(ImmutableArray<ExploitPreventionAreaPlacement> areas, IEnumerable<PoweredDoor> powered)
     {
         HashSet<(string, string)> unpowered = [.. _puzzleDoors.Except(powered.Select(door => (door.Cell, door.Actor)))];
-        DoorPlacement[] doors = [.. _doors.Where(door => !unpowered.Contains((door.Cell, door.Actor)))];
+        DoorPlacement[] doors = [.. _huts.AddTo([.. _doors.Where(door => !unpowered.Contains((door.Cell, door.Actor)))])];
         HashSet<(string, string)> known = [.. areas.Select(area => (area.Cell, area.Actor))];
         foreach (DoorPlacement door in doors)
         {

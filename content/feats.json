@@ -405,7 +405,7 @@
       "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
       "rootObjectiveGameAssetId": 595330427,
       "questObjectiveNodes": [
-        {"gameAssetId": 595330427, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"type": "MultiKill", "amount": 3, "mapIds": [], "parameters": [{"name": "Target", "value": "414712737"}, {"name": "Item", "value": "-1074160440"}]}}
+        {"gameAssetId": 595330427, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "MultiKill", "amount": 3, "mapIds": [], "parameters": [{"name": "Target", "value": "414712737"}, {"name": "Item", "value": "-1074160440"}]}}
       ]
     },
     {
@@ -418,7 +418,7 @@
       "completeRewardPackage": {"rewardedItems": [{"gameAssetId": -1430705425, "amount": 50, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}, {"gameAssetId": 1210921538, "amount": 3, "durability": 1, "slots": [], "aliasInstanceId": "", "maxAmount": 0, "hideInUi": false}]},
       "rootObjectiveGameAssetId": 593107139,
       "questObjectiveNodes": [
-        {"gameAssetId": 593107139, "kind": "ATOMIC", "childGameAssetIds": [], "notCounted": true, "action": {"type": "KillEnemy", "amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "1639912088"}]}}
+        {"gameAssetId": 593107139, "kind": "ATOMIC", "childGameAssetIds": [], "action": {"type": "KillEnemy", "amount": 1, "mapIds": [], "parameters": [{"name": "Target", "value": "1639912088"}]}}
       ]
     },
     {

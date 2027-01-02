@@ -93,6 +93,16 @@ public sealed class DoorUnlockEventReaderTests
         Assert.False(new DoorUnlockEventReader(new PackageCache(_ => null, _ => null)).OpensForGood(new ExportRef(package, package.Exports[0])));
     }
 
+    [Fact]
+    public void A_door_opens_only_from_inside_when_its_start_turns_off_just_the_button_outside()
+    {
+        Assert.True(OnlyFromInside(Door, TurnOff(Exterior)));
+        Assert.True(OnlyFromInside(Child, TurnOff(Exterior)));
+        Assert.False(OnlyFromInside(Door, TurnOff(Exterior), TurnOff(Interior)));
+        Assert.False(OnlyFromInside(Door, TurnOff(Interior)));
+        Assert.False(OnlyFromInside(Door, Turn(Exterior, ScriptToken.True)));
+    }
+
     private static FunctionBytes CallOpen() => FunctionBytes.Of(ScriptToken.LocalVirtualFunction, FunctionBytes.Name(Open), FunctionBytes.Of(ScriptToken.EndFunctionParameters));
 
     private static FunctionBytes TurnOff(int button) => Turn(button, ScriptToken.False);
@@ -112,6 +122,19 @@ public sealed class DoorUnlockEventReaderTests
     // enters it at, or the function it binds to an event of one of its components.
     private static bool OpensForGood(string type, FunctionBytes[] body, (int Component, int Event)? bound = null)
     {
+        (DoorUnlockEventReader reader, ExportRef blueprint) = Blueprint(type, body, bound is null ? DoorUnlockEvent.LockStateChanged : BoundFunction, bound);
+        return reader.OpensForGood(blueprint);
+    }
+
+    // The same for a Blueprint whose event is that of the door's start.
+    private static bool OnlyFromInside(string type, params FunctionBytes[] body)
+    {
+        (DoorUnlockEventReader reader, ExportRef blueprint) = Blueprint(type, body, DoorStartEvent.Started, null);
+        return reader.OnlyFromInside(blueprint);
+    }
+
+    private static (DoorUnlockEventReader Reader, ExportRef Blueprint) Blueprint(string type, FunctionBytes[] body, string function, (int Component, int Event)? bound)
+    {
         FunctionBytes first = FunctionBytes.Of(ScriptToken.Nothing);
         FunctionBytes[] end = FunctionBytes.End;
         int entry = first.InMemory + body.Sum(statement => statement.InMemory) + end[0].InMemory;
@@ -120,7 +143,6 @@ public sealed class DoorUnlockEventReaderTests
             FunctionBytes.Of(ScriptToken.IntConstant, FunctionBytes.Int32(entry)), FunctionBytes.Of(ScriptToken.EndFunctionParameters));
         FunctionBytes argument = FunctionBytes.Of(ScriptToken.LetValueOnPersistentFrame, FunctionBytes.Field(Open), FunctionBytes.Local(Open));
         PackageObjectIndex owner = PackageObjectIndex.FromExport(0);
-        string function = bound is null ? DoorUnlockEvent.LockStateChanged : BoundFunction;
         CookedPackage door = CookedPackage.Parse(SyntheticArchives.Package(Door,
             [
                 ("BP_Gate_C", PackageObjectIndex.Null, s_blueprint, 1, []),
@@ -135,7 +157,7 @@ public sealed class DoorUnlockEventReaderTests
             importedPackages: [Door], importedHashes: [1], supers: new Dictionary<int, PackageObjectIndex> { [0] = SyntheticLevels.Import(0) }));
         CookedPackage read = type == Door ? door : child;
         PackageCache packages = new(path => path == Door ? door : null, index => index == s_delay ? DoorUnlockEvent.Delay : null);
-        return new DoorUnlockEventReader(packages).OpensForGood(new ExportRef(read, read.Exports[0]));
+        return (new DoorUnlockEventReader(packages), new ExportRef(read, read.Exports[0]));
     }
 
     // The list of what the Blueprint binds: nothing, or its function to an event of a component.

@@ -227,6 +227,19 @@ public sealed class MatriarchShieldTests
         Assert.Equal((table.Field(ArcDome.Deflected).Index, 0L), (call.Index, reader.Remaining));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public void Clients_are_told_whether_hits_broke_a_dome_that_they_can_break(bool? broke)
+    {
+        WalkerYard yard = Yard(Ahead);
+        StableSubobjectContent content = Assert.Single(Contents(yard.Arcs.ShieldBunch(yard.Arc, 5, new ArcShieldView(false, 0, broke))));
+        Dictionary<string, object?> told = s_codec.Decode(s_layout, content.Content, swapActorRoles: false);
+        Assert.Equal(broke, told.GetValueOrDefault(ArcDome.Broke));
+        Assert.Equal(broke is not null, told.ContainsKey(ArcDome.Broke));
+    }
+
     // The components' contents of a bunch; none for one with content of the actor itself.
     private static List<StableSubobjectContent> Contents(ChannelBunch bunch)
     {

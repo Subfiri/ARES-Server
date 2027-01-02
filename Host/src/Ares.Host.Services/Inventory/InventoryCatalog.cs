@@ -29,7 +29,7 @@ public sealed record InventoryCapacities(int Stash, int Backpack, int QuickUse, 
 /// data and Host's content, with this Host's stash upgrade prices and Nomadic Envoys rotation. Built once at startup and
 /// passed to what needs it.
 /// </summary>
-public sealed class InventoryCatalog
+public sealed partial class InventoryCatalog
 {
     private readonly Dictionary<long, string> _technicalNames;
     private readonly HashSet<string> _currencies;
@@ -58,6 +58,7 @@ public sealed class InventoryCatalog
     private readonly long _largestBonusContainerAssetId;
     private readonly HashSet<long> _stashContainers;
     private readonly HashSet<long> _bonusContainers;
+    private readonly long[] _expeditionContainers;
     private readonly HashSet<long> _stashAccepts;
     private readonly Lock _servedLock = new();
     private ServedTables? _served;
@@ -97,7 +98,7 @@ public sealed class InventoryCatalog
         IReadOnlyList<ItemDescription> structures = [.. Workshop.Definitions, .. Scrappy.Definitions];
         _stations = data.Items.All.Where(item => Workshop.IsStation(item.AssetId)).ToDictionary(item => item.TechnicalName, item => item.AssetId, StringComparer.Ordinal);
         _scrappyLevels = data.Items.All.Where(item => Scrappy.Levels.Contains(item.AssetId)).ToDictionary(item => item.TechnicalName, item => item.AssetId, StringComparer.Ordinal);
-        _currencies = [.. data.Menu.Currency.AssetIds.Keys, .. Workshop.Currencies, .. content.Feats.Currencies, .. content.RewardPasses.Currencies];
+        _currencies = [.. data.Menu.Currency.AssetIds.Keys, .. Workshop.Currencies, .. content.Feats.Currencies, .. content.RewardPasses.Currencies, .. content.Expeditions.Currencies];
         _walletCapacity = _currencies.Count;
         _carried = content.Loadout.Branches;
         // Branches of the standard frame without a carried place stay empty: the melee branch.
@@ -121,10 +122,12 @@ public sealed class InventoryCatalog
         _largestBonusContainerAssetId = content.Stash.BonusTiers[^1].GameAssetId;
         _stashContainers = [.. content.Stash.Tiers.Select(tier => tier.GameAssetId)];
         _bonusContainers = [.. content.Stash.BonusTiers.Select(tier => tier.GameAssetId)];
-        // An item may come to lie in any slot of the two stashes.
+        ExpeditionStashSlotAssetId = content.Stash.ExpeditionSlotAssetId ?? 0;
+        _expeditionContainers = [.. content.Stash.ExpeditionTiers.Select(tier => tier.GameAssetId)];
+        // An item may come to lie in any slot of the stashes.
         _stashAccepts =
         [
-            .. content.Stash.Tiers.Concat(content.Stash.BonusTiers).Select(tier => ((ItemSlotArray)tier.SlotConfig!).SlotAssetId).Distinct()
+            .. content.Stash.Tiers.Concat(content.Stash.BonusTiers).Concat(content.Stash.ExpeditionTiers).Select(tier => ((ItemSlotArray)tier.SlotConfig!).SlotAssetId).Distinct()
                 .Select(slot => ByAsset[slot].SlotConfig is SingleItemSlot single ? single.AllowedSlotAssetIds : [])
                 .Aggregate((IEnumerable<long> all, IEnumerable<long> more) => all.Intersect(more)),
         ];
@@ -211,6 +214,7 @@ public sealed class InventoryCatalog
             .. content.RecipeUnlocks,
             .. content.RewardPasses.Items,
             .. content.Trials.Enabled ? [content.Trials.UnlockItem] : Array.Empty<ItemDescription>(),
+            content.Expeditions.UnlockItem,
             .. structures.Select(definition => definition.Upgrade is { } upgrade ? definition with { Upgrades = [upgrade] } : definition),
             .. Outpost.Definitions,
             .. Skills.Descriptions,
@@ -237,7 +241,7 @@ public sealed class InventoryCatalog
         _projectTexts = content.ProjectTexts;
         ProjectBook = new ProjectBook(Projects, Events);
         long[] projectRewards = [.. Projects.All.SelectMany(project => project.Rewards).SelectMany(package => package.RewardedItems ?? []).Select(reward => reward.GameAssetId)];
-        IEnumerable<long> projectTargets = Projects.All.SelectMany(project => project.Goals).Where(goal => goal.GoalType == ProjectGoalTypes.ContributeItems).SelectMany(goal => goal.TargetIds);
+        IEnumerable<long> projectTargets = Projects.All.SelectMany(project => project.Goals).Where(goal => goal.GoalType != ProjectGoalTypes.CompleteQuests).SelectMany(goal => goal.TargetIds);
         if (projectRewards
                 .Where(asset => asset != Levels.ExperienceItemAssetId && !_cosmeticRewards.ContainsKey(asset) && !IsUnlock(asset) && !IsSkin(asset))
                 .Concat(projectTargets).Where(asset => !Holds(asset)).Cast<long?>().FirstOrDefault() is { } unheld)
@@ -303,6 +307,10 @@ public sealed class InventoryCatalog
 
         CheckAreas(Trials.Goals, data.QuestTargets);
         TrialBook = new TrialBook(Trials, _trialTexts);
+        Expeditions = content.Expeditions;
+        ExpeditionBook = new ExpeditionBook(Expeditions, Projects, Events);
+        Blueprints = BlueprintsOf(content);
+        CheckExpeditions();
         StoreBook = new StoreBook(Store, _storeTexts, AssetId);
         IReadOnlyList<ItemDescription> descriptions = BackendContent.GameData([], [], _servedItems, Levels, Skills.Tree.Table, Codex.Table, RewardPassBook.Table(0), ProjectBook.Table(0)).ItemDescriptions.ItemDescriptions;
         ILookup<long, ItemDescription> byAsset = descriptions.ToLookup(item => item.GameAssetId);
@@ -310,7 +318,7 @@ public sealed class InventoryCatalog
                  {
                      (UnlockItems, AresContent.UnlockItemsFile), (RecipeUnlocks, AresContent.RecipeUnlocksFile),
                      (RewardPasses.Items.Select(item => item.GameAssetId), AresContent.RewardPassesFile),
-                     (Trials.Enabled ? [Trials.UnlockItem.GameAssetId] : [], AresContent.TrialsFile),
+                     (Trials.Enabled ? [Trials.UnlockItem.GameAssetId] : [], AresContent.TrialsFile), ([Expeditions.UnlockItem.GameAssetId], AresContent.ExpeditionsFile),
                      (Workshop.Definitions.Select(definition => definition.GameAssetId), AresContent.WorkshopFile), (Scrappy.Levels, AresContent.ScrappyFile),
                      (Outpost.Definitions.Select(definition => definition.GameAssetId), AresContent.OutpostFile),
                  })
@@ -369,6 +377,7 @@ public sealed class InventoryCatalog
                 throw new AresContentException($"Offer {offer.OfferId} ({offer.Title}) of {file} accepts an item players cannot hold as payment.");
             }
 
+            CheckRandomRewards(offer, file);
             _offers.Add(offer.OfferId, offer);
         }
 
@@ -484,9 +493,6 @@ public sealed class InventoryCatalog
     /// <param name="language">The language, such as <c>pt-BR</c>.</param>
     public LocalizationResponse QuestLocalization(string? language) => new(
         [.. _questTexts.Translations(AllQuests, language).Select(text => new LocalizationEntry(LocalizationNamespaces.Quest, text.Key, text.Key, text.Value))]);
-
-    /// <summary>The skill points a player with <paramref name="experience"/> in total has earned, spent or not.</summary>
-    internal int SkillPointsEarned(long experience) => Skills.Tree.PointsEarned(Levels.PlayerLevel(experience).Level, experience);
 
     /// <summary>
     /// The definition tables Host serves at <paramref name="now"/>: every supported item and stash tier with its upgrades and
@@ -663,11 +669,18 @@ public sealed class InventoryCatalog
         _ => LoadoutCapacity(inventory.Loadout, area),
     };
 
-    /// <summary>Slots of the stash: those of its container tier and of its Bonus container tier; zero for an uninitialized stash.</summary>
-    internal int StashCapacity(PlayerStash stash) => checked(MainStashCapacity(stash) + ContainerSlots(BonusStashSlotAssetId, stash.BonusContainerAssetId));
+    /// <summary>Slots of the stash: those of its container tier, its Bonus container tier and its Expedition container; zero for an uninitialized stash.</summary>
+    internal int StashCapacity(PlayerStash stash) => checked(BoughtStashCapacity(stash) + ContainerSlots(ExpeditionStashSlotAssetId, stash.ExpeditionContainerAssetId));
 
-    /// <summary>Slots of the stash with the largest tier of both containers.</summary>
-    internal int LargestStashCapacity => StashCapacity(new PlayerStash(_largestStashContainerAssetId, []) { BonusContainerAssetId = _largestBonusContainerAssetId });
+    /// <summary>Slots of the stash's two containers that upgrades enlarge, which come before the Expedition container's.</summary>
+    internal int BoughtStashCapacity(PlayerStash stash) => checked(MainStashCapacity(stash) + ContainerSlots(BonusStashSlotAssetId, stash.BonusContainerAssetId));
+
+    /// <summary>Slots of the stash with the largest tier of every container.</summary>
+    internal int LargestStashCapacity => StashCapacity(new PlayerStash(_largestStashContainerAssetId, [])
+    {
+        BonusContainerAssetId = _largestBonusContainerAssetId,
+        ExpeditionContainerAssetId = ExpeditionContainer(int.MaxValue),
+    });
 
     /// <summary>Slots of the stash's container tier alone, which come before the Bonus container's.</summary>
     internal int MainStashCapacity(PlayerStash stash) => ContainerSlots(StashSlotAssetId, stash.ContainerAssetId);
@@ -836,8 +849,10 @@ public sealed class InventoryCatalog
                 return current;
             }
 
-            GameDataResponse data = BackendContent.GameData([.. AllQuests.Select(quest => quest.Description)], [.. _permanentOffers, .. EnvoyOffers(now)], _servedItems, Levels, Skills.Tree.Table, Codex.Table, RewardPassBook.Table(seconds), ProjectBook.Table(seconds)) with
+            GameDataResponse data = BackendContent.GameData([.. AllQuests.Select(quest => quest.Description)], [.. _permanentOffers, .. EnvoyOffers(now)], _servedItems, Levels, Skills.Tree.Table, Codex.Table, RewardPassBook.Table(seconds),
+                ProjectBook.Table(seconds, project => ExpeditionBook.IsHidden(project, seconds)) with { ExpeditionWindows = ExpeditionBook.Windows(seconds) }) with
             {
+                Expeditions = ExpeditionBook.Config,
                 Trials = TrialBook.Table,
                 Ranks = TrialBook.Ranks,
                 Seasons = TrialBook.Seasons(round),
@@ -851,17 +866,20 @@ public sealed class InventoryCatalog
 
     /// <summary>
     /// The inventory with the largest stash size in place of one that is none of the content's, as after an operator took out a size they had added:
-    /// whoever bought it owned every size before it. The same inventory when its sizes are known.
+    /// whoever bought it owned every size before it. The Expedition container is the one of the player's departures. The same inventory when its
+    /// sizes are those already.
     /// </summary>
     internal PlayerInventory WithKnownContainers(PlayerInventory inventory)
     {
         PlayerStash stash = inventory.Stash;
         bool known = stash.ContainerAssetId == 0 || _stashContainers.Contains(stash.ContainerAssetId);
         bool knownBonus = stash.BonusContainerAssetId == 0 || _bonusContainers.Contains(stash.BonusContainerAssetId);
-        return known && knownBonus ? inventory : inventory with
+        long expedition = ExpeditionContainer(inventory.Expeditions?.Departed ?? 0);
+        return known && knownBonus && stash.ExpeditionContainerAssetId == expedition ? inventory : inventory with
         {
             Stash = stash with
             {
+                ExpeditionContainerAssetId = expedition,
                 ContainerAssetId = known ? stash.ContainerAssetId : _largestStashContainerAssetId,
                 BonusContainerAssetId = knownBonus ? stash.BonusContainerAssetId : _largestBonusContainerAssetId,
             },

@@ -20,4 +20,7 @@ public interface IArcMovement
 
     /// <summary>Radius of the sphere that must fit through the map between two places for it to be moved from one to the other, in centimetres.</summary>
     double PassRadius => BodyRadius;
+
+    /// <summary>Radius an explosion needs to cover all of it, in centimetres.</summary>
+    double CoveringRadius => BodyRadius;
 }

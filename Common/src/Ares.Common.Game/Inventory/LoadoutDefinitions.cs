@@ -94,10 +94,9 @@ public sealed class LoadoutDefinitions
             .ToDictionary(StringComparer.Ordinal);
         CarriedItems = [.. _carried.Select(asset => _catalogue[asset]).Distinct().OrderBy(item => item.UsableIndex)];
         PlainItems = [.. described.OrderBy(item => item.UsableIndex)];
-        LootItems = [.. PlainItems.Where(item => ItemSupport.IsLoot(item.TechnicalName))];
         ContainerItems =
         [
-            .. CarriedItems.Where(item => LootItems.Contains(item) || item.Category is ItemCategory.Launcher or ItemCategory.Rifle or ItemCategory.Armor),
+            .. CarriedItems.Where(item => PlainItems.Contains(item) || item.Category is ItemCategory.Launcher or ItemCategory.Rifle or ItemCategory.Armor),
         ];
     }
 
@@ -133,17 +132,12 @@ public sealed class LoadoutDefinitions
 
     /// <summary>
     /// The carried items without gameplay of their own (no child slots, no weapon, shield or augment), by usable index:
-    /// any slot, a loot container included, holds them as plain stacks.
+    /// any slot, a loot container included, holds them as plain stacks. Loot rolls draw from them.
     /// </summary>
     public IReadOnlyList<ItemDefinition> PlainItems { get; }
 
     /// <summary>
-    /// The plain items loot may give (<see cref="ItemSupport"/>), by usable index: the items loot rolls draw from.
-    /// </summary>
-    public IReadOnlyList<ItemDefinition> LootItems { get; }
-
-    /// <summary>
-    /// The carried items loot rules may put in a world loot container, by usable index: the loot items, and the weapons
+    /// The carried items loot rules may put in a world loot container, by usable index: the plain items, and the weapons
     /// and armor, which get their mod container when a player opens the container.
     /// </summary>
     public IReadOnlyList<ItemDefinition> ContainerItems { get; }

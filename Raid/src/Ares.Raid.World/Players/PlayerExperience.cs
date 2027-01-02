@@ -1,4 +1,5 @@
 using Ares.Common.Game.Experience;
+using Ares.Common.Game.Inventory;
 
 namespace Ares.Raid.World.Players;
 
@@ -10,8 +11,12 @@ public readonly record struct ExperienceEntry(long CategoryId, int Amount);
 /// <summary>The experience a player earned in a raid.</summary>
 /// <param name="Entries">The experience of each category earned, in the order each was first earned.</param>
 /// <param name="ExtractionBonus">Share of the entries' sum earned on top for extracting; null for a player who did not.</param>
-/// <param name="Total">The entries' sum with the bonus.</param>
-public sealed record ExperienceReport(IReadOnlyList<ExperienceEntry> Entries, double? ExtractionBonus, long Total);
+/// <param name="Total">The entries' sum with the bonuses.</param>
+public sealed record ExperienceReport(IReadOnlyList<ExperienceEntry> Entries, double? ExtractionBonus, long Total)
+{
+    /// <summary>Share of the entries' sum earned on top for the player's Expeditions, whether they extracted or not; null without that buff.</summary>
+    public double? ExpeditionBonus { get; init; }
+}
 
 /// <summary>
 /// The experience one player earns in the raid, by category, until their raid ends (<see cref="Finish"/>), and the popups
@@ -29,6 +34,9 @@ public sealed class PlayerExperience(ExperienceData data)
 
     /// <summary>Whether the player earns anything: not in the onboarding raid, which counts as none of their raids.</summary>
     public bool Earns { get; init; } = true;
+
+    /// <summary>Share of everything earned that the player's Expeditions add (<see cref="RaidBonuses.Experience"/>); zero for none.</summary>
+    public double ExpeditionBonus { get; init; }
 
     /// <summary>What the player earned: so far, or in all once their raid ended.</summary>
     public ExperienceReport Report
@@ -104,7 +112,8 @@ public sealed class PlayerExperience(ExperienceData data)
             Earn(ExperienceCategory.TimeOnSurface, (int)Rounded(_data.Rules.SurvivalPerSecond * survivedSeconds), popup: true);
             long sum = Sum();
             double? bonus = extracted && Earns ? _data.Rules.ExtractionBonus : null;
-            return _final = new ExperienceReport([.. _earned], bonus, sum + Rounded(sum * (bonus ?? 0)));
+            double? expeditions = ExpeditionBonus > 0 && Earns ? ExpeditionBonus : null;
+            return _final = new ExperienceReport([.. _earned], bonus, sum + Rounded(sum * ((bonus ?? 0) + (expeditions ?? 0)))) { ExpeditionBonus = expeditions };
         }
     }
 

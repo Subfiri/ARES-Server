@@ -77,6 +77,9 @@ public sealed class EventBook
         return Dates(_byProject.GetValueOrDefault(project.Id), new EventDates(project.Description.StartDate, project.Description.EndDate), now);
     }
 
+    /// <summary>The state of the event a project belongs to (<see cref="LiveEventStates"/>); null when it belongs to none.</summary>
+    internal string? StateOf(ProjectDefinition project) => _byProject.GetValueOrDefault(project.Id) is { } live ? State(live).State : null;
+
     private EventDates Dates(LiveEvent? live, EventDates own, long now)
     {
         if (live is null)

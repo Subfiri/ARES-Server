@@ -48,7 +48,7 @@ public sealed class CodexContentTests : IDisposable
         Refused("must name what it is about", TestCodex.Table(TestCodex.Find(1, CodexObjectiveTypes.Ping)));
         Refused("must have an unlockOn", TestCodex.Table(TestCodex.After(1, 77, "FAIL")));
         Refused("both an unlockObjective and an unlockQuest", TestCodex.Table(TestCodex.Find(1, CodexObjectiveTypes.Extract) with { UnlockQuest = new CodexUnlockQuest(77, CodexQuestSteps.Accept) }));
-        Refused("has a null in the categories", new CodexTable([null!]));
+        Refused("categories[0] must not be null", new CodexTable([null!]));
     }
 
     [Theory]

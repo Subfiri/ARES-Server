@@ -48,4 +48,3 @@ ARES's guesses:
 - An extractor that comes down doesn't hurt or push anyone, and neither do its thrusters.
 - Bullets, ARCs and their sight go through an extractor that is still coming down, and through its rockets and hatches
   afterwards: those move. ARCs on the ground don't plan their way around it.
-- Vaporizers. A group that has some comes without them.

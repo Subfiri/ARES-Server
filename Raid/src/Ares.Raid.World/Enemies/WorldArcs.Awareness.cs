@@ -157,6 +157,7 @@ public sealed partial class WorldArcs
         return new ArcSituation(IsWreck(arc), _motions[arc.Index].Health?.Health ?? [], fights, Pose(arc).Location)
         {
             Lifted = LiftOf(arc) is not null,
+            Silenced = _motions[arc.Index].Shield is { Silences: true, View.Up: true },
             Target = target is null ? 0 : perception.Target,
             TargetLocation = target,
             TargetIsPoint = perception.IsPoint,

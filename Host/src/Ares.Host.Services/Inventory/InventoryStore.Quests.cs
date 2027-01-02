@@ -185,7 +185,7 @@ public sealed partial class InventoryStore
     private static long Seconds(DateTimeOffset? now) => (now ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds();
 
     // What the player takes into a raid of their quests, feats, projects and Trials, how many of the items those want they keep at home, in the stash and
-    // the wallet, and what they have yet to find for the Codex.
+    // the wallet, what they have yet to find for the Codex, and their buff.
     private PlayerLoadout WithGoals(PlayerLoadout loadout, DateTimeOffset? now)
     {
         HashSet<long> wanted = [.. Catalog.QuestBook.WantedItems(_state.Quests), .. Catalog.FeatBook.WantedItems(_state.Feats)];
@@ -195,6 +195,7 @@ public sealed partial class InventoryStore
             QuestItemsInStash = [.. _state.Stash.Items.Concat(_state.Wallet).GroupBy(item => Catalog.AssetId(item.Type)).Where(group => wanted.Contains(group.Key))
                 .Select(group => new ItemAssetAmount(group.Key, group.Sum(item => item.Quantity)))],
             LockedCodexTexts = Catalog.CodexBook.ToFind(UnlockedCodex(_state)),
+            Bonuses = Catalog.ExpeditionBook.InRaid(_state.Expeditions, Seconds(now)),
         };
     }
 }

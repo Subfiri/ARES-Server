@@ -215,13 +215,14 @@ public sealed class RaidQuests(QuestPlaces places)
     /// <param name="player">User id.</param>
     /// <param name="arc">The ARC.</param>
     /// <param name="now">Raid clock, in seconds.</param>
-    public void DestroyedAtOnce(long player, QuestArc arc, double now)
+    /// <param name="thrown">Which throwable it was; null for another item, whose blows belong together when they come shortly after one another.</param>
+    public void DestroyedAtOnce(long player, QuestArc arc, double now, int? thrown = null)
     {
         foreach (OpenGoal open in For(RaidGoalKind.KillAtOnce, player))
         {
             if (Meant(open.Goal, arc))
             {
-                Change(open, progress => progress.Count(arc.Id) && progress.AddAtOnce(player, 1, now));
+                Change(open, progress => progress.Count(arc.Id) && (thrown is { } item ? progress.AddOf(item, 1) : progress.AddAtOnce(player, 1, now)));
             }
         }
     }

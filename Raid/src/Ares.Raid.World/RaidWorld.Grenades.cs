@@ -148,11 +148,34 @@ public sealed partial class RaidWorld
             + TriggerNades.RemoteUseAll(ownerId, worldNow);
     }
 
+    // A Li'l Smoke Grenade falls from the middle of a raider whose shield broke (Emergency Smoke), and goes off where it lands as one
+    // that was thrown.
+    private void DropSmoke(RaidPlayer player, double world)
+    {
+        if (player.ShieldBreakSmoke?.Take() != true || player.Motion?.Motion is not { } motion
+            || !GameData.Data.Items.ThrowablesByTechnicalName.TryGetValue(ThrownItems.SmallSmoke.TechnicalName, out ThrowableDefinition? smoke))
+        {
+            return;
+        }
+
+        Vector3D middle = motion.Position with { Z = motion.Position.Z + MeleePose.Centre(motion.Character?.OnCrouchedCapsule == true) };
+        Rotator facing = new(0, double.RadiansToDegrees(motion.Yaw ?? 0), 0);
+        _ = Grenades.Drop(PlacedBy(player.Id, middle), smoke, smoke.TechnicalName, middle, facing, Radius(smoke), world);
+    }
+
     // How far a throwable's body, which it shares with the item on the ground, reaches from its centre.
     internal double Radius(ThrowableDefinition throwable) =>
         GameData.Data.Items.PickupBodies.TryGetValue(throwable.TechnicalName, out PickupBody? body) && !body.Points.IsEmpty
             ? body.Points.Max(point => ArcRoutes.Distance(point, body.CenterOfMass))
             : 0;
+
+    // What raiders launched or threw that still flies, which ARCs shield themselves against.
+    private (Vector3D Place, double Speed)[] ThrownNow() =>
+    [
+        .. Rounds.InFlight,
+        .. Grenades.All.Where(static grenade => grenade.Ball is not null).Select(static grenade => (grenade.Location, ArcRoutes.Distance(grenade.Velocity, default))),
+        .. ThrownMissiles.Flying.Select(static missile => (missile.Location, ArcRoutes.Distance(missile.Velocity, default))),
+    ];
 
     // Returns the earliest entry point along [from, to] where a throwable first touches a raider (other than its thrower, or than their squad) or an ARC.
     private ThrownHit? HitBody(Vector3D from, Vector3D to, double radius, RoundShooter owner, bool foesOnly = false) => MeetBody(from, to, radius, owner, foesOnly);
@@ -234,16 +257,12 @@ public sealed partial class RaidWorld
     private void Detonate(RaidGrenade grenade)
     {
         // Heard first: an ARC that it hits looks for who threw it instead.
-        if ((grenade.Definition.Noise ?? ThrownItems.Of(grenade.Definition.TechnicalName)?.Noise) is { } noise)
-        {
-            Arcs.HearWorldNoise(ArcWorldNoise.Throwable, grenade.Location, Clock(), GunshotLoudness.Reach(noise));
-        }
-
-        CreditHit(grenade);
+        Hear(grenade.Definition.Noise ?? ThrownItems.Of(grenade.Definition.TechnicalName)?.Noise, grenade.Location);
+        CreditHit(grenade.Owner, grenade.Definition.TechnicalName, grenade.Met);
         if (grenade.Definition.Blast is { Damage: { } damage } blast)
         {
             Hurt(grenade.Owner, grenade.Item, grenade.Location, blast.Area, damage, blast.HurtsOwner,
-                grenade.Definition.PlayerDamageFactor ?? 1);
+                grenade.Definition.PlayerDamageFactor ?? 1, thrown: grenade.Index);
         }
 
         if (grenade.Definition.Blast is { Effects.Count: > 0 } shock)
@@ -283,6 +302,8 @@ public sealed partial class RaidWorld
         {
             SpawnClusterRockets(grenade, cluster, now);
         }
+
+        Launch(grenade);
     }
 
     // Prunes expired tagging marks, expired or snapped tethers, and detonates due homing cluster rockets on the raid clock.
@@ -556,6 +577,15 @@ public sealed partial class RaidWorld
         if (nade.Push is { } push)
         {
             Shove(nade.Owner.Id, nade.Location, push, throughWalls: !nade.Blast.Area.Occluded);
+        }
+    }
+
+    // ARCs near enough hear a throwable, or what came out of it, go off.
+    private void Hear(string? noise, Vector3D place)
+    {
+        if (noise is not null)
+        {
+            Arcs.HearWorldNoise(ArcWorldNoise.Throwable, place, Clock(), GunshotLoudness.Reach(noise));
         }
     }
 }

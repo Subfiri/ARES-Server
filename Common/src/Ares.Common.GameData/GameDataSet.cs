@@ -36,6 +36,7 @@ public sealed class GameDataSet
         ArcRams = new ArcRamSets(content.ArcRams, ArcDamage);
         ArcJumps = new ArcJumpSets(content.ArcJumps, ArcDamage);
         ArcShrapnel = new ArcShrapnelSets(content.ArcShrapnel, ArcDamage);
+        ArcHazards = new ArcHazardSets(content.ArcHazards, ArcDamage);
         ArcWalkers = new ArcWalkers(content.ArcWalkers, ArcDamage.ByClass);
         ArcTrainedWalks = new ArcTrainedWalks(content.ArcTrainedWalks, ArcWalkers);
         EnemyTables = ArcSpawnTables.EnemyTables(content);
@@ -135,6 +136,9 @@ public sealed class GameDataSet
 
     /// <summary>The shrapnel blasts of the ARCs.</summary>
     public ArcShrapnelSets ArcShrapnel { get; }
+
+    /// <summary>The mines, lightning trails and other hazards of the ARCs that land.</summary>
+    public ArcHazardSets ArcHazards { get; }
 
     /// <summary>The bodies of the ARCs that walk on legs.</summary>
     public ArcWalkers ArcWalkers { get; }

@@ -182,7 +182,7 @@ public static class HostApplication
         IdentityService identity = new(settings, accounts, time);
         LauncherTokens launcherTokens = new(settings.IdentityKey ?? RandomNumberGenerator.GetBytes(32), settings.Issuer, accounts, time);
         RegistrationService registration = new(settings.Registration, accounts, new RegistrationRateLimiter(time), log);
-        BackendRoutes routes = new(settings, identity, players, social, new SignInService(accounts, launcherTokens, log, time), launcherTokens, scenarios, log, time, voice, registration);
+        BackendRoutes routes = new(settings, identity, players, social, new SignInService(accounts, launcherTokens, log, time), launcherTokens, scenarios, log, time, voice, registration, database.PingAsync);
         RequestDispatcher dispatcher = new(settings, routes, identity, players, log, time);
 
         WebApplication app = builder.Build();

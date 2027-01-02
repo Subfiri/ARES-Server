@@ -106,11 +106,12 @@ public sealed class IdentityService(HostSettings settings, AccountDirectory acco
             flags[flag] = enabled;
         }
 
-        // Nor are the flags of the wind's calm phases, which the raids move the characters by, and of the extractors' hatches, which
-        // the raids open in turn.
+        // Nor are the flags of the wind's calm phases and of the sprint up steep ground, which the raids move the characters by, and of
+        // the extractors' hatches, which the raids open in turn.
         flags[ClientFeatureFlagNames.SkillTreeRevamp] = true;
         flags[ClientFeatureFlagNames.VariableWind] = true;
         flags[ClientFeatureFlagNames.ExtractorHatchTurns] = true;
+        flags[ClientFeatureFlagNames.SprintScramble] = true;
         if (firstStart)
         {
             flags[ClientFeatureFlagNames.Onboarding] = true;

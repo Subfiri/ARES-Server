@@ -1,0 +1,16 @@
+{
+  "about": "The smallest thing that can be learned: to keep standing upright, whatever pushes it. Takes a few minutes, and shows whether everything works.",
+  "seed": 1,
+  "pupils": 1024,
+  "decisions": 15,
+  "saveMinutes": 2,
+  "lesson": { "pointLayers": [16, 16], "layers": [256, 128], "points": 16, "rays": 2 },
+  "phases": [
+    {
+      "from": 0,
+      "exercise": { "seconds": 10, "standing": 1, "push": 700, "pushSeconds": 3 },
+      "rewards": { "speed": 1, "alive": 0.5, "fell": 10, "tilt": 15, "height": 15, "scrape": 1, "pull": 0.03, "work": 0.1, "jerk": 0.1, "landing": 0.05, "still": 0.5 }
+    }
+  ],
+  "learning": { "memory": 1, "batch": 4096, "updates": 1, "gamma": 0.97, "tau": 0.02, "rate": 0.0003, "entropy": -0.5, "alpha": 0.01 }
+}

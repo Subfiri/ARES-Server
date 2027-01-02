@@ -40,6 +40,11 @@
     <Project Path="GameDataExtract/src/Ares.GameDataExtract/Ares.GameDataExtract.csproj" />
     <Project Path="GameDataExtract/tests/Ares.GameDataExtract.Tests/Ares.GameDataExtract.Tests.csproj" />
   </Folder>
+  <Folder Name="/WalkTraining/">
+    <Project Path="WalkTraining/src/Ares.WalkTraining/Ares.WalkTraining.csproj" />
+    <Project Path="WalkTraining/src/Ares.WalkTraining.Tool/Ares.WalkTraining.Tool.csproj" />
+    <Project Path="WalkTraining/tests/Ares.WalkTraining.Tests/Ares.WalkTraining.Tests.csproj" />
+  </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Ares.Server.Release/Ares.Server.Release.csproj" />
   </Folder>

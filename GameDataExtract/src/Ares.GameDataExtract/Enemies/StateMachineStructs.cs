@@ -22,6 +22,9 @@ internal static class StateMachineStructs
     /// </summary>
     public const string ReferencedTemplateName = "ReferencedTemplateName";
 
+    /// <summary>The member of a referenced state machine that is its class.</summary>
+    public const string ReferencedClass = "ReferencedStateMachineClass";
+
     /// <summary>The member of a node or transition that names it.</summary>
     public const string Guid = "Guid";
 
@@ -102,7 +105,7 @@ internal static class StateMachineStructs
     [
         .. Enumerable.Range(1, 6).Select(i => new PropertyField($"UnknownMachineFlag{i}", PropertyType.Byte)),
         null,
-        new PropertyField("ReferencedStateMachineClass", PropertyType.Object),
+        new PropertyField(ReferencedClass, PropertyType.Object),
         new PropertyField(ReferencedTemplateName, PropertyType.Name),
         null,
         null,

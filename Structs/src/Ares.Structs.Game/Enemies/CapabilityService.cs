@@ -38,6 +38,9 @@ public static class CapabilityService
     /// <summary>Field of <c>Multicast_MultiStagedEffectCentre(uint8 CapabilityId, FVector Centre)</c>, the second of them.</summary>
     public const int EffectCentreField = 5;
 
+    /// <summary>Field of <c>Multicast_MultiStagedTargetEvent(uint8 CapabilityId, EAIMultiStagedTargetCapabilityEvent EventType, UAITargetComponent Target)</c>, the third.</summary>
+    public const int PlacelessTargetEventField = 6;
+
     /// <summary>
     /// Field of <c>Multicast_MultiStagedTargetEvent_WithLocation(uint8 CapabilityId, EAIMultiStagedTargetCapabilityEvent
     /// EventType, UAITargetComponent Target, FVector Location)</c>, the fourth, after the same call without a place.
@@ -196,14 +199,15 @@ public static class CapabilityService
     public static (byte Capability, Vector3D Centre) ReadEffectCentre(ActorFieldPayload payload) => ReadPlace(payload, EffectCentreField);
 
     /// <summary>
-    /// The target event call: what a capability that fires at several places does at one of them, which here is no target's. Each
-    /// parameter has a presence bit and is left out when zero.
+    /// The target event call: what a capability that fires at several places or targets does at one of them. Each parameter has
+    /// a presence bit and is left out when zero.
     /// </summary>
     /// <param name="capability">The capability.</param>
     /// <param name="type">What it does there.</param>
-    /// <param name="location">The place, in world centimetres.</param>
+    /// <param name="target">The target's <see cref="ArcAiState.TargetComponentName"/> component; 0 for a place that is no target's.</param>
+    /// <param name="location">The place, in world centimetres; null for a target without one, which has a call of its own.</param>
     /// <returns>The call.</returns>
-    public static ActorFieldPayload TargetEvent(byte capability, CapabilityTargetEventType type, Vector3D location)
+    public static ActorFieldPayload TargetEvent(byte capability, CapabilityTargetEventType type, ulong target, Vector3D? location)
     {
         BitWriter writer = new();
         WriteCapability(writer, capability);
@@ -213,28 +217,34 @@ public static class CapabilityService
             writer.WriteBits((byte)type, TargetEventTypeBits);
         }
 
-        // No target.
-        writer.WriteBit(false);
-        WriteOptionalPlace(writer, location);
-        return new ActorFieldPayload(TargetEventField, writer.ToArray(), writer.Length);
+        writer.WriteBit(target != 0);
+        if (target != 0)
+        {
+            NetGuid.Write(writer, target);
+        }
+
+        if (location is { } place)
+        {
+            WriteOptionalPlace(writer, place);
+        }
+
+        return new ActorFieldPayload(location is null ? PlacelessTargetEventField : TargetEventField, writer.ToArray(), writer.Length);
     }
 
     /// <summary>Reads a target event call.</summary>
-    /// <param name="payload">The call.</param>
-    /// <returns>The capability, what it does and the place.</returns>
-    /// <exception cref="InvalidPacketException">It names a target or is malformed.</exception>
-    public static (byte Capability, CapabilityTargetEventType Type, Vector3D Location) ReadTargetEvent(ActorFieldPayload payload)
+    /// <param name="payload">The call, with a place or without.</param>
+    /// <returns>The capability, what it does, the target (0 for none) and the place (null for the call without one).</returns>
+    /// <exception cref="InvalidPacketException">It is malformed.</exception>
+    public static (byte Capability, CapabilityTargetEventType Type, ulong Target, Vector3D? Location) ReadTargetEvent(ActorFieldPayload payload)
     {
-        BitReader reader = Reader(payload, TargetEventField);
+        ArgumentNullException.ThrowIfNull(payload);
+        bool placeless = payload.Index == PlacelessTargetEventField;
+        BitReader reader = Reader(payload, placeless ? PlacelessTargetEventField : TargetEventField);
         byte capability = reader.ReadBit() ? reader.ReadByte() : (byte)0;
         CapabilityTargetEventType type = reader.ReadBit() ? (CapabilityTargetEventType)reader.ReadBits(TargetEventTypeBits) : CapabilityTargetEventType.Warning;
-        if (reader.ReadBit())
-        {
-            throw new InvalidPacketException("A target event with a target");
-        }
-
-        Vector3D location = reader.ReadBit() ? CapabilityEvent.ReadLocation(reader) : default;
-        return reader.Remaining == 0 ? (capability, type, location) : throw new InvalidPacketException("Trailing target event bits");
+        ulong target = reader.ReadBit() ? NetGuid.Read(reader) : 0;
+        Vector3D? location = placeless ? null : reader.ReadBit() ? CapabilityEvent.ReadLocation(reader) : default;
+        return reader.Remaining == 0 ? (capability, type, target, location) : throw new InvalidPacketException("Trailing target event bits");
     }
 
     /// <summary>The warnings over call: a capability has warned of every place it is about to fire at.</summary>

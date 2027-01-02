@@ -115,6 +115,106 @@
           "description": "Murteta has been losing many Raiders to the fierce blizzards on Pendola Pass. They want you to help weaken the Queen."
         }
       }
+    },
+    "841000100": {
+      "title": "Expedition",
+      "description": "Embark on a dangerous Expedition beyond the Rust Belt.",
+      "longDescription": "Construct a caravan to send your Raider off on an Expedition beyond the Rust Belt.",
+      "completedTitle": "Expedition",
+      "completedDescription": "Your caravan is fully stocked and your Raider is ready to depart on the Expedition!\n\nUpon departure, all items remaining in your Raider’s stash will be contributed to the Expedition, and your next Raider can earn up to five skill points based on the total value of those items.",
+      "about": {
+        "title": "Expedition",
+        "description": "Expeditions are perilous. Your Raider will carry all their possessions into the unknown beyond the Rust Belt. In return, your next Raider gains a unique edge that lasts until the next Expedition departs."
+      },
+      "steps": {
+        "841000101": {"title": "Foundation", "description": "Building the base structure and frame of the caravan"},
+        "841000102": {"title": "Core Systems", "description": "Connecting wiring, ventilation, and essential power systems"},
+        "841000103": {"title": "Framework", "description": "Building walls and roof, installing core systems, and defining the interior layout"},
+        "841000104": {"title": "Outfitting", "description": "Adding storage, workbenches, utilities, and personal touches"},
+        "841000105": {"title": "Load Stage", "description": "Loading the caravan with vital supplies. Combat gear, survival equipment, provisions, and repair materials are needed to fully prepare for the Expedition"},
+        "841000106": {"title": "Departure", "description": "With your caravan built, you have one last opportunity to truly cement your legacy before departure."}
+      },
+      "goals": {"841000151": "Combat items", "841000152": "Survival items", "841000153": "Provisions", "841000154": "Materials"}
+    },
+    "841000200": {
+      "title": "Expedition",
+      "description": "Embark on a dangerous Expedition beyond the Rust Belt.",
+      "longDescription": "Construct a caravan to send your Raider off on an Expedition beyond the Rust Belt.",
+      "completedTitle": "Expedition",
+      "completedDescription": "Your caravan is fully stocked and your Raider is ready to depart on the Expedition!\n\nUpon departure, all items remaining in your Raider’s stash will be contributed to the Expedition, and your next Raider can earn up to five skill points based on the total value of those items.",
+      "about": {
+        "title": "Expedition",
+        "description": "Expeditions are perilous. Your Raider will carry all their possessions into the unknown beyond the Rust Belt. In return, your next Raider gains a unique edge that lasts until the next Expedition departs."
+      },
+      "steps": {
+        "841000201": {"title": "Foundation", "description": "Building the base structure and frame of the caravan"},
+        "841000202": {"title": "Core Systems", "description": "Connecting wiring, ventilation, and essential power systems"},
+        "841000203": {"title": "Framework", "description": "Building walls and roof, installing core systems, and defining the interior layout"},
+        "841000204": {"title": "Outfitting", "description": "Adding storage, workbenches, utilities, and personal touches"},
+        "841000205": {"title": "Load Stage", "description": "Loading the caravan with vital supplies. Combat gear, survival equipment, provisions, and repair materials are needed to fully prepare for the Expedition"},
+        "841000206": {"title": "Departure", "description": "With your caravan built, you have one last opportunity to truly cement your legacy before departure."}
+      },
+      "goals": {"841000251": "Combat items", "841000252": "Survival items", "841000253": "Provisions", "841000254": "Materials"}
+    },
+    "841000300": {
+      "title": "Expedition",
+      "description": "Embark on a dangerous Expedition beyond the Rust Belt.",
+      "longDescription": "Construct a caravan to send your Raider off on an Expedition beyond the Rust Belt.",
+      "completedTitle": "Expedition",
+      "completedDescription": "Your caravan is fully stocked and your Raider is ready to depart on the Expedition!\n\nUpon departure, all items remaining in your Raider’s stash will be contributed to the Expedition, and your next Raider can earn up to five skill points based on the total value of those items.",
+      "about": {
+        "title": "Expedition",
+        "description": "Expeditions are perilous. Your Raider will carry all their possessions into the unknown beyond the Rust Belt. In return, your next Raider gains a unique edge that lasts until the next Expedition departs."
+      },
+      "steps": {
+        "841000301": {"title": "Foundation", "description": "Building the base structure and frame of the caravan"},
+        "841000302": {"title": "Core Systems", "description": "Connecting wiring, ventilation, and essential power systems"},
+        "841000303": {"title": "Framework", "description": "Building walls and roof, installing core systems, and defining the interior layout"},
+        "841000304": {"title": "Outfitting", "description": "Adding storage, workbenches, utilities, and personal touches"},
+        "841000305": {"title": "Load Stage", "description": "Loading the caravan with vital supplies. Combat gear, survival equipment, provisions, and repair materials are needed to fully prepare for the Expedition"},
+        "841000306": {"title": "Departure", "description": "With your caravan built, you have one last opportunity to truly cement your legacy before departure."}
+      },
+      "goals": {"841000351": "Combat items", "841000352": "Survival items", "841000353": "Provisions", "841000354": "Materials"}
+    },
+    "841000400": {
+      "title": "Expedition",
+      "description": "Embark on a dangerous Expedition beyond the Rust Belt.",
+      "longDescription": "Construct a caravan to send your Raider off on an Expedition beyond the Rust Belt.",
+      "completedTitle": "Expedition",
+      "completedDescription": "Your caravan is fully stocked and your Raider is ready to depart on the Expedition!\n\nUpon departure, all items remaining in your Raider’s stash will be contributed to the Expedition, and your next Raider can earn up to five skill points based on the total value of those items.",
+      "about": {
+        "title": "Expedition",
+        "description": "Expeditions are perilous. Your Raider will carry all their possessions into the unknown beyond the Rust Belt. In return, your next Raider gains a unique edge that lasts until the next Expedition departs."
+      },
+      "steps": {
+        "841000401": {"title": "Foundation", "description": "Building the base structure and frame of the caravan"},
+        "841000402": {"title": "Core Systems", "description": "Connecting wiring, ventilation, and essential power systems"},
+        "841000403": {"title": "Framework", "description": "Building walls and roof, installing core systems, and defining the interior layout"},
+        "841000404": {"title": "Outfitting", "description": "Adding storage, workbenches, utilities, and personal touches"},
+        "841000405": {"title": "Load Stage", "description": "Loading the caravan with vital supplies. Combat gear, survival equipment, provisions, and repair materials are needed to fully prepare for the Expedition"},
+        "841000406": {"title": "Departure", "description": "With your caravan built, you have one last opportunity to truly cement your legacy before departure."}
+      },
+      "goals": {"841000451": "Combat items", "841000452": "Survival items", "841000453": "Provisions", "841000454": "Materials"}
+    },
+    "841000500": {
+      "title": "Expedition",
+      "description": "Embark on a dangerous Expedition beyond the Rust Belt.",
+      "longDescription": "Construct a caravan to send your Raider off on an Expedition beyond the Rust Belt.",
+      "completedTitle": "Expedition",
+      "completedDescription": "Your caravan is fully stocked and your Raider is ready to depart on the Expedition!\n\nUpon departure, all items remaining in your Raider’s stash will be contributed to the Expedition, and your next Raider can earn up to five skill points based on the total value of those items.",
+      "about": {
+        "title": "Expedition",
+        "description": "Expeditions are perilous. Your Raider will carry all their possessions into the unknown beyond the Rust Belt. In return, your next Raider gains a unique edge that lasts until the next Expedition departs."
+      },
+      "steps": {
+        "841000501": {"title": "Foundation", "description": "Building the base structure and frame of the caravan"},
+        "841000502": {"title": "Core Systems", "description": "Connecting wiring, ventilation, and essential power systems"},
+        "841000503": {"title": "Framework", "description": "Building walls and roof, installing core systems, and defining the interior layout"},
+        "841000504": {"title": "Outfitting", "description": "Adding storage, workbenches, utilities, and personal touches"},
+        "841000505": {"title": "Load Stage", "description": "Loading the caravan with vital supplies. Combat gear, survival equipment, provisions, and repair materials are needed to fully prepare for the Expedition"},
+        "841000506": {"title": "Departure", "description": "With your caravan built, you have one last opportunity to truly cement your legacy before departure."}
+      },
+      "goals": {"841000551": "Combat items", "841000552": "Survival items", "841000553": "Provisions", "841000554": "Materials"}
     }
   },
   "pt-BR": {
@@ -233,6 +333,106 @@
           "description": "Murteta tem perdido muitos Raiders para as nevascas ferozes na Passagem Pendola. Eles querem que você ajude a enfraquecer a Rainha."
         }
       }
+    },
+    "841000100": {
+      "title": "Expedição",
+      "description": "Embarque em uma Expedição perigosa além do Cinturão da Ferrugem.",
+      "longDescription": "Monte uma caravana para enviar seu Raider em uma Expedição para além do Cinturão da Ferrugem.",
+      "completedTitle": "Expedição",
+      "completedDescription": "Com a caravana abastecida, está tudo pronto para Raiders partirem na Expedição!\n\nAo partirem, todos os itens restantes nos estoques de Raiders contribuirão para a Expedição, e Raiders seguintes poderão receber até cinco pontos de habilidade com base no valor total desses itens.",
+      "about": {
+        "title": "Expedição",
+        "description": "Expedições são perigosas. Raiders levam tudo o que têm para se aventurarem em territórios desconhecidos, além do Cinturão da Ferrugem. Em troca, Raiders seguintes receberão uma vantagem única que durará até a próxima Expedição partir."
+      },
+      "steps": {
+        "841000101": {"title": "Fundação", "description": "Construção da base da caravana"},
+        "841000102": {"title": "Sistemas Centrais", "description": "Conexão de cabos, ventilação e sistemas de energia essenciais"},
+        "841000103": {"title": "Estrutura", "description": "Construção de paredes e teto, instalação dos sistemas centrais e definição do interior"},
+        "841000104": {"title": "Aparelhagem", "description": "Adição de depósitos, bancadas de trabalho, utilitários e toques pessoais"},
+        "841000105": {"title": "Carregar Etapa", "description": "Carregar a caravana com suprimentos vitais, equipamentos de combate, de sobrevivência, provisões e materiais de reparo são necessários para a Expedição."},
+        "841000106": {"title": "Partida", "description": "Com a caravana concluída, você tem uma última oportunidade de consolidar seu legado antes da partida."}
+      },
+      "goals": {"841000151": "Itens de combate", "841000152": "Itens de sobrevivência", "841000153": "Provisões", "841000154": "Materiais"}
+    },
+    "841000200": {
+      "title": "Expedição",
+      "description": "Embarque em uma Expedição perigosa além do Cinturão da Ferrugem.",
+      "longDescription": "Monte uma caravana para enviar seu Raider em uma Expedição para além do Cinturão da Ferrugem.",
+      "completedTitle": "Expedição",
+      "completedDescription": "Com a caravana abastecida, está tudo pronto para Raiders partirem na Expedição!\n\nAo partirem, todos os itens restantes nos estoques de Raiders contribuirão para a Expedição, e Raiders seguintes poderão receber até cinco pontos de habilidade com base no valor total desses itens.",
+      "about": {
+        "title": "Expedição",
+        "description": "Expedições são perigosas. Raiders levam tudo o que têm para se aventurarem em territórios desconhecidos, além do Cinturão da Ferrugem. Em troca, Raiders seguintes receberão uma vantagem única que durará até a próxima Expedição partir."
+      },
+      "steps": {
+        "841000201": {"title": "Fundação", "description": "Construção da base da caravana"},
+        "841000202": {"title": "Sistemas Centrais", "description": "Conexão de cabos, ventilação e sistemas de energia essenciais"},
+        "841000203": {"title": "Estrutura", "description": "Construção de paredes e teto, instalação dos sistemas centrais e definição do interior"},
+        "841000204": {"title": "Aparelhagem", "description": "Adição de depósitos, bancadas de trabalho, utilitários e toques pessoais"},
+        "841000205": {"title": "Carregar Etapa", "description": "Carregar a caravana com suprimentos vitais, equipamentos de combate, de sobrevivência, provisões e materiais de reparo são necessários para a Expedição."},
+        "841000206": {"title": "Partida", "description": "Com a caravana concluída, você tem uma última oportunidade de consolidar seu legado antes da partida."}
+      },
+      "goals": {"841000251": "Itens de combate", "841000252": "Itens de sobrevivência", "841000253": "Provisões", "841000254": "Materiais"}
+    },
+    "841000300": {
+      "title": "Expedição",
+      "description": "Embarque em uma Expedição perigosa além do Cinturão da Ferrugem.",
+      "longDescription": "Monte uma caravana para enviar seu Raider em uma Expedição para além do Cinturão da Ferrugem.",
+      "completedTitle": "Expedição",
+      "completedDescription": "Com a caravana abastecida, está tudo pronto para Raiders partirem na Expedição!\n\nAo partirem, todos os itens restantes nos estoques de Raiders contribuirão para a Expedição, e Raiders seguintes poderão receber até cinco pontos de habilidade com base no valor total desses itens.",
+      "about": {
+        "title": "Expedição",
+        "description": "Expedições são perigosas. Raiders levam tudo o que têm para se aventurarem em territórios desconhecidos, além do Cinturão da Ferrugem. Em troca, Raiders seguintes receberão uma vantagem única que durará até a próxima Expedição partir."
+      },
+      "steps": {
+        "841000301": {"title": "Fundação", "description": "Construção da base da caravana"},
+        "841000302": {"title": "Sistemas Centrais", "description": "Conexão de cabos, ventilação e sistemas de energia essenciais"},
+        "841000303": {"title": "Estrutura", "description": "Construção de paredes e teto, instalação dos sistemas centrais e definição do interior"},
+        "841000304": {"title": "Aparelhagem", "description": "Adição de depósitos, bancadas de trabalho, utilitários e toques pessoais"},
+        "841000305": {"title": "Carregar Etapa", "description": "Carregar a caravana com suprimentos vitais, equipamentos de combate, de sobrevivência, provisões e materiais de reparo são necessários para a Expedição."},
+        "841000306": {"title": "Partida", "description": "Com a caravana concluída, você tem uma última oportunidade de consolidar seu legado antes da partida."}
+      },
+      "goals": {"841000351": "Itens de combate", "841000352": "Itens de sobrevivência", "841000353": "Provisões", "841000354": "Materiais"}
+    },
+    "841000400": {
+      "title": "Expedição",
+      "description": "Embarque em uma Expedição perigosa além do Cinturão da Ferrugem.",
+      "longDescription": "Monte uma caravana para enviar seu Raider em uma Expedição para além do Cinturão da Ferrugem.",
+      "completedTitle": "Expedição",
+      "completedDescription": "Com a caravana abastecida, está tudo pronto para Raiders partirem na Expedição!\n\nAo partirem, todos os itens restantes nos estoques de Raiders contribuirão para a Expedição, e Raiders seguintes poderão receber até cinco pontos de habilidade com base no valor total desses itens.",
+      "about": {
+        "title": "Expedição",
+        "description": "Expedições são perigosas. Raiders levam tudo o que têm para se aventurarem em territórios desconhecidos, além do Cinturão da Ferrugem. Em troca, Raiders seguintes receberão uma vantagem única que durará até a próxima Expedição partir."
+      },
+      "steps": {
+        "841000401": {"title": "Fundação", "description": "Construção da base da caravana"},
+        "841000402": {"title": "Sistemas Centrais", "description": "Conexão de cabos, ventilação e sistemas de energia essenciais"},
+        "841000403": {"title": "Estrutura", "description": "Construção de paredes e teto, instalação dos sistemas centrais e definição do interior"},
+        "841000404": {"title": "Aparelhagem", "description": "Adição de depósitos, bancadas de trabalho, utilitários e toques pessoais"},
+        "841000405": {"title": "Carregar Etapa", "description": "Carregar a caravana com suprimentos vitais, equipamentos de combate, de sobrevivência, provisões e materiais de reparo são necessários para a Expedição."},
+        "841000406": {"title": "Partida", "description": "Com a caravana concluída, você tem uma última oportunidade de consolidar seu legado antes da partida."}
+      },
+      "goals": {"841000451": "Itens de combate", "841000452": "Itens de sobrevivência", "841000453": "Provisões", "841000454": "Materiais"}
+    },
+    "841000500": {
+      "title": "Expedição",
+      "description": "Embarque em uma Expedição perigosa além do Cinturão da Ferrugem.",
+      "longDescription": "Monte uma caravana para enviar seu Raider em uma Expedição para além do Cinturão da Ferrugem.",
+      "completedTitle": "Expedição",
+      "completedDescription": "Com a caravana abastecida, está tudo pronto para Raiders partirem na Expedição!\n\nAo partirem, todos os itens restantes nos estoques de Raiders contribuirão para a Expedição, e Raiders seguintes poderão receber até cinco pontos de habilidade com base no valor total desses itens.",
+      "about": {
+        "title": "Expedição",
+        "description": "Expedições são perigosas. Raiders levam tudo o que têm para se aventurarem em territórios desconhecidos, além do Cinturão da Ferrugem. Em troca, Raiders seguintes receberão uma vantagem única que durará até a próxima Expedição partir."
+      },
+      "steps": {
+        "841000501": {"title": "Fundação", "description": "Construção da base da caravana"},
+        "841000502": {"title": "Sistemas Centrais", "description": "Conexão de cabos, ventilação e sistemas de energia essenciais"},
+        "841000503": {"title": "Estrutura", "description": "Construção de paredes e teto, instalação dos sistemas centrais e definição do interior"},
+        "841000504": {"title": "Aparelhagem", "description": "Adição de depósitos, bancadas de trabalho, utilitários e toques pessoais"},
+        "841000505": {"title": "Carregar Etapa", "description": "Carregar a caravana com suprimentos vitais, equipamentos de combate, de sobrevivência, provisões e materiais de reparo são necessários para a Expedição."},
+        "841000506": {"title": "Partida", "description": "Com a caravana concluída, você tem uma última oportunidade de consolidar seu legado antes da partida."}
+      },
+      "goals": {"841000551": "Itens de combate", "841000552": "Itens de sobrevivência", "841000553": "Provisões", "841000554": "Materiais"}
     }
   }
 }

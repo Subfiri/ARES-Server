@@ -261,31 +261,9 @@ internal sealed class ArcGunner(ArcFireControl control, ArcGround? ground, World
 
     // Whether a flying ARC's horizontal heading faces close enough to its target to open or continue gun fire, and its gun
     // reaches that far up or down from its body.
-    private bool FacesTarget(Vector3D feet)
-    {
-        if (ground is not null || control.Forced || control.ForcePending || control.Weapon.Missile?.Homing is not null || control.Weapon.Mortar is not null)
-        {
-            return true;
-        }
-
-        Vector3D muzzle = Muzzle();
-        double pitch = ArcGunnery.PitchTo(world.Pose(arc), muzzle, feet with { Z = feet.Z + control.Profile.AimHeight });
-        if (pitch < control.Profile.MinPitchDegrees || pitch > control.Profile.MaxPitchDegrees)
-        {
-            return false;
-        }
-
-        double dx = feet.X - muzzle.X;
-        double dy = feet.Y - muzzle.Y;
-        if ((dx * dx) + (dy * dy) <= 1e-4)
-        {
-            return true;
-        }
-
-        double wantedYaw = Math.Atan2(dy, dx);
-        double offDegrees = Math.Abs(Math.IEEERemainder(world.Pose(arc).Yaw - wantedYaw, 2 * Math.PI)) * (180 / Math.PI);
-        return offDegrees <= control.Profile.MaxFacingDegrees;
-    }
+    private bool FacesTarget(Vector3D feet) =>
+        ground is not null || control.Forced || control.ForcePending || control.Weapon.Missile?.Homing is not null || control.Weapon.Mortar is not null
+            || ArcGunnery.Faces(world.Pose(arc), Muzzle(), feet with { Z = feet.Z + control.Profile.AimHeight }, control.Profile, control.Profile.MaxFacingDegrees);
 
     private ArcMuzzle GunMuzzle()
     {

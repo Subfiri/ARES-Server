@@ -66,6 +66,33 @@ public sealed class ArcExplosionRulesTests
         Assert.Equal(0, ArcExplosionRules.Share(s_blast.Area, double.NaN, 0));
     }
 
+    [Theory]
+    [InlineData(1, 15)]
+    [InlineData(2, 10)]
+    [InlineData(3, 6)]
+    [InlineData(21, 0)]
+    public void The_ARCs_a_blast_touches_share_its_lines(int arcs, int lines) => Assert.Equal(lines, ArcExplosionRules.LinesTo(arcs));
+
+    [Fact]
+    public void A_part_takes_what_met_it_the_nearest_more_and_one_behind_others_little()
+    {
+        // All 15 lines met it: 0.1 x 0.8 for each of three parts, and what met each.
+        ArcBlastedPart[] reached = [new(Hull, 6, 200), new(Pivot, 9, 10), new(Frame, 0, 100)];
+        IReadOnlyList<double> shares = ArcExplosionRules.PartShares(s_blast.Area, reached, 15, 1, 4);
+        Assert.Equal(0, shares[Root]);
+        Assert.Equal(0.05 * 0.8, shares[Frame], Precision);
+        Assert.Equal((0.1 * 0.8) + (1.5 * 9 / 15), shares[Pivot], Precision);
+        Assert.Equal((0.1 * 0.8) + (6.0 / 15), shares[Hull], Precision);
+    }
+
+    [Fact]
+    public void A_part_takes_no_more_than_the_blast_and_less_at_its_edge()
+    {
+        Assert.Equal(1, ArcExplosionRules.PartShares(s_blast.Area, [new ArcBlastedPart(Hull, 15, 0)], 15, 1, 4)[Hull], Precision);
+        Assert.Equal(0.8, ArcExplosionRules.PartShares(s_blast.Area, [new ArcBlastedPart(Hull, 15, 340)], 15, 1, 4)[Hull], Precision);
+        Assert.All(ArcExplosionRules.PartShares(s_blast.Area, [], 15, 0, 4), share => Assert.Equal(0, share));
+    }
+
     [Fact]
     public void A_spray_burns_the_nearest_parts_most_and_more_parts_more_in_all()
     {

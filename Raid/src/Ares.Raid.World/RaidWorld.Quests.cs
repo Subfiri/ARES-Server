@@ -200,7 +200,7 @@ public sealed partial class RaidWorld
         }
 
         Quests.Destroyed(killer, arc);
-        Quests.DestroyedAtOnce(killer, arc, damage.At);
+        Quests.DestroyedAtOnce(killer, arc, damage.At, damage.Thrown);
     }
 
     // The ARC a player stands on: their client says it is something that moves, and an ARC is right below them. The closest one counts.
@@ -217,23 +217,23 @@ public sealed partial class RaidWorld
             .OrderBy(body => body.Beside).Select(body => Arcs.All[body.Index]).FirstOrDefault();
     }
 
-    // Something a player threw went off where it hit an ARC or a raider.
-    private void CreditHit(RaidGrenade thrown)
+    // Something a player threw, or a missile of it, went off where it hit an ARC or a raider, unless it hit neither.
+    private void CreditHit(RoundShooter owner, string thrown, ThrownHit? hit)
     {
-        if (thrown.Met is not { } met || !Quests.Listens(RaidGoalKind.Hit))
+        if (hit is null || !Quests.Listens(RaidGoalKind.Hit))
         {
             return;
         }
 
-        Func<long, bool> item = StandsForItem(thrown.Definition.TechnicalName);
-        if (met.Arc is { } index)
+        Func<long, bool> item = StandsForItem(thrown);
+        if (hit.Arc is { } index)
         {
             WorldArc arc = Arcs.All[index];
-            Quests.Hit(thrown.Owner.Id, new QuestArc(arc.Guid, StandsFor(arc.Class), Arcs.Pose(arc).Location, item));
+            Quests.Hit(owner.Id, new QuestArc(arc.Guid, StandsFor(arc.Class), Arcs.Pose(arc).Location, item));
         }
-        else if (PlayerOf(met.Target) is { } raider)
+        else if (PlayerOf(hit.Target) is { } raider)
         {
-            Quests.Hit(thrown.Owner.Id, new QuestRaider(raider.Id, met.Point, item));
+            Quests.Hit(owner.Id, new QuestRaider(raider.Id, hit.Point, item));
         }
     }
 

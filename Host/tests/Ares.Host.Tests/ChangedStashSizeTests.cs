@@ -17,7 +17,7 @@ public sealed class ChangedStashSizeTests : IDisposable
     private const string Single = ItemTechnicalNames.SnapHook;
 
     // A container the stash's slot takes and the shipped content does not define.
-    private const long AddedSize = -2018598597;
+    private const long AddedSize = -669280345;
 
     private static readonly IReadOnlyDictionary<InventoryArea, string> s_places = new Dictionary<InventoryArea, string>
     {

@@ -1,8 +1,8 @@
-using Ares.Common.GameData;
 using Ares.Raid.Transport;
 using Ares.Raid.World;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Enemies.Movement;
+using Ares.Raid.World.Inventory;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Core.Serialization;
 using Ares.Structs.Game.Enemies;
@@ -13,8 +13,8 @@ using Ares.Structs.Net.Session;
 namespace Ares.Raid.Tests.World;
 
 /// <summary>
-/// A blast that damages every part of a large ARC can make a frame larger than a packet, since each damaged part has an entry
-/// in the ARC's state. The client still gets it, and gets it once.
+/// Once every part of a large ARC is damaged, a frame can be larger than a packet, since each damaged part has an entry in the
+/// ARC's state. The client still gets it, and gets it once.
 /// </summary>
 public class ArcLargeFrameTests
 {
@@ -25,12 +25,8 @@ public class ArcLargeFrameTests
 
     private static readonly Dictionary<int, PendulumSlot> s_nothing = [];
 
-    // Damages every part of what it reaches a little.
-    private static readonly ArcExplosion s_blast = ArcSelfDestructTests.Blast with
-    {
-        Damage = [new ArcAttackDamage(ArcDamageType.Explosive, 1)],
-        Area = ArcSelfDestructTests.Blast.Area with { Radius = 20_000 },
-    };
+    // Hurts the part it hits a little.
+    private static readonly FiredShot s_scratch = ArcDamageSamples.FerroI with { Damage = ArcDamageSamples.FerroI.Damage.Times(0.01) };
 
     private readonly ScriptedPlayer _player;
     private readonly Dictionary<int, Client> _clients = [];
@@ -44,8 +40,8 @@ public class ArcLargeFrameTests
 
     private protected ArcLargeFrameTests(RaidGameData? game) => _player = new ScriptedPlayer(gameData: game);
 
-    /// <summary>The large ARCs, and how many of the packets after the blast are lost.</summary>
-    public static TheoryData<string, int> Blasts => new()
+    /// <summary>The large ARCs, and how many of the packets after they are hurt are lost.</summary>
+    public static TheoryData<string, int> Hurt => new()
     {
         { nameof(Arcs.Leaper), 0 },
         { nameof(Arcs.Leaper), 1 },
@@ -69,19 +65,17 @@ public class ArcLargeFrameTests
     };
 
     [Theory]
-    [MemberData(nameof(Blasts))]
-    public void A_blast_on_all_parts_reaches_the_client_within_a_few_ticks(string kind, int lost)
+    [MemberData(nameof(Hurt))]
+    public void Damage_to_all_parts_reaches_the_client_within_a_few_ticks(string kind, int lost)
     {
-        // The damage of a Rocketeer's 37 parts or a Bastion's 52 just fits into a packet, that of a Bombardier's 53, a Bully's 60, a Leaper's 64, a Queen's 87 or a
-        // Matriarch's 96 does not. One that walks as it learned to sways where it stands, so its frame also has where its legs are: that is too much for a Bastion's.
+        // The damage of a Rocketeer's 37 parts fits into a packet, that of a Bastion's 52, a Bombardier's 53, a Bully's 60, a Leaper's 64, a Queen's 87 or a Matriarch's
+        // 96 does not.
         WorldArc arc = Assert.Single(Spawn(Arcs.All.Single(arc => arc.Name.Equals(kind, StringComparison.OrdinalIgnoreCase)), 1));
-        bool sways = _player.Raid.GameData.ArcBuilds[arc.Class].Gaits is not null;
-        bool large = kind is nameof(Arcs.Leaper) or nameof(Arcs.Bombardier) or nameof(Arcs.Queen) or nameof(Arcs.Bully) or nameof(Arcs.Matriarch)
-            || (sways && kind is nameof(Arcs.Bastion));
+        bool large = kind is not nameof(Arcs.Rocketeer);
         ArcHealth health = _player.Raid.Arcs.Health(arc)!;
         Assert.Empty(health.Table.Entries);
 
-        Strike();
+        Scratch([arc]);
         Assert.Equal(health.Model.Parts.Count, health.Table.Entries.Count);
         _player.LoseLargePackets = lost;
         int ticks = 0;
@@ -119,7 +113,7 @@ public class ArcLargeFrameTests
     {
         List<WorldArc> arcs = Spawn(Arcs.Leaper, 10);
         _player.Io.Sender.TakeTimings();
-        Strike();
+        Scratch(arcs);
         _player.HoldAcknowledgements = true;
 
         // One that moves has just sent a frame, and the next one of the farthest is due a third of a second after that.
@@ -214,7 +208,15 @@ public class ArcLargeFrameTests
         return _clients[arc.Index].Value(slot).AsSpan().SequenceEqual(_player.Raid.Arcs.State(arc)[slot].Value);
     }
 
-    private void Strike() => _player.Raid.Arcs.Strike(s_blast, _player.Member.Spawn.Location, _at);
+    // Hurts every part of the ARCs at once.
+    private void Scratch(IEnumerable<WorldArc> arcs)
+    {
+        foreach (WorldArc arc in arcs)
+        {
+            Vector3D at = _player.Raid.Arcs.Pose(arc).Location;
+            Assert.All(_player.Raid.Arcs.Health(arc)!.Model.Parts, part => _player.Raid.Arcs.Shoot(arc, part.Bone, s_scratch, ArcDamageSamples.Close, at, 0));
+        }
+    }
 
     private void Step()
     {

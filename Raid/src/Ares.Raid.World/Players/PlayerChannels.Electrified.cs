@@ -21,10 +21,10 @@ public sealed partial class PlayerChannels
     private double _electrifiedShownAt;
     private int[] _electrifiedEffects = [];
 
-    // The classes of the effects of an electric shock, and the stuns of the bursts of raiders' items and of a giant's.
+    // The classes of the effects of an electric shock, and the stuns of the bursts of raiders' items and of the attacks of large ARCs.
     private static string[] ElectrifiedEffectClasses => [ElectrifiedEffects.Stun.EffectClass, ElectrifiedEffects.Slow.EffectClass, ElectrifiedEffects.Immunity.EffectClass];
     private static string[] BlastStunEffectClasses => [.. ElectrifiedEffects.BlastStuns.Select(stun => stun.EffectClass)];
-    private static string[] GiantStunEffectClasses => [ElectrifiedEffects.GiantStun.EffectClass];
+    private static string[] LargeArcStunEffectClasses => [ElectrifiedEffects.GiantStun.EffectClass, ElectrifiedEffects.TrailStun.EffectClass];
 
     // What a Surge Coil's stun brings with it instead of the usual slow and immunity.
     private static string[] SurgeCoilEffectClasses => [ElectrifiedEffects.SurgeCoilSlow.EffectClass, ElectrifiedEffects.SurgeCoilImmunity.EffectClass];

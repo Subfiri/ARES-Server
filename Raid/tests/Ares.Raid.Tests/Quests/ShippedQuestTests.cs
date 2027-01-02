@@ -20,42 +20,33 @@ public sealed class ShippedQuestTests
     [
         246833053, // The Trifecta: destroy a Firefly's fuel tank
         287050823, // What Goes Around: destroy an ARC with a Fireball Burner
-        302356188, // High-Voltage Exposure: destroy ARC Turbines
         302501732, // To The Skies: scan a crashed ARC Probe
         429335775, // Disrupting the Frigate: loot its cargo
-        514323988, // Beam Resonance Tech: damage Vaporizers
         514589778, // Boarding the Frigate: damage a Hydra
-        557838337, // Disrupting the Frigate: destroy Vaporizers
         562853337, // A Prime Specimen: use a Deforester
         679863162, // A Prime Specimen: loot a Deforester
         706797699, // Disrupting the Frigate: destroy its Power Cores
-        726475207, // Boarding the Frigate: damage a Vaporizer
         734565768, // Disrupting the Frigate: destroy Hydras
         864787274, // Disrupting the Frigate: open its cargo
         912001812, // A Better Use: loot a Supply Drop
         991756828, // A Better Use: call a Supply Drop
     ];
 
-    // The Trials that ask for something no raid has yet: gadgets that are not thrown or placed, ARCs without a turbine, and objects to search.
+    // The Trials that ask for something no raid has yet: gadgets that are not thrown or placed, and objects to search.
     private static readonly int[] s_missingTrials =
     [
         119910510, // Loot ARC enemies
-        141256458, // Damage ARC Turbines
         162092216, // Search Raider Caches
         280984905, // Loot ARC enemies
-        316800189, // Damage ARC using Wolfpack
         319235079, // Search Raider Caches
         334497027, // Disarm mines during Locked Gate
         350916637, // Loot ARC enemies
         417947867, // Search Raider Caches
         466323163, // Damage ARC using a single Trailblazer
         489945682, // Deal damage using a Bully Fragmenter
-        496462694, // Damage Vaporizers
         503439121, // Search Supply Drops
         504630503, // Search Supply Drops
         524287842, // Search Supply Drops
-        550430102, // Damage Vaporizers
-        572760761, // Destroy multiple ARC enemies with a Wolfpack
         637091121, // Damage ARC enemies using Pop Triggers
         648405770, // Search Supply Drops
         667934268, // Damage ARC enemies using Fireball Burners
@@ -63,14 +54,11 @@ public sealed class ShippedQuestTests
         684422020, // Deal Damage using Skulker Targeter
         694603068, // Search Supply Drops
         737927377, // Search frozen Raider Caches
-        752501754, // Damage ARC Turbines
-        766623908, // Destroy Vaporizers
         782488689, // Search destroyed ARC
         850262204, // Deal damage using single Bully Fragmenter
         865965529, // Search Raider Caches
         891222774, // Search Supply Drops
         904929439, // Search frozen Raider Caches
-        920653186, // Damage ARC Turbines
     ];
 
     private static IReadOnlyList<QuestDefinition> Quests => ShippedContent.Value.Quests;
@@ -233,7 +221,7 @@ public sealed class ShippedQuestTests
             data.Items.FirearmsByClass.ContainsKey(item.ItemClass) || data.Items.JumpMinesByTechnicalName.ContainsKey(item.TechnicalName) || item.TechnicalName == GameNames.Items.RaiderTool
             || (data.Items.DeployableTrapsByTechnicalName.TryGetValue(item.TechnicalName, out DeployableTrapDefinition? trap) && trap.Blast?.Damage is not null)
             || (data.Items.ThrowablesByTechnicalName.TryGetValue(item.TechnicalName, out ThrowableDefinition? thrown) && WorldGrenades.IsSupported(thrown)
-                && (thrown.Blast?.Damage is not null || (thrown.Leaves is { } left && data.Items.GroundFiresByClass.ContainsKey(left))));
+                && ((thrown.Blast ?? thrown.Missiles?.Blast)?.Damage is not null || (thrown.Leaves is { } left && data.Items.GroundFiresByClass.ContainsKey(left))));
 
         private bool Has(long item) => data.Items.All.Any(known => data.QuestTargets.IsItem(item, known));
     }

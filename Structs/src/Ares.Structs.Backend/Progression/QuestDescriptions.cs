@@ -270,7 +270,7 @@ public sealed record QuestRewardPackage(
     public IReadOnlyList<OfferRewardedItem>? DisplayItems { get; init; }
 }
 
-/// <summary>The random part of a reward: the stars of Trials have one, and no trader's quest.</summary>
+/// <summary>The random part of a reward: the stars of Trials and the offer for Expedition Rewards have one, and no trader's quest.</summary>
 public sealed record QuestRandomRewards(
     [property: JsonPropertyName("maxAmount")] int MaxAmount,
     [property: JsonPropertyName("pools")] IReadOnlyList<RewardPool>? Pools);

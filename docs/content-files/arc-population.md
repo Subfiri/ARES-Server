@@ -28,7 +28,7 @@ player comes near enough. ARCs the server doesn't have yet are left out, never r
 ## Budget
 
 Each living ARC takes its cost, set by the game, of the raid's budget. A Wasp, a Hornet, a Firefly or a Snitch costs
-16, a Pop 12, a Rocketeer 25, a Shredder 16, a Surveyor 19, a Comet 13, a Fireball 12, a Tick 8, a Turret or a
+16, a Pop 12, a Rocketeer, a Vaporizer or a Turbine 25, a Shredder 16, a Surveyor 19, a Comet 13, a Fireball 12, a Reclaimer 10, a Tick 8, a Turret or a
 Sentinel 6. The shipped budget is the official game's, so a raid that uses all of it is normal: when many kinds share
 it, there are fewer of each. An ARC that doesn't fit waits until others die. Raise `max` for more ARCs at once.
 

@@ -1543,6 +1543,61 @@
         "425771247": {"title": "Deal damage to flying ARC enemies"},
         "355090320": {"title": "Deal damage to Bullies"}
       }
+    },
+    "841000170": {
+      "title": "Departure",
+      "description": "Go topside to complete the departure challenge.",
+      "goals": {
+        "841000172": {"title": "Deal {0} damage"},
+        "841000173": {"title": "Deal {0} damage"},
+        "841000174": {"title": "Deal {0} damage"},
+        "841000175": {"title": "Deal {0} damage"},
+        "841000176": {"title": "Deal {0} damage"}
+      }
+    },
+    "841000270": {
+      "title": "Departure",
+      "description": "Go topside to complete the departure challenge.",
+      "goals": {
+        "841000272": {"title": "Deal {0} damage"},
+        "841000273": {"title": "Deal {0} damage"},
+        "841000274": {"title": "Deal {0} damage"},
+        "841000275": {"title": "Deal {0} damage"},
+        "841000276": {"title": "Deal {0} damage"}
+      }
+    },
+    "841000370": {
+      "title": "Departure",
+      "description": "Go topside to complete the departure challenge.",
+      "goals": {
+        "841000372": {"title": "Deal {0} damage"},
+        "841000373": {"title": "Deal {0} damage"},
+        "841000374": {"title": "Deal {0} damage"},
+        "841000375": {"title": "Deal {0} damage"},
+        "841000376": {"title": "Deal {0} damage"}
+      }
+    },
+    "841000470": {
+      "title": "Departure",
+      "description": "Go topside to complete the departure challenge.",
+      "goals": {
+        "841000472": {"title": "Deal {0} damage"},
+        "841000473": {"title": "Deal {0} damage"},
+        "841000474": {"title": "Deal {0} damage"},
+        "841000475": {"title": "Deal {0} damage"},
+        "841000476": {"title": "Deal {0} damage"}
+      }
+    },
+    "841000570": {
+      "title": "Departure",
+      "description": "Go topside to complete the departure challenge.",
+      "goals": {
+        "841000572": {"title": "Deal {0} damage"},
+        "841000573": {"title": "Deal {0} damage"},
+        "841000574": {"title": "Deal {0} damage"},
+        "841000575": {"title": "Deal {0} damage"},
+        "841000576": {"title": "Deal {0} damage"}
+      }
     }
   },
   "de": {
@@ -13469,6 +13524,61 @@
         "735192627": {"title": "Distraia e destrua inimigos ARC", "description": "Safeguard the construction site"},
         "425771247": {"title": "Danifique inimigos ARC voadores"},
         "355090320": {"title": "Cause dano a Brigões"}
+      }
+    },
+    "841000170": {
+      "title": "Partida",
+      "description": "Vá para a superfície para concluir o desafio de partida.",
+      "goals": {
+        "841000172": {"title": "Cause {0} de dano"},
+        "841000173": {"title": "Cause {0} de dano"},
+        "841000174": {"title": "Cause {0} de dano"},
+        "841000175": {"title": "Cause {0} de dano"},
+        "841000176": {"title": "Cause {0} de dano"}
+      }
+    },
+    "841000270": {
+      "title": "Partida",
+      "description": "Vá para a superfície para concluir o desafio de partida.",
+      "goals": {
+        "841000272": {"title": "Cause {0} de dano"},
+        "841000273": {"title": "Cause {0} de dano"},
+        "841000274": {"title": "Cause {0} de dano"},
+        "841000275": {"title": "Cause {0} de dano"},
+        "841000276": {"title": "Cause {0} de dano"}
+      }
+    },
+    "841000370": {
+      "title": "Partida",
+      "description": "Vá para a superfície para concluir o desafio de partida.",
+      "goals": {
+        "841000372": {"title": "Cause {0} de dano"},
+        "841000373": {"title": "Cause {0} de dano"},
+        "841000374": {"title": "Cause {0} de dano"},
+        "841000375": {"title": "Cause {0} de dano"},
+        "841000376": {"title": "Cause {0} de dano"}
+      }
+    },
+    "841000470": {
+      "title": "Partida",
+      "description": "Vá para a superfície para concluir o desafio de partida.",
+      "goals": {
+        "841000472": {"title": "Cause {0} de dano"},
+        "841000473": {"title": "Cause {0} de dano"},
+        "841000474": {"title": "Cause {0} de dano"},
+        "841000475": {"title": "Cause {0} de dano"},
+        "841000476": {"title": "Cause {0} de dano"}
+      }
+    },
+    "841000570": {
+      "title": "Partida",
+      "description": "Vá para a superfície para concluir o desafio de partida.",
+      "goals": {
+        "841000572": {"title": "Cause {0} de dano"},
+        "841000573": {"title": "Cause {0} de dano"},
+        "841000574": {"title": "Cause {0} de dano"},
+        "841000575": {"title": "Cause {0} de dano"},
+        "841000576": {"title": "Cause {0} de dano"}
       }
     }
   },

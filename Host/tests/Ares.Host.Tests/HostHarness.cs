@@ -66,6 +66,14 @@ internal sealed class HostHarness : IAsyncLifetime
     public static HostHarness SyntheticWith(RegistrationMode registration) =>
         new(SyntheticHost.Data, synthetic: true) { Registration = registration };
 
+    /// <summary>A harness like <see cref="Synthetic()"/> with content of its own and a clock.</summary>
+    /// <param name="content">Writes the content files to a folder and loads them.</param>
+    /// <param name="time">The Host's clock.</param>
+    public static HostHarness SyntheticFrom(Func<string, AresContent> content, TimeProvider time) =>
+        new(SyntheticHost.Data, synthetic: true) { SyntheticContent = content, Time = time };
+
+    private Func<string, AresContent> SyntheticContent { get; init; } = SyntheticHost.Content;
+
     // None unless a test asks for them.
     private IReadOnlyList<string>? MapConditions { get; init; } = [];
 
@@ -150,7 +158,7 @@ internal sealed class HostHarness : IAsyncLifetime
         };
         if (_synthetic)
         {
-            AresContent content = SyntheticHost.Content(Path.Combine(Database.Directory, "content"));
+            AresContent content = SyntheticContent(Path.Combine(Database.Directory, "content"));
             configuration = configuration with
             {
                 Content = content,

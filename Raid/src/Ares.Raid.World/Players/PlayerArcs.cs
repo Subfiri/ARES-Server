@@ -275,6 +275,9 @@ internal sealed partial class PlayerArcs : ILootingFamily
         // Its dome as the client was told; null for an ARC without one.
         public ArcShieldView? Shield { get; init; }
 
+        // Whether it can be breached as the client was told; null for one that never can, or before the client was told.
+        public ArcBreachView? Breach { get; init; }
+
         public double StartSentAt { get; init; } = double.NegativeInfinity;
 
         // What the client is told of first: the attacks that ran when its channel opened.
@@ -368,7 +371,7 @@ internal sealed partial class PlayerArcs : ILootingFamily
                 return link;
             }
 
-            link = SendFlame(sender, World, arc, arcs.SendFire(player, sender, arc, SendShield(sender, arc, link), now));
+            link = SendFlame(sender, World, arc, arcs.SendFire(player, sender, arc, SendBreach(sender, arc, SendShield(sender, arc, link)), now));
             link = SendHold(player, sender, arc, SendTags(player, sender, arc, link, now), now);
             if (World.IsWreck(arc) && !link.DeathSent)
             {
@@ -389,6 +392,18 @@ internal sealed partial class PlayerArcs : ILootingFamily
 
             sender.Queue(World.ShieldBunch(arc, link.Channel, shield));
             return link with { Shield = shield };
+        }
+
+        // Whether it can be breached, when that changed since the client was told.
+        private ArcLink SendBreach(ReliableSender sender, WorldArc arc, ArcLink link)
+        {
+            if (arc.Class.Docking is null || World.BreachView(arc) is not { } breach || breach == link.Breach)
+            {
+                return link;
+            }
+
+            sender.Queue(World.BreachBunch(arc, link.Channel, breach));
+            return link with { Breach = breach };
         }
 
         // The next frame of a moving ARC (flying, or a wreck that has not come to rest), or of one whose state differs from

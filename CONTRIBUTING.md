@@ -29,6 +29,7 @@ ARES works with the unmodified game. Contributions that break these rules are no
 | Host | Structs, Common | Never references Raid; talks to it only through the allocation contract in Common. Secrets come from files, never from the command line, and are never logged. |
 | Raid | Structs, Common | Never references Host. Each raid owns its state and configuration; no mutable static state. |
 | SamplePlugins | Structs, Common, Host, Raid | Example [plugins](docs/plugins.md). Nothing references them but tests, and no release or default holds them. Each folder must also build on its own against an installed ARES. |
+| WalkTraining | Structs, Common, Raid | Teaches ARCs to walk and measures how they do. Nothing references it, and no release holds it. It never holds the body, a walk or a model of the game: those come from each person's own extracted game data. |
 
 ARES behaves like the official game. Rules it doesn't have, such as raids without PvP, belong in a [plugin](docs/plugins.md); ARES only
 offers the hook. A hook that is released keeps its name, parameters and meaning.

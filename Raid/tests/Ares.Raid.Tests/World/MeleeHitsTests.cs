@@ -83,9 +83,9 @@ public sealed class MeleeHitsTests
     public void Attacks_and_bashes_hurt_every_kind_of_arc(string kind)
     {
         ArcClass arc = Arcs.Find(kind)!;
-        if (arc == Arcs.FrigateCannon && !TestGameData.Raid.ArcBuilds.ContainsKey(arc))
+        if ((arc == Arcs.FrigateCannon || arc == Arcs.Turbine || arc == Arcs.Reclaimer) && !TestGameData.Raid.ArcBuilds.ContainsKey(arc))
         {
-            Assert.Skip("The game data was extracted before it had the Frigate's cannon");
+            Assert.Skip($"The game data was extracted before it had the {arc.Name}");
         }
 
         SkillRank skill = PlayerSkillTests.Highest(PlayerSkillTests.Skill(GameNames.SkillTags.MeleeDamageToDrones));

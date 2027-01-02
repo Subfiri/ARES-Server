@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Ares.WalkTraining</RootNamespace>
+    <Description>Lets ARCs walk over the same places with the raid's own physics, measures how they walk and compares it.</Description>
+    <!-- The memory shared with who teaches them to walk. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ares.WalkTraining.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../Common/src/Ares.Common.Game/Ares.Common.Game.csproj" />
+    <ProjectReference Include="../../../Common/src/Ares.Common.GameData/Ares.Common.GameData.csproj" />
+    <ProjectReference Include="../../../Common/src/Ares.Common.Maps/Ares.Common.Maps.csproj" />
+    <ProjectReference Include="../../../Raid/src/Ares.Raid.World/Ares.Raid.World.csproj" />
+  </ItemGroup>
+
+</Project>

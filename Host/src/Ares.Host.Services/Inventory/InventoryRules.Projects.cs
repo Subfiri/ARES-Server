@@ -32,7 +32,7 @@ internal sealed partial class InventoryRules
             return FinishProjectStep(inventory, project, etag, updatedAt, out rejection) is { } next ? GiveToProject(next, project, request, etag, updatedAt, out rejection) : null;
         }
 
-        if (step.Goals.FirstOrDefault(goal => goal.Id == request.GoalAssetId && goal.GoalType == ProjectGoalTypes.ContributeItems) is not { } wanted
+        if (step.Goals.FirstOrDefault(goal => goal.Id == request.GoalAssetId && goal.GoalType != ProjectGoalTypes.CompleteQuests) is not { } wanted
             || IsReached(state, wanted) || request.ItemsToCommit is not [_, ..])
         {
             return null;
@@ -41,19 +41,20 @@ internal sealed partial class InventoryRules
         rejection = "cost_not_met";
         foreach (CommittedItem given in request.ItemsToCommit)
         {
-            long amount = Math.Min(given.Amount, wanted.Amount - state.Amount(wanted.Id));
-            if (amount <= 0)
+            long left = wanted.Amount - state.Amount(wanted.Id);
+            if (Math.Min(given.Amount, left) <= 0)
             {
                 continue;
             }
 
-            if (Stacks(inventory, given.Identity, amount, request.StashOnly) is not var (asset, chosen) || !wanted.TargetIds.Contains(asset)
-                || Pay(inventory, [new ItemAssetAmount(asset, amount)], 1, chosen, [], etag, updatedAt) is not { } paid)
+            (PlayerInventory Paid, long Counted)? gift = wanted.GoalType == ProjectGoalTypes.ContributeValue
+                ? GiveWorth(inventory, wanted, given, left, request.StashOnly, etag, updatedAt) : GiveAmount(inventory, wanted, given, left, request.StashOnly, etag, updatedAt);
+            if (gift is not var (paid, counted))
             {
                 return null;
             }
 
-            state = state.With(wanted.Id, state.Amount(wanted.Id) + amount);
+            state = state.With(wanted.Id, state.Amount(wanted.Id) + counted);
             inventory = paid with { Projects = paid.Projects!.With(state) };
         }
 
@@ -61,14 +62,63 @@ internal sealed partial class InventoryRules
         return IsReached(state, wanted) ? GiveQuestReward(inventory, wanted.RewardPackage, etag, updatedAt, overflow: true) : inventory;
     }
 
+    // Takes items a goal wants an amount of, and says how many.
+    private (PlayerInventory Paid, long Counted)? GiveAmount(PlayerInventory inventory, ProjectGoal goal, CommittedItem given, long left, bool stashOnly, string etag, long updatedAt)
+    {
+        long amount = Math.Min(given.Amount, left);
+        return Stacks(inventory, given.Identity, amount, stashOnly) is var (asset, chosen) && goal.TargetIds.Contains(asset)
+            && Pay(inventory, [new ItemAssetAmount(asset, amount)], 1, chosen, [], etag, updatedAt) is { } paid ? (paid, amount) : null;
+    }
+
+    // Takes items for a goal that wants them to be worth something, no more of them than it takes, and says what of their worth counts.
+    private (PlayerInventory Paid, long Counted)? GiveWorth(PlayerInventory inventory, ProjectGoal goal, CommittedItem given, long left, bool stashOnly, string etag, long updatedAt)
+    {
+        long? asset = given.Identity switch
+        {
+            CommittedStack named => Find(inventory, named.ItemInstanceId) is var (_, item) ? catalog.AssetId(item.Type) : null,
+            CommittedAsset named => named.ItemAssetId,
+            _ => null,
+        };
+        if (asset is not { } type || !catalog.Accepts(new ItemScrapValueOfferCost(goal.TargetIds, goal.TargetTags ?? [], goal.Amount), type))
+        {
+            return null;
+        }
+
+        IEnumerable<OwnedItem> owned = (stashOnly ? [InventoryArea.Stash] : Enum.GetValues<InventoryArea>())
+            .SelectMany(area => InventoryAreas.Items(inventory, area).OrderBy(item => item.Quantity));
+        List<ItemAmountToConsume> chosen = [];
+        long amount = given.Amount;
+        long worth = 0;
+        foreach (OwnedItem stack in owned.Where(item => given.Identity is CommittedStack named ? item.InstanceId == named.ItemInstanceId : catalog.AssetId(item.Type) == type))
+        {
+            long unit = catalog.ScrapValue(type, stack.Durability, 1);
+            // A stack too worn to be worth anything is passed over.
+            long taken = unit <= 0 ? 0 : Math.Min(Math.Min(stack.Quantity, amount), (left - worth + unit - 1) / unit);
+            if (taken <= 0)
+            {
+                continue;
+            }
+
+            chosen.Add(new ItemAmountToConsume(stack.InstanceId, taken));
+            amount -= taken;
+            worth += unit * taken;
+        }
+
+        // Fewer than promised are taken only once they are enough.
+        return chosen.Count > 0 && (amount == 0 || worth >= left)
+            && Pay(inventory, [new ItemAssetAmount(type, chosen.Sum(stack => stack.Amount))], 1, chosen, [], etag, updatedAt) is { } paid ? (paid, Math.Min(worth, left)) : null;
+    }
+
     /// <summary>
     /// Finishes the step the player is at: gives its reward and accepts the quests of the next one. The last step gives the project's reward
-    /// too. Returns null with the reason when a goal is not reached or the wallet has no room for a reward.
+    /// too. Returns null with the reason when a goal is not reached or the wallet has no room for a reward. Nobody finishes the last step of an
+    /// Expedition: that is the departure.
     /// </summary>
     internal PlayerInventory? FinishProjectStep(PlayerInventory inventory, ProjectDefinition project, string etag, long updatedAt, out string rejection)
     {
         rejection = "project_goals_not_met";
-        if (inventory.Projects?.Of(project.Id) is not { Completed: false } state || ProjectBook.Step(project, state) is not { } step || step.Goals.Any(goal => !IsReached(state, goal)))
+        if (inventory.Projects?.Of(project.Id) is not { Completed: false } state || ProjectBook.Step(project, state) is not { } step || step.Goals.Any(goal => !IsReached(state, goal))
+            || (project.IsExpedition && ExpeditionBook.IsBuilt(project, state)))
         {
             return null;
         }
@@ -81,12 +131,20 @@ internal sealed partial class InventoryRules
             : MoveProjectOn(rewarded with { Projects = rewarded.Projects!.With(next with { Completed = last }) }, project, etag, updatedAt);
     }
 
-    /// <summary>Finishes a project whatever is left of it: gives every reward the player did not get yet, and takes no items. Returns null when the wallet has no room for one.</summary>
+    /// <summary>
+    /// Finishes a project whatever is left of it, an Expedition up to its departure: gives every reward the player did not get yet, and takes no
+    /// items. Returns null when the wallet has no room for one.
+    /// </summary>
     internal PlayerInventory? FinishProject(PlayerInventory inventory, ProjectDefinition project, string etag, long updatedAt)
     {
         PlayerInventory current = StartProject(inventory, project, etag, updatedAt);
         while (current.Projects!.Of(project.Id) is { Completed: false } state)
         {
+            if (project.IsExpedition && ExpeditionBook.IsBuilt(project, state))
+            {
+                return current;
+            }
+
             foreach (ProjectGoal goal in ProjectBook.Step(project, state)!.Goals.Where(goal => !IsReached(state, goal)))
             {
                 if (GiveQuestReward(current, goal.RewardPackage, etag, updatedAt, overflow: true) is not { } given)
@@ -140,6 +198,11 @@ internal sealed partial class InventoryRules
             }
 
             inventory = goal.TargetIds.Aggregate(inventory, (current, quest) => CompleteProjectQuest(current, (int)quest, etag, updatedAt));
+            if (project.IsExpedition && ExpeditionBook.IsBuilt(project, state))
+            {
+                // What the challenge of a departure gives comes with the departure.
+                continue;
+            }
             long done = Math.Min(goal.Amount, inventory.Projects!.Quests.Count(quest => quest.State == QuestStatuses.Completed && goal.TargetIds.Contains(quest.QuestId)));
             if (done == state.Amount(goal.Id)
                 || (done == goal.Amount ? GiveQuestReward(inventory, goal.RewardPackage, etag, updatedAt, overflow: true) : inventory) is not { } rewarded)

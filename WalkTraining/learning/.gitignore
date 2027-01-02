@@ -1,0 +1,5 @@
+# What a run writes, and what everybody fetches by themselves.
+/runs/
+/emote/
+/venv/
+__pycache__/

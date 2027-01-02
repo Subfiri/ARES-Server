@@ -64,12 +64,6 @@ public static class DownedMovementParameters
     /// <summary>Ground normal height below which the crawl raises <see cref="DownedTransientState.UnknownTransient9"/>.</summary>
     public const double SteepGroundNormalZ = 0.75;
 
-    /// <summary>
-    /// Lowest ground normal height the downed node treats as walkable floor (rough movement mode ground, the crouched
-    /// capsule): the downed character keeps to the ground down to it, steeper than ordinary walkable floor.
-    /// </summary>
-    public const double WalkableNormalZ = 0.54;
-
     /// <summary>Base speed the crawl's stick input is remapped against (<c>RemapStickInput</c>).</summary>
     public const double StickRemapBaseSpeed = 100;
 

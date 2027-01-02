@@ -5,6 +5,12 @@
       "state": "dates",
       "rewardPasses": [105471473],
       "projects": [847532373, 181704948]
+    },
+    {
+      "name": "Expeditions",
+      "state": "off",
+      "rewardPasses": [],
+      "projects": [841000100, 841000200, 841000300, 841000400, 841000500]
     }
   ]
 }

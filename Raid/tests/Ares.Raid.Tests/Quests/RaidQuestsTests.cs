@@ -203,6 +203,18 @@ public sealed class RaidQuestsTests
     }
 
     [Fact]
+    public void What_each_throwable_destroys_is_added_up_on_its_own_however_long_it_takes()
+    {
+        (RaidQuests raid, Dictionary<long, PlayerQuests> quests) = Raid(Goal(1, QuestActionTypes.MultiKill, 3, (Target, "20"), (QuestParameters.Item, "30")));
+        raid.DestroyedAtOnce(Player, Arc(1, Wasp, s_named, Gun), now: 10, thrown: 4);
+        raid.DestroyedAtOnce(Player, Arc(2, Wasp, s_named, Gun), now: 10, thrown: 5);
+        raid.DestroyedAtOnce(Player, Arc(3, Wasp, s_named, Gun), now: 11, thrown: 4);
+        Assert.Equal(2, Assert.Single(quests[Player].Goals).Total);
+        raid.DestroyedAtOnce(Player, Arc(4, Wasp, s_named, Gun), now: 18, thrown: 4);
+        Assert.Equal(3, Assert.Single(quests[Player].Goals).Total);
+    }
+
+    [Fact]
     public void Damage_while_riding_counts_on_the_right_arc_and_not_what_is_done_to_it()
     {
         (RaidQuests raid, Dictionary<long, PlayerQuests> quests) = Raid(

@@ -4,6 +4,7 @@ using Ares.Common.Maps;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
+using Ares.Raid.World.Enemies.Movement.Floating;
 using Ares.Raid.World.Enemies.Movement.Trained;
 using Ares.Raid.World.Navigation;
 using Ares.Structs.Core.Geometry;
@@ -165,10 +166,19 @@ public sealed partial class WorldArcs
                     WorldStart = _worldStart,
                     CorePartId = arc.Class.SearchedPart is { Kind: LeaperArc.CorePartKind } core ? core.PartId : null,
                 },
+            ArcFloatingProfile floating when arc.Class.Landing is { } landing =>
+                new ArcFloating(floating, landing, arc.Class.WreckBody, arc.Location, yaw, collision, seed) { HasAbilities = _builds[arc.Class].Hazards is not null },
+            ArcFloatingProfile { Ferry: { } ferry } floating when arc.Class.Docking is not null =>
+                new ArcFerrying(floating, ferry, arc.Class.WreckBody, arc.Location, yaw, collision, seed, arc.Index) { HasAbilities = _builds[arc.Class].Hazards is not null },
             _ => throw new ArgumentException("Not a way to move on the ground", nameof(movement)),
         };
         _arcs.Add(arc);
         _motions.Add(Motion(arc, null, movement, collision, seed, ground));
+        if (ground is ArcFerrying)
+        {
+            _ferries.Add(arc.Index);
+        }
+
         return arc;
     }
 
@@ -237,6 +247,18 @@ public sealed partial class WorldArcs
             }
         }
 
+        switch (ground)
+        {
+            case ArcFloating when dead:
+                return;
+            case ArcFloating floating:
+                AnimateFloating(animator, floating, motion.Health, now - _worldStart);
+                return;
+            case ArcFerrying ferry:
+                animator.Breach(ferry.IsHurried(now));
+                return;
+        }
+
         if (arc.Class.Animations is { Sides: { Count: > 0 } sides } && ground is ArcRolling ball)
         {
             OpenSides(animator, sides, ball, !dead && perception.Alertness == ArcAiState.Idle, now);
@@ -269,7 +291,7 @@ public sealed partial class WorldArcs
         ArcMotion motion = _motions[arc.Index];
         if (motion.Ground is not { } ground)
         {
-            return null;
+            return motion.Animator is { } flying ? new Dictionary<int, IReadOnlyList<PendulumValue>> { [flying.Slot] = flying.Values() } : null;
         }
 
         Dictionary<int, IReadOnlyList<PendulumValue>> own = [];
@@ -313,6 +335,30 @@ public sealed partial class WorldArcs
             own[animator.Slot] = animator.Values();
         }
 
+        if (arc.Class.Landing is { } landing && ground is ArcFloating floating)
+        {
+            AddLanding(own, landing, floating, motion.HotHull?.Heat ?? ArcHullState.Inactive);
+        }
+
+        if (arc.Class.Docking is { } docking && ground is ArcFerrying ferry)
+        {
+            own[docking.StateSlot] = ArcDockingStatus.Values(ferry.Status);
+        }
+
         return own;
+    }
+
+    private static void AnimateFloating(ArcAnimator animator, ArcFloating floating, ArcHealth? health, double time)
+    {
+        animator.Land(floating.Floater.Landing is ArcLandingState.NearlyLanded or ArcLandingState.Landed, floating.OpensCore);
+        floating.Spin(time, part => health is null ? 1 : health.Health[part] / Math.Max(health.Model.Parts[part].MaxHealth, 1));
+    }
+
+    // What an ARC that lands tells of its legs, its spinners and its hull.
+    private static void AddLanding(Dictionary<int, IReadOnlyList<PendulumValue>> own, ArcLandingClass landing, ArcFloating floating, ArcHullState hull)
+    {
+        own[landing.GearSlot] = floating.Gear.Values();
+        own[landing.SpinsSlot] = floating.Spins.Values();
+        own[landing.HullSlot] = ArcHullHeat.Values(hull);
     }
 }

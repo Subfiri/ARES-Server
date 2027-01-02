@@ -321,6 +321,12 @@ public static class GameTables
     public const string ArcShrapnel = "arc-shrapnel.json";
 
     /// <summary>
+    /// What the ARCs the servers spawn that land use against the people around them, such as mines (<see cref="ArcHazardSet"/>), ordered by
+    /// ARC class path (ordinal).
+    /// </summary>
+    public const string ArcHazards = "arc-hazards.json";
+
+    /// <summary>
     /// The moving bodies and joints of the ARCs the servers spawn that walk on legs (<see cref="ArcWalker"/>), ordered by
     /// ARC class path (ordinal).
     /// </summary>

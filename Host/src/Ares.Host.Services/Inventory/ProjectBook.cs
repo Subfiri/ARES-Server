@@ -17,8 +17,9 @@ internal sealed class ProjectBook(ProjectContent content, EventBook events)
         .ToDictionary(pair => pair.quest, pair => pair.project);
     private readonly Dictionary<int, ProjectGoal> _goals = content.All.SelectMany(project => project.Goals).ToDictionary(goal => goal.Id);
 
-    /// <summary>The definitions, with the dates they have at <paramref name="now"/>, in Unix seconds.</summary>
-    internal ProjectTable Table(long now) => new(content.Enabled ? [.. content.All.Select(project => Dated(project.Description, events.Dates(project, now)))] : []);
+    /// <summary>The definitions that are not <paramref name="hidden"/>, with the dates they have at <paramref name="now"/>, in Unix seconds.</summary>
+    internal ProjectTable Table(long now, Func<ProjectDefinition, bool>? hidden = null) =>
+        new(content.Enabled ? [.. content.All.Where(project => hidden?.Invoke(project) != true).Select(project => Dated(project.Description, events.Dates(project, now)))] : []);
 
     /// <summary>The definition of a project, or null when the content no longer has it.</summary>
     internal ProjectDefinition? Definition(int id) => _byId.GetValueOrDefault(id);
@@ -40,7 +41,7 @@ internal sealed class ProjectBook(ProjectContent content, EventBook events)
 
     /// <summary>The player's projects as the client gets them.</summary>
     internal IReadOnlyList<PlayerProject> States(long userId, PlayerProjects? projects) =>
-        [.. Known(projects).Select(state => new PlayerProject(InstanceId(userId, state.ProjectId), state.ProjectId, State(state.Completed),
+        [.. Known(projects).Select(state => new PlayerProject(InstanceId(userId, state.ProjectId), state.ProjectId, State(state),
             [.. Goals(state).Select(goal => new PlayerProjectGoal(GoalInstanceId(userId, goal.GoalId), goal.GoalId, goal.Amount, State(goal)))]))];
 
     /// <summary>What the client hears when the player's projects went from <paramref name="before"/> to <paramref name="after"/>.</summary>
@@ -48,7 +49,7 @@ internal sealed class ProjectBook(ProjectContent content, EventBook events)
     {
         PlayerProjectState[] changed = [.. Known(after).Where(state => before?.Of(state.ProjectId) != state)];
         ILookup<bool, ChangedProject> projects = changed.ToLookup(state => before?.Of(state.ProjectId) is null,
-            state => new ChangedProject(InstanceId(userId, state.ProjectId), state.ProjectId, State(state.Completed)));
+            state => new ChangedProject(InstanceId(userId, state.ProjectId), state.ProjectId, State(state)));
         ILookup<bool, ChangedProjectGoal> goals = changed.SelectMany(state => Goals(state).Select(goal => (state.ProjectId, Goal: goal, Had: before?.Of(state.ProjectId)?.Amount(goal.GoalId) ?? 0)))
             .Where(change => change.Had != change.Goal.Amount)
             .ToLookup(change => change.Had == 0,
@@ -98,6 +99,8 @@ internal sealed class ProjectBook(ProjectContent content, EventBook events)
     private IEnumerable<ProjectGoalAmount> Goals(PlayerProjectState state) => state.Goals.Where(goal => _goals.ContainsKey(goal.GoalId));
 
     private string State(ProjectGoalAmount goal) => State(goal.Amount >= _goals[goal.GoalId].Amount);
+
+    private static string State(PlayerProjectState state) => state.Departed ? ProjectStates.Departed : State(state.Completed);
 
     private static string State(bool completed) => completed ? ProjectStates.Completed : ProjectStates.InProgress;
 

@@ -249,7 +249,7 @@ public sealed class EventTests : IDisposable
     {
         await using HostHarness host = new();
         await host.InitializeAsync();
-        LiveEvent flames = Assert.Single(host.Catalog.Events.All);
+        LiveEvent flames = host.Catalog.Events.All.Single(live => live.Name == "Flickering Flames");
         long pass = Assert.Single(flames.RewardPasses);
 
         host.Catalog.Events.Switch(flames, LiveEventStates.On);

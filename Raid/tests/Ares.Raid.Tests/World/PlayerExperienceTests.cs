@@ -53,6 +53,20 @@ public sealed class PlayerExperienceTests
         Assert.Equal((extracted ? 0.5 : null, total), (report.ExtractionBonus, report.Total));
     }
 
+    [Theory]
+    [InlineData(true, 330)] // A half for extracting and 15%, both of 200.
+    [InlineData(false, 230)]
+    public void A_players_Expeditions_add_their_share_to_what_was_earned(bool extracted, int total)
+    {
+        PlayerExperience experience = new(s_data) { ExpeditionBonus = 0.15 };
+        experience.Earn(ExperienceCategory.Scavenge, 200, popup: true);
+
+        ExperienceReport report = experience.Finish(0, extracted);
+
+        Assert.Equal((extracted ? 0.5 : null, 0.15, total), (report.ExtractionBonus, report.ExpeditionBonus, report.Total));
+        Assert.Null(new PlayerExperience(s_data) { Earns = false, ExpeditionBonus = 0.15 }.Finish(1, extracted).ExpeditionBonus);
+    }
+
     [Fact]
     public void Nothing_is_earned_after_the_end()
     {

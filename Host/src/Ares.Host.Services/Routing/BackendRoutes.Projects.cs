@@ -13,7 +13,7 @@ public sealed partial class BackendRoutes
     {
         // A raid's result moves projects on, so it is settled first.
         Player(Post, ProgressionPaths.Projects, async (_, player, token) =>
-            ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).ProjectsResponse()));
+            ServiceReply.Ok((await player.Matchmaking.SettledInventoryAsync(token).ConfigureAwait(false)).ProjectsResponse(time.GetUtcNow())));
         Change(ProgressionPaths.StartProject, (inventory, request) => inventory.StartProject(request, time.GetUtcNow()));
         Change(ProgressionPaths.CommitProjectItems, (inventory, request) => inventory.GiveToProject(request, time.GetUtcNow()));
         Change(ProgressionPaths.CompleteProjectStep, (inventory, request) => inventory.FinishProjectStep(request, time.GetUtcNow()));

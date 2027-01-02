@@ -19,7 +19,7 @@ are in `quest-texts.json`, with [those of all others](quests.md#texts).
 | --- | --- |
 | `id` | The project's id. Accounts keep their progress under it, so don't change it. |
 | `dataAssetId` | The game's own data of the project, with its pictures. The game has it only for its own projects. |
-| `projectType` | `GENERAL`, or `SEASONAL` for one of an event. |
+| `projectType` | `GENERAL`, `SEASONAL` for one of an event, or `EXPEDITION` for a [caravan](#expeditions). |
 | `startDate`, `endDate` | When it is open, in Unix seconds, unless its [live event](events.md) says otherwise. |
 | `requirements.projecRequirements` | The projects that must be done first. The game spells it this way. |
 | `phases[].steps` | The steps, done one after the other. |
@@ -30,9 +30,10 @@ are in `quest-texts.json`, with [those of all others](quests.md#texts).
 | Field | Meaning |
 | --- | --- |
 | `id` | The id of the step or goal, unique over all projects. Accounts keep their progress under it. |
-| `goals[].goalType` | `CONTRIBUTE_AMOUNT_OF_ITEMS` takes items, `COMPLETE_QUESTS` asks for quests. |
+| `goals[].goalType` | `CONTRIBUTE_AMOUNT_OF_ITEMS` takes items, `CONTRIBUTE_VALUE_OF_ITEMS` items worth an amount, `COMPLETE_QUESTS` asks for quests. |
 | `goals[].targetIds` | The items it takes, by [item id](README.md#item-ids), or the quests. |
-| `goals[].amount` | How many of them. |
+| `goals[].targetTags` | The items it takes, by display tag, for a goal that counts their worth. |
+| `goals[].amount` | How many of them, or how many coins they are worth when sold. |
 | `goals[].rewardPackage` | What reaching the goal gives. |
 | `rewardPackage` | What finishing the step gives. |
 | `completionVideo`, `completionVideoSources` | The video that plays once the step is finished. |
@@ -49,6 +50,13 @@ This `my-changes/projects.json` makes the first goal of Trophy Display take one 
   ]
 }
 ```
+
+### Expeditions
+
+A project of the type `EXPEDITION` is the caravan of an [Expedition](expeditions.md). Players build one at a time, in the order of their
+`startDate`. Its last step is the departure, with one goal: the quest `targetIds` names is the departure challenge. Nobody has to do it.
+`rewardPackage` comes once for each objective that is done when the Raider leaves, at most `maxRewards` times. `rewards` comes with the
+departure too.
 
 ## Texts
 

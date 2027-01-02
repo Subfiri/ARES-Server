@@ -4,6 +4,7 @@ using Ares.Common.GameData;
 using Ares.Raid.World.Collision;
 using Ares.Raid.World.Enemies.Abilities;
 using Ares.Raid.World.Enemies.Movement;
+using Ares.Raid.World.Enemies.Movement.Floating;
 using Ares.Structs.Core.Geometry;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.World;
@@ -41,9 +42,6 @@ public sealed partial class WorldArcs : IArcSurroundings
 
     /// <summary>Called for each player an ARC throws off its back.</summary>
     public Action<ArcThrowLanding>? ThrowLanded { get; init; }
-
-    /// <summary>Called when a Matriarch special attack fires a projectile or completes a smoke state activation.</summary>
-    public Action<MatriarchAttackEvent>? MatriarchAttackFired { get; init; }
 
     /// <summary>The players ARCs can hold on to; without, they hold on to no one.</summary>
     public IArcGrabs? Grabs { get; init; }
@@ -118,9 +116,9 @@ public sealed partial class WorldArcs : IArcSurroundings
             : null;
 
     // The lasers of a new ARC it has a capability, game data and a profile for; none for one without any.
-    private ArcLasers? LasersOf(ArcClass arc, ArcGround? ground, ArcFlight? flight, ArcGun? gun, ArcCapabilitySequence sequence, ArcFireLog log, int seed)
+    private ArcLasers? LasersOf(ArcClass arc, ArcGround? ground, ArcGun? gun, ArcCapabilitySequence sequence, ArcFireLog log, int seed)
     {
-        if ((ground is null && flight is null) || _builds[arc] is not { Lasers: { Count: > 0 } lasers, Profile: { Lasers: { } profile, Shooting: { } shooting } })
+        if (_builds[arc] is not { Lasers: { Count: > 0 } lasers, Profile: { Lasers: { } profile, Shooting: { } shooting } })
         {
             return null;
         }
@@ -133,12 +131,24 @@ public sealed partial class WorldArcs : IArcSurroundings
                join choice in profile.Choices on laser.CapabilityId equals choice.CapabilityId
                select new ArcLaserOption(laser, ability, choice, body, sequence, log),
         ];
-        return options.Length == 0 ? null : new ArcLasers(options, profile, body, gun, ground, log, seed, flight);
+        return options.Length == 0 ? null : new ArcLasers(options, profile, body, gun, new ArcLaserMount(ground, shooting, profile.AimDegrees), log, seed);
     }
 
+    // The laser of a new ARC for several targets; none for one without.
+    private ArcDeadEye? DeadEyeOf(ArcClass arc, ArcGround? ground, ArcCapabilitySequence sequence, ArcFireLog log) =>
+        arc.DeadEye is { } ability && _builds[arc] is { Lasers: var lasers, Profile: { Lasers: { DeadEye: { } choice } profile, Shooting: { } shooting } }
+            && lasers.FirstOrDefault(laser => laser.CapabilityId == ability.CapabilityId) is { Volley: { } volley } several
+                ? new ArcDeadEye(several, volley, ability, profile, choice, new ArcTargetBody(shooting.AimHeight, shooting.TargetRadius, shooting.TargetHalfHeight),
+                    new ArcLaserMount(ground, shooting, profile.AimDegrees), sequence, log)
+                : null;
+
     // The dome of a new ARC; none for one without.
-    private ArcShield? ShieldOf(ArcClass arc, ArcCapabilitySequence sequence, ArcFireLog log) =>
-        arc.Shield is { } ability && _builds[arc].Profile.Shield is { } profile ? new ArcShield(ability, profile, sequence, log) : null;
+    private IArcShield? ShieldOf(ArcClass arc, ArcGround? ground, ArcDeadEye? deadEye, ArcCapabilitySequence sequence, ArcFireLog log) => _builds[arc].Profile switch
+    {
+        { Shield: { } profile } when arc.Shield is { } ability => new ArcShield(ability, profile, sequence, log),
+        { ReactiveShield: { } reactive } when arc.ShieldsByItself => new ArcReactiveShield(reactive, deadEye) { Wanted = ground is ArcFerrying ferry ? ferry.IsHurried : null },
+        _ => null,
+    };
 
     // The feet of a new ARC that hurt; none for one whose feet do not.
     private ArcTrampling? TramplingOf(ArcClass arc, ArcGround? ground) =>
@@ -162,16 +172,12 @@ public sealed partial class WorldArcs : IArcSurroundings
     private ArcBackup? BackupOf(ArcClass arc, ArcCapabilitySequence sequence, ArcFireLog log) =>
         arc.Backup is { } backup && _builds[arc].Profile.Backup is { } profile ? new ArcBackup(backup.Calls, backup.PartId, profile, sequence, log) : null;
 
-    // The extracted gas, flashbang, and smoke state machines of the Matriarch; none for any other ARC.
-    private MatriarchSpecialAttacks? MatriarchSpecialAttacksOf(ArcClass arc) =>
-        arc == MatriarchArc.Class ? new MatriarchSpecialAttacks(MatriarchAttackFired) : null;
-
     // Moves on the abilities of every ARC, one kind after the other. Those of a sleeping ARC only while they are not idle.
     private void UpdateAbilities(double now, ArcAbilityKind[] kinds)
     {
         foreach (ArcAbilityKind kind in kinds)
         {
-            _abilityPlayers = null;
+            (_abilityPlayers, _abilityThrown) = (null, null);
             _exploding.Clear();
             _burning.Clear();
             for (int index = 0; index < _arcs.Count; index++)
@@ -208,7 +214,7 @@ public sealed partial class WorldArcs : IArcSurroundings
             }
         }
 
-        _abilityPlayers = null;
+        (_abilityPlayers, _abilityThrown) = (null, null);
     }
 
     // Whether another ability of an ARC is in the way of one: for an ARC with one attack at a time, any attack that has not
@@ -263,6 +269,14 @@ public sealed partial class WorldArcs : IArcSurroundings
     double IArcSurroundings.Tilt(WorldArc arc) => _motions[arc.Index].Hit?.Tilt ?? 0;
 
     void IArcSurroundings.Kick(WorldArc arc, int muzzle) => _motions[arc.Index].Animator?.Kick(muzzle);
+
+    void IArcSurroundings.Recoil(WorldArc arc, Double3 muzzle, Double3 place, double speed)
+    {
+        if (_motions[arc.Index] is { Ground: null, Hit: { } body, Profile: { } profile } && speed > 0)
+        {
+            _ = body.Hit(muzzle.ToVector3D(), (muzzle - place).ToVector3D(), speed * profile.Physics.Mass);
+        }
+    }
 
     void IArcSurroundings.BurnLast(ArcFlameHit hit) => _burning.Add(hit);
 

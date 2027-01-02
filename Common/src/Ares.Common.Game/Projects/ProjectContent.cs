@@ -78,11 +78,19 @@ public sealed class ProjectContent
             throw invalid("must give positive amounts of items, and no random ones");
         }
 
+        // The game finds the departure of an Expedition in the last step of its first phase, and the challenge in that step's only goal.
+        if (project.IsExpedition && (description.Phases.Count != 1 || project.Steps.Count < 2 || project.Prerequisites.Any()
+            || project.Steps[^1].Goals is not [{ GoalType: ProjectGoalTypes.CompleteQuests, Amount: 1, TargetIds.Count: 1 }]))
+        {
+            throw invalid("is an Expedition, which has one phase and no requirements, and whose last step has one goal: to complete one quest");
+        }
+
         foreach (ProjectGoal goal in project.Goals)
         {
-            if (goal is not { Required: true, CanRepeat: false, Amount: > 0, TargetIds.Count: > 0 })
+            bool takesWorth = goal.GoalType == ProjectGoalTypes.ContributeValue;
+            if (goal is not { Required: true, CanRepeat: false, Amount: > 0 } || goal.TargetIds.Count + (takesWorth ? goal.TargetTags?.Count ?? 0 : 0) == 0)
             {
-                throw invalid($"goal {goal.Id} must be required, not repeat, and have a positive amount and targetIds");
+                throw invalid($"goal {goal.Id} must be required, not repeat, and have a positive amount and targetIds, or targetTags where it takes items by what they are worth");
             }
 
             if (goal.GoalType == ProjectGoalTypes.CompleteQuests)
@@ -92,9 +100,9 @@ public sealed class ProjectContent
                     throw invalid($"goal {goal.Id} must name quests of this file, at least as many as its amount");
                 }
             }
-            else if (goal.GoalType != ProjectGoalTypes.ContributeItems)
+            else if (goal.GoalType != ProjectGoalTypes.ContributeItems && !takesWorth)
             {
-                throw invalid($"goal {goal.Id} has the unknown goalType {goal.GoalType} (known: {ProjectGoalTypes.ContributeItems}, {ProjectGoalTypes.CompleteQuests})");
+                throw invalid($"goal {goal.Id} has the unknown goalType {goal.GoalType} (known: {ProjectGoalTypes.ContributeItems}, {ProjectGoalTypes.ContributeValue}, {ProjectGoalTypes.CompleteQuests})");
             }
         }
     }
@@ -132,6 +140,9 @@ public sealed class ProjectDefinition
 
     /// <summary>The project's id.</summary>
     public int Id => Description.Id;
+
+    /// <summary>Whether it is an Expedition: its last step signs the player up, and it is over once they departed.</summary>
+    public bool IsExpedition => Description.ProjectType == ProjectTypes.Expedition;
 
     /// <summary>The steps of all phases, in the order they are done.</summary>
     public IReadOnlyList<ProjectStep> Steps { get; }

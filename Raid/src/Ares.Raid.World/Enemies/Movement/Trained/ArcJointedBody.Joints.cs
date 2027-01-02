@@ -13,6 +13,36 @@ internal sealed partial class ArcJointedBody
     private readonly Joint[] _joints;
     private int _jointCount;
 
+    /// <summary>What the drives of a leg did during the last tick.</summary>
+    /// <param name="limb">The leg.</param>
+    /// <returns>How hard they pulled all together (kg·cm²/s), and the work they did on the leg (kg·cm²/s²): below 0 when they braked it.</returns>
+    public (double Pull, double Work) Effort(int limb)
+    {
+        (double pull, double work) = (0, 0);
+        foreach (ref readonly Joint joint in _joints.AsSpan(0, _jointCount))
+        {
+            if (ArcWalkerFrame.LimbOf(joint.Second) != limb)
+            {
+                continue;
+            }
+
+            (Vector3 first, Vector3 second) = (_motions[joint.First].Around, _motions[joint.Second].Around);
+            foreach (ref readonly ArcPush push in _pushes.AsSpan(joint.From, joint.Count))
+            {
+                // Only a drive has an end to what it gives: limits push one way, and what holds the parts together never gives in.
+                if (push.Most is not (> 0 and < float.PositiveInfinity))
+                {
+                    continue;
+                }
+
+                pull += Math.Abs(push.Strength) * push.SecondArm.Length();
+                work += push.Strength * (Vector3.Dot(push.SecondArm, second) - Vector3.Dot(push.FirstArm, first));
+            }
+        }
+
+        return (pull, work);
+    }
+
     // Every sweep goes from leg to leg, each from its foot up, and then to the head: the joint that pushes last is off by the least.
     private void AddJoints(double seconds)
     {

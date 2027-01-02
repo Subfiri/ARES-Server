@@ -328,6 +328,9 @@ public sealed partial class PlayerChannels
     /// <summary>Channels of clouds of gas open now (or on the way).</summary>
     public int GasCloudChannelsInUse => _families.Of<PlayerGasClouds>().ChannelsInUse;
 
+    /// <summary>Channels of ARCs' mines, pods and seekers open now (or on the way).</summary>
+    public int ArcHazardChannelsInUse => _families.Of<PlayerArcHazards>().ChannelsInUse;
+
     /// <summary>Requests received on pickup interactions, oldest first, as pickup:request@input frame.</summary>
     public IReadOnlyList<string> PickupRequests => _families.Of<PlayerPickups>().Requests;
 

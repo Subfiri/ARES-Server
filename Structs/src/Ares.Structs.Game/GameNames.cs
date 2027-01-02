@@ -242,7 +242,7 @@ public static partial class GameNames
         /// <summary>The skill that lets stamina recharge faster while crouched (Crouched Stamina Regen).</summary>
         public const string CrouchedStaminaRegenMultiplier = "CharacterSkillData.CrouchedStaminaRegenMultiplier";
 
-        /// <summary>The skill that lets stamina recharge faster while a heal over time is running (Good As New).</summary>
+        /// <summary>The skill that lets stamina recharge faster while a heal over time is active.</summary>
         public const string HealingStaminaRegenMultiplier = "CharacterSkillData.HealingStaminaRegenRateMultiplier";
 
         /// <summary>The skill that ends exhaustion at less stamina (Three Deep Breaths).</summary>
@@ -274,6 +274,9 @@ public static partial class GameNames
 
         /// <summary>The skill that lengthens the burst a sprint starts with (Swift Start).</summary>
         public const string SprintBoostDuration = "CharacterSkillData.SprintBoostDurationIncrease";
+
+        /// <summary>The skill that lets a sprint up steep ground last longer (Sure-Footed Scrambler).</summary>
+        public const string ScrambleDuration = "CharacterSkillData.ScrambleStateDurationIncrease";
 
         /// <summary>The skill that slows slides down less (Slip and Slide).</summary>
         public const string SlideFriction = "CharacterSkillData.SlideFrictionMultiplier";
@@ -365,7 +368,7 @@ public static partial class GameNames
         /// <summary>The augment skill that grants a burst of stamina when the shield breaks (Emergency Adrenaline).</summary>
         public const string ArmorBreakAdrenalineShot = "CharacterSkillEffect.ArmorBreakAdrenalineShot";
 
-        /// <summary>The augment skill that deploys a small smoke cloud when the shield breaks (Emergency Smoke).</summary>
+        /// <summary>The augment skill that lets a Li'l Smoke Grenade fall when the shield breaks (Emergency Smoke).</summary>
         public const string EmergencySmoke = "CharacterSkillEffect.EmergencySmoke";
 
         /// <summary>The augment skill that speeds up equipping pistols and hand cannons (Quickdraw).</summary>

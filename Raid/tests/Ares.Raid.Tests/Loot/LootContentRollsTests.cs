@@ -32,9 +32,9 @@ public sealed class LootContentRollsTests
     }
 
     [Fact]
-    public void Candidates_are_loot_items_the_pool_selects_and_the_container_accepts()
+    public void Candidates_are_plain_items_the_pool_selects_and_the_container_accepts()
     {
-        HashSet<ItemDefinition> plain = [.. TestGameData.Items.Definitions.LootItems];
+        HashSet<ItemDefinition> plain = [.. TestGameData.Items.Definitions.PlainItems];
 
         // Loot may give the Zipline, but the game places it in no container.
         Assert.Contains(TestGameData.Data.Names.Zipline, plain);

@@ -28,9 +28,7 @@ internal sealed class ArcHull
     private readonly Func<int, bool> _attached;
     private readonly Func<Double3> _lifted;
     private readonly PosedPart[] _parts;
-
-    // How far any part is from the middle of the ARC at most, whatever it does.
-    private readonly double _reach;
+    private readonly Dictionary<int, (PosedPart Body, Double3[] Points)> _surfaces;
 
     /// <summary>The shapes of an ARC.</summary>
     /// <param name="walker">Its bodies and their shapes.</param>
@@ -63,8 +61,17 @@ internal sealed class ArcHull
                let at = rest[part.BodyPartId]
                select new PosedPart(part, at.Place, at.Turn, at.Carried),
         ];
-        _reach = _parts.Max(part => rest[part.Body.BodyPartId].Reach + part.Body.Middle.Length() + part.Body.Reach);
+        Reach = _parts.Max(part => rest[part.Body.BodyPartId].Reach + part.Body.Middle.Length() + part.Body.Reach);
+        _surfaces = (from surface in walker.SurfacePoints
+                     join part in _parts on surface.BodyPartId equals part.Body.BodyPartId
+                     select (surface.PartId, part, surface.Points)).ToDictionary(surface => surface.PartId, surface => (surface.part, surface.Points.Select(Double3.From).ToArray()));
     }
+
+    /// <summary>How far any part is from the middle of the ARC at most, whatever it does, in centimetres.</summary>
+    public double Reach { get; }
+
+    /// <summary>The parts that are still on it, by id.</summary>
+    public IReadOnlyList<int> Parts => [.. _parts.Where(posed => _attached(posed.Body.BodyPartId)).SelectMany(posed => posed.Body.Shapes).Select(shape => shape.PartId).Distinct().Where(_attached)];
 
     /// <summary>The first part a ball meets on a straight way.</summary>
     /// <param name="from">Where its middle starts, in world centimetres.</param>
@@ -76,7 +83,7 @@ internal sealed class ArcHull
         Double3 lifted = _lifted();
         Double3 start = Double3.From(from) - lifted;
         Double3 way = Double3.From(to) - lifted - start;
-        if (!Passes(start, way, _walking.Stride.Location, _reach + radius))
+        if (!Passes(start, way, _walking.Stride.Location, Reach + radius))
         {
             return null;
         }
@@ -118,7 +125,7 @@ internal sealed class ArcHull
     {
         Double3 lifted = _lifted();
         Double3 from = place - lifted;
-        if ((_walking.Stride.Location - from).Length() > _reach + radius)
+        if ((_walking.Stride.Location - from).Length() > Reach + radius)
         {
             return [];
         }
@@ -231,6 +238,45 @@ internal sealed class ArcHull
         place = default;
         turn = Quaternion.Identity;
         return false;
+    }
+
+    /// <summary>The points on a part that an explosion looks at.</summary>
+    /// <param name="partId">The part.</param>
+    /// <returns>The points, in world centimetres; its middle alone for a part without any, and none for one that is gone.</returns>
+    public IReadOnlyList<Double3> Surface(int partId)
+    {
+        if (!_surfaces.TryGetValue(partId, out (PosedPart Body, Double3[] Points) surface))
+        {
+            return Middle(partId) is { } middle ? [middle] : [];
+        }
+
+        Double3 lifted = _lifted();
+        (Double3 place, Quaternion turn) = PoseOf(surface.Body, _walking.GunPose);
+        return [.. surface.Points.Select(point => lifted + place + ArcHoverMath.Rotate(turn, point))];
+    }
+
+    /// <summary>Where a part is.</summary>
+    /// <param name="partId">The part.</param>
+    /// <returns>The middle of its shapes, in world centimetres; null for one without any, or that is gone.</returns>
+    public Double3? Middle(int partId)
+    {
+        foreach (PosedPart posed in _parts)
+        {
+            if (!posed.Body.PartMiddles.TryGetValue(partId, out Double3 middle))
+            {
+                continue;
+            }
+
+            if (!_attached(partId) || !_attached(posed.Body.BodyPartId))
+            {
+                return null;
+            }
+
+            (Double3 place, Quaternion turn) = PoseOf(posed, _walking.GunPose);
+            return _lifted() + place + ArcHoverMath.Rotate(turn, middle);
+        }
+
+        return null;
     }
 
     // Where a body is and how it is turned.

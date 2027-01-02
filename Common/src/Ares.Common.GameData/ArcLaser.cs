@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using Ares.Structs.Core.Assets;
 using Ares.Structs.Game.Enemies;
 
 namespace Ares.Common.GameData;
@@ -12,8 +11,8 @@ public sealed record ArcLaserSet(string ArcClass, IReadOnlyList<ArcLaser> Lasers
 /// <summary>
 /// A capability with which an ARC fires a beam that hurts whom it touches for as long as it touches them: its parts, the
 /// state machine that times it and the ability that traces it. The beam follows its target (<see cref="Chase"/>), sweeps
-/// over the place it was at (<see cref="Swipe"/>), or is one of several short ones, each fired at a place of its own. Times
-/// are in seconds, distances in centimetres and speeds in cm/s.
+/// over the place it was at (<see cref="Swipe"/>), or is one of several short ones, each fired at a place of its own or at a
+/// target of its own (<see cref="Volley"/>). Times are in seconds, distances in centimetres and speeds in cm/s.
 /// </summary>
 /// <param name="CapabilityId">The capability id (see <see cref="ArcWeapon"/>).</param>
 /// <param name="Name">The capability's name (<c>OptionalName</c>), for example <c>Tracking Laser</c>.</param>
@@ -22,7 +21,7 @@ public sealed record ArcLaserSet(string ArcClass, IReadOnlyList<ArcLaser> Lasers
 /// <param name="StateMachineClass">Class path of the capability's state machine.</param>
 /// <param name="WindUpSeconds">Time from the state machine's wind-up to its first beam (<c>WindUpTime</c>).</param>
 /// <param name="WindDownSeconds">Time from the end of its last beam until it can fire again (<c>WindDownTime</c>).</param>
-/// <param name="Beams">How many beams it fires (<c>NumberOfActivations</c>).</param>
+/// <param name="Beams">How many beams it fires (<c>NumberOfActivations</c>); 1 for one with a <see cref="Pattern"/> or a <see cref="Volley"/>, which have their own.</param>
 /// <param name="BeamGapSeconds">Time from the start of one beam to the next; 0 for a single beam (<c>TimeBetweenActivations</c>).</param>
 /// <param name="BeamSeconds">How long a beam lasts.</param>
 /// <param name="AbilityClass">Class path of the ability that traces the beam.</param>
@@ -71,43 +70,34 @@ public sealed record ArcLaser(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArcLaserScorch? Scorch { get; init; }
 
-    /// <summary>The multi-target windup and shot schedule of a <c>UMultiTargetLaserAbility</c>; null for a single-target laser.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ArcLaserMultiTarget? MultiTarget { get; init; }
-
-    /// <summary>The procedural pattern that spaces its beams; null for a fixed burst or a single duration beam.</summary>
+    /// <summary>
+    /// How many beams it fires and when, for one that draws that anew each time (<see cref="ArcActivationPatternKind.Procedural"/>);
+    /// null for one that always fires <see cref="Beams"/> evenly.
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArcActivationPattern? Pattern { get; init; }
+
+    /// <summary>How it fires one beam at each of several targets; null for one that has a single target.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArcLaserVolley? Volley { get; init; }
 }
 
 /// <summary>
-/// How a multi-target laser winds up on each target and staggers its shots (<c>UMultiTargetLaserAbility</c>). Any field the
-/// cooked Blueprint does not set is <see langword="null"/>. Times are in seconds; angles are in degrees.
+/// How an ARC fires one beam at each of several targets: once wound up, it warns one after the other, waits, and fires at them
+/// in the same order.
 /// </summary>
-/// <param name="MaxNumTargets">Maximum targets it can acquire in one activation (<c>MaxNumTargets</c>).</param>
-/// <param name="TargetConeAngleDegrees">Target acquisition cone angle (<c>TargetConeAngleDegrees</c>).</param>
-/// <param name="TimeBetweenWindups">Delay between winding up successive targets (<c>TimeBetweenWindups</c>).</param>
-/// <param name="TimeBetweenLastWindupAndFirstActivation">Delay from the last windup to the first beam (<c>TimeBetweenLastWindupAndFirstActivation</c>).</param>
-/// <param name="TimeBetweenShots">Delay between consecutive target beams (<c>TimeBetweenShots</c>).</param>
-/// <param name="TrackTargetDuringWindup">Whether it keeps tracking targets while winding up (<c>bTrackTargetDuringWindup</c>).</param>
-/// <param name="TrackTargetDuringActive">Whether it keeps tracking targets while firing (<c>bTrackTargetDuringActive</c>).</param>
-/// <param name="AllowIntentionalMisses">Whether intentional misses are allowed (<c>bShouldAllowIntentionalMisses</c>).</param>
-/// <param name="MinTargetClearShot">Minimum clear-shot value required for a target (<c>MinTargetClearShot</c>).</param>
-public sealed record ArcLaserMultiTarget(
-    int? MaxNumTargets,
-    double? TargetConeAngleDegrees,
-    double? TimeBetweenWindups,
-    double? TimeBetweenLastWindupAndFirstActivation,
-    double? TimeBetweenShots,
-    bool? TrackTargetDuringWindup,
-    bool? TrackTargetDuringActive,
-    bool? AllowIntentionalMisses,
-    double? MinTargetClearShot)
-{
-    /// <summary>Utility curve by number of viable targets (<c>NumViableTargetsUtilityCurve</c>); null when unset.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public IReadOnlyList<FloatCurveKey>? NumViableTargetsUtilityCurve { get; init; }
-}
+/// <param name="MaxTargets">How many it takes on at most (<c>MaxNumTargets</c>).</param>
+/// <param name="ConeDegrees">How far to the side of where the ARC faces they may be, in degrees (<c>TargetConeAngleDegrees</c>).</param>
+/// <param name="WarningGapSeconds">Time from one warning to the next (<c>TimeBetweenWindups</c>).</param>
+/// <param name="AimSeconds">Time from the last warning to the first beam (<c>TimeBetweenLastWindupAndFirstActivation</c>).</param>
+/// <param name="ShotGapSeconds">Time from one beam to the next (<c>TimeBetweenShots</c>).</param>
+/// <param name="Scores">How much it is worth by the number of targets, by rising number (<c>NumViableTargetsUtilityCurve</c>).</param>
+public sealed record ArcLaserVolley(int MaxTargets, double ConeDegrees, double WarningGapSeconds, double AimSeconds, double ShotGapSeconds, IReadOnlyList<ArcTargetScore> Scores);
+
+/// <summary>What an attack is worth against a number of targets.</summary>
+/// <param name="Targets">How many targets.</param>
+/// <param name="Score">The score, from 0 to 1.</param>
+public readonly record struct ArcTargetScore(double Targets, double Score);
 
 /// <summary>How the place a beam is aimed at goes after its target: faster the farther the target is from the ARC.</summary>
 /// <param name="NearSpeed">Its speed for a target that is near (<c>MinChaseSpeed</c>).</param>
@@ -163,4 +153,7 @@ public static class ArcLaserDefaults
 
     /// <summary><c>Duration</c> of a scorched place, in seconds.</summary>
     public const double ScorchSeconds = 5;
+
+    /// <summary>A volley whose ability sets nothing.</summary>
+    public static ArcLaserVolley Volley { get; } = new(8, 80, 0.8, 1.5, 0.25, [new ArcTargetScore(1.99, 0), new ArcTargetScore(2, 0.5), new ArcTargetScore(3, 1)]);
 }

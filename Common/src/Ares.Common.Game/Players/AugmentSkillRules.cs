@@ -5,6 +5,7 @@ namespace Ares.Common.Game.Players;
 /// <param name="EmergencyAdrenalineStamina">Stamina Emergency Adrenaline gives in all when a raider's shield breaks.</param>
 /// <param name="EmergencyAdrenalineSeconds">Seconds over which it gives that stamina.</param>
 /// <param name="EmergencyAdrenalineCooldownSeconds">Seconds before another break of the shield gives any.</param>
+/// <param name="EmergencySmokeCooldownSeconds">Seconds before another break of the shield drops a Li'l Smoke Grenade again (Emergency Smoke).</param>
 /// <param name="RevivalTopUpDurationSeconds">Seconds Cloud of Renewal heals after a revive (45 HP over 3 s).</param>
 /// <param name="RevivalTopUpMaxEffectDurationSeconds">Seconds the Cloud of Renewal world item lasts (<c>BP_WItem_HealthCloud.MaxEffectDuration</c>).</param>
 /// <param name="RevivalTopUpHealthPerSecond">Health per second Cloud of Renewal restores (<c>DamagePerApplication = -1.5</c> per 0.1 s).</param>
@@ -16,6 +17,7 @@ public sealed record AugmentSkillRules(
     double EmergencyAdrenalineStamina,
     double EmergencyAdrenalineSeconds,
     double EmergencyAdrenalineCooldownSeconds,
+    double EmergencySmokeCooldownSeconds,
     double RevivalTopUpDurationSeconds,
     double RevivalTopUpMaxEffectDurationSeconds,
     double RevivalTopUpHealthPerSecond,

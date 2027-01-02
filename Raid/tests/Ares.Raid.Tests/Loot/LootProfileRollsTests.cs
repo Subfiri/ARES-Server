@@ -320,7 +320,8 @@ public sealed class LootProfileRollsTests
         new LootExtraStack(1, [Entry("Item.Drop.Type.Ammo", 5)]),
         [new LootTypePool("Raider", [RaiderClass], [], new LootRange(2, 2), [Entry(Salvage, 1)])],
         profiles,
-        new LooseItemSettings([Table], new LootRange(1, 1), [new LooseItemPool("Supplies", [SupplyTag], 1, [Entry("Item.Drop.Type.Consumable.Healing", 2)])]));
+        new LooseItemSettings([Table], new LootRange(1, 1), [new LooseItemPool("Supplies", [SupplyTag], 1, [Entry("Item.Drop.Type.Consumable.Healing", 2)])]),
+        new Dictionary<string, IReadOnlyDictionary<string, double>>());
 
     private static GameDataSet Data()
     {

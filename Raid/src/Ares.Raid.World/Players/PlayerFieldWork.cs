@@ -134,7 +134,8 @@ internal sealed class PlayerFieldWork
                 case FieldCallKind.Salvage when item is { } id && member.Inventory.Salvage(id, asset => rules.Yield(asset, member.Skills.Has(GameNames.FieldWorkTags.ExpertScavenging))):
                     member.PublishFieldWork(state with { Salvaged = state.Salvaged + 1 });
                     break;
-                case FieldCallKind.Repair when item is { } id && member.Skills.Has(GameNames.FieldWorkTags.FieldRepair) && member.Inventory.Repair(id, rules.Repair) is { } durability:
+                case FieldCallKind.Repair when item is { } id && member.Skills.Has(GameNames.FieldWorkTags.FieldRepair)
+                    && member.Inventory.Repair(id, asset => rules.Repair(asset, member.Loadout.Bonuses.Repair)) is { } durability:
                     _replies.Add(new RepairReply(call.Slot, durability));
                     member.PublishFieldWork(state with { Repaired = state.Repaired + 1 });
                     break;

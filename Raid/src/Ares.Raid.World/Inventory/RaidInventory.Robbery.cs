@@ -10,7 +10,7 @@ public sealed partial class RaidInventory
 
     /// <summary>
     /// Takes the weapons, the shield and everything in the backpack, the quick-use and the auxiliary slots, with the mods in it.
-    /// The Safe Pocket and the augment stay.
+    /// The Safe Pocket and the augment with the items built into it stay.
     /// </summary>
     public void Rob()
     {
@@ -35,7 +35,7 @@ public sealed partial class RaidInventory
                     Empty(mods, int.MaxValue);
                 }
 
-                contents[slot] = null;
+                contents[slot] = contents[slot] is { } item && IsBuiltIn(item.Id) ? item : null;
             }
 
             updated[container] = updated[container] with { Items = Array.AsReadOnly(contents) };

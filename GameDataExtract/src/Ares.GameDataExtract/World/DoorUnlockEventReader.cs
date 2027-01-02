@@ -11,6 +11,7 @@ namespace Ares.GameDataExtract.World;
 /// Reads what a door Blueprint does when the door is unlocked: its event (<see cref="DoorUnlockEvent.LockStateChanged"/>)
 /// and each function it binds to its unlock button (<see cref="DoorUnlockEvent.Unlocked"/>) start the Blueprint's event
 /// graph at one place, and the statements from there are followed, past a wait too, as long as nothing decides between them.
+/// The same way it reads what the Blueprint does when its door starts (<see cref="DoorStartEvent"/>).
 /// </summary>
 /// <param name="packages">The game's packages.</param>
 internal sealed class DoorUnlockEventReader(PackageCache packages)
@@ -34,6 +35,26 @@ internal sealed class DoorUnlockEventReader(PackageCache packages)
             if (BoundToUnlock(current).Prepend(changed).OfType<ZenExport>().Any(function => OpensForGood(Statements(new ExportRef(current.Package, function)))))
             {
                 return true;
+            }
+
+            type = packages.Resolve(current.Package, current.Export.Super);
+        }
+
+        return type is null ? false : throw new InvalidDataException($"{blueprint.Path}: the class chain is too long");
+    }
+
+    /// <summary>Whether a door of the Blueprint class <paramref name="blueprint"/> turns its button outside off at the start, but not the one inside.</summary>
+    /// <exception cref="InvalidDataException">The start event or its graph does not decode.</exception>
+    public bool OnlyFromInside(ExportRef blueprint)
+    {
+        ExportRef? type = blueprint;
+        for (int depth = 0; depth < MaxClassDepth && type is { } current; depth++)
+        {
+            if (current.Package.Child(current.Export.Index, DoorStartEvent.Started) is { } started)
+            {
+                ImmutableArray<ScriptExpression> statements = Statements(new ExportRef(current.Package, started));
+                return statements.Any(statement => Disables(statement, DoorClasses.ExteriorInteractionComponent))
+                    && !statements.Any(statement => Disables(statement, DoorClasses.InteriorInteractionComponent));
             }
 
             type = packages.Resolve(current.Package, current.Export.Super);

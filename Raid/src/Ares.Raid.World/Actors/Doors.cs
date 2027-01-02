@@ -22,6 +22,9 @@ public sealed record Door(int Index, string Cell, ulong Guid, IReadOnlyList<ulon
 {
     /// <summary>Blueprint class path of the door actor, or null when game data did not list one.</summary>
     public string? Class { get; init; }
+
+    /// <summary>The open/close button that never works, the one outside of a door that only opens from inside, or null.</summary>
+    public ulong? Off { get; init; }
 }
 
 /// <summary>A locked room's exploit prevention area, replicated with its own cell, which need not be its doors'.</summary>
@@ -131,12 +134,14 @@ public sealed class DoorCatalog
         {
             ulong actor = paths.MapObject(paths.Level(placement.Cell), placement.Actor);
             bool lockedWithKeys = placement is { StartAsLocked: true, UnlockItems.Length: > 0 };
-            return new Door(index, placement.Cell, actor, [.. DoorClasses.InteractionComponents.Select(name => paths.MapObject(actor, name))],
+            ulong[] buttons = [.. DoorClasses.InteractionComponents.Select(name => paths.MapObject(actor, name))];
+            return new Door(index, placement.Cell, actor, buttons,
                 placement.Held is null ? paths.MapObject(actor, DoorClasses.BreachInteractionComponent) : 0,
                 lockedWithKeys ? paths.MapObject(actor, DoorClasses.UnlockInteractionComponent) : null, keys.Of(placement.UnlockItems, $"Door {placement.Actor}"),
                 placement.ExploitPreventionArea is { } area ? paths.MapObject(paths.Level(placement.ExploitPreventionAreaCell ?? placement.Cell), area) : null)
             {
                 Class = placement.Class,
+                Off = placement.OnlyFromInside ? buttons[0] : null,
             };
         }
     }
@@ -276,7 +281,10 @@ public sealed class DoorCatalog
 
     private StaticSubobjectContent[] ButtonContent(Door door, DoorButtons buttons)
     {
-        StaticSubobjectContent[] content = [.. door.Buttons.Select(guid => new StaticSubobjectContent(guid, Button(buttons.OpenClose)))];
+        StaticSubobjectContent[] content =
+        [
+            .. door.Buttons.Select(guid => new StaticSubobjectContent(guid, Button(guid == door.Off ? CurrentInteractionState.Disabled : buttons.OpenClose))),
+        ];
         if (door.Breach != 0)
         {
             content = [.. content, new StaticSubobjectContent(door.Breach, Button(buttons.Breach))];
@@ -290,7 +298,7 @@ public sealed class DoorCatalog
 }
 
 /// <summary>States of a door's buttons.</summary>
-/// <param name="OpenClose">Both open/close buttons.</param>
+/// <param name="OpenClose">Both open/close buttons, but for one that never works (<see cref="Door.Off"/>).</param>
 /// <param name="Breach">The breach button.</param>
 /// <param name="Unlock">The unlock button (replicated only on doors that have one).</param>
 public readonly record struct DoorButtons(CurrentInteractionState OpenClose, CurrentInteractionState Breach, CurrentInteractionState Unlock);
@@ -681,7 +689,8 @@ public sealed partial class DoorStates
 
     /// <summary>
     /// Unlocks a locked door with unlock items; its open/close buttons then work (unless it is barricaded or without power). One
-    /// that opens for good (<see cref="DoorPlacement.OpensForGood"/>) opens at the next <see cref="Advance"/> instead.
+    /// that opens for good (<see cref="DoorPlacement.OpensForGood"/>) opens at the next <see cref="Advance"/> instead, and a Storm
+    /// Hut's opens then too.
     /// </summary>
     /// <param name="index">Door index.</param>
     /// <returns>Whether the door was unlocked.</returns>
@@ -782,7 +791,7 @@ public sealed partial class DoorStates
         }
 
         _states[index] = (state with { Lock = DoorLockState.Unlocked }, revision + 1, until);
-        if (_placements[index].OpensForGood)
+        if (_placements[index] is { OpensForGood: true } or { Hut: not null })
         {
             _opening.Enqueue(index);
         }

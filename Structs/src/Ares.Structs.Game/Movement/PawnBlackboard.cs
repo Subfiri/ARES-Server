@@ -189,6 +189,18 @@ public static class PawnBlackboard
     /// </summary>
     public const int FumesRechargeBlockField = 28;
 
+    /// <summary><c>ScrambleState</c>: whether the character scrambles up or tumbles down steep ground (<see cref="Movement.ScrambleState"/>).</summary>
+    public const int ScrambleStateField = 41;
+
+    /// <summary>Timer (simulation time units) <c>ScrambleStateTimer</c> of a scramble or a tumble.</summary>
+    public const int ScrambleTimerField = 29;
+
+    /// <summary><c>ScrambleDecayTicks</c>: the last part of that timer, over which a scramble runs out.</summary>
+    public const int ScrambleDecayField = 30;
+
+    /// <summary><c>SlopeForceIncrement</c>: how far the force that pushes the character down a slope has built up, from zero to one over the field's range.</summary>
+    public const int SlopeForceField = 10;
+
     /// <summary><c>FlowStateMeter</c>: how full the flow meter is (<see cref="FlowStateParameters"/>), from zero to one over the field's range.</summary>
     public const int FlowMeterField = 20;
 

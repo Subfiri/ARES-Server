@@ -88,6 +88,32 @@ public sealed class ArcAnimator(ArcAnimationSet set)
         PlayWhile(cover.Animation, (cover.WhileStunned && stunned) || (cover.WhileShielded && shielded) || now - _attackedAt < cover.AttackSeconds);
     }
 
+    /// <summary>Plays what goes with a landing (<see cref="ArcAnimationSet.Landed"/>, <see cref="ArcAnimationSet.OpenCore"/>), and plays it back afterwards.</summary>
+    /// <param name="landed">Whether it stands on its legs, or is about to.</param>
+    /// <param name="open">Whether its core is open.</param>
+    public void Land(bool landed, bool open)
+    {
+        if (set.Landed is { } animation)
+        {
+            PlayWhile(animation, landed);
+        }
+
+        if (set.OpenCore is { } core)
+        {
+            PlayWhile(core, open);
+        }
+    }
+
+    /// <summary>Opens its hatch (<see cref="ArcAnimationSet.Breached"/>), and closes it again.</summary>
+    /// <param name="open">Whether it is open.</param>
+    public void Breach(bool open)
+    {
+        if (set.Breached is { } animation)
+        {
+            PlayWhile(animation, open);
+        }
+    }
+
     /// <summary>Plays the animation of a stagger (<see cref="ArcAnimationSet.Stagger"/>), and plays it back afterwards.</summary>
     /// <param name="staggers">Whether it staggers.</param>
     public void Stagger(bool staggers)

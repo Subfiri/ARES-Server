@@ -102,6 +102,19 @@ have loot buried at every place Riven Tides has for some, about twice as much as
 The menu also promises detectors to loot and more birds. The files don't say where or how many, so ARES has neither. Bring a
 detector: the trader who sells gadgets has the Dockmaster's.
 
+## Snowblind
+
+A blizzard lies over all of Pendola Pass for the whole raid, and raiders outdoors cool until they freeze. The shelters that open
+in a [flash freeze](flash-freezes.md) are Storm Huts now: each has a locked door instead of its own, with a keypad that takes an
+override code. The codes lie [under the ground](loot.md#buried-loot), so bring a detector. A raider who uses one opens the hut
+for everyone and loses the code. The hut's lamp sounds an alarm from then on. Inside are a weapon case, a medical bag, grenades
+and boxes of loot. A code that leaves the map in a raider's pockets is expired afterwards.
+
+The game files don't say how the shelter's own door gets out of the way, so ARES simply leaves it out of these raids. With game
+data extracted before ARES opened the huts, that door still blocks the way in.
+
+Missing are the ARCs that the alarm calls, the push of the wind, and the Queen.
+
 ## Locked Gate
 
 The gate of the Blue Gate is shut. Four places have two [code printers](loot.md#code-printers) each. A printer gives the
@@ -195,8 +208,12 @@ four of the eleven wait until the weak points around them are destroyed, which r
 
 Raiders can also destroy the shields of its power cores. A core that goes out opens the hatches it is wired to.
 
-Its crew, the Couriers that carry raiders aboard and all else there is to do aboard are missing. The moving platform at its bridge
-is not solid. The shape of the ship needs game data extracted with this version of ARES. With older game data, shots and ARCs pass
+Once the ship is there, a Reclaimer comes every half minute until there are fifteen. Each flies between the ground and the ship, and
+raiders ride up on it: [Docking at the Frigate](arc-movement.md#docking-at-the-frigate) says how and what can be set. They come even
+when the raid's [ARC budget](arc-population.md#budget) is used up, which is a guess, but take their share of it. They need game
+data extracted with this version of ARES; without it none come, and the log of the raid says so.
+
+Its crew and all else there is to do aboard are missing. The moving platform at its bridge is not solid. The shape of the ship needs game data extracted with this version of ARES. With older game data, shots and ARCs pass
 through it, and the log of the raid says so.
 
 A flying ARC climbs over what is in its way, by up to 50 metres. In the few places where the hull is nearer than that above it, it

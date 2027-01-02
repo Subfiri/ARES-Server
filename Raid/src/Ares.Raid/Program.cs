@@ -294,6 +294,15 @@ if (raidData.LacksFrigateCloudHole(condition))
     });
 }
 
+if (raidData.LacksStormHuts(condition))
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "nobody can enter the Storm Huts: the game data does not hold all of them; extract the game data again",
+        ["file"] = MapTables.Doors(raidData.Map.WorldName),
+    });
+}
+
 if (raidData.LacksTowerBoxes(condition))
 {
     log.Write(new JsonObject
@@ -308,6 +317,15 @@ if (raidData.LacksFrigateCannon(condition))
     log.Write(new JsonObject
     {
         ["warning"] = "the Frigate has no cannon: the game data does not hold it; extract the game data again",
+        ["file"] = GameTables.MapConditions,
+    });
+}
+
+if (raidData.LacksReclaimers(condition))
+{
+    log.Write(new JsonObject
+    {
+        ["warning"] = "no Reclaimers come to the Frigate: the game data does not hold them; extract the game data again",
         ["file"] = GameTables.MapConditions,
     });
 }

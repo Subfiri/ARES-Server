@@ -56,7 +56,7 @@ public static class ArcCapabilityService
         ArcCustomActivationMessage activation => CapabilityService.CustomActivation(activation.CapabilityId),
         ArcTargetLocationMessage place => CapabilityService.TargetLocation(place.CapabilityId, place.Location),
         ArcEffectCentreMessage centre => CapabilityService.EffectCentre(centre.CapabilityId, centre.Location),
-        ArcTargetEventMessage told => CapabilityService.TargetEvent(told.CapabilityId, told.Type, told.Location),
+        ArcTargetEventMessage told => CapabilityService.TargetEvent(told.CapabilityId, told.Type, told.Target, told.Location),
         ArcWarningsOverMessage over => CapabilityService.WarningsOver(over.CapabilityId),
         _ => throw new ArgumentException("Not a capability service call", nameof(message)),
     };

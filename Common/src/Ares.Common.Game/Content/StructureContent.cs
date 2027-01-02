@@ -5,7 +5,7 @@ namespace Ares.Common.Game.Content;
 
 /// <summary>
 /// The stash structure of <see cref="AresContent.StashFile"/>: the stash slot and the chain of container tiers, and the
-/// Bonus stash slot and its own chain, whose slots count as stash slots too.
+/// Bonus stash and the Expedition stash with their own slots and containers, whose slots count as stash slots too.
 /// </summary>
 public sealed class StashContent
 {
@@ -26,6 +26,13 @@ public sealed class StashContent
         {
             throw invalid("the Bonus stash must have its own slot and container tiers");
         }
+
+        ExpeditionSlotAssetId = file.ExpeditionSlotAssetId;
+        ExpeditionTiers = Departures(byAsset, file, invalid);
+        if (ExpeditionTiers.IntersectBy(Tiers.Concat(BonusTiers).Select(tier => tier.GameAssetId), tier => tier.GameAssetId).FirstOrDefault() is { } shared)
+        {
+            throw invalid($"Expedition stash container {shared.GameAssetId} is a tier of another stash too");
+        }
     }
 
     /// <summary>The stash slot, the root holding the owned container tier.</summary>
@@ -34,7 +41,7 @@ public sealed class StashContent
     /// <summary>The container tier a new stash starts with.</summary>
     public long FirstContainerAssetId { get; }
 
-    /// <summary>The stash slot, the Bonus stash slot, every container tier and their content slot, in serving order.</summary>
+    /// <summary>The stash slots, every container tier and their content slot, in serving order.</summary>
     public IReadOnlyList<ItemDescription> Definitions { get; }
 
     /// <summary>The container tiers from the first, each upgraded into the next.</summary>
@@ -48,6 +55,42 @@ public sealed class StashContent
 
     /// <summary>The Bonus container tiers from the first, each upgraded into the next.</summary>
     public IReadOnlyList<ItemDescription> BonusTiers { get; }
+
+    /// <summary>The Expedition stash slot, the root holding the container of the player's departures; null for none.</summary>
+    public long? ExpeditionSlotAssetId { get; }
+
+    /// <summary>The Expedition stash container of the first departure and of each one after it; the last one stays.</summary>
+    public IReadOnlyList<ItemDescription> ExpeditionTiers { get; }
+
+    // The containers of the Expedition stash. Nobody buys them, so the file names them in order; each has at least the slots of the one before.
+    private static ReadOnlyCollection<ItemDescription> Departures(Dictionary<long, ItemDescription> byAsset, StashDocument file, Func<string, AresContentException> invalid)
+    {
+        if (file.ExpeditionSlotAssetId is not { } slot)
+        {
+            return file.ExpeditionContainerAssetIds is not [_, ..] ? ReadOnlyCollection<ItemDescription>.Empty : throw invalid("expeditionContainers needs an expeditionStashSlot");
+        }
+
+        if (!byAsset.TryGetValue(slot, out ItemDescription? root) || root.SlotConfig is not SingleItemSlot { IsRequired: false } single || slot == file.SlotAssetId || slot == file.BonusSlotAssetId)
+        {
+            throw invalid($"expeditionStashSlot {slot} must be defined as a single slot of its own that is not required");
+        }
+
+        List<ItemDescription> tiers = [];
+        long slots = 0;
+        foreach (long tier in file.ExpeditionContainerAssetIds ?? [])
+        {
+            if (!byAsset.TryGetValue(tier, out ItemDescription? container) || container.SlotConfig is not ItemSlotArray array
+                || !single.AllowedSlotAssetIds.Contains(tier) || array.NumberOfSlots < slots || tiers.Contains(container))
+            {
+                throw invalid($"Expedition stash container {tier} must be defined once as a slot array that expeditionStashSlot allows, with at least the slots of the one before");
+            }
+
+            tiers.Add(container);
+            slots = array.NumberOfSlots;
+        }
+
+        return tiers.AsReadOnly();
+    }
 
     // The container tiers a slot holds, from the first, following each tier's upgrade; costCheck names what is wrong with
     // an upgrade's cost, or returns null when the cost fits.

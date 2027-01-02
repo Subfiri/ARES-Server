@@ -86,6 +86,15 @@ public sealed record ArcAnimationSet(int Slot, int Count, IReadOnlyList<ArcAlert
 
     /// <summary>The cover over its core that opens now and then; null for an ARC that has none.</summary>
     public ArcCoreCover? CoreCover { get; init; }
+
+    /// <summary>The animation that plays once it has landed, and played backward when it takes off; null for an ARC that does not land.</summary>
+    public int? Landed { get; init; }
+
+    /// <summary>The animation that opens its core from the mines it lays until it takes off, and played backward closes it; null for an ARC without.</summary>
+    public int? OpenCore { get; init; }
+
+    /// <summary>The animation that opens its hatch while it is breached or leaves in a hurry, and played backward closes it; null for an ARC without.</summary>
+    public int? Breached { get; init; }
 }
 
 /// <summary>The armour over a giant's core, which opens and closes again.</summary>

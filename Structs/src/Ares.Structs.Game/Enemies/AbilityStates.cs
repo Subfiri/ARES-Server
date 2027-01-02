@@ -25,4 +25,28 @@ public sealed record AbilityStates(
     CapabilityStatePath EndingFailed,
     CapabilityStatePath WindDown,
     CapabilityStatePath WindDownFailed,
-    CapabilityStatePath Idle);
+    CapabilityStatePath Idle)
+{
+    /// <summary>The states of a capability that ends and winds down the same way whether its ability worked or not, all in one state machine.</summary>
+    /// <param name="machine">The number of the state machine.</param>
+    /// <param name="windUp">The number of its state for <see cref="WindUp"/>; the others follow in the same way.</param>
+    /// <param name="ready">For <see cref="Ready"/>.</param>
+    /// <param name="active">For <see cref="Active"/>.</param>
+    /// <param name="success">For <see cref="Success"/>.</param>
+    /// <param name="failure">For <see cref="Failure"/>.</param>
+    /// <param name="ending">For <see cref="Ending"/> and <see cref="EndingFailed"/>.</param>
+    /// <param name="windDown">For <see cref="WindDown"/> and <see cref="WindDownFailed"/>.</param>
+    /// <param name="end">For <see cref="Idle"/>.</param>
+    /// <returns>The states.</returns>
+    public static AbilityStates Of(byte machine, byte windUp, byte ready, byte active, byte success, byte failure, byte ending, byte windDown, byte end) => new(
+        WindUp: new CapabilityStatePath([machine, windUp]),
+        Ready: new CapabilityStatePath([machine, ready]),
+        Active: new CapabilityStatePath([machine, active]),
+        Success: new CapabilityStatePath([machine, success]),
+        Failure: new CapabilityStatePath([machine, failure]),
+        Ending: new CapabilityStatePath([machine, ending]),
+        EndingFailed: new CapabilityStatePath([machine, ending]),
+        WindDown: new CapabilityStatePath([machine, windDown]),
+        WindDownFailed: new CapabilityStatePath([machine, windDown]),
+        Idle: new CapabilityStatePath([machine, end]));
+}

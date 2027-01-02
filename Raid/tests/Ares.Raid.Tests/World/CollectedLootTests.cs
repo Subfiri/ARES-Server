@@ -179,7 +179,7 @@ public sealed class CollectedLootTests
         string tag = LootSocketClasses.ContainerTag(TestGameData.Loot, path)
             ?? Assert.Single(TestGameData.Data.Maps.SelectMany(map => map.PlacedLoot).Where(placed => placed.Class == path).Select(placed => placed.LootType).OfType<string>().Distinct());
         LootContentRolls rolls = TestGameData.Raid.LootRolls;
-        IReadOnlyList<ItemDefinition> items = TestGameData.Items.Definitions.LootItems;
+        IReadOnlyList<ItemDefinition> items = TestGameData.Items.Definitions.PlainItems;
         ItemDefinition[] possible = rolls.TypePool(tag, path) is { } pool
             ? [.. pool.Entries.SelectMany(entry => entry.Select(items, items)).Distinct()]
             : [.. rolls.Candidates(tag)];

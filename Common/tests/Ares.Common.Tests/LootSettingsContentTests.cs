@@ -138,19 +138,14 @@ public sealed class LootSettingsContentTests : IDisposable
     [InlineData(AresContent.LootSpawnFile, "chances/Socket.LootContainer", "-0.1", "the chance of Socket.LootContainer must be from 0 to 1")]
     [InlineData(AresContent.LootSpawnFile, "chances/socket.lootcontainer", "0.5", "chances lists socket.lootcontainer twice")]
     [InlineData(AresContent.LootSpawnFile, "conditionChances/Nope", "{}", "conditionChances: Nope needs chances and must be a map condition of the game data")]
-    [InlineData(AresContent.LootSpawnFile, "conditionChances/BirdCity", "null", "conditionChances: BirdCity needs chances and must be a map condition of the game data")]
     [InlineData(AresContent.LootSpawnFile, "conditionChances/BirdCity/Socket.Nope", "0.1", "conditionChances of BirdCity: no container has the tag Socket.Nope or a tag below it")]
     [InlineData(AresContent.LootSpawnFile, "conditionChances/BirdCity/Socket.LootContainer", "1.5", "the chance of Socket.LootContainer must be from 0 to 1")]
     [InlineData(AresContent.LootSpawnFile, "areaMultipliers/Huge", "2", "areaMultipliers: Huge is not a loot value")]
     [InlineData(AresContent.LootSpawnFile, "areaMultipliers/high", "2", "areaMultipliers: high is not a loot value")]
     [InlineData(AresContent.LootSpawnFile, "areaMultipliers/High", "-1", "areaMultipliers: the factor of High must be 0 or more")]
     [InlineData(AresContent.LootSpawnFile, "spawnerClasses[0]", "\"/Game/Nope.Nope_C\"", "spawnerClasses: the game data has no container class /Game/Nope.Nope_C")]
-    [InlineData(AresContent.LootSpawnFile, "spawnerClasses[0]", "null", "spawnerClasses must not hold null")]
     [InlineData(AresContent.LootSpawnFile, "allBuriedLoot[0]", "\"Nope\"", "allBuriedLoot must list map conditions of the game data")]
-    [InlineData(AresContent.LootSpawnFile, "allBuriedLoot[0]", "null", "allBuriedLoot must not hold null")]
     [InlineData(AresContent.LootContentsFile, "excludedDropTags[0]", "\"Item.Drop.Nope\"", "excludedDropTags: no item has the drop tag Item.Drop.Nope or a tag below it")]
-    [InlineData(AresContent.LootContentsFile, "excludedDropTags[0]", "null", "excludedDropTags must not hold null")]
-    [InlineData(AresContent.LootContentsFile, "tiers[0]", "null", "tiers must not hold null")]
     [InlineData(AresContent.LootContentsFile, "tiers[1]/name", "\"Common\"", "tiers lists Common twice")]
     [InlineData(AresContent.LootContentsFile, "tiers[0]/dropTag", "\"Item.Drop.Nope\"", "tier Common: no item has the drop tag Item.Drop.Nope or a tag below it")]
     [InlineData(AresContent.LootContentsFile, "tiers[0]/weight", "-1", "the weight of tier Common must be 0 or more")]
@@ -162,23 +157,18 @@ public sealed class LootSettingsContentTests : IDisposable
     [InlineData(AresContent.LootContentsFile, "tablePools[0]/tag", "\"Socket.Nope\"", "table pool Tech: no container has the tag Socket.Nope or a tag below it")]
     [InlineData(AresContent.LootContentsFile, "tablePools[1]/tag", "\"socket.lootcontainer.tech\"", "two table pools have the tag socket.lootcontainer.tech")]
     [InlineData(AresContent.LootContentsFile, "tablePools[0]/tables[0]", "\"StaticValueLootTable_Nope\"", "table pool Tech: the game data has no loot table StaticValueLootTable_Nope")]
-    [InlineData(AresContent.LootContentsFile, "tablePools[0]/tables[0]", "null", "table pool Tech must not hold null")]
     [InlineData(AresContent.LootContentsFile, "tablePools[0]/stacks", """{ "min": 0, "max": 1 }""", "table pool Tech stacks must have 1 <= min <= max")]
     [InlineData(AresContent.LootContentsFile, "tablePools[0]/stacks", """{ "min": 3, "max": 2 }""", "table pool Tech stacks must have 1 <= min <= max")]
     [InlineData(AresContent.LootContentsFile, "extraStack/chance", "1.5", "the extra stack's chance must be from 0 to 1")]
     [InlineData(AresContent.LootContentsFile, "extraStack/chance", "-0.5", "the extra stack's chance must be from 0 to 1")]
-    [InlineData(AresContent.LootContentsFile, "extraStack/entries[0]", "null", "the extra stack must not hold null")]
     [InlineData(AresContent.LootContentsFile, "extraStack/entries[0]/dropTag", "\"Item.Drop.Nope\"", "the extra stack: no item has the drop tag Item.Drop.Nope or a tag below it")]
     [InlineData(AresContent.LootContentsFile, "extraStack/entries[0]/amount", """{ "min": 5, "max": 4 }""", "the extra stack: the amount of Item.Drop.Type.Ammo must have 1 <= min <= max")]
     [InlineData(AresContent.LootContentsFile, "extraStack/entries[0]/amount", """{ "min": 0, "max": 4 }""", "the extra stack: the amount of Item.Drop.Type.Ammo must have 1 <= min <= max")]
-    [InlineData(AresContent.LootContentsFile, "typePools[0]", "null", "typePools must not hold null")]
     [InlineData(AresContent.LootContentsFile, "typePools[0]/classes[0]", "\"/Game/Nope.Nope_C\"", "type pool RaiderAmmo: the game data has no container class /Game/Nope.Nope_C")]
-    [InlineData(AresContent.LootContentsFile, "typePools[0]/classes[0]", "null", "type pool RaiderAmmo must not hold null")]
     [InlineData(AresContent.LootContentsFile, "typePools[4]/tags[0]", "\"Socket.Nope\"", "type pool RaiderWeapons: no container has the tag Socket.Nope or a tag below it")]
     [InlineData(AresContent.LootContentsFile, "typePools[0]/stacks", """{ "min": 0, "max": 3 }""", "type pool RaiderAmmo stacks must have 1 <= min <= max")]
     [InlineData(AresContent.LootContentsFile, "typePools[0]/entries[0]/weight", "-1", "type pool RaiderAmmo: the weight of Item.Drop.Type.Ammo must be 0 or more")]
     [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[0]/excludedDropTags[0]", "\"Item.Drop.Nope\"", "type pool RaiderWeaponsHigh: no item has the drop tag Item.Drop.Nope or a tag below it")]
-    [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[0]/excludedDropTags[0]", "null", "type pool RaiderWeaponsHigh must not hold null")]
     [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[3]/durability", """{ "min": 60, "max": 101 }""", "type pool RaiderWeaponsHigh: the durability of Item.Drop.Type.Equipment.Weapon.Firearm must be at most 100 percent")]
     [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[3]/durability", """{ "min": 0, "max": 60 }""", "type pool RaiderWeaponsHigh: the durability of Item.Drop.Type.Equipment.Weapon.Firearm must have 1 <= min <= max")]
     [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[3]/ammo", """{ "min": 0, "max": 5 }""", "type pool RaiderWeaponsHigh: the ammo of Item.Drop.Type.Equipment.Weapon.Firearm must have 1 <= min <= max")]
@@ -191,10 +181,16 @@ public sealed class LootSettingsContentTests : IDisposable
     [InlineData(AresContent.LootContentsFile, "targetStacks", "[]", "targetStacks must list at least one target")]
     [InlineData(AresContent.LootContentsFile, "targetStacks[0]/target", "0", "targetStacks must list at least one target, each of 1 or more stacks")]
     [InlineData(AresContent.LootContentsFile, "targetStacks[0]/weight", "-1", "the weight of 2 target stacks must be 0 or more")]
-    [InlineData(AresContent.LootContentsFile, "targetStacks[0]", "null", "targetStacks must not hold null")]
     [InlineData(AresContent.LootSpawnFile, "looseChances/Socket.LootContainer", "0.1", "looseChances: no loose item socket has the tag Socket.LootContainer or a tag below it")]
     [InlineData(AresContent.LootSpawnFile, "looseChances/Socket.Loot", "2", "the chance of Socket.Loot must be from 0 to 1")]
     [InlineData(AresContent.LootSpawnFile, "looseChances/socket.loot", "0.5", "looseChances lists socket.loot twice")]
+    [InlineData(AresContent.LootContentsFile, "singleItemShares/StaticValueLootTable_Nope", "{}", "singleItemShares: the game data has no loot table StaticValueLootTable_Nope")]
+    [InlineData(AresContent.LootContentsFile, "singleItemShares/StaticValueLootTable_BuriedTresureSingleItems_Blizzard/DA_Item_HeavyAmmo", "0.1",
+        "the loot table StaticValueLootTable_BuriedTresureSingleItems_Blizzard has no item DA_Item_HeavyAmmo")]
+    [InlineData(AresContent.LootContentsFile, "singleItemShares/StaticValueLootTable_BuriedTresureSingleItems_Blizzard/DA_Item_Salvage_BlizzardKeyItem", "1.5",
+        "the share of DA_Item_Salvage_BlizzardKeyItem must be from 0 to 1")]
+    [InlineData(AresContent.LootContentsFile, "singleItemShares/StaticValueLootTable_BuriedTresureSingleItems_Blizzard/DA_Item_Salvage_CatBed_01", "0.98",
+        "the shares of StaticValueLootTable_BuriedTresureSingleItems_Blizzard must add up to 1 at most")]
     [InlineData(AresContent.LootContentsFile, "looseItems/tables[0]", "\"StaticValueLootTable_Nope\"", "looseItems: the game data has no loot table StaticValueLootTable_Nope")]
     [InlineData(AresContent.LootContentsFile, "looseItems/amount", """{ "min": 0, "max": 2 }""", "looseItems amount must have 1 <= min <= max")]
     [InlineData(AresContent.LootContentsFile, "looseItems/pools[0]/tags[0]", "\"Socket.LootContainer.Tech\"", "loose item pool Supplies: no loose item socket has the tag Socket.LootContainer.Tech or a tag below it")]
@@ -234,6 +230,27 @@ public sealed class LootSettingsContentTests : IDisposable
         Write(file, path, value);
 
         Assert.Contains($"{file} is not valid content", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(AresContent.LootSpawnFile, "conditionChances/BirdCity")]
+    [InlineData(AresContent.LootSpawnFile, "spawnerClasses[0]")]
+    [InlineData(AresContent.LootSpawnFile, "allBuriedLoot[0]")]
+    [InlineData(AresContent.LootContentsFile, "excludedDropTags[0]")]
+    [InlineData(AresContent.LootContentsFile, "tiers[0]")]
+    [InlineData(AresContent.LootContentsFile, "tablePools[0]/tables[0]")]
+    [InlineData(AresContent.LootContentsFile, "extraStack/entries[0]")]
+    [InlineData(AresContent.LootContentsFile, "typePools[0]")]
+    [InlineData(AresContent.LootContentsFile, "typePools[0]/classes[0]")]
+    [InlineData(AresContent.LootContentsFile, "typePools[3]/entries[0]/excludedDropTags[0]")]
+    [InlineData(AresContent.LootContentsFile, "targetStacks[0]")]
+    [InlineData(AresContent.LootContentsFile, "singleItemShares/StaticValueLootTable_BuriedTresureSingleItems_Blizzard")]
+    public void A_file_with_a_null_entry_is_refused_when_loaded_naming_its_place(string file, string path)
+    {
+        Write(file, path, "null");
+
+        string message = Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message;
+        Assert.Contains($"{file}: {path.Replace('/', '.')} must not be null", message, StringComparison.Ordinal);
     }
 
     private AresContent Load(string file, string path, string value)

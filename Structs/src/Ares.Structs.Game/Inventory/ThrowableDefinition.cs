@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Ares.Structs.Core.Assets;
+using Ares.Structs.Game.Physics;
 
 namespace Ares.Structs.Game.Inventory;
 
@@ -55,7 +56,7 @@ public sealed record ThrowableDefinition(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Leaves { get; init; }
 
-    /// <summary>The missiles it sends at ARCs; null for none.</summary>
+    /// <summary>The missiles it sends; null for none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ThrowableMissiles? Missiles { get; init; }
 
@@ -64,7 +65,7 @@ public sealed record ThrowableDefinition(
     public string? Noise { get; init; }
 }
 
-/// <summary>The missiles a throwable sends at ARCs, each of which flies at its target by itself.</summary>
+/// <summary>The missiles a throwable sends. Each flies at its target by itself; a Comet Igniter's has none.</summary>
 /// <param name="ActorClass">Class path of a missile.</param>
 /// <param name="Count">How many it sends at once.</param>
 /// <param name="LaunchSpeed">How fast each leaves, in centimetres per second.</param>
@@ -77,14 +78,41 @@ public sealed record ThrowableMissiles(string ActorClass, int Count, double Laun
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public JumpMinePush? Push { get; init; }
 
+    /// <summary>How hard a missile pushes what it hits, and only that (<c>UImpactForceWorldItemComponent</c>); null for one that does not.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ForceMagnitude? ImpactForce { get; init; }
+
     /// <summary>The noise a missile makes as it hits, by the tag ARCs hear it with; null for none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Noise { get; init; }
 
-    /// <summary>How it shares its missiles out among several ARCs; null for a throwable that sends one at the ARC that set it off.</summary>
+    /// <summary>How it shares its missiles out among several ARCs; null for a throwable that sends just one.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MissileSharing? Sharing { get; init; }
+
+    /// <summary>How a missile flies; null in game data older than this.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MissileFlight? Flight { get; init; }
+
+    /// <summary>How it looks for the ARC its missile goes for; null for a throwable that does not wait for one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MissileSeeking? Seeking { get; init; }
 }
+
+/// <summary>How a throwable's missile flies (<c>UMissileMovementComponent</c>).</summary>
+/// <param name="MaxSpeed">The fastest it flies, in centimetres per second (<c>MaxSpeedVal</c>).</param>
+/// <param name="Correction">How fast it takes back what does not lead to its target, in centimetres per second squared (<c>CorrectionMagnitude</c>).</param>
+/// <param name="ReachedDistance">How near its target it no longer turns back for it, in centimetres (<c>ReachedTargetDistance</c>).</param>
+/// <param name="GravityScale">The share of gravity that pulls it down while it has no target (<c>ModifiedGravity</c>).</param>
+public sealed record MissileFlight(double MaxSpeed, double Correction, double ReachedDistance, double GravityScale);
+
+/// <summary>How a throwable looks for an ARC, from the throw on (<c>UTargetingWorldItemComponent</c> and the actor's timed steps).</summary>
+/// <param name="Radius">How near one has to come, in centimetres.</param>
+/// <param name="LaunchSeconds">Seconds from when it found one until its missile leaves.</param>
+/// <param name="StaysSeconds">Seconds it is still there after that.</param>
+/// <param name="GiveUpSeconds">Seconds from the throw until it gives up when it found none.</param>
+/// <param name="GoneSeconds">Seconds it is still there after that.</param>
+public sealed record MissileSeeking(double Radius, double LaunchSeconds, double StaysSeconds, double GiveUpSeconds, double GoneSeconds);
 
 /// <summary>How a throwable shares its missiles out (<c>UWolfpackScatterWorldItemComponent</c>).</summary>
 /// <param name="Radius">How far away an ARC gets one, in centimetres (<c>SearchRadius</c>).</param>

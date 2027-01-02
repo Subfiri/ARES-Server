@@ -196,7 +196,9 @@ internal sealed partial class PlayerPawnFrames
 
     /// <summary>
     /// The client starts another interaction: the frames no longer show a server-run one that is over. The client would take it
-    /// for the newest one and play its end again, its character reaching for what it used before.
+    /// for the newest one and play its end again, its character reaching for what it used before. They go on telling how many
+    /// there were: a client that counts from zero again takes the next container it opens for another interaction than the one
+    /// it plays, and ends that one together with what it shows of the container.
     /// </summary>
     public void ForgetEndedInteraction()
     {
@@ -462,7 +464,7 @@ internal sealed partial class PlayerPawnFrames
             state = PawnBlackboardFrames.State(raid.GameData.Data, frame, motion, focus, member.Inventory.Blackboard,
                 member.Weapons.Variables(frame, weaponObjects), TimeOffsetAt(raid, frame, now),
                 _interaction is { } interaction ? OnCharacterClock(interaction) with { ReequipsGun = _reequipsGun || member.Weapons.GunReturnsAfter(frame) } : null, member.Weapons.EmptyItemSlots(frame),
-                member.Weapons.EquipTargetSet(frame - 1), member.Weapons.Mood(frame), member.Skills.InFrames);
+                member.Weapons.EquipTargetSet(frame - 1), member.Weapons.Mood(frame), member.Skills.InFrames, _interactionCount);
             state = KnockoutNodeValues.With(state, knockout);
         }
 
@@ -750,7 +752,7 @@ internal sealed partial class PlayerPawnFrames
         IReadOnlyDictionary<int, PendulumSlot> resting = PawnBlackboardFrames.State(raid.GameData.Data, latest, new PawnMotion(position, default, yaw, rest) { Cold = cold, Grabbed = grabbed }, 0,
             member.Inventory.Blackboard, member.Weapons.Variables(latest, ItemObjects), TimeOffsetAt(raid, latest, now),
             emptySlots: member.Weapons.EmptyItemSlots(latest), equipPending: member.Weapons.EquipTargetSet(latest - 1), mood: member.Weapons.Mood(latest),
-            skills: member.Skills.InFrames);
+            skills: member.Skills.InFrames, interactionCount: _interactionCount);
         if (WithEndedSlots(player, resting) is not { } state)
         {
             return false;

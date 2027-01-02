@@ -14,7 +14,7 @@ public sealed record ArcFireLook(string ActorClass, string ArchetypePath, string
     /// <summary>The fire a dead ARC leaves.</summary>
     public static ArcFireLook Patch { get; } = new(ArcFirePatches.ActorClass, ArcFirePatches.Archetype, ArcFirePatches.AddFlame, true, 0x3DC001);
 
-    /// <summary>The ground a laser scorches.</summary>
+    /// <summary>The ground a Queen's laser scorches.</summary>
     public static ArcFireLook Scorch { get; } = new(ArcScorches.ActorClass, ArcScorches.Archetype, ArcScorches.AddPlace, false, 0x3DC101);
 
     /// <summary>The fire an incendiary launcher round leaves (<c>BP_WItem_IncendiarySpread_Ascended</c>).</summary>
@@ -24,6 +24,9 @@ public sealed record ArcFireLook(string ActorClass, string ArchetypePath, string
         ArcFirePatches.AddFlame,
         true,
         0x3DC201);
+
+    /// <summary>The ground a Vaporizer's laser scorches.</summary>
+    public static ArcFireLook VaporizerScorch { get; } = Scorch with { ArchetypePath = ArcScorches.VaporizerArchetype, PackageGuid = 0x3DC201 };
 
     // Static ids of the other kinds of fire, clear of the other static ranges.
     private const ulong FirstKindGuid = 0x3E4801;

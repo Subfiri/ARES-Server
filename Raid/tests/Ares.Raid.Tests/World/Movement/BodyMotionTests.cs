@@ -267,7 +267,9 @@ public sealed class BodyMotionTests
 
     [Theory]
     [InlineData(20, true)]
-    [InlineData(60, false)]
+    [InlineData(50, true)]
+    [InlineData(64, true)]
+    [InlineData(67, false)]
     public void A_slope_carries_the_character_up_to_the_walkable_angle(double degrees, bool walkable)
     {
         MapCollisionBuilder builder = SyntheticMaps.Builder();

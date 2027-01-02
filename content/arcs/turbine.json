@@ -1,0 +1,176 @@
+{
+  "floating": {
+    "bodyRadius": 400,
+    "mass": 12000,
+    "standHeight": 500,
+    "startHeight": 8000,
+    "drift": {
+      "speed": 250,
+      "hurtSpeed": 450,
+      "hurtSeconds": 10,
+      "climbSpeed": 300,
+      "easeDistance": 100,
+      "response": 1,
+      "maxAcceleration": 400
+    },
+    "turn": {
+      "idle": 17.2,
+      "alert": 5.7,
+      "combat": -28.6,
+      "response": 1.2
+    },
+    "lean": {
+      "upShare": 0.85,
+      "stiffness": 50,
+      "damping": 5,
+      "swayFrequency": 3,
+      "restSway": 0.1,
+      "sway": 30
+    },
+    "roam": {
+      "minHeight": 2000,
+      "maxHeight": 3000,
+      "radius": 10000,
+      "combatRadius": 5000,
+      "arriveDistance": 100,
+      "waitSeconds": 3,
+      "keepAwaySeconds": 20,
+      "keepAwayRadius": 10000,
+      "keepAwayHalfAngle": 80
+    },
+    "landing": {
+      "afterSeconds": 20,
+      "radius": 10000,
+      "openRadius": 1000,
+      "maxStep": 400,
+      "legParts": 7,
+      "arriveDistance": 50,
+      "reach": 1000,
+      "speed": 300,
+      "settleSeconds": 2,
+      "upShare": 0.8,
+      "maxLean": 8,
+      "brokenLegLean": 8.3,
+      "stuckSeconds": 3,
+      "curve": [
+        { "seconds": 0, "value": 0, "tangent": 0 },
+        { "seconds": 1.6667, "value": -0.1609, "tangent": -0.2228 },
+        { "seconds": 3.3, "value": -0.7352, "tangent": -0.3056 },
+        { "seconds": 4.3, "value": -0.9656, "tangent": -0.1452 },
+        { "seconds": 5, "value": -1, "tangent": 0 }
+      ]
+    },
+    "takeoff": {
+      "afterSeconds": 180,
+      "damage": 1000,
+      "damageSeconds": 10,
+      "touchSeconds": 2,
+      "height": 3000,
+      "speed": 500,
+      "curve": [
+        { "seconds": 0, "value": 0, "tangent": 0 },
+        { "seconds": 1.2, "value": 0.287, "tangent": 0.5391 },
+        { "seconds": 3.1667, "value": 2.6343, "tangent": 0.9689 },
+        { "seconds": 4, "value": 3, "tangent": 0 }
+      ]
+    }
+  },
+  "hazards": {
+    "strike": {
+      "sensedSeconds": 6,
+      "podRadius": 30,
+      "seekerRadius": 30,
+      "avoidDistance": 1400,
+      "reachedDistance": 100,
+      "stopDistance": 500,
+      "targetHeight": 90
+    },
+    "alert": {
+      "againSeconds": 3,
+      "awareness": 53
+    },
+    "bulletEffectRange": 13000,
+    "impactEffectRange": 5000
+  },
+  "awareness": {
+    "sightRange": 7500,
+    "combatSightRange": 15000,
+    "sightHalfAngles": {
+      "idle": 180,
+      "alert": 180,
+      "combat": 180
+    },
+    "sight": {
+      "interval": 0.1,
+      "gains": [
+        { "within": 1818, "perSecond": 50 },
+        { "within": 4500, "perSecond": 25 },
+        { "within": 9000, "perSecond": 8 }
+      ],
+      "frontHalfAngle": 180,
+      "peripheralFactor": 0.1,
+      "visibility": {
+        "still": 0.85,
+        "moving": 3.0,
+        "stillSpeed": 50,
+        "speedRange": 500,
+        "crouchedStill": 0.6,
+        "crouchedMoving": 0.8,
+        "spawnRampSeconds": 45
+      },
+      "concealmentLength": 200,
+      "targetHeights": {
+        "standing": 150,
+        "crouched": 90
+      },
+      "instantIdentifyRadius": 500,
+      "trackRange": 16000
+    },
+    "hearing": {
+      "ranges": {
+        "crouchWalk": 800,
+        "walk": 1500,
+        "run": 2200,
+        "sprint": 3000,
+        "slide": 2200,
+        "landing": 2200,
+        "gunshot": 20000
+      },
+      "nearMissRadius": 1000,
+      "gunshotTargetRange": 6000,
+      "stepInterval": 0.5,
+      "bump": 15,
+      "maxAwareness": 128,
+      "investigateRange": 6000,
+      "shotAwareness": 53,
+      "worldNoises": {
+        "elevatorCall": 10000,
+        "elevatorDeparture": 10000,
+        "doorBreach": 4300
+      }
+    },
+    "alertness": {
+      "alertAwareness": 53,
+      "holdSeconds": 10,
+      "decayPerSecond": 22,
+      "targetClearSeconds": 1.5,
+      "targetInterval": 0.5,
+      "targetStickiness": 1.42
+    },
+    "groupShare": {
+      "interval": 1,
+      "range": 8000,
+      "fillPerSecond": 80,
+      "maxAge": 5
+    },
+    "distress": {
+      "range": 5000,
+      "awareness": 53
+    }
+  },
+  "damage": {
+    "collisionDamage": { "verySmall": 0, "small": 0, "medium": 0, "heavy": 0, "veryHeavy": 0 },
+    "stuckSelfDestructSeconds": 5,
+    "upsideDownSelfDestructSeconds": 15
+  }
+}

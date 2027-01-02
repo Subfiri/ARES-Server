@@ -2,7 +2,12 @@ using System.Text.Json.Serialization;
 
 namespace Ares.Structs.Backend.Progression;
 
-public sealed record ProjectTable([property: JsonPropertyName("projects")] IReadOnlyList<ProjectDescription> Projects);
+public sealed record ProjectTable([property: JsonPropertyName("projects")] IReadOnlyList<ProjectDescription> Projects)
+{
+    /// <summary>When Expeditions depart; null for none.</summary>
+    [JsonPropertyName("expeditionWindows"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ExpeditionWindow>? ExpeditionWindows { get; init; }
+}
 
 /// <summary>
 /// The definition of a project: steps a player finishes one after the other, by giving items away and with quests. Texts are keys into the
@@ -69,6 +74,9 @@ public static class ProjectTypes
 
     /// <summary>One of an event.</summary>
     public const string Seasonal = "SEASONAL";
+
+    /// <summary>An Expedition: its last step signs the player up to depart.</summary>
+    public const string Expedition = "EXPEDITION";
 }
 
 /// <summary>The pages that explain a project.</summary>
@@ -125,7 +133,7 @@ public sealed record ProjectStep(
 /// <summary>A goal of a project's step.</summary>
 /// <param name="Id">The goal's id.</param>
 /// <param name="GoalType">See <see cref="ProjectGoalTypes"/>.</param>
-/// <param name="Amount">How many of the targets it takes.</param>
+/// <param name="Amount">How many of the targets it takes, or the coins they have to be worth.</param>
 /// <param name="TargetIds">The items it takes or the quests to complete, by asset id.</param>
 /// <param name="RewardPackage">What reaching it gives.</param>
 public sealed record ProjectGoal(
@@ -143,10 +151,18 @@ public sealed record ProjectGoal(
     [JsonPropertyName("canRepeat")]
     public bool CanRepeat { get; init; }
 
-    /// <summary>How often it gives its reward: once, or zero for a goal without one.</summary>
+    /// <summary>
+    /// How often it gives its reward: once, or zero for a goal without one. The goal of an Expedition's departure gives it for each objective
+    /// of its quest.
+    /// </summary>
     [JsonPropertyName("maxRewards")]
     public int MaxRewards { get; init; }
 
+    /// <summary>The display tags of the items a <see cref="ProjectGoalTypes.ContributeValue"/> goal takes; a tag counts for those below it too.</summary>
+    [JsonPropertyName("targetTags"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? TargetTags { get; init; }
+
+    /// <summary>Text key of what a <see cref="ProjectGoalTypes.ContributeValue"/> goal takes.</summary>
     [JsonPropertyName("title")]
     public string Title { get; init; } = "";
 }
@@ -157,6 +173,9 @@ public static class ProjectGoalTypes
     /// <summary>Give away items.</summary>
     public const string ContributeItems = "CONTRIBUTE_AMOUNT_OF_ITEMS";
 
+    /// <summary>Give away items until they are worth enough coins.</summary>
+    public const string ContributeValue = "CONTRIBUTE_VALUE_OF_ITEMS";
+
     /// <summary>Complete quests, which only the project has.</summary>
     public const string CompleteQuests = "COMPLETE_QUESTS";
 }
@@ -166,6 +185,9 @@ public static class ProjectStates
 {
     public const string InProgress = "IN_PROGRESS";
     public const string Completed = "COMPLETED";
+
+    /// <summary>An Expedition the player departed with.</summary>
+    public const string Departed = "DEPARTED";
 }
 
 /// <summary>A project the player has begun.</summary>

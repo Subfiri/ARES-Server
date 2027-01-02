@@ -92,6 +92,7 @@ public sealed partial class RaidWorld
         SignalCircuits = SignalCircuitStates.Of(map.SignalCircuits, map.Doors, DoorStates, ActiveDataLayers, TakeForSignalDropzone, seed);
         FlashFreezeCatalog = worlds.FlashFreezes;
         FlashFreezes = BringsFlashFreezes(GameData, round) ? new FlashFreezeStates(map.FlashFreezes!, GameData.FlashFreezes.WarningSeconds, map.Doors, DoorStates, seed) : null;
+        (StormHutCatalog, StormHuts) = (worlds.StormHuts, StormHutStates.Of(map.Doors, DoorStates));
         _starts = Spawns.Eligible(map, round, ActiveDataLayers);
         if (_starts.Count == 0)
         {
@@ -223,6 +224,7 @@ public sealed partial class RaidWorld
             SmokeVolumes = () => Smoke.Active,
             Smoke = () => Gas.Smoke,
             Lures = LuresNow,
+            Thrown = ThrownNow,
             SightScale = now => Hazards.Wind?.StrongAt(WorldSeconds(now)) == true ? GameData.StormSenses.Sight : 1,
             HearingScale = now => Hazards.Wind?.StrongAt(WorldSeconds(now)) == true ? GameData.StormSenses.Hearing : 1,
             GroundPaths = GameData.GroundPaths(worlds.BridgeDecks, Bridges is { } bridges ? bridges.IsFlat : null),
@@ -234,6 +236,7 @@ public sealed partial class RaidWorld
             GroundFireLanded = ApplyGroundFire,
             Blast = new ArcBlast(Collision, PlayerStartCapsule.Group),
             BlastLanded = hit => ApplyArcBlast(hit),
+            TrailStun = GameData.Mines.ArcStun,
             RamLanded = hit => ApplyArcRam(hit),
             LaserLanded = ApplyArcLaser,
             BumpLanded = hit => ApplyArcBump(hit),
@@ -248,7 +251,7 @@ public sealed partial class RaidWorld
             (place, player) => sight.Clearness(player with { Z = player.Z + EyeHeight }, place, 0) > 0);
         PrepareOnboardingArcs();
         Flares = new WorldFlares(replication, State, GameData.DownedFlare, Collision, seed) { CharacterRoot = CharacterRoot };
-        ArcProjectiles = new ProjectileClasses(GameData.Data.ArcWeapons, Imports, GameData.Data.ArcShrapnel);
+        ArcProjectiles = new ProjectileClasses(GameData.Data.ArcWeapons, Imports, GameData.Data.ArcShrapnel, GameData.Data.ArcHazards);
         FirearmProjectiles = new ProjectileClasses(GameData.Data.Items.Firearms.Select(firearm => firearm.Projectile).OfType<FirearmProjectile>(), Imports);
         Rounds = new LaunchedRounds(Arcs, Collision, PlayerStartCapsule.Group, GameData.PlayerHitZones, SensedPlayers, ApplyRound) { Leaves = LeaveOfRound };
         MeleeHits = new MeleeHits(this);
@@ -276,7 +279,7 @@ public sealed partial class RaidWorld
         Barricades = new WorldBarricades(Collision, ChannelLayout.BarricadeChannels, AreFriends);
         BarricadeBunches = new BarricadeBunches(replication, State, GameData.Data.Items.Barricades);
         Grenades = new WorldGrenades(Collision, Detonate, (from, to, radius, owner) => HitBody(from, to, radius, owner),
-            (from, to, radius, owner) => HitBody(from, to, radius, owner, foesOnly: true) is not null, StickTo, Call);
+            (from, to, radius, owner) => HitBody(from, to, radius, owner, foesOnly: true) is not null, StickTo, Call, (from, to) => Arcs.StopsThrown(from, to, Clock()), ArcsNear);
         GrenadeBunches = new GrenadeBunches(replication, State, GameData.Data.Items.Throwables.Where(WorldGrenades.IsSupported));
         TriggerNades = new WorldTriggerNades(DetonateTriggerNade);
         TetherBunches = new TetherLinkBunches(replication);
@@ -293,7 +296,7 @@ public sealed partial class RaidWorld
             Bridges?.Devices.Bridges.Length ?? 0, Bridges?.Devices.Levers.Length ?? 0, SupplyDepots?.Count ?? 0, BirdFlocks?.Count ?? 0,
             CrashedArcs?.States.Count ?? 0, LandedProbes?.States.Count ?? 0, IceBlockers?.Count ?? 0, PowerStations?.Count ?? 0, SignalCircuits?.Count ?? 0, Lifts?.Lifts.Length ?? 0,
             Frigate?.CloudHole is null ? 0 : 1, FrigateCatalog?.Count ?? 0, FrigateContainers?.Count ?? 0, FrigateWeakPointCatalog?.Count ?? 0,
-            RoofRaider is null ? 0 : 1);
+            RoofRaider is null ? 0 : 1, StormHuts?.Count ?? 0);
         CloudHoleBunches = Frigate?.CloudHole is { } hole ? new CloudHoleBunches(replication, hole) : null;
         Debris = new FallingDebris(Beacons, Collision, Channels.BeaconDebris.Count, GameData.EmperorBeacons.DebrisHeight, seed, (debris, place, random) =>
             debris.Container is { } container ? FillHatch(container.LootType, debris.ActorClass, container.SlotCount, lootValues.At(place), random) : []);
@@ -426,7 +429,7 @@ public sealed partial class RaidWorld
             bool crouched = character is { } state && (state.Stance == CharacterStance.Crouch || state.MovementStance == CharacterStance.Crouch);
             ArcSensedPlayer sensedPlayer = new(world.AiTarget, position, velocity, character?.Stance ?? CharacterStance.Stand, crouched,
                 character?.MovementLocomotion ?? LocoMode.Still, player.SpawnedAt);
-            sensed.Add(sensedPlayer with { Status = player.Vitals.Status, HuntedDowned = PvE, Covered = player.Seated, OnMovingObject = motion.OnMovingObject, Pawn = checked((uint)world.Pawn), Cloaked = player.Weapons.Cloaked });
+            sensed.Add(sensedPlayer with { Rolls = character?.Rolling == true, Status = player.Vitals.Status, HuntedDowned = PvE, Covered = player.Seated, OnMovingObject = motion.OnMovingObject, Pawn = checked((uint)world.Pawn), Cloaked = player.Weapons.Cloaked });
         }
 
         return sensed;
@@ -770,7 +773,7 @@ public sealed partial class RaidWorld
         TimedMines.Step(world);
         RemoteFlareTraps.Advance(world);
         LaserTraps.Advance(world);
-        Grenades.Tick(world);
+        AdvanceThrown(now);
         TriggerNades.Tick(world);
         AdvanceGrenadeEffects(world);
         Gas.Advance(world);
@@ -895,6 +898,7 @@ public sealed partial class RaidWorld
 
         foreach (RaidPlayer player in Players)
         {
+            DropSmoke(player, world);
             switch (player)
             {
                 case { Left: false, Departed: false, SpawnedAt: not null, Vitals.IsDead: false } when over && !Leaving(player.Id):
@@ -912,10 +916,7 @@ public sealed partial class RaidWorld
                     player.DownedRegeneration?.Advance(world);
                     player.RevivalCloud?.Advance(world, Players);
                     player.Grabs.Advance(world);
-                    if (player.ShieldBreakSmoke?.TakeTrigger() == true && player.Motion is { } motion)
-                    {
-                        Gas.Spread(GasClouds.EmergencySmoke, motion.Motion.Position, world);
-                    }
+                    DropSmoke(player, world);
                     Hazards.Advance(player, WorldSeconds(player.SpawnedAt ?? now), world);
                     break;
                 case { Left: true, LeavesBody: true, Vitals.IsDead: false }:

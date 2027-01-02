@@ -64,6 +64,11 @@ public static class ArcDomeBunches
             values[ArcDome.Duration] = seconds;
         }
 
+        if (view.Broke is { } broke)
+        {
+            values[ArcDome.Broke] = broke;
+        }
+
         return values;
     }
 

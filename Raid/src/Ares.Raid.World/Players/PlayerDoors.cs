@@ -383,7 +383,7 @@ internal sealed class PlayerDoors : ITimedFamily
     // The door of a button the client may use: possessed, door replicated on this connection, cell visible,
     // and the door not barricaded, locked or without power.
     private Door? UsableDoor(IPlayerChannelsContext player, ulong button) =>
-        player.Raid.Doors.ByButton(button) is { } door && Replicated(player, door) && player.Raid.DoorStates.Usable(door.Index) ? door : null;
+        player.Raid.Doors.ByButton(button) is { } door && door.Off != button && Replicated(player, door) && player.Raid.DoorStates.Usable(door.Index) ? door : null;
 
     // The door of a breach button the client may use: replicated as above and still barricaded.
     private Door? BreachableDoor(IPlayerChannelsContext player, ulong button) =>

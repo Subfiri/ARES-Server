@@ -115,6 +115,15 @@ public sealed partial class RaidWorld
         Mines.Hit(mine.Index, damage.Damage.Physical * Falloff(hit, damage), hit.Shooter, WorldSeconds(hit.At));
     }
 
+    // Lands a raider's bullet on the mine an ARC laid.
+    private void HitArcMine(BulletHit hit)
+    {
+        if (hit.Shot is { Damage: { Damage.Physical: > 0 } damage })
+        {
+            Arcs.MineOf(hit.Actor)?.Hit(damage.Damage.Physical * Falloff(hit, damage));
+        }
+    }
+
     // The share of a bullet's damage left at the distance it flew.
     private double Falloff(BulletHit hit, ShotDamage damage) =>
         ArcDamageCalculator.Falloff(GameData.ArcDamage, damage, ArcRoutes.Distance(Shooter(hit)?.Location ?? hit.TraceStart, hit.ImpactPoint));
@@ -200,11 +209,12 @@ public sealed partial class RaidWorld
     private RaidPlayer? Unsheltered(ulong target) => PlayerOf(target) is { Sheltered: false } player ? player : null;
 
     // The damage of something a raider put down, threw or called, such as a mine that bursts or a drop that lands. Raiders take more or
-    // less of it than ARCs by a factor.
-    private void Hurt(RoundShooter owner, string name, Vector3D place, BlastArea area, ArcAttackDamage damage, bool hurtsOwner, double raiderFactor = 1)
+    // less of it than ARCs by a factor. A throwable has a number, by which what a single one does is added up.
+    private void Hurt(RoundShooter owner, string name, Vector3D place, BlastArea area, ArcAttackDamage damage, bool hurtsOwner, double raiderFactor = 1,
+        int? thrown = null)
     {
         ArcExplosion explosion = new(0, name, [], 0, false, "", 0, 0, "", 0, "", [damage], area, []);
-        foreach ((ulong target, _, PlayerHit hit, Vector3D toward) in Arcs.Explode(explosion, place, owner, Clock())?.Players ?? [])
+        foreach ((ulong target, _, PlayerHit hit, Vector3D toward) in Arcs.Explode(explosion, place, owner, Clock(), thrown)?.Players ?? [])
         {
             if (PlayerOf(target) is not { } player || (player.Id == owner.Id && !hurtsOwner))
             {

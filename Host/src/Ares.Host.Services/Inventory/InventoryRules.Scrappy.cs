@@ -1,4 +1,5 @@
 using Ares.Common.Game.Content;
+using Ares.Common.Game.Expeditions;
 using Ares.Structs.Backend.Progression;
 
 namespace Ares.Host.Services.Inventory;
@@ -29,8 +30,8 @@ internal sealed partial class InventoryRules
     }
 
     /// <summary>
-    /// Moves everything Scrappy gathered, and what the food he ate brought, to the stash, with the extra item of each piece. Food
-    /// still waiting stays. Returns null when the stash has no room for all of it.
+    /// Moves everything Scrappy gathered, and what the food he ate brought, to the stash, with the extra item of each piece and what the player's
+    /// Expeditions add. Food still waiting stays. Returns null when the stash has no room for all of it.
     /// </summary>
     internal PlayerInventory? Collect(PlayerInventory inventory, PlayerScrappy scrappy, string etag, long updatedAt)
     {
@@ -41,6 +42,7 @@ internal sealed partial class InventoryRules
             .. scrappy.Finds.Select(find => (content.Offer(find.OfferId).RewardPackage, (long)find.Rounds)),
             .. food[true].Select(piece => (content.Offer(piece.OfferId).RewardPackage, 1L)),
             .. food[true].Select(piece => content.Extra(piece.OfferId, piece.Id)).OfType<ItemAssetAmount>().Select(extra => (Reward(extra), 1L)),
+            .. More(scrappy.Finds, catalog.ExpeditionBook.Buff(inventory.Expeditions, updatedAt / 1000)).Select(more => (Reward(more), 1L)),
         ];
         PlayerInventory? collected = inventory with { Scrappy = scrappy with { Finds = [], Food = [.. food[false]] } };
         foreach ((OfferRewardPackage package, long times) in gathered)
@@ -53,6 +55,13 @@ internal sealed partial class InventoryRules
         }
 
         return collected;
+
+        // What a buff adds to what he found in all the raids, per item and with halves rounded up.
+        IEnumerable<ItemAssetAmount> More(IReadOnlyList<ScrappyFind> finds, ExpeditionBuff? buff) => buff is null ? [] : finds
+            .SelectMany(find => content.Offer(find.OfferId).RewardPackage.RewardedItems.Select(item => new ItemAssetAmount(item.GameAssetId, item.Amount * find.Rounds)))
+            .GroupBy(item => item.GameAssetId)
+            .Select(items => new ItemAssetAmount(items.Key, (long)Math.Floor(items.Sum(item => item.Amount) * ExpeditionBook.More(buff.Scrappy) + 0.5)))
+            .Where(item => item.Amount > 0);
 
         static OfferRewardPackage Reward(ItemAssetAmount item) =>
             new([new OfferRewardedItem(item.GameAssetId, item.Amount, OwnedItem.FullDurability, [], "", MaxAmount: 0, HideInUi: false)]);

@@ -56,9 +56,6 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
     // An explosion goes off this far off what the round hit, so that the surface does not shield from it, in centimetres.
     private const double Clearance = 5;
 
-    // How far a dome moves with its ARC between two updates at the most, in centimetres.
-    private const double DomeStep = 30;
-
     private readonly List<Round> _flying = [];
 
     /// <summary>What clients are told of the rounds.</summary>
@@ -72,6 +69,9 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
 
     /// <summary>Rounds in flight.</summary>
     public int Flying => _flying.Count;
+
+    /// <summary>Where the rounds in flight are, in world centimetres, and how fast they fly, in centimetres per second.</summary>
+    public IEnumerable<(Vector3D Place, double Speed)> InFlight => _flying.Select(static round => (round.Path.Location, Double3.From(round.Path.Velocity).Length()));
 
     /// <summary>Where each round ended, and what it hit there.</summary>
     public EventLog<string> Events { get; } = [];
@@ -127,14 +127,17 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
 
     private void Fly(Round round, IReadOnlyList<ArcSensedPlayer> targets, ArcBlastBody[] bodies, double now)
     {
+        // A dome moves along with its ARC and may have come over the round since.
+        if (round.Path.Seconds > 0 && Swallowed(round, round.Path.Location, round.Path.Location, now))
+        {
+            return;
+        }
+
         while (round.Path.Fly(now - round.FiredAt, out (Vector3D From, Vector3D To) stretch))
         {
             RoundEnd? next = Met(round, stretch, targets, bodies);
-            if (arcs.EntersDome(Before(round, stretch), next?.Point ?? stretch.To) is { } dome)
+            if (Swallowed(round, stretch.From, next?.Point ?? stretch.To, now))
             {
-                // It is gone there, without going off.
-                arcs.Deflect(dome.Arc, dome.Place, now);
-                End(round, round.FiredAt + round.Path.Stop(dome.Place), new RoundEnd(dome.Place, dome.Normal, round.Path.Velocity, null, null, 0) { Dome = dome.Arc.Index }, now);
                 return;
             }
 
@@ -159,12 +162,17 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
         }
     }
 
-    // Where a stretch starts for a dome, which moves along with its ARC and may have come over the round since: a little before
-    // the round's place, but for the first stretch, which starts at the shooter.
-    private static Vector3D Before(Round round, (Vector3D From, Vector3D To) stretch)
+    // Ends a round where it enters a dome: it is gone there, without going off.
+    private bool Swallowed(Round round, Vector3D from, Vector3D to, double now)
     {
-        Double3 from = Double3.From(stretch.From);
-        return stretch.From == round.From ? stretch.From : (from - ((Double3.From(stretch.To) - from).Normalized() * DomeStep)).ToVector3D();
+        if (arcs.EntersDome(from, to) is not { } dome)
+        {
+            return false;
+        }
+
+        arcs.Deflect(dome.Arc, dome.Place, now);
+        End(round, round.FiredAt + round.Path.Stop(dome.Place), new RoundEnd(dome.Place, dome.Normal, round.Path.Velocity, null, null, 0) { Dome = dome.Arc.Index }, now);
+        return true;
     }
 
     // The first ARC or player a round meets on a stretch of its path: an ARC where it touches one of its parts, or the ball
@@ -256,7 +264,7 @@ public sealed class LaunchedRounds(WorldArcs arcs, CollisionWorld? collision, Pl
                 continue;
             }
 
-            ArcBlastHits? hits = arcs.Explode(Explosion(round, effect, area), origin, round.Shooter, now, end is { Arc: { } arc, PartId: { } part } ? (arc, part) : null);
+            ArcBlastHits? hits = arcs.Explode(Explosion(round, effect, area), origin, round.Shooter, now);
             foreach ((ulong target, _, PlayerHit hit, Vector3D toward) in hits?.Players ?? [])
             {
                 playerHit(new RoundPlayerHit(round.Shooter, round.Shot, round.Projectile.ProjectileClass, target, hit, true, origin, origin,

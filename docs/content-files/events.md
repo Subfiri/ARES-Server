@@ -57,3 +57,4 @@ day (UTC), which the game rounds down to 30 days, all day long. It moves on ever
 
 - The event's own screen and its currency are missing.
 - Flickering Flames ended on 28 December 2026, so it is off until you switch it on.
+- The [Expeditions](expeditions.md) are off too, as the official game has them on a pause. They are no event there.

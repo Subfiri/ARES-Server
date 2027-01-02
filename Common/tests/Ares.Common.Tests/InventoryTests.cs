@@ -88,6 +88,18 @@ public sealed class InventoryTests
     }
 
     [Fact]
+    public void Loadout_carries_the_buff_and_a_retry_compares_it()
+    {
+        PlayerLoadout loadout = new(1, 7, [Item("root")]) { Bonuses = new RaidBonuses(0.05, 0.1) };
+
+        Assert.Equal(new RaidBonuses(0.05, 0.1), InventorySnapshots.Copy(loadout).Bonuses);
+        Assert.True(InventorySnapshots.Same(loadout, InventorySnapshots.Copy(loadout)));
+        Assert.False(InventorySnapshots.Same(loadout, loadout with { Bonuses = RaidBonuses.None }));
+        RaidBonuses[] broken = [new(-0.1, 0), new(0, double.NaN), new(double.PositiveInfinity, 0), null!];
+        Assert.All(broken, bonuses => Assert.Throws<InvalidDataException>(() => InventorySnapshots.Copy(loadout with { Bonuses = bonuses })));
+    }
+
+    [Fact]
     public void Loadout_carries_the_codex_texts_to_find_and_a_retry_compares_them()
     {
         PlayerLoadout loadout = new(1, 7, [Item("root")]) { LockedCodexTexts = [5, 6] };

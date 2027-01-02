@@ -142,6 +142,7 @@ number is our guess, the game files don't say it.
 | `extraStack` | The `chance` of an extra stack, and what it can be (`entries`). |
 | `excludedDropTags` | Items that no container gets. |
 | `looseItems` | What loose item sockets hold, see below. |
+| `singleItemShares` | How often (0 to 1) a loot table that gives one item, such as those of buried single items, gives a certain one, by item name. The table's other items share the rest. |
 
 An entry of `typePools`, `extraStack` or a loose item pool has a `dropTag` or an `item`, an `amount`, and optionally a
 `weight` and `excludedDropTags`. An `item` is the technical name of one item, which the entry gives even when it has no drop
@@ -201,7 +202,7 @@ what doesn't fit stays for the next search. Fruit falls off its tree instead.
 
 - **Snow piles** are where the map places them, in Cold Snap (`Loot.Container.SnowPile`) and Snowblind
   (`Loot.Container.SnowPileBlizzard`). Frozen Trail has some in every raid. The game files set two or three stacks. What is in
-  them is ARES's guess. The key of the Storm Huts is not among it: it doesn't open them yet, so don't add it. An emptied
+  them is ARES's guess. The code of the [Storm Huts](map-conditions.md#snowblind) is not among it. An emptied
   pile fills up again with new contents, after 3 seconds in Cold Snap and on Frozen Trail and 10 in Snowblind, as the game
   files say.
 - **Candleberries** grow in Cold Snap, and on Frozen Trail in every raid. A bush gives one to three, as the game files say.
@@ -230,7 +231,9 @@ gets the prompt before their own detector found the place. A detector that is on
 - **Ammo boxes, medical bags, weapon cases and suitcases** come up and are searched like others. Each has a pool of `typePools`
   by its class. What is in a suitcase is a guess.
 - **Single items** come to lie on the ground. The game files have a table for them: a trinket, a worn common weapon, a material
-  or red coral jewelry. In Snowblind, some places are only for the key of the Storm Huts, and give nothing yet.
+  or red coral jewelry. In Snowblind, some places have only the code of the [Storm Huts](map-conditions.md#snowblind). The
+  others there give a valuable trinket or a better weapon, and the code in 3 of 100. The game files list the code for them
+  too, but not how often it comes: that is a guess, set in `singleItemShares`.
 - Three in ten (fewer in Snowblind) also bring up a Tick or a mine, as the game files say. The mine starts to count down once a raider stands on it, for
   10 seconds, and goes off at the end or as soon as they step off. Anyone can disarm it in 3 seconds, or shoot it.
 
@@ -335,7 +338,7 @@ A list has these fields:
 | `guaranteed` | Items that are always there. |
 | `extraStacks` | How many more stacks: a random number from `min` to `max`. |
 | `extra` | The items those stacks are drawn from, each at most once. `weight` (1 when left out) makes one more or less likely. |
-| `otherParts` | Only for an ARC whose wreck is searched part by part, such as the Bastion with 17 or the Rocketeer with its four thrusters: the list each part gets but the first, its head, core, frame or hull. Left out, they get `default`. |
+| `otherParts` | Only for an ARC whose wreck is searched part by part, such as the Bastion with 17, the Turbine with 11 or the Rocketeer with its four thrusters: the list each part gets but the first, its head, core, frame or hull. Left out, they get `default`. |
 
 Each item has an `item` (technical name) and an `amount`, a random number from `min` to `max` (1 when left out).
 Two players can search two parts of the same wreck at once, and the wreck goes once all of its parts are empty.

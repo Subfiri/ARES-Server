@@ -230,7 +230,7 @@ public sealed partial class InventoryStore
                 ? [new OwnedItem(Guid.NewGuid().ToString("D"), ItemTechnicalNames.RubberDuck, 1,
                     OwnedItem.FullDurability, OwnedItem.FullDurability, "ares-initial", now.ToUnixTimeMilliseconds())]
                 : candidate.Stash.Items;
-            candidate = candidate with { Stash = new PlayerStash(Catalog.FirstStashContainerAssetId, contents) };
+            candidate = candidate with { Stash = candidate.Stash with { ContainerAssetId = Catalog.FirstStashContainerAssetId, Items = contents } };
         }
 
         if (candidate.Stash.BonusContainerAssetId == 0)
@@ -639,7 +639,7 @@ public sealed partial class InventoryStore
                 {
                     EquippedItemSkins = _state.EquippedItemSkins,
                 };
-                Save(_state with { RaidTicketId = ticketId }, new InventoryReservation(ticketId, free, IsFreeLoadout: true) { SeparateLoadout = freeLoadout });
+                Save(WithValidSignUp(_state, now) with { RaidTicketId = ticketId }, new InventoryReservation(ticketId, free, IsFreeLoadout: true) { SeparateLoadout = freeLoadout });
                 return free;
             }
 
@@ -647,7 +647,7 @@ public sealed partial class InventoryStore
             {
                 EquippedItemSkins = _state.EquippedItemSkins,
             };
-            Save(_state with { RaidTicketId = ticketId }, new InventoryReservation(ticketId, loadout));
+            Save(WithValidSignUp(_state, now) with { RaidTicketId = ticketId }, new InventoryReservation(ticketId, loadout));
             return loadout;
         }
     }
@@ -730,10 +730,10 @@ public sealed partial class InventoryStore
         _projection = projection;
     }
 
-    private void Write(PlayerInventory candidate, InventoryProjection projection, InventoryReservation? reservation = null)
+    private void Write(PlayerInventory candidate, InventoryProjection projection, InventoryReservation? reservation = null, ExpeditionCopy? copy = null)
     {
         using JsonDocument document = JsonDocument.Parse(Serialize(candidate));
-        _database.SaveInventory(Catalog, _userId, candidate, _version, reservation, _state.RaidTicketId, document.RootElement);
+        _database.SaveInventory(Catalog, _userId, candidate, _version, reservation, _state.RaidTicketId, document.RootElement, copy);
         _version = checked(_version + 1);
         _state = candidate;
         _projection = projection;

@@ -208,6 +208,7 @@ public sealed record LootExtraStack(double Chance, IReadOnlyList<LootTypeEntry> 
 /// <param name="TypePools">Type pools.</param>
 /// <param name="Profiles">Contents profiles by container or loose item socket type; the other members are the defaults they change.</param>
 /// <param name="LooseItems">What loose item sockets hold.</param>
+/// <param name="SingleItemShares">How often a table that gives one item gives a certain one, from 0 to 1, by table and the item's technical name.</param>
 public sealed record LootContentSettings(
     IReadOnlyList<string> ExcludedDropTags,
     IReadOnlyList<LootTier> Tiers,
@@ -217,7 +218,8 @@ public sealed record LootContentSettings(
     LootExtraStack ExtraStack,
     IReadOnlyList<LootTypePool> TypePools,
     IReadOnlyList<LootProfile> Profiles,
-    LooseItemSettings LooseItems);
+    LooseItemSettings LooseItems,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, double>> SingleItemShares);
 
 /// <summary>Items an entry of a profile or pool concerns: those carrying a drop tag (or one below it), or one item. Exactly one is set.</summary>
 /// <param name="DropTag">The drop tag, or null.</param>

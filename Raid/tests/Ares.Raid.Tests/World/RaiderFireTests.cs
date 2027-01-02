@@ -1,5 +1,6 @@
 using System.Numerics;
 using Ares.Common.Game.Inventory;
+using Ares.Common.GameData;
 using Ares.Common.Maps;
 using Ares.Common.Testing;
 using Ares.Raid.Tests.World.Collision;
@@ -205,9 +206,10 @@ public sealed class RaiderFireTests
     {
         Vector3D feet = new ScriptedPlayer().Member.Spawn.Location;
         MapCollisionBuilder builder = SyntheticMaps.Builder();
-        builder.AddPlacement(builder.AddBody(SyntheticMaps.Body("/Game/Test/SM_Floor.SM_Floor", boxes: [SyntheticMaps.Box(new Vector3(20000, 20000, 10))])),
+        builder.AddPlacement(builder.AddBody(SyntheticMaps.Body("/Game/Test/SM_Floor.SM_Floor", boxes: [SyntheticMaps.Box(new Vector3(20000, 20000, 10))]) with { TraceFlag = CollisionTraceFlag.SimpleAsComplex }),
             builder.AddCell("/Game/Cell", []), SyntheticMaps.At(feet.X, feet.Y, feet.Z - 10),
-            CollisionChannelMask.Of(GameCollisionChannels.Minion) | CollisionChannelMask.Of(GameCollisionChannels.AiTraceProjectile));
+            CollisionChannelMask.Of(GameCollisionChannels.Minion) | CollisionChannelMask.Of(GameCollisionChannels.AiTraceProjectile)
+                | CollisionChannelMask.Of(ArcWeaponDefaults.BulletTraceChannel));
         ScriptedPlayer session = new(collision: builder.Build(), party: party, loadout: loadout);
         session.Possess();
         (_, at) = session.Settle(30, 100);

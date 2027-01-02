@@ -51,6 +51,13 @@ public sealed record PlayerStash(long ContainerAssetId, IReadOnlyList<OwnedItem>
     /// <see cref="Items"/> holds the contents of both.
     /// </summary>
     public long BonusContainerAssetId { get; init; }
+
+    /// <summary>
+    /// The Expedition stash container of the player's departures (<see cref="InventoryCatalog.ExpeditionContainer"/>), or zero before the first. Its
+    /// slots add to the stash's too.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public long ExpeditionContainerAssetId { get; init; }
 }
 
 /// <summary>Occupied positions in one carried container. Capacity comes from the loadout definition.</summary>
@@ -186,6 +193,10 @@ public sealed record PlayerInventory(long Revision, PlayerStash Stash, PlayerLoa
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PlayerProjects? Projects { get; init; }
 
+    /// <summary>What the player has of the Expeditions; null until they signed up for one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlayerExpeditions? Expeditions { get; init; }
+
     /// <summary>What the player has of the Trials; null until they scored in one.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PlayerTrials? Trials { get; init; }
@@ -198,6 +209,10 @@ public sealed record PlayerInventory(long Revision, PlayerStash Stash, PlayerLoa
 
     /// <summary>What raids and the stations counted about the player since ARES counts it, added up.</summary>
     public IReadOnlyList<PlayerStat> Stats { get; init; } = [];
+
+    /// <summary><see cref="Stats"/> when the last Raider left with an Expedition: what is counted since is the Raider's; null for the first one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<PlayerStat>? StatsOfEarlierRaiders { get; init; }
 
     /// <summary>The raids the player finished lately, the oldest first.</summary>
     public IReadOnlyList<PlayerRound> Rounds { get; init; } = [];

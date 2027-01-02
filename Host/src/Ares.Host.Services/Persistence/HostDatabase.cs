@@ -85,6 +85,7 @@ public sealed partial class HostDatabase : IDisposable
         ]));
         InitializeSocial();
         InitializeInvites();
+        InitializeExpeditions();
     }
 
     /// <summary>Checks that MongoDB has transactions. A single server has none, and that would only show once a player changes something.</summary>
@@ -152,6 +153,7 @@ public sealed partial class HostDatabase : IDisposable
                 _reservations.DeleteMany(transaction, new BsonDocument("playerId", id), cancellationToken: cancellationToken);
                 DeleteSocial(transaction, id, cancellationToken);
                 DeletePluginPlayerData(transaction, id, cancellationToken);
+                DeleteExpeditionCopies(transaction, id, cancellationToken);
                 return deleted;
             });
         });
@@ -280,7 +282,7 @@ public sealed partial class HostDatabase : IDisposable
         PlayerLoadoutState loadout = Decode<PlayerLoadoutState>(record["loadout"], InventoryStore.SerializationOptions);
         // What lost its slot since is in the player's stash and no longer part of the loadout.
         PlayerInventory inventory = InventoryFit.Of(catalog, userId, new PlayerInventory(record["inventoryRevision"].AsInt64, new PlayerStash(0, []), loadout)).Inventory;
-        // A player without skills, recipe unlocks, accepted quests or locked Codex texts has none in the record either.
+        // A player without skills, recipe unlocks, accepted quests, locked Codex texts or a buff has none in the record either.
         IReadOnlyList<SkillRank> skills = record.TryGetValue("skills", out BsonValue? ranks) ? Decode<ReservedSkills>(ranks, InventoryStore.SerializationOptions).Ranks : [];
         IReadOnlyList<long> unlocks = record.TryGetValue("recipeUnlocks", out BsonValue? recipes) ? [.. recipes.AsBsonArray.Select(recipe => recipe.AsInt64)] : [];
         ReservedQuests quests = record.TryGetValue("quests", out BsonValue? accepted) ? Decode<ReservedQuests>(accepted, InventoryStore.SerializationOptions) : new ReservedQuests([], []);
@@ -295,14 +297,15 @@ public sealed partial class HostDatabase : IDisposable
             QuestItemsInStash = quests.ItemsInStash,
             EquippedItemSkins = equippedItemSkins,
             LockedCodexTexts = record.TryGetValue("lockedCodexTexts", out BsonValue? texts) ? [.. texts.AsBsonArray.Select(text => text.AsInt32)] : [],
+            Bonuses = record.TryGetValue("bonuses", out BsonValue? bonuses) ? Decode<RaidBonuses>(bonuses, InventoryStore.SerializationOptions) : RaidBonuses.None,
         };
     }
 
     internal void SaveInventory(InventoryCatalog catalog, long userId, PlayerInventory inventory, long version, InventoryReservation? reservation, string? previousTicket,
-        JsonElement? encodedInventory = null)
+        JsonElement? encodedInventory = null, ExpeditionCopy? copy = null)
     {
         BsonDocument document = encodedInventory is { } element ? EncodeValue(element).AsBsonDocument : Encode(inventory, InventoryStore.SerializationOptions);
-        if (inventory.RaidTicketId == previousTicket)
+        if (inventory.RaidTicketId == previousTicket && copy is null)
         {
             SaveDocument(userId, "inventory", document, version);
             return;
@@ -328,7 +331,12 @@ public sealed partial class HostDatabase : IDisposable
                     throw new PersistenceConflictException();
                 }
 
-                if (previousTicket is not null)
+                if (copy is not null)
+                {
+                    InsertExpeditionCopy(transaction, playerId, copy, cancellationToken);
+                }
+
+                if (previousTicket is not null && previousTicket != inventory.RaidTicketId)
                 {
                     _reservations.DeleteOne(transaction, new BsonDocument("_id", ReservationId(previousTicket, userId)), cancellationToken: cancellationToken);
                 }
@@ -396,6 +404,11 @@ public sealed partial class HostDatabase : IDisposable
         if (reservation.Loadout.LockedCodexTexts is [_, ..] texts)
         {
             document["lockedCodexTexts"] = new BsonArray(texts);
+        }
+
+        if (reservation.Loadout.Bonuses != RaidBonuses.None)
+        {
+            document["bonuses"] = Encode(reservation.Loadout.Bonuses, InventoryStore.SerializationOptions);
         }
 
         _reservations.InsertOne(session, document, cancellationToken: cancellationToken);
@@ -479,6 +492,23 @@ public sealed partial class HostDatabase : IDisposable
         if (Execute(() => _accounts.UpdateOne(filter, update)).MatchedCount != 1)
         {
             throw new PersistenceConflictException();
+        }
+    }
+
+    /// <summary>Sends a lightweight <c>ping</c> command to MongoDB, respecting <paramref name="cancellationToken"/>.</summary>
+    /// <returns><see langword="true"/> when MongoDB answers; <see langword="false"/> if unreachable, rejected, or cancelled.</returns>
+    public async Task<bool> PingAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _ = await _client.GetDatabase("admin")
+                .RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception error) when (error is OperationCanceledException or MongoException or TimeoutException)
+        {
+            return false;
         }
     }
 

@@ -38,7 +38,7 @@ public sealed class AmplifiedResearchTests : IDisposable
             Assert.Equal("offer_requirements_not_met", Error(Buy(store, research)));
 
             Assert.Equal(200, store.AcceptQuest(Instance(store, research), s_now).StatusCode);
-            QuestProgress[] raid = [.. Goals(research).Where(goal => !goal.NotCounted).Select(goal => new QuestProgress(research.Quest.Id, goal.Id, goal.Action!.Amount))];
+            QuestProgress[] raid = Reached(research);
             if (raid.Length > 0)
             {
                 Assert.Equal(ResearchStep.Quest, Step(store, research));
@@ -151,12 +151,14 @@ public sealed class AmplifiedResearchTests : IDisposable
     public void An_account_that_owns_the_unlock_items_already_can_do_the_research_too()
     {
         InventoryStore store = Create();
-        AmplifiedResearch research = TestCatalog.Real.Researches.First(research => Goals(research).Any(goal => goal.NotCounted));
+        AmplifiedResearch research = TestCatalog.Real.Researches[0];
         long unlock = research.Offer.RequiredItems[0].ItemGameAssetId;
         Prepare(store, [], store.Inventory.Workshop!, [unlock]);
         Assert.Equal(ResearchStep.NotStarted, Step(store, research));
 
         Assert.Equal(200, store.AcceptQuest(Instance(store, research), s_now).StatusCode);
+        Assert.Equal(ResearchStep.Quest, Step(store, research));
+        Settle(store, Reached(research));
 
         Assert.Equal(ResearchStep.Craft, Step(store, research));
         Assert.Single(store.Inventory.Unlocks, owned => owned == unlock);
@@ -172,6 +174,10 @@ public sealed class AmplifiedResearchTests : IDisposable
     private static OwnedItem? Points(InventoryStore store) => store.Inventory.Wallet.SingleOrDefault(stack => stack.Type == ItemTechnicalNames.ResearchPoints);
 
     private static IEnumerable<QuestGoal> Goals(AmplifiedResearch research) => research.Quest.Goals.Values.Where(goal => goal.Kind == QuestGoalKind.Atomic);
+
+    // What a raid in which all its goals are reached reports.
+    private static QuestProgress[] Reached(AmplifiedResearch research) =>
+        [.. Goals(research).Where(goal => !goal.NotCounted).Select(goal => new QuestProgress(research.Quest.Id, goal.Id, goal.Action!.Amount))];
 
     private static ResearchStep Step(InventoryStore store, AmplifiedResearch research) => store.ResearchLines().Single(line => line.Research == research).Step;
 

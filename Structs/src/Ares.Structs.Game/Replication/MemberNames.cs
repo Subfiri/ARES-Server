@@ -668,6 +668,7 @@ public static class PropertyNames
     public const string ModifiedAttributes = "ModifiedAttributes";
     public const string Modifiers = "Modifiers";
     public const string MostRecentArrayReplicationKey = "MostRecentArrayReplicationKey";
+    public const string MotionDetectionState = "MotionDetectionState";
     public const string MoveSpeedBoostAdditive = "MoveSpeedBoostAdditive";
     public const string MovementBase = "MovementBase";
     public const string MovementBaseBoneName = "MovementBaseBoneName";
@@ -1234,6 +1235,7 @@ public static class PropertyNames
     public const string AffectsHud = "bAffectsHUD";
     public const string AffectsMovement = "bAffectsMovement";
     public const string AffectsTurning = "bAffectsTurning";
+    public const string AlarmOn = "bAlarmOn";
     public const string AllowAutoClimbOffTop = "bAllowAutoClimbOffTop";
     public const string AllowInCrouch = "bAllowInCrouch";
     public const string AllowMaskedMaterials = "bAllowMaskedMaterials";
@@ -1563,6 +1565,7 @@ public static class FunctionNames
     public const string MulticastDestroyReason = "MulticastDestroyReason";
     public const string MulticastDestroyReasonWithLocation = "MulticastDestroyReasonWithLocation";
     public const string MulticastDetonate = "MulticastDetonate";
+    public const string MulticastExploded = "MulticastExploded";
     public const string MulticastItemContainerSound = "MulticastItemContainerSound";
     public const string MulticastLoadoutSlotSound = "MulticastLoadoutSlotSound";
     public const string MulticastOnEnd = "MulticastOnEnd";
@@ -1599,6 +1602,8 @@ public static class FunctionNames
     public const string MulticastPlayItemFloatToInventory = "Multicast_PlayItemFloatToInventory";
     public const string MulticastPlayShockwaveEffects = "Multicast_PlayShockwaveEffects";
     public const string MulticastPlayShockwavePrepareEffects = "Multicast_PlayShockwavePrepareEffects";
+    public const string MulticastPlayTargetFoundEffect = "Multicast_PlayTargetFoundEffect";
+    public const string MulticastPlayTimeOutEffect = "Multicast_PlayTimeOutEffect";
     public const string MulticastRemoveShockwavePrepareEffects = "Multicast_RemoveShockwavePrepareEffects";
     public const string MulticastSendAnimationHitReactData = "Multicast_SendAnimationHitReactData";
     public const string MulticastSetAnimData = "Multicast_SetAnimData";

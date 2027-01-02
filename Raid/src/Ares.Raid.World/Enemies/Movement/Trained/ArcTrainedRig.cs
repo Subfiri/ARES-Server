@@ -68,7 +68,6 @@ internal sealed class ArcTrainedRig : IArcJumper
     private readonly CollisionWorld? _collision;
     private readonly ArcWalkable _walkable;
     private readonly ArcSurroundings _surroundings;
-    private readonly ArcTrainedWalker _walker;
     private readonly ArcJointedBody _body;
     private readonly ArcLeg[] _legs;
     private readonly ArcLegPose[] _poses;
@@ -103,8 +102,8 @@ internal sealed class ArcTrainedRig : IArcJumper
     {
         (_profile, _collision, _walkable) = (profile, collision, new ArcWalkable(collision, paths, profile.BodyRadius));
         _surroundings = new ArcSurroundings(collision, 0);
-        _walker = new ArcTrainedWalker(gaits, _surroundings, scratch, new Random(seed));
-        _body = _walker.Body;
+        Walker = new ArcTrainedWalker(gaits, _surroundings, scratch, new Random(seed));
+        _body = Walker.Body;
         IReadOnlyList<ArcWalkerBody> bodies = gaits.Frame.Walker.Bodies;
         _legs = [.. gaits.Frame.Limbs.Select(limb => new ArcLeg(bodies.First(body => body.PartId == limb.Upper), bodies.First(body => body.PartId == limb.Lower)))];
         _poses = new ArcLegPose[_legs.Length];
@@ -179,10 +178,13 @@ internal sealed class ArcTrainedRig : IArcJumper
     /// <summary>What holds its head, or null for an ARC whose head is part of its body.</summary>
     public ArcNeck? Neck { get; }
 
+    /// <summary>What moves it by itself.</summary>
+    public ArcTrainedWalker Walker { get; }
+
     /// <summary>How far ahead on its way the place is to be that it is told to walk toward.</summary>
     /// <param name="speed">How fast it is to go, in centimetres per second.</param>
     /// <returns>The distance, in centimetres.</returns>
-    public double LookAhead(double speed) => _walker.WalkOf(GaitAt(speed)).Ahead.Most;
+    public double LookAhead(double speed) => Walker.WalkOf(GaitAt(speed)).Ahead.Most;
 
     /// <inheritdoc/>
     public bool Stands(int leg) => _body.Limbs[leg].HasLower && _body.Touches[ArcWalkerFrame.LowerOf(leg)].Touching;
@@ -193,7 +195,7 @@ internal sealed class ArcTrainedRig : IArcJumper
     /// <inheritdoc/>
     public (Double3 Place, Quaternion Turn)? LegPart(int partId)
     {
-        int body = Array.IndexOf(_walker.Frame.Parts, partId, 1, 2 * _legs.Length);
+        int body = Array.IndexOf(Walker.Frame.Parts, partId, 1, 2 * _legs.Length);
         return body > 0 ? (_body.Places[body], _body.Turns[body]) : null;
     }
 
@@ -206,7 +208,7 @@ internal sealed class ArcTrainedRig : IArcJumper
         (_surroundings.Level, _floor) = (ground.Z, ground.Z);
         Quaternion turn = ArcHoverMath.FromRotator(new Rotator(0, yaw, 0));
         Double3 middle = ground + (ArcHoverMath.Up * _profile.Height);
-        _walker.Put(middle, turn);
+        Walker.Put(middle, turn);
 
         // As high as the ground under its highest foot needs it.
         double lift = double.NegativeInfinity;
@@ -216,7 +218,7 @@ internal sealed class ArcTrainedRig : IArcJumper
             lift = Math.Max(lift, GroundAt(foot, middle) - foot.Z);
         }
 
-        _walker.Put(middle + (ArcHoverMath.Up * (lift + PutRoom)), turn);
+        Walker.Put(middle + (ArcHoverMath.Up * (lift + PutRoom)), turn);
         (_quiet, _heldFor, _falling, _dead, _resting, _heldAt, Airborne, _turning) = (0, 0, 0, 0, 0, _body.Place, false, false);
         Settle();
     }
@@ -230,11 +232,11 @@ internal sealed class ArcTrainedRig : IArcJumper
             return;
         }
 
-        _walker.Limp = order.Weak;
+        Walker.Limp = order.Weak;
 
         // Lost legs slow it down by themselves, until it has too few to get anywhere.
         ArcWalkGoal goal = order.Place is { } place && SpeedLeft > 0 ? Go(place, order.Speed, order.Face) : Stand(order.Face);
-        _walker.Tick(goal, seconds);
+        Walker.Tick(goal, seconds);
         if (rests && !_turning && IsCalm(_quietAt, StillDistance, StillSpin))
         {
             _quiet += seconds;
@@ -296,6 +298,14 @@ internal sealed class ArcTrainedRig : IArcJumper
         _body.Velocity = plan.Velocity;
     }
 
+    /// <summary>Pushes it: all of it goes faster at once.</summary>
+    /// <param name="change">How much, and which way, in centimetres per second.</param>
+    public void Push(Double3 change)
+    {
+        _body.Velocity += change;
+        _quiet = 0;
+    }
+
     /// <inheritdoc/>
     public void Fly(double seconds)
     {
@@ -312,8 +322,8 @@ internal sealed class ArcTrainedRig : IArcJumper
             TurnUpright();
         }
 
-        _walker.Limp = false;
-        _walker.Tick(Stand(null), seconds);
+        Walker.Limp = false;
+        Walker.Tick(Stand(null), seconds);
         _body.Pull = new Double3(0, 0, -ArcJointedBody.Gravity);
         int touches = Touches();
         _landings += falls ? touches : 0;
@@ -352,7 +362,7 @@ internal sealed class ArcTrainedRig : IArcJumper
     /// <inheritdoc/>
     public bool DropFrom(IReadOnlyList<int> gone)
     {
-        if (!AtRest || !_walker.Frame.Feelers.Any(Lay))
+        if (!AtRest || !Walker.Frame.Feelers.Any(Lay))
         {
             return false;
         }
@@ -369,14 +379,14 @@ internal sealed class ArcTrainedRig : IArcJumper
     private ArcWalkGoal Go(Double3 place, double speed, Double3? face)
     {
         _turning = false;
-        _walker.Change(GaitAt(speed));
+        Walker.Change(GaitAt(speed));
         Double3 middle = place + (ArcHoverMath.Up * _profile.Height);
         return new ArcWalkGoal(middle, face ?? middle, Math.Min(speed, _mostSpeed), _profile.TurnRate, false);
     }
 
     private ArcWalkGoal Stand(Double3? face)
     {
-        _walker.Change(ArcTrainedGait.Stand);
+        Walker.Change(ArcTrainedGait.Stand);
         Double3 ahead = Ahead;
         Double3 way = face is { } place ? ArcHoverMath.SafeNormal2D(place - _body.Place) : default;
         if (way == default)

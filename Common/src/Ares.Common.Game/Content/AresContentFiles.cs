@@ -1,3 +1,6 @@
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -26,13 +29,22 @@ public sealed class AresContentException : Exception
 /// <param name="FirstContainerAssetId">The container tier a new stash starts with; each tier's upgrade names the next one.</param>
 /// <param name="BonusSlotAssetId">The Bonus stash slot, the root holding the owned Bonus container tier.</param>
 /// <param name="FirstBonusContainerAssetId">The Bonus container tier every stash starts with; each tier's upgrade names the next one.</param>
-/// <param name="Definitions">The stash slot, the Bonus stash slot, every container tier and their content slot, in serving order.</param>
+/// <param name="Definitions">The stash slots, every container tier and their content slot, in serving order.</param>
 internal sealed record StashDocument(
     [property: JsonPropertyName("stashSlot")] long SlotAssetId,
     [property: JsonPropertyName("firstContainer")] long FirstContainerAssetId,
     [property: JsonPropertyName("bonusStashSlot")] long BonusSlotAssetId,
     [property: JsonPropertyName("firstBonusContainer")] long FirstBonusContainerAssetId,
-    [property: JsonPropertyName("definitions")] IReadOnlyList<ItemDescription> Definitions);
+    [property: JsonPropertyName("definitions")] IReadOnlyList<ItemDescription> Definitions)
+{
+    /// <summary>The Expedition stash slot, the root holding the container of the player's departures; null for none.</summary>
+    [JsonPropertyName("expeditionStashSlot")]
+    public long? ExpeditionSlotAssetId { get; init; }
+
+    /// <summary>The container of the first departure and of each one after it; the last one stays. Null for none.</summary>
+    [JsonPropertyName("expeditionContainers")]
+    public IReadOnlyList<long>? ExpeditionContainerAssetIds { get; init; }
+}
 
 /// <summary><c>envoy-offers.json</c>: the Nomadic Envoys' weekly offers.</summary>
 /// <param name="Weeks">The weeks of the rotation, in order; after the last week the rotation starts again.</param>
@@ -155,6 +167,8 @@ internal static class AresContentReader
         AllowOutOfOrderMetadataProperties = true,
     };
 
+    private static readonly ConcurrentDictionary<Type, ContentMember[]> s_members = new();
+
     /// <summary>Reads a content file from a content folder.</summary>
     /// <param name="directory">The content folder.</param>
     /// <param name="file">The content file name.</param>
@@ -170,7 +184,8 @@ internal static class AresContentReader
         try
         {
             using Stream stream = File.OpenRead(path);
-            return JsonSerializer.Deserialize<T>(stream, s_options) ?? throw new AresContentException($"{path} is empty (null).");
+            T value = JsonSerializer.Deserialize<T>(stream, s_options) ?? throw new AresContentException($"{path} is empty (null).");
+            return MisplacedNull(value, null, mayBeNull: false) is { } place ? throw new AresContentException($"{path}: {place.TrimStart('.')} must not be null") : value;
         }
         catch (JsonException error)
         {
@@ -184,4 +199,62 @@ internal static class AresContentReader
 
     /// <summary>The error for a file whose content contradicts itself.</summary>
     public static AresContentException Invalid(string directory, string file, string problem) => new($"{Path.Combine(directory, file)}: {problem}");
+
+    // Where a null stands that the types don't allow, such as .kits[0].backpack[0], or null when there is none. The JSON reader itself checks
+    // neither the entries of lists and named groups nor the members that a constructor doesn't take.
+    private static string? MisplacedNull(object? value, NullabilityInfo? type, bool mayBeNull)
+    {
+        switch (value)
+        {
+            case null:
+                return mayBeNull ? null : string.Empty;
+            case IDictionary group:
+                NullabilityInfo? entryType = type?.GenericTypeArguments is [_, { } second] ? second : null;
+                foreach (DictionaryEntry entry in group)
+                {
+                    if (MisplacedNull(entry.Value, entryType, entryType?.ReadState == NullabilityState.Nullable) is { } place)
+                    {
+                        return $".{entry.Key}{place}";
+                    }
+                }
+
+                return null;
+            case IList list:
+                NullabilityInfo? itemType = type?.ElementType ?? (type?.GenericTypeArguments is [{ } only] ? only : null);
+                for (int index = 0; index < list.Count; index++)
+                {
+                    if (MisplacedNull(list[index], itemType, itemType?.ReadState == NullabilityState.Nullable) is { } place)
+                    {
+                        return $"[{index}]{place}";
+                    }
+                }
+
+                return null;
+            default:
+                foreach (ContentMember member in s_members.GetOrAdd(value.GetType(), MembersOf))
+                {
+                    if (MisplacedNull(member.Property.GetValue(value), member.Type, member.Type.WriteState != NullabilityState.NotNull) is { } place)
+                    {
+                        return $".{member.Name}{place}";
+                    }
+                }
+
+                return null;
+        }
+    }
+
+    // The members of a type that a file fills in and that can hold a null, or something with a null in it.
+    private static ContentMember[] MembersOf(Type type)
+    {
+        NullabilityInfoContext context = new();
+        return
+        [
+            .. type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
+                .Where(property => property is { CanWrite: true, PropertyType: { IsPrimitive: false, IsEnum: false } } && property.GetIndexParameters().Length == 0
+                    && property.GetCustomAttribute<JsonIgnoreAttribute>() is not { Condition: JsonIgnoreCondition.Always })
+                .Select(property => new ContentMember(property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? property.Name, property, context.Create(property))),
+        ];
+    }
+
+    private sealed record ContentMember(string Name, PropertyInfo Property, NullabilityInfo Type);
 }

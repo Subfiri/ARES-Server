@@ -74,6 +74,12 @@ public static class ClientFeatureFlagNames
     public const string ExtractorHatchTurns = "extractor_cycle_exposure";
 
     /// <summary>
+    /// A sprint that keeps a raider climbing steep ground for a while (the skill Sure-Footed Scrambler makes it longer). With it
+    /// off, the client lets its character slip at once, and the raid server moves it on.
+    /// </summary>
+    public const string SprintScramble = "sprint_sustained_scramble";
+
+    /// <summary>
     /// The onboarding of new players: the steps of the first start that their keys (<see cref="Accounts.PersistentPlayerKeyNames"/>)
     /// don't say are done, with the onboarding raid, and the menu's introductions after it.
     /// </summary>

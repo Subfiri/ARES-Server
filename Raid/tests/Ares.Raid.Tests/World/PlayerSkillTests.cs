@@ -153,6 +153,7 @@ public sealed class PlayerSkillTests
                 EncumberedSprinting = true,
                 EncumberedMoveSpeedMultiplier = HighestValue(GameNames.SkillTags.EncumberedMoveSpeed),
                 SprintBurstSeconds = HighestValue(GameNames.SkillTags.SprintBoostDuration),
+                ScrambleSeconds = HighestValue(GameNames.SkillTags.ScrambleDuration),
                 SlideFrictionMultiplier = HighestValue(GameNames.SkillTags.SlideFriction),
                 ClimbSpeedMultiplier = HighestValue(GameNames.SkillTags.ClimbSpeed),
                 CrawlSpeedMultiplier = HighestValue(GameNames.SkillTags.DownedMovementSpeed),

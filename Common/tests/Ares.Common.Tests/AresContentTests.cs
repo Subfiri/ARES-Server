@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Ares.Common.Game.Content;
 using Ares.Common.Game.Inventory;
@@ -187,6 +188,75 @@ public sealed partial class AresContentTests : IDisposable
         File.Delete(Path.Combine(_directory, AresContent.TraderOffersFile));
 
         Assert.Contains($"has no {AresContent.TraderOffersFile}", Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(AresContent.FreeLoadoutFile, "kits[0].backpack[0]")]
+    [InlineData(AresContent.LootRulesFile, "rules[0]")]
+    [InlineData(AresContent.TraderOffersFile, "[0]")]
+    [InlineData(AresContent.ScrappyFile, "levels[0]")]
+    public void A_null_entry_in_a_content_list_is_refused_with_the_file_and_path(string file, string expectedPath)
+    {
+        JsonNode root = JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedContent.Directory, file)))!;
+        switch (file)
+        {
+            case AresContent.FreeLoadoutFile:
+                root["kits"]![0]!["backpack"]![0] = null;
+                break;
+            case AresContent.LootRulesFile:
+                root["rules"] = new JsonArray { null };
+                break;
+            case AresContent.TraderOffersFile:
+                root[0] = null;
+                break;
+            case AresContent.ScrappyFile:
+                root["levels"]![0] = null;
+                break;
+        }
+
+        Write(file, root.ToJsonString());
+
+        string message = Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message;
+        Assert.Contains($"{file}: {expectedPath} must not be null", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_null_entry_in_a_named_group_is_refused_with_the_file_and_path()
+    {
+        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedContent.Directory, AresContent.CosmeticSeedFile)))!.AsObject();
+        JsonObject look = root["look"]!.AsObject();
+        string firstKey = look.First().Key;
+        look[firstKey] = null;
+        Write(AresContent.CosmeticSeedFile, root.ToJsonString());
+
+        string message = Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message;
+        Assert.Contains($"{AresContent.CosmeticSeedFile}: look.{firstKey} must not be null", message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("unlockObjective")]
+    [InlineData("unlockQuest")]
+    public void A_null_in_place_of_a_default_is_refused_with_the_file_and_path(string member)
+    {
+        JsonNode root = JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedContent.Directory, AresContent.CodexFile)))!;
+        root["categories"]![0]!["subCategories"]![0]!["entries"]![0]!["blocks"]![0]!["textEntries"]![0]![member] = null;
+        Write(AresContent.CodexFile, root.ToJsonString());
+
+        string message = Assert.Throws<AresContentException>(() => AresContent.Load(_directory)).Message;
+        Assert.Contains($"{AresContent.CodexFile}: categories[0].subCategories[0].entries[0].blocks[0].textEntries[0].{member} must not be null", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Null_entries_in_lists_declared_nullable_still_load()
+    {
+        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedContent.Directory, AresContent.MapConditionsFile)))!.AsObject();
+        JsonObject maps = root["maps"]!.AsObject();
+        JsonObject rotations = maps.First().Value!.AsObject();
+        rotations["regular"]!.AsArray().Insert(0, null);
+        Write(AresContent.MapConditionsFile, root.ToJsonString());
+
+        AresContent content = AresContent.Load(_directory);
+        Assert.Contains(null, content.MapConditions.Maps.First().Value.Regular);
     }
 
     // Writes a file into a copy of the shipped content.

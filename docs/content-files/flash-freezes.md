@@ -16,8 +16,8 @@ second, whatever shield they wear. Indoors, or outside the area, that stops at o
 anyone in the first minute after they entered the raid. It works like the cold of Cold Snap and Snowblind, only faster.
 
 **The shelters.** Each area has a shelter with a door that has no power. The door gets power and opens a moment before a blizzard
-comes over its area. A lamp there turns, sounds an alarm and marks the shelter on the map until the blizzard is over. Any other
-place indoors is just as warm.
+comes over its area. A lamp there turns, sounds an alarm and marks the shelter on the map until the blizzard is over. The hatch
+on its roof opens from inside only. Any other place indoors is just as warm.
 
 `flash-freezes.json` sets the rest:
 

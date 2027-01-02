@@ -24,6 +24,9 @@ public sealed record MovementSkills
     /// <summary>Skill value <c>SprintBoostDurationIncrease</c>: seconds a sprint's burst stays at its peak.</summary>
     public double SprintBurstSeconds { get; init; }
 
+    /// <summary>Skill value <c>ScrambleStateDurationIncrease</c>: seconds a sprint keeps a scramble up steep ground up for longer (<see cref="ScrambleMovement"/>).</summary>
+    public double ScrambleSeconds { get; init; }
+
     /// <summary>Skill value <c>SlideFrictionMultiplier</c>.</summary>
     public double SlideFrictionMultiplier { get; init; } = 1;
 
