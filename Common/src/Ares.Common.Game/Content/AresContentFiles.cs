@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -158,8 +160,12 @@ internal static class AresContentReader
     /// <summary>Reads a content file from a content folder.</summary>
     /// <param name="directory">The content folder.</param>
     /// <param name="file">The content file name.</param>
+    /// <param name="allowTopLevelNullEntries">
+    /// Whether null entries in top-level collections or dictionaries are left for the caller to diagnose with a
+    /// domain-specific message (for files deserialized into explicit nullable entry types like <c>IReadOnlyList&lt;T?&gt;</c>).
+    /// </param>
     /// <exception cref="AresContentException">The file is missing, cannot be read or is not valid for <typeparamref name="T"/>.</exception>
-    public static T Read<T>(string directory, string file)
+    public static T Read<T>(string directory, string file, bool allowTopLevelNullEntries = false)
     {
         string path = Path.Combine(directory, file);
         if (!File.Exists(path))
@@ -170,7 +176,9 @@ internal static class AresContentReader
         try
         {
             using Stream stream = File.OpenRead(path);
-            return JsonSerializer.Deserialize<T>(stream, s_options) ?? throw new AresContentException($"{path} is empty (null).");
+            T value = JsonSerializer.Deserialize<T>(stream, s_options) ?? throw new AresContentException($"{path} is empty (null).");
+            RejectNulls(value, null, "", path, new NullabilityInfoContext(), allowTopLevelNullEntries);
+            return value;
         }
         catch (JsonException error)
         {
@@ -181,6 +189,104 @@ internal static class AresContentReader
             throw new AresContentException($"Cannot read {path}: {error.Message}", error);
         }
     }
+
+    // Walks a deserialized content graph and refuses any null where the declared C# type is non-nullable,
+    // including collection elements and dictionary values that System.Text.Json does not validate.
+    private static void RejectNulls(object value, NullabilityInfo? info, string location, string filePath, NullabilityInfoContext context, bool allowNullEntries)
+    {
+        Type type = value.GetType();
+        if (IsLeaf(type))
+        {
+            return;
+        }
+
+        if (value is IDictionary dictionary)
+        {
+            NullabilityInfo? valueInfo = DictionaryValueNullability(info);
+            bool disallowNull = valueInfo is not null ? valueInfo.ReadState == NullabilityState.NotNull : !allowNullEntries;
+            foreach (DictionaryEntry entry in dictionary)
+            {
+                string child = string.IsNullOrEmpty(location) ? $"{entry.Key}" : $"{location}.{entry.Key}";
+                if (entry.Value is null)
+                {
+                    if (disallowNull)
+                    {
+                        throw new AresContentException($"{filePath}: {child} must not be null");
+                    }
+
+                    continue;
+                }
+
+                RejectNulls(entry.Value, valueInfo, child, filePath, context, allowNullEntries);
+            }
+
+            return;
+        }
+
+        if (value is IEnumerable sequence)
+        {
+            NullabilityInfo? elementInfo = SequenceElementNullability(info);
+            bool disallowNull = elementInfo is not null ? elementInfo.ReadState == NullabilityState.NotNull : !allowNullEntries;
+            int index = 0;
+            foreach (object? item in sequence)
+            {
+                string child = $"{location}[{index}]";
+                if (item is null)
+                {
+                    if (disallowNull)
+                    {
+                        throw new AresContentException($"{filePath}: {child} must not be null");
+                    }
+                }
+                else
+                {
+                    RejectNulls(item, elementInfo, child, filePath, context, allowNullEntries);
+                }
+
+                index++;
+            }
+
+            return;
+        }
+
+        foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
+        {
+            if (!property.CanRead || property.GetIndexParameters().Length != 0 || property.IsDefined(typeof(JsonIgnoreAttribute), inherit: true))
+            {
+                continue;
+            }
+
+            string name = property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? property.Name;
+            string child = string.IsNullOrEmpty(location) ? name : $"{location}.{name}";
+            NullabilityInfo propertyInfo = context.Create(property);
+            object? childValue = property.GetValue(value);
+            if (childValue is null)
+            {
+                if (propertyInfo.ReadState == NullabilityState.NotNull)
+                {
+                    throw new AresContentException($"{filePath}: {child} must not be null");
+                }
+
+                continue;
+            }
+
+            RejectNulls(childValue, propertyInfo, child, filePath, context, allowNullEntries: false);
+        }
+    }
+
+    private static bool IsLeaf(Type type) =>
+        type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal)
+        || type == typeof(DateTime) || type == typeof(DateTimeOffset) || type == typeof(TimeSpan)
+        || type == typeof(Guid) || type == typeof(JsonElement) || type == typeof(JsonDocument);
+
+    private static NullabilityInfo? SequenceElementNullability(NullabilityInfo? info) =>
+        info is null ? null
+        : info.ElementType is not null ? info.ElementType
+        : info.GenericTypeArguments.Length == 1 ? info.GenericTypeArguments[0]
+        : null;
+
+    private static NullabilityInfo? DictionaryValueNullability(NullabilityInfo? info) =>
+        info is { GenericTypeArguments.Length: 2 } ? info.GenericTypeArguments[1] : null;
 
     /// <summary>The error for a file whose content contradicts itself.</summary>
     public static AresContentException Invalid(string directory, string file, string problem) => new($"{Path.Combine(directory, file)}: {problem}");

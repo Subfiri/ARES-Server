@@ -257,17 +257,17 @@ public sealed class AresContent
         _visibilityBlockers = Read<VisibilityBlockersDocument>(VisibilityBlockersFile);
         _cosmeticSeed = Read<CosmeticSeedDocument>(CosmeticSeedFile);
         _skillTree = Read<SkillTreeDocument>(SkillTreeFile);
-        QuestTexts = new QuestTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, QuestText?>?>>(QuestTextsFile), problem => Invalid(QuestTextsFile, problem));
-        Quests = QuestContent.Resolve(Read<IReadOnlyList<QuestDescription?>>(QuestsFile), QuestTexts, problem => Invalid(QuestsFile, problem));
+        QuestTexts = new QuestTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, QuestText?>?>>(QuestTextsFile, allowTopLevelNullEntries: true), problem => Invalid(QuestTextsFile, problem));
+        Quests = QuestContent.Resolve(Read<IReadOnlyList<QuestDescription?>>(QuestsFile, allowTopLevelNullEntries: true), QuestTexts, problem => Invalid(QuestsFile, problem));
         Feats = new FeatContent(Read<FeatsDocument>(FeatsFile), QuestTexts, Quests, problem => Invalid(FeatsFile, problem));
         RewardPasses = new RewardPassContent(Read<RewardPassesDocument>(RewardPassesFile), problem => Invalid(RewardPassesFile, problem));
         Store = new StoreContent(Read<StoreDocument>(StoreFile), problem => Invalid(StoreFile, problem));
-        StoreTexts = new StoreTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<long, string>?>>(StoreTextsFile), Store, problem => Invalid(StoreTextsFile, problem));
-        ProjectTexts = new ProjectTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, ProjectText?>?>>(ProjectTextsFile), problem => Invalid(ProjectTextsFile, problem));
+        StoreTexts = new StoreTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<long, string>?>>(StoreTextsFile, allowTopLevelNullEntries: true), Store, problem => Invalid(StoreTextsFile, problem));
+        ProjectTexts = new ProjectTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, ProjectText?>?>>(ProjectTextsFile, allowTopLevelNullEntries: true), problem => Invalid(ProjectTextsFile, problem));
         Projects = new ProjectContent(Read<ProjectsDocument>(ProjectsFile), QuestTexts, [.. Quests, .. Feats.All], problem => Invalid(ProjectsFile, problem));
         Events = new EventContent(Read<EventsDocument>(EventsFile), RewardPasses, Projects, problem => Invalid(EventsFile, problem));
         Trials = new TrialContent(Read<TrialsDocument>(TrialsFile), problem => Invalid(TrialsFile, problem));
-        TrialTexts = new TrialTexts(Read<IReadOnlyDictionary<string, TrialLanguage?>>(TrialTextsFile), Trials, problem => Invalid(TrialTextsFile, problem));
+        TrialTexts = new TrialTexts(Read<IReadOnlyDictionary<string, TrialLanguage?>>(TrialTextsFile, allowTopLevelNullEntries: true), Trials, problem => Invalid(TrialTextsFile, problem));
         if (Quests.Concat(Feats.All).Concat(Projects.Quests).SelectMany(quest => quest.Goals.Keys.Append(quest.Id)).FirstOrDefault(id => Trials.Find(id) is not null) is var taken and not 0)
         {
             throw Invalid(TrialsFile, $"defines Trial {taken}, which is a quest or goal already");
@@ -276,7 +276,7 @@ public sealed class AresContent
         ProjectTexts.Check(Projects.All, problem => Invalid(ProjectTextsFile, problem));
         QuestTexts.Check([.. Quests, .. Feats.All, .. Projects.Quests], problem => Invalid(QuestTextsFile, problem));
         Codex = CodexContent.Resolve(Read<CodexTable>(CodexFile), problem => Invalid(CodexFile, problem));
-        CodexTexts = new CodexTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, CodexWords?>?>>(CodexTextsFile), problem => Invalid(CodexTextsFile, problem));
+        CodexTexts = new CodexTexts(Read<IReadOnlyDictionary<string, IReadOnlyDictionary<int, CodexWords?>?>>(CodexTextsFile, allowTopLevelNullEntries: true), problem => Invalid(CodexTextsFile, problem));
         CodexTexts.Check(Codex, problem => Invalid(CodexTextsFile, problem));
         BreachItems = BreachItemsContent.Settings(Read<BreachItemsDocument>(BreachItemsFile), problem => Invalid(BreachItemsFile, problem));
         ArcPopulation = ArcPopulationContent.Settings(Read<ArcPopulationDocument>(ArcPopulationFile), problem => Invalid(ArcPopulationFile, problem));
@@ -412,7 +412,7 @@ public sealed class AresContent
 
         return;
 
-        T Read<T>(string file) => AresContentReader.Read<T>(directory, file);
+        T Read<T>(string file, bool allowTopLevelNullEntries = false) => AresContentReader.Read<T>(directory, file, allowTopLevelNullEntries);
 
         // Offer ids unique, stocks valid (zero for unlimited; a positive stock per refreshInterval seconds, or for good with
         // none), positive requirements and well-formed costs; only where free offers are allowed may a cost be empty.
@@ -782,7 +782,7 @@ public sealed class AresContent
             }
 
             string file = ArcSpawnersFile(map.WorldName);
-            return ArcContent.Spawners(AresContentReader.Read<IReadOnlyList<ArcSpawnerDocument?>>(Directory, file), map, data.EnemyTables, ArcPopulation.Profiles,
+            return ArcContent.Spawners(AresContentReader.Read<IReadOnlyList<ArcSpawnerDocument?>>(Directory, file, allowTopLevelNullEntries: true), map, data.EnemyTables, ArcPopulation.Profiles,
                 problem => AresContentReader.Invalid(Directory, file, problem));
         }
     }

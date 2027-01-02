@@ -39,7 +39,7 @@ internal sealed record LootContentsDocument(
     [property: JsonPropertyName("extraStack")] LootExtraStackDocument ExtraStack,
     [property: JsonPropertyName("typePools")] IReadOnlyList<LootTypePoolDocument> TypePools,
     [property: JsonPropertyName("looseItems")] LooseItemsDocument LooseItems,
-    [property: JsonPropertyName("profiles")] IReadOnlyList<LootProfileDocument>? Profiles = null);
+    [property: JsonPropertyName("profiles")] IReadOnlyList<LootProfileDocument?>? Profiles = null);
 
 /// <summary>A weighted number of stacks, in <c>loot-contents.json</c>.</summary>
 internal sealed record LootTargetStacksDocument(
@@ -105,7 +105,7 @@ internal sealed record LootProfileDocument(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("tag")] string? Tag = null,
     [property: JsonPropertyName("class")] string? Class = null,
-    [property: JsonPropertyName("only")] IReadOnlyList<LootMatchDocument>? Only = null,
+    [property: JsonPropertyName("only")] IReadOnlyList<LootMatchDocument?>? Only = null,
     [property: JsonPropertyName("weights")] IReadOnlyList<LootProfileWeightDocument>? Weights = null,
     [property: JsonPropertyName("add")] IReadOnlyList<LootProfileAddDocument>? Add = null,
     [property: JsonPropertyName("tiers")] IReadOnlyDictionary<string, double>? Tiers = null,
@@ -333,12 +333,13 @@ internal static class LootSettingsContent
         return [.. targets.Select(target => new LootTargetStacks(target.Target, target.Weight))];
     }
 
-    private static List<LootProfile> Profiles(IReadOnlyList<LootProfileDocument> documents, List<LootTier> tiers, Names names, Func<string, AresContentException> invalid)
+    private static List<LootProfile> Profiles(IReadOnlyList<LootProfileDocument?> documents, List<LootTier> tiers, Names names, Func<string, AresContentException> invalid)
     {
         names.NoNulls(documents, "profiles");
         List<LootProfile> profiles = [];
-        foreach (LootProfileDocument document in documents)
+        foreach (LootProfileDocument? item in documents)
         {
+            LootProfileDocument document = item!;
             string where = $"profile {document.Name}";
             if (profiles.Exists(other => string.Equals(other.Name, document.Name, StringComparison.Ordinal)))
             {
@@ -381,7 +382,7 @@ internal static class LootSettingsContent
         return profiles;
     }
 
-    private static List<LootMatch>? Only(IReadOnlyList<LootMatchDocument>? only, Names names, string where)
+    private static List<LootMatch>? Only(IReadOnlyList<LootMatchDocument?>? only, Names names, string where)
     {
         if (only is null)
         {
@@ -389,7 +390,7 @@ internal static class LootSettingsContent
         }
 
         names.NoNulls(only, $"{where} only");
-        return [.. only.Select(match => names.Match(match.DropTag, match.Item, where))];
+        return [.. only.Select(match => names.Match(match!.DropTag, match.Item, where))];
     }
 
     private static List<LootProfileWeight> Weights(IReadOnlyList<LootProfileWeightDocument> weights, Names names, Func<string, AresContentException> invalid, string where)
