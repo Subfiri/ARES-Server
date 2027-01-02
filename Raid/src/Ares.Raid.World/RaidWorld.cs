@@ -396,6 +396,8 @@ public sealed partial class RaidWorld
             other.Body?.Release(player);
             other.Vitals.InterruptKnockout(player);
         }
+
+        Arcs.ReleasePlayer(player);
     }
 
     /// <summary>The raid's players, in the order their parties joined.</summary>
@@ -783,6 +785,7 @@ public sealed partial class RaidWorld
         Gas.Advance(world);
         Smoke.Advance(world);
         AdvancePlayers(now);
+        AdvanceBotRaiders(now);
         Flares.Advance(now);
         Pickups.Advance(world);
         LootStates.Advance(world);

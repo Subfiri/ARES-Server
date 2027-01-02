@@ -349,7 +349,7 @@ public sealed partial class WorldArcs
         for (int index = 0; index < _arcs.Count; index++)
         {
             WorldArc arc = _arcs[index];
-            if (arc.Destroyed || _motions[index] is not { Dormant: false, Senses: { } senses } || !senses.Due(now) || IsWreck(arc))
+            if (arc.Destroyed || IsPossessed(arc) || _motions[index] is not { Dormant: false, Senses: { } senses } || !senses.Due(now) || IsWreck(arc))
             {
                 continue;
             }
