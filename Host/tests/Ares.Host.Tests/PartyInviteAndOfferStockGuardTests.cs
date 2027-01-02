@@ -110,7 +110,7 @@ public sealed class PartyInviteAndOfferStockGuardTests
     public void OfferStock_Buy_rejects_non_positive_times(long invalidTimes)
     {
         OfferDescription offer = LimitedOffer(maxAmount: 5, refreshInterval: 3600);
-        PlayerOfferTransaction[] existing = [new PlayerOfferTransaction(offer.OfferId, 0, 2)];
+        PlayerOfferTransaction[] existing = [new(offer.OfferId, 0, 2)];
 
         IReadOnlyList<PlayerOfferTransaction>? result = OfferStock.Buy(existing, offer, invalidTimes, now: 100);
 
