@@ -9,7 +9,7 @@ doors get power and open.
 
 Eight consoles stand inside. A player starts a download, and it runs for 60 seconds while someone stays within 8 or 9 metres.
 The data can then be retrieved for 30 seconds, by anyone. The console reboots after that, or as soon as nobody is near.
-Retrieving gives the player a little [experience](players.md), once per console. ARES doesn't count it for a quest yet.
+Retrieving gives the player a little [experience](players.md) and counts for quests, once per console.
 
 ARCs come for whoever requests a connection, and for whoever starts a download. The game files say which ones, how many
 waves and how far apart. Those of a download are Fireballs, and once a console has brought some, its next downloads bring

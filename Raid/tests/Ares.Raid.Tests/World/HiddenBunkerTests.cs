@@ -1,12 +1,19 @@
+using System.Globalization;
+using Ares.Common.Game.Content;
+using Ares.Common.Game.Inventory;
+using Ares.Common.Game.Quests;
 using Ares.Common.GameData;
 using Ares.Common.Maps;
 using Ares.Common.Testing;
+using Ares.Raid.Tests.Quests;
 using Ares.Raid.World;
 using Ares.Raid.World.Actors;
 using Ares.Raid.World.Enemies;
 using Ares.Raid.World.Players;
 using Ares.Raid.World.Replication;
+using Ares.Structs.Backend.Progression;
 using Ares.Structs.Core.Geometry;
+using Ares.Structs.Game;
 using Ares.Structs.Game.Enemies;
 using Ares.Structs.Game.Movement;
 using Ares.Structs.Game.World;
@@ -351,6 +358,59 @@ public sealed class HiddenBunkerTests
         Assert.Equal(popups + 1, player.Member.Experience.PopupsEnd);
         Assert.Equal((1, 0), (Count(player, Barred(player, interactions)), Count(other, Barred(other, interactions))));
         Assert.EndsWith("consoles=8 retrieved=1", player.Channels.Bunker, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Retrieving_bunker_data_counts_for_a_quest_and_breaking_off_does_not()
+    {
+        RealGameData.Require();
+        Assert.SkipWhen(s_raid.Value is null, "the game data has no map with a Hidden Bunker");
+        const int QuestId = 9001;
+        const int GoalId = 90011;
+        long target = s_raid.Value.QuestTargets.ById.First(candidate => candidate.Value.Name == GameNames.Interactions.RetrieveBunkerData).Key;
+        string directory = Path.Combine(Path.GetTempPath(), "ares-bunker-quest-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ShippedContent.CopyTo(directory);
+            TestQuests.Write(directory, TestQuests.Quest(QuestId, [],
+                TestQuests.Goal(GoalId, QuestActionTypes.Interact, 1, (QuestGoals.Target, target.ToString(CultureInfo.InvariantCulture)))));
+            RaidGameData data = new(s_raid.Value.Data, s_raid.Value.Map, AresContent.Load(directory));
+            PlayerLoadout loadout = InventoryTests.StandardLoadout() with { Quests = [new AcceptedQuest(QuestId, [])] };
+            ScriptedPlayer player = new(gameData: data, loadout: loadout, condition: RealGameData.Data.MapConditions[Condition]) { Member = { Vanished = true } };
+            ScriptedRaiders raid = new(player);
+            RaidWorld world = player.Raid;
+            MapData map = world.GameData.Map;
+            BunkerDownloads downloads = map.HiddenBunker!.Downloads;
+            world.DoorStates.UnlockEntrance(map.Doors.ToList().FindIndex(door => door.Cell == map.HiddenBunker.Relay.DoorCell && door.Actor == map.HiddenBunker.Relay.Door));
+            raid.StandAt(player, downloads.Points[0].Location);
+            player.ReportVisible((downloads.Points[0].Cell, true, false));
+            raid.Run(1);
+
+            raid.Press(player, world.DownloadCatalog!.Interaction(0, BunkerDownloadRole.Start));
+            raid.Run(downloads.Start.EndsAt(0) + 0.5);
+            BunkerConsole downloading = world.Downloads!.Consoles[0];
+            Assert.Equal(BunkerDownloadState.Download, downloading.State);
+            raid.RunTo(downloading.ChangedAt + downloads.DownloadSeconds + 0.5);
+            Assert.Equal(BunkerDownloadState.RetrieveData, world.Downloads.Consoles[0].State);
+
+            ulong retrieve = world.DownloadCatalog.Interaction(0, BunkerDownloadRole.Retrieve);
+            raid.Press(player, retrieve);
+            raid.Run(downloads.Retrieve.EndsAt(0) / 2);
+            raid.StandAt(player, downloads.Points[0].Location with { X = downloads.Points[0].Location.X + 400 });
+            raid.Run(0.5);
+            Assert.False(world.Downloads.Consoles[0].Retrieved);
+            Assert.Equal((0, 0), player.Member.Quests.Amount(GoalId));
+
+            raid.StandAt(player, downloads.Points[0].Location);
+            raid.Press(player, retrieve);
+            raid.Run(downloads.Retrieve.EndsAt(0) + 0.5);
+            Assert.True(world.Downloads.Consoles[0].Retrieved);
+            Assert.Equal((1, 1), player.Member.Quests.Amount(GoalId));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]
